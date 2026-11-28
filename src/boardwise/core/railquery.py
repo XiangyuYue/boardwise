@@ -100,6 +100,7 @@ from dataclasses import dataclass, field
 
 from .circuitspec import PROVENANCE_USER_STATED
 from .designintent import (
+    RAIL_VOLTAGE_SLOTS,
     SECTION_RAILS,
     DesignIntent,
     DesignIntentError,
@@ -137,10 +138,9 @@ RAIL_QUERY = "intent-missing"
 #: design *target* (092 A2b's slot, the one ``pwr-cap-voltage-rating`` /
 #: ``path-ldo-dissipation`` were written against). Under
 #: ``provenance: user_stated`` one answer is both, so :func:`set_rail_voltage`
-#: writes both and every reader accepts either — answering through one slot used
-#: to leave the other family reporting ``intent-missing`` for a rail an engineer
-#: had already priced (064 and 139 hit the same seam, evidence/064).
-RAIL_VOLTAGE_SLOTS: tuple[str, ...] = ("voltage", "targetVoltage")
+#: Re-exported from the shared `designintent` module (draw grammars read it
+#: from there): the constant keeps one home, and this module's readers keep
+#: their import path. See `designintent.RAIL_VOLTAGE_SLOTS`.
 
 #: The pin roles that make a net a **power** net. ``IN`` is a supply input
 #: (``VDD``/``VCC``/``VIN``/``VM``), ``OUT`` is a supply output (``VOUT``). The
