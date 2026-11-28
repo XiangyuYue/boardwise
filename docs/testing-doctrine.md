@@ -121,7 +121,7 @@ doctor 和审查报告按同系列判定 `compatible`，不把补丁差当作失
 | --- | --- | --- |
 | 降优先级 | Windows `BELOW_NORMAL_PRIORITY_CLASS`，POSIX `nice 10`；xdist worker 继承 | `BOARDWISE_NO_TEST_GUARDS=1` |
 | 整机并发槽 = 2 | 只对**完整套件**生效（带文件名/节点/`-k` 的范围运行不占槽）；`msvcrt.locking` / `fcntl.lockf` 锁 `<BOARDWISE_HOME>/pytest-slots` 的两个字节段；拿不到就排队并打印一行，锁随进程死释放。**减法类选项照占槽**（S3#5）：`-m/--markexpr`、`--lf/--ff/--deselect/--ignore`、`--collect-only` 都不是「范围运行」——它们把整套减一点，CPU 账没变 | 同上 |
-| worker 上限 = 4 | `-n auto` / `-n logical` / `-n >4` → `pytest.exit` 使用错误退出；`-n 0`、`-n 4` 放行，`-n auto --maxprocesses=4` 放行（上限才是要点）。号码按 xdist 的读法读（`int(v,10)`）：`-n +8`、`--numprocesses=+8`、`-n 08` 都是 8（S3#4，xdist 本来就这么解） | 同上 |
+| worker 上限 = 6 | `-n auto` / `-n logical` / `-n >6` → `pytest.exit` 使用错误退出；`-n 0`、`-n 6` 放行，`-n auto --maxprocesses=6` 放行（上限才是要点）。号码按 xdist 的读法读（`int(v,10)`）：`-n +8`、`--numprocesses=+8`、`-n 08` 都是 8（S3#4，xdist 本来就这么解） | 同上 |
 | 线程库封顶 | `OMP/MKL/OPENBLAS/NUMEXPR_NUM_THREADS=1`（`setdefault`，不覆盖显式设置） | 同上 |
 
 总闸 `BOARDWISE_NO_TEST_GUARDS=1` 关的是**四项全部**（S3#7：降优先级与线程封顶原本跑在总闸
