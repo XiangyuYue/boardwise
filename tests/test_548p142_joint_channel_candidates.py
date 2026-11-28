@@ -15,6 +15,7 @@ BUZZ 共点（P139 已测）。修复后的真实读数应越过 C1.2，且不�
 
 from __future__ import annotations
 
+import copy
 from pathlib import Path
 
 import pytest
@@ -89,13 +90,58 @@ def _buzz_plan(placed: dc._Placement):
                 if plan.group_id == "service:BZ1")
 
 
+# ------------------------------------------------- 共享的纯计算（647）
+
+#: The two hooks this file's scenarios are told apart by. A test that patches
+#: either one is measuring a scenario of its own, so it neither reads nor writes
+#: the table below: the negative control's detour-off build is measured, not
+#: recalled.
+_ORIGINAL_FLAG_ROOM = dc._service_flag_room_ok
+_ORIGINAL_DETOURS = dc._seat_first_service_host_detours
+
+#: ``variant -> (placement as the build left it, built, failure, notes)``,
+#: keyed by the ladder point itself, so a different rung can never be answered
+#: by this table.
+_answers: dict[tuple[str, float, int], tuple] = {}
+
+
+def _hooks_are_original() -> bool:
+    return (
+        dc._service_flag_room_ok is _ORIGINAL_FLAG_ROOM
+        and dc._seat_first_service_host_detours is _ORIGINAL_DETOURS
+    )
+
+
+def _answer(ctx: dc._Context):
+    """Place and build the ladder's first rung once for the tests that share it.
+
+    ``_place`` is ~0.03 s of this input and ``_build_one_variant`` ~80 s of it,
+    so the placement is re-derived rather than kept — it is not the quantity
+    worth sharing — and the **build** is what the table remembers.
+    ``_build_one_variant`` does write back into the placement (measured with a
+    before/after snapshot of it), so the table keeps the placement as the build
+    left it and hands out a deep copy: each test then holds exactly the object
+    its own place-then-build would have produced, and a test that mutates it
+    cannot reach the next one.
+    """
+    variant = dc._variants(ctx)[0]
+    key = (variant.label, variant.scale, variant.pose_index)
+    if not _hooks_are_original():
+        placed = _placed(ctx)
+        return (placed, *_build(ctx, placed))
+    if key not in _answers:
+        placed = _placed(ctx)
+        _answers[key] = (placed, *_build(ctx, placed))
+    placed, built, failure, notes = _answers[key]
+    return (copy.deepcopy(placed), built, failure, notes)
+
+
 # ------------------------------------------------- ① 修复后的联合答案
 
 
 def test_joint_channel_detours_buzz_and_stops_at_u18(ctx):
     """detour 与 3V3 chain 在同一答案里成立，P144 后首拒前移为 U1.18。"""
-    placed = _placed(ctx)
-    built, failure, _notes = _build(ctx, placed)
+    _placement, built, failure, _notes = _answer(ctx)
     detail = failure.detail if failure is not None else ""
     assert built is None, "the page must still refuse; U1.18 is the next refusal"
     assert "C3.2" not in detail, detail
@@ -107,8 +153,7 @@ def test_joint_channel_detours_buzz_and_stops_at_u18(ctx):
 
 def test_buzz_host_path_and_channel_wall_are_the_same_detour(ctx):
     """绕行同时写回 cell.host_path 与 plan.host_paths，通道墙与线一致。"""
-    placed = _placed(ctx)
-    _built, _failure, _notes = _build(ctx, placed)
+    placed, _built, _failure, _notes = _answer(ctx)
     plan = _buzz_plan(placed)
     cell = plan.cells[0]
     path = tuple(cell.host_path)

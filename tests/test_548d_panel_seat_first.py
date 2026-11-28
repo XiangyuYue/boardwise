@@ -35,7 +35,30 @@ def _no_service_seats(monkeypatch):
     monkeypatch.setattr(dc, "_service_branch_parts", lambda *args, **kw: frozenset())
 
 
+def _shared(name, ladder, **kwargs):
+    """The canonical panel scenario's answer to one ladder, built once (647).
+
+    `base._derived` keys the build on the scenario and on the patch state — this
+    module's `_no_service_seats` stand-in included — and hands every caller its
+    own deep copy, so a test that doctors what it was given (a placement's
+    origins, a plan, a scene) doctors only its own copy. `kwargs` are part of the
+    caller's `name` when they select a different question.
+    """
+    return base._derived(name, lambda: _run_ladder(ladder, **kwargs))
+
+
+def _run_ladder(ladder, **kwargs):
+    ctx, placed = base._panel_scenario()
+    # The ladder warms the context it is handed; the copies this returns must
+    # still be what a fresh build gives (see `base._build_panel_scenario`).
+    ctx.topology = None
+    ctx.service_relations = None
+    return ctx, placed, ladder(ctx, placed, **kwargs)
+
+
 def _plans(ctx=None, placed=None, **kwargs):
+    if ctx is None and placed is None and not kwargs:
+        return _shared("seat-first-plans", dc._seat_first_plans)
     ctx = base._context([base._panel_payload()]) if ctx is None else ctx
     if placed is None:
         placed, failure = base._base(ctx)
@@ -672,6 +695,8 @@ def test_fixed_terminals_and_c1_2_are_unchanged_by_the_joint_selection():
 # ================================= 12. 34D-A3：独立支路假设座与一次文字让位
 
 def _text_answer(ctx=None, placed=None):
+    if ctx is None and placed is None:
+        return _shared("seat-first-text-plan", dc._seat_first_text_plan)
     ctx = base._context([base._panel_payload()]) if ctx is None else ctx
     if placed is None:
         placed, failure = base._base(ctx)
@@ -772,6 +797,8 @@ def test_a_page_without_panel_groups_has_no_text_plan():
 # =========================== 13. 34D-A4：重排终态独立验收（A3 不改）
 
 def _terminal(ctx=None, placed=None):
+    if ctx is None and placed is None:
+        return _shared("seat-first-text-terminal", dc._seat_first_text_terminal)
     ctx = base._context([base._panel_payload()]) if ctx is None else ctx
     if placed is None:
         placed, failure = base._base(ctx)
@@ -914,6 +941,9 @@ def test_the_terminal_text_layout_breaks_the_panel_host_channel_today():
 # ====== 15. 34D-B0：宿主通道进入 terminal 场景（生产入口，未接 build）
 
 def _channel_terminal(ctx=None, placed=None):
+    if ctx is None and placed is None:
+        return _shared("seat-first-channel-terminal",
+                       dc._seat_first_channel_terminal)
     ctx = base._context([base._panel_payload()]) if ctx is None else ctx
     if placed is None:
         placed, failure = base._base(ctx)
@@ -1010,6 +1040,14 @@ def test_a_changed_host_channel_after_the_relayout_is_refused_by_name():
 # ====== 16. 34D-B1：label 座位进入 terminal 场景（生产入口，未接 build）
 
 def _label_terminal(ctx=None, placed=None, named=()):
+    if not named and ctx is None and placed is None:
+        return _shared("seat-first-label-terminal", dc._seat_first_label_terminal)
+    if named and (ctx is None or base._is_panel_scenario(ctx, placed)):
+        # The printed names are the whole input beyond the scenario, and `repr`
+        # is structural: two tests that hand the same names the same page ask one
+        # question, and the pair is checked to still *be* that page.
+        return _shared(("seat-first-label-terminal", repr(named)),
+                       dc._seat_first_label_terminal, named=named)
     ctx = base._context([base._panel_payload()]) if ctx is None else ctx
     if placed is None:
         placed, failure = base._base(ctx)
@@ -1138,6 +1176,8 @@ def test_a_run_through_a_name_is_refused_by_name():
 # ====== 17. 34D-B2a：信号 preflight 与真实 fallback（未接 build）
 
 def _signals(ctx=None, placed=None):
+    if ctx is None and placed is None:
+        return base._derived("seat-first-signal-preflight", _run_signals)
     ctx = base._context([base._panel_payload()]) if ctx is None else ctx
     if placed is None:
         placed, failure = base._base(ctx)
@@ -1147,6 +1187,14 @@ def _signals(ctx=None, placed=None):
     signals = dc._seat_first_signal_preflight(
         ctx, placed, base_answer.terminal.scene, base_answer.channels)
     return ctx, placed, base_answer, signals
+
+
+def _run_signals():
+    ctx, placed, base_answer = _shared(
+        "seat-first-channel-terminal", dc._seat_first_channel_terminal)
+    assert base_answer.ok
+    return ctx, placed, base_answer, dc._seat_first_signal_preflight(
+        ctx, placed, base_answer.terminal.scene, base_answer.channels)
 
 
 def test_the_signal_preflight_routes_what_it_can_and_names_what_it_cannot():
@@ -1226,6 +1274,9 @@ def test_the_default_label_terminal_ignores_the_signal_inputs():
 # ====== 18. 34D-B2b：座位先行、信号绕座、只重求 member paths（原型）
 
 def _ordered(ctx=None, placed=None):
+    if ctx is None and placed is None:
+        return _shared("seat-first-ordered-terminal",
+                       dc._seat_first_ordered_terminal)
     ctx = base._context([base._panel_payload()]) if ctx is None else ctx
     if placed is None:
         placed, failure = base._base(ctx)

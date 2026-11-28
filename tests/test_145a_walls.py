@@ -24,7 +24,10 @@ ground glyph 岳's own page draws on that net.
 
 from __future__ import annotations
 
+import copy
+import hashlib
 import pathlib
+from unittest import mock
 
 import pytest
 
@@ -52,22 +55,74 @@ def _library(path: pathlib.Path):
     return drawapply.load_library(path)
 
 
+#: The two hooks the reservation tests observe. The cached compile below is only
+#: valid while these are the module's own functions: a caller that monkeypatches
+#: either one gets a fresh run that its patch really sees (and no cache entry).
+_HOOKS = ("_lead_lane_reservations", "_place_flag")
+_PRISTINE_HOOKS = {name: getattr(dc, name) for name in _HOOKS}
+
+
+def _hooks_pristine() -> bool:
+    return all(getattr(dc, name) is hook for name, hook in _PRISTINE_HOOKS.items())
+
+
+def _artifact_key(*paths: pathlib.Path) -> tuple:
+    """``(path, sha256 of its bytes)`` for every input — content, not mtime.
+
+    ``tests/_pcb_cache.py`` states the reason: a rewritten artifact must not hit
+    a reading of the old one, and a lock table is a local, regenerated product.
+    """
+    key = []
+    for path in paths:
+        key.append((str(path), hashlib.sha256(path.read_bytes()).hexdigest()))
+    return tuple(key)
+
+
+_LOCKED_CACHE: dict[tuple, tuple] = {}
+
+
 def _compile_locked():
+    """The 144 lock table, compiled once for every reading of it.
+
+    Two tests below measure one delivery-style compile (~150 s) — the lane
+    reservation pass and the whole page — so the run is shared, and the lane
+    snapshot the reservation test reads is captured in that same run by a spy
+    that only **reads** `router.reserved` and hands back the real call's answer.
+    """
     if not LOCKS_144.is_file():
         pytest.skip(
             f"缺本地产物 {LOCKS_144.relative_to(ROOT).as_posix()}（未入库，"
             ".gitignore 忽略 outputs/）：144 的锁定表是未入库的本地产物，"
             "生成见 outputs/144 或任务 144；产物在时本条按原断言真跑"
         )
+    key = _artifact_key(FLYBACK, FLYBACK_PRESENTATION, FLYBACK_LIBRARY, LOCKS_144)
+    patched = not _hooks_pristine()
+    if not patched and key in _LOCKED_CACHE:
+        return copy.deepcopy(_LOCKED_CACHE[key])
+
+    reserved: dict = {}
+    real = dc._lead_lane_reservations
+
+    def spy(ctx, placed, expressions, order, router, occupied, solids, bodies,
+            ordinary_flag_seats=None):
+        result = real(ctx, placed, expressions, order, router, occupied, solids,
+                      bodies, ordinary_flag_seats)
+        reserved.update(dict(router.reserved))
+        return result
+
     circuit = CircuitSpec.load(FLYBACK)
     presentation = PresentationSpec.load(LOCKS_144)
     book = _library(FLYBACK_LIBRARY)
-    result = dc.compile(circuit, presentation, book, dc.CompileBudget())
+    with mock.patch.object(dc, "_lead_lane_reservations", spy):
+        result = dc.compile(circuit, presentation, book, dc.CompileBudget())
     # 147c: the 144 lock table's page is one of the shapes 147's readability gate
     # refuses (a conductor through a flag's glyph, a wire riding a lead). The skip
     # names the gate; a refusal by anything else still fails in the caller.
     skip_if_the_147_gate_refused(result, "145a, the 144 lock table")
-    return circuit, presentation, book, result
+    entry = (circuit, presentation, book, result, reserved)
+    if not patched:
+        _LOCKED_CACHE[key] = entry
+    return copy.deepcopy(entry)
 
 
 # -------------------------------------------------------------------------- T1
@@ -263,7 +318,7 @@ def test_the_lattice_helpers_agree_with_the_router_grid():
                       (10.0, 10.0)}
 
 
-def test_the_compiler_reserves_the_lead_lanes_before_it_routes(monkeypatch):
+def test_the_compiler_reserves_the_lead_lanes_before_it_routes():
     """The reservation pass really runs, and the lane it promises is the lane drawn.
 
     The two halves are checked against each other: every reserved cell belongs to
@@ -287,18 +342,8 @@ def test_the_compiler_reserves_the_lead_lanes_before_it_routes(monkeypatch):
        `test_the_ch340_label_stubs_keep_the_label_side` 的 530F 重钉）。
        所以这里按 530F 的读法量：**引线 = 接到旗标锚点的那根导线**。
     """
-    seen: dict[str, object] = {}
-    real = dc._lead_lane_reservations
-
-    def spy(ctx, placed, expressions, order, router, occupied, solids, bodies, ordinary_flag_seats):
-        result = real(ctx, placed, expressions, order, router, occupied, solids, bodies, ordinary_flag_seats)
-        seen["reserved"] = dict(router.reserved)
-        return result
-
-    monkeypatch.setattr(dc, "_lead_lane_reservations", spy)
-    circuit, presentation, book, result = _compile_locked()
+    circuit, presentation, book, result, reserved = _compile_locked()
     assert result.ok, [item.detail for item in result.failures]
-    reserved = seen["reserved"]
     assert reserved, "the flyback has ten ground pads to flag: nothing was reserved"
     # The flyback's own labels (GATE, VFB_NF) reserve their stubs too — 145a2 —
     # and since 148 the two **wire-style** nets' own flags are seated and
@@ -374,7 +419,7 @@ def test_the_delivered_lock_table_compiles_with_every_ground_flag():
        地网上的其余导线是普通布线，可以合法交叉别的网；被切才算缺陷。实测四条
        引线全部干净。
     """
-    circuit, presentation, book, result = _compile_locked()
+    circuit, presentation, book, result, _reserved = _compile_locked()
     assert result.ok, [item.detail for item in result.failures]
     plan = result.candidates[0]
     counts: dict[str, int] = {}

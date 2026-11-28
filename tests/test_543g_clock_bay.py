@@ -31,8 +31,10 @@ means **the old drawing**, not a second new one.
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import pathlib
+import pickle
 
 from boardwise.core.circuitspec import CircuitSpec
 from boardwise.core.geometry import transform_point
@@ -59,6 +61,50 @@ NET_LIMIT = 120.0
 JOG_LIMIT = 30.0
 
 
+# --------------------------------------------------------------- the memo (647)
+
+# Every test here compiles the same page. `_pages()` is asked by five of the nine
+# tests, and each of the three negative controls compiles its document **twice**
+# — once with the bay, once with `dc._place_clock_bays` neutered — so the file
+# pays for fifteen `pc.compile_page` runs while only ten of them are different
+# questions. Measured on this page (647 probe): one compile is **32 s** against a
+# 0.006 s deepcopy of its result, so the compile is the whole file. The memo below
+# answers each distinct question once; no module under `src/` is touched.
+#
+# Two things make the sharing safe rather than a leak waiting to happen:
+#
+# * **the key is the content of the inputs** — a sha256 of the pickled circuit,
+#   presentation and book (0.3 ms together on this page) plus the page box — **and
+#   the identity of the hook a test has installed.** The bay being neutered is a
+#   different drawing, so it is a different key: a neutered run never reads the
+#   bay's entry, and the wrapper it installs is called for real.
+# * **every caller is handed its own `deepcopy`.** Nothing here writes to a plan
+#   today; the copy is 6 ms per result and makes that a property no later edit
+#   can quietly break.
+_MEMO: dict[tuple, object] = {}
+
+#: The hooks the tests in this file replace (`_neutered`, and the two controls that
+#: swap the same hook by hand). The unpatched run keys on the function object
+#: itself, so an installed replacement can never be answered from its entry.
+_HOOKS = ("_place_clock_bays",)
+
+
+def _patch_state() -> tuple:
+    """The hook objects currently installed, **by identity** — not by name."""
+    return tuple(getattr(dc, name) for name in _HOOKS)
+
+
+def _digest(value) -> bytes:
+    return hashlib.sha256(pickle.dumps(value, protocol=4)).digest()
+
+
+def _memo(key: tuple, build):
+    full = (key, _patch_state())
+    if full not in _MEMO:
+        _MEMO[full] = build()
+    return copy.deepcopy(_MEMO[full])
+
+
 # ------------------------------------------------------------------ fixtures
 
 
@@ -81,11 +127,19 @@ def _circuit(payload: dict | None = None) -> CircuitSpec:
 
 
 def _compile(circuit=None, presentation=None, book=None):
-    return pc.compile_page(
-        circuit or _circuit(),
-        presentation or _presentation(),
-        book or _book(),
-        pc.PageCompileBudget(page_box=PAGE_BOX),
+    """The page compile of one scenario — paid once, copied out (647)."""
+    circuit = circuit if circuit is not None else _circuit()
+    presentation = presentation if presentation is not None else _presentation()
+    book = book if book is not None else _book()
+    return _memo(
+        ("compile", _digest(circuit), _digest(presentation), _digest(book),
+         PAGE_BOX),
+        lambda: pc.compile_page(
+            circuit,
+            presentation,
+            book,
+            pc.PageCompileBudget(page_box=PAGE_BOX),
+        ),
     )
 
 

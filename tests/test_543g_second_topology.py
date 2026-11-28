@@ -38,8 +38,10 @@ deleted.
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import pathlib
+import pickle
 
 import pytest
 
@@ -47,6 +49,7 @@ from boardwise.core.circuitspec import CircuitSpec
 from boardwise.core.presentationspec import PresentationSpec
 from boardwise.core.symbolprofile import SymbolProfile
 from boardwise.engines import drawapply
+from boardwise.engines import drawcompiler as dc
 from boardwise.engines import pagecompiler as pc
 from boardwise.engines.layoutroles import analyze_decoupling
 
@@ -56,6 +59,70 @@ STEM = "ch340_uart_543g"
 PAGE_BOX = (0.0, 0.0, 1170.0, 825.0)
 GND = "GND"
 VBUS = "+5V"
+
+# --------------------------------------------------------------- the memo (647)
+
+# Fourteen of the eighteen tests here ask the same page for an answer. Seven call
+# `_pages()` and the rest compile a document that differs from the shipped one by
+# exactly one key — a dropped `moduleColumns`/`flow`, a `branchOrder`, the clock
+# bay neutered, the CH343 control sheet. Measured on this page (647 probe): one
+# `pc.compile_page` is **32 s** against a 0.006 s deepcopy of its result, while a
+# landing pass (`drawapply.module_plan`) is **0.12 s** — so the compile is the
+# whole file and the landing pass is left alone below. Fourteen compiles where
+# eight are different questions; the memo answers each distinct one once, and no
+# module under `src/` is touched.
+#
+# Two things make the sharing safe rather than a leak waiting to happen:
+#
+# * **the key is the content of the inputs** — a sha256 of the pickled circuit,
+#   presentation and book (0.3 ms together on this page) **and the identity of
+#   every hook a test installs.** The bay neutered is a different clock, and
+#   `_local_label_pin_pairs` is the hook `test_the_two_data_nets_are_paired…`
+#   replaces *to watch it work during the compile*: those runs key on their own
+#   wrapper, so they are never answered from a cache and the wrappers call the
+#   real functions. `_place_label_stub` is not in the key because the compile
+#   never calls it — it is the landing pass's, which is not cached at all.
+# * **every caller is handed its own `deepcopy`.** Nothing here writes to a
+#   result today; the copy is 6 ms and makes that a property no later edit can
+#   quietly break.
+_MEMO: dict[tuple, object] = {}
+
+#: The hooks a compile reads and a test here replaces, each with its module. The
+#: unpatched run keys on the function object itself, so an installed replacement
+#: can never be answered from its entry — and never answers one.
+_HOOKS = (
+    (dc, "_place_clock_bays"),
+    (dc, "_local_label_pin_pairs"),
+)
+
+
+def _patch_state() -> tuple:
+    """The hook objects currently installed, **by identity** — not by name."""
+    return tuple(getattr(module, name) for module, name in _HOOKS)
+
+
+def _digest(value) -> bytes:
+    return hashlib.sha256(pickle.dumps(value, protocol=4)).digest()
+
+
+def _memo(key: tuple, build):
+    full = (key, _patch_state())
+    if full not in _MEMO:
+        _MEMO[full] = build()
+    return copy.deepcopy(_MEMO[full])
+
+
+def _compile_page(circuit=None, presentation=None, book=None):
+    """One page compile of one scenario — paid once, copied out (647)."""
+    circuit = circuit if circuit is not None else _circuit()
+    presentation = presentation if presentation is not None else _presentation()
+    book = book if book is not None else _book()
+    return _memo(
+        ("page", _digest(circuit), _digest(presentation), _digest(book), PAGE_BOX),
+        lambda: pc.compile_page(
+            circuit, presentation, book, pc.PageCompileBudget(page_box=PAGE_BOX)
+        ),
+    )
 
 
 def _raw(name: str) -> dict:
@@ -322,9 +389,7 @@ def test_the_page_compiles_as_three_islands_with_the_clock_in_the_bridge():
     visual quality.
     """
     book = _book()
-    result = pc.compile_page(
-        _circuit(), _presentation(), book, pc.PageCompileBudget(page_box=PAGE_BOX)
-    )
+    result = _compile_page(_circuit(), _presentation(), book)
     assert result.ok, result.render_failures()
     assert result.pages, "no page candidate"
     page = result.pages[0]
@@ -389,9 +454,7 @@ def _data_carriers(plan, book):
 
 
 def _pages():
-    result = pc.compile_page(
-        _circuit(), _presentation(), _book(), pc.PageCompileBudget(page_box=PAGE_BOX)
-    )
+    result = _compile_page()
     assert result.ok, result.render_failures()
     assert result.pages, "no page candidate"
     return result.pages
@@ -407,8 +470,6 @@ def test_the_two_data_nets_are_paired_from_the_placed_geometry(monkeypatch):
     30), which is the same shape the CH343 sheet yields. What the page then does
     with the decision is a different question, pinned below.
     """
-    from boardwise.engines import drawcompiler as dc
-
     seen: list[dict] = []
     original = dc._local_label_pin_pairs
 
@@ -419,9 +480,9 @@ def test_the_two_data_nets_are_paired_from_the_placed_geometry(monkeypatch):
         return pairs
 
     monkeypatch.setattr(dc, "_local_label_pin_pairs", record)
-    pc.compile_page(
-        _circuit(), _presentation(), _book(), pc.PageCompileBudget(page_box=PAGE_BOX)
-    )
+    # 647: this compile is *for* the recording, so it keys on the installed
+    # wrapper and runs for real; the wrapper calls the real function above.
+    _compile_page()
 
     assert seen, "the two-net obligation was never paired"
     pairs = seen[0]
@@ -571,9 +632,7 @@ def _crossing_plan_facts(circuit, presentation, book):
     the landing pass's (`drawapply`, pinned below). Measuring a page's cross-island
     carriers must therefore not read `plan.segments` alone.
     """
-    result = pc.compile_page(
-        circuit, presentation, book, pc.PageCompileBudget(page_box=PAGE_BOX)
-    )
+    result = _compile_page(circuit, presentation, book)
     assert result.ok, result.render_failures()
     plan = result.pages[0].plan
     labels = sorted(
@@ -664,10 +723,7 @@ def test_a_page_whose_flow_names_every_module_is_the_only_one_that_moves():
         payload = copy.deepcopy(_raw("presentation"))
         payload.pop(drop)
         presentation = PresentationSpec.from_dict(payload)
-        result = pc.compile_page(
-            _circuit(), presentation, _book(),
-            pc.PageCompileBudget(page_box=PAGE_BOX),
-        )
+        result = _compile_page(_circuit(), presentation, _book())
         assert result.ok, result.render_failures()
         frames = {module.id: module.frame for module in result.pages[0].modules}
         # The old fill lays the modules **out along the page**, one after the
@@ -705,9 +761,7 @@ def test_every_crossing_label_lands_on_a_real_carrier():
     assert presentation.part_texts.get("H1") == "right", presentation.part_texts
     floor = presentation.label_policy.stub_min
     circuit, book = _circuit(), _book()
-    result = pc.compile_page(
-        circuit, presentation, book, pc.PageCompileBudget(page_box=PAGE_BOX)
-    )
+    result = _compile_page(circuit, presentation, book)
     assert result.ok, result.render_failures()
 
     original = drawapply._place_label_stub
@@ -735,6 +789,8 @@ def test_every_crossing_label_lands_on_a_real_carrier():
         monkey.setattr(drawapply, "_place_label_stub", record)
         try:
             try:
+                # 647: never memoised — this pass *is* the measurement, so it runs
+                # for real against the wrapper installed above.
                 drawapply.module_plan(
                     page.plan, circuit, presentation, book,
                     candidate_index=index, label_stubs=True, page_box=PAGE_BOX,
@@ -781,8 +837,6 @@ def test_a_stated_branch_order_is_consumed_and_an_unstated_one_is_not(monkeypatc
     left to decide — which is the third part of this test, and the reason the
     consumption contract has to be measured where the rungs still seat.
     """
-    from boardwise.engines import drawcompiler as dc
-
     with monkeypatch.context() as ladder:
         ladder.setattr(dc, "_place_clock_bays", lambda *args, **kwargs: frozenset())
         _assert_stated_order_moves_the_crystal(dc)
@@ -808,12 +862,8 @@ def _assert_stated_order_moves_the_crystal(dc):
     assert dc._stated_branch_order(ctx_shipped, branches) == {}
 
     # 2) it is consumed: the crystal moves to the first rung
-    before = pc.compile_page(
-        circuit, shipped, book, pc.PageCompileBudget(page_box=PAGE_BOX)
-    )
-    after = pc.compile_page(
-        circuit, stated, book, pc.PageCompileBudget(page_box=PAGE_BOX)
-    )
+    before = _compile_page(circuit, shipped, book)
+    after = _compile_page(circuit, stated, book)
     assert before.ok, before.render_failures()
     assert after.ok, after.render_failures()
     xi_before = _runs_of(before.pages[0].plan, "XI")
@@ -862,9 +912,7 @@ def _assert_the_bay_supersedes_the_rung_order():
 
     arms = {}
     for name, spec in (("shipped", shipped), ("stated", stated)):
-        result = pc.compile_page(
-            circuit, spec, book, pc.PageCompileBudget(page_box=PAGE_BOX)
-        )
+        result = _compile_page(circuit, spec, book)
         assert result.ok, result.render_failures()
         arms[name] = result.pages[0].plan
     for net_id in ("XI", "XO"):

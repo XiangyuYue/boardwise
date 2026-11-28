@@ -59,15 +59,74 @@ PAGE_BOX = (0.0, 0.0, 1170.0, 825.0)
 LONG_H1 = "PZ254V-22-10-A60-3000"
 
 
+#: Every case here re-declares the same book, the same circuit and — for five of
+#: them — the same page, and compiling is what this file costs. The declarations
+#: and the pages they compile to are memoised by their own digests, and a page
+#: is handed out as a **deepcopy**, so the sharing is read-only: no case can see
+#: what another case did to its copy.
+_CACHE: dict = {}
+
+
+def _live_hooks() -> tuple:
+    """The functions a cached value was built through, held by identity.
+
+    A cached entry is only honoured while these are still the very functions
+    that wrote it, so a monkeypatched compiler or judge is never answered from a
+    result it never produced.
+    """
+    return (
+        pc.compile_page,
+        pc.PageCompileBudget,
+        SymbolProfile.from_dict,
+        CircuitSpec.from_dict,
+        PresentationSpec.from_dict,
+        readability.derive_netlist,
+        layoutroles.analyze_decoupling,
+    )
+
+
+def _memo(namespace: str, key, build):
+    full = (namespace, key, _live_hooks())
+    value = _CACHE.get(full)
+    if value is None:
+        value = _CACHE[full] = build()
+    return value
+
+
+def _book_digest(book: dict[str, SymbolProfile]) -> tuple:
+    # `canonical_json`, not `geometry_hash`: the pitch perturbation scales the
+    # symbol's own text anchors too, and `geometry_hash` excludes texts on
+    # purpose. Two books are interchangeable only when they say the same thing.
+    return tuple(
+        sorted((ref, profile.canonical_json()) for ref, profile in book.items())
+    )
+
+
 def _book(raw: dict | None = None) -> dict[str, SymbolProfile]:
-    data = raw or RAW_LIBRARY
+    if raw is not None:
+        # A perturbed library is built once per call; its profiles are only read.
+        return {
+            item["symbolRef"]: SymbolProfile.from_dict(item)
+            for item in raw["profiles"]
+        }
+    # The default book is one declaration, so it is built once; the mapping is
+    # copied on the way out, the profiles themselves are only ever read.
+    return dict(_memo("book", "raw_library", _default_book))
+
+
+def _default_book() -> dict[str, SymbolProfile]:
     return {
         item["symbolRef"]: SymbolProfile.from_dict(item)
-        for item in data["profiles"]
+        for item in RAW_LIBRARY["profiles"]
     }
 
 
 def _presentation(parts: list[str] | None = None) -> PresentationSpec:
+    key = None if parts is None else tuple(parts)
+    return _memo("presentation", key, lambda: _build_presentation(parts))
+
+
+def _build_presentation(parts: list[str] | None) -> PresentationSpec:
     payload = copy.deepcopy(BASE_PRESENTATION)
     if parts is not None:
         for module in payload["modules"]:
@@ -84,16 +143,34 @@ def _presentation(parts: list[str] | None = None) -> PresentationSpec:
 
 
 def _circuit(mutate=None) -> CircuitSpec:
+    if mutate is None:
+        # The unperturbed circuit is one declaration; a spec is only ever read
+        # (every mutation below happens on the raw JSON before `from_dict`).
+        return _memo("circuit", "raw_circuit", _default_circuit)
     raw = copy.deepcopy(RAW_CIRCUIT)
-    if mutate is not None:
-        mutate(raw)
+    mutate(raw)
     return CircuitSpec.from_dict(raw)
 
 
+def _default_circuit() -> CircuitSpec:
+    return CircuitSpec.from_dict(copy.deepcopy(RAW_CIRCUIT))
+
+
 def _compile(circuit: CircuitSpec, presentation: PresentationSpec, book):
-    return pc.compile_page(
-        circuit, presentation, book, pc.PageCompileBudget(page_box=PAGE_BOX)
+    key = (
+        circuit.sha256(),
+        presentation.sha256(),
+        _book_digest(book),
+        PAGE_BOX,
     )
+    result = _memo(
+        "compile_page",
+        key,
+        lambda: pc.compile_page(
+            circuit, presentation, book, pc.PageCompileBudget(page_box=PAGE_BOX)
+        ),
+    )
+    return copy.deepcopy(result)
 
 
 def _first_page(result):

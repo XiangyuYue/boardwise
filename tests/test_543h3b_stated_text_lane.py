@@ -279,11 +279,48 @@ def payload_without_c1() -> dict:
     return body
 
 
+#: Every case below compiles one of four pages, and compiling is the whole cost
+#: of this file — the inputs are the same three declarations each time. So the
+#: compiled page is memoised by its declared inputs (the payload's canonical
+#: JSON, the page box) and handed out as a **deepcopy**, which keeps the sharing
+#: read-only: no case can see what another case did to its page.
+_PAGE_CACHE: dict = {}
+
+
+def _live_hooks() -> tuple:
+    """The functions a cached page was built through, held by identity.
+
+    A name in this module is not the function unless nothing patched it: the
+    entry is only honoured while these are still the very functions that wrote
+    it, so a monkeypatched compiler is never answered from a page it never
+    built.
+    """
+    return (
+        pc.compile_page,
+        pc.PageCompileBudget,
+        PresentationSpec.from_dict,
+        dc._part_box,
+        dc._tightened_side_boxes,
+        dc._overlaps,
+    )
+
+
 def compile_page(body: dict):
-    spec = PresentationSpec.from_dict(body)
-    result = pc.compile_page(CIRCUIT, spec, PROFILES, pc.PageCompileBudget(page_box=PAGE_BOX))
-    assert result.ok and result.pages, result
-    return result.pages[0]
+    key = (
+        "compile_page",
+        json.dumps(body, sort_keys=True),
+        PAGE_BOX,
+        _live_hooks(),
+    )
+    cached = _PAGE_CACHE.get(key)
+    if cached is None:
+        spec = PresentationSpec.from_dict(body)
+        result = pc.compile_page(
+            CIRCUIT, spec, PROFILES, pc.PageCompileBudget(page_box=PAGE_BOX)
+        )
+        assert result.ok and result.pages, result
+        cached = _PAGE_CACHE[key] = result.pages[0]
+    return copy.deepcopy(cached)
 
 
 def c1_rows(page):

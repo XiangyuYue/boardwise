@@ -22,15 +22,121 @@ from boardwise.engines import drawcompiler as dc
 from boardwise.engines import placement
 
 
+# ---------------------------------------------------------------------------
+# 647: one scenario page per module, not one per test.
+#
+# Every test below asks the same page the same questions, and none of those
+# questions is cheap: `base._context` is 5 ms, but `base._base` walks the ladder
+# for **12.9 s**, and the seat-first terminals add 2.5-22 s each — 781 s in the
+# 647 heat map spent on 35 identical derivations. So each answer is computed
+# once per scenario and shared.
+#
+# Why sharing the objects themselves is safe here, measured rather than assumed:
+# a probe (`.tmp_647/probe_mutation.py`) pickled `(ctx, placed, templates)` and
+# re-hashed them around every consumer this file uses —
+# `_seat_first_terminal_seats`, `_panel_text_map`, `_part_texts`,
+# `_seat_first_plans`, `_seat_first_text/ordered/path_first_terminal`,
+# `_seat_first_validate` and `_path_first_plan`/`_path_first_audit`/
+# `_seat_first_label_failures` — and not one consumer changed a byte; a second
+# call of the most expensive one returned the same reading. The tests that
+# doctor an answer doctor a **copy**: every edit is `dataclasses.replace` on the
+# plans and segments handed to them, never on the objects themselves. A deepcopy
+# measured 4 ms per test and would buy nothing the probe does not already show,
+# and sharing the built object is what `tests/test_141_channel_aisles.py` does
+# with its plan.
+#
+# The key is the scenario — `panels` on or off — the only input that differs
+# between the two pages this file reads.
+
+_CONTEXTS: dict[bool, dc._Context] = {}
+_PLACEMENTS: dict[bool, tuple] = {}
+_TEMPLATES: dict[bool, tuple] = {}
+_ANSWERS: dict[tuple, object] = {}
+
+_ORIGINAL_SERVICE_TEMPLATES = dc._service_templates
+_ORIGINAL_SIGNAL_PREFLIGHT = dc._seat_first_signal_preflight
+
+
+def _scenario(ctx) -> bool:
+    """The scenario key this context is filed under."""
+    for panels, built in _CONTEXTS.items():
+        if built is ctx:
+            return panels
+    raise AssertionError("this context did not come from _ctx()")
+
+
 def _ctx(panels=True):
-    return base._context([base._panel_payload()] if panels else None)
+    key = bool(panels)
+    if key not in _CONTEXTS:
+        _CONTEXTS[key] = base._context(
+            [base._panel_payload()] if key else None)
+    return _CONTEXTS[key]
 
 
-def _templates(ctx):
+def _base_once(ctx):
+    """`base._base(ctx)` — the ladder, walked once per scenario (12.9 s)."""
+    key = _scenario(ctx)
+    if key not in _PLACEMENTS:
+        _PLACEMENTS[key] = base._base(ctx)
+    return _PLACEMENTS[key]
+
+
+def _derive_templates(ctx):
     templates, failure = dc._service_templates(
         ctx, (0.0, 0.0), tuple(sorted(ctx.slots)))
     assert failure is None, failure.detail
     return templates
+
+
+def _templates(ctx):
+    """The service-branch candidates of this page, derived once per scenario."""
+    if dc._service_templates is not _ORIGINAL_SERVICE_TEMPLATES:
+        # a test replaced the derivation; ask the replacement, never the cache
+        return _derive_templates(ctx)
+    key = _scenario(ctx)
+    if key not in _TEMPLATES:
+        _TEMPLATES[key] = _derive_templates(ctx)
+    return _TEMPLATES[key]
+
+
+def _answer(ctx, name, derive):
+    """One seat-first reading of this page, taken once per scenario."""
+    key = (_scenario(ctx), name)
+    if key not in _ANSWERS:
+        _ANSWERS[key] = derive()
+    return _ANSWERS[key]
+
+
+def _fixed_plans(ctx, placed):
+    """`dc._seat_first_plans` — 2.5 s, asked three times of one page."""
+    return _answer(ctx, "plans", lambda: dc._seat_first_plans(ctx, placed))
+
+
+def _text_terminal(ctx, placed):
+    """`dc._seat_first_text_terminal` — 5 s, asked twice of one page."""
+    return _answer(
+        ctx, "text", lambda: dc._seat_first_text_terminal(ctx, placed))
+
+
+def _ordered_terminal(ctx, placed):
+    """`dc._seat_first_ordered_terminal` — 17 s, asked twice of one page."""
+    return _answer(
+        ctx, "ordered", lambda: dc._seat_first_ordered_terminal(ctx, placed))
+
+
+def _path_first(ctx, placed, replay=False):
+    """`dc._seat_first_path_first_terminal` — 22 s, asked of one page five times.
+
+    Two readings are cached (the replaying one and the plain one); the caller
+    that replaces the signal preflight (to prove the terminal refuses a signal
+    routed through the seats) goes straight to the real function: its answer is
+    about *that* preflight, not about this page's.
+    """
+    if dc._seat_first_signal_preflight is not _ORIGINAL_SIGNAL_PREFLIGHT:
+        return dc._seat_first_path_first_terminal(ctx, placed, replay=replay)
+    return _answer(
+        ctx, f"path-first:{replay}",
+        lambda: dc._seat_first_path_first_terminal(ctx, placed, replay=replay))
 
 
 
@@ -57,7 +163,7 @@ def test_a_page_without_panel_groups_has_no_service_templates():
 
 def test_the_base_seats_all_four_with_the_from_foot_on_the_host_axis():
     ctx = _ctx()
-    placed, failure = base._base(ctx)
+    placed, failure = _base_once(ctx)
     assert failure is None, failure.detail
     assert [plan.group_id for plan in placed.service_plans] == [
         "service:C1", "service:D1", "service:D2", "service:R1"]
@@ -79,7 +185,7 @@ def test_the_base_seats_all_four_with_the_from_foot_on_the_host_axis():
 
 def test_service_plans_never_join_panel_plans():
     ctx = _ctx()
-    placed, failure = base._base(ctx)
+    placed, failure = _base_once(ctx)
     assert failure is None
     assert placed.panel_plans and placed.service_plans
     panel_parts = {cell.part_id for plan in placed.panel_plans for cell in plan.cells}
@@ -115,7 +221,7 @@ def test_a_seat_declared_on_the_side_the_pin_does_not_face_is_refused():
     import dataclasses
     c1 = next(item for item in templates if item.cell.part_id == "C1")
     flipped = dataclasses.replace(c1, side="right")
-    placed, failure = base._base(ctx)
+    placed, failure = _base_once(ctx)
     assert failure is None
     plan = placement.bind_service_plans(
         placement.PlacementInput(
@@ -136,7 +242,7 @@ def test_a_seat_declared_on_the_side_the_pin_does_not_face_is_refused():
 # ===================== 548D3S3：service 文字与固定旗进入 SeatFirst（§35B1）
 
 def _placed(ctx):
-    placed, failure = base._base(ctx)
+    placed, failure = _base_once(ctx)
     assert failure is None, failure.detail
     return placed
 
@@ -260,7 +366,7 @@ def test_service_text_is_printed_at_the_box_its_seat_reserved():
 def test_every_service_terminal_is_a_fixed_seat_of_the_plan():
     ctx = _ctx()
     placed = _placed(ctx)
-    plans, page = dc._seat_first_plans(ctx, placed)
+    plans, page = _fixed_plans(ctx, placed)
     assert page is None
     assert [plan.net for plan in plans] == ["3V3", "GND"]
     seats, failure = dc._seat_first_terminal_seats(ctx, placed)
@@ -296,7 +402,7 @@ def _doctored(plans, net_id, member, **seat_changes):
 def test_a_service_terminal_is_not_replaced_by_an_automatic_seat():
     ctx = _ctx()
     placed = _placed(ctx)
-    plans, _page = dc._seat_first_plans(ctx, placed)
+    plans, _page = _fixed_plans(ctx, placed)
     doctored = _doctored(
         plans, "GND", "D1.2", fixed=False, source=dc.SEAT_FIRST_AUTO)
     failures = dc._seat_first_validate(ctx, placed, doctored)
@@ -308,7 +414,7 @@ def test_a_service_terminal_is_not_replaced_by_an_automatic_seat():
 def test_a_service_terminal_is_not_moved():
     ctx = _ctx()
     placed = _placed(ctx)
-    plans, _page = dc._seat_first_plans(ctx, placed)
+    plans, _page = _fixed_plans(ctx, placed)
     anchor = next(
         entry.seat.anchor for plan in plans if plan.net == "GND"
         for entry in plan.assignments if "D1.2" in entry.members)
@@ -326,14 +432,14 @@ def test_the_ordered_prototype_records_the_service_seat_it_cannot_hold():
     改在 panel 'keys' 的 S1 宿主引线上拒（引线穿过 U1 自己印出的两行文字）。"""
     ctx = _ctx()
     placed = _placed(ctx)
-    terminal = dc._seat_first_text_terminal(ctx, placed)
+    terminal = _text_terminal(ctx, placed)
     assert terminal.ok
     assert sum(len(plan.assignments) for plan in terminal.plans) == 11
     seats, _failure = dc._seat_first_terminal_seats(ctx, placed)
     d1 = next(cell for plan in placed.service_plans
               if plan.group_id == "service:D1" for cell in plan.cells)
     assert seats[("GND", "D1.2")][0] == (d1.to_seat[0], d1.to_seat[1] - dc.FLAG_LEAD)
-    answer = dc._seat_first_ordered_terminal(ctx, placed)
+    answer = _ordered_terminal(ctx, placed)
     assert not answer.ok
     assert len(answer.plans) == 2 and answer.signals.segments
     assert [item[0] for item in answer.signals.fallbacks] == ["LED2"]
@@ -515,7 +621,7 @@ def test_the_located_walls_are_the_reserves_and_every_panel_leg():
         box for plan in placed.service_plans for box in plan.reserved_boxes)
     assert walls == expected
     assert legs and dc.PIN_TEXT_WALL == 1.0
-    assert dc._service_located_walls(base._base(base._context(None))[0]) == []
+    assert dc._service_located_walls(_base_once(_ctx(panels=False))[0]) == []
 
 
 def test_no_printed_row_stands_on_a_panel_host_lead():
@@ -564,7 +670,7 @@ def test_the_initial_panel_channels_are_legal_on_the_placed_texts():
 def test_the_path_first_terminal_routes_the_signals_around_the_members():
     ctx = _ctx()
     placed = _placed(ctx)
-    answer = dc._seat_first_path_first_terminal(ctx, placed)
+    answer = _path_first(ctx, placed, replay=True)
     assert answer.ok, [item.detail for item in answer.refusals]
     assert [plan.net for plan in answer.plans] == ["3V3", "GND"]
     assert sorted(net for net, _runs in answer.signals.segments) == ["BOOT0", "LED1"]
@@ -613,7 +719,7 @@ def test_a_signal_routed_through_the_members_is_refused(monkeypatch):
         return real(*args, **kwargs)
 
     monkeypatch.setattr(dc, "_seat_first_signal_preflight", blind)
-    answer = dc._seat_first_path_first_terminal(ctx, placed, replay=False)
+    answer = _path_first(ctx, placed, replay=False)
     assert not answer.ok
     details = [item.detail for item in answer.refusals]
     assert any(
@@ -624,7 +730,7 @@ def test_a_signal_routed_through_the_members_is_refused(monkeypatch):
 def test_a_name_on_a_printed_row_is_refused_by_the_terminal_check():
     ctx = _ctx()
     placed = _placed(ctx)
-    answer = dc._seat_first_path_first_terminal(ctx, placed, replay=False)
+    answer = _path_first(ctx, placed, replay=False)
     assert answer.ok
     scene = answer.scene
     row = scene.texts[0].bbox
@@ -653,13 +759,13 @@ def test_the_path_first_terminal_is_deterministic():
 def test_the_old_ordered_terminal_is_untouched_by_the_path_first_one():
     ctx = _ctx()
     placed = _placed(ctx)
-    answer = dc._seat_first_ordered_terminal(ctx, placed)
+    answer = _ordered_terminal(ctx, placed)
     assert not answer.ok
     details = [item.detail for item in answer.refusals]
     assert any(
         "'U1.VBAT'" in text and "'BOOT0'" in text and "(-95, 10)" in text
         for text in details), details
-    assert dc._seat_first_text_terminal(ctx, placed).ok
+    assert _text_terminal(ctx, placed).ok
     assert dc._seat_first_channel_terminal(ctx, placed).ok
 
 
@@ -698,7 +804,7 @@ def test_the_service_page_compiles_from_the_path_first_terminal():
 def test_the_audit_names_a_missing_seat_flag(monkeypatch):
     ctx = _ctx()
     placed = _placed(ctx)
-    terminal = dc._seat_first_path_first_terminal(ctx, placed, replay=False)
+    terminal = _path_first(ctx, placed, replay=False)
     plan, _notes, problem = dc._path_first_plan(ctx, placed, terminal)
     assert problem is None
     trimmed = dataclasses.replace(
@@ -712,7 +818,7 @@ def test_the_audit_names_a_missing_seat_flag(monkeypatch):
 def test_the_audit_names_a_cross_net_short():
     ctx = _ctx()
     placed = _placed(ctx)
-    terminal = dc._seat_first_path_first_terminal(ctx, placed, replay=False)
+    terminal = _path_first(ctx, placed, replay=False)
     plan, _notes, problem = dc._path_first_plan(ctx, placed, terminal)
     assert problem is None
     first = plan.segments[0]
@@ -729,8 +835,8 @@ def test_the_audit_names_a_cross_net_short():
 
 def test_a_page_without_service_cells_keeps_the_old_build(monkeypatch):
     """无 service 座的页面不进 path-first 分支（旧 build 原样）。"""
-    ctx = base._context(None)
-    placed, failure = base._base(ctx)
+    ctx = _ctx(panels=False)
+    placed, failure = _base_once(ctx)
     assert failure is None
     assert placed.service_plans == ()
 
@@ -747,7 +853,7 @@ def test_the_audit_names_a_wire_between_two_seats_of_one_rail():
     """两座之间的真实接线必须被拒：用两座自己 path 上的真实点，不是跨网短接。"""
     ctx = _ctx()
     placed = _placed(ctx)
-    terminal = dc._seat_first_path_first_terminal(ctx, placed, replay=False)
+    terminal = _path_first(ctx, placed, replay=False)
     plan, _notes, problem = dc._path_first_plan(ctx, placed, terminal)
     assert problem is None
     rail = next(item for item in terminal.plans if item.net == "3V3")

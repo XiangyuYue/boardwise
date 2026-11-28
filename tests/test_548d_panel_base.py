@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import copy
 import dataclasses
+import json
 
 import pytest
 
@@ -52,6 +53,12 @@ def _panel_payload(**overrides) -> dict:
 
 
 def _context(panels=None, modules=None) -> dc._Context:
+    """The prepared context of one scenario, built once and copied out (647)."""
+    return _memo(_context_key(panels, modules),
+                 lambda: _build_context(panels, modules))
+
+
+def _build_context(panels=None, modules=None) -> dc._Context:
     circuit = p32.CircuitSpec.from_dict({
         "parts": copy.deepcopy(p32._parts()),
         "nets": copy.deepcopy(p32._nets()),
@@ -74,11 +81,24 @@ def _context(panels=None, modules=None) -> dc._Context:
         dc.CompileBudget(max_candidates=4),
     )
     assert prepared.context is not None, [f.detail for f in prepared.failures]
-    return prepared.context
+    context = prepared.context
+    # 647: the scenario this context was compiled from, carried on the object so
+    # the memos below key on the *input* (`deepcopy` keeps the attribute).
+    context.memo_scenario = _context_key(panels, modules)
+    return context
 
 
 def _base(ctx):
-    """The first ladder variant that produces a placement (the compile's own walk)."""
+    """The first ladder variant that produces a placement (the compile's own walk).
+
+    Built once per scenario (647): the walk is 12.3 s on this page and every test
+    here asks the same question of the same documents.
+    """
+    return _memo(("base", getattr(ctx, "memo_scenario", None), _ctx_state(ctx)),
+                 lambda: _build_base(ctx))
+
+
+def _build_base(ctx):
     first = None
     for variant in dc._variants(ctx):
         placed, failure = dc._place_chain_and_shelf(ctx, variant)
@@ -87,6 +107,137 @@ def _base(ctx):
         if first is None:
             first = failure
     return None, first
+
+
+# ---------------------------------------------------------------------------
+# 647: one compile per scenario, shared by every test in this batch
+# ---------------------------------------------------------------------------
+# Every test here — and every test in `test_548d_panel_seat_first.py`, which
+# takes this module as its fixture — rebuilt the same context and the same base
+# placement, and the seat-first side then re-ran the seat/text/channel/label
+# ladder it measures. The inputs repeat exactly (one MCU32/KEY page, one panel
+# payload, no panels); one serial run of the two files was 599 s + 757 s, with
+# ~20 tests paying ~13.5 s each for the answer the test before them had.
+#
+# The memo is **test-side only** (`src/` is untouched): one build per
+# `(scenario, patch state)`, and every caller is handed its own `deepcopy`.
+# Copying is the cheap half — measured on this page: `_base` 12.3 s against a
+# 0.002 s placement copy, `dc.compile` 10.2 s, `_seat_first_channel_terminal`
+# 11.7 s against a 0.001 s context copy.
+#
+# Two things make the sharing safe rather than a leak waiting to happen:
+#
+# * **the patch state is part of the key.** This file's service-seat isolations
+#   replace `_service_templates` / `_service_branch_parts`, the seat-first file
+#   replaces them for its whole module, and one test here replaces
+#   `_anchor_to_page`; each changes the answer, so a run whose hooks differ
+#   builds its own entry instead of being served another state's answer.
+# * **every caller gets a copy.** Four tests here mutate what they were given
+#   (`presentation.user_locks` twice, `presentation` itself once, `ctx.book`
+#   once) and one helper mutates a placement's origins; on a shared object those
+#   would reach the next test. The copies are why they cannot.
+_MEMO: dict[tuple, object] = {}
+
+#: The hooks this batch's fixtures monkeypatch, captured at import time (before
+#: any test's monkeypatch can have replaced one).
+_IMPORTED_HOOKS = {
+    name: getattr(dc, name)
+    for name in (
+        "_anchor_to_page", "_declared_rows", "_expressions",
+        "_panel_lead_obstacles", "_seat_first_joint", "_seat_first_net_jobs",
+        "_seat_first_text_plan", "_service_branch_parts", "_service_templates",
+    )
+}
+_IMPORTED_ROUTE = dc._Router.route
+_IMPORTED_PANEL_SOLVE = placement._solve_panel_relative
+
+
+def _patch_state() -> tuple:
+    """Which hooks a test has replaced, by identity against the import-time ones."""
+    return (
+        tuple(getattr(dc, name) is hook for name, hook in _IMPORTED_HOOKS.items()),
+        dc.SEAT_FIRST_EXPANSIONS,
+        dc._Router.route is _IMPORTED_ROUTE,
+        placement._solve_panel_relative is _IMPORTED_PANEL_SOLVE,
+    )
+
+
+def _memo(key, build):
+    """One build per `(key, patch state)`; the caller always gets its own copy."""
+    full = (key, _patch_state())
+    answer = _MEMO.get(full)
+    if answer is None:
+        answer = _MEMO[full] = build()
+    return copy.deepcopy(answer)
+
+
+def _payload_key(value) -> str:
+    """A panel/module payload as a hashable key: the text, not the object."""
+    return json.dumps(value, sort_keys=True, default=repr)
+
+
+def _context_key(panels=None, modules=None) -> tuple:
+    return ("context", _payload_key(panels), _payload_key(modules))
+
+
+def _ctx_state(ctx) -> tuple:
+    """What a test in this batch changes *after* a context reaches it."""
+    presentation = ctx.presentation
+    return (
+        type(presentation).__name__,
+        tuple(sorted(repr(item) for item in
+                     (getattr(presentation, "user_locks", ()) or ()))),
+        tuple(sorted(ctx.book)),
+    )
+
+
+def _compiled(ctx):
+    """`dc.compile` on this scenario, built once: it is this file's whole stage."""
+    return _memo(
+        ("compile", getattr(ctx, "memo_scenario", None), _ctx_state(ctx)),
+        lambda: dc.compile(ctx.circuit, ctx.presentation, ctx.book,
+                           dc.CompileBudget(max_candidates=4)))
+
+
+def _panel_scenario():
+    """The `(ctx, placed)` pair the seat-first file measures, built once (647)."""
+    return _memo("panel-scenario", _build_panel_scenario)
+
+
+def _build_panel_scenario():
+    ctx = _build_context([_panel_payload()])
+    placed, failure = _build_base(ctx)
+    assert failure is None, failure.detail if failure else ""
+    # `_build_base` ran the placement ladder on this context; drop the lazy
+    # answers it left behind so every copy below is what a freshly built
+    # context would give (a warm `topology` would short-circuit a search).
+    ctx.topology = None
+    ctx.service_relations = None
+    return ctx, placed
+
+
+def _derived(name, ladder):
+    """One seat-first ladder's answer for that scenario, built once (647)."""
+    return _memo(("derived", name), ladder)
+
+
+def _is_panel_scenario(ctx, placed) -> bool:
+    """True when this pair is still a copy of the canonical panel scenario (647).
+
+    A ladder may be shared only for the question it actually answers: the
+    context's scenario and live state, and the placement's origins (the one
+    field these tests edit in place — `_foreign_on_the_panel` moves a part).
+    """
+    if placed is None or not hasattr(placed, "origins"):
+        return False
+    canonical_ctx, canonical_placed = _panel_scenario()
+    return (
+        getattr(ctx, "memo_scenario", None)
+        == getattr(canonical_ctx, "memo_scenario", None)
+        and _ctx_state(ctx) == _ctx_state(canonical_ctx)
+        and tuple(sorted(placed.origins.items()))
+        == tuple(sorted(canonical_placed.origins.items()))
+    )
 
 
 # ============================================== 1. base：真实 2×2 + 计划
@@ -944,9 +1095,7 @@ def test_a_path_that_cannot_be_shortened_stays_legal_and_unchanged():
 def test_a_panel_page_compiles_with_its_supply_flags_grouped():
     ctx = _context([_panel_payload()])
     assert dc._flag_grouping(ctx) is True
-    result = dc.compile(
-        ctx.circuit, ctx.presentation, ctx.book,
-        dc.CompileBudget(max_candidates=4))
+    result = _compiled(ctx)
     assert result.ok, result.render_failures()[:600]
     plan = result.candidates[0]
     assert plan.evidence.hard_violations == []
@@ -961,9 +1110,7 @@ def test_a_page_without_panels_keeps_flag_grouping_off():
 def test_panel_terminal_seats_win_over_the_grouping_pass():
     """The plan's explicit terminal anchors are the drawn flag anchors."""
     ctx = _context([_panel_payload()])
-    result = dc.compile(
-        ctx.circuit, ctx.presentation, ctx.book,
-        dc.CompileBudget(max_candidates=4))
+    result = _compiled(ctx)
     assert result.ok, result.render_failures()[:600]
     plan = result.candidates[0]
     symbols = {(dc._key((item.x, item.y)), item.net)

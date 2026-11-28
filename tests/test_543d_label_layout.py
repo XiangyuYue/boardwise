@@ -124,11 +124,27 @@ def _presentation(
     return PresentationSpec.from_dict(payload)
 
 
+#: The page compile is a pure function of the three presentation flags, and six
+#: of the tests below ask for the same page; one page costs ~35 s, so the flags
+#: are the cache key and each caller gets its own **deep copy** — the baseline
+#: gave every test a page of its own, and a shared object would let one test's
+#: read turn into another's answer.
+_COMPILE_CACHE: dict[tuple, pc.PageCompileResult] = {}
+_PAGE_CACHE: dict[tuple, object] = {}
+
+
+def _flags_key(flags: dict) -> tuple:
+    return tuple(sorted((name, bool(value)) for name, value in flags.items()))
+
+
 def _compile(**flags):
-    return pc.compile_page(
-        CIRCUIT, _presentation(**flags), BOOK,
-        pc.PageCompileBudget(page_box=PAGE_BOX),
-    )
+    key = _flags_key(flags)
+    if key not in _COMPILE_CACHE:
+        _COMPILE_CACHE[key] = pc.compile_page(
+            CIRCUIT, _presentation(**flags), BOOK,
+            pc.PageCompileBudget(page_box=PAGE_BOX),
+        )
+    return copy.deepcopy(_COMPILE_CACHE[key])
 
 
 _PLAN_CACHE: dict[str, object] = {}
@@ -149,20 +165,25 @@ def _plan_for(page):
     return _PLAN_CACHE[key]
 
 
-def _page():
-    result = _compile()
-    assert result.ok, result.render_failures()
-    assert result.pages
-    # The page compiler may rank a candidate whose H1 rows leave no free name
-    # stub; the batch selects the first candidate that also builds the landing
-    # plan (the same "at least one" rule the compile gate states).
-    for page in result.pages:
-        try:
-            _plan_for(page)
-        except drawapply.DrawPlanError:
-            continue
-        return page
-    raise AssertionError("no page candidate builds a ChangePlan")
+def _page(**flags):
+    key = _flags_key(flags)
+    if key not in _PAGE_CACHE:
+        result = _compile(**flags)
+        assert result.ok, result.render_failures()
+        assert result.pages
+        # The page compiler may rank a candidate whose H1 rows leave no free name
+        # stub; the batch selects the first candidate that also builds the landing
+        # plan (the same "at least one" rule the compile gate states).
+        for page in result.pages:
+            try:
+                _plan_for(page)
+            except drawapply.DrawPlanError:
+                continue
+            _PAGE_CACHE[key] = page
+            break
+        else:
+            raise AssertionError("no page candidate builds a ChangePlan")
+    return copy.deepcopy(_PAGE_CACHE[key])
 
 
 def _pin(plan, member: str) -> tuple[float, float]:
