@@ -587,7 +587,12 @@ def test_ic_periphery_is_registered_on_every_face_a_grammar_must_be():
     assert isinstance(instance, DrawingGrammar)
     assert instance.name == "ic-periphery"
     assert grammar.ROLES_BY_GRAMMAR["ic-periphery"] == (
-        "core", "bridge", "shunt", "rail", "gnd",
+        "core", "bridge", "shunt", "rail", "gnd", "out",
+    ), (
+        "629B (7bc9831) appended 'out': the grammar has bound it since "
+        "a8613c5/ba3fd2d (the coreless bank and the branch pass), so the "
+        "published table had to list it — the old five-role expectation was "
+        "the table's own omission, not a role to remove"
     )
     assert "ic_periphery" in grammar.__all__
 
