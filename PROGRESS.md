@@ -4,6 +4,26 @@ Living index. Details live in `tasks/*.md` (one book per task) and
 `docs/implementation-log.md` (the connector debugging arc). This file only
 collects the current truth and the pointers.
 
+## [2026-11-29] 647 全量墙时治理：十大重文件编译共享化
+
+- 全量串行总 CPU 曾达 **240 min**（6 并发墙时 42:52）。按 JUnit 耗时榜对前 10 个重文件
+  （548d panel 三件套、543g 两件、543d、145a、543h3b、543e、548p142）做**测试文件内**
+  模块级缓存：重复编译/摆放/候选生成共享结果，键 = 场景参数/内容 sha256，
+  monkeypatch 钩子按原函数身份设闸直连，出口 deepcopy 或不可变性证明防串扰；
+  确定性用例与 spy 观察的 pass 不缓存。生产代码零改动。
+- 实测（逐文件前后对照，收集数不变、断言零删改、无 skip/xfail、连续 3 遍无污染）：
+  panel_base 599→281s、seat_first 757→261s、service_consumers 721→269s、
+  clock_bay 439→282s、second_topology 542→319s、label_layout 322→82s、
+  walls 323→167s、stated_text_lane 349→138s、perturbations 289→204s、
+  joint_channel 304→223s。**前 10 文件合计 4645s → 2246s（−51.7%）**。
+- `docs/testing-doctrine.md` 新增「重编译类测试的缓存写法约定（647 立）」：
+  何时缓存/键怎么取/钩子身份闸/防串扰/不许缓存/验收口径，新增与跨平台测试照此写。
+- 全量对照复跑（647，2036s/33:56，JUnit `.tmp_perf_pytest/junit-647.xml`）：**14208 passed / 7 failed**；
+  总串行 CPU 14412s → **11598s（−19.5%）**，墙时 42:52 → **33:56（−20.8%）**。
+  7 条红均不在优化文件内，为绘制线并行开发的新行为变化（098 scene9、draw_plan_saved_page、
+  548d_page_arrangement、540_cli_shared/review 路由、631b、534），按 owner 披露，不属本批。
+  提交 `e8d2790 perf(test): share repeated compiles across the ten heaviest test files (647)`。
+
 ## [2026-11-26] 621E1 分发+握手 / 621E2 auto 开放 / 621E4 退役方案
 
 - **621E1**：`boardwise-cli` 增 `version` 子命令（workspace version 0.6.3，三处版本钉）；
