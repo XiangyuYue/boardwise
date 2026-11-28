@@ -207,6 +207,242 @@ def test_a_walled_in_start_is_absent_and_the_search_still_answers():
     assert field is None or router.node((10.0, 10.0)) not in field
 
 
+# ------------------------------------- 4b. an unreachable start is refused early
+
+
+#: Four hair boxes, each swallowing exactly one lattice neighbour of the goal, on
+#: a 5-unit lattice with bounds ``(0, 0, 60, 60)``. The goal at ``(30, 30)`` is
+#: itself walkable — so the field is built, completely, and is not ``None`` — but
+#: nothing can step into it: every one of its four neighbours is a wall. Start is
+#: ``(5, 5)``, far outside. A route here is impossible, and the *field* says so
+#: without a single search probe: reverse Dijkstra from the goal relaxes no
+#: neighbour, so the field is ``{goal: 0.0}`` and the start is absent.
+_FENCE = [
+    (32.0, 27.0, 38.0, 33.0),  # node (7, 6) — the goal's east neighbour
+    (22.0, 27.0, 28.0, 33.0),  # node (5, 6) — west
+    (27.0, 32.0, 33.0, 38.0),  # node (6, 7) — north
+    (27.0, 22.0, 33.0, 28.0),  # node (6, 5) — south
+]
+
+#: The same fence with its east wall dropped: the goal is enterable again through
+#: node (7, 6), and the page is reachable without touching the other three walls.
+_OPEN_FENCE = _FENCE[1:]
+
+
+def test_an_unreachable_start_is_refused_without_a_single_search_probe(monkeypatch):
+    """The field is a supergraph of the routed graph; a complete field without
+    the start *proves* there is no route, so ``route`` must answer ``None``
+    before the forward A\\* runs at all.
+
+    Measured cause (600): six unreachable ``route`` calls in one panel compile had
+    a five-node cost field that did not contain the start, and still spent ~402 s
+    of a 501 s profile exhausting the page. ``_step_free`` is the forward search's
+    own probe (the field build never calls it), so counting it is the honest
+    witness that the search did not start — a ``calls > 0`` here means the guard
+    is gone, which on the original implementation is exactly what this test saw.
+    """
+    router = _router(bounds=(0.0, 0.0, 60.0, 60.0), boxes=list(_FENCE))
+    start, goal = (5.0, 5.0), (30.0, 30.0)
+    start_node, goal_node = router.node(start), router.node(goal)
+
+    # The fixture must produce the situation the guard is about, not a vacuous
+    # one: a *real* (non-None) field, holding the goal, missing the start.
+    field = router._cost_field({goal_node})
+    assert field is not None, "fixture gave no field at all (that is the other path)"
+    assert goal_node in field
+    assert start_node not in field
+    assert not router._wall(goal_node), "the goal must be walkable for a field to exist"
+
+    probes: list[tuple[tuple[int, int], tuple[int, int]]] = []
+    real_step_free = _Router._step_free
+
+    def spy(self, node, other):
+        probes.append((node, other))
+        return real_step_free(self, node, other)
+
+    monkeypatch.setattr(_Router, "_step_free", spy)
+
+    assert router.route(start, goal) is None
+    assert not probes, (
+        f"the forward search ran {len(probes)} step probes on a route the field "
+        "already proved impossible — the early refusal is gone"
+    )
+
+
+def test_a_reachable_corridor_is_still_drawn_point_by_point():
+    """The refusal must never fire on a route that exists.
+
+    Two boxes leave only ``x = 100`` open between ``y = 20`` and ``y = 100``: one
+    legal path, pinned below node by node, so a guard that walled off reachable
+    starts cannot hide behind "some path came back".
+    """
+    router = _router(boxes=[(0.0, 0.0, 95.0, 200.0), (105.0, 0.0, 200.0, 200.0)])
+    start, goal = (100.0, 20.0), (100.0, 100.0)
+    field = router._cost_field({router.node(goal)})
+    assert field is not None and router.node(start) in field, (
+        "a reachable start must be in the field, or the new refusal would fire here"
+    )
+
+    path = router.route(start, goal)
+    assert path is not None, "a reachable corridor was refused"
+    steps = [(100.0, float(y)) for y in range(20, 101, 5)]
+    assert path == steps
+    assert _cost(router, path) == pytest.approx(16.0)
+
+
+def test_an_open_fence_is_walked_around_not_refused():
+    """Same page with one wall opened: reachable, and reached node by node.
+
+    This is the nearest neighbour of the counterexample above — identical boxes,
+    identical field build, one box removed — so it pins that the refusal keys on
+    the field *containing the start*, not on the page looking walled.
+    """
+    router = _router(bounds=(0.0, 0.0, 60.0, 60.0), boxes=list(_OPEN_FENCE))
+    start, goal = (5.0, 5.0), (30.0, 30.0)
+    start_node, goal_node = router.node(start), router.node(goal)
+    field = router._cost_field({goal_node})
+    assert field is not None
+    assert start_node in field, "one wall opened, yet the start is still outside the field"
+
+    path = router.route(start, goal)
+    assert path is not None, "a reachable page was refused"
+    assert path[0] == start and path[-1] == goal
+    nodes = [router.node(point) for point in path]
+    for previous, node in zip(nodes, nodes[1:]):
+        assert abs(node[0] - previous[0]) + abs(node[1] - previous[1]) == 1, (
+            f"{previous} -> {node} is not one lattice step"
+        )
+    for node in nodes:
+        assert not router._wall(node), f"the path stands on a wall at {router.point(node)}"
+    bends = sum(
+        1
+        for a, b, c in zip(nodes, nodes[1:], nodes[2:])
+        if (b[0] - a[0], b[1] - a[1]) != (c[0] - b[0], c[1] - b[1])
+    )
+    # No foreign wire on this page, so the only price above the field's own
+    # lower bound is the bends: the path is the optimal one, not merely legal.
+    assert _cost(router, path) == pytest.approx(field[start_node] + TURN_COST * bends)
+
+
+# ----------------------------- 4c. an end outside `bounds` is not "unreachable"
+
+
+#: Grid 5 with residue 2, so the lattice is ``2 + 5n``: node ``-1`` sits at
+#: ``x = -3`` (outside ``bounds = (0, 0, 60, 60)``) and its neighbour node ``0`` at
+#: ``x = 2`` (inside). That is the panel's shape — a start on a pin just off the
+#: corridor, one step from a node the field values — and it is why "the field does
+#: not hold the start" is not a proof on its own: the field only values in-bounds
+#: nodes, so it can never hold an outside start.
+_OUTSIDE_RESIDUE = (2.0, 2.0)
+
+
+def test_a_start_outside_the_bounds_walks_in_and_is_not_refused():
+    """Round 1 of 600 refused this route: it fired on "start not in field" while
+    the start was not on the lattice the field values at all.
+
+    Start ``(-3, 32)`` is node ``(-1, 6)``, one step from node ``(0, 6)`` at
+    ``(2, 32)`` — inside the corridor; goal ``(32, 32)``. The search may *begin*
+    outside ``bounds`` and step in, so the straight run exists and must be drawn.
+    """
+    router = _router(residue=_OUTSIDE_RESIDUE, bounds=(0.0, 0.0, 60.0, 60.0))
+    start, goal = (-3.0, 32.0), (32.0, 32.0)
+    start_node, goal_node = router.node(start), router.node(goal)
+    field = router._cost_field({goal_node})
+    assert field is not None and goal_node in field
+    assert not router._in_bounds(start_node), "the fixture must start outside the bounds"
+    assert start_node not in field
+
+    path = router.route(start, goal)
+    assert path is not None, "an outside start that can step in was refused"
+    assert path == [(float(-3 + 5 * i), 32.0) for i in range(8)]
+    assert _cost(router, path) == pytest.approx(7.0)
+
+
+def test_an_outside_target_keeps_the_search_running(monkeypatch):
+    """A goal outside ``bounds`` is outside the field's jurisdiction.
+
+    Same page as the unreachable counterexample (the goal is walled in by
+    ``_FENCE``) plus a second target at ``(70, 30)``, outside the corridor. The
+    field is seeded from the in-bounds goal alone — non-``None``, holding the goal,
+    holding no start, i.e. exactly the shape the early refusal fires on — while the
+    outside target is one the field cannot have a verdict about. The guard must
+    stay out of the way and let the search answer.
+
+    ``None`` is still the answer here, and that is the old behaviour rather than a
+    refusal: every step is bounds-checked, so no route can end outside the corridor
+    except the degenerate start-is-its-own-target case (measured: 0 successes over
+    4056 start/goal pairs, three residues). The target is nonetheless a real,
+    walkable point on this page — the widened corridor below draws it — so this is
+    not an empty witness.
+    """
+    start, goal, outside = (5.0, 5.0), (30.0, 30.0), (70.0, 30.0)
+    narrow = _router(bounds=(0.0, 0.0, 60.0, 60.0), boxes=list(_FENCE))
+    field = narrow._cost_field({narrow.node(goal), narrow.node(outside)})
+    assert field is not None, "fixture gave no field (that is the field is None path)"
+    assert narrow.node(goal) in field
+    assert not narrow._in_bounds(narrow.node(outside))
+    assert narrow.node(start) not in field
+
+    probes: list[tuple[tuple[int, int], tuple[int, int]]] = []
+    real_step_free = _Router._step_free
+
+    def spy(self, node, other):
+        probes.append((node, other))
+        return real_step_free(self, node, other)
+
+    monkeypatch.setattr(_Router, "_step_free", spy)
+    assert narrow.route(start, outside, targets=[goal, outside]) is None
+    assert probes, (
+        "the guard refused on a goal it has no field verdict about: the outside "
+        "target must keep the search running"
+    )
+    monkeypatch.undo()
+
+    wide = _router(bounds=(0.0, 0.0, 80.0, 80.0), boxes=list(_FENCE))
+    path = wide.route(start, outside, targets=[goal, outside])
+    assert path is not None, "the outside target is reachable on this page, wide bounds"
+    assert path[0] == start and path[-1] == outside
+    nodes = [wide.node(point) for point in path]
+    for previous, node in zip(nodes, nodes[1:]):
+        assert abs(node[0] - previous[0]) + abs(node[1] - previous[1]) == 1, (
+            f"{previous} -> {node} is not one lattice step"
+        )
+    for node in nodes:
+        assert not wide._wall(node), f"the path stands on a wall at {wide.point(node)}"
+
+
+# ---------------------------- 4d. a start *on* a wall is not "unreachable" either
+
+
+def test_a_start_on_a_blocked_pin_is_not_refused():
+    """The search may **begin** on a wall; the field never values one.
+
+    Round 2 of 600 still failed on the panel, and the eight refused calls all read
+    ``start_in_bounds=true / goals_in_bounds=true / start_wall=true /
+    start_in_field=false``: ``route`` is called with a start sitting on a blocked
+    point (a pin) or a reserved lane, and A\\* happily steps *off* such a node — it
+    only refuses to step *onto* one. ``_wall`` keeps that node out of the field, so
+    a complete field without the start proves nothing when the start is a wall.
+    """
+    router = _router(bounds=(0.0, 0.0, 60.0, 60.0))
+    start, goal = (5.0, 5.0), (30.0, 30.0)
+    start_node, goal_node = router.node(start), router.node(goal)
+    router.blocked.add(rt._key(start))
+
+    field = router._cost_field({goal_node})
+    assert field is not None and goal_node in field, "fixture gave no real field"
+    assert start_node not in field
+    assert router._wall(start_node), "the fixture must start on a wall"
+
+    path = router.route(start, goal)
+    assert path is not None, "a start standing on a blocked pin was refused"
+    assert path == [
+        (5.0, 5.0), (10.0, 5.0), (15.0, 5.0), (20.0, 5.0), (25.0, 5.0), (30.0, 5.0),
+        (30.0, 10.0), (30.0, 15.0), (30.0, 20.0), (30.0, 25.0), (30.0, 30.0),
+    ]
+    assert _cost(router, path) == pytest.approx(10.6)
+
+
 # ------------------------------------------------------------- 5. the memo
 
 

@@ -456,10 +456,15 @@ def test_the_new_field_is_appended_after_every_old_field():
     位置构造用例，它用 23 个旧位置参数构造并要求每个都落回原字段。
     """
     names = [item.name for item in dataclasses.fields(PresentationSpec)]
-    assert names[-1] == "flag_share_groups"
-    assert names[-2] == "rail_cluster_radius"
-    assert names[-3] == "service_groups"
-    assert names[-4] == "spec_version"
+    # 633B-05 appended `shared_parts` after every older field, so the pinned
+    # tail slides one slot — the same convention 548M/548P104 followed:
+    # the relative order of the older fields is unchanged, and the new field
+    # is last. The positional-construction case below keeps the other half.
+    assert names[-1] == "shared_parts"
+    assert names[-2] == "flag_share_groups"
+    assert names[-3] == "rail_cluster_radius"
+    assert names[-4] == "service_groups"
+    assert names[-5] == "spec_version"
 
 
 def test_a_positional_spec_keeps_every_old_position():

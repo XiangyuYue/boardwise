@@ -843,11 +843,6 @@ class PresentationSpec:
     #: the page compiler reads it to order the page and to find the edges it may
     #: wire as one whole connection. Empty = read the modules in name order.
     flow: list[FlowEdge] = field(default_factory=list)
-    #: 633B-05 — the parts this document deliberately puts in more than one
-    #: module. A shared part is a real shape (623 names it in its own report), but
-    #: it is also the one statement whose two readers disagreed about: the
-    #: declared set de-dupes it and `modules_of_part()` answers with both groups.
-    shared_parts: list[str] = field(default_factory=list)
     #: The page's module placement order, left-to-right / top-to-bottom. Empty
     #: means "derive it from `flow`, then module name" — the historical reading.
     #: Stating it is a layout statement, not a circuit one: decoupling islands can
@@ -959,6 +954,14 @@ class PresentationSpec:
     #: grouping intent was stated and preserves the existing automatic policy.
     #: Appended to preserve every historical positional constructor argument.
     flag_share_groups: list[FlagShareGroups] = field(default_factory=list)
+    #: 633B-05 — the parts this document deliberately puts in more than one
+    #: module. A shared part is a real shape (623 names it in its own report), but
+    #: it is also the one statement whose two readers disagreed about: the
+    #: declared set de-dupes it and `modules_of_part()` answers with both groups.
+    #: Appended after every older field (the dataclass's own convention): the
+    #: pre-633B positional constructor keeps every old slot, and the tail test
+    #: records this field as the newest one.
+    shared_parts: list[str] = field(default_factory=list)
 
     # ------------------------------------------------------------ derived
 

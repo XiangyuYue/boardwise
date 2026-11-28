@@ -55,8 +55,17 @@ PAGE_BOX = (0.0, 0.0, 1170.0, 825.0)
 #: pins — a document that states no straight stub is untouched by the straight-
 #: stub policy — is unchanged, and the stub fields are still `auto` on every
 #: label.
+#: 634/631/633 contract upgrade (f508328, "Harden schematic drawing and
+#: verification flow"): the page digest folds each module's own
+#: `internalGeometrySha256`, and a module plan pins its source documents' hashes,
+#: so the module view's presentation bytes moving re-digests the page without an
+#: object moving. Measured, not assumed: dumping `page_geometry_json()` at
+#: 319a76e and at HEAD, the only differing keys are the five
+#: `modules[i].internalGeometrySha256` values — every part box, printed row,
+#: label box, flag and segment in the merged plan is byte-identical, and the
+#: page's own `source.circuitSha256` / `source.presentationSha256` are unchanged.
 _BASELINE_WITHOUT_STRAIGHT_STUB = (
-    "3320ee054d49281a64464030901c3f7fba0fc84ccc3b0749a418c76c607a7d7e"
+    "227f9176edeba9b355ece9f7766dc460035df78be5e6c2ef42336f5bfc56b399"
 )
 
 MODULES = [

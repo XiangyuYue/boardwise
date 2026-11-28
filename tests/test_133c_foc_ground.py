@@ -732,29 +732,34 @@ def test_r1b_the_bridging_pool_is_structural_not_value_based():
     )
 
 
-def test_r1b_reads_the_0r_spelling_the_shared_value_parser_declines():
-    """``0R`` is the spelling boards use, and ``core.values`` refuses it.
+def test_r1b_reads_the_0r_spelling_the_shared_value_parser_used_to_decline():
+    """``0R`` is the spelling boards use — and the shared grammar reads it now.
 
-    Measured: :func:`boardwise.core.values.parse_resistance_ohms` returns
-    ``None`` for ``"0R"`` — its leading-``R`` branch claims the ``R`` for the
-    ``R010`` → 0.01 Ω spelling and cannot read what is left — while ``0`` /
-    ``0.0`` / ``0Ω`` / ``0R0`` / ``R0`` all parse correctly. So the gap is one
-    spelling, and it happens to be the spelling 岳's own ruling names
-    (「恰好一颗 0R」).
-
-    133c handles it **locally**, in
+    The first version of this anchor measured
+    :func:`boardwise.core.values.parse_resistance_ohms` answering ``None`` for
+    ``"0R"`` (its leading-``R`` branch claimed the ``R`` for the ``R010`` →
+    0.01 Ω spelling) while ``0`` / ``0.0`` / ``0Ω`` / ``0R0`` / ``R0`` all parsed.
+    133c covered that one-spelling gap **locally**, in
     :data:`~boardwise.rules.pcb.focground.EXPLICIT_ZERO_OHM_SPELLINGS`, rather
-    than editing ``core`` — 133c's scope is three rules, and a shared grammar
-    change belongs in its own batch. The list is exactly zero: nothing near zero
-    is admitted, because a 0.5 Ω part is not 岳's single point.
+    than editing ``core`` — 133c's scope is three rules — and said so honestly:
+    if ``core.values`` starts reading ``0R``, the fallback becomes redundant,
+    worth knowing rather than assuming.
+
+    It happened. **623A-03** (``1572f34``, 岳 2026-11-26 裁决「``0R`` 该读」)
+    allowed an empty fractional part after ``R``, so ``0R`` / ``0r`` / ``0R0`` /
+    ``R0`` / ``0ohm`` all read 0 Ω through the shared grammar. This anchor is
+    re-pointed at that reality; what the list still buys is measured below —
+    ``0.0R`` and ``0.0r``, the two spellings the shared grammar still declines.
+    The list stays exactly zero: nothing near zero is admitted, because a 0.5 Ω
+    part is not 岳's single point.
     """
     from boardwise.core.values import parse_resistance_ohms
     from boardwise.rules.pcb.focground import EXPLICIT_ZERO_OHM_SPELLINGS
 
-    # The measured gap this rule exists to cover.
-    assert parse_resistance_ohms("0R") is None, (
-        "if core.values starts reading 0R, this module's fallback becomes "
-        "redundant — which is worth knowing rather than assuming"
+    # The gap this rule was built for is closed (623A-03).
+    assert parse_resistance_ohms("0R") == 0.0, (
+        "623A-03 taught core.values the 0R spelling; if this reads None again "
+        "the rule's local fallback is load-bearing rather than redundant"
     )
     assert parse_resistance_ohms("0") == 0.0
     assert parse_resistance_ohms("0Ω") == 0.0
@@ -762,7 +767,7 @@ def test_r1b_reads_the_0r_spelling_the_shared_value_parser_declines():
 
     board, model = _single_zero_ohm_board()
     assert bridging_parts_of(model, EMPTY_SHELF)[0].ohms == 0.0, (
-        "the 0R-spelled tie is read as 0 Ω through the fallback"
+        "the 0R-spelled tie is read as 0 Ω (shared grammar since 623A-03)"
     )
 
     # The list is exactly zero and admits nothing close to it.
@@ -771,6 +776,21 @@ def test_r1b_reads_the_0r_spelling_the_shared_value_parser_declines():
     board_5r, model_5r = _value_spelled_board("0.5R")
     assert bridging_parts_of(model_5r, EMPTY_SHELF)[0].ohms is None, (
         "a 0.5 Ω part is UNKNOWN here, not a 0 Ω and not a near miss"
+    )
+
+    # Measured after 623A-03: the fallback is redundant for all but two
+    # spellings, and those two are the whole reason it stays.
+    still_declined = {
+        spelling for spelling in EXPLICIT_ZERO_OHM_SPELLINGS
+        if parse_resistance_ohms(spelling) is None
+    }
+    assert still_declined == {"0.0R", "0.0r"}, (
+        "the shared grammar reads every 0 Ω spelling this list names except "
+        "these two; if the set empties the fallback has nothing left to do"
+    )
+    board_dot, model_dot = _value_spelled_board("0.0R")
+    assert bridging_parts_of(model_dot, EMPTY_SHELF)[0].ohms == 0.0, (
+        "0.0R is still the fallback's job — the rule reads it as the tie"
     )
 
 

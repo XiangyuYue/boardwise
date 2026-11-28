@@ -435,6 +435,37 @@ class _Router:
         # Manhattan bound stays in place, byte-for-byte.
         field = self._cost_field(goal_nodes)
 
+        # 600: an unreachable start, decided before the search instead of after it.
+        # The field is a reverse Dijkstra over a **supergraph** of the graph the
+        # search walks — same walls, same crossing price, but no turn cost and
+        # neither collinearity rule, i.e. every term it drops only *adds* cost or
+        # *removes* paths. So a legal route from an in-bounds start to an in-bounds
+        # goal implies ``start_node in field``; a complete field lacking the start
+        # then proves none exists, and ``None`` is the answer the exhausted search
+        # returned anyway. Six such calls cost ~402 s of one panel compile's 501 s,
+        # each with a five-node field that did not contain the start.
+        #
+        # **Both ends must be inside ``bounds``, and the start must not be a wall,
+        # and neither is decoration.** The field only values in-bounds nodes (its
+        # seed filter and its ``_in_bounds`` step check), while the search may
+        # *start* on a node outside them and step in — so "not in field" says
+        # nothing about such a start. It may also start **on** a wall: a pin's
+        # blocked point, or a lane another flag reserved, which ``route`` is called
+        # with and which A* only refuses to step *onto*, never to leave. ``_wall``
+        # keeps those nodes out of the field too, so absence proves nothing there
+        # either. Round 1 fired on the start alone and refused 48 of 74 real routes
+        # on the panel; round 2 added the bounds test and still refused eight calls,
+        # every one of them ``start_wall=true``. ``field is None`` (lattice too
+        # large, no walkable goal) keeps the old Manhattan fallback, unchanged.
+        if (
+            field is not None
+            and self._in_bounds(start_node)
+            and all(self._in_bounds(node) for node in goal_nodes)
+            and not self._wall(start_node)
+            and start_node not in field
+        ):
+            return None
+
         def estimate(node: tuple[int, int]) -> float:
             if field is not None:
                 got = field.get(node)

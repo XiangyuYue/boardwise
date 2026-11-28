@@ -60,6 +60,18 @@ def _change(payload: Any, path: tuple[Any, ...], value: Any) -> None:
 def test_cli_contract_matches_live_parser_and_check_mode(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    # 0.6.4 re-pin (2026-11-28). The snapshot had been taken at 76e0806 and two
+    # feature commits landed after it, both additive — no option was lost, no
+    # help text broke, and the exit-code tables did not move:
+    #   * edb5d67 (2026-11-25) added `pintable check --mcu-component`
+    #     (`src/boardwise/commands/draw.py`, read by
+    #     `engines/pintable_check.py`), so the check subparser grew 6 -> 7
+    #     options and its help re-wrapped at the pinned 80 columns.
+    #   * 7bc9831 (2026-11-28, 629B) rewrote `draw islands apply`'s description
+    #     and help — an unjudged proposal is refused, a re-apply is a no-op
+    #     (`src/boardwise/commands/draw.py`), which lengthened both strings.
+    # Regenerated with `python -m tools.cli_contract --write`; the only deltas
+    # were those four strings plus the one new action.
     assert CLI_CONTRACT.read_text(encoding="utf-8") == canonical(build_contract())
     monkeypatch.setattr(sys, "argv", ["cli_contract"])
     assert cli_contract_main() == 0

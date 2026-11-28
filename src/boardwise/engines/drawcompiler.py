@@ -31419,7 +31419,19 @@ def _with_service_groups(
                 f"(the declared group {group.id!r})")
     if not kinds and not seated:
         return binding
-    owners = seated or kinds
+    #: Branch -> the **host part** it serves: the one question the loop asks is
+    #: "is this relation the very pair the record states?", and a host is what
+    #: answers it. `kinds` alone cannot — it holds a *side* kind (`left-of` /
+    #: `right-of`), so comparing it against the designator on the other end of the
+    #: pair is a comparison of two different things and is never true: every
+    #: grammar but `mixed-island` then keeps its automatic `near`/side relation
+    #: and the seat statement is silently dropped (measured: 548J's forced
+    #: topology round could not seat `boot-left`, whose rail end had been moved by
+    #: the heuristic the record is supposed to replace). The mixed-island half
+    #: (`seated`, which already names the host) still leads, so a branch whose
+    #: host foot names no side keeps the document's own lateral relation.
+    owners: dict[str, str] = {branch: hosts[branch][0] for branch in kinds}
+    owners.update(seated)
     constraints: list[RelativeConstraint] = []
     for item in binding.constraints:
         pair = {item.subject, item.object}

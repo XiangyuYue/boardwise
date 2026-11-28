@@ -136,11 +136,11 @@ def test_the_long_value_island_draws_a_legal_candidate():
 def test_every_long_value_candidate_passes_both_independent_gates():
     """The two gates are asked separately, from the plan and the two documents:
     the readability gate has no hard violation, and the grammar — re-bound
-    independently — finds **nothing new**. The one finding this module view
-    already carries on the one-column page (the 3V3 power-flag obligation,
-    548C2①'s, outside this batch) is pinned by kind and object, so a
-    two-dimensional seat that broke a relation or an obligation — or that added a
-    second missing-row finding — fails here."""
+    independently — finds **nothing new**. The two findings this module view
+    already carries on the one-column page (the ground and the 3V3 power-flag
+    obligations, 571-A-H1's and 548C2①'s, both outside this batch) are pinned by
+    kind and object, so a two-dimensional seat that broke a relation or an
+    obligation — or that added a third missing-row finding — fails here."""
     result, spec, presentation, book = _island(True)
     assert result.ok, result.render_failures()
 
@@ -155,33 +155,39 @@ def test_every_long_value_candidate_passes_both_independent_gates():
             f"the island's {kind} relations changed: " + repr(kinds))
 
     # What the grammar finds is measured **against the one-column page**: this
-    # module view prints no power flag at all, so the unrenamed 547A island's own
-    # candidate already carries `[grammar-obligation-missing] 3V3`. That one
-    # finding is pinned **by kind and by object** rather than compared as an
-    # arbitrary set — 548C2① owns it and is outside this batch — and the
-    # two-dimensional seats may then add nothing at all on top of it.
+    # module view prints no power flag and no rail label at all, so the unrenamed
+    # 547A island's own candidate already carries `[grammar-obligation-missing]`
+    # for **both** of its rails — `3V3` (548C2①) and, since 571-A-H1 (edb5d67)
+    # put a ground with no expression at all on the same ruler, `GND`. One net
+    # must not get two answers: a bare ground is "unexpressed", not "uniform".
+    # Both findings are pinned **by kind and by object** — 548C2① and 571-A-H1
+    # own them and are outside this batch — and the two-dimensional seats may
+    # then add nothing at all on top of them.
     baseline_result, baseline_spec, baseline_presentation, baseline_book = _island(False)
     baseline_findings = dc.check_grammar(
         baseline_result.candidates[0], baseline_spec, baseline_presentation,
         baseline_book,
     )
-    assert [item.kind for item in baseline_findings] == [dc.KIND_OBLIGATION_MISSING], (
+    known = [(item.kind, item.objects) for item in baseline_findings]
+    assert known == [
+        (dc.KIND_OBLIGATION_MISSING, ("circuitSpec.nets[GND]",)),
+        (dc.KIND_OBLIGATION_MISSING, ("circuitSpec.nets[3V3]",)),
+    ], (
         "the one-column island's grammar findings changed; this file pins the "
-        "single known module-level 3V3 power-flag obligation (548C2①, outside "
-        "this batch): "
+        "two known module-level power-flag obligations (571-A-H1's GND and "
+        "548C2①'s 3V3, both outside this batch): "
         + repr([item.render() for item in baseline_findings]))
-    known = baseline_findings[0]
-    assert any("3V3" in name for name in known.objects), known.render()
-    assert "power flag" in known.detail, known.render()
+    by_net = {item.objects[0]: item for item in baseline_findings}
+    for net, wording in (("circuitSpec.nets[GND]", "no power symbol"),
+                         ("circuitSpec.nets[3V3]", "without a power flag")):
+        assert wording in by_net[net].detail, by_net[net].render()
 
     for plan in result.candidates:
         checked = rd.check(plan, spec, presentation, book)
         assert [item.render() for item in checked.hard_violations] == []
         assert checked.ok
         findings = dc.check_grammar(plan, spec, presentation, book)
-        assert [(item.kind, item.objects) for item in findings] == [
-            (known.kind, known.objects)
-        ], (
+        assert [(item.kind, item.objects) for item in findings] == known, (
             "the two-dimensional seats changed what the grammar finds: "
             + repr([item.render() for item in findings]))
 

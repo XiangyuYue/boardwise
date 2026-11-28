@@ -24,7 +24,15 @@ PAGE = (10.0, 20.0, 110.0, 120.0)
 # Includes the measured 7.006px native-text attribute on LayoutText. Recomputed for
 # 580 F-3/F-4: at scale=2.0 every visual attribute is magnified together with the
 # geometry and wires/junctions are drawn after part bodies (was d66a1b48…).
-DEFAULT_SHA256 = "ff856010f0e604847a4c7f90c9dbf82abfe953d47c1987453be76140d6aee0f4"
+DEFAULT_SHA256 = "3eb56d5c659fa3ae0f47c35529edf90ba8df943ad2f6b5f04a832219db82ac97"
+# Re-recorded for 625B-04 (aa2cc69): a caption wider than a **stated** sheet is
+# wrapped to the sheet instead of being written past the viewport. This preview
+# states `PAGE` (100 units) and its caption line
+# `boardwise-plan-preview/1  geometry …  scale 2` measures wider than that, so the
+# one line became three. Measured, not assumed: the byte delta is the caption
+# `<text>` nodes only — the document width stays `200`, and every part box, pin
+# dot, wire and probe node is unchanged (re-measured with this tree's own
+# renderer; 625B-04's rule is owned by `tests/test_625b_caption_width.py`).
 # Re-recorded for 565d S6-H1: the only byte delta is the root font-family
 # ("DejaVu Sans, Consolas, monospace" → "Arial, Helvetica, sans-serif"), the family
 # the advance table was measured for; geometry, boxes and every font-size are

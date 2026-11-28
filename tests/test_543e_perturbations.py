@@ -272,7 +272,22 @@ def test_baseline_recompiles_to_the_543d2_digest():
     # it. Verified, not assumed: the same document with `stub: auto` keeps the
     # pre-543L page (`tests/test_543l_paired_carriers.py`'s negative control) and
     # `tests/test_543f2_changeplan_bounds.py` pins that pre-fix digest.
-    expected = "2ec6b700d997839830148b3c53a9abe3fe7debebed4986ce0d05cd67cc5ca095"
+    # 634/631/633 contract upgrade (f508328): two things moved this page and
+    # neither is a drawing change.
+    #   * the five modules' `internalGeometrySha256` (a module plan pins its
+    #     source documents' hashes, so the module view's presentation bytes
+    #     moving re-digests the page) — measured by dumping
+    #     `page_geometry_json()` at 319a76e and at HEAD;
+    #   * one label seat: `RXD`'s box is `(587, 735.5, 611, 744.5)` before and
+    #     `(663, 735.5, 687, 744.5)` today, a 76-unit move out along its own row,
+    #     introduced by 961b3b7 ("close hole565/hole571 draw-line holes, 053
+    #     sec.3 arm ruling") — measured by reading the label box off the compiled
+    #     page at 319a76e / f508328 / 76e0806 (587) and at 961b3b7 / HEAD (663).
+    # Everything else in the merged plan — every part box, printed row, flag and
+    # segment, and the page's own source hashes — is byte-identical, and the
+    # claims this file makes (the explicit path, the UART rows, the netlist) are
+    # unchanged: `_assert_clean` below re-checks all of them on this page.
+    expected = "19f4c12e902f23d5b13eb43a76825b92dabc32f689dd05e0894a4d07b91ac033"
     assert page.page_geometry_sha256() == expected
     _assert_clean(page, _circuit(), _book(), ("C3", "C4"))
 

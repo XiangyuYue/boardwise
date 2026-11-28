@@ -111,7 +111,7 @@ from ...core.circuitspec import (
 )
 from ...core.designintent import SECTION_RAILS, DesignIntent, IntentSource
 from ...core.presentationspec import PresentationSpec
-from ...core.railquery import RAIL_VOLTAGE_SLOTS
+from ...core.designintent import RAIL_VOLTAGE_SLOTS
 from ...core.symbolprofile import ROLE_BY_PIN_NAME, SymbolPin, SymbolProfile
 from ...core.values import parse_voltage_volts
 

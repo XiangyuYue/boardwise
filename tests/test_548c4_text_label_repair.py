@@ -69,11 +69,24 @@ LONG_IDS = {
 #: read off the real compiler, never transcribed from a report: the baseline is
 #: what `test_547_repeated_shunts` draws today, and B1 is the same island after
 #: only the designators got long.
+#:
+#: Re-read at 0.6.4 (f508328, "Harden schematic drawing and verification flow"),
+#: and the move is **not** a drawing change: `geometry_sha256` folds the two
+#: source documents' hashes (052 sec.4, `LayoutPlan.geometry_sha256`), and the
+#: module view's presentation bytes moved. Measured, not assumed: the plan dump
+#: (every part pose, value/reference row box, label box, flag and wire segment)
+#: is byte-identical at 319a76e and at HEAD, and `source.circuitSha256` is the
+#: same as well — `source.presentationSha256` alone went from
+#: `b9ae5a25d7422f35761e91e63ffadc84dd47695e6a33214c7214f530f98b4820` to
+#: `1b0ec12fbb04390ec708d27a1e060c29c4e6de93eb39a7b7f1b2b4f1b9d3cc22`. So the
+#: two claims this file exists for still hold: B1 draws one legal candidate, and
+#: the unrenamed page is the drawing it was (its fingerprint is the one
+#: `test_548c5`/`test_548c6` import from here).
 BASELINE_GEOMETRY = (
-    "b71fcbcf21ce4584a8f6cb982b1d6a47235d4137aed8da7d1eb48942f5815d9d"
+    "7592ece12332a16ad35e3bce4b3837283791287291bde7c0e6856c08f6e24982"
 )
 LONG_GEOMETRY = (
-    "868cc95b5570e55a0b7292edd3b5a71ac59ee7f4589ded1524382882735127fa"
+    "c46bacf9e6d28223f3428a0a53c4bd0eb76bc4c613947e2d6558bdbc43ea707e"
 )
 
 #: The island's own size, stated so a silent input drift (a part dropped by the

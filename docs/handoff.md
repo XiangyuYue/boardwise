@@ -14,7 +14,71 @@
 - 阅读习惯：`PROGRESS.md` 是流水账，只在查历史细节时 grep；长期依据在 `evidence/<批号>/`，
   可重跑产物在 `outputs/`；本文件第 4、5 节是铁律索引与干活方式。
 
-## 近期完成（2026-11-26）
+## 当前状态（2026-11-28 22:30 核对）
+
+- **HEAD `7183955`，与 `origin/main` 同步**：`a539358..7183955` 共 **38 个提交**已推送（本线 18 笔
+  + 前几轮积压 20 笔）。推送前四道保密闸已过（凭据、本机路径、工程导出件、禁地工程名在 diff 与
+  提交说明里全 0），仓库自己的 pre-push 也放行（`repo hygiene: 发布件闸扫了 1/1 个文件`）。
+- **远端已改名**：GitHub 回 `This repository moved` → <https://github.com/XiangyuYue/boardwise.git>；
+  旧地址仍重定向，`origin` 目前仍写旧名，要不要改 URL 待岳定。
+- **dsh 里 push 需要一次性 `danger-full-access`**：沙箱会掐断 git 的凭据助手
+  （`sh.exe: couldn't create signal pipe, Win32 error 5` + `could not read Username`），
+  提权重试后由 Git Credential Manager 读过已存令牌。commit 不受此限。
+- **工作树是混合的**：`engines/router.py`、`parsers/*`、`rules/pcb/ipc.py`、`tests/_process_guards.py`、
+  `tests/test_621*` 等大量改动**不是本线的**，未提交也未推送；`test_548c6` 的三条几何基线红就来自
+  这些改动。不要 `git restore`、不要整树提交。
+
+### 本线：hole630–635 修洞，约 **58/84**
+
+| 批 | 进度 | 备注 |
+|---|---|---|
+| 630B · 631B · 632B | 6/6 · 7/7 · 6/6 | |
+| 633B | 7/8 | B-06（`modules: []` 是否合法空文档）要做仓库级清扫，单独一批 |
+| 634A | 8/9 | A-09（legacy `TITLE_BLOCK`）随 J2.3 一起停用 |
+| 634B · 635B | 13/13 · 7/7 | B-04 的写入侧旁路未穷举 |
+| 值语义 630A | 1/7 | 630A-01（`7183955`） |
+| 值语义 631A | 2.5/8 | 631A-04（`decb728`）、631A-03 一半（`7183955`） |
+| 禁地簇 632A · 633A · 635A | 0/5 · 0/6 · 0/2 | 会动几何，必须配 replay 重录并重钉 205 文件面 |
+
+84 = 这 12 个缝的洞数之和；631A-03 只算半条，所以是「约」。**全库口径另算**：`outputs/hole646/INVENTORY.md`
+对 `5e381f6` 的三缝对账是仍开约 95 条，本线没有重新对账——下一批开工先用 `git log 5e381f6..HEAD` 重算。
+
+**下一批（一个文件域：`engines/grammar/flyback.py` + `power_entry.py`）**
+
+1. 631A-03 的 `flyback` 半：`_clamp_split` 认出的 RCD 钳位电容要读 `find_capacitance_farads` +
+   `find_voltage_volts`，与 `base.declared_rail_voltage(intent, 钳位网)` 比（J1 的两条阈值：额定 ≥ 母线、
+   只有电压时按钳位且必须 > 母线）；读不出 → `facts-missing`；母线没声明 → 只写证据句
+   （`GrammarResult` 没有 undecidable 通道）。
+2. 631A-06 的 `fuse` 角色：`power_entry.ROLES` 加 `"fuse"`；`_entry_chain` 已找到串联件与它之后的母线，
+   但目前只进 `_chain_note`，要真绑定。**动角色表之前先读 `test_098_ic_periphery` 到底钉什么**
+   （该用例现在就红：`ROLES_BY_GRAMMAR` 里 `ic_periphery.ROLES` 带着 `'out'`）。保险丝的负载电流
+   无处声明 → 只能 UNDECIDABLE，不造阈值。
+
+**再之后**：分压比簇（631A-01/02、630A-02/03/06/07，容差 1%，intent 通路已通）；`part_clause` 值投影
+（630A-05/-07、631A-08，**会改每个文法的 digest**，必须单独一批并逐条核既有断言）；禁地簇 13 条
+（要 replay 重录）。
+
+**口径**：`evidence/RULINGS-2026-11-28.md`（J1–J8 + 逐批状态，本地 gitignored，**动手前先读**）；
+证据在 `evidence/{630b,631b,631a,631a2,632b,633b,634a,634b,634b2,635b2}/`，
+洞表原文在 `outputs/hole63{0,1,2,3,4,5}/`。
+
+**本线踩坑（照做就行）**
+
+- **PowerShell**：不支持 `<<'PY'` heredoc；含中文/反引号的补丁先写成 `.tmp_<批>/` 里的脚本文件再跑。
+  `git show HEAD:src\...` 的反斜杠会失败（要正斜杠），且失败时 `Out-File` 会写出空文件——别用这种方式回退文件。
+- **改 `pagecompiler.py` 之后必须重录**：`replay.py` → `refresh_provenance.py` →
+  `test_620a_replay_engine_current` + `test_618_p126_provenance`（应 7 passed），否则几何基线会红。
+- **变异要防「因错误原因通过」**：两条分支可能产出同一个 detail，用例必须钉**分支身份**。
+  `7183955` 的 M3 第一轮就是全绿——因为负例的 detail 也含被测料号。
+- **失败清单不许截断**：不看汇总只看前 N 条会把 174 条看成 16 条。
+
+**既存红项（交接记录，未在本轮复跑；非本线，归 owner 处置）**：`test_098_ic_periphery`、
+`test_548c4_text_label_repair`×2、`test_548j_joint_seats`、`test_118_measured_profiles`、
+`test_543e_perturbations`、`test_543h3b_stated_text_lane`、`test_543f2_changeplan_bounds`、
+`test_133c_foc_ground`（`0R` 自 `1572f34` 起被核心读成 0.0，该用例本身是条预警钉）、
+`test_548c6_two_dimensional_seats`×3（几何基线，来自工作树里别人未提交的改动）。
+
+## 近期完成（2026-11-26，历史）
 
 - **绘制线（本会话主线）**：未处理清单 14 条收口到 **2 条**，五批入库 —— 622 收尾 `4134b8b`、
   U 系列 `4253a9c`（18 文件）、U-06 `70b8387`、U-10 `3dfe1fa`、572B connector 回读 `72fff89`
@@ -40,7 +104,7 @@
    `delete_primitives` 回收）需**受控写授权**；② `netlabels` 缺口（connector 从 `NET` 属性派生，或
    Python 闸对「宿主确无此命名空间」给受控例外）单独一批，需一张有 NET 属性的页验证；③ 566-D-1
    同窗口切工程缺第二个被点名的可动工程。
-3. **绘制线挖洞待认领**：623–631 九批共 **83 条**待修（**623 已修**：`1572f34` values + `ebf6e51` propose、**625 已修**：`evidence/625a|625b/REPORT.md`、**624 已全批收口**：`evidence/624a|624b/REPORT.md`，抽验 `RTT034702FTP` 不再产出 `'702'`、`0R`→0.0、报告新增 `sharedParts`/`unresolvedParts`）——630 证到**值在三个文法里零消费**（25 行矩阵、24 对只改值全 `DIGEST IDENTICAL`：24 V 母线挂 5 V TVS 仍 `ok=True`）且 `--benchmark` 覆盖表有 3 格 fail-open（目录/`--target` 不存在/`root=None` 的 NOTE 都算通过）；629 挖 `flyback` 深水（RCD 并联放电电阻整条丢、启动电阻被读成辅助二极管、第二路分压绑哪个输出由网名字典序决定）与**岛链端到端**（链是通的：propose→apply→compile 四步全 exit 0，未 apply 时 compile exit 5；但零判断提案也 exit 0 落出**无 role** 的岛，而 compile 拒未知 role 不拒缺 role）；
+3. **绘制线挖洞待认领**（旧的对账数字，截至 `7bc9831`；**当前进度与下一批见上节**）：623–646 二十四批；去重后累计约 **360 条**、已修约 **266**、**仍开 95 条**（646 对账口径，含 633A-04 接线层 CHANGED；原「367 条」含约 7 条跨批重复：631B-01=645-B-01、631B-07=645-B-02、633A-02=632A-03、633A-03=632A-04、633A-06=632A-05、645-A-05=633B-05）（真机只读补测：宿主无 `Position` 属性、`meta.sheets` 可读；**634A-10 已撤回**；635 岛页支内页框相等即放行；636 反向 keep-out 失效开放；637 `compile_page` 17–19 s 全在 stage 2、**正常页 24.90 s 最慢**、唯一 liveness 断言看不见绝对耗时；638 位号重复时**回读闸被绕过**、`reach=inf` 合不可达两座；639 坏 `REF.PAD` 仍给 `NOT_PROVEN`、track id 撞 `REF.PAD` **顶替 pad** 得伪 `CONNECTED`、`unused_inner_layers` 点名外层时静默缩层；640 **报告 Markdown 可被 `note` 注入伪造标题**；**631B 的 110 s = 探针伪影**）。**修复线已到 `5e381f6`；`b981d8e` 之后又有四笔（`de90be0`/`a892052`/`0559964`/`9ffc622`）由 645 复验**：632B 6/6、629 修 9 留 1、630B 修 5 留 1、**633B：B-02/B-04 已修，B-01 由 `ca907f5` 补了披露（默认四名仍豁免，见 645-B-04），B-05 只修了声明式一半**、**634A 修 4 条但有 6 条 CHANGED——能力加了、四个消费点没接线**；**631B：02/03/04/05/06 已修，01（`10**400` 仍裸抛 `OverflowError`）与 07（新 note 与实现相反）未闭合**。**最该先接的线**：`title_block_from_sheet_attrs` 生产零调用（634A-01 / 635A-01），所以窄页与错角问题在生产路径上**尚未改变**。**643 新增 14 条（高 4）**：`harvest` 里**空白 C-number 成最宽等价类**（电阻与电容合成一条、另一个 MPN 无声消失）、同板内同 C 不同 MPN 的冲突**永不记录**（`_merge` 收的是每次新建的空 list）；`livepath` 里 `perCallTruncated` 非数字被 `_count(...) or 0` 吞成「0 个截断」、`coverage` 的 `direct`/`adjacent` 子块**缺失即跳过检查**。**注意**：`_count(x) or 0` 在 `connection.py:359` 与 `livepath.py:929/959` 各出现一次，**同一缺陷被复制到两个在线裁决模块**，修一处必留一处。**645 复验（第二十八批）**：5 条新洞——`sharedParts` 插错字段位（下标 3）顶掉 23 个位置参数、`tests/test_548j_service_groups.py` **1 failed**（`de90be0` 提交说明误归既存，实际归 `a892052`）、`_module_json` 把省略的 role 写回成 `""`、631B-07 新 note 说「inset by 20 / no effect」而实现内缩 0 且 `1e6` 0 页/8 拒、S-01 披露以 keepouts 为空为条件、`ca907f5` 默认四名豁免；**未闭合**：631B-01（`10**400` 裸抛 `OverflowError`）、631B-07、633B-05。**646 对账（第二十九批）**：三缝覆盖 213 条，去重后**仍开 94**（高约 24/中约 40/低约 30）。最扎眼：**636/637/638 三批自 `7bc9831` 零提交、一条没修**；标题栏「披露做了、图没变」（`633A-01`/`635A-01`/`634A-01/02/05` CHANGED）；**文法零值**——`voltage_divider.py`/`flyback.py` 全文 `.value` 引用为 **0**（`628A-02` 母线被抢、`631A-05` 查不了当通过）；`638A-02` 位号行被当值行；`645-A-01` 红测试仍在。**未开挖**：`islandcompile`/`circuitsemantics`/`cut`/`harvest` 在 src 无调用者；函数级 `drawapply.validate_layout_partition`（矩形互斥）与 `livepath.has_gap` **0 测试**。完整表见 `outputs/hole646/INVENTORY.md`。**单点收益最高、已记录待认领**：`tasks/644_title_block_wiring.md`——属性读取接到四个消费点，可一并修 `634A-01`/`633A-04`/`635A-01`/`634A-05`/`634A-07`（**不是** `634A-02`/`633A-05`/`642A-01`，那三条要各自修）。**工作树状态（2026-11-28 16:30 后）**：`presentationspec.py` 的 633B part 2 已由 `de90be0`/`a892052` 提交、`pagecompiler.py` 的 633B-01 note 已由 `ca907f5` 提交，二者均经 645 复验；642 对 633B-02/04/05/06 的 `STILL` 结论只对 `978df5c` 成立，**已作废**。**数提交用 `git log <上次已验证>..HEAD`，别用 `-5`**；628 已修 12/14，**628A-02 / 628A-03 两条高留档未做**：`bus` 需「同绕组配对」判据而 spec 不记绕组分界、第二路输出静默消失需动 `_result` 证据结构）（**623 已修**：`1572f34` values + `ebf6e51` propose、**625 已修**：`evidence/625a|625b/REPORT.md`、**624 已全批收口**：`evidence/624a|624b/REPORT.md`，抽验 `RTT034702FTP` 不再产出 `'702'`、`0R`→0.0、报告新增 `sharedParts`/`unresolvedParts`）——630 证到**值在三个文法里零消费**（25 行矩阵、24 对只改值全 `DIGEST IDENTICAL`：24 V 母线挂 5 V TVS 仍 `ok=True`）且 `--benchmark` 覆盖表有 3 格 fail-open（目录/`--target` 不存在/`root=None` 的 NOTE 都算通过）；629 挖 `flyback` 深水（RCD 并联放电电阻整条丢、启动电阻被读成辅助二极管、第二路分压绑哪个输出由网名字典序决定）与**岛链端到端**（链是通的：propose→apply→compile 四步全 exit 0，未 apply 时 compile exit 5；但零判断提案也 exit 0 落出**无 role** 的岛，而 compile 拒未知 role 不拒缺 role）；
    628 收尾 last 两本文法（`flyback` 5/7 仍在、`power_entry` 4/7），
    至此**七本文法 04-H 合计 28/49 仍在**（无一本干净），且 `grammar/__init__.py` 的 `ROLES_BY_GRAMMAR` 零消费者；
    627 的四本文法（base/ldo/voltage_divider/rc_lowpass）
@@ -48,8 +112,9 @@
    **五条仍在**；**625 已全批收口**（A 缝 8 条：5 修 + 1 文档 + 2 复核否决 `evidence/625a/REPORT.md`；B 缝 6 条：5 修 + 1 复核否决 `evidence/625b/REPORT.md`）；**624 已全批收口**（A 缝 3 洞 `evidence/624a/REPORT.md`：零引脚件折行、缺框件按原点入闸、`OFF_GRID_SYMBOL`；B 缝 4 洞 `evidence/624b/REPORT.md`：`class-mix`、`levels` 不再整条跳过、岛内重复 part、双归属抛错）；**623 全批收口**（A 缝 9 条：8 修 + A-05 复核否决，`evidence/623a/REPORT.md`；B 缝 4 条 `evidence/623b/REPORT.md`）。逐条见
    `outputs/hole62{3,4,5,6,7}/TRIAGE.md`。
 4. **审查线**：600R 的工作树改动未提交；621 默认 off、auto 未开放、exe/pip 未打包。
-5. **仓库级**：绘制线五批与审查线改动仍未推送；全量、Rust、发布闸未跑；§0 通告与 §3.2/§3 的
-   2026-11-13 状态属历史，冲突时以本节与 `PROGRESS.md` 为准。
+5. **仓库级**：`7183955` 已推送并与 `origin/main` 同步（见上节）；工作树仍混有审查线的未提交改动
+   （不碰、不整树提交）；全量、Rust、发布闸未跑；§0 通告与 §3.2/§3 的 2026-11-13 状态属历史，
+   冲突时以「当前状态」一节与 `PROGRESS.md` 为准。
 
 ## 0. 历史状态通告（2026-11-16，不构成当前派单）
 
@@ -324,7 +389,8 @@ boardwise 是**立创 EDA Pro（EasyEDA Pro）的 AI harness**，五条能力：
 生成并执行局部修改 ④ 经本机 bridge 读写**活着的**编辑器 ⑤ 原理图自动绘制（画法编译器
 `draw compile → plan → apply → lint`）。
 
-仓库 `E:\boardwise`（GitHub `xianyuyijinban/boardwise`，分支 `main`）。跑 Python 一律用
+仓库 `E:\boardwise`（GitHub 旧址 `xianyuyijinban/boardwise`，**2026-11 起已重定向到
+`XiangyuYue/boardwise`**，分支 `main`）。跑 Python 一律用
 **仓库自己的解释器** `.venv/Scripts/python.exe`。桥 daemon 默认 `127.0.0.1:61190`，
 不在时任何需要桥的命令会自己 detached 拉起（日志 `~/.boardwise/log/`）。
 

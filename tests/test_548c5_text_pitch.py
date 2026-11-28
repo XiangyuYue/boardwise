@@ -56,8 +56,12 @@ LONG_VALUES = {
 }
 
 #: The unrenamed 547A island, as this worktree measures it (548C4's baseline).
+#: Re-read at 0.6.4, same cause and same measurement as
+#: `test_548c4_text_label_repair.BASELINE_GEOMETRY` (f508328: the plan digest
+#: folds the presentation document's hash, and the drawing itself is
+#: byte-identical — every part pose, value row, label, flag and segment).
 BASELINE_GEOMETRY = (
-    "b71fcbcf21ce4584a8f6cb982b1d6a47235d4137aed8da7d1eb48942f5815d9d"
+    "7592ece12332a16ad35e3bce4b3837283791287291bde7c0e6856c08f6e24982"
 )
 
 ISLAND_PARTS = 10

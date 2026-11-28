@@ -95,13 +95,27 @@ PAGE_BOX = (0.0, 0.0, 1170.0, 825.0)
 #: run (`B7` used to stop at 55), so the native page digest moved again. The
 #: tightening contract in this file is unchanged, and both non-native digests
 #: below stay byte-identical (the pairing is `native-attr` only).
-SPEC_V1_PAGE_SHA = "1a9d231069026f1c0513daf41d5dd5a34fe6198fca85c9099f9f7dd92f25d2ef"
+#: 634/631/633 contract upgrade (f508328, "Harden schematic drawing and
+#: verification flow"): the page digest folds each module's own
+#: `internalGeometrySha256`, and a module plan pins **its source documents'
+#: hashes** — so the module view's presentation bytes moving re-digests the page
+#: without a single object moving. Measured, not assumed: dumping
+#: `page_geometry_json()` at 319a76e and at HEAD, the *only* differing keys on
+#: all three scenes below are `modules[i].internalGeometrySha256` (plus, on the
+#: native scene, `planGeometrySha256`); every part box, printed row, label box,
+#: flag and wire segment in the merged plan is byte-identical, and so are the
+#: page's own `source.circuitSha256` / `source.presentationSha256`. The standoff
+#: boxes this file pins were re-read on the new page and did not move.
+SPEC_V1_PAGE_SHA = "544125d39f648b43409a95bf925d7c8b519b37d901d681df7d7cd2f861b24ee3"
 
 #: Full-page digests of the **non-native** scenes. They differ from each other
 #: (a stated `partTexts` entry still reaches the non-native ladder) and neither
 #: is allowed to move: 543J is a native opt-in and has no business here.
-LEGACY_PAGE_SHA = "d1fd62a77009e1e4cdb2ff5263c618a56fe909519679db350b4b9a995c06a23a"
-LEGACY_BARE_PAGE_SHA = "5f0f670ed11bed50078db6b0cb800cceb1d1bcc97afeec2e18ed6a3857965b8b"
+#: Re-read with `SPEC_V1_PAGE_SHA` above for the same reason and in the same way
+#: (f508328 moved the modules' internal geometry digests only; the drawing is
+#: unchanged box for box).
+LEGACY_PAGE_SHA = "de9e61a4247667185acfcd2cfbd6eb742c95d1e0057ceac4a7d349f74d95d2d4"
+LEGACY_BARE_PAGE_SHA = "b49bd52b542c99c8e2e9d82b7ea41050897cc293d7bfe16ccdb21e691ff5c2a0"
 
 PAYLOAD = {
     "kind": "boardwise-presentation-spec",

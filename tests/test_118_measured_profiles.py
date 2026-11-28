@@ -1272,10 +1272,22 @@ def test_the_five_pin_transformer_cannot_carry_this_circuit():
     `PLAN.md` 第 44 与第 160 行）。
 
     **穷举**：把五根脚指派到六个网上，全部 **720** 种都拿去问语法。语法收了
-    **120** 种（它要求 `sec_gnd in tx_nets`，且初级回流要够得着），而这 120 种
+    **120** 种（它要求 `sec_gnd in tx_nets`，且初级回流要得够着），而这 120 种
     **无一例外**地少了 `AUX`——`EE16_3+3_V02` 是一副**两绕组**骨架顶了 3+3 的
     名字，自供电的辅助电源需要第三个绕组。牺牲的那一端**永远是辅助绕组**，与
     哪颗脚放哪一网无关。**要闭合只能换料**——那是 BOM 改动，归岳。
+
+    **628A/628B 重读（b310378）：接受集变宽了，牺牲的那一端不再唯一。** 那次
+    改动把隔离屏障的检查从「只走两端件」改成「走每个件、且只豁免绕组（≥4 网且
+    含一条电源轨）」，于是 **T1 自己就是屏障**——它同时踩在 `PGND`/`SEC_GND`
+    上不再是"要说话的越界件"，反而把"屏障存在"这一条给满足掉。实测（同一份
+    归档库、同一 720 种）：语法现在收 **240** 种，**120** 种丢 `AUX`、**120** 种
+    丢 `SW`（旧版的拒因原文是 `no part closes the feedback loop across the two
+    ground families (PGND, SEC_GND), so there is no isolation barrier`——丢 `SW`
+    的指派当年正是被这一条挡下的，而不是被绕组规则挡下的）。所以 118 那条
+    「五脚装不下这个电路」仍然成立（每一条被接受的指派都恰好少一个网），但
+    「缺的永远是 AUX」这句话属于 628A 之前的读数，已按新读数改成两条并列的
+    牺牲端，并逐条计数——不是放宽，是把旧的唯一性换成新的一对一。
 
     **119 更新：这条断言的对象换了，但主张没换。** 那副骨架已经换下，
     `circuit.json` 里的 T1 是七脚的新料，所以**不能再拿现电路去跑这份穷举**
@@ -1319,6 +1331,7 @@ def test_the_five_pin_transformer_cannot_carry_this_circuit():
         (SPECS / "flyback_uc3845.circuit.json").read_text(encoding="utf-8"))
     needed = {"HVDC", "SW", "PGND", "AUX", "SEC_SW", "SEC_GND"}
     accepted, missing = 0, set()
+    casualties: dict[str, int] = {}
     for permutation in itertools.permutations(sorted(needed), len(pins)):
         assignment = dict(zip(pins, permutation))
         if not {"PGND", "SEC_GND"} <= set(permutation):
@@ -1341,16 +1354,31 @@ def test_the_five_pin_transformer_cannot_carry_this_circuit():
             continue
         if grammar.bind(circuit, presentation, book).ok:
             accepted += 1
-            missing |= needed - set(permutation)
+            dropped = needed - set(permutation)
+            missing |= dropped
+            for net in dropped:
+                casualties[net] = casualties.get(net, 0) + 1
     assert accepted, (
         "no assignment the grammar accepts carries both ground families on the "
         "transformer — the reading has to be re-derived, not re-run"
     )
-    assert missing == {"AUX"}, (
-        f"the five-pin part dropped {sorted(missing)} rather than AUX; 118 "
-        "measured AUX as the only casualty, so either the measurement or this "
-        "test is stale"
-    )
+    # 628A/628B (b310378) re-read: the isolation-barrier check walks every part
+    # and exempts a winding (>=4 nets including a power rail), so T1 closing
+    # `PGND`/`SEC_GND` itself now **satisfies** the barrier instead of being the
+    # refused crossing. The accepted set doubled with that: 240 assignments, of
+    # which 120 drop `AUX` and 120 drop `SW`. The old refusal for an `SW`-dropping
+    # assignment was `no part closes the feedback loop across the two ground
+    # families (PGND, SEC_GND), so there is no isolation barrier`, i.e. the
+    # barrier clause and not a winding rule. Both counts are pinned exactly: the
+    # 118 finding (five pins cannot carry six nets, one net is always lost)
+    # stands, and the casualty is now one of two rather than only `AUX`.
+    assert accepted == 240, (
+        f"the grammar accepted {accepted} assignments rather than the measured "
+        "240 (120 losing AUX, 120 losing SW) — re-derive the finding")
+    assert dict(sorted(casualties.items())) == {"AUX": 120, "SW": 120}, (
+        f"the five-pin part dropped {sorted(missing)} with counts {casualties}; "
+        "628A/628B measured 120 assignments losing AUX and 120 losing SW, so "
+        "either the measurement or this test is stale")
 
 
 # ============================ 4 真实几何推翻了 116 的一条结论（如实记）
