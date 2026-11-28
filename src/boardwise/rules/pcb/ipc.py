@@ -108,8 +108,11 @@ it happens, and the test module pins the count of pairs it skipped.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import NamedTuple
 
 from ..base import Finding, FindingTarget
+from .. import reviewmath
+from ...core import measuremath, rulejson
 from ...core.architecture import generate_architecture
 from ...core.measure import (
     ClearanceResult,
@@ -314,6 +317,38 @@ def required_spacing_mil(differential_volts: float) -> float | None:
     last_high = VOLTAGE_SPACING_MIL[-1][1]
     extra_mm = (differential_volts - last_high) * SPACING_ABOVE_MAX_BAND_MM_PER_V
     return VOLTAGE_SPACING_MIL[-1][2] + extra_mm / MM_PER_MIL
+
+
+def _width_batch(
+    currents: dict[str, tuple[float, str]],
+) -> dict[tuple[float, bool], float]:
+    """Ask the Rust core every width this rule may need, in **one** process (621B).
+
+    ``TrackAmpacity.check`` calls this once: the unique amperes are collected
+    first and each is asked for both faces, so a board whose declared nets all
+    carry 3 A asks two questions in one process instead of one process per layer
+    (the ROBOT fixture: two declarations, two queries, one process). Query ids
+    are positional — ``w0-outer`` then ``w0-inner`` — and the answers come back
+    keyed by ``(amps, inner)``, which is exactly what :meth:`_one_component`
+    looks up.
+
+    A backend failure propagates: the engine's ``rules_errored`` names this rule
+    and the report says its conclusions are missing. There is no Python answer
+    behind this call under ``require``; ``auto`` (621E2) is the one mode that
+    wraps it, and its fallback is the per-layer call this batch replaces.
+    """
+    queries: list[reviewmath.WidthQuery] = []
+    for index, amps in enumerate(sorted({amps for amps, _ in currents.values()})):
+        for inner in (False, True):
+            queries.append(
+                reviewmath.WidthQuery(
+                    query_id=f"w{index}-{'inner' if inner else 'outer'}",
+                    amps=float(amps),
+                    inner=inner,
+                )
+            )
+    answers = reviewmath.rust_required_widths(queries)
+    return {(query.amps, query.inner): answers[query.query_id] for query in queries}
 
 
 # ---------------------------------------------------------------------------
@@ -887,6 +922,7 @@ class TrackAmpacity(PcbRule):
         board = ctx.board
         if board is None:
             return []
+        mode = reviewmath.backend_mode()
         currents = declared_currents(ctx)
         declared = _declared_net_names(ctx)
         if not currents and not declared:
@@ -898,6 +934,24 @@ class TrackAmpacity(PcbRule):
         findings: list[Finding] = []
         drawn = [net for net in board.net_names() if board.net(net).element_count]
         covered: set[str] = set()
+        # 621B: **one** Rust process per `check`, not one per component and not
+        # one per layer. Every current the contract declares is collected first
+        # (unique `amps`, each asked for both faces), and `_one_component` then
+        # looks its own number up. `off` (the default) never reaches this: the
+        # per-layer `required_width_mil` call below stays exactly where it was.
+        # 621E2: `auto` asks the batch first and, when the backend refuses **by
+        # name**, falls back to exactly that per-layer Python call — one whole
+        # check either way, never half of each.
+        widths = (
+            reviewmath.rust_or_python(
+                mode,
+                lambda: _width_batch(currents),
+                lambda: None,
+                slice_name="pcb-track-ampacity width batch",
+            )
+            if declared.intersection(drawn)
+            else None
+        )
         # 516 A2: the subject of one judgement is the **conductor**, not the net
         # name. A board exports `IRbus` in the schematic and `IRBUS` on the PCB
         # for one piece of copper; judging only the declared half leaves the
@@ -910,7 +964,7 @@ class TrackAmpacity(PcbRule):
             members = _conductor_component(board, net, drawn)
             covered |= members
             findings.extend(
-                self._one_component(ctx, sorted(members), currents, declared)
+                self._one_component(ctx, sorted(members), currents, declared, widths=widths)
             )
         return findings
 
@@ -920,6 +974,8 @@ class TrackAmpacity(PcbRule):
         members: list[str],
         currents: dict[str, tuple[float, str]],
         declared: set[str],
+        *,
+        widths: dict[tuple[float, bool], float] | None = None,
     ) -> list[Finding]:
         """Every row for one conductor (516 A2), one per copper layer with tracks.
 
@@ -944,6 +1000,12 @@ class TrackAmpacity(PcbRule):
         contract never named gets one **INFO** saying so — even when the
         component passes, because 「the rule measured the copper of net X, which
         nobody declared」 must not be silent.
+
+        ``widths`` is 621B's Rust batch (keyed by ``(amps, inner)``): when the
+        caller hands one in, ``needed`` is looked up rather than asked of
+        :func:`required_width_mil`. ``off`` — the default — passes ``None`` and
+        the per-layer Python call stays exactly where it always was, so the
+        monkeypatch surface a test observes does not move.
         """
         declared_members = [net for net in members if net in declared]
         priced_members = [net for net in declared_members if net in currents]
@@ -1044,7 +1106,11 @@ class TrackAmpacity(PcbRule):
                     )
                 )
                 continue
-            needed = required_width_mil(amps, inner=not outer)
+            needed = (
+                required_width_mil(amps, inner=not outer)
+                if widths is None
+                else widths[(float(amps), bool(not outer))]
+            )
             if layer.min_width + 1e-9 >= needed:
                 continue  # margin is silence, not a finding
             name = ctx.board.layer_name(layer_id)
@@ -1460,6 +1526,7 @@ def _gap(
     second: str,
     *,
     ignore_within_component: bool = False,
+    clearances: dict | None = None,
 ) -> ClearanceResult | None:
     """The closest measurable pair between two nets, read **where they can arc**.
 
@@ -1476,7 +1543,35 @@ def _gap(
     belonging to one placement — a gap the part's own selection fixed — is kept
     out of the reading, so the caller gets the nearest pair a **routing change**
     could move.
+
+    **621D1 offered `clearances`; 621D7 retired its production caller.** The
+    parameter takes a ``{(netA, netB, sameLayerOnly, ignoreWithinComponent):
+    ClearanceResult|None}`` map someone else measured, and this function then only
+    looks the two readings up — same-layer first, then the plan-view fallback
+    under the same ``shares_a_layer`` filter. ``ignore_within_component=True`` is
+    the pitch reading (#85), and its variant is **already in that map**. It is
+    kept, at this name and signature, because it is the map form's one reader and
+    the geometry domain's own tests hand one in; ``check`` no longer builds one —
+    under ``require`` the `rule` document carries these same four variants and the
+    row comes back with both readings already selected
+    (:mod:`boardwise.core.rulejson`). ``clearances is None`` (the default, and
+    every `off` run) is the original per-pair ``net_clearance`` call, unchanged.
     """
+    if clearances is not None:
+        measured = clearances[
+            measuremath.ClearanceQuery(
+                first, second, True, ignore_within_component
+            )
+        ]
+        if measured is None:
+            projected = clearances[
+                measuremath.ClearanceQuery(
+                    first, second, False, ignore_within_component
+                )
+            ]
+            if projected is not None and projected.shares_a_layer:
+                measured = projected
+        return measured
     measured = net_clearance(
         board,
         first,
@@ -1651,6 +1746,7 @@ class VoltageSpacing(PcbRule):
         board = ctx.board
         if board is None:
             return []
+        mode = reviewmath.backend_mode()
         volts, conflicts = declared_voltages(ctx, ctx.model)
         if ctx.model is None and not volts:
             return []  # nothing prices any net: nothing to say about any pair
@@ -1670,9 +1766,27 @@ class VoltageSpacing(PcbRule):
             self._unknown_voltage(ctx, net, conflicts) for net in unknown
         ]
         names = sorted(priced)
+        # 621D7: **one** Rust `rule` process per `check`, and only when there is a
+        # pair to judge. The document states every priced net pair and its four
+        # clearance variants, and every row comes back judged (verdict, severity,
+        # judged volts, required mil, the selected reading and — for a footprint
+        # pitch — the reading outside it), so no pair is asked for on its own and
+        # `off` (the default) never reaches this at all. 621E2: `auto` asks the
+        # rule process and, on a **named** backend refusal, answers every pair
+        # through `_judged_in_python` instead — the whole rule, one backend.
+        answers = (
+            reviewmath.rust_or_python(
+                mode,
+                lambda: rulejson.voltage_spacing(board, priced, names),
+                lambda: None,
+                slice_name="pcb-voltage-spacing rule",
+            )
+            if len(names) > 1
+            else None
+        )
         for index, first in enumerate(names):
             for second in names[index + 1:]:
-                row = self._one_pair(ctx, first, second, priced, conflicts)
+                row = self._one_pair(ctx, first, second, priced, conflicts, answers)
                 if row is not None:
                     findings.append(row)
         return findings
@@ -1684,108 +1798,39 @@ class VoltageSpacing(PcbRule):
         second: str,
         priced: dict[str, tuple[float, str]],
         conflicts: list[str],
+        answers: dict[tuple[str, str], rulejson.PairRow] | None = None,
     ) -> Finding | None:
-        """One WARN, one INFO, one silence, one drop — never anything else."""
+        """One WARN, one INFO, one silence, one drop — never anything else.
+
+        **621D7 split judgement from rendering.** ``off`` (``answers is None``) —
+        and an ``auto`` fallback, which is ``off``'s own path — judges the pair
+        here, in Python, through :func:`_judged_in_python`; ``require`` hands in
+        the row the ``rule`` process already answered, read back by
+        :func:`_judged_from_row`. Both arrive as one :class:`_Judgement`
+        and everything below — the statement, the pitch clause, the message, the
+        evidence, the target — is written **once** for both modes, so the two
+        cannot drift into two vocabularies.
+        """
         board = ctx.board
         volts_a, where_a = priced[first]
         volts_b, where_b = priced[second]
         differential = abs(volts_a - volts_b)
         same_nominal = differential <= 1e-9
-        # 517 (the 516-A1 follow-up): judge the gap **where the two nets share a
-        # layer**, not the plan-view minimum. A two-layer board always has some
-        # crossing where two nets project onto each other at 0.0, and the
-        # cross-layer early return below then dropped the whole pair — so the
-        # same-layer gap was never looked at. On the real board that was four
-        # silent 311 V high-side pairs (``HV``↔``GND`` 66.94 mil, ``HV``↔``U``
-        # 62.99, ``HV``↔``V`` 62.99, ``HV``↔``W`` 37.89, all against 100).
-        # ``_gap`` owns the reading and its two fallbacks; see its docstring.
-        measured = _gap(board, first, second)
-        if _same_potential(first, second, volts_a, volts_b, measured):
-            # 516 A1 (岳 2026-10-17): 「同电位豁免只保留双地或几何重合」. Two nets
-            # are **one node** — and spacing is not the question — in exactly two
-            # cases, and 「the contract wrote the same number twice」 is not one:
-            #
-            # * **two grounds** (`is_ground_net` on both): the board's reference
-            #   node, met in one place on purpose (岳裁定 4, 2026-10-07 — 毕设FOC's
-            #   ``GND``/``PGND`` read 0.0 mil / ``overlapping=True``, a join the
-            #   designer drew);
-            # * **the same node the design tied together**: the contract prices
-            #   the two names at one potential *and* their copper geometrically
-            #   coincides (``overlapping`` and ``distance <= 0`` on a shared
-            #   layer). The same-potential qualifier is load-bearing: two
-            #   **different**-voltage nets whose copper overlaps are a **short**,
-            #   not a single-point join, and 126c pins that they are still
-            #   reported (``+5V``/``GND`` at 0.0 mil is a WARN).
-            #
-            # A pair that is merely *nominally* at one potential (``HV`` and ``U``
-            # both declared 311 V) is **not** exempt: two switching-phase lines
-            # whose averages are both 311 V swing 311 V apart instantaneously
-            # (one at 0 while the other is at 311), and 516 measured ``HV``↔``U``
-            # at 62.99 mil on the real board where IPC-2221 wants 100 — a true
-            # WARN that the old equality test swallowed. It is judged below.
+        judgement = (
+            _judged_in_python(board, first, second, volts_a, volts_b, differential)
+            if answers is None
+            else _judged_from_row(answers[(first, second)])
+        )
+        if judgement is None:
             return None
-        if measured is None:
-            # Two drops arrive here and both are 127b's:
-            #
-            # * the documented **pour blind spot** — see the class docstring's
-            #   third paragraph for why this is not an UNKNOWN;
-            # * a **cross-layer pair**: no shape pair of the two nets shares a
-            #   layer, so any distance between them is a plan-view projection of
-            #   shapes at least a prepreg apart — measured at 0.0 mil on 毕设FOC
-            #   PCB1 for ``U6.10`` (``+24V``, bottom face) against a ``GND`` track
-            #   on layer 1, on a board whose host DRC is clean. Judging that
-            #   against a 4 mil IPC-2221 band measures the board's thickness, not
-            #   its layout.
-            #
-            # 517 made the second case arrive here rather than at a
-            # ``shares_a_layer`` test below: the measurement is taken with
-            # ``same_layer_only``, so "no same-layer pair" is `None` and the
-            # fallback below only adopts a projection that *does* share a layer.
-            # The old post-hoc check is gone with it — it could never fire, and a
-            # condition that cannot fire is a reader's trap.
-            return None
-        # 516 A1: for a pair the contract prices at **one** potential the quantity
-        # judged is the **swing bound**, not the nominal difference. What
-        # separates two conductors is the largest instantaneous difference their
-        # own signals can present, and for two equal magnitudes that bound is the
-        # magnitude itself — the case where one sits at its extreme while the
-        # other sits at zero. Judging the *difference of averages* put two 311 V
-        # phase lines into the 0–15 V band (``required_spacing_mil(0.0) = 4 mil``),
-        # which is the bug this fixes: it is not a stricter reading of the
-        # difference, it is the wrong quantity. A genuinely different pair keeps
-        # its difference — that is the number the standard's table is indexed by.
-        judged = max(abs(volts_a), abs(volts_b)) if same_nominal else differential
-        needed = required_spacing_mil(judged)
+        measured, external, judged, needed, severity = judgement
         if needed is None:
             return self._unknown_band(
                 ctx, first, second, volts_a, volts_b, where_a, where_b, judged
             )
-        if measured.distance + 1e-9 >= needed:
-            return None  # margin is silence
         touching = measured.overlapping and measured.distance <= 0.0
-        # issue #85 (岳 2026-10-2x): 「最近对可能是同一颗器件自己的两个焊盘」.
-        # When both elements of the closest pair are pads of **one** placement,
-        # the number is that footprint's own pad pitch — fixed by the part's
-        # selection, moveable by no routing change — so it is not the thing this
-        # rule is for. The pair is still reported (a reader needs the number and
-        # the reason), but the severity is decided by the gap a **layout** change
-        # could close: the nearest pair outside that footprint.
-        #
-        # The `touching` guard is load-bearing, not decoration: two different-
-        # voltage nets whose copper *overlaps* are a short (126c's ``+5V``/
-        # ``GND`` at 0.0 mil is a WARN), and a short is a defect whatever
-        # footprint it is inside.
         pitch = measured.within_one_footprint and not touching
-        external = (
-            _gap(board, first, second, ignore_within_component=True) if pitch else None
-        )
-        # INFO when the footprint is the whole story: either the external pair
-        # is far enough (`external` passes the band) or there is no external
-        # pair to judge at all (the two nets' other copper shares no layer — the
-        # 127b drop, which must not turn into a WARN just because a pitch pair
-        # exists). WARN whenever a routing item was measured and fails.
         external_passes = external is not None and external.distance + 1e-9 >= needed
-        severity = "INFO" if pitch and (external_passes or external is None) else "WARN"
         statement = (
             f"share a nominal potential but are not one node, so the swing "
             f"bound max(|{volts_a:g}|,|{volts_b:g}|) = {judged:g} V is judged"
@@ -2020,6 +2065,150 @@ def _same_potential(
         and measured is not None
         and measured.overlapping
         and measured.distance <= 0.0
+    )
+
+
+class _Judgement(NamedTuple):
+    """What one net pair's judgement produced, before a word of it is written.
+
+    ``measured``/``external`` are the readings the row quotes (``external`` only
+    for a footprint pitch, §2.7); ``judged`` is the quantity the table was asked
+    about — the swing bound for a nominally-equal pair, the difference otherwise
+    (516 A1); ``needed`` is the number it answered (``None`` above
+    :data:`SPACING_TABLE_MAX_V`, §2.5) and ``severity`` the row's own (``INFO``
+    when a footprint pitch is the whole story, §2.7). ``off`` builds one here and
+    ``require`` reads one back from the ``rule`` row (:func:`_judged_from_row`),
+    so the renderer sees one shape in both modes.
+    """
+
+    measured: ClearanceResult
+    external: ClearanceResult | None
+    judged: float
+    needed: float | None
+    severity: str
+
+
+def _judged_in_python(
+    board, first: str, second: str, volts_a: float, volts_b: float, differential: float
+) -> _Judgement | None:
+    """§2's judgement order, in Python: the ``off`` path, unchanged.
+
+    Returns ``None`` for every silence §2 names (one node, unmeasurable,
+    margin) and otherwise the readings plus the band the pair is judged against,
+    which is everything :meth:`VoltageSpacing._one_pair` renders from.
+    """
+    # 517 (the 516-A1 follow-up): judge the gap **where the two nets share a
+    # layer**, not the plan-view minimum. A two-layer board always has some
+    # crossing where two nets project onto each other at 0.0, and the
+    # cross-layer early return below then dropped the whole pair — so the
+    # same-layer gap was never looked at. On the real board that was four
+    # silent 311 V high-side pairs (``HV``↔``GND`` 66.94 mil, ``HV``↔``U``
+    # 62.99, ``HV``↔``V`` 62.99, ``HV``↔``W`` 37.89, all against 100).
+    # ``_gap`` owns the reading and its two fallbacks; see its docstring.
+    measured = _gap(board, first, second)
+    if _same_potential(first, second, volts_a, volts_b, measured):
+        # 516 A1 (岳 2026-10-17): 「同电位豁免只保留双地或几何重合」. Two nets
+        # are **one node** — and spacing is not the question — in exactly two
+        # cases, and 「the contract wrote the same number twice」 is not one:
+        #
+        # * **two grounds** (`is_ground_net` on both): the board's reference
+        #   node, met in one place on purpose (岳裁定 4, 2026-10-07 — 毕设FOC's
+        #   ``GND``/``PGND`` read 0.0 mil / ``overlapping=True``, a join the
+        #   designer drew);
+        # * **the same node the design tied together**: the contract prices
+        #   the two names at one potential *and* their copper geometrically
+        #   coincides (``overlapping`` and ``distance <= 0`` on a shared
+        #   layer). The same-potential qualifier is load-bearing: two
+        #   **different**-voltage nets whose copper overlaps are a **short**,
+        #   not a single-point join, and 126c pins that they are still
+        #   reported (``+5V``/``GND`` at 0.0 mil is a WARN).
+        #
+        # A pair that is merely *nominally* at one potential (``HV`` and ``U``
+        # both declared 311 V) is **not** exempt: two switching-phase lines
+        # whose averages are both 311 V swing 311 V apart instantaneously
+        # (one at 0 while the other is at 311), and 516 measured ``HV``↔``U``
+        # at 62.99 mil on the real board where IPC-2221 wants 100 — a true
+        # WARN that the old equality test swallowed. It is judged below.
+        return None
+    if measured is None:
+        # Two drops arrive here and both are 127b's:
+        #
+        # * the documented **pour blind spot** — see the class docstring's
+        #   third paragraph for why this is not an UNKNOWN;
+        # * a **cross-layer pair**: no shape pair of the two nets shares a
+        #   layer, so any distance between them is a plan-view projection of
+        #   shapes at least a prepreg apart — measured at 0.0 mil on 毕设FOC
+        #   PCB1 for ``U6.10`` (``+24V``, bottom face) against a ``GND`` track
+        #   on layer 1, on a board whose host DRC is clean. Judging that
+        #   against a 4 mil IPC-2221 band measures the board's thickness, not
+        #   its layout.
+        #
+        # 517 made the second case arrive here rather than at a
+        # ``shares_a_layer`` test below: the measurement is taken with
+        # ``same_layer_only``, so "no same-layer pair" is `None` and the
+        # fallback in `_gap` only adopts a projection that *does* share a layer.
+        # The old post-hoc check is gone with it — it could never fire, and a
+        # condition that cannot fire is a reader's trap.
+        return None
+    # 516 A1: for a pair the contract prices at **one** potential the quantity
+    # judged is the **swing bound**, not the nominal difference. What
+    # separates two conductors is the largest instantaneous difference their
+    # own signals can present, and for two equal magnitudes that bound is the
+    # magnitude itself — the case where one sits at its extreme while the
+    # other sits at zero. Judging the *difference of averages* put two 311 V
+    # phase lines into the 0–15 V band (``required_spacing_mil(0.0) = 4 mil``),
+    # which is the bug this fixes: it is not a stricter reading of the
+    # difference, it is the wrong quantity. A genuinely different pair keeps
+    # its difference — that is the number the standard's table is indexed by.
+    judged = max(abs(volts_a), abs(volts_b)) if differential <= 1e-9 else differential
+    needed = required_spacing_mil(judged)
+    if needed is None:
+        return _Judgement(measured, None, judged, None, "INFO")
+    if measured.distance + 1e-9 >= needed:
+        return None  # margin is silence
+    touching = measured.overlapping and measured.distance <= 0.0
+    # issue #85 (岳 2026-10-2x): 「最近对可能是同一颗器件自己的两个焊盘」.
+    # When both elements of the closest pair are pads of **one** placement,
+    # the number is that footprint's own pad pitch — fixed by the part's
+    # selection, moveable by no routing change — so it is not the thing this
+    # rule is for. The pair is still reported (a reader needs the number and
+    # the reason), but the severity is decided by the gap a **layout** change
+    # could close: the nearest pair outside that footprint.
+    #
+    # The `touching` guard is load-bearing, not decoration: two different-
+    # voltage nets whose copper *overlaps* are a short (126c's ``+5V``/
+    # ``GND`` at 0.0 mil is a WARN), and a short is a defect whatever
+    # footprint it is inside.
+    pitch = measured.within_one_footprint and not touching
+    external = (
+        _gap(board, first, second, ignore_within_component=True) if pitch else None
+    )
+    # INFO when the footprint is the whole story: either the external pair
+    # is far enough (`external` passes the band) or there is no external
+    # pair to judge at all (the two nets' other copper shares no layer — the
+    # 127b drop, which must not turn into a WARN just because a pitch pair
+    # exists). WARN whenever a routing item was measured and fails.
+    external_passes = external is not None and external.distance + 1e-9 >= needed
+    severity = "INFO" if pitch and (external_passes or external is None) else "WARN"
+    return _Judgement(measured, external, judged, needed, severity)
+
+
+def _judged_from_row(row: rulejson.PairRow) -> _Judgement | None:
+    """The ``rule`` row as the same :class:`_Judgement`, or one of §2's silences.
+
+    The verdict decides: ``exempt_one_node`` (one node), ``unmeasurable`` (the
+    pour blind spot and the cross-layer drop) and ``pass`` (margin) produce no
+    Finding at all, ``band_unknown`` renders the >1000 V row (``needed`` is
+    ``None``, §2.5) and ``shortfall`` renders the spacing row with the severity,
+    readings and numbers the kernel stated. Nothing is re-judged here: the
+    readings were rebuilt from the row's own distance by
+    :mod:`boardwise.core.rulejson`, so ``measured``/``external`` are the same
+    :class:`ClearanceResult` objects the ``off`` path measures.
+    """
+    if row.verdict in rulejson.SILENT_VERDICTS:
+        return None
+    return _Judgement(
+        row.measured, row.external, row.judged_volts, row.required_mil, row.severity
     )
 
 

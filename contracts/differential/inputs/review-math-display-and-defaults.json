@@ -1,0 +1,32 @@
+{
+  "schema": "boardwise.review-math-sample/1",
+  "name": "synthetic IPC-2221 display and default readings",
+  "queries": [
+    {
+      "queryId": "w53p8",
+      "operation": "required_width_mil",
+      "amps": 3.0
+    },
+    {
+      "queryId": "w140p0",
+      "operation": "required_width_mil",
+      "amps": 3.0,
+      "inner": true
+    },
+    {
+      "queryId": "s100p2",
+      "operation": "required_spacing_mil",
+      "differentialVolts": 501.0
+    },
+    {
+      "queryId": "w-small-positive",
+      "operation": "required_width_mil",
+      "amps": 0.01
+    },
+    {
+      "queryId": "s-null",
+      "operation": "required_spacing_mil",
+      "differentialVolts": 1000.5
+    }
+  ]
+}

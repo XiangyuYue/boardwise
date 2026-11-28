@@ -21,10 +21,11 @@ The framing names are re-exported below so existing importers keep working;
 
 from __future__ import annotations
 
+import copy
 import json
 import math
 import zipfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any, Iterator, Sequence
 
@@ -56,6 +57,7 @@ from .epru_stream import (
 # cycle — `epro2_model` already reads these two names out of the same module.
 from .enet import NetlistShapeError, optional_object, shape_of
 
+from ..core import modeljson, reviewmath
 from ..core.geometry import (
     ARTWORK_LAYER_TYPES,
     ArcGeometry,
@@ -92,6 +94,10 @@ __all__ = [
     "build_board_geometry",
     "build_silk",
     "collect_pcb_context",
+    "declaration_records",
+    "DECLARATION_RECORD_TYPES",
+    "DECLARATION_QUERY_ID",
+    "DeferredDeclarationsError",
     "extract_board",
     "footprint_artwork",
     "load_epro2_source",
@@ -161,6 +167,40 @@ CONSUMED_RECORD_TYPES: frozenset[str] = frozenset(
 
 
 
+#: 621D2: the three record types the canonical declaration model carries. They
+#: are consumed either by this module's own walk or by the Rust projection —
+#: never both, never twice. 621E2: which one it is, is the mode's decision, and
+#: ``auto`` takes the projection or the walk as a whole.
+DECLARATION_RECORD_TYPES: frozenset[str] = frozenset({"LAYER", "LAYER_PHYS", "NET"})
+
+#: The ``queryId`` of the one document a ``collect_pcb_context`` batch carries.
+#: Fixed because the batch is also one document: the answer is read by position
+#: *and* by this name, and a name that changed per call would only make the
+#: error messages harder to read.
+DECLARATION_QUERY_ID = "pcb0"
+
+#: 621E2: the slice name ``auto``'s fallback reports when this batch refuses —
+#: the name the whole-build fallback and the debug line both use.
+DECLARATIONS_SLICE = "pcb-canonical-model declarations batch"
+
+
+class DeferredDeclarationsError(RuntimeError):
+    """A deferred context was asked for its tables by a caller that cannot fill them.
+
+    621D6: ``pcb_context(defer_declarations=True)`` caches a walk whose three
+    declaration tables are still owed by one ``pcb-board`` batch. If that batch
+    never answered (the build raised), the cache stays pending — and a later
+    plain ``pcb_context()`` in ``off`` must **not** quietly take D2's Rust batch
+    to finish it: that is a process in a mode that promises none, and a context
+    whose tables came from a backend the caller never asked for. This error
+    names the state instead, and leaves the cache exactly as it was.
+
+    621E2: ``auto`` never raises this — it discards the pending half and walks a
+    fresh, complete context from the document, so the fallback is a build from
+    zero and not a context finished from a half-product.
+    """
+
+
 @dataclass
 class Epro2Source:
     """The decoded documents of one ``.epro2`` backup.
@@ -173,6 +213,11 @@ class Epro2Source:
 
     source: str = ""
     stats: ParseStats = field(default_factory=ParseStats)
+    #: 621E2: ``stats`` as it was before a deferred walk, so a fallback that
+    #: discards that walk takes its counts back (:meth:`restore_stats`).
+    _stats_before_defer: ParseStats | None = field(
+        default=None, repr=False, compare=False
+    )
     documents: list[Document] = field(default_factory=list)
     project_meta: dict[str, Any] = field(default_factory=dict)
     # Derived views, built at most once. Hidden from repr/eq: they are a
@@ -184,6 +229,21 @@ class Epro2Source:
         default=None, repr=False, compare=False
     )
     _context: "PcbContext | None" = field(default=None, repr=False, compare=False)
+    #: 621D5: the **original** record text the documents were decoded from, one
+    #: entry per source file (``.epro2``: the archive's one ``.epru`` stream;
+    #: ``.eprj3``: one ``pcb/**/*.epcb2`` per chunk, in ``pcb_files`` order).
+    #: Kept so a surviving record can be sliced back out at its own
+    #: ``EpruRecord.line_no`` instead of being re-serialised, and hidden from
+    #: ``repr``/``eq`` because it is the *input* of the read, not part of the
+    #: parsed payload every existing comparison is about.
+    raw_chunks: tuple[str, ...] = field(default=(), repr=False, compare=False)
+    #: 621D5: ``id(document)`` → the index of the chunk that document came from.
+    #: A multi-file project resets ``line_no`` per file (038P's two boards), so a
+    #: merged stream's line numbers address **nothing** without this map. Empty
+    #: for a single-chunk source, where :meth:`raw_origin` answers 0.
+    raw_origins: dict[int, int] = field(
+        default_factory=dict, repr=False, compare=False
+    )
 
     def documents_of_type(self, doc_type: str) -> list[Document]:
         return [d for d in self.documents if d.doc_type == doc_type]
@@ -193,6 +253,34 @@ class Epro2Source:
             if doc.doc_type == doc_type:
                 return doc
         return None
+
+    def raw_origin(self, document: Document) -> int | None:
+        """Which :attr:`raw_chunks` entry ``document`` was decoded from (621D5).
+
+        ``None`` means "this source cannot say": a hand-built source carries no
+        raw text at all, and a multi-chunk source cannot answer for a document
+        it never placed. Both are the honest answer — a guessed chunk would put
+        one board's record at another board's line number.
+        """
+        if not self.raw_chunks:
+            return None
+        origin = self.raw_origins.get(id(document))
+        if origin is not None:
+            return origin if 0 <= origin < len(self.raw_chunks) else None
+        return 0 if len(self.raw_chunks) == 1 else None
+
+    def raw_stream(self, document: Document | None) -> str | None:
+        """The original text ``document`` was decoded from, or ``None`` (621D5).
+
+        ``document`` is the board document whose batch is being prepared; the
+        answer is that board's own chunk, so a multi-file project never hands
+        one board the other's text. A source with no raw text answers ``None``,
+        which is what routes a hand-built source to the D4 canonical records.
+        """
+        if document is None:
+            return None
+        origin = self.raw_origin(document)
+        return None if origin is None else self.raw_chunks[origin]
 
     def footprints(self) -> dict[str, list[PadTemplate]]:
         """Footprint uuid -> its pad shapes, built once and cached."""
@@ -218,23 +306,161 @@ class Epro2Source:
                     self._artwork[document.uuid] = footprint_artwork(document)
         return self._artwork
 
-    def pcb_context(self) -> "PcbContext | None":
+    def snapshot_stats(self) -> None:
+        """Remember ``stats`` before a walk whose answer may be thrown away (621E2).
+
+        ``auto`` asks ``require``'s build first and, when the batch refuses,
+        walks the document again from zero. The first walk's counts are then a
+        fact about nothing — ``off`` never made them, and they would ride on the
+        ``BoardGeometry`` that carries ``stats`` — so they are kept here and
+        taken back by :meth:`restore_stats` on the fallback. One snapshot per
+        source: the first deferred walk is the one that gets undone, and a second
+        ``snapshot_stats`` keeps it rather than overwriting it with the counts it
+        is meant to erase.
+        """
+        if self._stats_before_defer is None:
+            self._stats_before_defer = copy.deepcopy(self.stats)
+
+    def restore_stats(self) -> None:
+        """Take back a discarded walk's counts, if one was snapshotted (621E2).
+
+        A no-op when nothing was deferred — an ``off`` walk or a batch that
+        answered keeps its counts, which are the counts the caller asked for.
+        """
+        saved = self._stats_before_defer
+        if saved is None:
+            return
+        for entry in fields(saved):
+            setattr(self.stats, entry.name, copy.deepcopy(getattr(saved, entry.name)))
+        self._stats_before_defer = None
+
+    def pcb_context(
+        self,
+        *,
+        defer_declarations: bool = False,
+        rust_declarations: bool = True,
+    ) -> "PcbContext | None":
         """Walk the PCB document once, returning everything derived from it.
 
         Returns ``None`` when the backup has no PCB document. The result is
         cached, so geometry and netlist views of the same board come from a
         single pass and never double-count anything on ``stats``.
+
+        621D6: ``defer_declarations=True`` is **internal** and only meaningful
+        in the modes whose Rust half asks one ``pcb-board`` batch (``require``,
+        and ``auto``, whose Rust half is exactly that build) — it walks the same
+        geometry but leaves the three declaration tables empty for
+        :func:`~boardwise.parsers.epro2_model.build_design_model` to fill from
+        that batch (and it starts no declarations batch at all). The default is
+        the historic behaviour, and ``off`` refuses to defer: the Python walk's
+        three declaration branches are its own answer and must not be skipped by
+        a caller that forgot to ask Rust.
+
+        621E2: ``rust_declarations=False`` is **internal** too, and it is
+        ``auto``'s fallback asking the same question — answer the three tables
+        with this walk even though a Rust mode is on. A build whose batch has
+        already refused must not ask a second backend for the tables it then
+        answers in Python, and a re-walk that did would make the fallback two
+        refusals instead of one.
         """
         if self._context is None:
             document = self.first_document(PCB_DOC_TYPE)
             if document is None:
                 return None
+            if defer_declarations:
+                # 621E2: this walk's counts are only kept if the batch that owes
+                # the three tables answers; `auto`'s fallback takes them back
+                # (:meth:`restore_stats`) so a discarded walk leaves `stats` — and
+                # the `BoardGeometry` that carries it — exactly as `off` left them.
+                self.snapshot_stats()
             self.stats.pcb_records = len(document.records)
             self.stats.edit_version = document.edit_version
             self._context = collect_pcb_context(
-                document, self.footprints(), self.stats, self.footprint_artwork()
+                document,
+                self.footprints(),
+                self.stats,
+                self.footprint_artwork(),
+                defer_declarations=defer_declarations,
+                rust_declarations=rust_declarations,
             )
+        elif self._context.declarations_pending and not defer_declarations:
+            # A deferred context is cached and its batch never filled it (the
+            # build raised before the backfill). Two answers, and the mode
+            # decides which:
+            #
+            # * `off` **refuses**. Finishing the cache with D2 would start a
+            #   Rust process in a mode that promises none, and it would hand the
+            #   caller a context whose three tables came from a batch nobody
+            #   asked for. Neither is acceptable, so the pending state is named
+            #   and the cache is left exactly as it was — never a half-filled
+            #   context as if it were whole.
+            # * `require` fills it from D2, which is that mode's own
+            #   declarations reading, and returns the same object whole.
+            # * `auto` (621E2 §3, D6) does neither: it **discards** the pending
+            #   half and walks a fresh, complete context from the document. The
+            #   batch that owed these tables refused, so the answer is the whole
+            #   Python build from zero — never a context finished from a
+            #   half-product, and never `DeferredDeclarationsError`, which is
+            #   `off`'s statement about a state it cannot fill at all.
+            mode = reviewmath.backend_mode()
+            if mode == "auto":
+                self._context = None
+                self.restore_stats()
+                return self.pcb_context(rust_declarations=rust_declarations)
+            if mode != "require":
+                raise DeferredDeclarationsError(
+                    "this PcbContext was walked with defer_declarations=True and "
+                    "its pcb-board batch never answered; 'off' must not fill the "
+                    "three declaration tables from D2 (that would be a process in "
+                    "a mode that starts none) and must not hand out a half-filled "
+                    "context. Re-run the deferred build under "
+                    "BOARDWISE_RUST_REVIEW=require, or walk a fresh context "
+                    "without deferring"
+                )
+            document = self.first_document(PCB_DOC_TYPE)
+            if document is not None:
+                self.backfill_declarations(
+                    self._context, _model_declarations(document, self.stats)
+                )
         return self._context
+
+    def backfill_declarations(
+        self,
+        context: "PcbContext",
+        declarations: modeljson.Declarations,
+        *,
+        document: Document | None = None,
+        footprints: dict[str, list[PadTemplate]] | None = None,
+        artwork: dict[str, list[ArtworkTemplate]] | None = None,
+    ) -> None:
+        """Fill a deferred context's three declaration tables (§4).
+
+        621D6: one answer's ``declarations`` replace ``layers`` / ``stackup`` /
+        ``net_meta`` on the **same** context the walk produced — never a second
+        ``PcbContext`` — so the cached context, ``BoardGeometry`` and the model
+        keep reading one object. A context that was deferred also gets the
+        layer-dependent tail of the walk (:func:`_finish_context`: pads and
+        silk), which is what an answer's layer table was still owed for; a
+        context that was already complete is only re-filled, never rebuilt.
+
+        Called by ``build_design_model`` before it returns, so no other consumer
+        can observe the half-filled state.
+        """
+        context.layers = declarations.layers
+        context.stackup = declarations.stackup
+        context.net_meta = declarations.net_meta
+        if not context.declarations_pending:
+            return
+        target = document if document is not None else self.first_document(PCB_DOC_TYPE)
+        if target is not None:
+            _finish_context(
+                context,
+                target,
+                self.footprints() if footprints is None else footprints,
+                self.stats,
+                self.footprint_artwork() if artwork is None else artwork,
+            )
+        context.declarations_pending = False
 
 
 @dataclass
@@ -2458,6 +2684,86 @@ class PcbContext:
     #: same "absent, not empty" contract the copper lists follow.
     silk_shapes: list[SilkShape] = field(default_factory=list)
     silk_texts: list[SilkText] = field(default_factory=list)
+    #: 621D6: this walk was asked to **defer** its three declaration tables
+    #: (:func:`collect_pcb_context` with ``defer_declarations=True``), so they
+    #: are still owed by a ``pcb-board`` batch and ``pads`` / ``silk_*`` have
+    #: not been built yet — see :meth:`Epro2Source.backfill_declarations`, which
+    #: fills both and clears this flag on the **same** context. ``False`` for
+    #: every other shape, including a context built and then backfilled.
+    declarations_pending: bool = False
+
+
+def declaration_records(document: Document) -> list[modeljson.DeclarationRecord]:
+    """The document's ``LAYER`` / ``LAYER_PHYS`` / ``NET`` rows, normalised (621D2).
+
+    This is the *Python* half of the canonical-model batch and it stays here on
+    purpose: which ``.epru`` record becomes a declaration — and which one is
+    skipped — is what :func:`collect_pcb_context`'s walk already decided, so the
+    projection repeats those three rules and no others:
+
+    * a record with **no body** declares nothing (the walk's first ``continue``);
+    * ``LAYER`` / ``LAYER_PHYS`` take their integer id from
+      :func:`parse_id_tuple` and are skipped when that id is missing or is not an
+      integer (``int()``'s ``ValueError`` is the walk's ``except``);
+    * ``NET`` takes the net name from the same tuple and is skipped when it is
+      empty.
+
+    The body travels **raw**: the canonical model reads three fields out of it
+    and must not be handed a Python re-spelling of the record. ``records`` keeps
+    file order, because 「首次位置、最后值」 is decided by that order on the
+    other side too.
+    """
+    records: list[modeljson.DeclarationRecord] = []
+    for record in document.records:
+        body = record.body
+        if body is None:
+            continue
+        rtype = record.type
+        if rtype in ("LAYER", "LAYER_PHYS"):
+            try:
+                key = int(parse_id_tuple(record)[1])
+            except (IndexError, ValueError):
+                continue
+            records.append(
+                modeljson.DeclarationRecord(
+                    kind="layer" if rtype == "LAYER" else "stackup",
+                    key=key,
+                    body=body,
+                )
+            )
+        elif rtype == "NET":
+            try:
+                net = parse_id_tuple(record)[1]
+            except IndexError:
+                continue
+            if net:
+                records.append(
+                    modeljson.DeclarationRecord(kind="net", key=net, body=body)
+                )
+    return records
+
+
+def _model_declarations(document: Document, stats: ParseStats) -> modeljson.Declarations:
+    """One canonical-model batch for this document, and its three declarations.
+
+    ``identity`` is what this layer can actually prove: the source string the
+    run was given, the document's own ``uuid`` (empty when it has none — never
+    invented), the document's ``editVersion`` when it is a string, and ``title``
+    as ``None`` because a PCB document's title is the caller's mapping
+    (``project_meta``), not this document's own statement.
+    """
+    identity = modeljson.Identity(
+        source=str(stats.source or ""),
+        board_uuid=str(document.uuid or ""),
+        title=None,
+        edit_version=(
+            document.edit_version if isinstance(document.edit_version, str) else None
+        ),
+    )
+    (declarations,) = modeljson.declare(
+        [modeljson.query(DECLARATION_QUERY_ID, identity, declaration_records(document))]
+    )
+    return declarations
 
 
 def collect_pcb_context(
@@ -2465,6 +2771,9 @@ def collect_pcb_context(
     footprints: dict[str, list[PadTemplate]],
     stats: ParseStats,
     artwork: dict[str, list[ArtworkTemplate]] | None = None,
+    *,
+    defer_declarations: bool = False,
+    rust_declarations: bool = True,
 ) -> PcbContext:
     """Walk one PCB document once, returning everything derived from it.
 
@@ -2477,12 +2786,72 @@ def collect_pcb_context(
     omitted table leaves :attr:`PcbContext.silk_shapes` empty — the same
     distinction between "nothing was there" and "nobody looked" the rest of
     this module makes.
+
+    621D2: the three declaration tables (:attr:`~PcbContext.layers`,
+    :attr:`~PcbContext.stackup`, :attr:`~PcbContext.net_meta`) are read from
+    ``boardwise-cli model`` when ``BOARDWISE_RUST_REVIEW=require`` and by this
+    walk's own branches otherwise. The mode is the shared one
+    (:func:`boardwise.core.reviewmath.backend_mode`). 621E2: ``auto`` asks the
+    same batch through :func:`~boardwise.core.reviewmath.rust_or_python` and, on
+    a **named** backend refusal, answers these three tables through the very
+    branches below — one backend for the tables, never half of each. In
+    ``require`` there is **no fallback**: a missing binary, a timeout, a bad
+    answer or an identity that does not match raises
+    :class:`~boardwise.core.reviewmath.ReviewMathBackendError` instead of
+    quietly parsing those three tables in Python. Everything else in the
+    document — pads, copper, the outline, silk, ``stats`` — is read here in
+    every mode.
+
+    621D6: ``defer_declarations=True`` (internal: ``require``, and ``auto``,
+    whose Rust half is that build) leaves all three tables empty and does
+    **not** start D2's batch — the caller fills them from the one ``pcb-board``
+    batch that also answers the library and the board
+    (:func:`boardwise.parsers.epro2_model.build_design_model`). The three record
+    types are still skipped by the walk (they were read, just not here) and are
+    not counted as unconsumed; every other record is read exactly as in both
+    other shapes.
+
+    621E2: ``rust_declarations=False`` (internal, ``auto``'s fallback) answers
+    the three tables with the walk below even though a Rust mode is on: a build
+    whose batch has already refused gets one refusal, not two, and the fallback
+    is then Python all the way down.
     """
+    deferred = bool(defer_declarations)
+    mode = reviewmath.backend_mode()
+    if deferred and mode == "off":
+        raise ValueError(
+            "defer_declarations=True needs BOARDWISE_RUST_REVIEW=require or auto: "
+            "in 'off' the three declaration tables are this walk's own answer, and "
+            "deferring them would leave a context nobody fills"
+        )
     context = PcbContext()
     # 038W: the per-pin net is a fact about **all** the document's live
     # `PAD_NET` records, not about whichever one the stream writes first, so it
     # is adjudicated once here rather than accumulated record by record.
     context.pad_nets_by_pin = _pad_net_pin_projection(document, stats)
+    # 621D2: the three declaration tables are one **batch**, taken once, before
+    # the walk — and in `off` (the default) they are taken by the walk itself
+    # exactly as before, with no process started at all (this module is imported
+    # either way; what the mode gates is the call). In
+    # `require` the projections come back from `boardwise-cli model` and the
+    # walk skips its own three branches, so a declaration row can never be
+    # read twice or from two different readings of the same document.
+    # 621E2: `auto` asks the same batch first and, on a **named** backend
+    # refusal, lets the walk answer those three branches itself — the tables are
+    # this context's own reading, whole, and no half-filled context exists.
+    declared = False
+    if not deferred and rust_declarations and mode != "off":
+        declarations = reviewmath.rust_or_python(
+            mode,
+            lambda: _model_declarations(document, stats),
+            lambda: None,
+            slice_name=DECLARATIONS_SLICE,
+        )
+        if declarations is not None:
+            context.layers = declarations.layers
+            context.stackup = declarations.stackup
+            context.net_meta = declarations.net_meta
+            declared = True
     # Element id -> net, so POURED regions can borrow the net of the region
     # they were poured from.
     net_by_element: dict[str, str | None] = {}
@@ -2500,6 +2869,12 @@ def collect_pcb_context(
             continue  # empty body: nothing to read
 
         rtype = record.type
+        if (declared or deferred) and rtype in DECLARATION_RECORD_TYPES:
+            # 621D2 `require`: this row came from the canonical model batch
+            # taken above. 621D6 `deferred`: it comes from the pcb-board batch
+            # the caller is about to take and backfills. Either way it *was*
+            # read — just not here — so it is not counted as unconsumed.
+            continue
         if rtype == "LAYER":
             try:
                 layer_id = int(parse_id_tuple(record)[1])
@@ -2871,6 +3246,48 @@ def collect_pcb_context(
     context.outline, context.outline_fragments = _stitch_outline(
         context.outline_segments
     )
+    if deferred:
+        # 621D6 §4: the pads travel in the ``pcb-board`` batch (placements /
+        # pads / padNets are D4's designInput), so they are instantiated now —
+        # but their copper reading needs the layer table the answer still owes,
+        # and the silk pass needs the kind of every layer id. Both arrive with
+        # the answer: :meth:`Epro2Source.backfill_declarations` finishes this
+        # same context through :func:`_finish_context`, which reads the copper
+        # layers onto these pads instead of building them twice (a second
+        # ``build_pads`` would count ``stats`` twice). Only the *tables* are
+        # deferred, never the walk, so the geometry is unchanged.
+        context.pads = build_pads(
+            context.placements,
+            footprints,
+            context.pad_nets_by_pad,
+            context.pad_nets_by_pin,
+            stats,
+            (),
+            pad_pin_by_pad=context.pad_pin_by_pad,
+        )
+        context.declarations_pending = True
+        return context
+    _finish_context(context, document, footprints, stats, artwork)
+    return context
+
+
+def _finish_context(
+    context: PcbContext,
+    document: Document,
+    footprints: dict[str, list[PadTemplate]],
+    stats: ParseStats,
+    artwork: dict[str, list[ArtworkTemplate]] | None = None,
+) -> None:
+    """The layer-dependent tail of the walk: stackup order, pads and silk.
+
+    Split out for 621D6: a deferred context (:func:`collect_pcb_context` with
+    ``defer_declarations=True``) has no layer table yet, and all three
+    derivations read it — ``build_pads`` takes the copper layers, and the silk
+    pass takes the kind of every id and the counterpart face of a flipped
+    placement. Running them once the ``pcb-board`` answer has filled the tables
+    keeps one ``PcbContext`` and one geometry, instead of a second walk or a
+    context whose pads are all 「no copper layer」.
+    """
     context.stackup.sort(key=lambda entry: entry.z_index)
     copper_layers = [
         entry.layer_id
@@ -2887,15 +3304,37 @@ def collect_pcb_context(
         copper_layers = [
             info.layer_id for info in context.layers.values() if info.is_copper
         ]
-    context.pads = build_pads(
-        context.placements,
-        footprints,
-        context.pad_nets_by_pad,
-        context.pad_nets_by_pin,
-        stats,
-        copper_layers,
-        pad_pin_by_pad=context.pad_pin_by_pad,
-    )
+    if context.declarations_pending:
+        # The deferred walk instantiated these pads against a layer table it did
+        # not have. Only ``effective_layer_ids`` came out missing, so it is
+        # re-read here rather than rebuilt: ``build_pads`` writes three ``stats``
+        # counters, and counting them twice would be a second reading of facts
+        # the walk already recorded.
+        _read_copper_layers(context, footprints, copper_layers)
+        # 162b's copper/artwork split is the other layer-table decision the walk
+        # takes per record: with no table every filled area stayed on the copper
+        # side (``_carries_copper`` answers ``True`` for an unknown layer), so
+        # the artwork half is a **stable partition** of that one list — the
+        # order inside each half is the file order the walk wrote.
+        artwork_shapes: list[PourShape] = []
+        copper_shapes: list[PourShape] = []
+        for shape in context.pours:
+            if _carries_copper(context.layers, shape.layer_id):
+                copper_shapes.append(shape)
+            else:
+                artwork_shapes.append(shape)
+        context.pours = copper_shapes
+        context.non_copper_shapes.extend(artwork_shapes)
+    else:
+        context.pads = build_pads(
+            context.placements,
+            footprints,
+            context.pad_nets_by_pad,
+            context.pad_nets_by_pin,
+            stats,
+            copper_layers,
+            pad_pin_by_pad=context.pad_pin_by_pad,
+        )
     # 152: legend, last, because it depends on nothing else here and on the
     # layer table (which the walk above has by now finished reading). 162b: the
     # artwork pass takes the table itself, not just the id->kind map, because it
@@ -2907,7 +3346,36 @@ def collect_pcb_context(
             context.placements, artwork, context.layers, stats
         )
         context.silk_texts.extend(footprint_texts)
-    return context
+    context.declarations_pending = False
+
+
+def _read_copper_layers(
+    context: PcbContext,
+    footprints: dict[str, list[PadTemplate]],
+    copper_layers: Sequence[int],
+) -> None:
+    """621D6: fill ``effective_layer_ids`` on pads the deferred walk built (§4).
+
+    ``build_pads`` decided every other field of these pads from records it had
+    read; only the copper reading belongs to the layer table that arrived later.
+    The templates are looked up the same way ``build_pads`` looked them up, so a
+    pad is re-read by the same pair (component, pad id) it was instantiated
+    from — and a pad whose template is gone is left as built rather than
+    guessed.
+    """
+    by_component = {comp.id: comp for comp in context.placements}
+    templates = {
+        comp_id: {template.id: template for template in footprints.get(comp.footprint or "", [])}
+        for comp_id, comp in by_component.items()
+    }
+    for pad in context.pads:
+        comp = by_component.get(pad.component_id)
+        if comp is None:
+            continue
+        template = templates.get(pad.component_id, {}).get(pad.id)
+        if template is None:
+            continue
+        pad.effective_layer_ids = pad_effective_layers(template, comp, copper_layers)
 
 
 def extract_board(
@@ -2968,12 +3436,23 @@ def load_epro2_source(path: str | Path) -> Epro2Source:
     element id, under the format's ticket/client rule. Both consumers above
     therefore read the same adjudicated stream instead of each deciding for
     itself; the raw frame log is untouched (``iter_epru_records``).
+
+    621D5: the decoded text travels on the source as
+    :attr:`Epro2Source.raw_chunks` (one chunk — the archive holds one stream),
+    so a surviving record can be handed to the Rust backend as the original
+    line it was read from rather than as a re-serialised body.
     """
     source_path = Path(path)
     text, meta = load_epru_text(source_path)
     stats = ParseStats(source=str(source_path), editor_version=meta.get("editorVersion"))
     documents = split_documents(text, stats, consistent=True)
-    return Epro2Source(source=str(source_path), stats=stats, documents=documents, project_meta=meta)
+    return Epro2Source(
+        source=str(source_path),
+        stats=stats,
+        documents=documents,
+        project_meta=meta,
+        raw_chunks=(text,),
+    )
 
 
 def build_board_geometry(source: Epro2Source) -> BoardGeometry:

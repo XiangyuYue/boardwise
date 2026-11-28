@@ -389,6 +389,206 @@
         "footprint": "9c8b7a6f5e4d3c2b",
         "libraryId": ""
       }
+    },
+    {
+      "id": "review-math-boundaries",
+      "kind": "review-math-sample",
+      "input": "contracts/differential/inputs/review-math-boundaries.json",
+      "expected": {
+        "schema": "boardwise.review-math/1",
+        "results": [
+          {
+            "queryId": "w3a-default",
+            "operation": "required_width_mil",
+            "value": 53.81831752806748,
+            "displayMil": "53.8"
+          },
+          {
+            "queryId": "w3a-outer-explicit",
+            "operation": "required_width_mil",
+            "value": 53.81831752806748,
+            "displayMil": "53.8"
+          },
+          {
+            "queryId": "w3a-inner",
+            "operation": "required_width_mil",
+            "value": 140.0051153776043,
+            "displayMil": "140.0"
+          },
+          {
+            "queryId": "w3a-inner-2oz",
+            "operation": "required_width_mil",
+            "value": 70.00255768880216,
+            "displayMil": "70.0"
+          },
+          {
+            "queryId": "w0a",
+            "operation": "required_width_mil",
+            "value": 0.0,
+            "displayMil": "0.0"
+          },
+          {
+            "queryId": "w-neg-2p5a",
+            "operation": "required_width_mil",
+            "value": 0.0,
+            "displayMil": "0.0"
+          },
+          {
+            "queryId": "s14p999",
+            "operation": "required_spacing_mil",
+            "value": 4.0,
+            "displayMil": "4.0"
+          },
+          {
+            "queryId": "s15",
+            "operation": "required_spacing_mil",
+            "value": 4.0,
+            "displayMil": "4.0"
+          },
+          {
+            "queryId": "s15p001",
+            "operation": "required_spacing_mil",
+            "value": 4.0,
+            "displayMil": "4.0"
+          },
+          {
+            "queryId": "s29p999",
+            "operation": "required_spacing_mil",
+            "value": 4.0,
+            "displayMil": "4.0"
+          },
+          {
+            "queryId": "s30",
+            "operation": "required_spacing_mil",
+            "value": 4.0,
+            "displayMil": "4.0"
+          },
+          {
+            "queryId": "s30p001",
+            "operation": "required_spacing_mil",
+            "value": 24.0,
+            "displayMil": "24.0"
+          },
+          {
+            "queryId": "s149p999",
+            "operation": "required_spacing_mil",
+            "value": 24.0,
+            "displayMil": "24.0"
+          },
+          {
+            "queryId": "s150",
+            "operation": "required_spacing_mil",
+            "value": 24.0,
+            "displayMil": "24.0"
+          },
+          {
+            "queryId": "s150p001",
+            "operation": "required_spacing_mil",
+            "value": 50.0,
+            "displayMil": "50.0"
+          },
+          {
+            "queryId": "s299p999",
+            "operation": "required_spacing_mil",
+            "value": 50.0,
+            "displayMil": "50.0"
+          },
+          {
+            "queryId": "s300",
+            "operation": "required_spacing_mil",
+            "value": 50.0,
+            "displayMil": "50.0"
+          },
+          {
+            "queryId": "s300p001",
+            "operation": "required_spacing_mil",
+            "value": 100.0,
+            "displayMil": "100.0"
+          },
+          {
+            "queryId": "s499p999",
+            "operation": "required_spacing_mil",
+            "value": 100.0,
+            "displayMil": "100.0"
+          },
+          {
+            "queryId": "s500",
+            "operation": "required_spacing_mil",
+            "value": 100.0,
+            "displayMil": "100.0"
+          },
+          {
+            "queryId": "s501",
+            "operation": "required_spacing_mil",
+            "value": 100.19685039370079,
+            "displayMil": "100.2"
+          },
+          {
+            "queryId": "s999p999",
+            "operation": "required_spacing_mil",
+            "value": 198.425,
+            "displayMil": "198.4"
+          },
+          {
+            "queryId": "s1000",
+            "operation": "required_spacing_mil",
+            "value": 198.42519685039372,
+            "displayMil": "198.4"
+          },
+          {
+            "queryId": "s1000p001",
+            "operation": "required_spacing_mil",
+            "value": null,
+            "displayMil": null
+          },
+          {
+            "queryId": "s-neg-500",
+            "operation": "required_spacing_mil",
+            "value": 100.0,
+            "displayMil": "100.0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "review-math-display-and-defaults",
+      "kind": "review-math-sample",
+      "input": "contracts/differential/inputs/review-math-display-and-defaults.json",
+      "expected": {
+        "schema": "boardwise.review-math/1",
+        "results": [
+          {
+            "queryId": "w53p8",
+            "operation": "required_width_mil",
+            "value": 53.81831752806748,
+            "displayMil": "53.8"
+          },
+          {
+            "queryId": "w140p0",
+            "operation": "required_width_mil",
+            "value": 140.0051153776043,
+            "displayMil": "140.0"
+          },
+          {
+            "queryId": "s100p2",
+            "operation": "required_spacing_mil",
+            "value": 100.19685039370079,
+            "displayMil": "100.2"
+          },
+          {
+            "queryId": "w-small-positive",
+            "operation": "required_width_mil",
+            "value": 0.020616319909434053,
+            "displayMil": "0.0"
+          },
+          {
+            "queryId": "s-null",
+            "operation": "required_spacing_mil",
+            "value": null,
+            "displayMil": null
+          }
+        ]
+      }
     }
   ]
 }

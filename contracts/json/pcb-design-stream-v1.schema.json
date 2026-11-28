@@ -1,0 +1,308 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://boardwise.dev/contracts/pcb-design-stream-v1.schema.json",
+  "title": "boardwise canonical model — PCB library and DesignModel from surviving record text",
+  "description": "The projection `boardwise-cli model` answers for domain `pcb-design-stream`: one result per requested document, carrying the canonical `library` read from that document's DEVICE/FOOTPRINT/SYMBOL record **text** and the `design` (the same eight-field DesignModel `pcb-connectivity` states) assembled from that same library. It is `pcb-design-v1` field for field — same library readings, same eight-field design, same null rules — with this domain's own root tag: the only difference between the two answers is `domain`, because both are assembled by the same production entry from the same rows. Two halves, one process, one set of facts. This file states the shape and the null rules a JSON Schema subset can express; it cannot state that a repeated designator keeps its first position, that pins are grouped pads-first, that a title is not trimmed, or that a duplicate queryId is refused — both runners enforce those. `identity` must equal the request's field for field, and a response that fills any of the five provenance fields must be refused by the Python side: a single PCB document names no pin wire and proves no cross-page or unproven edge.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "domain",
+    "results"
+  ],
+  "properties": {
+    "schema": {
+      "const": "boardwise.canonical-model/1"
+    },
+    "domain": {
+      "const": "pcb-design-stream"
+    },
+    "results": {
+      "type": "array",
+      "x-meaning": "One entry per requested document, in request order.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "queryId",
+          "identity",
+          "library",
+          "design"
+        ],
+        "properties": {
+          "queryId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "identity": {
+            "$ref": "#/$defs/identity"
+          },
+          "library": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "devices",
+              "footprints",
+              "symbols"
+            ],
+            "x-meaning": "The canonical library this batch read from the raw documents: DEVICE/FOOTPRINT rows are last-META/last-document wins, title `str(value or \"\")` and never trimmed; a SYMBOL row lists only pins that carry both a number and a name, a repeated number taking the last name. It is the same table the `design` beside it was assembled from — the two are never read from two copies.",
+            "properties": {
+              "devices": {
+                "type": "object",
+                "x-meaning": "DEVICE document uuid -> its library metadata. It is `device_metas()`'s answer without the dataclass wrapper: the uuid is the key `placements[].deviceId` points at.",
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "title",
+                    "attributes"
+                  ],
+                  "properties": {
+                    "title": {
+                      "type": "string",
+                      "x-meaning": "`str(body.get(\"title\") or \"\")` — not trimmed, so `\"null\"` survives and an empty title still occupies its uuid. It is the fallback `Component.value` when the `Value` attribute is unset."
+                    },
+                    "attributes": {
+                      "type": "object",
+                      "x-meaning": "The DEVICE document's raw attributes (`optional_object`: absent or null reads as `{}`). Read for `Value`/`Supplier Part`/`Manufacturer`/`Manufacturer Part`/`Datasheet`/`Symbol`, and copied wholesale into `props` before the placement's attrs override them."
+                    }
+                  }
+                }
+              },
+              "footprints": {
+                "type": "object",
+                "x-meaning": "FOOTPRINT document uuid -> its title, from `footprint_titles()`. This is the footprint actually on the board; `attrs[\"Origin Footprint\"]` is only the fallback.",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "symbols": {
+                "type": "object",
+                "x-meaning": "SYMBOL document uuid -> (pin number -> Pin Name), from `symbol_pin_names()`'s two-phase walk. Only pins with both a number and a name are listed, so a missing entry can never be mistaken for a name read as empty.",
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "design": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "components",
+              "nets",
+              "raw",
+              "duplicateDesignators",
+              "crossPageDesignators",
+              "unprovenNets",
+              "unprovenReasons",
+              "pinWires"
+            ],
+            "x-meaning": "The DesignModel's eight fields. A document with no placement still states all eight: 「transferred nothing」 and 「transferred an empty set」 are different answers and are never conflated.",
+            "properties": {
+              "components": {
+                "type": "array",
+                "x-meaning": "COMPONENT rows in first-appearance designator order: a repeated designator keeps its first position and takes the last component, as a Python dict assignment does.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "uid",
+                    "designator",
+                    "value",
+                    "footprint",
+                    "lcscPart",
+                    "manufacturer",
+                    "mpn",
+                    "datasheet",
+                    "props",
+                    "pins",
+                    "role",
+                    "block"
+                  ],
+                  "properties": {
+                    "uid": {
+                      "type": "string",
+                      "x-meaning": "The placement's own record id."
+                    },
+                    "designator": {
+                      "type": "string",
+                      "x-meaning": "The placement's designator, or its id when the board states none."
+                    },
+                    "value": {
+                      "type": "string",
+                      "x-meaning": "`clean(DEVICE.Value)`, or the DEVICE title when that reads empty — the empty string when neither is declared."
+                    },
+                    "footprint": {
+                      "type": "string",
+                      "x-meaning": "The FOOTPRINT title for the placement's footprint uuid, falling back to `clean(attrs[\"Origin Footprint\"])`, then to the empty string."
+                    },
+                    "lcscPart": {
+                      "type": "string"
+                    },
+                    "manufacturer": {
+                      "type": "string"
+                    },
+                    "mpn": {
+                      "type": "string"
+                    },
+                    "datasheet": {
+                      "type": "string"
+                    },
+                    "props": {
+                      "type": "object",
+                      "x-meaning": "DEVICE attributes, overridden by the placement's attrs, then `Device` / `DeviceTitle` / `Footprint` / `FootprintName` written over both. Values keep their raw JSON types and their business keys."
+                    },
+                    "pins": {
+                      "type": "array",
+                      "x-meaning": "The component's pins in the Python grouping's order: pads first, then `PAD_NET` rows, sorted stably by `_pin_sort_key` (numbers in numeric order first, everything else after in string order).",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "number",
+                          "name",
+                          "net"
+                        ],
+                        "properties": {
+                          "number": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string",
+                            "x-meaning": "The SYMBOL pin name, or the empty string when the placement -> DEVICE -> Symbol -> SYMBOL chain breaks. The empty name means 「not measured」, never 「this pin has no name」."
+                          },
+                          "net": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "x-meaning": "The pin's net, or null when it is unconnected. The empty string is never a net: an unconnected pin states null, and a name is never invented. A null is what keeps the pin out of every net's member list."
+                          }
+                        }
+                      }
+                    },
+                    "role": {
+                      "type": "null",
+                      "x-meaning": "Reserved intent metadata for the stage-2 generator; this reading proves nothing about it, so it is always null — and only null: a string here would claim a value no producer on this path measured."
+                    },
+                    "block": {
+                      "type": "null",
+                      "x-meaning": "Reserved CBB block membership; this reading expands no block, so it is always null — and only null, for the same reason as `role`."
+                    }
+                  }
+                }
+              },
+              "nets": {
+                "type": "array",
+                "x-meaning": "Nets reverse-built from the final components' pins, in first-appearance order. A pin whose net is null is in no net's member list.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "pins"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "x-meaning": "The net name. Never empty: a net is only stated for a pin that names one."
+                    },
+                    "pins": {
+                      "type": "array",
+                      "x-meaning": "Members as `[designator, pinNumber]` pairs, in the order the components and their pins were read.",
+                      "items": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "raw": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "project"
+                ],
+                "x-meaning": "The one raw block this reading carries. No source or version key is added: a key the request never stated must not appear in a model that claims to echo the project.",
+                "properties": {
+                  "project": {
+                    "type": "object",
+                    "x-meaning": "The request's `connectivity.project`, echoed field for field."
+                  }
+                }
+              },
+              "duplicateDesignators": {
+                "type": "array",
+                "maxItems": 0,
+                "x-meaning": "Designators placed twice on one page. A PCB document read on its own folds them into one component (first position, last component) and this reader raises no new warning; the migration does not add one."
+              },
+              "crossPageDesignators": {
+                "type": "object",
+                "additionalProperties": false,
+                "x-meaning": "Designator -> the pages it appears on, for the merged per-page schematic read. Empty here: one PCB document has no pages, and cross-view geometry is not smuggled in through this field."
+              },
+              "unprovenNets": {
+                "type": "object",
+                "additionalProperties": false,
+                "x-meaning": "Net names whose membership is not a verified connection. Empty here: within one board a single read's netlist is its connectivity."
+              },
+              "unprovenReasons": {
+                "type": "object",
+                "additionalProperties": false,
+                "x-meaning": "Why a net cannot be proven. Empty here, for the same reason as `unprovenNets`."
+              },
+              "pinWires": {
+                "type": "null",
+                "x-meaning": "Cross-view pin/wire evidence. A PCB document names no pin wire, so this is null — not an empty object pretending the question was answered."
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "boardUuid",
+        "title",
+        "editVersion"
+      ],
+      "x-meaning": "The requested document's identity, echoed field for field. Nothing is re-derived: a model that invented a host the request never mentioned would be worse than no model.",
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "boardUuid": {
+          "type": "string"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "editVersion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

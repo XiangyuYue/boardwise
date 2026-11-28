@@ -41,6 +41,8 @@ GOLDEN_INPUTS = {
     "footprint-library-v4-copies": INPUTS / "footprint-library-v4-copies.json",
     "footprint-declared-v3-hit": INPUTS / "footprint-declared-v3-hit.json",
     "footprint-declared-v4-empty": INPUTS / "footprint-declared-v4-empty.json",
+    "review-math-boundaries": INPUTS / "review-math-boundaries.json",
+    "review-math-display-and-defaults": INPUTS / "review-math-display-and-defaults.json",
 }
 
 

@@ -41,6 +41,7 @@ from bisect import bisect_left
 from dataclasses import dataclass, field
 from typing import Sequence
 
+from . import measuremath
 from .geometry import (
     BBox,
     BoardGeometry,
@@ -2573,7 +2574,9 @@ def _touching(a: _Shape, b: _Shape) -> bool:
     return _capsule_distance(a, b, connectivity=True) <= 1e-9
 
 
-def pour_connectivity(board: BoardGeometry, net: str) -> PourConnectivity:
+def pour_connectivity(
+    board: BoardGeometry, net: str, *, environ: object | None = None
+) -> PourConnectivity:
     """Connected copper islands of one net, via union-find over touching shapes.
 
     **Connectivity semantics.** Two elements are in the same island when
@@ -2641,6 +2644,19 @@ def pour_connectivity(board: BoardGeometry, net: str) -> PourConnectivity:
     Islands are numbered by the flat order :func:`_net_shape_records`
     yields (tracks, then vias, then pads, then pours), and
     ``element_ids`` follows the same order. The result is deterministic.
+
+    **621D1: the touching test is the one thing the backend may answer.** ``off``
+    (the default) runs the double loop below, in this process, exactly as before.
+    ``require`` hands the **same** ``shapes_with_ids`` to
+    :func:`~boardwise.core.measuremath.touching_pairs` — one batch, one process —
+    and replays the pairs it returns into the same union-find: the coarse box
+    reject and the exact test move to the shared geometry kernel together, so no
+    pair is asked about on its own and the island assembly (ids, area,
+    ``layer_ids``) never leaves Python. A backend refusal propagates as
+    ``ReviewMathBackendError``; there is no Python fallback under ``require``.
+    ``auto`` (621E2) asks the kernel first and, when it refuses **by name**, runs
+    that same double loop — the whole net's islands come from one backend, so the
+    result is byte-identical to ``off`` and nothing is reported as broken.
     """
     geo = board.net(net)
     shapes_with_ids = _net_shape_records(board, geo, with_area=True)
@@ -2649,26 +2665,40 @@ def pour_connectivity(board: BoardGeometry, net: str) -> PourConnectivity:
 
     n = len(shapes_with_ids)
     uf = _UnionFind(n)
-    for i in range(n):
-        si = shapes_with_ids[i][1]
-        for j in range(i + 1, n):
-            sj = shapes_with_ids[j][1]
-            bi, bj = si.bbox, sj.bbox
-            if bi is None or bj is None:
-                continue
-            # Coarse reject: shapes whose bboxes are farther apart than 0
-            # cannot touch, so skip the exact test. (0 is the touch threshold;
-            # a positive bbox gap already proves separation.) The bbox is the
-            # capsule's own — outline box inflated by radius (a ringed pour:
-            # the union of every ring's box, issue #88A) — so a positive box
-            # gap is a proven positive copper gap. Against the
-            # raw vertex box this reject was wrong in the other direction:
-            # two 10-wide tracks 10 mil apart centre-to-centre have touching
-            # copper and were counted as two islands.
-            if _bbox_distance(bi, bj) > 1e-9:
-                continue
-            if _touching(si, sj):
-                uf.union(i, j)
+    # 621E2: `auto` asks the geometry kernel first and, on a **named** refusal
+    # (`ReviewMathBackendError`), runs the double loop below instead — the whole
+    # net's islands are assembled from one backend's pairs, never half of each.
+    pairs = measuremath.rust_or_python(
+        measuremath.backend_mode(environ),
+        lambda: measuremath.touching_pairs(shapes_with_ids, environ=environ),
+        lambda: None,
+        slice_name="pour_connectivity touching pairs",
+        environ=environ,
+    )
+    if pairs is not None:
+        for i, j in pairs:
+            uf.union(i, j)
+    else:
+        for i in range(n):
+            si = shapes_with_ids[i][1]
+            for j in range(i + 1, n):
+                sj = shapes_with_ids[j][1]
+                bi, bj = si.bbox, sj.bbox
+                if bi is None or bj is None:
+                    continue
+                # Coarse reject: shapes whose bboxes are farther apart than 0
+                # cannot touch, so skip the exact test. (0 is the touch threshold;
+                # a positive bbox gap already proves separation.) The bbox is the
+                # capsule's own — outline box inflated by radius (a ringed pour:
+                # the union of every ring's box, issue #88A) — so a positive box
+                # gap is a proven positive copper gap. Against the
+                # raw vertex box this reject was wrong in the other direction:
+                # two 10-wide tracks 10 mil apart centre-to-centre have touching
+                # copper and were counted as two islands.
+                if _bbox_distance(bi, bj) > 1e-9:
+                    continue
+                if _touching(si, sj):
+                    uf.union(i, j)
 
     groups: dict[int, list[int]] = {}
     for i in range(n):

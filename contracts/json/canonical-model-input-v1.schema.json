@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://boardwise.dev/contracts/canonical-model-input-v1.schema.json",
+  "title": "boardwise canonical model input — one PCB declaration request",
+  "description": "One request to `boardwise-cli model`: a batch of documents, each named by its own queryId and carrying already-normalised declaration records. This file states the shape only. It does not state the cross-record rules a JSON Schema subset cannot express — that a layer/stackup `key` is an integer while a net `key` is a non-empty string (the `key` subschema here admits both, and the runner refuses the wrong one by name), that the records of one request may total at most 262144 over all documents, and that a duplicate queryId is refused. A record body is required and is an object: the empty body the Python walk skips is dropped while the request is built, so it never reaches this contract. Both runners (Python `core/modeljson.py`, Rust `boardwise_core::model`) enforce those rules themselves; a production process reads no schema file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "domain", "documents"],
+  "properties": {
+    "schema": {
+      "const": "boardwise.canonical-model-input/1"
+    },
+    "domain": {
+      "enum": ["pcb-declarations"],
+      "x-meaning": "The domain this request projects. Another value is refused by name: a new domain needs its own tag and its own versioned fields, never an optional field bolted onto this one."
+    },
+    "documents": {
+      "type": "array",
+      "maxItems": 4096,
+      "x-meaning": "One entry per board context, in the order the results come back. An empty array is a legal request and projects an empty results array. Capped at 4096 documents by both runners.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["queryId", "identity", "records"],
+        "properties": {
+          "queryId": {
+            "type": "string",
+            "minLength": 1,
+            "x-meaning": "Unique and case-sensitive within the request, and echoed on the result that answers it."
+          },
+          "identity": {
+            "$ref": "#/$defs/identity"
+          },
+          "records": {
+            "type": "array",
+            "maxItems": 262144,
+            "x-meaning": "The declaration records in file order; 262144 is the ceiling for one request over all its documents, enforced by both runners before any record is read. An empty array is a legal document and projects three empty declaration tables.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "key", "body"],
+              "properties": {
+                "kind": {
+                  "enum": ["layer", "stackup", "net"],
+                  "x-meaning": "Which declaration table the record feeds: a LAYER row, a LAYER_PHYS row or a NET row."
+                },
+                "key": {
+                  "type": ["integer", "string"],
+                  "minLength": 1,
+                  "x-meaning": "kind=layer|stackup: the integer `parse_id_tuple` already resolved. kind=net: the non-empty net name. The wrong spelling for the kind is refused by name; a boolean never passes for an integer."
+                },
+                "body": {
+                  "type": "object",
+                  "x-meaning": "The raw record body, passed through as the file states it. Required and always an object: a record whose body the file states as empty is dropped while the request is built, so a missing or null body here is refused, never read as 「declares nothing」. Unknown body fields may exist; this domain does not read them."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "boardUuid", "title", "editVersion"],
+      "x-meaning": "The document's identity, echoed on the result field for field. Nothing is derived here: an absent host is an empty boardUuid, and unknown title/editVersion is null, never an empty string or a zero.",
+      "properties": {
+        "source": {
+          "type": "string",
+          "x-meaning": "The archive or project path the records came from, as the reading side spells it."
+        },
+        "boardUuid": {
+          "type": "string",
+          "x-meaning": "The host document's own uuid, or the empty string when the file carries none. Never invented from a title, a position or a hash."
+        },
+        "title": {
+          "type": ["string", "null"],
+          "x-meaning": "The document title, or null when the file states none."
+        },
+        "editVersion": {
+          "type": ["string", "null"],
+          "x-meaning": "The editor version string, or null when the file states none."
+        }
+      }
+    }
+  }
+}

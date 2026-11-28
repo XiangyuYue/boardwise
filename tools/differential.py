@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 from typing import Any
@@ -41,8 +42,18 @@ from boardwise.parsers.schematic import (
     _collect_symbols,
     _resolve_declared_footprint,
 )
+from boardwise.rules.pcb.ipc import (
+    COPPER_THICKNESS_MIL,
+    required_spacing_mil,
+    required_width_mil,
+)
 from tools.contract_validate import ContractValidationError, assert_valid, load_path
-from tools.differential_compare import canonical_bytes, write_text_lf
+from tools.differential_compare import (
+    MATH_KIND,
+    canonical_bytes,
+    math_case_ok,
+    write_text_lf,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 #: The envelope every boardwise command states a failure in: the Rust CLI writes
@@ -75,6 +86,11 @@ ERROR_EXIT_CODE = 2
 #: :func:`~boardwise.parsers.schematic._collect_footprint_titles`' titles. The
 #: field may be a real name, a raw library id this archive names, or an id it does
 #: not — and the empty string, which the contract states rather than defaults.
+#:
+#: ``review-math-sample`` (621A) is the eleventh kind and the first whose input is
+#: arithmetic rather than a document: a batch of IPC-2221 queries the two runners
+#: answer by calling the same two pure functions. Its input tag is
+#: :data:`REVIEW_MATH_SAMPLE_SCHEMA`, its output tag :data:`REVIEW_MATH_SCHEMA`.
 SCHEMAS = {
     "review-report-projection": "review-report-v1.schema.json",
     "layout-plan-geometry": "layout-plan-v1.schema.json",
@@ -86,6 +102,7 @@ SCHEMAS = {
     "device-library-sample": "device-library-sample-v1.schema.json",
     "footprint-library-sample": "footprint-library-sample-v1.schema.json",
     "footprint-declared-sample": "footprint-declared-sample-v1.schema.json",
+    MATH_KIND: "review-math-sample-v1.schema.json",
 }
 #: Schema tag of the `.epru` stream projection both runners emit.
 EPRU_STREAM_SCHEMA = "boardwise.epru-stream/1"
@@ -97,6 +114,26 @@ DEVICE_LIBRARY_SCHEMA = "boardwise.device-library/1"
 FOOTPRINT_LIBRARY_SCHEMA = "boardwise.footprint-library/1"
 #: Schema tag of the declared-footprint resolution both runners emit.
 FOOTPRINT_DECLARED_SCHEMA = "boardwise.footprint-declared/1"
+#: Input tag of a declared IPC-2221 arithmetic batch (see `contracts/json/
+#: review-math-sample-v1.schema.json`).
+REVIEW_MATH_SAMPLE_SCHEMA = "boardwise.review-math-sample/1"
+#: Output tag of the results one such batch projects.
+REVIEW_MATH_SCHEMA = "boardwise.review-math/1"
+#: The two operations a query may state, spelled as the functions they call.
+WIDTH_OPERATION = "required_width_mil"
+SPACING_OPERATION = "required_spacing_mil"
+REVIEW_MATH_OPERATIONS = (WIDTH_OPERATION, SPACING_OPERATION)
+#: The fields each operation takes. A query that states a field belonging to the
+#: *other* operation is refused by name rather than read as a default: the JSON
+#: Schema subset the contracts use cannot express the discriminated union, so the
+#: runner states it.
+WIDTH_QUERY_FIELDS = frozenset({"queryId", "operation", "amps", "inner", "thicknessMil"})
+SPACING_QUERY_FIELDS = frozenset({"queryId", "operation", "differentialVolts"})
+#: The only three keys a batch document may state. Checked here rather than left
+#: to the schema alone, because the projection is also a public entry point: a
+#: caller that hands it a dict never passed the schema gate, and an unrelated key
+#: accepted at the root would be a field no consumer reads.
+REVIEW_MATH_ROOT_FIELDS = frozenset({"schema", "name", "queries"})
 #: The two refs a pin can be addressed by, as the sample contract's
 #: ``pinKey`` enum states them (V3 ``.epro2`` vs eprj3).
 SYMBOL_PIN_KEYS = ("zIndex", "pin_id")
@@ -363,6 +400,133 @@ def _footprint_declared_projection(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _math_number(query: dict[str, Any], key: str, where: str) -> float:
+    """One required JSON number field of a query; a boolean is not a number."""
+    if key not in query:
+        raise ValueError(f"{where} is missing the required field {key!r}")
+    value = query[key]
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(
+            f"{where}.{key} must be a JSON number, got {value!r}"
+            f" ({type(value).__name__})"
+        )
+    if not math.isfinite(value):
+        raise ValueError(f"{where}.{key} must be a finite number, got {value!r}")
+    return float(value)
+
+
+def _review_math_projection(payload: dict[str, Any]) -> dict[str, Any]:
+    """Answer one batch of IPC-2221 queries with the rule module's own functions.
+
+    A *second view*, never a second implementation: each query is evaluated by
+    :func:`~boardwise.rules.pcb.ipc.required_width_mil` or
+    :func:`~boardwise.rules.pcb.ipc.required_spacing_mil` — the same pure
+    functions :class:`~boardwise.rules.pcb.ipc.TrackAmpacity` and
+    :class:`~boardwise.rules.pcb.ipc.VoltageSpacing` call — so a differential
+    mismatch can only ever be about the projection, never about a copy of the
+    arithmetic. That includes every early return: a non-positive current answers
+    ``0.0``, a voltage past :data:`~boardwise.rules.pcb.ipc.SPACING_TABLE_MAX_V`
+    answers ``None``, and the spacing table keeps its own ``<= high`` walk.
+
+    The input's defaults are the functions' defaults, stated once each:
+    ``inner`` is ``false`` and ``thicknessMil`` is
+    :data:`~boardwise.rules.pcb.ipc.COPPER_THICKNESS_MIL` (1.378, 1 oz). An
+    explicit thickness must be **greater than 0** — a zero-thickness conductor
+    would make the area-to-width division a ``ZeroDivisionError`` dressed as an
+    answer — and every refusal below names the field it is about, in the shape
+    the rest of this module's request failures use.
+
+    ``displayMil`` is the projection's one human-readable convenience (one
+    decimal place, the spelling the report's own messages use) and is explicitly
+    **not** a new production report field: it exists so a differential case can
+    pin what a reader would see beside the raw value, and ``None`` follows the
+    value it describes.
+    """
+    if payload.get("schema") != REVIEW_MATH_SAMPLE_SCHEMA:
+        raise ValueError(
+            f"unsupported review-math-sample schema: {payload.get('schema')!r}"
+        )
+    unrelated = sorted(set(payload) - REVIEW_MATH_ROOT_FIELDS)
+    if unrelated:
+        raise ValueError(
+            "a review-math-sample states only schema, name and queries, and this "
+            f"one also states {unrelated}"
+        )
+    name = payload.get("name")
+    if not isinstance(name, str) or not name:
+        raise ValueError(
+            f"a review-math-sample states a non-empty name, got {name!r}"
+        )
+    queries = payload.get("queries")
+    if not isinstance(queries, list):
+        raise ValueError(
+            "a review-math-sample states a queries array, got "
+            f"{type(queries).__name__}"
+        )
+    seen: set[str] = set()
+    results: list[dict[str, Any]] = []
+    for index, query in enumerate(queries):
+        where = f"review-math-sample queries[{index}]"
+        if not isinstance(query, dict):
+            raise ValueError(f"{where} is a JSON object, got {type(query).__name__}")
+        query_id = query.get("queryId")
+        if not isinstance(query_id, str) or not query_id:
+            raise ValueError(
+                f"{where} states a non-empty string queryId, got {query_id!r}"
+            )
+        if query_id in seen:
+            # Case-sensitive and unique: two answers filed under one id would make
+            # the results array impossible to read back per query.
+            raise ValueError(
+                f"{where}.queryId {query_id!r} repeats an earlier queryId in this "
+                "batch; queryId is case-sensitive and must be unique"
+            )
+        seen.add(query_id)
+        operation = query.get("operation")
+        if operation not in REVIEW_MATH_OPERATIONS:
+            raise ValueError(
+                f"{where}.operation {operation!r} is not one of "
+                f"{list(REVIEW_MATH_OPERATIONS)}"
+            )
+        allowed = WIDTH_QUERY_FIELDS if operation == WIDTH_OPERATION else SPACING_QUERY_FIELDS
+        unrelated = sorted(set(query) - allowed)
+        if unrelated:
+            raise ValueError(
+                f"{where} states field(s) {unrelated} that operation "
+                f"{operation!r} does not take (it takes "
+                f"{sorted(allowed - {'queryId', 'operation'})})"
+            )
+        if operation == WIDTH_OPERATION:
+            amps = _math_number(query, "amps", where)
+            inner = query.get("inner", False)
+            if not isinstance(inner, bool):
+                raise ValueError(
+                    f"{where}.inner must be a JSON boolean, got {inner!r}"
+                    f" ({type(inner).__name__})"
+                )
+            thickness = (
+                _math_number(query, "thicknessMil", where)
+                if "thicknessMil" in query
+                else COPPER_THICKNESS_MIL
+            )
+            if thickness <= 0.0:
+                raise ValueError(
+                    f"{where}.thicknessMil must be greater than 0, got {thickness!r}"
+                )
+            value = required_width_mil(amps, inner=inner, thickness_mil=thickness)
+        else:
+            value = required_spacing_mil(
+                _math_number(query, "differentialVolts", where)
+            )
+        results.append({
+            "queryId": query_id,
+            "operation": operation,
+            "value": value,
+            "displayMil": None if value is None else format(value, ".1f"),
+        })
+    return {"schema": REVIEW_MATH_SCHEMA, "results": results}
+
+
 def project_payload(kind: str, payload: Any) -> dict[str, Any]:
     """Emit the language-neutral projection from an already-parsed payload.
 
@@ -430,6 +594,8 @@ def project_payload(kind: str, payload: Any) -> dict[str, Any]:
         return _footprint_library_projection(payload)
     if kind == "footprint-declared-sample":
         return _footprint_declared_projection(payload)
+    if kind == MATH_KIND:
+        return _review_math_projection(payload)
     raise ValueError(f"unknown differential case kind: {kind!r}")
 
 
@@ -460,15 +626,22 @@ def run_cases(cases_path: Path, root: Path, runner: str = "python") -> dict[str,
         case_id = _required(case, "id", where)
         expected = _required(case, "expected", where)
         actual = project_case(case, root)
-        rows.append({
-            "id": case_id,
+        row: dict[str, Any] = {"id": case_id}
+        if case.get("kind") == MATH_KIND:
+            # 621A: the one kind whose rows state their kind, and the one whose
+            # width values are compared with the 1e-9 tolerance. Both decisions
+            # are taken by tools.differential_compare, so the runner that produced
+            # the row and the comparator that judged it cannot disagree.
+            row["kind"] = MATH_KIND
+            row["ok"] = math_case_ok(actual, expected)
+        else:
             # Type-strict on purpose: Python's `==` calls True == 1 and
             # 95.0 == 95 equal, so a golden that spells a boolean as 1 would pass
             # here and fail on the Rust side. The bytes are the contract.
-            "ok": canonical_bytes(actual) == canonical_bytes(expected),
-            "actual": actual,
-            "expected": expected,
-        })
+            row["ok"] = canonical_bytes(actual) == canonical_bytes(expected)
+        row["actual"] = actual
+        row["expected"] = expected
+        rows.append(row)
     return {
         "schema": "boardwise.differential-report/1",
         "runner": runner,

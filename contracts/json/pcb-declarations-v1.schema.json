@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://boardwise.dev/contracts/pcb-declarations-v1.schema.json",
+  "title": "boardwise canonical model — PCB declarations",
+  "description": "The projection `boardwise-cli model` answers for domain `pcb-declarations`: one result per requested document, carrying the three declaration tables `core.geometry` states as dataclasses — `layers` (dict[int, LayerInfo]), `stackup` (list[StackupEntry]) and `netMeta` (dict[str, NetMeta]). Dicts are stated as ordered arrays so file order survives and a layer id keeps its type. This file states the shape and the null rules that a JSON Schema subset can express; it cannot state that a repeated layer/net keeps its first position and last value, that `stackup` is stably sorted by zIndex, or that a duplicate queryId is refused — both runners enforce those. `identity` must equal the request's field for field. EasyEDA declares nothing for netClass/declaredDiffWidth/declaredDiffGap, so this domain states them as null; they stay in the row because KiCad shares the same model.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "domain", "results"],
+  "properties": {
+    "schema": {
+      "const": "boardwise.canonical-model/1"
+    },
+    "domain": {
+      "const": "pcb-declarations"
+    },
+    "results": {
+      "type": "array",
+      "x-meaning": "One entry per requested document, in request order.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["queryId", "identity", "declarations"],
+        "properties": {
+          "queryId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "identity": {
+            "$ref": "#/$defs/identity"
+          },
+          "declarations": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["layers", "stackup", "netMeta"],
+            "x-meaning": "A document with no declaration record still states all three tables, empty: 「transferred nothing」 and 「transferred an empty set」 are different answers and are never conflated.",
+            "properties": {
+              "layers": {
+                "type": "array",
+                "x-meaning": "LAYER rows in first-appearance order: a repeated layer id keeps its first position and takes the last value, as a Python dict assignment does.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["layerId", "name", "layerType"],
+                  "properties": {
+                    "layerId": {
+                      "type": "integer",
+                      "x-meaning": "The layer id as an integer — never spelled as a string."
+                    },
+                    "name": {
+                      "type": "string",
+                      "x-meaning": "LAYER.layerName, read as `str(value or \"\")`: an undeclared name is the empty string."
+                    },
+                    "layerType": {
+                      "type": "string",
+                      "x-meaning": "LAYER.layerType, verbatim; LayerInfo.isCopper is derived from it, not stored."
+                    }
+                  }
+                }
+              },
+              "stackup": {
+                "type": "array",
+                "x-meaning": "LAYER_PHYS rows, stably sorted by zIndex ascending: two rows at one zIndex keep file order, and only the ordering is meaningful (the legacy fixture scale uses 4/5/6).",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "layerId",
+                    "zIndex",
+                    "material",
+                    "thickness",
+                    "permittivity",
+                    "lossTangent"
+                  ],
+                  "properties": {
+                    "layerId": {
+                      "type": "integer"
+                    },
+                    "zIndex": {
+                      "type": "integer",
+                      "x-meaning": "`int(_as_float(zIndex))`: truncation toward zero."
+                    },
+                    "material": {
+                      "type": "string",
+                      "x-meaning": "LAYER_PHYS.material, verbatim (\"FR4\", \"外层铜厚1oz\"); undeclared is the empty string."
+                    },
+                    "thickness": {
+                      "type": "number",
+                      "x-meaning": "Copper or dielectric thickness in mils (`_as_float`); 1 oz outer copper reads 1.378."
+                    },
+                    "permittivity": {
+                      "type": ["number", "null"],
+                      "x-meaning": "Relative permittivity (Er). null when the file declared none, or declared a non-positive placeholder — never 0.0."
+                    },
+                    "lossTangent": {
+                      "type": ["number", "null"],
+                      "x-meaning": "Dissipation factor (Df), same null rule as permittivity."
+                    }
+                  }
+                }
+              },
+              "netMeta": {
+                "type": "array",
+                "x-meaning": "NET rows in first-appearance order: a repeated net name keeps its first position and takes the last value. A NET record with an empty body declares nothing and gets no row.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "diffPair",
+                    "diffPositive",
+                    "equalLengthGroup",
+                    "netClass",
+                    "declaredDiffWidth",
+                    "declaredDiffGap"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "x-meaning": "The net name from the record's id tuple."
+                    },
+                    "diffPair": {
+                      "type": ["string", "null"],
+                      "x-meaning": "NET.differentialName via `_net_name`: absent or blank is null."
+                    },
+                    "diffPositive": {
+                      "type": ["boolean", "null"],
+                      "x-meaning": "NET.isPositiveNet, only when the file states a real JSON bool. Any other type — including the string \"false\" — is null, never coerced."
+                    },
+                    "equalLengthGroup": {
+                      "type": ["string", "null"],
+                      "x-meaning": "NET.equalLengthGroupName via `_net_name`."
+                    },
+                    "netClass": {
+                      "type": "null",
+                      "x-meaning": "KiCad netclass membership. EasyEDA declares nothing here, so this domain always states null."
+                    },
+                    "declaredDiffWidth": {
+                      "type": "null",
+                      "x-meaning": "KiCad netclass differential width. Always null in this domain."
+                    },
+                    "declaredDiffGap": {
+                      "type": "null",
+                      "x-meaning": "KiCad netclass differential gap. Always null in this domain."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "boardUuid", "title", "editVersion"],
+      "x-meaning": "The request's identity, echoed field for field.",
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "boardUuid": {
+          "type": "string"
+        },
+        "title": {
+          "type": ["string", "null"]
+        },
+        "editVersion": {
+          "type": ["string", "null"]
+        }
+      }
+    }
+  }
+}

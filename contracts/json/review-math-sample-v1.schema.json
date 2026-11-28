@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://boardwise.dev/contracts/review-math-sample-v1.schema.json",
+  "title": "boardwise review ipc math sample — one differential case input",
+  "description": "A declared batch of IPC-2221 arithmetic queries, identified by name. The input carries no expected projection: both runners derive it from the rule module's own pure functions. This file states the shape only; the two operations take different fields, and which fields a query may state is decided by the query's own operation, which JSON Schema's subset here cannot express as a discriminated union (no if/then, oneOf or anyOf). The runner therefore refuses a mixed or missing field by name, together with a duplicate queryId, a boolean where a number belongs and a non-positive copper thickness.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "name", "queries"],
+  "properties": {
+    "schema": {"const": "boardwise.review-math-sample/1"},
+    "name": {"type": "string", "minLength": 1},
+    "queries": {
+      "type": "array",
+      "x-meaning": "Evaluated in the order stated; an empty array is a legal batch and projects an empty results array.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["queryId", "operation"],
+        "properties": {
+          "queryId": {
+            "type": "string",
+            "minLength": 1,
+            "x-meaning": "Unique and case-sensitive within the batch; a repeat is refused by name."
+          },
+          "operation": {
+            "enum": ["required_width_mil", "required_spacing_mil"]
+          },
+          "amps": {
+            "type": "number",
+            "x-meaning": "required_width_mil only, required: the current in amperes, read as declared (a non-positive current has no required width and answers 0.0)."
+          },
+          "inner": {
+            "type": "boolean",
+            "x-meaning": "required_width_mil only, defaults to false: whether the conductor is an inner layer, which picks IPC-2221's k."
+          },
+          "thicknessMil": {
+            "type": "number",
+            "x-meaning": "required_width_mil only, defaults to 1.378 (1 oz): copper thickness in mils. An explicit value that is not greater than 0 is refused by name."
+          },
+          "differentialVolts": {
+            "type": "number",
+            "x-meaning": "required_spacing_mil only, required: the voltage difference between the two nets; a negative difference is read as its magnitude."
+          }
+        }
+      }
+    }
+  }
+}

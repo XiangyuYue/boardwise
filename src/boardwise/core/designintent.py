@@ -117,6 +117,7 @@ __all__ = [
     "IntentSignal",
     "IntentSource",
     "PART_TOKEN_SOURCES",
+    "RAIL_VOLTAGE_SLOTS",
     "REQUIRED_SLOTS",
     "SECTION_ACCEPTED",
     "SECTION_BLOCKS",
@@ -175,6 +176,11 @@ INTENT_MISSING = "intent-missing"
 #: design doc's two lists (see the module docstring): the enumeration owes
 #: `completeness`/`consistency` per bus family, and every owed slot needs a home
 #: in the contract or the two views would disagree.
+#: The two slots a rail's voltage may be declared under (``voltage`` /
+#: ``targetVoltage``). Single source for every reader (railquery, railratings,
+#: the draw grammars) — declared here because this module is shared.
+RAIL_VOLTAGE_SLOTS: tuple[str, ...] = ("voltage", "targetVoltage")
+
 SECTION_RAILS = "rails"
 SECTION_SIGNALS = "signals"
 SECTION_BUSES = "buses"

@@ -22,10 +22,18 @@ pub const CLI_RESULT_SCHEMA: &str = "boardwise.cli-result/1";
 pub const DIFFERENTIAL_REPORT_SCHEMA: &str = "boardwise.differential-report/1";
 pub const DIFFERENTIAL_CASES_SCHEMA: &str = "boardwise.differential-cases/1";
 
+pub mod connectivity;
 pub mod device;
 pub mod epru;
 pub mod footprint;
+pub mod geometry;
+pub mod model;
 pub mod module_import;
+pub mod pcb_board;
+pub mod pcb_design;
+pub mod pcb_design_stream;
+pub mod review_math;
+pub mod rule;
 pub mod schema;
 pub mod symbol;
 
@@ -125,6 +133,11 @@ struct Case {
 #[derive(Debug, Serialize)]
 pub struct CaseResult {
     pub id: String,
+    /// 621A: present only for a `review-math-sample` case. The other kinds' rows
+    /// keep the four fields they always had, so an old report line does not grow
+    /// a key a consumer never read.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub ok: bool,
     pub actual: Value,
     pub expected: Value,
@@ -1327,10 +1340,80 @@ fn project_case(case: &Case, root: &Path) -> Result<Value> {
             let declared = footprint::project_declared(&records, text(&payload, "value")?);
             Ok(serde_json::to_value(declared)?)
         }
+        // 621A: the first kind whose input is **arithmetic** rather than a
+        // document. The projection is derived by the module that owns the two
+        // IPC-2221 pure functions, from the same constants `rules/pcb/ipc.py`
+        // states, so this arm cannot disagree with itself about a coefficient.
+        review_math::SAMPLE_KIND => review_math::project_batch(&payload),
         other => Err(ContractError::Shape(format!(
             "unknown differential case kind {other:?}"
         ))),
     }
+}
+
+/// The one tolerance the differential corpus allows (621A sec.4).
+///
+/// `required_width_mil` inverts a transcendental expression (`A^0.725`) and then
+/// fires a platform `pow`, so two correct implementations in two languages may
+/// differ in the last bits of the same mathematical answer. The contract gives
+/// exactly that one number — a width row's raw `value` — an **absolute** `1e-9`,
+/// and nothing else: a spacing value, `displayMil`, `queryId`, `operation`, the
+/// order of the rows and the schema tag are still decided by canonical bytes.
+///
+/// The substitution happens only when both sides state the same `queryId` **and**
+/// `operation: required_width_mil`, and both `value`s are **JSON floats** — the
+/// contract's own reading of a raw width, and the reason `95` and `95.0` stay two
+/// different values here: canonical bytes already tell them apart, so an integer
+/// on either side cannot be talked into matching a float by `1e-9`. A boolean is
+/// not a number at all. `expected` is never touched, and neither is `actual` in
+/// the report: the normalized copy exists only to be compared.
+const WIDTH_ABSOLUTE_TOLERANCE: f64 = 1e-9;
+
+/// A `value` that is a **JSON float** — `serde_json`'s `is_f64`, i.e. the literal
+/// was spelled with a decimal point or an exponent. An integer literal (`1`) is
+/// not one, even though `as_f64` would happily read it: that coercion is exactly
+/// what would let the tolerance swallow a `1` vs `1.0` type difference.
+fn json_float(value: &Value) -> Option<f64> {
+    match value {
+        Value::Number(number) if number.is_f64() => number.as_f64(),
+        _ => None,
+    }
+}
+
+fn normalized_width_actual(actual: &Value, expected: &Value) -> Value {
+    let mut normalized = actual.clone();
+    let (Some(rows), Some(expected_rows)) = (
+        normalized.get_mut("results").and_then(Value::as_array_mut),
+        expected.get("results").and_then(Value::as_array),
+    ) else {
+        return normalized;
+    };
+    if rows.len() != expected_rows.len() {
+        return normalized;
+    }
+    for (row, expected_row) in rows.iter_mut().zip(expected_rows) {
+        if row.get("operation").and_then(Value::as_str) != Some(review_math::WIDTH_OPERATION)
+            || expected_row.get("operation").and_then(Value::as_str)
+                != Some(review_math::WIDTH_OPERATION)
+            || row.get("queryId") != expected_row.get("queryId")
+        {
+            continue;
+        }
+        let (Some(found), Some(wanted)) = (
+            row.get("value").and_then(json_float),
+            expected_row.get("value").and_then(json_float),
+        ) else {
+            continue;
+        };
+        if (found - wanted).abs() > WIDTH_ABSOLUTE_TOLERANCE {
+            continue;
+        }
+        let expected_value = expected_row.get("value").cloned().unwrap_or(Value::Null);
+        if let Some(fields) = row.as_object_mut() {
+            fields.insert("value".to_owned(), expected_value);
+        }
+    }
+    normalized
 }
 
 pub fn run_cases(cases_path: &Path, root: &Path) -> Result<DifferentialReport> {
@@ -1344,12 +1427,26 @@ pub fn run_cases(cases_path: &Path, root: &Path) -> Result<DifferentialReport> {
     let mut rows = Vec::with_capacity(book.cases.len());
     for case in &book.cases {
         let actual = project_case(case, root)?;
+        let sample = case.kind == review_math::SAMPLE_KIND;
+        // 621A sec.4: every other kind keeps the byte-exact comparison it always
+        // had, and the tolerance is applied to a copy, so the report still states
+        // the number the runner actually computed.
+        let compared = if sample {
+            normalized_width_actual(&actual, &case.expected)
+        } else {
+            actual.clone()
+        };
         rows.push(CaseResult {
             id: case.id.clone(),
+            kind: if sample {
+                Some(case.kind.clone())
+            } else {
+                None
+            },
             // Type-strict on purpose: the verdict is canonical bytes, so a
             // golden that spells `true` as `1`, or `95.0` as `95`, fails here
             // exactly as it fails on the Python runner.
-            ok: documents_match(&actual, &case.expected),
+            ok: documents_match(&compared, &case.expected),
             actual,
             expected: case.expected.clone(),
         });
@@ -1432,11 +1529,158 @@ mod tests {
     #[test]
     fn repository_differential_cases_pass() {
         let root = repository_root();
+        let book = read_json(&root.join("contracts/differential/cases.json"))
+            .expect("the case book is readable");
+        let declared: Vec<&str> = book["cases"]
+            .as_array()
+            .expect("cases is an array")
+            .iter()
+            .map(|case| case["id"].as_str().expect("every case has an id"))
+            .collect();
         let report = run_cases(&root.join("contracts/differential/cases.json"), &root)
             .expect("differential cases run");
         assert!(report.ok, "Rust differential failed: {report:#?}");
-        assert_eq!(report.cases.len(), 15);
+        // Every declared case ran, once, in the book's order — and the book is
+        // the 17 rows 621A publishes: the 15 that were there before it, plus the
+        // two `review-math-sample` cases appended in sec.5.
+        let ran: Vec<&str> = report.cases.iter().map(|case| case.id.as_str()).collect();
+        assert_eq!(ran, declared);
+        assert_eq!(report.cases.len(), 17, "the book states 17 cases: {ran:?}");
         assert_eq!(report.runner, "rust");
+        // 621A sec.4: the report-level `kind` is the new kind's alone, so the old
+        // rows keep the four fields they always had — and the two new rows state
+        // it, which is how a reader tells them apart at all.
+        for case in &report.cases {
+            if case.id.starts_with("review-math-") {
+                assert_eq!(
+                    case.kind.as_deref(),
+                    Some(review_math::SAMPLE_KIND),
+                    "a sample row states its kind: {case:#?}"
+                );
+                assert_eq!(
+                    case.actual["schema"],
+                    review_math::REVIEW_MATH_SCHEMA,
+                    "a sample row projects the results tag: {case:#?}"
+                );
+                continue;
+            }
+            assert!(
+                case.kind.is_none(),
+                "an old case row must not grow a kind: {case:#?}"
+            );
+        }
+    }
+
+    /// 621A sec.4: one tolerance, on one number, and only when the row states it.
+    #[test]
+    fn the_width_tolerance_covers_the_width_value_and_nothing_else() {
+        let expected = json!({
+            "schema": review_math::REVIEW_MATH_SCHEMA,
+            "results": [
+                {
+                    "queryId": "w1",
+                    "operation": "required_width_mil",
+                    "value": 53.81831752806748,
+                    "displayMil": "53.8",
+                },
+                {
+                    "queryId": "s1",
+                    "operation": "required_spacing_mil",
+                    "value": 100.0,
+                    "displayMil": "100.0",
+                },
+            ],
+        });
+        let drifted = |width: f64, spacing: f64| {
+            let mut actual = expected.clone();
+            actual["results"][0]["value"] = json!(width);
+            actual["results"][1]["value"] = json!(spacing);
+            actual
+        };
+
+        // Inside the tolerance: the width is normalized to the golden's own
+        // number, and only that field — the row still matches byte for byte.
+        let inside = drifted(53.81831752806748 + 5e-10, 100.0);
+        let normalized = normalized_width_actual(&inside, &expected);
+        assert_eq!(normalized, expected);
+        assert!(documents_match(&normalized, &expected));
+        // The report itself still states what was computed, not the golden.
+        assert_ne!(normalized_width_actual(&inside, &expected), inside);
+
+        // Outside it: nothing is substituted and the row fails.
+        let outside = drifted(53.81831752806748 + 2e-9, 100.0);
+        assert_eq!(normalized_width_actual(&outside, &expected), outside);
+        assert!(!documents_match(&outside, &expected));
+
+        // A spacing value gets no tolerance at all, even inside the same 1e-9.
+        let spacing_drift = drifted(53.81831752806748, 100.0 + 5e-10);
+        let normalized = normalized_width_actual(&spacing_drift, &expected);
+        assert_eq!(normalized, spacing_drift);
+        assert!(!documents_match(&normalized, &expected));
+
+        // The tolerance is keyed on the operation and the queryId, not on the
+        // position: swapping the ids moves no value onto another row.
+        let mut swapped = drifted(53.81831752806748 + 5e-10, 100.0);
+        swapped["results"][0]["queryId"] = json!("other");
+        let normalized = normalized_width_actual(&swapped, &expected);
+        assert_eq!(normalized, swapped);
+        assert!(!documents_match(&normalized, &expected));
+
+        // A boolean is not a number, so it never gets a tolerance arm.
+        let mut boolean = expected.clone();
+        boolean["results"][0]["value"] = json!(true);
+        let mut actual = expected.clone();
+        actual["results"][0]["value"] = json!(1.0);
+        let normalized = normalized_width_actual(&actual, &boolean);
+        assert_eq!(normalized, actual);
+        assert!(!documents_match(&normalized, &boolean));
+
+        // An integer literal is not a JSON float, so `1` and `1.0` stay the two
+        // different values canonical bytes already call them — in both
+        // directions, and even though their numeric difference is 0.
+        for (actual_value, expected_value) in [(json!(1), json!(1.0)), (json!(1.0), json!(1))] {
+            let mut drifted = expected.clone();
+            drifted["results"][0]["value"] = actual_value;
+            let mut golden = expected.clone();
+            golden["results"][0]["value"] = expected_value;
+            let normalized = normalized_width_actual(&drifted, &golden);
+            assert_eq!(
+                normalized, drifted,
+                "an integer width value is never normalized onto a float"
+            );
+            assert!(
+                !documents_match(&normalized, &golden),
+                "1 and 1.0 are different JSON values: {golden}"
+            );
+        }
+    }
+
+    /// The report row's `kind` is optional and absent for every other kind.
+    #[test]
+    fn a_case_row_states_a_kind_only_when_it_has_one() {
+        let plain = CaseResult {
+            id: "x".to_owned(),
+            kind: None,
+            ok: true,
+            actual: json!({}),
+            expected: json!({}),
+        };
+        let rendered = serde_json::to_value(&plain).expect("a row serializes");
+        assert!(rendered.get("kind").is_none(), "{rendered}");
+        let mut fields: Vec<&String> = rendered
+            .as_object()
+            .expect("a row is an object")
+            .keys()
+            .collect();
+        fields.sort();
+        assert_eq!(fields, ["actual", "expected", "id", "ok"]);
+
+        let sample = CaseResult {
+            kind: Some(review_math::SAMPLE_KIND.to_owned()),
+            ..plain
+        };
+        let rendered = serde_json::to_value(&sample).expect("a row serializes");
+        assert_eq!(rendered["kind"], "review-math-sample");
     }
 
     fn repository_case<'a>(report: &'a DifferentialReport, id: &str) -> &'a CaseResult {

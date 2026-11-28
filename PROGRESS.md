@@ -26,6 +26,12 @@ collects the current truth and the pointers.
   **41 passed**），其余 17 条其他线红按 owner 披露不陪跑；connector **926 passed**、
   DSH **218 passed / 1 skipped**（typecheck/build 过）、Rust **392 passed / 0 failed**。
   四条阻断全部消除/成文，剩余议题只有默认切换本身的裁定。
+- **621E5**：默认切换已落地（unset→auto，off 保留显式）。28 处 delenv 重锚 + 3 处显式
+  声明 + 默认行为钉 6 例；ROBOT default==off==require 逐字节一致、无二进制默认==off
+  零污染；集成全量 **13844 passed / 19 failed（42:52）**，默认切换零后端敏感新红，
+  126a 指纹重钉（direct `47f7603c`、recursive `ed01a9f4`，15 passed）；connector 926、
+  DSH 218、Rust 392 全绿。主代理两项变异（unset→off、unset→require）先红后恢复。
+  剩余：默认切换发布件验收、发布验收后逐切片退役、其他线 18 条红项 owner 处置。
 
 ## [2026-11-26] 621D7 VoltageSpacing 整规则垂切（rule 域）
 
@@ -57,6 +63,108 @@ collects the current truth and the pointers.
 - **未做**：572B 写路径（`place_*` 各一次 + `delete_primitives` 回收）待授权；566-D-1 缺第二个被点名的可动工程；全量/Rust/发布闸未跑；三个提交均未推送。证据 `evidence/u06/`、`evidence/u10/REPORT.md`、`evidence/u14/REPORT.md`、`evidence/622/UNRESOLVED.md`。
 - **交接文档**：`docs/handoff.md`、`tasks/draw-line.md` 顶部各留一块 2026-11-26 当前状态，旧块统一降为「历史」；`TASKMAP` 622 行改为已提交。
 
+## [2026-11-28] 643 第二十七批（harvest 器件库收割 / livepath 多跳路径）
+
+- **选面**：642 收尾后回到挖新面。`engines/harvest.py`（839 行）与 `core/livepath.py`（1253 行）在引用矩阵里各只 1 次引用。两缝全程离线：`livepath` 的 docstring 自己写「No host call, no bridge, no file」，它吃的是回包；`harvest` 吃夹具板。HEAD `b981d8e`（自 642 起无新提交）。
+- **14 条洞（高 4 / 中 5 / 低 5）**。高：① `harvest` **空白 C-number 成最宽等价类**——`""` 是合法字典键，电阻与电容进同一个桶被 `_merge` 成一条，另一个 MPN 无声消失（`:330,653`）；② **同板内同 C 不同 MPN 的冲突永不记录**——`:661` `_merge(existing, entry, [])` 的第三参是每次新建的空 list；③ `livepath` `perCallTruncated` 非数字被 `_count(...) or 0` 吞成「0 个截断」⇒ `true`/`'3'` 都 `NOT_PROVEN complete:true`（`:959`，同型 `:929`）；④ `coverage` 的 `direct`/`adjacent` 子块**缺失即跳过检查、不报 unknown**（只有 `scan` 拒缺，`:914-915` vs `:936`/`:948`）。
+- **规则判定比「真/假」有用**：`harvest` 四条规则各判成一半——排除方向真/收录方向有洞、字段层真/params 层假（`Supplier Footprint` 未进 `NON_PARAM_KEYS`，人类标签按电气参数入 params，真实两板 50/50 命中）、幂等真/身份假、跨板真/同板假。`livepath` 六格 `NOT_PROVEN` 门**全成立**，五种非证明类型与 562 §4.5-4.7 一致。
+- **我推翻了自己的一条怀疑**：读判决门时以为 `ignored` 会把 `NOT_PROVEN` 顶成 `INDETERMINATE`，核 `_Gaps.has_gap()`（`:303-310`）发现 `ignored_rows` **不在**里面，契约守住，不报。
+- **跨模块同型缺陷**：`_count(x) or 0` 在 `connection.py:359`（639A-02）与 `livepath.py:929/959` 各出现一次，`_count` 实现几乎逐字相同——同一失效开放被复制到两个在线裁决模块。
+- **如实标注的一条边界**：`src/` 内对 `engines.harvest` 的正常 import 为 **0**，唯一生产入口是 `tools/harvest_parts.py`，所以 A 缝九条洞目前不影响绘制/审查主链。
+- **状态**：只挖不修，`src` 零改动；零 git 写、零删除、未起 daemon、未碰真机。累计 **362 条（242 已修 / 120 待认领）**。
+
+## [2026-11-28] 642 第二十六批（复验 634A / 633B p1 —— 收最后两笔）
+
+- **纯复验批，收尾**。`b981d8e`(634A) 只动 `core/pageframe.py`(+165/−20)，`978df5c`(633B p1) 只动 `presentationspec.py`(+28)。范围按**文件**划而不是按批号：A 缝连 `633A-04`/`633A-05`（同文件）与 **`635A-02`**（我 635 批的洞，测试名 `test_a04_a_stated_zero_blade_width_is_not_stated` 直接点名）一起验。
+- **新修 7 条**：`634A-04`（`Border` 回落）、`634A-06`（note 改写成「position not read at compile time … fits yes/no」）、`634A-08`（注释不再声称 2×2 栅格序）、**`635A-02`**（`Blade Width=0` 由 `(470,0,1170,180)` → `(460,10,1160,190)`，我独立复现）、`633B-03`（`kind` 拒）、`633B-07`（id 首尾空白拒）、`633B-08`（同模块 `parts` 重复拒）。`978df5c` 的三处新增各带洞号注释，与「三条」逐条对上。
+- **6 条 CHANGED（本批最该被看见的一句）**：`634A-01`/`633A-04`/`634A-02`/`633A-05`/`634A-05`/`634A-07`——**函数层能力加了**（`title_block_keepouts` 现在收 `position=`，`PRE` 抛 `TypeError` → `HEAD` 返回 `((10,635,710,815),)`），**但四个消费点仍按 `keepouts(page_box)` 调用**，所以矩形逐值未变。不是「没修」，也不是「修好了」。
+- **两条高洞仍开**：`633B-01`（`sidePreferences` 的 `imput` 仍被接受并 `dump→load` 存活）、`633B-02`（`roles=['imput','input']` 仍接受）。加 `634A-02` 的告警只在传 `notes` 时出现。
+- **新发现 2 条**：**642A-01（中）** `title_block_fits` 与自己的常量矛盾——`MINIMUM_TITLE_BLOCK_PAGE=(720,200)` 而 `fits((0,0,710,190))` 与 `fits((0,0,719,199))` 都返回 **True**（判定用「块+各边 5」，常量写「块+各边 10」）⇒ 声明了下限却放行下限以下的纸（我独立复现）；642A-02（低）只传 `position` 时 note 仍写「assumed to be '3'」、默认调用写「'None' is not a position」。
+- **台账更正**：`634A-03` 在 634 的 `TRIAGE.md`（islandlayout 假右角）与 `a/REPRO.md`（微页可用区为负）之间**编号漂移**，提交按 REPRO 编号引用；已在 TRIAGE 行内加注记，**洞数不变（22 条）**。
+- **状态**：只验不改，`src` 零改动；零 git 写、零删除、未起 daemon、未碰真机。累计 **348 条（242 已修 / 106 待认领）**——**自 `7bc9831` 起的七笔提交至此全部复验完毕**，106 第一次全部是「确认还没修」。
+
+## [2026-11-28] 641 第二十五批（复验 629 / 630）
+
+- **纯复验批**。方法沿用 640-B：`git show <commit>^:<path>` 只读导出旧版、以独立模块名加载，与 HEAD 版**同进程同批输入**对照；要求每条给新读数、两条反向读数、以及**防过拒对照组**。新增第五个结论词 **`OUT_OF_SCOPE`**（提交根本没碰那个文件），防止把「没修」误记成「修了没好」。
+- **新修 14 条**：629 修 **9/10**（`10c7204` p1 修 A-01/A-03/A-05、`74a753f` p2 修 A-02/A-06/A-07、`7bc9831` 修 B-01/B-02/B-03）；630B 修 **5/6**（`1cdf052`+`1f5324f`）。**两条 CHANGED 仍开**：629A-04（二极管角色已正，但**无电容的钳位把电阻绑成 `clamp-C`**——根因是 `flyback.py:2005-2007` 的「两条单臂时接母线的臂是电容」假设电容必然存在）、630B-03（`ch340` vs `ch340x` 已修，但 `power` vs「power tree」仍报 `answer-leak`）。**630A 七条判 `OUT_OF_SCOPE`**，并用 `git grep -c` 在 `grammar/` 得 0 命中证其仍活。
+- **我这次犯了第二个流程错**：只按 `git log -5` 划射程，漏掉 **`10c7204`（629A p1）**，于是把 A-01/03/04/05 误判成 `OUT_OF_SCOPE`；是 641-A 主动上报才纠正。**教训写进 handoff**：数提交要 `git log <上次已验证>..HEAD`。自 `7bc9831` 起实际是七笔，HEAD 已是 **`b981d8e`（634A 修复）**。
+- **反向读数**（例）：629A-02 改前 `readings(2)`、`('fb-sense','FB2')`（U4 的 REF 在 FB_SENSE，结构不可能）→ 改后 `readings(1)`、`('fb-sense','FB_SENSE')`；629B-01 改前 `exit 0` + 两岛写出 → 改后 `exit 5` + `nothing written`；630B-01 改前目录/绝对路径 `ok=True` → 改后 `ok=False … which is a directory, not a readable citation`。
+- **状态**：只验不改，`src` 零改动；零 git 写、零删除、未起 daemon、未碰真机。累计 **346 条（235 已修 / 111 待认领）**；**633B p1 与 634A 仍未复验**，它们的洞仍在 111 里。
+
+## [2026-11-28] 640 第二十四批（interconnect 挖洞 / 632B 复验）
+
+- **这一批一半挖、一半还账**：A 缝审 `core/interconnect.py`（501 行，引用 1 次）；B 缝**复验 `f43a290`（632B）**那六条洞——修复线几小时内推进了五笔提交（629B/629A p2/630B×2/632B/633B p1），**一笔都没被复验过**。HEAD 实测 **`978df5c`**。
+- **632B 六条 6/6 FIXED**（STILL/CHANGED/UNREACHABLE 全 0）。方法：`git show f43a290^:…drawapply.py` 只读导出为 `_drawapply_pre` 模块，与 HEAD 版**同进程同批输入**对照；原探针重跑读数一致（非重建）。**防过拒对照组**：keep 计划 `C10/C11` 仍 `[]`、非 keep 同名文案逐字未变、`PWR-VCC→Power`、`-90/270/450/90.0` 仍接受 ⇒ 修的是那六条，没顺手改口径。632B-01 我另从三处佐证闭环：源头 `used.append`（`drawapply.py:722`）+ 新增独立 `kept` 池（`:756-780`）+ 出口在**首次写入前**（`cli.py:14531-14534`，紧跟的 4b 段注释写着 before the first part is written）。
+- **4 条新洞（中 1 / 低 3）**：**640A-N2 中**——`note` 原样插进 Markdown 单行 bullet，一条 note 可**伪造报告章节标题**（实测渲染 4 行、含 `## 结论：全部通过`），报告是交付物故定中（限定：字符串来自用户自己的 `--interconnect` 文件）；649A-01 实参非路径抛裸 `TypeError`（`Path()` 在 try 外）；640A-02 「≥2 可寻址板」的门先于 payload 校验，单板项目上合法 `edges:[]` 也被拒；640A-N1 空白 uuid 板上 model 三方法全抛裸 `ValueError`。
+- **我把子代理的一条洞降为观察**：640A-03「`project_uuid` 非 str 静默当 `""`，`parse_interconnect(…, project_uuid=123)` 成功返回」——核遍 11 处用法，`:387` 只在**文件自己声明了 `projectUuid`** 时执行；文件不声明时该实参根本不参与裁决（`:425` 用文件里的值），「成功返回」是正确行为。按描述复现不出洞，记观察不计数。
+- **A 缝五句契约全真**：不发现（诱饵文件无人读）、**不焊接**（同一 model 解析前后 digest 逐字相同、`deepcopy` 相等、`unproven_edges` 不变，49 格矩阵跑完再取一次仍相同）、不裁决（`evidence_level` 为 `init=False`，调用方覆盖即 `TypeError`）、每拒一条 `InterconnectError`（49 格 47 拒，CLI `EXIT=2` / `TRACEBACK=False`）、未知键三层都拒。
+- **状态**：只挖/只验不修，`src` 零改动；零 git 写、零删除、未起 daemon、未碰真机。累计 **346 条（221 已修 / 125 待认领）**——`215→221` 是第一次把修复线的提交计入，门槛是「逐条复验 + 新读数 + 反向读数」。
+
+## [2026-11-28] 639 绘制线挖洞第二十三批（在线连接裁决 / 离线铜路径）
+
+- **选面**：`core/connection.py`（802 行，在线连接裁决的纯函数半）与 `core/netpath.py`（1095 行，离线铜路径 BFS），引用矩阵里各只 1 次引用。第三个 `core/interconnect.py` 按契约切出去留给下一批——三条不是同一件事。HEAD 实测 **`f43a290`**（632B）。
+- **10 条洞（中 5 / 低 4 / 边界 1）**。中：① 坏 `REF.PAD` 仍给 `NOT_PROVEN`（四种身份全不参与裁决）；② `_count(unreadable) or 0` 把「不是计数」折成「0 个读不出」——`"2"` 与我补出的 **`-1`** 都洗成 `NOT_PROVEN`，而 `2` 给 `INDETERMINATE`；③ 裸布尔 `coverage.direct.truncated:true` 被整块忽略（而顶层同名通道用 `is not False`，**两个通道失败方向相反**）；④ 端点索引与 track/via 共用 id 字典（`setdefault` 先者胜），track id 字面等于 `REF.PAD` 即**顶替该 pad** → 伪 `CONNECTED`（有反向读数）；⑤ `unused_inner_layers` 点名外层时筒壁静默缩层、跨层跳消失而 `unknown=[]`。
+- **五条契约逐条判定**：缝 B 五条**全真**（网名不是证据 / 近似模型不进图 / 正结论不被缺口推翻 / `NOT_PROVEN` 只在无未知时给 / 层不同不算一跳），其中最后一条的判定在**被调方** `measure.py:2572`，`netpath` 自己的边循环只查 bbox + `_touching()`，属结构性依赖。缝 A 有两条半真（`tracks[]` 披露在 direct 失败时丢失、坏身份不校验）。
+- **我自己的两处更正**：① 派单书 HEAD 写成 `7bc9831`，**落后三个提交**（`1cdf052`/`1f5324f`/`f43a290`），是我 636 开批查过一次就没再查——流程错，记在此；② H639B-2 子代理引 `netpath.py:341-355/588-597`，而 `unused_inner_layers` 在 `netpath.py` 里**一次都没出现**，真身是 `measure.py:1737-1738`（字段 `geometry.py:1038`），且 `measure.py` 是**别人未提交的改动**，行号属工作树。
+- **状态**：只挖不修，`src` 零改动；零 git 写、零删除、未起 daemon、未碰真机。洞表见 `outputs/hole639/TRIAGE.md`；累计 **342 条（215 已修 / 127 待认领）**。
+
+## [2026-11-28] 638 绘制线挖洞第二十二批（旗标聚簇 + 值可见性 / CLI 层计时）
+
+- **选面**：`engines/flaggroups.py`（208 行）与 `engines/partvisibility.py`（178 行）在引用矩阵里**各 0 次引用**，而它们承载 `boardwise-draw` §5A（一个旗标可汇聚就近引脚、但不许拉全板母线）与 S-21/S-05（值应隐藏、`valueVisible=false` ≠ 没有值）两条被当面骂过的裁决。缝 B 收 631B 最后一块：CLI 层是否重复编译。HEAD `7bc9831`。
+- **8 条洞（中 3 / 低 5）全在缝 A**。中：① **位号重复只藏第一个组件**——第二个照印，而 `value_row_visible` 仍答 `False`，`cli.py:15115-15124` 据此报 `readBack=confirmed` ⇒ **回读闸被绕过**（`partvisibility.py:113`）；② 选行**不看 `payload["value"]`**（`:104-114`），印位号（`={Designator}`）的 `Name` 行会被当值行藏掉，位号消失、值还在；③ `flaggroups.py:165-172` 在 `reach=math.inf` 时 `inf <= inf` 为真 ⇒ **两个不可达的座合成一个旗**，与「never joins」相反。低 5：无 `valueVisible` 行报 hidden 而字节未动、位号重复双重替换、写侧容空格读侧不容、**CRLF 文档全解析失败**、U+001F 拼接可被 id 伪造。
+- **五句契约判定**：club rule「不是单链」**真**（`all(...)` 是插入时逐对检查，归纳成团）；branch 件各自本地旗**真**；并联可共簇 / CC1-CC2 仍各自**真且两格相反**；「不拉全板母线」在生产 `reach=100` 下**真**（20 座 25 间隔 → 4 旗、最大簇 5），但口径是「只靠 reach 值、没有结构上限」。
+- **631B 的 110 s 彻底结案：探针伪影。** `.tmp_hole631/b/probe_d.py` 在同一进程里 D0×1 + D1×5 + D3×1 之后才到 D4，**7 次全页编译**；单次 17.96/17.37/18.82 s ⇒ 7×18 ≈ **126 s**，115 s 的 kill 线正落在 D4 内；探针 `flush` **0 次**，kill 时缓冲全丢。CLI 层 `compile_page` 只调 **1 次**（`cli.py:16016`），CLI 自身开销 0.043–0.065 s。**不是产品缺陷**，636/637 的存疑 1 均已就地结案。
+- **顺带复核**：`--grid nan` → `ValueError: cannot convert float NaN to integer`（`placement.py:3345 _snap` ← `:3141 _seed_folding`）在 HEAD `7bc9831` 上**仍活着**，属 **631B-01**，本批不重报。
+- **状态**：只挖不修，`src` 零改动；零 git 写、零删除、未起 daemon、未碰真机。洞表见 `outputs/hole638/TRIAGE.md`；累计 **332 条（215 已修 / 117 待认领）**。
+
+## [2026-11-28] 637 绘制线挖洞第二十一批（compile_page 阶段耗时 / 群岛端口两路对拍）
+
+- **选面**：两条都从 636 存疑直接长出来。缝 A 追 631B 那两次 >110 s；缝 B 追 `derive_archipelago_ports` 零调用是死代码还是功能缺口。HEAD `7bc9831`。
+- **6 条洞（中 4 / 低 2）**，`duplicates` 空。**631B 换了位置**：超满页上 `pack_frames` **调用 0 次**（没有 `pageArrangement` 就不派 `_compact_place`），打包器彻底排除；而 `compile_page` 在这两张页上实测 **17.37 / 17.28 s**（我独立复跑 640×420 得 **18.82 s**，同结构），**99.8% 在 stage 2 模块编译**，其中 `2d1.build_one_variant` 21 次调用吃 18.75 s、单次最大 **3.84 s**；`readability` 0.08 s、`check_grammar` 0.04 s、`_place` 0.03 s 可忽略。**110 s 本机复现不到**，差异只能来自 CLI 层多次调用/并发/输入不同，本批未定论。
+- **更要紧的一条**：**正常页 1170×825 反而最慢（24.90 s）**，变体循环占 30.2%。而仓库**唯一的 liveness 断言**是 `tests/test_057_page_offline.py:566-599` 的**比值**测试（它自己写「a degenerate criterion, not a performance baseline」），看不见总耗时、看不见超满页、两边一起变慢时比值照样过 ⇒ 常规页 17–25 s 无任何上界（637A-04）。
+- **另两条**：页框不裁剪 stage 2（明知 640×420 装不下仍全价编译 17–19 s 后才 `rejected=16`）；`island_subgraph(..., crossing=())` 默认**失效开放**（漏传跨岛集合 ⇒ 每个跨岛网读作岛内网、边界名全丢，而 `islandcompile.py:390-393` 自己写着这个后果）。
+- **636 存疑 2 结案**：同一份 4 岛真输入上 `derive_archipelago_ports` 与 `island_subgraphs` **逐岛端口集合完全相同** ⇒ 636B-02 升级定性地为**冗余死代码**，不是功能缺口。
+- **状态**：只挖不修，`src` 零改动；零 git 写、零删除、未起 daemon、未碰真机。洞表见 `outputs/hole637/TRIAGE.md`；累计 **324 条（215 已修 / 109 待认领）**。
+
+## [2026-11-28] 636 绘制线挖洞第二十批（pagepacking 终止性 / archipelago 契约）
+
+- **选面**：按仓库既定方法跑引用矩阵（`.tmp_hole636/lead/refmatrix.py`，173 模块 / **23 个零引用**），排除审查线模块与别人未提交的 7 个 `core/*json.py` 后，绘制线只剩 `engines/pagepacking.py`（527 L，1 次引用）与 `core/archipelago.py`（373 L，1 次引用）。前者正好承接 631B 那条悬着的「640×420 / 320×200 两次 >110 s 被 kill」。HEAD `7bc9831`。
+- **7 条洞（高 1 / 中 2 / 低 4）**，另 3 条归位重复。高：**keep-out 不查反向框**——同一个矩形，正向 `(0,0,640,420)` 得 `unsat`，反向 `(640,420,0,0)` 得 `packed` 且 frame 就落在它圈定的地里；`pagepacking.py:411-416` 对 keep-out 只做 `_as_box`，而 `:430` 对 frame 查同一条件 ⇒ **安全区失效开放**（公开 API 可达，CLI 自己派的 keep-out 永远正向）。中：`unsat` 的 `nodes` 恒 **0**（「搜遍空间」与「一次没搜」同数）；packing 三态不在 `_no_candidate_failures` 的具名清单里，只能靠 `need` 分支碰巧露头，`_packing_failure` 的 action 可能永不显示。
+- **631B 的三选一定案**：`unsat`/`truncated`/`rejected` 都被 `_packing_failure` 翻成**具名拒绝**（`truncated` → `FAILURE_PRESENTATION_POOR`，action「not a proof that no packing exists」）——**不是静默丢模块，不是缩几何**。
+- **我自己撤回一条推断**：原先据 `DEFAULT_MAX_NODES=20000` 说「110 s 是节点慢慢走完」是错的——实测 20000 节点 = **32.0 / 34.2 ms**（≈60 万节点/秒），打包器物理上跑不到 110 s。**631B 的 110 s 因此仍未定位**，已写成带执行方案的存疑（给 `compile_page` 打逐阶段墙钟）。
+- **另杀掉一条假洞**：`pagecompiler.py:2381` 的 `gap = module_gap + grid` 与 `pagepacking` docstring 的「gap is the page compiler's own measure」看着冲突，实则那段说的是**距离度量**（`pagecompiler.py:1755-1757` 与打包器公式逐字一致），`+grid` 的用意写在 `:2356-2359`。不报。
+- **状态**：只挖不修，`src` 零改动；零 git 写、零删除、未起 daemon、未碰真机。洞表与第二十一批候选见 `outputs/hole636/TRIAGE.md`；累计 **318 条（215 已修 / 103 待认领）**。
+
+## [2026-11-28] 635 绘制线挖洞第十九批（pageframe 落图侧矩形守卫 / changeplan move 破坏面）
+
+- **选面**：634 的真机补测把「常量是否错」问成了有读数的题；本批复核的结论是**常量没错**（634A-10 撤销，见下条 634 段），于是往下挖**它在哪失守**——落图侧只比页框就宣称标题栏矩形「matches」；另一缝清 634B 的三条存疑与 `PlanDrawFlag`/`PlanDrawBaseline` 坏输入。HEAD `7bc9831`。
+- **9 条洞（高 2 / 中 4 / 低 3）**，另 **5 条归位为 634/632 重复**、**1 条判不可达**、**1 条 634 错账撤回**。高：① 岛页支之内**页框相等即放行**——`recorded_rect` 在 `cli.py` 仅 14287/14299/14330 三处出现、**无一处进 `if`**，唯一守卫只比 4 元组页框，`matches` 无条件写；而读 `Blade Width`/`Title Block Position` 的 `title_block_from_sheet_attrs` **生产零调用**（只有两个测试在用）。我亲跑假过矩阵 **6/7**：角 1/2/4、内缩 0/40 全部页框 `True` + 矩形不等 + note 仍写 matches，按设计补上比较就会被判 `landing_title_block_mismatch`。② `wireOps[*].net` 错网名直接写进 `sch.place_wire`，而回读腿（`moveblock.py:591-612`）根本不读 `op.net`，两条验证腿都不报（页面回读 `Net: "SOMETHING_ELSE"`，计划说 `WRONG_NET`）。
+- **补证 634A-02**：块比纸大不是「真没守卫」，是「守卫在别处且说错原因」——`_page_floor` 把整页抬到 y=190（200×150 页，页高 150），`keepout_conflicts` 是严格内相交（共边不算）恒空，最后报的是 `drawcompiler.py:20270-20296` 的 `LAYOUT_UNSAT`「outside the stated page … widen budget.page_box」，**「标题栏 700×180 放不进这张纸」永远不会出现**。
+- **三条 634B 存疑**：`net` 的对应关系**推翻**（它是被删那条线自己在页面上的 Net，`moveblock.py:408/441` ← `patchpin.py:185` `state["Net"]`，且 `PlanWireOp` 无 `move_version`）；`target.connection` 摘要与逐条 `kind` 冲突**证实**；同点重复 flag **证实**（无去重，落图发两次写、写后才判红）。
+- **状态**：只挖不修，被审文件 `git status` 均未出现在改动列表（即与 HEAD 逐字节相同）；零 git 写、零删除、未起 daemon、未碰真机。洞表见 `outputs/hole635/TRIAGE.md`；累计 **311 条（215 已修 / 96 待认领，629B 的修复未计入口径）**。
+
+## [2026-11-26] 634 绘制线挖洞第十八批（pageframe 几何 / changeplan 专缝）
+
+- **选面**：633 把禁地补到元素级后暴露的更底层——标题栏**块本身**的几何（`pageframe.py` 14 KB）；外加所有 plan 文档的封闭 schema `core/changeplan.py`（169 KB，**从无专缝**）。HEAD `b310378`。
+- **22 条洞（高 6 / 中 11 / 低 5）**，本系列单批最多。缝 A（页框×块表 **21 行**）：高 2——`title_block_keepouts` **不认 position**（我亲跑：`pos '1'` 声明 left-top `(10,635,710,815)` 而 keepouts 仍保留 right-bottom `(460,10,1160,190)`，`== keepouts? False`；`pos '0'/'9'/''` 全静默回落 3），四个消费点只拿到页框；块固定 700×180 无裁剪无最小页校验，窄页 400×450 块**左越 310**、微页 320×200 块面积 **196.88%**、可用区 **−1800**，而 CLI 页框下限只有 100×100。
+- **缝 B（plan 字段×坏输入表 91 行：拒 60 / 接 13 / 静默改写 15 / 崩 2）**：高 4——`attachment.at` 在 move 路径不校验（缺失接受、bool 当坐标）且抛裸 `ValueError`；`change.parts[0].pins=[]` 被接受（落点回读恒真）；`target.designators=5` → `TypeError`、`"R1"` → `'R, 1'`。干净面（实测）：封闭键逐层具名拒、`planVersion` 全拒、悬空引用与交叉哈希均拒、`sha256_of` 与整文件哈希逐位一致。
+- **状态**：只挖不修，被审两文件 sha256 开工=收工；洞表与第十九批候选见 `outputs/hole634/TRIAGE.md`。
+- **2026-11-26 真机只读补测（`test V4`，零写入）**：宿主**没有 `Position` 属性**——图纸框+标题栏是放在 (0,0) 的组件 `Sheet-Symbol_A3`（`id=c3cfffb6a7a92036`），`sch.geometry` 的 `meta.sheets` 直接点名它、bbox 为整张纸 `(0,0)-(1655,1170)`，标题栏文字（**全 15 条子属性，不是抽样**）实占 `x 1043–1587 / y 30–180`。因此 634A-01 的「Position 从 0 还是 1 起」是**伪问题**（不用再跑第二张纸）。~~「`pageframe` 的 700×180 是常量假设、本页实保留 `(945,10,1645,190)`、左侧比真实文字多占 270 单位 ⇒ 634A-10」~~ **已于 2026-11-28 撤销**：那是只取 5 条文字的**抽样错**，补全该组件 **15 条**子属性后文字实占 `x 1043–1587`（`Reviewed`/`Drawed` 在 x=1043），常量框完整盖住它（左余 98、右余 58、上下各 20）；尺寸另由 CH340G `TABLE` 原文（`colSizes` 合计 700 / `rowSizes` 合计 180）独立证实。634 因此 **23→22 条**。读数见 `outputs/hole634/a/POSITION-PROBE.md`，撤回记录见 `outputs/hole634/TRIAGE.md` §0.0。
+
+## [2026-11-26] 633 绘制线挖洞第十七批（禁地元素级补测 / presentationspec 专缝）
+
+- **选面**：632 的矩阵缺「块内对象数」（`LayoutPlan` 成员名没查出来），本批补这一半；外加绘制输入的唯一封闭 schema `core/presentationspec.py`（139 KB，**从无专缝**）。HEAD `cdbf749`。
+- **14 条洞（高 4 / 中 7 / 低 3）**。缝 A 先查明：`LayoutPlan` **没有 `objects`**，对象是 `parts/segments/junctions/labels/power_symbols/texts`——632A 的 `objects=0` 是**抽取失败**。补测后：页编译器 `keepouts=()` 时 **14 个对象里 4 个在块内**（part/segment/power_symbol/text 各 1，首 `(20,170,40,210)`），同页给派生即 `ok=False`——**页闸只判帧、不判元素**；岛打包入口同样 2 个 part 盒落块且 `conflicts=[]`。另两处更正 632：`PackedPage.blocks` 已 translate、再叠 `packed.offsets` 会二次平移（其 `inside=0` 是假的）；「页闸对禁地无感」说过头，它给禁地时**按模块框整页拒**，只是看不见帧内元素。
+- **缝 B（46 行坏输入矩阵：拒 26 / 接 15 / 崩 0 / 静默改写 5）**：高 2——`sidePreferences` 的角色键**无词表**（`imput` 被接受且 `dump→load` 仍存活，`side_for('imput')='right'` 无人读）；模块 `role` 无词表且无读者。中 4：`kind` 从不校验、flow 幽灵边在单模块路径静默、一件两组 `declared` 去重而 `modules_of_part` 两个、`modules=[]` 当合法空文档。
+- **状态**：只挖不修，被审五文件 sha256 开工=收工；洞表与第十八批候选见 `outputs/hole633/TRIAGE.md`。
+
+## [2026-11-26] 632 绘制线挖洞第十六批（标题栏禁地全链矩阵 / drawapply 专缝）
+
+- **选面**：631B-03 证到「页路径从不派生标题栏 keep-out」后，把「还有哪些入口能在不知道禁地的情况下放东西」画成矩阵；外加从未做过专缝的 `drawapply.py`（375 KB）。HEAD `45d183b`。
+- **11 条洞（高 3 / 中 5 / 低 3）**。缝 A 的**入口 × 禁地矩阵 8 行**结论：同一块禁地在这条链上**四个写法**（`pageframe.TITLE_BLOCK` 常量、`title_block_keepouts(box)`、`drawcompiler._page_keepouts`、legacy 的 330×110 常量），含标题栏的只有 `drawcompiler` 内部那几处。高：① 页编译器不自派生（`PageCompileBudget(page_box=…)` 的 `keepouts` 恒为 `()`——我亲跑：给不给派生禁地 `ok=True pages=2 failures=0` **逐字相同**，安全只在 `cli.py:16015` 一条 CLI 路径）；② 落图守卫只对**岛页**开门（`_draw_plan_is_island_page(notes=[])` 为假即跳过 S-01）；另有 legacy 直出把 R2/R3 放进真实块内（页 `(0,0,800,600)`，2/3 命中）。
+- **缝 B（drawapply 判据表 16 行）**：高 1——`designator_problems` 的 `keep_names` 分支不回填计划位号，计划内同名两件返回 `[]`（我亲跑 `P1-kept-dup designator_problems=('return', [])`，而 `P1b` 有重名问题、`P1c` 计划期抛 `DrawPlanError`）：**计划期拒、apply 期放行**。中 3：CJK 前缀裸 `ValueError`、`flag_kind` 把 `("VCC","GND")` 静默判 Power、`posed_pin_offsets` 截断 90.7→90 且 NaN 裸抛。
+- **状态**：只挖不修，被审六文件 sha256 开工=收工；洞表与第十七批候选见 `outputs/hole632/TRIAGE.md`。
+
 ## [2026-11-26] 631 绘制线挖洞第十五批（值应判缺口 / pagecompiler 专缝）
 
 - **选面**：630-A 只证了「值零读取」，本批补「哪些值**应该**判」；外加六批里被引用 35 次却从无专缝的 `pagecompiler.py`（273 KB）。HEAD `aa2cc69`。
@@ -83,6 +191,11 @@ collects the current truth and the pointers.
 
 ## [2026-11-26] 628 绘制线挖洞第十二批（flyback / power_entry / registry）
 
+- **2026-11-26 部分已修**：`b310378 fix(grammar): guard the barrier, the entry chain and the published roles (628A+628B)`——628 的 14 条里 12 条落地。
+- **两条高「留档未做」（不装成做完）**：
+  - **628A-02**：`bus` 取「变压器身上任一 power 网」，辅助绕组抢占。修它要**「同绕组配对」判据**，而 spec 不记绕组分界；REPRO 给的判据对「无钳位 + 带辅助绕组」仍退化到 **id 序**。我的复核读数：`P5-aux-rail-classed-power-A15 → bus='A15'`，辅助链整条消失。
+  - **628A-03**：第二路输出（无独立分压）仍**静默消失**，修它要动 `_result` 的证据结构。我的复核读数：`P6-second-output-5V` 的 roles 与基线 `p0` **完全一致**，`MENTION D5/C12/5V` 全 0。
+
 - **选面**：文法收尾——`flyback.py`(122.7 KB) + `power_entry.py`(61.9 KB)，外加**首次**纳入审查的 `grammar/__init__.py`(9.6 KB)。HEAD `1fc6466`。
 - **14 条洞（高 6 / 中 8）**。高：① 隔离边界短路检查只对二端件成立，三脚/四脚件跨两族地既不拒也不点名（`ok=True`，Y3/Y9 零字）；② `bus` 取「变压器身上任一 power 网」而非「与开关节点成对的绕组」，辅助供电网抢走 bus、辅助链整条消失；③ 第二路输出（12V+5V）整条支路静默消失；④ 入口串联件把 rail 抢到串联件之前，其后的 TVS/电容整批消失且 `ok=true` 还打印 no branch；⑤ 地网按 id 排序取第一个——**第二个地网改名即可把误拒翻成静默丢支路**（我亲跑 G1/G2：`AGND` 时 `ok=false`、改 `ZGND` 后 `ok=true` 且 C7 消失）；⑥ 双入口 USB+DC 只绑排序在前的一路。
 - **七本文法 04-H 合计 28/49 仍在**：ic_periphery 5、rc_lowpass 5、flyback 5、power_entry 4、base 3、ldo 3、voltage_divider 3(+1 部分)。无一本干净。
@@ -90,6 +203,8 @@ collects the current truth and the pointers.
 - **状态**：只挖不修，三文件 sha256 开工=收工；洞表与第十三批候选见 `outputs/hole628/TRIAGE.md`。
 
 ## [2026-11-26] 627 绘制线挖洞第十一批（文法五本：base/ldo/voltage_divider/rc_lowpass）
+
+- **2026-11-26 已修**：`1cfbb2d fix(grammar): name the arms dropped and the budgets spent (627A)` + `5472b0f fix(grammar): name the branch the module split hid and the reading nobody took (627B)`。我抽验：P3b 的失败句由「…neither a net member nor an explicit nc」改为「**VIN: pin(s) 1 are listed in nc[] (an explicit no-connect, not a missing fact); pin(s) 6 are not mentioned at all**」；P4 的拒因由「两端都没有到地支路」改为「**C1 is on OUT→GND but declared in M2, while R1 is in M1 — a branch outside its series element's module is not that element's shunt (052 sec.5)**」并点名 `subject='R1'`。
 
 - **选面**：延续 626 的方法，把 04-H1…H7 家族推到其余文法。本轮四本：`base.py`(45 KB，**共享框架**)、`ldo.py`(28 KB)、`voltage_divider.py`(39 KB)、`rc_lowpass.py`(21 KB)。HEAD `72fff89`。
 - **19 条洞（高 7 / 中 11 / 低 1）**。高：① 明确 NC 的脚正是失败句点名的那只，detail **否认输入里存在的 `nc[]` 条目**（`ldo.py:487-501`）；② 输入/输出声明**同一侧**仍 `ok=True`，而每条 reason 都断言「opposite sides」（`ldo.py:310-325`，`:289-293` 无检查）；③ 第二颗可读核心短路时被 `_core_from` 判 invalid、另一核心绑上后**无痕丢弃**（`ldo.py:208-217`）；④ 分路被模块过滤后拒因改口成「两端都没有到地支路」，而 C1 就挂在 `OUT→GND`（`rc_lowpass.py:328-337/452-458`）；⑤ 两端都有分路时 in/out 由**网 id 序**决定、`in` 证据陈述相反事实（`rc_lowpass.py:349/386-397`）；⑥ 三脚符号一脚未提及即被当二端件绑成 shunt（共因 `base.py:849-852`）；⑦ 不在任何 module 的第二条分压梯静默丢弃、`ok=True` 无 note（`voltage_divider.py:295-299`）。
@@ -114,6 +229,8 @@ collects the current truth and the pointers.
 - **状态**：本批已提交、未推送、未跑全量。证据 `evidence/623a/REPORT.md`（§一–§二十五）。
 
 ## [2026-11-26] 626 绘制线挖洞第十批（文法两本 / 岛提案入口）
+
+- **2026-11-26 已修**：`f13c0ac fix(periphery): name the part on a core pin net that no role fits (626A)` + `cdbf749 fix(islands): refuse a proposal made against another declaration (626B)`。我抽验：P8 的证据句现在点名 C3（「the core is bound on its own pins, and no rail/gnd role or obligation is stated…」，`obligations_count=0` 未变）；`draw islands propose` 的簇说明改为「the part(s) with 3+ pins are already declared (U1) and a declared island is never re-clustered, so they cannot anchor this part」——**解释而非静默**（仍 2 簇）。
 
 - **选面**：570-C 标注「已审」却无证据文件的 `grammar/ic_periphery.py`(96 KB) + `mixed_island.py`(4.4 KB)；以及 623/624 都只摸到入口的 `engines/islandproposal.py`(48 KB, `draw islands propose|apply`)。HEAD `70b8387`。
 - **12 条洞（高 4 / 中 6 / 低 2）**。高：① mixed-island 核心不坐 power/gnd 时，挂在**真实 GND** 上的二端件静默失去角色、义务归零（`ic_periphery.py:335` 把 rail/gnd 置空串 → `:1100 here & {rail,gnd}` + `:557/:570 if rail/if gnd`）；② 纵向 `sidePreferences` 被丢弃且证据反说「portRoles 啥都没写」；③ 模块内三脚以上器件从不进 `_periphery`（`Q1` 接 VCC/GND 与全悬空输出相同）；④ `islandproposal.py:337-361` 已声明的锚对未声明件**永不可见**（声明一部分反而把每个两脚件拆成单件岛，诊断写 `nearest: none` 而实际 5 units）。
@@ -150,6 +267,8 @@ collects the current truth and the pointers.
 - **状态**：只挖不修，三文件 sha256 开工=收工；洞表与第十批候选见 `outputs/hole625/TRIAGE.md`。
 
 ## [2026-11-26] 624 绘制线挖洞第八批（legacy 直出链 / 语义分岛与规格闸）
+
+- **2026-11-26 已修**：`e11ae72 fix(layout): fold pin-less parts, judge a box-less placement by its origin, name off-grid pins (624A)` + `45d183b fix(validate): refuse a rail joined to its return and a level never compared (624B)`。我抽验：零引脚件那一组 `placements beyond frame` 由 **4 → 0**（`violations: 0 []` 但已不出页）；`S6-rail-shorted-to-ground` 由 `ok=True / power-tree: ('pass', [])` 变 **`ok=False / verdict: STOPPED / power-tree: ('fail', ['class-mix'])`**。
 
 - **选面**：623 引用矩阵里的下两块——`engines/layout.py`(109 KB) + `engines/generate.py`(47 KB) 的 legacy 直出链、`core/islands.py`(38 KB) + `engines/validate_spec.py`(44 KB) 的语义分岛与规格闸；四文件洞报告引用全 0。HEAD `4134b8b`（622 已提交）。
 - **7 条洞（高 3 / 中 3 / 低 1）**：A-01 零引脚整件不换行（16 件线性右移，4 件出页，最远 x=1400、页右界 1159，`generate_plan` 仍 `violations=[]`，notes 16 条不进闸）；A-02 `validate_full` 的 `if p.bbox` 让缺框件对约束 1 不可见；B-01 轨与地共网短路时 `power-tree` 把地口滤掉、五闸全 pass（`may proceed`）；中 3：栅格外引脚静默吸附 2 单位、信号网接地口两闸互推全 pass、legacy 岛内重复 part 放行（与 536 读法两把尺）；低 1：一件两岛两函数给相反答案。
@@ -2248,3 +2367,47 @@ point. Full measurement history: `tasks/010c-coordinate-convention.md`
 
 - **572-G-1 并入（岳裁决选 1）**：`drawapply.py` `6ae6481f` —— G-1 的载体回写 + 「声明成对的载体豁免 20 单位地板」（同件/同向/水平逃逸/同一引脚列/体心两侧，且每脚的横向镜像也是本计划打印的载体、两镜像同属另一网）。负控钉住：非镜像复现（间距 1）仍被拒。543L+543I **13 passed**、`572g` 5 passed、提交前门 **281 passed**；我的变异（调用点放宽成任意同网对）**2 failed** 后复原。
 - **提交 `edb5d67`**：17 文件（+3597/−135）——`draw.py`/`svgpreview.py`/`drawcompiler.py`/`drawapply.py`/`pintable.py`/`pintable_check.py`/`cli.py`、`connector/src/actions.ts`+新测试、`docs/bridge.md`、6 个 572 测试 + `test_candidate_draw.py` 夹具。connector **925 passed**+typecheck+build。未入库：别线未提交改动（Rust/差分/router/review math/module-owners）与带别线条目的 `PROGRESS.md`/`handoff.md`/`TASKMAP.md`。
+
+## 2026-11-28 · hole645 复验（修复线四笔「debug」是否引入新洞）
+
+- 基线漂移：开批 `9ffc622`；同日又见 `ca907f5`（16:20，把 633B-01 的 sidePreferences note 提交）、`5e381f6`（16:27，634B-01…04）。
+- 被审四笔：`de90be0`（633B-02/04）、`a892052`（633B-05 partial）、`0559964`（631B-01/04/05/07）、`9ffc622`（631B-02/03/06）。
+- 结论：**5 条新洞（中 2 / 低 3）**；**7 条 FIX_CONFIRMED**（631B-02/03/04/05/06、633B-02、633B-04）；**2 条未闭合**（631B-01、631B-07）；**1 条只修一半**（633B-05）。
+- 新洞：
+  - **645-A-01（中）** `sharedParts` 插在 `module_order` 前（字段下标 3）→ `tests/test_548j_service_groups.py` 的 23 位置参数兼容用例 **1 failed**（`flag_lead_limit` 拿到 7.5）；该测试最后改动 `e32737a`（不在这四笔里）→ 红项归 `a892052`，而 `de90be0` 的提交说明把它误归「既存红项」。
+  - **645-A-02（低）** `_module_json` 仍无条件写 role：未写 role 的新合法文档写回多出 `"role": ""`（digest 往返稳定，仅键集/字节变）。
+  - **645-B-02（中）** 631B-07 新 note 说「inset by 20 / the rest has no effect」，实现是 `_frame_inset = max(0, PAGE_MARGIN - frame_padding)`（`:3796`）→ `padding>20` 内缩是 **0**；实测 `padding=21` 几何摘要变、`padding=1e6` **0 页/8 拒**；用例只钉文案子串，不钉文案是否为真。
+  - **645-B-03（低）** S-01 披露条件是 `not budget.keepouts`：给一个无关 keep-out 就静默，标题栏仍未保护。
+  - **645-B-04（低）** `ca907f5` 无条件豁免四个默认角色名：本电路只有 `gnd/power/signal` 三类时，`{'input':'left'}` 仍是死偏好且不披露。
+- 631B-01 读数：nan/inf 已具名拒；`10**400` 四字段仍在 `_check_budget`（`:503/558/571`）裸抛 `OverflowError`，旧版同一异常抛在 `compile_page` 的 `:g` 格式化处 → **换位置，未闭合**。
+- 测试：`test_633b_presentationspec` **16 passed**；`test_620a` **2 passed**；`test_548j` **1 failed / 31 passed**（另 1 个 `tmp_path` 沙箱 error）。`--basetemp` 在本机 session-finish 处 `PermissionError: WinError 5`，汇总行会被吞。
+- 证据：`outputs/hole645/TRIAGE.md`、`outputs/hole645/a|b/REPRO.md`+`holes.json`；派单 `tasks/645_verify_debug_wave29.md`。
+
+## 2026-11-28 · hole646 对账（待修洞 × 未开挖面）
+
+- 基线 `7183955`（19:19）；`5e381f6..HEAD` 四笔：`6920058`（634B-05…13、635B-02…05）、`8f8bd08`（635B-01/06/07）、`decb728`（631A-04）、`7183955`（631A-03、630A-01）。
+- 三缝（A 页/布局/可读性 55 条、B 语义/值/文法 110 条、C 落图/在线 48 条）逐条对 HEAD 判状态。
+- **结论**：去重后**仍开 95 条**（高约 24 / 中约 40 / 低约 31；含 633A-04 接线层 CHANGED）；本轮确认 **FIXED 89**。台账更正：原「367 条」含约 7 条跨批重复（631B-01=645-B-01 等），去重后累计约 360、已修约 266。
+- 最扎眼：
+  - **636/637/638 三批自 `7bc9831` 零提交，一条没修**（`git log` 已核 `pagepacking/flaggroups/partvisibility/archipelago/islandlayout`）。
+  - **标题栏「披露做了、图没变」**：`633A-01`（`compile_page` 不派生，`keepouts=()` → `ok=True pages=8`）、`635A-01`（`recorded_rect` 无一进 `if`）、`632A-02`（S-01 腿只对岛页）、`634A-01/02/05` CHANGED（四个消费点仍只传 `page_box`，主代理已核五个调用点）。
+  - **文法零值**：`voltage_divider.py`/`flyback.py`/`base.py`/`rc_lowpass.py`/`ldo.py` 全文 `.value` 引用 **0**（主代理 `git grep -c`），12 V→5 V 与 1:1 画出来逐字节同；`628A-02` 母线被辅助绕组抢。
+  - `638A-02` `={Designator}` 的 `Name` 行被当值行（位号可能消失）；`645-A-01` 红测试仍在（C 缝复跑 `assert 7.5 == 12.0`）。
+- **未开挖**：`islandcompile`（一岛独立编译）、`circuitsemantics`、`cut` 在 src 无调用者（只有测试）；`harvest` 入口在 `tools/harvest_parts.py`；`pdf_text` 是 `cli.py:21180` 的活子进程。函数级 0 测试：`drawapply.validate_layout_partition`（矩形互斥）、`livepath.has_gap`、`pagecompiler.module_local_net`、`pageframe.PageFrameError`、`flaggroups.group_pairs`。
+- 建议顺序（按绘图收益）：标题栏一条线 → 值进文法 → 位号/值行 → 页装不下（637A-01）→ 岛打包安全区（636A-01）→ 母线归属（628A-02）→ 在线回验（639）→ 规格收割（643）。
+- 证据：`outputs/hole646/INVENTORY.md`、`outputs/hole646/{a,b,c}/STATUS.md`+`UNDUG.md`+`summary.json`；派单 `tasks/646_reconcile_wave30.md`。
+
+## 2026-11-28 · 630–635 修洞推送（`7183955`）与交接更新
+
+- 推送：`a539358..7183955` 共 **38 个提交**（本线 18 笔 + 前几轮积压 20 笔）落到 `origin/main`；
+  推送前四道保密闸全过（凭据、本机路径、工程导出件、禁地工程名 0 命中），仓库 pre-push 钩子放行
+  （`repo hygiene: 发布件闸扫了 1/1 个文件、0 个 exe 压缩流`）。
+- 远端改名：GitHub 回 `This repository moved` → `XiangyuYue/boardwise`；旧地址仍重定向，`origin` 未改。
+- 环境：dsh 沙箱第一次 push 被拦（`sh.exe: couldn't create signal pipe, Win32 error 5` +
+  `could not read Username`），一次性 `danger-full-access` 重试后由 Git Credential Manager 过令牌；
+  commit 不受此限。
+- 工作树仍是混合的：`engines/router.py`、`parsers/*`、`rules/pcb/ipc.py`、`tests/_process_guards.py`、
+  `tests/test_621*` 等他人未提交改动未碰、未推（`test_548c6` 几何基线红即来自这里）。
+- 交接：`docs/handoff.md` 新增「当前状态（2026-11-28 22:30）」；裁定与逐批进度在
+  `evidence/RULINGS-2026-11-28.md`（J1–J8，本地 gitignored）。本线约 58/84；下一批 =
+  631A-03 的 `flyback` 半（RCD 钳位电容值判据）+ 631A-06 的 `fuse` 角色。

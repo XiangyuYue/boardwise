@@ -369,7 +369,7 @@ def test_the_sample_contract_requires_its_tag_a_name_and_the_text() -> None:
 def test_the_kind_is_the_eighth_kind_the_runner_gates() -> None:
     """The Python schema table carries the kind, and the case book publishes it."""
     assert differential.SCHEMAS[KIND] == "device-library-sample-v1.schema.json"
-    assert len(differential.SCHEMAS) == 10
+    assert len(differential.SCHEMAS) == 11
 
 
 # ------------------------------------------------------- the two published cases
@@ -482,7 +482,7 @@ def test_the_two_cases_are_appended_after_the_nine_that_came_before() -> None:
     ids = [row["id"] for row in book["cases"]]
     assert ids[:9] == list(PRE_EXISTING)
     assert ids[9:11] == [V3_META, V4_COPIES]
-    assert len(ids) == len(set(ids)) == 15
+    assert len(ids) == len(set(ids)) == 17
     for row in book["cases"][:9]:
         published = INPUTS / row["input"].rsplit("/", 1)[-1]
         assert hashlib.sha256(published.read_bytes()).hexdigest() == PRE_EXISTING[row["id"]]

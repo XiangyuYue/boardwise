@@ -32,7 +32,7 @@ import review。Finding、severity、mode 与报告措辞仍归 review；B1–B3
 2. 确需改 shared parser/model/bridge/core/CLI 时，停止按普通 review 批处理，改走
    `tasks/shared-platform.md` 的集成锁；审查规则变化与迁移不得同批。
 3. 规则语义、严重度或 verdict 变化必须先有行为证据和反例；纯解耦批不得借测试红灯改判。
-4. 全量 pytest 一次只跑一轮，`-n 4 --dist loadfile` 且每批独立 basetemp；真机操作串行，
+4. 全量 pytest 一次只跑一轮，`-n 6 --dist loadfile`（单 run 上限 6）且每批独立 basetemp；真机操作串行，
    只碰任务书逐字点名的 `test`/`test2`，真实工程不写。
 5. 任何 git 写、push、发布、删除或 worktree add/remove/prune 都要另获岳的明确批准。
 
@@ -47,7 +47,7 @@ import review。Finding、severity、mode 与报告措辞仍归 review；B1–B3
   ⑤仅离线替代，**整单不关**；#88 的 1/295、四视图及 55=14+35+6 已获提出人确认并关单，
   `element_ids` 唯一性另立。
 - 当前路线债：0.6.0 的 200A/B/C 仍按 `tasks/528_060_gate.md` 验收；540B 不替它们报完成。
-- Rust 顺序：shared 纯函数/几何与 parser/model 之后才是 review；不在本线提前批量翻译。
+- Rust 顺序保持纯函数/几何 → parser/model → review 规则与编排，不提前批量翻译。当前计划见 `tasks/621_review_rust_migration.md`：621A/B/C/D1–D5 已完成/评估完成，621D6/D7 已完成。`rule` 域一次产出 VoltageSpacing 整规则判定（几何+判据进程内复用，`_spacing_batch`/`_clearance_batch` 退役），ROBOT off=require=冻结 SHA、11 合成形状真二进制 11/11，require median **0.8114915s** 首次低于 off 1.4299095s。默认仍 off，auto/exe/pip 已开放/携带：621E1 四档发现+版本握手（异版具名拒不购物），exe/pip 同件 off==require 逐字节一致；621E2 auto 开放（原子整块回退、零污染、rules_errored 空，D6 deferred 回退从零完整 build），默认仍 off 不切换。D7 验收见 `tasks/621d7_voltage_spacing_rule.md` §7，E1/E2 见各自任务书；§4 剩余候选评估完成——unproven/triage/report 不排产，livepath 仅在 shared-platform 独立批低优先级排产；621E4 退役方案成文待批（`tasks/621e_retirement_plan.md`）。621E5 默认切换已落地：**默认 auto**（优先 Rust、具名失败回退 Python，off 保留显式）。ROBOT default==off==require 逐字节一致、无二进制默认==off 零污染；集成全量 13844 passed/19 failed（42:52），默认切换零后端敏感新红，126a 指纹重钉（15 passed）；connector 926、DSH 218、Rust 392 全绿。剩余：默认切换发布件验收、发布验收后逐切片退役、其他线 18 条全量红项 owner 处置。
 
 **当前 worktree 状态**：审查线工作区 `E:\boardwise\.tmp_review_line`，分支 `review-v4`，
 owner=审查线；绘制线独立开发、互不改文件，主仓及绘制线的未提交改动不碰。shared 集成、
@@ -172,3 +172,6 @@ owner=审查线；绘制线独立开发、互不改文件，主仓及绘制线�
 - **562D 多跳对抗审查三处小修（工作树完成、未提交未推送）**：两遍扫描消除 `Pad` 端点伪 non-reciprocal；`calls > cap` 才额外判计数截断；JSON 写入覆盖 `OSError + ValueError`。主代理 **85 passed**，恢复单遍与 `>= cap` 两项变异均先红后 cp+SHA 恢复。跨层只留 562C 真机探针，未新增生产规则；证据 `evidence/562c/adversarial-review.md`、`evidence/562d/`。
 
 - **562C 在线多跳真机验收完成（2026-11-21，工作树未提交未推送）**：新实例 `inst-001605508-glojp393` 激活后，direct CONNECTED、多 Line＋Via CONNECTED（8 hops/1 via、内部图元与离线一致）、分离负例 NOT_PROVEN、U5.2 Pad↔Via 为 INDETERMINATE；20 组跨层候选直接边均为 0，Arc 未启用。非 PCB 焦点拒绝、原 P1 恢复、设计写零，开发态 daemon 已停止。最终 Python **35 failed / 11997 passed / 26 skipped / 2 xfailed / 3 errors**，差分仅移除 shared owner 计数红、added=[]，其余归绘制线；Connector 876、DSH 218/1、Rust 177/4 ignored 通过。DSH 适配明确不做，证据 `evidence/562c/live-acceptance.md`。
+
+
+- **563 共享网表与可回验电路语义（2026-11-24，聚焦验收完成）**：绘制线薄 Netlist 读取器已下移 `core/netlist.py`，candidate 与 drawlint 共用；`PinRef` 以 source_id+pin_key 保留同名实例与同号脚，不带身份的查询拒绝歧义。`core/circuitsemantics.py` 输出 `boardwise.circuitSemantics/1`、类 C 文本与整体回验；只派生 two_pin/parallel/series，series 包含端网，闭环、重复位号和 unproven 不猜连接。最终聚焦 **246 passed**；主代理四项变异分别 **5/1/5/1 failed** 后 cp+SHA 恢复。`f508328` 已含主体，最终闭环修复、563 测试与文档仍在工作树，未提交、未推送。任务书 `tasks/563_netlist_semantics.md`，公开合同 `docs/circuit-semantics.md`。无新 CLI/DSH/真机/全量，器件功能语义、CBB 内部与跨板不在本批。

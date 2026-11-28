@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://boardwise.dev/contracts/pcb-connectivity-input-v1.schema.json",
+  "title": "boardwise canonical model input — one PCB connectivity request",
+  "description": "One request to `boardwise-cli model` for domain `pcb-connectivity`: a batch of documents, each named by its own queryId and carrying the PcbContext tables and the DEVICE/FOOTPRINT/SYMBOL library rows the Python side has *already read*. This file states the shape only. It does not state the cross-row rules a JSON Schema subset cannot express — that queryId is unique, that devices/footprints/symbols are looked up by uuid and a miss is an empty name rather than a refusal, that pads precede padNets and a repeated pin only fills in a null net, that a repeated designator folds to first position plus last component, that a non-ASCII numeric pin number is refused by name, or that one request may total at most 262144 work items (placements + pads + padNets + devices + footprints + symbols + every symbol pin-name entry) over all its documents. Both runners (Python `core/designjson.py`, Rust `boardwise_core::connectivity`) enforce those themselves; a production process reads no schema file. `attrs`, `attributes` and `project` carry the board's own business keys and pass through untouched.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "domain", "documents"],
+  "properties": {
+    "schema": {
+      "const": "boardwise.canonical-model-input/1"
+    },
+    "domain": {
+      "enum": ["pcb-connectivity"],
+      "x-meaning": "The domain this request projects. The root tag is shared with `pcb-declarations`; the `domain` string is what picks the projection, and another value is refused by name."
+    },
+    "documents": {
+      "type": "array",
+      "maxItems": 4096,
+      "x-meaning": "One entry per PCB document, in the order the results come back. An empty array is a legal request and projects an empty results array — a backup saved before layout states no PCB document at all. Capped at 4096 documents by both runners.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["queryId", "identity", "connectivity"],
+        "properties": {
+          "queryId": {
+            "type": "string",
+            "minLength": 1,
+            "x-meaning": "Unique and case-sensitive within the request, and echoed on the result that answers it."
+          },
+          "identity": {
+            "$ref": "#/$defs/identity"
+          },
+          "connectivity": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "project",
+              "placements",
+              "pads",
+              "padNets",
+              "devices",
+              "footprints",
+              "symbols"
+            ],
+            "x-meaning": "One PCB document's already-read tables. Every field is required: a document with no placements states an empty placement array, never a missing key — 「read nothing」 and 「not read」 must not look the same.",
+            "properties": {
+              "project": {
+                "type": "object",
+                "x-meaning": "`source.project_meta` verbatim, as a JSON object. Echoed back as `design.raw.project` field for field: no path is cleaned and no source/version key is added."
+              },
+              "placements": {
+                "type": "array",
+                "x-meaning": "`PcbContext.placements` in board order. The order is the components' order, and a repeated designator folds to first position plus last component.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["id", "designator", "footprint", "deviceId", "attrs"],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "x-meaning": "The placement's own record id; it becomes the component's `uid` and is the key the pins are grouped by."
+                    },
+                    "designator": {
+                      "type": ["string", "null"],
+                      "x-meaning": "The placement's designator, or null when the board states none — the assembler then falls back to `id`, never to a title or a position."
+                    },
+                    "footprint": {
+                      "type": ["string", "null"],
+                      "x-meaning": "The FOOTPRINT document uuid the placement sits on, or null. A uuid with no title falls back to `attrs[\"Origin Footprint\"]`, and a missing one to the empty string."
+                    },
+                    "deviceId": {
+                      "type": "string",
+                      "x-meaning": "The DEVICE document uuid resolved for this placement, or the empty string when none resolved."
+                    },
+                    "attrs": {
+                      "type": "object",
+                      "x-meaning": "The placement's raw PCB attributes. Their business keys are the board's; they override the DEVICE attributes in `props` and pass through as stated."
+                    }
+                  }
+                }
+              },
+              "pads": {
+                "type": "array",
+                "x-meaning": "`PcbContext.pads` in file order, projected onto (componentId, pinNumber, net). Read before `padNets`: the physical pads instantiate the pins.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["componentId", "pinNumber", "net"],
+                  "properties": {
+                    "componentId": {
+                      "type": "string",
+                      "x-meaning": "The owning placement's id, or the empty string for a pad no placement owns. An empty one builds neither a component nor a net member."
+                    },
+                    "pinNumber": {
+                      "type": "string",
+                      "x-meaning": "The pad's pin number. The empty string is skipped, exactly as the Python grouping skips it."
+                    },
+                    "net": {
+                      "type": ["string", "null"],
+                      "x-meaning": "The net this pad carries, or null for 「carried none」. The empty string is refused: an unconnected pin states null, and a net name is never invented."
+                    }
+                  }
+                }
+              },
+              "padNets": {
+                "type": "array",
+                "x-meaning": "`PcbContext.pad_nets_by_pin.items()` in dict order — (componentId, pinNumber) pairs already adjudicated by the Python reader, each pinned number appearing once. Read after `pads`, and a repeated pin only fills in a net the pad left null.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["componentId", "pinNumber", "net"],
+                  "properties": {
+                    "componentId": {
+                      "type": "string",
+                      "x-meaning": "The owning placement's id, or the empty string. A `PAD_NET` row naming no placement builds no component."
+                    },
+                    "pinNumber": {
+                      "type": "string",
+                      "x-meaning": "The pin number this connectivity row names. The empty string is skipped."
+                    },
+                    "net": {
+                      "type": ["string", "null"],
+                      "x-meaning": "The net this row reads for that pin, or null when it reads no net / an empty net. A pin whose records could not be ordered is omitted by the Python projection before the request is built, so 「undecided」 never reaches the canonical input: a null here is a read result, not an absence of one."
+                    }
+                  }
+                }
+              },
+              "devices": {
+                "type": "object",
+                "x-meaning": "DEVICE document uuid -> its library metadata, from `device_metas()`. The uuid is the key `placements[].deviceId` points at.",
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["title", "attributes"],
+                  "properties": {
+                    "title": {
+                      "type": "string",
+                      "x-meaning": "The DEVICE document's title, already read as `str(value or \"\")`. It is the fallback `Component.value` when the `Value` attribute is unset."
+                    },
+                    "attributes": {
+                      "type": "object",
+                      "x-meaning": "The DEVICE document's raw attributes. Read for `Value`/`Supplier Part`/`Manufacturer`/`Manufacturer Part`/`Datasheet`/`Symbol`, and copied wholesale into `props` before the placement's attrs override them."
+                    }
+                  }
+                }
+              },
+              "footprints": {
+                "type": "object",
+                "x-meaning": "FOOTPRINT document uuid -> its title, from `footprint_titles()`. This is the footprint actually on the board; `attrs[\"Origin Footprint\"]` is only the fallback.",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "symbols": {
+                "type": "object",
+                "x-meaning": "SYMBOL document uuid -> (pin number -> Pin Name), from `symbol_pin_names()`. Only named pins are listed, so a missing entry can never be mistaken for a name read as empty.",
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "boardUuid", "title", "editVersion"],
+      "x-meaning": "The document's identity, echoed on the result field for field. Nothing is derived here: an absent host is an empty boardUuid, and unknown title/editVersion is null, never an empty string or a zero.",
+      "properties": {
+        "source": {
+          "type": "string",
+          "x-meaning": "The archive or project path the tables were read from, as the reading side spells it."
+        },
+        "boardUuid": {
+          "type": "string",
+          "x-meaning": "The host document's own uuid, or the empty string when the file carries none. Never invented from a title, a position or a hash."
+        },
+        "title": {
+          "type": ["string", "null"],
+          "x-meaning": "The document title, or null when the file states none."
+        },
+        "editVersion": {
+          "type": ["string", "null"],
+          "x-meaning": "The editor version string, or null when the file states none."
+        }
+      }
+    }
+  }
+}

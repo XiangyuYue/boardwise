@@ -654,6 +654,12 @@ def load_eprj3_pcb_source(path: str | Path) -> "Epro2Source":
     uuid repeated across files and a library document uuid whose body disagrees
     across files are both refused by :func:`_guard_multi_file_documents`. A
     single-file project takes neither check, so its reading is unchanged.
+
+    **Raw text** (621D5): every board file is also kept verbatim on the source
+    (``raw_chunks``, one entry per file in this same order) together with the
+    document → chunk map, so a surviving record of *this* board can be sliced out
+    of *its* file at its own ``line_no``. The merged stream above is what every
+    reader sees; it is never what the raw line numbers are resolved against.
     """
     from ..core.geometry import ParseStats
     from .epru import Epro2Source
@@ -694,7 +700,11 @@ def load_eprj3_pcb_source(path: str | Path) -> "Epro2Source":
     documents: list[Any] = []
     found: list[tuple[Any, Path]] = []
     origin: dict[int, Path] = {}
-    for pcb_path, chunk in zip(boards, chunks):
+    # 621D5: each board file is kept as its own raw chunk, and every document it
+    # carries records which one — a merged stream resets ``line_no`` per file, so
+    # the pair (chunk, line_no) is the only address that survives the glue.
+    raw_origins: dict[int, int] = {}
+    for chunk_index, (pcb_path, chunk) in enumerate(zip(boards, chunks)):
         file_documents = split_documents(chunk, stats, consistent=True)
         file_boards = [
             document for document in file_documents if document.doc_type == "PCB"
@@ -708,6 +718,7 @@ def load_eprj3_pcb_source(path: str | Path) -> "Epro2Source":
         found.extend((document, pcb_path) for document in file_boards)
         for document in file_documents:
             origin[id(document)] = pcb_path
+            raw_origins[id(document)] = chunk_index
 
     if len(boards) > 1:
         _guard_multi_file_documents(documents, origin)
@@ -719,6 +730,7 @@ def load_eprj3_pcb_source(path: str | Path) -> "Epro2Source":
         meta["pcbTitles"] = titles
     return Epro2Source(
         source=str(root), stats=stats, documents=documents, project_meta=meta,
+        raw_chunks=tuple(chunks), raw_origins=raw_origins,
     )
 
 

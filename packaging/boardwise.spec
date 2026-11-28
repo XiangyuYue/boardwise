@@ -35,6 +35,12 @@ from pathlib import Path
 _SPEC_DIR = Path(SPECPATH).resolve()  # noqa: F821 - injected by PyInstaller
 REPO = _SPEC_DIR.parent if _SPEC_DIR.name == "packaging" else _SPEC_DIR
 
+#: The Rust review core's home inside the bundle (621E1 §4), mirroring
+#: `boardwise.core.reviewmath.FROZEN_RUST_SUBDIR` under `resources/`.
+RUST_SUBDIR = "rust"
+#: Windows keeps `.exe`; every other platform keeps the bare name.
+RUST_BINARY_NAME = "boardwise-cli.exe" if sys.platform == "win32" else "boardwise-cli"
+
 #: The resources the CLI resolves at runtime, mirrored into the bundle under
 #: `resources/` with the same relative paths (`boardwise/resources.py`).
 DATAS = [
@@ -70,6 +76,24 @@ DATAS = [
     (REPO / "docs" / "pits.md", "resources/docs"),
     (REPO / "docs" / "bridge.md", "resources/docs"),
     (REPO / "docs" / "getting-started.md", "resources/docs"),
+    # The Rust review core (621E1 §4). Until this entry the exe shipped **no**
+    # binary, so `BOARDWISE_RUST_REVIEW=require` in a friend's install could only
+    # refuse: `BOARDWISE_RUST_BIN` was the sole way in. The layout mirrors
+    # `core/reviewmath._frozen_rust_dir` (`_MEIPASS/resources/rust/`), and
+    # `build_exe.py` runs `cargo build --release` before PyInstaller so this
+    # file is this build's, not last month's. The name stays platform-shaped:
+    # Windows keeps `.exe`, the other platforms keep the bare name.
+    #
+    # Deliberately *not* in `tests/test_resources.py`'s list: that gate pairs
+    # `DATAS` with `resources.py`'s resolvers, and this path is resolved by
+    # `core/reviewmath.binary_candidates` instead (the handshake, not a resource
+    # reader). `tests/test_621e1_rust_distribution.py` pins this entry and the
+    # constant both sides spell it with, so the pairing is still checked — just
+    # by the file that owns the resolver.
+    (
+        REPO / "rust" / "target" / "release" / RUST_BINARY_NAME,
+        "resources/" + RUST_SUBDIR,
+    ),
 ]
 
 for _source, _target in DATAS:

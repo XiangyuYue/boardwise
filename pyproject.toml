@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "boardwise"
-version = "0.6.3"
+version = "0.6.4"
 description = "AI harness for EasyEDA Pro: rule-driven offline design review (stage 1), generation and simulation on the roadmap."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -34,6 +34,15 @@ boardwise = "boardwise.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+# The Rust review core inside the wheel (621E1 §4). The binary is a build
+# artifact (`rust/target/release/boardwise-cli[.exe]`), gitignored in
+# `src/boardwise/_rust/`; the publish step copies it there before `pip wheel`,
+# and `core/reviewmath` finds it as `boardwise/_rust/`. Without it the wheel is
+# still installable and `require` refuses by name — the pre-621E1 semantics,
+# never a quiet Python answer.
+[tool.setuptools.package-data]
+boardwise = ["_rust/boardwise-cli*"]
 
 [tool.pytest.ini_options]
 # Only the real suite. `tools/eprj2-recon/` is a lab notebook of one-off probe

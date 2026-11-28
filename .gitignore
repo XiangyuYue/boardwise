@@ -22,6 +22,13 @@ dsh-plugin/*.tgz
 # Rust contract workspace (540C): Cargo output is reproducible from the locked sources.
 rust/target/
 
+# The Rust review core as a pip wheel ships it (621E1 §4): a build artifact
+# copied in from `rust/target/release/` by the publish step, found at
+# `boardwise/_rust/` and declared as package data in `pyproject.toml`. A
+# committed binary would be a second source of truth for a version number the
+# handshake already pins.
+src/boardwise/_rust/
+
 # PyInstaller's output for the single-file friend build (028 batch 3a). The
 # artifact is a release attachment, not a source file: `packaging/build_exe.py`
 # rebuilds it byte-for-byte from the sources plus the connector bundle.

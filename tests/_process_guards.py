@@ -19,8 +19,8 @@ the load it prevents):
    address a byte range, so the record-locking call is the one that keeps the
    two-slot shape). A run that cannot get a slot **waits** and says so; the
    lock dies with the process, so a killed run never wedges the next one.
-3. **Worker cap = 4** — ``-n auto`` / ``-n logical`` / ``-n >4`` is refused
-   with a usage error. ``-n 0`` (serial) and ``-n 4`` pass. ``--maxprocesses=4``
+3. **Worker cap = 6** — ``-n auto`` / ``-n logical`` / ``-n >6`` is refused
+   with a usage error. ``-n 0`` (serial) and ``-n 6`` pass. ``--maxprocesses=6``
    next to ``-n auto`` is fine: the cap is what matters, not the spelling.
 4. **Thread-pool caps** — ``OMP/MKL/OPENBLAS/NUMEXPR_NUM_THREADS=1``, set with
    ``setdefault`` so an explicit setting of the caller's wins. This is the
@@ -82,7 +82,7 @@ CHILD_ENV = "BOARDWISE_TEST_GUARD_CHILD"
 SLOT_COUNT = 2
 
 #: The most workers a single run may ask for.
-MAX_WORKERS = 4
+MAX_WORKERS = 6
 
 _THREAD_VARS = (
     "OMP_NUM_THREADS",
@@ -234,7 +234,7 @@ def worker_violation(value: "int | str | None", maxprocesses: "int | None") -> s
     """The message refusing a worker count, or ``None`` when it is acceptable.
 
     ``--maxprocesses=N`` (xdist's own cap on ``auto``) is honoured: ``-n auto
-    --maxprocesses=4`` cannot exceed four and is allowed through.
+    --maxprocesses=6`` cannot exceed six and is allowed through.
     """
     if value is None:
         return None
@@ -250,8 +250,8 @@ def worker_violation(value: "int | str | None", maxprocesses: "int | None") -> s
         return None  # xdist's own usage error; not this guard's business
     return (
         f"pytest 进程闸：拒绝 -n {count} —— 单次运行最多 {MAX_WORKERS} 个 worker"
-        "（AGENTS.md：并行只许 `-n 4 --dist loadfile`）。\n"
-        f"  改用 `-n 4`，或用 `{GATE_OFF_ENV}=1` 显式关掉进程闸。"
+        "（AGENTS.md：全量/并行默认 `-n 6 --dist loadfile`）。\n"
+        f"  改用 `-n 6`，或用 `{GATE_OFF_ENV}=1` 显式关掉进程闸。"
     )
 
 

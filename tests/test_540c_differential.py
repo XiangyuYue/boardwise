@@ -32,6 +32,7 @@ EXPECTED_KINDS = {
     "device-library-sample",
     "footprint-library-sample",
     "footprint-declared-sample",
+    "review-math-sample",
 }
 
 
@@ -48,7 +49,7 @@ def test_python_runner_executes_every_repository_golden_case() -> None:
     assert report["schema"] == "boardwise.differential-report/1"
     assert report["runner"] == "python"
     assert report["ok"] is True
-    assert len(report["cases"]) == 15
+    assert len(report["cases"]) == 17
     assert {case["kind"] for case in _json(CASES)["cases"]} == EXPECTED_KINDS
     assert all(case["ok"] and case["actual"] == case["expected"] for case in report["cases"])
 
@@ -67,7 +68,7 @@ def test_manifest_pins_sources_sanitized_inputs_and_case_book() -> None:
 def test_differential_inputs_are_unique_and_machine_path_sanitized() -> None:
     book = _json(CASES)
     ids = [case["id"] for case in book["cases"]]
-    assert len(ids) == len(set(ids)) == 15
+    assert len(ids) == len(set(ids)) == 17
     forbidden = [
         ".tmp_540", str(ROOT), str(ROOT).replace("\\", "/"),
         str(Path.home()), str(Path.home()).replace("\\", "/"),
@@ -105,7 +106,7 @@ def test_a_changed_golden_is_a_failure_not_a_pass(tmp_path, monkeypatch, capsys)
     assert report["ok"] is False
     assert [case["ok"] for case in report["cases"]] == [
         False, True, True, True, True, True, True, True, True, True, True, True, True,
-        True, True,
+        True, True, True, True,
     ]
 
 
@@ -115,7 +116,7 @@ def test_normalized_comparison_accepts_identical_cross_language_reports() -> Non
     rust_report["runner"] = "rust"
     result = compare_reports(python_report, rust_report)
     assert result["ok"] is True
-    assert result["caseCount"] == 15
+    assert result["caseCount"] == 17
     assert result["pythonNormalizedSha256"] == result["rustNormalizedSha256"]
 
 
@@ -161,6 +162,10 @@ GOLDEN_INPUTS = {
     / "contracts/differential/inputs/footprint-declared-v3-hit.json",
     "footprint-declared-v4-empty": ROOT
     / "contracts/differential/inputs/footprint-declared-v4-empty.json",
+    "review-math-boundaries": ROOT
+    / "contracts/differential/inputs/review-math-boundaries.json",
+    "review-math-display-and-defaults": ROOT
+    / "contracts/differential/inputs/review-math-display-and-defaults.json",
 }
 
 
@@ -351,7 +356,7 @@ def test_manifest_schemas_are_the_files_the_runner_gates_with() -> None:
         for name in SCHEMAS.values()
     }
     assert manifest["schemas"] == expected
-    assert len(manifest["schemas"]) == len(SCHEMAS) == 10
+    assert len(manifest["schemas"]) == len(SCHEMAS) == 11
     assert not any("bridge-error" in path for path in manifest["schemas"])
 
 
@@ -425,7 +430,7 @@ def test_python_runner_refuses_a_golden_that_spells_a_boolean_as_int(
     assert report["ok"] is False
     assert [case["ok"] for case in report["cases"]] == [
         True, True, False, True, True, True, True, True, True, True, True, True, True,
-        True, True,
+        True, True, True, True,
     ]
     monkeypatch.setattr(sys, "argv", [
         "differential", "--cases", str(cases), "--root", str(ROOT),

@@ -120,6 +120,11 @@ def _run(args: list[str], basetemp: Path, env: dict[str, str] | None = None, tim
     return code, text
 
 
+def _label(args: list[str]) -> str:
+    """A directory-safe name for a spelled-out argv (``/`` and ``+`` are not)."""
+    return "-".join(args).replace("/", "_").replace("+", "plus")
+
+
 def _recycle(path: Path) -> None:
     """Delete this file's scratch directory — to the recycle bin, never ``rm``."""
     if os.name != "nt" or not path.exists():
@@ -167,26 +172,46 @@ def test_whole_suite_run_queues_behind_two_slots(guard_tmp):
 
 @_guards_on_only
 def test_auto_and_oversized_worker_counts_are_refused(guard_tmp):
-    """`-n auto` and `-n > 4` stop the run; `-n 4` and a capped `auto` pass.
+    """`-n auto` and `-n > 6` stop the run; `-n 6` and a capped `auto` pass.
 
     S3#4: `+8` is in the list because the guard's old digits-only test let it
     through as "not a number", while xdist parsed it to exactly 8 workers
     (``xdist.plugin.parse_numprocesses("+8") == 8``). The two readers of that one
     value must agree — the run it would have started is the reason.
+
+    The ceiling is six: the full run itself is `-n 6 --dist loadfile`, so `-n 6`
+    and `--numprocesses=6` must pass — and they pass as a **real** six-worker
+    xdist run of the probe suite, not merely as a parse. `-n 7` is the smallest
+    count over the cap, and the one that pins the number: with the old cap of
+    four it would have been refused for the wrong reason and stayed green.
     """
-    for spelling in (["-n", "auto"], ["--numprocesses=6"], ["-n4", "-q"], ["-n", "+8"], ["--numprocesses=+8"]):
-        args = [str(PROBE_DIR), *spelling]
-        code, text = _run(args, guard_tmp / ("refuse-" + "-".join(spelling).replace("/", "_").replace("+", "plus")))
-        if spelling == ["-n4", "-q"]:
-            assert code == 0, text  # `-n4` is `-n 4`: allowed
-            continue
+    allowed = (["-n", "6"], ["-n6"], ["--numprocesses=6"], ["-n", "0"])
+    refused = (
+        ["-n", "auto"],
+        ["-n", "7"],
+        ["--numprocesses=7"],
+        ["-n", "+7"],
+        ["-n", "+8"],
+        ["--numprocesses=+8"],
+    )
+    for spelling in allowed:
+        code, text = _run([str(PROBE_DIR), *spelling], guard_tmp / ("allow-" + _label(spelling)))
+        assert code == 0, f"{spelling} is within the cap; got {code}\n{text}"
+        assert "进程闸：拒绝" not in text, text
+
+    for spelling in refused:
+        code, text = _run([str(PROBE_DIR), *spelling], guard_tmp / ("refuse-" + _label(spelling)))
         assert code == 4, f"{spelling} should be a usage error, got {code}\n{text}"
         assert "进程闸：拒绝" in text, text
 
-    code, text = _run(
-        [str(PROBE_DIR), "-n", "auto", "--maxprocesses", "4"], guard_tmp / "auto-capped"
-    )
-    assert code == 0, f"`-n auto --maxprocesses=4` cannot exceed the cap; got {code}\n{text}"
+    for cap, expected in (("6", 0), ("7", 4)):
+        code, text = _run(
+            [str(PROBE_DIR), "-n", "auto", "--maxprocesses", cap],
+            guard_tmp / ("auto-capped-" + cap),
+        )
+        assert code == expected, (
+            f"`-n auto --maxprocesses={cap}`: got {code}, want {expected}\n{text}"
+        )
 
 
 @_guards_on_only

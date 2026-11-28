@@ -6,15 +6,18 @@
 
 - `boardwise-core`：语言中立 JSON 投影、LayoutPlan 几何哈希、`contracts/json`
   输入 schema 校验（`src/schema.rs`，`tools/contract_validate.py` 的移植）、
-  结构化 CLI envelope，以及 **business-free 的 `.epru` 行框与文档切分**
-  （`src/epru.rs`，`boardwise/parsers/epru_stream.py` 的行框/切分移植——只认
-  `{envelope}||{body}` 行形与 `DOCHEAD` 文档边界，不知道 pad、track、netlist 为何物）；
-- `boardwise-cli`：`differential` 与无业务 `smoke` 的进程边界。
+  结构化 CLI envelope、`.epru` 行框/库投影，以及 621 系列已验收的 IPC 数学、
+  copper geometry 与 PCB declarations 模型切片；
+- `boardwise-cli`：`differential` / `smoke` / `module-import`，以及生产适配使用的
+  `review-math` / `geometry` / `model` stdin/stdout 进程边界。
 
-它不是现有 `boardwise` Python CLI 的替代品，也不连接编辑器或 daemon。翻译边界的准确
-口径是：只放行 EPRU stream 的行框与文档切分这类无业务读出，**审查规则、业务 model、
-布局/布线算法仍不翻译**；也不接管容器读取（`load_epru_text` / `.epro2` / `.eprj3`
-解包、`project2.json`）与 Python CLI 的任何命令面。不引入 PyO3、WASM 或 Node native addon。
+它不是现有 `boardwise` Python CLI 的替代品，也不连接编辑器或 daemon。翻译边界是
+**逐批批准的垂直切片**：EPRU 行框与库投影、IPC 纯计算、621D1 的两类几何消费者和
+621D2 的 declarations、621D3 的 connectivity、621D4 的原始库+design 与 621D6 的
+  declarations+library+design 单板合批已接入；621D5 的原文流仅作显式差分 API，生产固定
+  canonical。完整审查编排、容器一致性裁决、ProjectModel、布局/布线算法仍不翻译。
+容器读取（`load_epru_text` / `.epro2` / `.eprj3` 解包、`project2.json`）与 Python CLI
+命令面也不接管。不引入 PyO3、WASM 或 Node native addon。
 
 ## 2. 工具链与构建
 
@@ -42,13 +45,13 @@ cargo test
 机器路径；来源、输入与 case book 的 SHA-256 记录在 `manifest.json`。不要在变更无关
 业务输出时顺手再生成 golden。
 
-仓库 case book 当前有 **15 个 case**：review 投影、layout 几何、module compile 投影、
-page compile 投影、lint 投影，加上五组各两个 case 的 kind——`epru-stream-sample` 是
+仓库 case book 当前有 **17 个 case**：review 投影、layout 几何、module compile 投影、
+page compile 投影、lint 投影，加上六组各两个 case 的 kind——`epru-stream-sample` 是
 **记录流投影**（`.epru` 记录逐个翻译成 JSON，不做任何库合并），`symbol-library-sample`、
-`device-library-sample`、`footprint-library-sample` 三组才是**库投影**，最后一组
+`device-library-sample`、`footprint-library-sample` 三组才是**库投影**，
 `footprint-declared-sample` 是**声明解析投影**（不是库投影：它不产库表，只回答一个字段
-声明了什么）。五组各自「一个 kind、两个 case id」：kind 决定 schema 与投影，id 决定输入名
-与 case 行。
+声明了什么），621A 新增的 `review-math-sample` 是 **IPC 纯计算投影**。六组各自
+「一个 kind、两个 case id」：kind 决定 schema 与投影，id 决定输入名与 case 行。
 `symbol-library-sample` 的输入多带一个 `pinKey`（`zIndex` 对 V3 `.epro2` 的 `e<zIndex>` 寻址，
 `pin_id` 对 eprj3 行自身 `id` 寻址），两台风扇都会从同一份 `text`+`pinKey` 推出同一份
 `boardwise.symbol-library/1`。`device-library-sample` 的输入**只有 `text`**（不发 `pinKey`），
@@ -67,6 +70,11 @@ page compile 投影、lint 投影，加上五组各两个 case 的 kind——`ep
 加原始库 id；普通名称、空串、以及本归档没有的中 id 一律把 trim 后的原文回填
 `footprint`、`libraryId` 留空串。是哪个分支**不单独出字段**——`(footprint, libraryId)`
 这一对已经说清，多读一个字段就是 Rust 侧只能靠复制该投影才对得上的东西。
+`review-math-sample` 的输入是 `schema`/`name`/`queries`，每个查询以稳定 `queryId`
+调用 `required_width_mil` 或 `required_spacing_mil`；输出 `boardwise.review-math/1`
+保留原顺序、原始 float 和一位小数 `displayMil`，超 1000 V 的间距为 `null`。只有宽度
+raw `value` 允许绝对误差 `1e-9`，且两侧都必须是 JSON float；`displayMil`、间距、id、
+顺序和其他字段仍精确比较。只有这个新 kind 的差分报告行附加 `kind`，旧 15 行不加字段。
 两份 compile 结果是**彼此独立的合同**：module 文档用
 `draw-compile-result-v1.schema.json` 的 `candidates`，page 文档用
 `draw-page-compile-result-v1.schema.json` 的 `pages`，投影字段也各说各的名字
@@ -101,9 +109,10 @@ Python 的 `Path(__file__).resolve().parents[1]`。`--cases` 缺省是
 `<repo>/contracts/differential/cases.json`，`--root` 缺省是 `<repo>`，两者互相独立：
 只给 `--root DIR` 时仍读仓库 case book。**不得**把 cwd 当作默认值。
 
-比较器只移除 `runner` 字段，其余 JSON 值（包括 case 顺序、actual/expected 与 ok）
-必须完全一致；报告同时给出双方规范化 SHA-256。`ok=true` 才表示对拍通过，不能把
-“两个进程都退出 0”当作内容一致。
+比较器移除 `runner` 字段；旧 kind 的其余 JSON 值（包括 case 顺序、actual/expected
+与 ok）必须完全一致。621A 的 `review-math-sample` 另外只做上述具名宽度归一化，
+并重新推导 case `ok`，不允许 runner 自报其值不支持的 verdict。报告同时给出双方规范化
+SHA-256。`ok=true` 才表示对拍通过，不能把“两个进程都退出 0”当作内容一致。
 
 ### 3.2 退出码与错误边界
 
@@ -129,13 +138,15 @@ schema 文件按 Python 口径从“代码旁”的仓库读（不受 `--root` �
 作用于 `prefixItems` 之后、`enum/const` 递归且 `true ≠ 1`、`1.0` 算 integer、非有限数
 拒绝（`NaN` token 与 `1e999`）。
 
-`contracts/json` 现有 **8 份 schema**（`bridge-error-v1`、`draw-compile-result-v1`、
-`draw-lint-result-v1`、`draw-page-compile-result-v1`、`epru-stream-sample-v1`、
-`layout-plan-v1`、`review-report-v1`、`symbol-library-sample-v1`）。每一份都由 `schema.rs` 的单元测试整树预检（可读且落在支持的
-子集内），仓库里的公开差分输入则作为正例逐个跑一遍；page 与 module 两份 compile
-合同还各有负例，证明任一输入都过不了对方的 schema、也进不了对方的 kind。
-`epru-stream-sample-v1` 的输入就是两个声明样本（`contracts/differential/sources/
-epru-stream-samples.json` 的合成文本，无真实工程），两侧都用它做正例。
+`contracts/json` 现有 **22 份 schema**：11 份对应上述 differential kind，另有
+`bridge-error-v1`、621D2 的 declarations 两份、621D3 的 connectivity 两份、621D4 的
+pcb-design 两份、621D5 的 stream 两份和 621D6 的 pcb-board 两份。11 份 differential schema
+由 `schema.rs` 的单元测试整树预检，公开差分输入作为正例逐个跑；page 与 module 两份 compile
+合同另有负例，证明任一输入都过不了对方的 schema、也进不了对方的 kind。621D2–D6 的十份不是
+第 12 个 differential kind、不改 case book/manifest，分别由 `boardwise-core/tests/model.rs`、
+`connectivity.rs`、`pcb_design.rs`、`pcb_design_stream.rs` 与 `pcb_board.rs` 用同一校验器验证正反例。
+`epru-stream-sample-v1` 与 `review-math-sample-v1` 的输入都来自
+`contracts/differential/sources/` 的匿名合成声明，不含真实工程。
 
 `regex` 依赖**只**服务于 schema 的 `pattern` 关键字（`tests/test_540c_workspace.py`
 钉住：它只能出现在 `schema.rs`，CLI 依赖里不许有）。Rust `regex` 没有反向引用/环视，
@@ -330,3 +341,237 @@ contract 仍是 `tools/check_symbol_book.py`（不另写一套几何算法），
 `tasks/draw-line.md` 派单。迁移与算法变化不得同批，shared、全量测试与真机串行。
 路线与版本边界见 `docs/roadmap.md` §10；540C 验收记录见
 `tasks/540c_rust_platform.md`。本文件不授权全局安装、真实工程写、Git 写或发布。
+
+## 5. 审查线迁移入口（621）
+
+审查线的当前计划见 [`tasks/621_review_rust_migration.md`](../tasks/621_review_rust_migration.md)。
+621A/B/C、621D1 的 shared 几何、621D2 的 declarations、621D3 的 connectivity 和 621D4 的
+原始 PCB 库+design 合批均已完成工作树聚焦验收；621D5 的原文流评估和 621D6 的单板合批均已完成；621D5 生产不采用 stream；过滤后
+stream 仍慢于 canonical。621D7 的 VoltageSpacing 整规则垂切（rule 域）已完成，见 §13。前序记录见
+[`tasks/621a_ipc_math_differential.md`](../tasks/621a_ipc_math_differential.md) §9、
+[`tasks/621b_track_ampacity_rust.md`](../tasks/621b_track_ampacity_rust.md) §9、
+[`tasks/621c_voltage_spacing_rust.md`](../tasks/621c_voltage_spacing_rust.md) §7、
+[`tasks/621d_geometry_rust.md`](../tasks/621d_geometry_rust.md) §10、
+[`tasks/621d2_canonical_model.md`](../tasks/621d2_canonical_model.md) §8、
+[`tasks/621d3_design_connectivity.md`](../tasks/621d3_design_connectivity.md) §8、
+[`tasks/621d4_pcb_design_library.md`](../tasks/621d4_pcb_design_library.md) §9 和
+[`tasks/621d5_stream_design.md`](../tasks/621d5_stream_design.md) §9。
+621D7 整规则垂切已完成（§13）。生产调用必须按批执行，禁止逐函数、
+逐记录、逐网对启动 Rust 进程；默认仍是 `off`，`auto` 尚未开放，exe/pip 尚未携带 Rust。
+
+## 6. `review-math` 生产批入口（621B/C）
+
+```bash
+rust/target/debug/boardwise-cli.exe review-math < batch.json > projection.json
+```
+
+子命令只从 stdin 读取 `boardwise.review-math-sample/1`，向 stdout 写
+`boardwise.review-math/1`；**不读仓库 schema、case book 或工程文件**。成功 exit 0、stderr
+为空；输入/语义错误为 exit 2 + `boardwise.cli-result/1`；多余参数是 usage exit 2。
+core 和 CLI 同时限制 4096 queries / 4 MiB，Python 适配器另执行 30 s 超时，超限不截断。
+
+Python 侧由 `boardwise.rules.reviewmath` 统一发现二进制并校验响应身份、数量、有限 JSON float
+和 `displayMil`。`BOARDWISE_RUST_REVIEW` 当前只有两态：
+
+- 缺省 / `off`：原 Python 路径；TrackAmpacity 仍逐层调用 `required_width_mil`，VoltageSpacing
+  仍逐网对调用 `required_spacing_mil`，不需要二进制；
+- `require`：每个规则的 `check` 至多一个 Rust 进程。TrackAmpacity 按唯一 `(amps, inner)` 去重；
+  VoltageSpacing 按 priced 电压的 `abs(v)` 与 `abs(a-b)` 构造可能 judged 超集。空批零进程，
+  后端错误均不回退 Python，既有 `rules_errored` 具名记录该规则。
+- spacing 数值仍须有限 JSON float 和一位 display；超 1000 V 时允许 value/display 同 null。
+  `auto` 和其他值具名拒绝，不猜测、不静默降级。
+
+二进制可用 `BOARDWISE_RUST_BIN` 显式指定；源码开发缺省发现 `rust/target/debug/boardwise-cli[.exe]`。
+当前 exe/pip 未携带 Rust，缺少显式路径时 `require` 会具名失败，不宣称默认可用。
+完整 Finding 对拍和性能读数见 `tasks/621b_track_ampacity_rust.md` §9 与
+`tasks/621c_voltage_spacing_rust.md` §7。
+
+## 7. `geometry` 生产批入口（621D1）
+
+```bash
+rust/target/debug/boardwise-cli.exe geometry < shapes-and-queries.json > result.json
+```
+
+`geometry` 与 `review-math` 共用 shared 的 mode/binary/timeout/JSON 进程底座，不读仓库 schema。
+输入 `boardwise.review-geometry/1` 的 shapes 只声明 `radius/layers/component/isPour/rings`；
+Rust 从 rings 重建 bbox、witness、排序边与 solid containment，不采信调用方预计算值。
+输出 clearances 为 `{queryId,a,b,distance}`（不可测三项全 null），connectivities 为
+`{queryId,touching:[[i,j],…]}`。上限为 4096 输出查询、64 MiB 输入、16M 内部候选对和
+60 s 适配器超时，超限不截断、不回退 Python。
+
+`core.measuremath` 负责索引/类型/另一端数组为空校验和 ClearanceResult 身份重建。
+`off` 保持 Python `_best_pair` 与 `_touching`；`require` 时：
+
+- `VoltageSpacing.check` 将所有净对的 sameLayerOnly × ignoreWithinComponent 四变体合并为
+  一个 geometry 进程；pitch 的 ignore=true 外查已包含，不另起进程。
+- `pour_connectivity` 每次调用一批 touching pairs，Python 继续 union-find、area 和 island 组装。
+- ROBOT 的 3 净对为 12 个输出查询、172476 个内部候选对；完整验收和性能读数见
+  `tasks/621d_geometry_rust.md` §10。
+
+
+## 8. `model` declarations 批入口（621D2）
+
+```bash
+rust/target/debug/boardwise-cli.exe model < canonical-input.json > canonical-model.json
+```
+
+`model` 与 `review-math` / `geometry` 共用 shared 的 mode/binary/timeout/JSON 进程底座，不读
+仓库 schema、case book 或工程文件。输入是 `boardwise.canonical-model-input/1`，按 domain 分派；
+本节为 `pcb-declarations`：每条 record 的 `body` 必填且为 object，key 已由 Python 的
+`parse_id_tuple` 归一化。输出 `boardwise.canonical-model/1` 按 queryId 原序回接并逐字段回显
+identity，包含 LayerInfo/StackupEntry/NetMeta 三个声明表。
+
+- 上限为 4096 documents、262144 条 declaration records、64 MiB 输入和 60 s Python 超时；
+  空 documents 零进程，有 document 但 records 为空仍返回三个空集合。超限、错 identity、
+  非有限数、错类型或坏响应均具名拒绝，不截断、不回退 Python。
+- `off` 保持 `parsers/epru.py` 原声明分支且零 Rust 进程；`require` 每个
+  `collect_pcb_context` 至多一个 model 进程，随后原 Python 几何解析继续。容器、行框、
+  ticket/client 一致性视图和 `parse_id_tuple` 没有迁移。
+- 两个真实消费者是 `core.highspeed.identify_diff_pairs` 与 `core.measure.read_stackup`；
+  ROBOT 和第二公开板的完整 BoardGeometry off/require 相等，合成 eprj3 单/双板身份不串。
+- 两份 schema 为 `canonical-model-input-v1.schema.json` 与 `pcb-declarations-v1.schema.json`，
+  不新增 differential kind、不改旧 17 case。验收和性能见
+  [`tasks/621d2_canonical_model.md`](../tasks/621d2_canonical_model.md) §8；该小域当前有进程成本，
+  默认不切换，也不据此宣称完整 DesignModel/parser 已迁移。
+
+
+## 9. `model` connectivity 批入口（621D3）
+
+`domain="pcb-connectivity"` 复用同一个 `boardwise-cli model` 命令、输入上限和进程底座。
+Python 仍读取 PcbContext 与 DEVICE/FOOTPRINT/SYMBOL 库表；Rust 将 placements、pads、padNets
+和库表组装成完整 DesignModel，输出 `components/nets/raw` 以及本 PCB 单文档读取的五个空
+provenance 字段和 `pinWires: null`。
+
+- 输入/输出合同分别是 `pcb-connectivity-input-v1.schema.json` 与
+  `pcb-connectivity-v1.schema.json`。props、值和封装回退、Symbol 名字、先 pads 后 padNets、
+  重复 pin 只补 null 网、位号首次位置最后组件、自然脚序和反向构网均有差分钉。
+- `off` 保持 `parsers/epro2_model.py` 原组装且零进程；`require` 每个 PCB document 一个
+  connectivity 批。无 PCB document 保持 empty model，零进程；多板仍由既有 runner 逐板调用，
+  重复 PCB 和分歧库继续在 eprj3 adapter 拒绝。
+- 两个真实消费者是 `engines.review.run_review` 与 `core.architecture.generate_architecture`；
+  ROBOT、LLC 和第二公开板的完整 model、Finding、architecture 均 off/require 一致。
+- 非 ASCII numeric（含 `²`）与容器属性值在 require 下保守具名拒绝，off 原行为不变。
+  不能把这类边界写成全输入等价，也不能把 Python 库表输入说成 Rust 已迁移原始库 parser。
+
+验收与性能见 [`tasks/621d3_design_connectivity.md`](../tasks/621d3_design_connectivity.md) §8。
+ROBOT 的 build_design_model 包含 declarations 与 connectivity 两次进程，median 从 off
+0.0283360s 到 require 0.0904269s，默认不切换。下一批 621D4 迁移原始库表并评估合批。
+
+
+## 10. `model` 原始库+design 合批（621D4）
+
+`domain="pcb-design"` 将 PcbContext 与原始 DEVICE/FOOTPRINT/SYMBOL documents 一次输入，
+同一进程返回 `library` 和由该 library 组装的完整 `design`。这是生产 `build_design_model`
+当前使用的 domain；621D3 的 `pcb-connectivity` 仍保留给已归一化库表的直接调用，两个 domain
+不互相改名，也不把 D3 的库表说成 Rust 已读原始文档。
+
+- 输入/输出合同为 `pcb-design-input-v1.schema.json` 与 `pcb-design-v1.schema.json`。
+  PCB 侧 DEVICE/FOOTPRINT 是 last-META/last-document wins，title 不 trim；SYMBOL 双 pin 键、
+  parentId 命中后已写不回退、字段 first-writer、空 table 不清旧值。它们与 038L/M/N 的
+  first-wins 投影是不同读法，旧 differential 不改。
+- `off` 的三个公共库 API 与 build_design_model 都保持 Python 原路且零进程；`require`
+  每 build 为 declarations + pcb-design 两批。公共库 API 也复用该批并只取 library，
+  不另起 library+connectivity 第三进程。无 PCB 的 build 仍为空 model 且零进程。
+- `core/libraryjson.py` 严格校验 library，再通过 `designjson.decode_result` 校验 design；
+  不允许第二套 design 校验器。uuid=None 与 SYMBOL 空串按旧规则跳过，不能在 Python 预检误拒。
+- ROBOT、LLC 和第二公开板的 library/model/run_review/generate_architecture 均 off/require
+  一致，合成 eprj3 单/双板和同内容库副本通过；重复 PCB/分歧库仍由 038P1 拒绝。
+
+验收与性能见 [`tasks/621d4_pcb_design_library.md`](../tasks/621d4_pcb_design_library.md) §9。
+ROBOT 为 5997 work items、1,573,478 bytes，median 从 off 0.0261516s 到 require 0.2669219s。
+合批减少进程数，但逐记录 JSON 传输成为主成本，默认不切换；621D5 针对该输入成本优化并复用
+Rust EPRU 行框，不宣称容器 parser 已完成。
+
+
+## 11. `model` 原文流实验与 canonical 裁决（621D5）
+
+`domain="pcb-design-stream"` 是显式差分/实验 API，不是生产默认路径。Python 将一致性视图已经
+存活的 EPRU 记录原行切片，Rust 复用既有行框和 D4 normalized 合装入口，输出与 D4 相同的
+library+design。DOCHEAD、空 body、malformed 记录和非 string id 都具名拒绝；Rust 不重做
+ticket/client 一致性裁决。
+
+`Epro2Source.raw_chunks/raw_origins` 不参与 repr/eq：`.epro2` 一个 chunk，`.eprj3` 每个
+`.epcb2` 一个 chunk，record.line_no 只在自己的 chunk 内寻址。库集合与 D4 相同，不按目标板
+chunk 过滤；任一 document 缺原文时，生产回退 canonical，不能半流半 canonical。
+
+性能裁决：
+
+- 原始 D4（5997 work items）require 0.2669219s；未过滤原文流 0.6025164s；
+- 共享语义过滤后（2066 work items）原文流仍 0.5274181s，canonical 0.1668495s。
+  因此生产 `_one_batch` 固定 `pcb-design`，只有显式 `libraryjson.build_stream` 使用实验域；
+- 过滤只传 DEVICE/FOOTPRINT META 和 SYMBOL PIN/ATTR，库/model/Finding/architecture 不变。
+  canonical request 从 1,573,478 降到 643016 bytes，off median 0.0320180s。
+
+验收见 [`tasks/621d5_stream_design.md`](../tasks/621d5_stream_design.md) §9。该实验不证明
+优化成功，也不构成 auto/默认切换。621D7 整规则垂切已完成（§13）。
+
+
+## 12. `model` declarations+design 单板合批（621D6）
+
+`domain="pcb-board"` 将 D2 declaration records 与 D4 designInput 一次输入，返回
+`declarations + library + design`。D2 `declarations_of`、D4 `normalized/document_header` 和
+D2/D4 单结果 decoders 都是同一实现，未新增第三套模型。
+
+- `defer_declarations=True` 仅延迟 LAYER/LAYER_PHYS/NET 三表，其他几何和 stats 不重复；
+  build 在返回前回填同一 PcbContext，pads 的 effective_layer_ids 只补读一次。
+  off 禁止 deferred，且 require 失败后 off 会具名拒绝，不读半成品或误起 Rust。
+- 新鲜 `build_design_model` 从 declarations + pcb-design 两进程降为 **一个 pcb-board 进程**；
+  后续 `build_board_geometry` 复用回填后的 context，不再起 declarations 批。
+  公共库 API 也走 pcb-board 并只取 library，无 PCB 时 declarations 为空而库不丢。
+- D2 declarations、D3 connectivity、D4 canonical 与 D5 explicit stream 的直接 API 保留；
+  D6 是新增 domain，不是旧合同改名。
+- ROBOT、LLC 和第二公开板的 declarations+library+model+BoardGeometry+两个审查消费者全部
+  off/require 一致；合成 eprj3 单板/双板逐板一批。
+
+ROBOT 为 2187 work items、667213 bytes；build+geometry median 从 D5 的 require 0.1668495s
+降至 **0.1493572s**，off 为 0.0303347s。验收见
+[`tasks/621d6_pcb_board.md`](../tasks/621d6_pcb_board.md) §8。默认仍 off。
+
+## 13. `rule` 整规则域（621D7）
+
+`rule` 子命令吃 `boardwise.review-rule/1` 文档（`schema/name/shapes/clearances/nets/pairs`），
+一个 name 一期只支持 `pcb-voltage-spacing`。`shapes`/`clearances` 逐字复用 geometry 的
+记录词汇与解码器（已提 `pub(crate)`）；`nets` 带 `isGround`（Python 预判，Rust 不做网名
+谓词）；`pairs` 显式给出四变体 clearance queryId。判定（同电位双豁免 → 不可测 →
+band_unknown → 余量 → shortfall 的 pitch/severity 映射）在 Rust 一次完成，几何只经
+`geometry::best_pair`、判据只经 `review_math::required_spacing_mil`；Finding 文案、UNKNOWN
+行、priced 电压、排序、报告与退出码全留 Python，off/require 汇入同一段渲染代码。
+
+- 行只携带该判定用过的数：`judgedVolts` 仅 band_unknown/pass/shortfall 非 null，
+  `requiredMil` 仅 pass/shortfall 非 null（主代理裁定，rulejson 按此校验）。
+- 上限复用 geometry 常量（64 MiB / 4096 clearances / 4096 pairs / 16M 内部候选对），
+  Python 侧 command=`rule`、60 s；`len(names) ≤ 1` 不起进程，off 恒零进程。
+- `_spacing_batch`/`_clearance_batch` 已退役；required-spacing 通道与 geometry 域保留为
+  differential 与 pour_connectivity 的真实消费面。
+- ROBOT off=require=冻结 SHA `38256374…9069d`，整规则 1 进程 655,792 bytes；11 合成形状
+  真二进制 11/11。median off 1.4299095s → require **0.8114915s**。
+
+验收见 [`tasks/621d7_voltage_spacing_rule.md`](../tasks/621d7_voltage_spacing_rule.md) §7。
+默认仍 off；下一步评估 §4 剩余候选（livepath/unproven/triage/report）排产。
+
+## 14. 分发、版本握手与 auto（621E1/E2）
+
+- **发现顺序**：`BOARDWISE_RUST_BIN` 显式 → frozen `_MEIPASS/resources/rust/` → pip
+  `boardwise/_rust/`（package-data，gitignored 构建产物）→ 源码 `rust/target/debug/`。
+  第一个存在的候选即答案；**不版本购物**——命中候选版本不符具名拒，不跳下一个。
+- **握手**：`boardwise-cli version` 报 `boardwise.cli-version/1` 与 workspace 版本；
+  `resolve_binary` 命中后校验 `version == boardwise.__version__`，异版/非 JSON/超时/
+  非零全部具名拒；`(path, mtime, size)` 记忆化，off 零握手。三处版本钉
+  （rust workspace == pyproject == `__version__`）机器执行。
+- **打包**：`build_exe.py` 在 PyInstaller 前 `cargo build --release -p boardwise-cli`
+  并做版本交叉核对；pip 经 `[tool.setuptools.package-data]` 携带 `_rust/boardwise-cli*`。
+  exe/pip 同件实测 off==require 逐字节一致（ROBOT）。
+- **auto**：`MODES=("off","auto","require")`，**默认已是 auto（621E5）**：unset/空串即
+  优先 Rust、具名失败回退 Python；`off` 保留显式调试/回滚。`rust_or_python` 原子整块回退，
+  只吞 `ReviewMathBackendError`；诊断仅 `BOARDWISE_RUST_DEBUG=1` 一行 stderr；回退
+  `rules_errored==[]`。D6 deferred 的 auto 回退 = 丢弃半成品 + `restore_stats()` +
+  从零完整 Python build；off 仍抛 `DeferredDeclarationsError`。
+  ROBOT `review --view pcb` default==off==require 逐字节一致，无二进制默认==off 零污染。
+  集成全量 13844 passed/19 failed，默认切换零后端敏感新红（验收见
+  [`tasks/621e5_default_auto.md`](../tasks/621e5_default_auto.md) §5）。
+- **注意**：ROBOT `review`（schematic 默认视图）不触发 Rust 切片，模式对拍必须
+  `--view pcb`。
+
+验收见 [`tasks/621e1_rust_distribution.md`](../tasks/621e1_rust_distribution.md) §7 与
+[`tasks/621e2_auto_mode.md`](../tasks/621e2_auto_mode.md) §6。退役方案见
+[`tasks/621e_retirement_plan.md`](../tasks/621e_retirement_plan.md)（未执行删除）。

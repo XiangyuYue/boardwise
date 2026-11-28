@@ -11,7 +11,8 @@
     "contracts/differential/sources/symbol-library-samples.json": "8ffa17fca7d8a71a024c528875876c006b6958da204f44e876dbd27c39424c60",
     "contracts/differential/sources/device-library-samples.json": "0472a0ddd58702eb9de89edf7368c798422501ddd8e98cbc49add4890a281df0",
     "contracts/differential/sources/footprint-library-samples.json": "45ae4b001dd46ef858e5ed41ef6c74f990ff7e868ce34b90d7476164baec3607",
-    "contracts/differential/sources/footprint-declared-samples.json": "de27dc61f4808bd1386e46418ade564f4ac48d330d8f9e201bcb4e27bd80b425"
+    "contracts/differential/sources/footprint-declared-samples.json": "de27dc61f4808bd1386e46418ade564f4ac48d330d8f9e201bcb4e27bd80b425",
+    "contracts/differential/sources/review-math-samples.json": "2c78833e6145a2927267577e5403200d14dd71074827b33e006eb8471f3e5438"
   },
   "producerVersions": {
     "ruleset": "a0c5e0a0",
@@ -27,7 +28,8 @@
     "contracts/json/symbol-library-sample-v1.schema.json": "091d1f54adbaf2bce894e08f39908847a0db490afe7d576319ab4a1906ebabf7",
     "contracts/json/device-library-sample-v1.schema.json": "36d1663013aaa1f1e6f08b2722c18e92ea8708cac1966853959edd4eef93954b",
     "contracts/json/footprint-library-sample-v1.schema.json": "d110b6cbf171c624ca9301840abc842c17e7dfeef9a0c25e60b584d8c200323c",
-    "contracts/json/footprint-declared-sample-v1.schema.json": "cc1ec8ec3ba4f8e8b1b52653056e8aa2912dd1a75e582fe2de986ed0854066c2"
+    "contracts/json/footprint-declared-sample-v1.schema.json": "cc1ec8ec3ba4f8e8b1b52653056e8aa2912dd1a75e582fe2de986ed0854066c2",
+    "contracts/json/review-math-sample-v1.schema.json": "b37c5f7ac1c42dc793e33030c157e47e14734b18332f3dc5f67ff65d680176eb"
   },
   "producers": [
     "python -m boardwise.cli checkup --file tests/fixtures/ch340_golden.epro2 --out <OUT>/checkup (accept 0 or 3)",
@@ -38,7 +40,8 @@
     "declared samples contracts/differential/sources/symbol-library-samples.json -> <OUT>/symbol-library-v3-zindex.json <OUT>/symbol-library-v4-pin-id.json (written from the declaration file, carrying the pinKey each stream is keyed by)",
     "declared samples contracts/differential/sources/device-library-samples.json -> <OUT>/device-library-v3-meta.json <OUT>/device-library-v4-copies.json (written from the declaration file; a DEVICE is addressed by its own uuid, so the input states no pinKey)",
     "declared samples contracts/differential/sources/footprint-library-samples.json -> <OUT>/footprint-library-v3-title.json <OUT>/footprint-library-v4-copies.json (written from the declaration file; a FOOTPRINT is addressed by its own uuid and named by its first META title, so the input states neither a pinKey nor a projection)",
-    "declared samples contracts/differential/sources/footprint-declared-samples.json -> <OUT>/footprint-declared-v3-hit.json <OUT>/footprint-declared-v4-empty.json (written from the declaration file; each entry states the .epru stream and the schematic Footprint field verbatim, empty string included, and no projection)"
+    "declared samples contracts/differential/sources/footprint-declared-samples.json -> <OUT>/footprint-declared-v3-hit.json <OUT>/footprint-declared-v4-empty.json (written from the declaration file; each entry states the .epru stream and the schematic Footprint field verbatim, empty string included, and no projection)",
+    "declared samples contracts/differential/sources/review-math-samples.json -> <OUT>/review-math-boundaries.json <OUT>/review-math-display-and-defaults.json (written from the declaration file; each entry states IPC-2221 queries only — the answers are the rule module's own pure functions, so no projection is declared here)"
   ],
   "regenerate": ".venv/Scripts/python.exe -m tools.build_differential_fixtures",
   "sanitization": [
@@ -66,10 +69,12 @@
     "contracts/differential/inputs/footprint-library-v3-title.json": "5048efbb96d84a4278f674bdc62b43a5142d62a8baa42798b6c78ed979a0d09b",
     "contracts/differential/inputs/footprint-library-v4-copies.json": "d754361b7d4e50a74770b45fcef775d43a3c6cffeaa235999633f6e38802e8d2",
     "contracts/differential/inputs/footprint-declared-v3-hit.json": "c276354da844c488df2db7e5d84d4cf5eabfa835df910d28e59e9fac184917fd",
-    "contracts/differential/inputs/footprint-declared-v4-empty.json": "0d56b511ceb2498973f65894ab2758e9b385711bceb78b7d614f3628e648518a"
+    "contracts/differential/inputs/footprint-declared-v4-empty.json": "0d56b511ceb2498973f65894ab2758e9b385711bceb78b7d614f3628e648518a",
+    "contracts/differential/inputs/review-math-boundaries.json": "b8a194c2c68d05be027a97ef2dc3ff576ffc699d95b84c8924cce82e93ecfb44",
+    "contracts/differential/inputs/review-math-display-and-defaults.json": "e40924b04bc96c8809b131abb71770a33dbc154aaacf1734a6b750f9da32b257"
   },
   "caseBook": {
     "path": "contracts/differential/cases.json",
-    "sha256": "442d57b4e3ab155278b64eea13c6e418546919d5f586d677dda20ec3d22a60c3"
+    "sha256": "336b7f0121ef27e511fad17d4fd614d74ec3cb01965b91bbca837fcee01574f9"
   }
 }

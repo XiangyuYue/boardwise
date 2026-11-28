@@ -1,10 +1,27 @@
-"""Compare normalized Python/Rust differential reports; only runner may differ."""
+"""Compare normalized Python/Rust differential reports.
+
+Only two things are normalized, and both are stated here because a comparison is
+only as honest as its normalization:
+
+* the ``runner`` field, removed from **both** reports for every case kind;
+* a ``review-math-sample`` result row's raw ``value`` — and nothing else. When both
+  sides state ``operation: required_width_mil`` for the same ``queryId`` and both
+  values are JSON **floats** within the absolute tolerance ``1e-9``, the actual
+  value is replaced by the golden's before the bytes are hashed. The row's own
+  ``ok`` is re-derived with that same algorithm, so a runner that reported a
+  verdict its values do not support is refused rather than trusted.
+
+Every other kind, and every other field — a spacing ``value``, ``displayMil``, the
+ids, the row order, the schema, ``null``, ``true`` vs ``1``, ``1`` vs ``1.0`` —
+stays byte-exact: canonical bytes decide it, with no epsilon anywhere.
+"""
 
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +29,17 @@ from tools.contract_validate import ensure_finite, load_path
 
 REPORT_SCHEMA = "boardwise.differential-report/1"
 COMPARISON_SCHEMA = "boardwise.differential-comparison/1"
+#: The one case kind (621A) whose rows carry a report-level ``kind`` and whose
+#: arithmetic is compared with a tolerance. Every other kind keeps the exact
+#: canonical-byte comparison it always had.
+MATH_KIND = "review-math-sample"
+#: The one operation whose raw ``value`` is allowed a tolerance: an IPC-2221
+#: conductor width is a transcendental expression (``A^0.725`` inverted), so two
+#: correct implementations in two languages may differ in the last bits.
+MATH_WIDTH_OPERATION = "required_width_mil"
+#: The absolute tolerance, and the *only* one: 1e-9, on that one raw number.
+#: It is not a comparator epsilon — nothing else in this module is relaxed by it.
+MATH_VALUE_TOLERANCE = 1e-9
 
 
 def canonical_bytes(value: Any) -> bytes:
@@ -44,6 +72,100 @@ def write_text_lf(path: Path, text: str) -> None:
         handle.write(text)
 
 
+def _is_tolerance_float(value: Any) -> bool:
+    """A JSON **float**: never a boolean, never an integer, never non-finite.
+
+    ``int`` is deliberately excluded even though it is a JSON number. ``1`` and
+    ``1.0`` are the same JSON number but *different* report values here (the
+    comparison is decided by canonical bytes, where ``1`` and ``1.0`` differ), and
+    a width the rule functions answer is always a float. Accepting an integer
+    would let a golden that spelled a width as ``54`` be forgiven against an
+    actual ``53.9999999995`` — a difference of 5e-10 that no tolerance was meant
+    to cover, because the two sides are not the same kind of value at all.
+    """
+    return type(value) is float and math.isfinite(value)
+
+
+def _normalized_math_result(row: Any, expected: Any) -> Any:
+    """One result row, with the width tolerance applied to its raw ``value`` only.
+
+    The substitution happens **only** when all of these hold, i.e. only for the
+    one quantity 621A gives a tolerance to:
+
+    * both sides are objects and both state ``operation: required_width_mil`` —
+      a spacing row never gets a tolerance, and it is the operation, not the
+      position in the array, that decides;
+    * both state the same ``queryId``, so the tolerance can never move one
+      query's value onto another's row;
+    * both ``value`` fields are JSON **floats** (:func:`_is_tolerance_float`: a
+      boolean is not a number, an integer is not the same value as a float here,
+      and a non-finite one is not JSON) and their absolute difference is at most
+      :data:`MATH_VALUE_TOLERANCE`.
+
+    Everything else — ``displayMil``, ``queryId``, ``operation``, the schema, the
+    order of the rows, a ``null`` value, and every spacing value — is left
+    exactly as the runner reported it, so canonical bytes still decide it.
+    """
+    if not isinstance(row, dict) or not isinstance(expected, dict):
+        return row
+    if (
+        row.get("operation") != MATH_WIDTH_OPERATION
+        or expected.get("operation") != MATH_WIDTH_OPERATION
+        or row.get("queryId") != expected.get("queryId")
+    ):
+        return row
+    if "value" not in row or "value" not in expected:
+        return row
+    actual_value = row["value"]
+    expected_value = expected["value"]
+    if not (_is_tolerance_float(actual_value) and _is_tolerance_float(expected_value)):
+        return row
+    if abs(actual_value - expected_value) > MATH_VALUE_TOLERANCE:
+        return row
+    return {**row, "value": expected_value}
+
+
+def normalize_math_actual(actual: Any, expected: Any) -> Any:
+    """``actual`` with the one tolerance-bearing number replaced by ``expected``'s.
+
+    Returns a **new** document; the caller's report is not modified. ``expected``
+    is never rewritten (it is the golden), and a row that falls outside the
+    tolerance keeps its own value, so the canonical-byte comparison that follows
+    still fails on it — the tolerance can forgive a last-bit difference in a
+    conductor width, never a different answer.
+
+    The comparison this enables is the *only* one the two runners are compared
+    by, and :func:`_normalized` re-derives each row's verdict with it, so a
+    runner that reported ``ok: true`` for a value outside the tolerance is
+    refused rather than trusted.
+    """
+    if not isinstance(actual, dict) or not isinstance(expected, dict):
+        raise ValueError(
+            "a review-math-sample case must be an object on both sides, got "
+            f"{type(actual).__name__} and {type(expected).__name__}"
+        )
+    results = actual.get("results")
+    wanted = expected.get("results")
+    if not isinstance(results, list) or not isinstance(wanted, list):
+        raise ValueError(
+            "a review-math-sample case must state a results array on both sides"
+        )
+    rows: list[Any] = []
+    for index, row in enumerate(results):
+        if index >= len(wanted):
+            rows.append(row)
+            continue
+        rows.append(_normalized_math_result(row, wanted[index]))
+    return {**actual, "results": rows}
+
+
+def math_case_ok(actual: Any, expected: Any) -> bool:
+    """The verdict for one ``review-math-sample`` row, normalization included."""
+    return canonical_bytes(normalize_math_actual(actual, expected)) == canonical_bytes(
+        expected
+    )
+
+
 def _normalized(report: dict[str, Any], expected_runner: str) -> dict[str, Any]:
     if report.get("schema") != REPORT_SCHEMA:
         raise ValueError(f"unexpected report schema: {report.get('schema')!r}")
@@ -58,6 +180,7 @@ def _normalized(report: dict[str, Any], expected_runner: str) -> dict[str, Any]:
     cases = report.get("cases")
     if not isinstance(cases, list):
         raise ValueError("differential report cases must be an array")
+    normalized_cases: list[Any] = []
     for index, case in enumerate(cases):
         if not isinstance(case, dict):
             raise ValueError(f"differential report cases[{index}] must be an object")
@@ -66,7 +189,34 @@ def _normalized(report: dict[str, Any], expected_runner: str) -> dict[str, Any]:
                 f"differential report cases[{index}].ok must be a JSON boolean, "
                 f"got {case.get('ok')!r}"
             )
-    return {key: value for key, value in report.items() if key != "runner"}
+        kind = case.get("kind")
+        if kind is None:
+            normalized_cases.append(case)
+            continue
+        if kind != MATH_KIND:
+            # Only the 621A kind is allowed to add a field to a report row; an
+            # older row that grew one would be a shape the Rust side cannot have
+            # agreed to, and the byte comparison would otherwise call it a match.
+            raise ValueError(
+                f"differential report cases[{index}].kind = {kind!r} is not {MATH_KIND!r}"
+                " — only a review-math-sample row states its kind"
+            )
+        normalized = normalize_math_actual(case.get("actual"), case.get("expected"))
+        supported = math_case_ok(case.get("actual"), case.get("expected"))
+        if supported != case["ok"]:
+            # 防假绿: the runner's own verdict must be the one this algorithm
+            # reaches from the same two documents. A row that says `true` for a
+            # value outside the tolerance (or `false` for one inside it) is a
+            # report the comparison may not lean on.
+            raise ValueError(
+                f"differential report cases[{index}] states ok={case['ok']!r} but the "
+                f"review-math-sample comparison says {supported!r} — a runner may not "
+                "report a verdict its own values do not support"
+            )
+        normalized_cases.append({**case, "actual": normalized})
+    normalized_report = {key: value for key, value in report.items() if key != "runner"}
+    normalized_report["cases"] = normalized_cases
+    return normalized_report
 
 
 def compare_reports(
@@ -93,10 +243,16 @@ def compare_reports(
         "pythonNormalizedSha256": hashlib.sha256(python_encoded).hexdigest(),
         "rustNormalizedSha256": hashlib.sha256(rust_encoded).hexdigest(),
         "normalization": (
-            "Remove only the runner field; both reports are then compared as canonical "
-            "JSON (sorted keys, compact separators), so true and 1, or 95.0 and 95, "
-            "are different values and ok is true only when the two encodings are "
-            "byte-identical."
+            "Remove the runner field from both reports. Then, for "
+            "review-math-sample rows only, replace an actual required_width_mil "
+            "value by the golden's when both are JSON floats within the absolute "
+            "tolerance 1e-9 (and re-derive that row's ok with the same rule, "
+            "refusing a verdict the values do not support); an integer, a "
+            "boolean, a non-finite number, a spacing value, displayMil, the ids, "
+            "the order and the schema are never normalized. Both reports are "
+            "then compared as canonical JSON (sorted keys, compact separators), "
+            "so true and 1, or 1 and 1.0, are different values and ok is true "
+            "only when the two encodings are byte-identical."
         ),
     }
 

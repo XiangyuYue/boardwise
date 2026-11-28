@@ -246,7 +246,7 @@ def test_the_sample_contract_requires_its_tag_a_name_the_text_and_the_value() ->
 
 def test_the_kind_is_the_tenth_kind_the_runner_gates() -> None:
     assert differential.SCHEMAS[KIND] == "footprint-declared-sample-v1.schema.json"
-    assert len(differential.SCHEMAS) == 10
+    assert len(differential.SCHEMAS) == 11
 
 
 # ------------------------------------------------------- the two published cases
@@ -368,8 +368,14 @@ def test_the_two_cases_are_appended_after_the_thirteen_that_came_before() -> Non
     book = load_path(CASES)
     ids = [row["id"] for row in book["cases"]]
     assert ids[:13] == list(PRE_EXISTING)
-    assert ids[13:] == [V3_HIT, V4_EMPTY]
-    assert len(ids) == len(set(ids)) == 15
+    assert ids[13:15] == [V3_HIT, V4_EMPTY]
+    # 621A appended two review-math cases after this batch's pair: they are
+    # named here so the slice above cannot widen over them.
+    assert ids[15:17] == [
+        "review-math-boundaries",
+        "review-math-display-and-defaults",
+    ]
+    assert len(ids) == len(set(ids)) == 17
     for row in book["cases"][:13]:
         published = INPUTS / row["input"].rsplit("/", 1)[-1]
         assert hashlib.sha256(published.read_bytes()).hexdigest() == PRE_EXISTING[row["id"]]

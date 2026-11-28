@@ -53,12 +53,12 @@
 
 1. **不动 git**：不 `commit` / `add` / `checkout` / `restore` / `push`。任何 git 变更逐次经用户点头。
 2. **pytest 必带 `--basetemp=.tmp_pt_home`**：Windows 上否则汇总行被吞、假 exit 1。
-   并行只许 `-n 4 --dist loadfile`（**不许 `-n auto`**——打满主机被岳叫停过；
+   全量/并行默认 `-n 6 --dist loadfile`，单 run 上限 6（**不许 `-n auto`**——打满主机被岳叫停过；
    不许 `--dist load`——它把同文件的测试对拆到不同 worker，test_bridge_cli 的
    审计序就这么死过）；多前场并行时各用各的 basetemp（`.tmp_pt_<批名>`）。
 
    ```bash
-   .venv/Scripts/python.exe -m pytest tests/ -q -n 4 --dist loadfile --basetemp=.tmp_pt_home
+   .venv/Scripts/python.exe -m pytest tests/ -q -n 6 --dist loadfile --basetemp=.tmp_pt_home
    cd connector && npm test && npm run typecheck
    cd dsh-plugin && npm run typecheck && npm test && npm run build
    cd rust && cargo fmt --check && cargo clippy -- -D warnings && cargo test
@@ -133,8 +133,8 @@
 4. **交卷前清理自己起的子进程**：daemon、watcher、后台 pytest 一律收干净。
 
 机器侧实际拦的是：pytest 进程降到 BELOW_NORMAL 优先级、整机全量并发槽 = 2（拿不到就排队并
-打印提示）、`-n auto` / `-n >4` 直接拒绝（`-n 0` 与 `-n 4` 放行）、OMP/MKL/OpenBLAS/NumExpr
-线程数封顶 1；`BOARDWISE_NO_TEST_GUARDS=1` 一次全关。
+打印提示）、`-n auto` / `-n >6` 直接拒绝（`-n 0` 与 `-n 6` 放行，单 run 上限 6）、
+OMP/MKL/OpenBLAS/NumExpr 线程数封顶 1；`BOARDWISE_NO_TEST_GUARDS=1` 一次全关。
 保密是另外四道闸（暂存区正文 / 提交说明 / 发布件 / 推出前 diff+message），见同一份地图。
 
 ## DSH 低成本小批执行（岳 2026-10-26 定）

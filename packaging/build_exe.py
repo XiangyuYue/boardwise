@@ -11,10 +11,15 @@ The ordering matters and is the reason this is a script rather than a
 2. **The version cross-check** — the connector's ``package.json`` and
    ``extension.json`` must agree, because ``--version`` reports the manifest's
    number while the release notes (3c) quote the bundle's hash.
-3. **PyInstaller**, then a report: where the exe is, how big it is, its sha256,
-   and the sha256 of the bundle that went into it. All four go into the release
-   notes.
-4. **The artifact gate** (193 §B.3): ``tools/check_repo_hygiene.py --assets``
+3. **``cargo build --release -p boardwise-cli``** (621E1 §4) — the exe embeds
+   ``rust/target/release/boardwise-cli``, the spec's DATAS reads it, and the
+   binary's own ``version`` is compared against this tree's
+   ``boardwise.__version__`` before it is packaged: a distribution that mixed
+   two builds would pass the build and refuse at run time instead.
+4. **PyInstaller**, then a report: where the exe is, how big it is, its sha256,
+   the sha256 and version of the Rust binary that went into it, and the sha256
+   of the bundle. All of them go into the release notes.
+5. **The artifact gate** (193 §B.3): ``tools/check_repo_hygiene.py --assets``
    over the exe that was just built — raw bytes plus every zlib stream inside
    it. A hit stops the build here, which is the last moment before the exe
    becomes a release attachment.
@@ -22,6 +27,14 @@ The ordering matters and is the reason this is a script rather than a
 Usage: ``.venv/Scripts/python.exe packaging/build_exe.py [--skip-npm]``
 Exits non-zero if any step fails; prints one line per step so a build log is
 readable on its own.
+
+**The pip artifact takes the same binary by hand** (621E1 §4): ``cargo build
+--release -p boardwise-cli`` → copy ``rust/target/release/boardwise-cli[.exe]``
+into ``src/boardwise/_rust/`` (gitignored) → ``python -m build``/``pip wheel``.
+That directory is package data (``pyproject.toml``) and
+``core/reviewmath.binary_candidates`` reads it as ``boardwise/_rust/``. Without
+a cargo toolchain the wheel simply does not carry the binary, and ``require``
+refuses by name — the same refusal as before 621E1, never a Python answer.
 """
 
 from __future__ import annotations
@@ -40,6 +53,9 @@ PACKAGING = REPO / "packaging"
 OUT = PACKAGING / "out"
 WORK = PACKAGING / "build"
 EXE = OUT / "boardwise.exe"
+RUST = REPO / "rust"
+RUST_BINARY_NAME = "boardwise-cli.exe" if sys.platform == "win32" else "boardwise-cli"
+RUST_BINARY = RUST / "target" / "release" / RUST_BINARY_NAME
 
 
 def sha256(path: Path) -> str:
@@ -57,6 +73,62 @@ def run(argv: list[str], cwd: Path) -> None:
         raise SystemExit(f"boardwise build_exe: {argv[0]} failed ({completed.returncode})")
 
 
+def python_version() -> str:
+    """``boardwise.__version__`` from **this** tree — the number the exe will report."""
+    source = str(REPO / "src")
+    sys.path.insert(0, source)
+    try:
+        from boardwise import __version__  # noqa: PLC0415 — this build's own tree
+    finally:
+        sys.path.remove(source)
+    return str(__version__)
+
+
+def rust_handshake() -> tuple[str, str]:
+    """The embedded binary's sha256 and the version it reports (621E1 §4).
+
+    The exe carries ``rust/target/release/boardwise-cli`` and refuses to run it
+    unless it reports this package's version — so the build checks the same pair
+    *here*, while a mismatch is still fixable, instead of shipping an exe whose
+    ``require`` mode can only refuse. Returns ``(sha256, version)``.
+    """
+    if not RUST_BINARY.is_file():
+        raise SystemExit(
+            f"boardwise build_exe: {RUST_BINARY} is missing after `cargo build --release` "
+            "— the exe would ship without the Rust review core"
+        )
+    completed = subprocess.run(
+        [str(RUST_BINARY), "version"], capture_output=True, check=False
+    )
+    answer = (completed.stdout or b"").decode("utf-8", "replace").strip()
+    if completed.returncode != 0:
+        raise SystemExit(
+            f"boardwise build_exe: {RUST_BINARY} answered `version` with exit "
+            f"{completed.returncode}: {(completed.stderr or b'').decode('utf-8', 'replace').strip()}"
+            " — rebuild it with the `version` subcommand (621E1 §3)"
+        )
+    try:
+        reported = json.loads(answer)
+    except ValueError as error:
+        raise SystemExit(
+            f"boardwise build_exe: {RUST_BINARY} wrote no JSON for `version` ({error}): {answer!r}"
+        ) from error
+    version = reported.get("version") if isinstance(reported, dict) else None
+    expected = python_version()
+    if reported.get("schema") != "boardwise.cli-version/1" or reported.get("command") != "version":
+        raise SystemExit(
+            f"boardwise build_exe: {RUST_BINARY} answered `version` with {answer!r}, "
+            "not the boardwise.cli-version/1 document"
+        )
+    if version != expected:
+        raise SystemExit(
+            f"boardwise build_exe: the binary reports version {version!r} while this tree is "
+            f"{expected!r} — the exe would embed a binary its own Python half refuses; "
+            "bump `rust/Cargo.toml` [workspace.package] version or rebuild"
+        )
+    return sha256(RUST_BINARY), str(version)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -67,6 +139,18 @@ def main() -> int:
 
     if not args.skip_npm:
         run(["npm", "run", "build"], REPO / "connector")
+
+    # 621E1 §4: the exe carries the Rust review core (the spec's DATAS reads
+    # `rust/target/release/boardwise-cli[.exe]`), so the binary has to be this
+    # revision's. Built here — after the connector bundle, before PyInstaller —
+    # and the handshake below is checked before anything is packaged.
+    run(["cargo", "build", "--release", "-p", "boardwise-cli"], RUST)
+    binary_digest, binary_version = rust_handshake()
+    print(
+        f"rust binary {RUST_BINARY.name}  version {binary_version}  "
+        f"sha256 {binary_digest}  {RUST_BINARY.stat().st_size} bytes  "
+        f"(handshake with boardwise {python_version()} ok)"
+    )
 
     bundle = REPO / "connector" / "dist" / "index.js"
     manifest = json.loads((REPO / "connector" / "extension.json").read_text(encoding="utf-8"))
@@ -103,6 +187,7 @@ def main() -> int:
         f"  size     {EXE.stat().st_size} bytes ({EXE.stat().st_size / 1024 / 1024:.1f} MiB)\n"
         f"  sha256   {sha256(EXE)}\n"
         f"  bundle   {manifest['version']} sha256 {sha256(bundle)}\n"
+        f"  rust     {RUST_BINARY.name} {binary_version} sha256 {binary_digest}\n"
         f"  build    {time.time() - started:.1f} s"
     )
 

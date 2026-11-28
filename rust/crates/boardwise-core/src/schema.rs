@@ -91,7 +91,7 @@ const TYPE_NAMES: [&str; 7] = [
 /// field, and both runners emit `boardwise.footprint-declared/1` — what the field
 /// declared, plus the raw library id when the archive names it. `value` may be
 /// empty; the contract states it rather than defaulting it.
-const SCHEMAS: [(&str, &str); 10] = [
+const SCHEMAS: [(&str, &str); 11] = [
     ("review-report-projection", "review-report-v1.schema.json"),
     ("layout-plan-geometry", "layout-plan-v1.schema.json"),
     (
@@ -122,6 +122,11 @@ const SCHEMAS: [(&str, &str); 10] = [
         "footprint-declared-sample",
         "footprint-declared-sample-v1.schema.json",
     ),
+    // 621A: the eleventh kind and the first whose input is arithmetic rather than
+    // a document. Its schema states the shape only — which fields a query may
+    // state is decided by its own `operation`, which this subset cannot express —
+    // so the runner refuses a mixed or missing field by name.
+    ("review-math-sample", "review-math-sample-v1.schema.json"),
 ];
 
 fn validation_error(message: impl Into<String>) -> ContractError {

@@ -79,7 +79,12 @@ def test_owner_manifest_covers_the_two_command_modules():
     # 563A/B add `core/netlist.py` and `core/circuitsemantics.py` (shared), and
     # the smart-lock batch adds `engines/grammar/mixed_island.py` (draw) — 164.
     # 598 adds `home.py` (shared, the dynamic `BOARDWISE_HOME` resolver) — 165.
-    assert len(data["modules"]) == 165
+    # 621B adds `rules/reviewmath.py` (review) — 166. 621D1 D0 adds
+    # `core/reviewmath.py` (shared) — 167; 621D1 adds `core/measuremath.py` — 168.
+    # 621D2 adds `core/modeljson.py` — 169. 621D3 adds `core/designjson.py` — 170.
+    # 621D4 adds `core/libraryjson.py` — 171. 621D6 adds `core/boardjson.py` — 172.
+    # 621D7 adds `core/rulejson.py` (review) — 173.
+    assert len(data["modules"]) == 173
     assert test_owner_rules.LEGACY_EDGES == frozenset()
 
 

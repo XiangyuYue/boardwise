@@ -70,6 +70,8 @@ INPUT_NAMES = {
     "footprint-library-v4-copies": "footprint-library-v4-copies.json",
     "footprint-declared-v3-hit": "footprint-declared-v3-hit.json",
     "footprint-declared-v4-empty": "footprint-declared-v4-empty.json",
+    "review-math-boundaries": "review-math-boundaries.json",
+    "review-math-display-and-defaults": "review-math-display-and-defaults.json",
 }
 #: The case ids whose kind is *not* the id itself. A case book is keyed by id, so
 #: two cases of one kind need two ids; the kind decides the schema and projection,
@@ -85,6 +87,8 @@ CASE_KINDS = {
     "footprint-library-v4-copies": "footprint-library-sample",
     "footprint-declared-v3-hit": "footprint-declared-sample",
     "footprint-declared-v4-empty": "footprint-declared-sample",
+    "review-math-boundaries": "review-math-sample",
+    "review-math-display-and-defaults": "review-math-sample",
 }
 #: The contract tag of a declared sample document (see `contracts/json/
 #: epru-stream-sample-v1.schema.json`).
@@ -136,6 +140,16 @@ FOOTPRINT_DECLARED_SAMPLE_SCHEMA = "boardwise.footprint-declared-sample/1"
 FOOTPRINT_DECLARED_SAMPLE_SOURCES = SOURCES / "footprint-declared-samples.json"
 FOOTPRINT_DECLARED_SAMPLE_CASE_IDS = frozenset(
     {"footprint-declared-v3-hit", "footprint-declared-v4-empty"}
+)
+#: The contract tag of a declared IPC-2221 arithmetic batch (see
+#: `contracts/json/review-math-sample-v1.schema.json`): a name and a list of
+#: queries, nothing else — the projection is the two rule functions' own answers.
+REVIEW_MATH_SAMPLE_SCHEMA = "boardwise.review-math-sample/1"
+#: Declared arithmetic batches — numbers and operation names, not a producer's
+#: output and not a real project.
+REVIEW_MATH_SAMPLE_SOURCES = SOURCES / "review-math-samples.json"
+REVIEW_MATH_SAMPLE_CASE_IDS = frozenset(
+    {"review-math-boundaries", "review-math-display-and-defaults"}
 )
 
 #: The shelf a checkout reads when no caller named one, spelled the way every
@@ -244,6 +258,11 @@ def _produce() -> dict[str, Path]:
     # The declared-footprint samples stay last for the same reason: the thirteen
     # rows before them keep their order and their bytes.
     for case_id, path in _declared_footprint_declared_samples().items():
+        produced[case_id] = path
+    # The declared IPC-2221 arithmetic batches stay last for the same reason: the
+    # fifteen rows before them keep their order and their bytes, and the case book
+    # only grows (621A).
+    for case_id, path in _declared_review_math_samples().items():
         produced[case_id] = path
     return produced
 
@@ -419,6 +438,42 @@ def _declared_footprint_declared_samples() -> dict[str, Path]:
             "name": entry["name"],
             "text": entry["text"],
             "value": entry["value"],
+        }
+        if _sanitize(payload) != payload:
+            raise RuntimeError(
+                f"declared sample {entry['caseId']!r} does not survive sanitization; "
+                "a declared sample must publish exactly what it declares"
+            )
+        path = RUN_ROOT / entry["input"]
+        write_text_lf(path, _dump(payload))
+        produced[entry["caseId"]] = path
+    return produced
+
+
+def _declared_review_math_samples() -> dict[str, Path]:
+    """Write each declared IPC-2221 arithmetic batch into this run's directory.
+
+    The sample is **numbers**, not a document: each entry names a case, states the
+    queries it declares, and nothing else. The projection those queries produce is
+    derived by the runners from
+    :mod:`boardwise.rules.pcb.ipc`'s own pure functions, so publishing an
+    ``expected`` here would let a declaration decide a reading — the same rule
+    every other declared sample follows.
+    """
+    declared = load_path(REVIEW_MATH_SAMPLE_SOURCES)
+    entries = declared["samples"]
+    if sorted(entry["caseId"] for entry in entries) != sorted(REVIEW_MATH_SAMPLE_CASE_IDS):
+        raise RuntimeError(
+            f"{REVIEW_MATH_SAMPLE_SOURCES.name} declares "
+            f"{sorted(entry['caseId'] for entry in entries)}, "
+            f"not the case ids {sorted(REVIEW_MATH_SAMPLE_CASE_IDS)}"
+        )
+    produced: dict[str, Path] = {}
+    for entry in entries:
+        payload = {
+            "schema": REVIEW_MATH_SAMPLE_SCHEMA,
+            "name": entry["name"],
+            "queries": entry["queries"],
         }
         if _sanitize(payload) != payload:
             raise RuntimeError(
@@ -626,6 +681,7 @@ def _render(produced: Mapping[str, Path]) -> dict[Path, str]:
         DEVICE_SAMPLE_SOURCES,
         FOOTPRINT_SAMPLE_SOURCES,
         FOOTPRINT_DECLARED_SAMPLE_SOURCES,
+        REVIEW_MATH_SAMPLE_SOURCES,
     ]
     manifest = {
         "schema": "boardwise.differential-manifest/1",
@@ -647,6 +703,7 @@ def _render(produced: Mapping[str, Path]) -> dict[Path, str]:
             "declared samples contracts/differential/sources/device-library-samples.json -> <OUT>/device-library-v3-meta.json <OUT>/device-library-v4-copies.json (written from the declaration file; a DEVICE is addressed by its own uuid, so the input states no pinKey)",
             "declared samples contracts/differential/sources/footprint-library-samples.json -> <OUT>/footprint-library-v3-title.json <OUT>/footprint-library-v4-copies.json (written from the declaration file; a FOOTPRINT is addressed by its own uuid and named by its first META title, so the input states neither a pinKey nor a projection)",
             "declared samples contracts/differential/sources/footprint-declared-samples.json -> <OUT>/footprint-declared-v3-hit.json <OUT>/footprint-declared-v4-empty.json (written from the declaration file; each entry states the .epru stream and the schematic Footprint field verbatim, empty string included, and no projection)",
+            "declared samples contracts/differential/sources/review-math-samples.json -> <OUT>/review-math-boundaries.json <OUT>/review-math-display-and-defaults.json (written from the declaration file; each entry states IPC-2221 queries only — the answers are the rule module's own pure functions, so no projection is declared here)",
         ],
         "regenerate": ".venv/Scripts/python.exe -m tools.build_differential_fixtures",
         "sanitization": [

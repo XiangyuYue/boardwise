@@ -1,0 +1,136 @@
+{
+  "schema": "boardwise.review-math-sample/1",
+  "name": "synthetic IPC-2221 arithmetic boundaries",
+  "queries": [
+    {
+      "queryId": "w3a-default",
+      "operation": "required_width_mil",
+      "amps": 3.0
+    },
+    {
+      "queryId": "w3a-outer-explicit",
+      "operation": "required_width_mil",
+      "amps": 3.0,
+      "inner": false,
+      "thicknessMil": 1.378
+    },
+    {
+      "queryId": "w3a-inner",
+      "operation": "required_width_mil",
+      "amps": 3.0,
+      "inner": true
+    },
+    {
+      "queryId": "w3a-inner-2oz",
+      "operation": "required_width_mil",
+      "amps": 3.0,
+      "inner": true,
+      "thicknessMil": 2.756
+    },
+    {
+      "queryId": "w0a",
+      "operation": "required_width_mil",
+      "amps": 0.0
+    },
+    {
+      "queryId": "w-neg-2p5a",
+      "operation": "required_width_mil",
+      "amps": -2.5
+    },
+    {
+      "queryId": "s14p999",
+      "operation": "required_spacing_mil",
+      "differentialVolts": 14.999
+    },
+    {
+      "queryId": "s15",
+      "operation": "required_spacing_mil",
+      "differentialVolts": 15.0
+    },
+    {
+      "queryId": "s15p001",
+      "operation": "required_spacing_mil",
+      "differentialVolts": 15.001
+    },
+    {
+      "queryId": "s29p999",
+      "operation": "required_spacing_mil",
+      "differentialVolts": 29.999
+    },
+    {
+      "queryId": "s30",
+      "operation": "required_spacing_mil",
+      "differentialVolts": 30.0
+    },
+    {
+      "queryId": "s30p001",
+      "operation": "required_spacing_mil",
+      "differentialVolts": 30.001
+    },
+    {
+      "queryId": "s149p999",
+      "operation": "required_spacing_mil",
+      "differentialVolts": 149.999
+    },
+    {
+      "queryId": "s150",
+      "operation": "required_spacing_mil",
+      "differentialVolts": 150.0
+    },
+    {
+      "queryId": "s150p001",
+      "operation": "required_spacing_mil",
+      "differentialVolts": 150.001
+    },
+    {
+      "queryId": "s299p999",
+      "operation": "required_spacing_mil",
+      "differentialVolts": 299.999
+    },
+    {
+      "queryId": "s300",
+      "operation": "required_spacing_mil",
+      "differentialVolts": 300.0
+    },
+    {
+      "queryId": "s300p001",
+      "operation": "required_spacing_mil",
+      "differentialVolts": 300.001
+    },
+    {
+      "queryId": "s499p999",
+      "operation": "required_spacing_mil",
+      "differentialVolts": 499.999
+    },
+    {
+      "queryId": "s500",
+      "operation": "required_spacing_mil",
+      "differentialVolts": 500.0
+    },
+    {
+      "queryId": "s501",
+      "operation": "required_spacing_mil",
+      "differentialVolts": 501.0
+    },
+    {
+      "queryId": "s999p999",
+      "operation": "required_spacing_mil",
+      "differentialVolts": 999.999
+    },
+    {
+      "queryId": "s1000",
+      "operation": "required_spacing_mil",
+      "differentialVolts": 1000.0
+    },
+    {
+      "queryId": "s1000p001",
+      "operation": "required_spacing_mil",
+      "differentialVolts": 1000.001
+    },
+    {
+      "queryId": "s-neg-500",
+      "operation": "required_spacing_mil",
+      "differentialVolts": -500.0
+    }
+  ]
+}

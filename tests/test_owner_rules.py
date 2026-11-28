@@ -192,6 +192,46 @@ def _package_edges() -> set[tuple[str, str]]:
 
 
 def test_the_scan_sees_the_package():
+    # 172 since 621D6 added `core/boardjson.py` (shared: the
+    # `boardwise.canonical-model/1` `pcb-board` documents — D2's declaration
+    # records beside D4's designInput — and the answer's three halves read back
+    # through D2's and D4's own public single-result decoders, so
+    # `parsers/epro2_model.py` asks once per PCB document for the declarations,
+    # the library and the board together).
+    # 171 since 621D4 added `core/libraryjson.py` (shared: the
+    # `boardwise.canonical-model/1` `pcb-design` documents — raw
+    # DEVICE/FOOTPRINT/SYMBOL records beside the same PcbContext tables — and
+    # the strict rebuild of both the canonical library and the DesignModel
+    # assembled from it, reusing `core/designjson.py`'s Identity/Connectivity
+    # and its public single-result decode; `parsers/epro2_model.py` asks it
+    # once per PCB document in `require` and keeps its own library walks in
+    # `off`).
+    # 170 since 621D3 added `core/designjson.py` (shared: the
+    # `boardwise.canonical-model/1` connectivity documents under
+    # `domain=pcb-connectivity`, their work-item limit and the strict rebuild of
+    # a complete DesignModel, wrapping `core/reviewmath.py`'s one process
+    # discipline and reusing `core/modeljson.py`'s Identity — `parsers/
+    # epro2_model.py` asks it once per PCB document in `require` and keeps its
+    # own `_group_pins` assembly in `off`).
+    # 169 since 621D2 added `core/modeljson.py` (shared: the
+    # `boardwise.canonical-model/1` documents, their limits and the strict
+    # rebuild of LayerInfo/StackupEntry/NetMeta, wrapping `core/reviewmath.py`'s
+    # one process discipline — `parsers/epru.py` asks it once per context in
+    # `require` and keeps its own walk in `off`).
+    # 168 since 621D1's Python geometry slice added `core/measuremath.py`
+    # (shared: the `boardwise.review-geometry/1` document — `_Shape` → rings,
+    # the answer's index/type/null validation and the ClearanceResult rebuild —
+    # which the clearance engine and `core.measure.pour_connectivity` both read,
+    # and which wraps `core/reviewmath.py` rather than owning a second process
+    # discipline).
+    # 167 since 621D1 D0 added `core/reviewmath.py` (shared: the mode switch,
+    # binary discovery, batch limits and the one stdin/stdout process call every
+    # `boardwise-cli` subcommand shares — rules/reviewmath.py keeps the
+    # review-math documents and their per-row validation and wraps this one, so
+    # the arrow is review -> shared).
+    # 166 since 621B added `rules/reviewmath.py` (review: the Rust review-math
+    # backend adapter — mode switch, binary discovery, response validation and
+    # the one process call — which imports only the standard library).
     # 165 since 598 added `home.py` (shared: the dynamic `BOARDWISE_HOME`
     # reader and its refusal, at the package root so `core.config` and
     # `bridge.daemon` resolve one home without a `bridge -> core` arrow).
@@ -214,8 +254,12 @@ def test_the_scan_sees_the_package():
     # ``assembly`` owner line; 151 was 038Y4's count (``rules/pcb/silkbody.py``),
     # 150 was 038Y3B's (``rules/pcb/silkpad.py``), 149 was 038Y2's
     # (``rules/pcb/overlap.py``), 148 was 540B6's.
-    assert len(PATHS) == 165, (
-        f"found {len(PATHS)} modules, expected the 165 this batch owns — "
+    # 173 since 621D7 added `core/rulejson.py` (review: the
+    # `boardwise.review-rule/1` `pcb-voltage-spacing` document and its row
+    # validation, one seam over `core/reviewmath.py`'s process discipline that
+    # `rules/pcb/ipc.py` wraps — so the arrow stays review -> shared).
+    assert len(PATHS) == 173, (
+        f"found {len(PATHS)} modules, expected the 173 this batch owns — "
         "a new module needs an owner line in contracts/module-owners.json"
     )
     assert {"core", "parsers", "rules", "engines", "bridge"} <= {
