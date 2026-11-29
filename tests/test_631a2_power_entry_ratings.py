@@ -17,6 +17,11 @@
 
 支路种类按**值字段本身**判，不按 `symbolRef`：630A-06 实测这个包里没有一处读符号类别，
 而 088 的夹具给 TVS 用的就是电容符号（`CAP-TH_BD10.0-P5.00`）。
+
+676-4 补的是另一半，且不推翻这一条：**种类**仍只由 Value 决定（符号名不是器件类别，
+053 §6），而**额定**这个数现在也可以由 `params` 或 `symbolRef` 给出——见
+`tests/test_676_power_entry_values.py` 里 `symbolRef`/`params` 的那两条。本文件的三条
+断言（`_shunt_kind` 的三种形状、电容/钳位/查不了）读数未变。
 """
 
 from __future__ import annotations

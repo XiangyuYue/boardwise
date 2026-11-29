@@ -190,10 +190,23 @@ from dataclasses import dataclass
 from typing import Mapping
 
 from ...core.circuitspec import CircuitSpec, SpecOpenInterface
-from ...core.designintent import SECTION_RAILS, DesignIntent, IntentSource
+from ...core.designintent import (
+    SECTION_DECISIONS,
+    SECTION_RAILS,
+    DesignIntent,
+    IntentSource,
+)
 from ...core.presentationspec import SIDES, PresentationSpec
 from ...core.symbolprofile import SymbolProfile
-from ...core.values import find_capacitance_farads, find_voltage_volts
+from ...core.values import (
+    VALUE_READ,
+    find_capacitance_farads,
+    find_current_amps,
+    find_voltage_volts,
+    parse_current_amps,
+    parse_voltage_volts,
+    read_value_quantity,
+)
 from .base import (
     arm_note,
     ABOVE,
@@ -233,6 +246,10 @@ from .base import (
     two_terminal_parts,
     weakest_provenance,
 )
+#: The notation a contract states a tolerance in (`±5%`), imported rather than
+#: re-spelled: `voltage_divider` reads the same string for a divided output, and
+#: one notation with two regexes is the copy that drifts (071 §2's rule).
+from .voltage_divider import TOLERANCE_PERCENT
 
 __all__ = [
     "CLAMP_TOKENS",
@@ -266,6 +283,16 @@ ENTRY_DIRECTIONS: tuple[str, ...] = ("input", "source")
 #: that wants to state this structurally is a later batch's field (the module
 #: docstring says so).
 CLAMP_TOKENS: tuple[str, ...] = ("tvs", "clamp", "钳位", "泄放")
+
+#: The words a part's **own fields** use to say it is a fuse (631A-06). Read from
+#: `Value`, `params`, `symbolRef` and `mpn` — the fields a part carries — and never
+#: from a designator, which is a name somebody chose rather than a fact about the
+#: part (053 §6's rule for the clamp family, unchanged).
+FUSE_TOKENS: tuple[str, ...] = ("fuse", "保险丝", "熔断", "polyfuse")
+
+#: The rail slot a load current is declared in (092 A2b's `continuousCurrent`,
+#: read by `rules.railratings` for the LDO dissipation and read here for the fuse).
+LOAD_CURRENT_SLOT = "continuousCurrent"
 
 
 
@@ -340,11 +367,14 @@ class PowerEntryGrammar:
         rating_failures, rating_note = _rating_failures(
             circuit, chain[1] or rail, tuple(reading.order), intent
         )
-        if rating_failures:
-            return refused_result(rating_failures)
+        # 631A-06: the fuse *in* the chain, not behind it — the one value judgement
+        # that has to look at a part the branch list never contained.
+        fuse_failures, fuse_note = _fuse_failures(circuit, rail, chain, intent)
+        if rating_failures or fuse_failures:
+            return refused_result([*rating_failures, *fuse_failures])
         return self._result(
             circuit, presentation, rail, gnd, entry, named, scope, reading, chain,
-            rating_note,
+            "; ".join(note for note in (rating_note, fuse_note) if note),
         )
 
     # ------------------------------------------------------------- internals
@@ -1221,17 +1251,26 @@ def _intent_document(
     return intent_document(intent)
 
 
-#: What a shunt's `Value` field can say about its own rating. The three shapes are
-#: read off the **value**, not off a designator prefix (630A-06's finding: nothing
-#: in this package reads `symbolRef`, and the 088 fixtures give the TVS a capacitor
-#: symbol), so the reading here is the one the field itself supports:
+#: What a shunt's `Value` field can say about **what it is**. The three shapes are
+#: read off the value, not off a designator prefix, and not off `symbolRef` either:
+#: the 088 fixtures give the TVS a capacitor symbol, so a symbol name is not a
+#: device kind (053 §6). `Value` is therefore the only field that answers the
+#: kind question:
 #:
-#: * it states a capacitance → it is a capacitor, and its voltage token is a
-#:   **rating** that has to be at least the rail;
+#: * it states a capacitance → it is a capacitor, and its rating has to be at
+#:   least the rail;
 #: * it states no capacitance but a voltage → the number is a **clamp**, which has
 #:   to sit above the rail (at or below it the device conducts in normal operation);
 #: * it states neither (a part number, or prose) → nothing can be judged, and the
 #:   failure says so rather than passing.
+#:
+#: The **rating** is a different question, and since 630A-06/630A-07 it may also be
+#: answered by `params` or by `symbolRef`: a symbol/library name that carries a
+#: voltage (``CAP-6.3V``) or a current (``Fuse-1206-2A``) states the number the
+#: judgement needs, and a parameter table (``{"Voltage Rating": "35V"}``) states it
+#: just as plainly. Those fields are read through the same parsers as `Value` —
+#: never treated as numbers themselves — so a field that carries no quantity
+#: answers "no rating" instead of a figure (:func:`_field_reading`).
 def _shunt_kind(value: str) -> tuple[str, float | None, float | None]:
     """``(kind, quantity, rating)`` — ``kind`` is ``capacitor``/``clamp``/``unknown``."""
     farads = find_capacitance_farads(value or "")
@@ -1241,6 +1280,57 @@ def _shunt_kind(value: str) -> tuple[str, float | None, float | None]:
     if volts is not None:
         return "clamp", None, volts[0]
     return "unknown", None, None
+
+
+def _part_fields(part: object) -> list[tuple[str, str]]:
+    """The part's own text fields, in the order this judgement reads them.
+
+    `Value` first (the field a board states), then `params` **by key** (so a
+    sentence can name which parameter answered), then `symbolRef` and `mpn` (the
+    two fields a part number or a symbol name is written in). 630A-06/630A-07: no
+    judgement in this package read the last three at all, so a `params` table that
+    named a rating and a `symbolRef` that carried one were both invisible.
+    """
+    if part is None:
+        return []
+    fields: list[tuple[str, str]] = []
+    value = getattr(part, "value", "") or ""
+    if value.strip():
+        fields.append(("Value", value.strip()))
+    params = getattr(part, "params", None) or {}
+    for key in sorted(params):
+        text = str(params[key] or "").strip()
+        if text:
+            fields.append((f"params[{key!r}]", text))
+    for name, attribute in (("symbolRef", "symbol_ref"), ("mpn", "mpn")):
+        text = (getattr(part, attribute, "") or "").strip()
+        if text:
+            fields.append((name, text))
+    return fields
+
+
+def _field_reading(
+    part: object, quantity: str, parser
+) -> tuple[float | None, str]:
+    """``(number, "field 'text'")`` — the first field that states ``quantity``.
+
+    The fields are handed to :func:`boardwise.core.values.read_value_quantity`, so
+    a package size (``0603``) and a string this build cannot read are both named
+    as refusals rather than silently skipped; only the first *reading* is
+    returned, and a part none of whose fields answers gives ``(None, "")``.
+    """
+    for name, text in _part_fields(part):
+        reading = read_value_quantity(text, parser, quantity=quantity)
+        if reading.kind == VALUE_READ:
+            return reading.value, f"its {name} {text!r}"
+    return None, ""
+
+
+def _read_fields(part: object) -> str:
+    """Every field that was read, quoted — what a "cannot read a rating" sentence needs."""
+    quoted = ", ".join(f"{name} {text!r}" for name, text in _part_fields(part))
+    return quoted or "no Value, params, symbolRef or mpn at all"
+
 
 
 def _rating_failures(
@@ -1289,6 +1379,15 @@ def _rating_failures(
         part = circuit.part(part_id)
         value = (part.value if part is not None else "") or ""
         kind, _quantity, rating = _shunt_kind(value)
+        rating_where = f"its Value {value!r}" if value.strip() else "an empty Value"
+        if kind == "capacitor" and rating is None:
+            # 630A-06/630A-07: the rating the Value field does not state may sit in
+            # the part's params or in its symbol/library name. Same parsers as any
+            # other field, and no kind is inferred from them — the kind question was
+            # already answered by `Value`, and only the rating is still open.
+            rating, found = _field_reading(part, "voltage", parse_voltage_volts)
+            if rating is not None:
+                rating_where = found
         if kind == "unknown":
             failures.append(GrammarFailure(
                 category=FAILURE_FACTS_MISSING,
@@ -1298,6 +1397,7 @@ def _rating_failures(
                     f"voltage, so its rating against the {rail_v:g} V bus at {bus!r} "
                     "cannot be checked — and a branch that hangs on the inlet is "
                     "exactly where an under-rated part is asked to take the bus"
+                    f" (fields read: {_read_fields(part)})"
                 ),
                 action=(
                     f"write the rating into {part_id}'s Value (the capacitance with its voltage token) or "
@@ -1312,12 +1412,15 @@ def _rating_failures(
                 subject=part_id,
                 detail=(
                     f"{part_id} is a capacitor on the {rail_v:g} V bus at {bus!r} and "
-                    f"its Value {value!r} states no voltage rating, so the one check "
-                    "that keeps a 6.3 V electrolytic off a 24 V rail cannot run"
+                    f"its Value {value!r} states no voltage rating, and neither its "
+                    f"params nor its symbolRef states one either (fields read: "
+                    f"{_read_fields(part)}), so the one check that keeps a 6.3 V "
+                    "electrolytic off a 24 V rail cannot run"
                 ),
                 action=(
                     f"state the rating in {part_id}'s Value (the capacitance with its "
-                    "voltage token), or record the shelf entry's Voltage Rating"
+                    "voltage token), in its params (Voltage Rating), or in the symbol "
+                    "it is drawn with; or record the shelf entry's Voltage Rating"
                 ),
             ))
             continue
@@ -1327,9 +1430,10 @@ def _rating_failures(
                     category=FAILURE_CIRCUIT_INVALID,
                     subject=part_id,
                     detail=(
-                        f"{part_id} is rated {rating:g} V and sits on the {rail_v:g} V "
-                        f"bus at {bus!r} ({where}) — a capacitor below the rail it "
-                        "decouples is a short waiting for the first overshoot"
+                        f"{part_id} is rated {rating:g} V ({rating_where}) and sits on "
+                        f"the {rail_v:g} V bus at {bus!r} ({where}) — a capacitor below "
+                        "the rail it decouples is a short waiting for the first "
+                        "overshoot"
                     ),
                     action=(
                         f"pick a part rated at least {rail_v:g} V, or lower the "
@@ -1355,6 +1459,231 @@ def _rating_failures(
             ))
     return failures, ""
 
+
+@dataclass(frozen=True)
+class _Margin:
+    """What the contract says about a fuse's margin, or why nothing is judged."""
+
+    fraction: float | None = None
+    amps: float | None = None
+    where: str = ""
+    why: str = ""
+
+    @property
+    def stated(self) -> bool:
+        return self.fraction is not None or self.amps is not None
+
+
+def _declared_load_current(
+    document: DesignIntent | None, branch: str, rail: str
+) -> tuple[float | None, str, str]:
+    """``(amps, where, why)`` — the contract's load current for this chain.
+
+    The branch rail is read first (the net the branches hang on beyond the series
+    element), then the declared entrance rail: both are the contract's own words
+    about the same chain, and the sentence names which one answered (092 A2b's
+    ``continuousCurrent``, read by the same parser ``rules.railratings`` uses).
+    A number stated but unreadable comes back **quoted**, never as "not declared".
+    """
+    if document is None:
+        return None, "", "no design contract was handed to this bind"
+    missing: list[str] = []
+    for net in dict.fromkeys((branch, rail)):
+        entry = document.entry(SECTION_RAILS, net)
+        if entry is None:
+            missing.append(f"the contract has no rails entry for {net!r}")
+            continue
+        text = str(getattr(entry, "slots", {}).get(LOAD_CURRENT_SLOT, "") or "").strip()
+        if not text:
+            missing.append(
+                f"the contract's rail {net!r} states no {LOAD_CURRENT_SLOT}"
+            )
+            continue
+        reading = read_value_quantity(text, parse_current_amps, quantity="current")
+        if reading.kind == VALUE_READ:
+            return (
+                reading.value,
+                f"the contract's {LOAD_CURRENT_SLOT} for rail {net!r}",
+                "",
+            )
+        return None, "", (
+            f"the contract's {LOAD_CURRENT_SLOT} for rail {net!r} is {text!r}, which "
+            "this build cannot read as a current"
+        )
+    return None, "", "; ".join(missing)
+
+
+def _declared_margin(
+    document: DesignIntent | None, part_id: str
+) -> _Margin:
+    """The contract's tolerance for this fuse's margin, or why there is none.
+
+    The contract's rail entries are a closed key set with no tolerance slot, so the
+    one machine-readable string it carries beside a subject is a decision's
+    ``value`` — the same reading ``voltage_divider._declared_tolerance`` makes for a
+    divided output, with the same notation. A percentage says how far the fuse's
+    rating may sit **below** the load; a current states that allowance in amperes.
+    Absent, empty or unreadable, the answer says which, and nothing is judged.
+    """
+    entry = None
+    if document is not None:
+        try:
+            entry = document.entry(SECTION_DECISIONS, part_id)
+        except AttributeError:
+            entry = None
+    if entry is None:
+        return _Margin(why=f"the contract records no decision for {part_id}")
+    text = (getattr(entry, "stated_value", "") or "").strip()
+    if not text:
+        return _Margin(
+            why=(
+                f"the contract's decision for {part_id!r} states no machine-readable "
+                "value (decisions[].value)"
+            )
+        )
+    where = f"decisions[{part_id}].value={text!r}"
+    match = TOLERANCE_PERCENT.match(text)
+    if match is not None:
+        return _Margin(fraction=float(match.group(1)) / 100.0, where=where)
+    amps = find_current_amps(text)
+    if amps is not None:
+        return _Margin(amps=amps[0], where=where)
+    return _Margin(
+        why=(
+            f"the contract's decision for {part_id!r} states value {text!r}, which "
+            "this build cannot read as a tolerance (±N% or a current)"
+        )
+    )
+
+
+def _fuse_reading(part: object) -> tuple[bool, float | None, str]:
+    """``(is the series element a fuse, its rating in amps, where the number came from)``.
+
+    A chain element is read as a fuse when one of its own fields names the family
+    (:data:`FUSE_TOKENS`), or when its ``Value`` states a current — a two-terminal
+    part in series on the inlet that declares amperes is a fuse (or a fuse-like
+    protector), and that figure is exactly the rating this judgement needs. Nothing
+    here reads a designator: ``F1`` is not evidence (053 §6).
+    """
+    fields = _part_fields(part)
+    named = any(
+        token.casefold() in text.casefold()
+        for _name, text in fields
+        for token in FUSE_TOKENS
+    )
+    amps, where = _field_reading(part, "current", parse_current_amps)
+    if not named and amps is None:
+        return False, None, ""
+    return True, amps, where
+
+
+def _fuse_failures(
+    circuit: CircuitSpec,
+    rail: str,
+    chain: tuple[str, str],
+    intent: IntentSource | DesignIntent | None,
+) -> tuple[list[GrammarFailure], str]:
+    """The fuse in the inlet chain, judged against the contract's load (631A-06).
+
+    This is the branch the value judgement never had: `_rating_failures` judges the
+    ``shunts`` (the parts *behind* the inlet), and the series element between the
+    declared entrance and those branches was read for the topology only. 631A-06
+    measured that a fuse's rating was nowhere in the package: the binding printed
+    the chain and nothing compared the fuse with anything.
+
+    Three outcomes, and no fourth (岳's ruling, 676-4):
+
+    * the contract declares a load current and a tolerance, and the rating sits
+      below the load by more than the tolerance → ``circuit-invalid`` naming both
+      numbers;
+    * the contract declares a load current but no tolerance → the numbers are
+      **reported** (I_fuse, I_load, the margin) and the sentence says no declared
+      tolerance, so not judged — no derating factor is invented;
+    * the rating cannot be read → ``facts-missing`` quoting every field that was
+      read, but **only** when the contract puts a current requirement on this
+      chain; a bind handed no contract keeps its exact words (095's rule), and a
+      contract that prices no current has not been failed either.
+    """
+    if not chain[0]:
+        return [], ""
+    part_id = chain[0]
+    part = circuit.part(part_id)
+    is_fuse, amps, where = _fuse_reading(part)
+    if not is_fuse:
+        return [], ""
+    document, _path = intent_document(intent)
+    load, load_where, load_why = _declared_load_current(document, chain[1], rail)
+    if amps is None:
+        if load is None:
+            if document is None or not document.entries(SECTION_RAILS):
+                return [], ""
+            return [], (
+                f"fuse rating unjudged: {part_id} on the inlet chain states no "
+                f"current this build can read ({_read_fields(part)}), and {load_why} "
+                "— so no rating is compared or assumed"
+            )
+        return [GrammarFailure(
+            category=FAILURE_FACTS_MISSING,
+            subject=part_id,
+            detail=(
+                f"{part_id} is the fuse in series between the declared entrance and "
+                f"the branches on {chain[1]!r}, and its rating cannot be read "
+                f"({_read_fields(part)}), while {load_where} is {load:g} A — so the "
+                "one check that keeps a fuse below the load it feeds off the inlet "
+                "cannot run"
+            ),
+            action=(
+                f"write the rating into {part_id}'s Value (1A, 500mA), into its "
+                "params (Current Rating), or into the symbol/library entry it is "
+                "drawn with"
+            ),
+        )], ""
+    fuse_text = f"{part_id} rated {amps:g} A ({where})"
+    if load is None:
+        if document is None or not document.entries(SECTION_RAILS):
+            return [], ""
+        return [], (
+            f"fuse rating not compared: {fuse_text} on the inlet chain, and "
+            f"{load_why} — the rating is reported, not judged, and no share of it "
+            "is assumed"
+        )
+    margin = amps - load
+    numbers = (
+        f"I_fuse={amps:g} A ({where}), I_load={load:g} A ({load_where}), "
+        f"margin={margin:+g} A ({margin / load:+.1%} of the load)"
+    )
+    declared = _declared_margin(document, part_id)
+    if not declared.stated:
+        return [], (
+            f"fuse rating computed, not judged: {numbers} — {declared.why}, so the "
+            "fuse is not compared with the load (no declared tolerance, so not "
+            "judged)"
+        )
+    limit = (
+        declared.amps if declared.amps is not None else declared.fraction * load
+    )
+    shortfall = load - amps
+    if shortfall > limit + 1e-12:
+        return [GrammarFailure(
+            category=FAILURE_CIRCUIT_INVALID,
+            subject=part_id,
+            detail=(
+                f"{fuse_text} on the inlet chain, and the load on {chain[1]!r} is "
+                f"{load:g} A ({load_where}) — the rating sits {shortfall:g} A below "
+                f"the load, outside the {limit:g} A the contract's tolerance "
+                f"({declared.where}) allows, so the fuse opens in normal operation"
+            ),
+            action=(
+                f"pick a fuse rated at least {load - limit:g} A, or correct "
+                f"{declared.where} if a {shortfall:g} A shortfall is what the "
+                "contract means"
+            ),
+        )], ""
+    return [], (
+        f"fuse rating within the declared tolerance: {numbers}; the contract's "
+        f"tolerance {declared.where} allows {limit:g} A of shortfall and this fuse "
+        f"has {shortfall:+g} A"
+    )
 
 
 def _names_clamp(*texts: str) -> bool:
