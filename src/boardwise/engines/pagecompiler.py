@@ -824,6 +824,32 @@ def compile_page(
             + " and no net in this circuit has that class — placement reads the map "
             "by net class, so that preference is stored and never asked for"
         )
+    # 670 (645-B-04): the four default roles used to be skipped outright, and that
+    # also hid a *dead* default: `sidePreferences.input = "left"` names the side
+    # `DEFAULT_SIDE_PREFERENCES` already lays that role out on, so it asks for no
+    # change and nothing in the drawing adopts it — the author's line vanished
+    # without a word. It is disclosed now, **by name**, but only when the document
+    # actually wrote the entry (`stated_side_preferences`): `side_preferences`
+    # always carries the four defaults, so its presence alone says nothing, and a
+    # filled-in default is not a statement. A role whose name is also a net class
+    # this circuit carries stays exempt, on the same ground as above: `power` and
+    # `gnd` are net classes, and `placement` really reads `power = "top"` there,
+    # so that entry is asked for and calling it dead would be false.
+    dead_defaults = [
+        (role, side)
+        for role, side in sorted(presentation_spec.stated_side_preferences.items())
+        if role in DEFAULT_SIDE_PREFERENCES
+        and side == DEFAULT_SIDE_PREFERENCES[role]
+        and role not in net_classes
+    ]
+    for role, side in dead_defaults:
+        result.notes.append(
+            f"{PAGE_COMPILER_NAME}: sidePreferences.{role}={side!r} states the "
+            "side DEFAULT_SIDE_PREFERENCES already lays that role out on, so "
+            "nothing adopts it and the drawing does not change — state a "
+            "different side for that role, or a key naming a net class this "
+            "circuit carries, to turn it"
+        )
 
     # 0. 548B2: the declared series arms are checked on the **whole** documents,
     #    before any module is compiled. `_module_view` can only carry an arm whose

@@ -1086,6 +1086,25 @@ class PresentationSpec:
         merged.update(module.side_preferences)
         return merged
 
+    @property
+    def stated_side_preferences(self) -> dict[str, str]:
+        """The `sidePreferences` entries the **document** wrote (670, 645-B-04).
+
+        `side_preferences` is filled with :data:`DEFAULT_SIDE_PREFERENCES` at
+        construction, so an entry carrying the default value may be a statement
+        the author made or one the parser filled in — and only the first kind can
+        be a *dead* preference (a line that asks for the side already used) that
+        a reader needs told about. `from_dict` records what was actually written
+        here.
+
+        Deliberately **not** a dataclass field: it is provenance, not document
+        content. `to_jsonable()` keeps writing the effective map byte for byte,
+        dataclass equality and the pinned field tail (548J/653) do not move, and
+        a spec built by hand answers `{}` — an unstored statement is not a
+        statement this build can accuse anyone of.
+        """
+        return getattr(self, "_stated_side_preferences", {})
+
     def main_path_edges(self) -> list[FlowEdge]:
         """The flow edges marked `mainPath` (056 sec.2's whole-wire exception)."""
         return [edge for edge in self.flow if edge.main_path]
@@ -1333,7 +1352,7 @@ class PresentationSpec:
         # statement only and the later reader is the one that names the clash.
         series_branches = _series_branches_from(root)
         panel_groups = _panel_groups_from(root, modules, series_branches)
-        return cls(
+        spec = cls(
             modules=modules,
             islands=_islands_from(root, modules),
             flow=_flow_from(root, modules),
@@ -1363,6 +1382,12 @@ class PresentationSpec:
             ),
             flag_share_groups=_flag_share_groups_from(root),
         )
+        # 670 (645-B-04): `_side_preferences` filled the four defaults in above,
+        # so the effective map cannot say which entries the author wrote. Record
+        # that provenance beside it — as an instance attribute, not a field, for
+        # the reasons the property gives.
+        spec._stated_side_preferences = _stated_side_preferences(root)
+        return spec
 
     def dump(self, path: str | Path) -> None:
         Path(path).write_text(
@@ -2990,6 +3015,22 @@ def _side_preferences(root: dict[str, Any]) -> dict[str, str]:
             )
         out[str(role)] = side
     return out
+
+
+def _stated_side_preferences(root: dict[str, Any]) -> dict[str, str]:
+    """The `sidePreferences` entries the document wrote, defaults excluded.
+
+    Read after :func:`_side_preferences`, which validates the same object: this
+    one only records what was there, so it repeats neither the key vocabulary
+    nor the side check. The three empty shapes (`null`, `{}`, an absent key) all
+    answer `{}` — 660's one reading: a document that states nothing states
+    nothing, and a filled-in default is not a statement.
+    """
+    value = root.get("sidePreferences")
+    if value is None:
+        return {}
+    body = _object(value, "sidePreferences")
+    return {str(role): str(side) for role, side in body.items()}
 
 
 def _port_roles(root: dict[str, Any]) -> dict[str, str]:
