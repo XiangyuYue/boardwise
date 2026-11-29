@@ -116,7 +116,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Sequence
 
-from .circuitspec import PORT_DIRECTIONS
+from .circuitspec import NET_CLASSES, PORT_DIRECTIONS
 from .islands import (
     IslandError,
     LayoutIsland,
@@ -293,6 +293,25 @@ DEFAULT_SIDE_PREFERENCES: dict[str, str] = {
     "gnd": "bottom",
 }
 
+#: 633B-01 — the words a **key** of `sidePreferences` may be, closed.
+#:
+#: The map used to be an open dictionary: only the value was checked, so a key
+#: nobody would ever ask for (`imput`) was stored, serialised and silently
+#: ignored — `ca907f5` only made the *consumer* disclose it (`pagecompiler` names
+#: keys that are neither a default nor a net class of the circuit). The reader's
+#: intuition is that a typo is told about, so the boundary now names it.
+#:
+#: The vocabulary is not the four defaults alone, because the map has two kinds
+#: of reader and both are closed in this build: `placement` asks by **net class**
+#: (:data:`NET_CLASSES`, the same enumeration `CircuitSpec` refuses a net's
+#: `class` against) and a grammar asks by **role word**
+#: (:data:`PORT_DIRECTIONS` — `test_098` states a `load` side, and that must keep
+#: loading). A key outside the three closed sets is a statement no reader asks
+#: for; a `load`, a `signal` or one of the four defaults is untouched.
+SIDE_PREFERENCE_ROLE_KEYS: tuple[str, ...] = tuple(
+    dict.fromkeys((*DEFAULT_SIDE_PREFERENCES, *PORT_DIRECTIONS, *NET_CLASSES))
+)
+
 #: A path step names what it is: a chain mixes parts and nets, and an untyped
 #: string would leave the reader guessing which of the two an id is.
 PATH_STEP_PART = "part:"
@@ -467,6 +486,20 @@ class PresentationModule:
     core: str = ""
     free_parts: list[str] = field(default_factory=list)
     attach: "ModuleAttach | None" = None
+    #: 645-A-02 — whether this module's *document* said anything about `role`.
+    #:
+    #: 633B-02 made `role` optional so that a document may say nothing, but the
+    #: writer still emitted `"role": ""` for it, so a round trip turned "this
+    #: document does not discuss the module's role" into "this module's role is
+    #: the empty string". Those are two statements and only one of them was made.
+    #: The value stays a plain `str` (`""` here, exactly what the reader has
+    #: always produced) — this trailing flag is the part the string cannot carry,
+    #: and `_module_json` writes `role` only when it is true or the role is
+    #: non-empty. Trailing by convention, and defaulting to ``True`` so a module
+    #: built in code writes its role back exactly as it always did (the same
+    #: "an absent key is not a refusal" stance 633B-06 records): only a parsed
+    #: document that stayed silent can lose the key again.
+    role_stated: bool = True
 
 
 @dataclass(frozen=True)
@@ -827,6 +860,14 @@ class FlagShareGroups:
 class PresentationSpec:
     """The whole presentation intent, in normal form."""
 
+    #: 633B-06 — an omitted `modules` key, `{}`, and `{"modules": []}` are **one
+    #: reading**: a spec that places nothing. It parses to no frames and the
+    #: implicit empty island `all` (`effective_islands()`), and `to_jsonable()`
+    #: writes `"modules": []` back, so all three inputs are the same document
+    #: after one round trip — not "no document", and not a second kind of page.
+    #: The key stays optional (the ruling this hole records is "an absent key is
+    #: not a refusal", and 174 tests build their empty drawing without it); the
+    #: meaning is the sentence above, not a silence.
     modules: list[PresentationModule] = field(default_factory=list)
     #: The layout islands the page is arranged in (520j,
     #: `docs/multi-island-design.md`). ``None`` means **the document states
@@ -1482,9 +1523,15 @@ def _lock_json(lock: UserLock) -> dict[str, Any]:
 
 def _module_json(module: PresentationModule) -> dict[str, Any]:
     """One module, with its overrides written only when it states them."""
-    out: dict[str, Any] = {
-        "id": module.id, "parts": list(module.parts), "role": module.role,
-    }
+    out: dict[str, Any] = {"id": module.id, "parts": list(module.parts)}
+    # 645-A-02: a document that said nothing about `role` gets nothing written
+    # back — an omitted key and `"role": ""` are two different statements and
+    # only one of them was in the file. A role that says something is always
+    # written (a `str` that holds text is never dropped silently, whatever the
+    # flag says), and an explicitly stated `""` is written too: that module did
+    # say "my role is the empty string".
+    if module.role_stated or module.role:
+        out["role"] = module.role
     if module.grammar_ref:
         out["grammarRef"] = module.grammar_ref
     if module.side_preferences:
@@ -1605,6 +1652,11 @@ def _modules_from(root: dict[str, Any]) -> list[PresentationModule]:
                 f"{spot}.parts is empty — a module with no parts is a caption, "
                 "not a group the layout can place"
             )
+        # 645-A-02: `body.get` cannot tell an absent `role` from `"role": null`,
+        # and both mean "this module does not discuss its role"; only a real
+        # string (including `"role": ""`) is a statement. `_module_json` reads
+        # this back as the difference between writing the key and leaving it out.
+        stated_role = body.get("role")
         module = PresentationModule(
             id=module_id,
             parts=parts,
@@ -1615,7 +1667,8 @@ def _modules_from(root: dict[str, Any]) -> list[PresentationModule]:
             # be wrong and cannot be right, so it is optional free text now. A
             # misspelt value is still stored and still unread; what changed is
             # that a document may say nothing.
-            role=_text(body.get("role"), f"{spot}.role"),
+            role=_text(stated_role, f"{spot}.role"),
+            role_stated=stated_role is not None,
             grammar_ref=_module_grammar(body.get("grammarRef"), f"{spot}.grammarRef"),
             side_preferences=_module_presentation(body.get("presentation"), spot),
             branch_order=_module_branch_order(body.get("branchOrder"), spot, parts),
@@ -1875,6 +1928,16 @@ def _module_presentation(value: Any, where: str) -> dict[str, str]:
     sides = _object(raw, f"{where}.presentation.sidePreferences")
     out: dict[str, str] = {}
     for role, side in sides.items():
+        if role not in SIDE_PREFERENCE_ROLE_KEYS:
+            # 633B-01: the module-level override is the same map and the same
+            # vocabulary; a typo here was accepted for the same reason.
+            raise PresentationSpecError(
+                f"{where}.presentation.sidePreferences.{role} is not a key this "
+                f"build asks for; expected one of "
+                f"{', '.join(SIDE_PREFERENCE_ROLE_KEYS)} — a module override is "
+                "read by role word or by net class, so a key outside that "
+                "vocabulary would be stored and never asked for"
+            )
         if side not in SIDES:
             raise PresentationSpecError(
                 f"{where}.presentation.sidePreferences.{role} is {side!r}; "
@@ -1964,14 +2027,21 @@ def _shared_parts_from(
     :meth:`PresentationSpec.modules_of_part` answers with both groups, and the
     page path only reported ``presentation-poor`` two stages later.
 
-    So the document has to say it meant it, and the two directions are both
-    refused:
+    So the document has to say it meant it, and this function refuses the
+    statements that say nothing:
 
-    * a part in two or more modules that is **not** listed keeps two answers about
-      where it is;
     * a listed part that is missing, or that only one module declares, is a
       declaration that says nothing — it would excuse a contradiction that does
       not exist.
+
+    The other direction — a part claimed by two or more modules and **not**
+    listed — is *readable* here and refused later, by name: the boundary keeps
+    the accept, and `drawcompiler._reference_failures` answers
+    ``presentation-poor`` naming the part and both groups. That is the one
+    ruling this key has (岳 J3): the document says which parts are shared **on
+    purpose**, a reader that wants to tell "shared on purpose" from "two groups
+    claim it" has this list plus `modules_of_part()`, and the diagnostic stays
+    where eight tests construct the shape to prove it fires.
     """
     listed = _text_list(root.get("sharedParts"), "sharedParts")
     repeats = sorted({name for name in listed if listed.count(name) > 1})
@@ -2902,6 +2972,17 @@ def _side_preferences(root: dict[str, Any]) -> dict[str, str]:
         return out
     body = _object(value, "sidePreferences")
     for role, side in body.items():
+        if role not in SIDE_PREFERENCE_ROLE_KEYS:
+            # 633B-01: a key is named here, where it is written, instead of
+            # being stored and disclosed two stages later. The four defaults,
+            # the port directions and the net classes are the readers' whole
+            # vocabulary (`side_for`, `placement` by net class).
+            raise PresentationSpecError(
+                f"$.sidePreferences.{role} is not a key this build asks for; "
+                f"expected one of {', '.join(SIDE_PREFERENCE_ROLE_KEYS)} — a "
+                "preference is read by role word or by net class, so a key "
+                "outside that vocabulary would be stored and never asked for"
+            )
         if side not in SIDES:
             raise PresentationSpecError(
                 f"sidePreferences.{role} is {side!r}; expected one of "
