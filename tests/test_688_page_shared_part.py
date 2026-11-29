@@ -25,6 +25,11 @@
 范围外（只记录、不钉）：本批之后页仍 `pages=0`——装配把 R1 画了**两次**（pwr 框内
 与 sense 框内各一份，`_merge` 逐模块拼接），十一个约束只能把它读成
 `dangling-wire-end`。那是 `pagecompiler` 的装配缺口，不在本批文件域。
+
+> **689b 注**：那个缺口已由 689（页上只画一份）与 689b（承属由**语法绑定**决定，
+> 不是文档顺序）补上，所以本文件末尾「页仍被拒」那条读数已随因果项一起改写——
+> 见 `_declared_page` 用例末段的说明。本文件真正钉的那条判据不变：页报告里不许
+> 出现 `module-part-unassigned`。
 """
 
 from __future__ import annotations
@@ -106,9 +111,15 @@ def test_the_declared_shared_part_is_not_unassigned_on_the_real_page():
     assert document.shared_parts == ["R1"]
     assert document.modules_of_part("R1") == ["pwr", "sense"]
     assert drawcompiler.declared_shared_part(document, "R1") is True
-    assert result.modules["pwr"].ok and result.modules["sense"].ok, (
-        [failure.detail for failure in result.modules["pwr"].failures],
+    # 689b：这句前置断言按新行为改写。688 写它时，页把 R1 剪掉后承属是「文档顺序
+    # 第一个」（pwr），于是分压器 `sense` 丢掉上臂、自己编译失败。689b 之后承属
+    # 由**语法绑定**决定：`sense` 的语法把 R1 读成 `upper_arm`，所以 `sense` 画它、
+    # `pwr` 不画——两个模块都 ok（`pwr` 本来就只需要 `VIN` 的旗标，不需要 R1）。
+    assert result.modules["sense"].ok, (
         [failure.detail for failure in result.modules["sense"].failures],
+    )
+    assert result.modules["pwr"].ok, (
+        [failure.detail for failure in result.modules["pwr"].failures],
     )
 
     text = m056.render(result)
@@ -123,9 +134,10 @@ def test_the_declared_shared_part_is_not_unassigned_on_the_real_page():
     ), [(failure.category, failure.subject, failure.detail)
         for failure in result.failures]
 
-    # The page is still refused, by a *different* and still-named fact (the
-    # assembly draws the part twice — see this file's docstring, "范围外").
-    assert result.pages == []
+    # 689b：页不再被拒。688 记的 `pages == []` 是 689 之前的装配缺口（R1 被画了
+    # 两次 → `dangling-wire-end`）；689 让页只画一份，689b 把那一份交给语法读到它
+    # 的模块，所以页现在装得出来。本文件钉的仍然只有上面那条判据。
+    assert result.pages, "689b: the once-drawn shared part assembles"
 
 
 # -------------------------------------------------------- 反例：未声明仍然拒绝

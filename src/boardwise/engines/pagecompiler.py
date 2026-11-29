@@ -979,7 +979,10 @@ def compile_page(
         modules=list(presentation_spec.modules),
         results={},
         views={},
-        nets_by_module=_nets_by_module(circuit_spec, presentation_spec),
+        # 689b: filled in by `_compile_modules` — the division is over the parts
+        # each module **actually draws**, and who draws a declared shared part can
+        # only be decided after the first pass has read every grammar's bindings.
+        nets_by_module={},
     )
     failures = _compile_modules(ctx, result)
     if failures:
@@ -1427,8 +1430,157 @@ class _Context:
         return self.views[module_id][0].net(net_id)
 
 
+@dataclass(frozen=True)
+class _SharedPartDecision:
+    """Who draws one declared shared part, and the sentence that decides it (689b).
+
+    `role` is the role the owner's **own** grammar binds the part to, or `None`
+    when no holder binds it at all and `modules[]` order decided. Those are two
+    different readings of the same document, and a note has to say which one was
+    used, so the reason travels with the answer instead of being re-derived
+    beside it (one judgement, one place: :func:`_shared_part_decisions`).
+    """
+
+    part_id: str
+    owner: str
+    claimants: tuple[str, ...]
+    role: str | None
+
+    def reason(self) -> str:
+        if self.role is not None:
+            return (
+                f"module {self.owner!r} binds {self.part_id} to the role "
+                f"{self.role!r} in its own grammar, so it is the holder that reads "
+                "this part as its own"
+            )
+        return (
+            "no holder binds it to a role in its own grammar (holding modules: "
+            + ", ".join(repr(name) for name in self.claimants)
+            + f"), so the declaration falls back to PresentationSpec.modules[] "
+            f"order and {self.owner!r} is first"
+        )
+
+
+def _shared_part_claims(
+    presentation_spec: PresentationSpec,
+) -> dict[str, tuple[str, ...]]:
+    """``part id -> every module listing it``, for declared shared parts only.
+
+    A part two modules claim is legal only when the document says so
+    (`sharedParts`, 633B-05/682, held to its own words by
+    :func:`drawcompiler.declared_shared_part`); everything else is 688's
+    "declared by nobody" refusal, which this map does not answer.
+    """
+    claimed: dict[str, list[str]] = {}
+    for module in presentation_spec.modules:
+        for part_id in module.parts:
+            claimed.setdefault(part_id, []).append(module.id)
+    return {
+        part_id: tuple(modules) for part_id, modules in claimed.items()
+        if len(modules) > 1
+        and drawcompiler.declared_shared_part(presentation_spec, part_id)
+    }
+
+
+def _shared_part_decisions(
+    presentation_spec: PresentationSpec,
+    results: Mapping[str, drawcompiler.CompileResult] | None = None,
+) -> dict[str, _SharedPartDecision]:
+    """The owner of every declared shared part, decided by syntax first (689b).
+
+    A module's own grammar *is* the syntax of its own drawing, so a module that
+    binds the part to one of its roles (`upper_arm`, `core`, `in`, ...) has read
+    that part as its own; the other holder has only named the designator. The
+    first claimant in `modules[]` order that binds it wins, and only when no
+    claimant binds it does the rule fall back to `modules[]` order.
+
+    A module whose compile **failed**, or that produced **no grammar at all**,
+    cannot win on a binding: a grammar that refused, or never ran, has not read
+    the part as anything, and taking a missing answer for an answer is how a page
+    gets assembled from a reading nobody made. `results is None` is the
+    document-only callers' case (`_module_view`, `_nets_by_module`,
+    :func:`page_presentation_view` called on their own) — it reads as "no grammar
+    was run", i.e. the pre-689b `modules[]`-order answer.
+    """
+    out: dict[str, _SharedPartDecision] = {}
+    for part_id, claimants in _shared_part_claims(presentation_spec).items():
+        owner, role = claimants[0], None
+        for module_id in claimants:
+            compiled = (results or {}).get(module_id)
+            if compiled is None or not compiled.ok or compiled.grammar is None:
+                continue
+            grammar = compiled.grammar
+            if not grammar.ok:
+                continue
+            bound = next(
+                (item for item in grammar.bindings if item.part_id == part_id),
+                None,
+            )
+            if bound is not None:
+                owner, role = module_id, bound.role
+                break
+        out[part_id] = _SharedPartDecision(part_id, owner, claimants, role)
+    return out
+
+
+def _shared_part_owner(
+    presentation_spec: PresentationSpec,
+    results: Mapping[str, drawcompiler.CompileResult] | None = None,
+) -> dict[str, str]:
+    """``part id -> the module that draws it``, for the parts a page shares (689).
+
+    A part two modules claim is legal only when the document says so
+    (`sharedParts`, 633B-05/682, held to its own words by
+    :func:`drawcompiler.declared_shared_part`), and then the document has said
+    *that* it is shared but never *who draws it*. 689 did answer that with the
+    first module in `PresentationSpec.modules[]` order, and 689b replaced the
+    answer: the holder whose **own grammar binds the part to a role**
+    (`upper_arm`, `core`, `in`, ...) is the one that reads it as its own, and
+    `modules[]` order only breaks a tie or answers "no holder binds it"
+    (:func:`_shared_part_decisions`). Either way the page draws the part once and
+    every other claim is a reference: the other side states the connection by name
+    (:func:`_net_style`'s label/flag/wire), never a second copy of the part.
+
+    This is the only place the ownership rule lives. Its three readers are
+    :func:`_module_view` (the module's part set), :func:`_nets_by_module` (the
+    page's effective division) and :func:`page_presentation_view` (which module's
+    offset translates a module lock), so a page cannot be assembled from three
+    different answers to "who owns this part".
+
+    689b: with syntax deciding the owner, the map has to be *the page's* one and
+    not a second reading of the document — hence `results`: the compiled modules
+    whose grammars bind a shared part are what the page already decided with,
+    and a lock on such a part travels by that same module's offset.
+    """
+    return {
+        part_id: decision.owner
+        for part_id, decision in _shared_part_decisions(
+            presentation_spec, results).items()
+    }
+
+
+def _effective_parts(
+    presentation_spec: PresentationSpec, owner: Mapping[str, str]
+) -> dict[str, set[str]]:
+    """``module id -> the parts that module actually draws`` (after the pruning).
+
+    The rule is the owner map's, read once here so the module view and the page's
+    net division cannot drift apart: a part is this module's when the module lists
+    it and no other module owns it.
+    """
+    return {
+        module.id: {
+            part_id for part_id in module.parts
+            if owner.get(part_id, module.id) == module.id
+        }
+        for module in presentation_spec.modules
+    }
+
+
 def _nets_by_module(
-    circuit_spec: CircuitSpec, presentation_spec: PresentationSpec
+    circuit_spec: CircuitSpec,
+    presentation_spec: PresentationSpec,
+    owner: Mapping[str, str] | None = None,
 ) -> dict[str, tuple[str, ...]]:
     """``net id -> the modules owning members of it``, sorted (the page's scoping).
 
@@ -1436,19 +1588,35 @@ def _nets_by_module(
     modules have members of it, and the page may not be told otherwise — the
     shared-net list is *derived* from the circuit (056 sec.1: "声明会撒谎，推导
     不会").
+
+    689: the division is computed over the parts each module **actually draws**
+    (:func:`_effective_parts`), not over the raw `modules[].parts`. A pruned
+    shared part leaves its non-owning module with no member of that net, so the
+    net stops being shared for it — and `_module_ports` stops demanding a port on
+    that module for a pin it no longer has (which was a `layout-unsat`).
+
+    689b: `owner` is the caller's **already-decided** map
+    (:func:`_shared_part_decisions`) — the page hands the same one to the module
+    views and to this division, so the two cannot answer "who draws this part"
+    differently. Omitted (this helper's own callers), it is the document-order
+    reading, i.e. 689's answer.
     """
+    if owner is None:
+        owner = _shared_part_owner(presentation_spec)
+    effective = _effective_parts(presentation_spec, owner)
     out: dict[str, tuple[str, ...]] = {}
     for net in circuit_spec.nets:
         owners = {member.partition(".")[0] for member in net.members}
         out[net.id] = tuple(sorted(
             module.id for module in presentation_spec.modules
-            if owners & set(module.parts)
+            if owners & effective[module.id]
         ))
     return out
 
 
 def _module_view(
-    circuit_spec: CircuitSpec, presentation_spec: PresentationSpec, module: PresentationModule
+    circuit_spec: CircuitSpec, presentation_spec: PresentationSpec, module: PresentationModule,
+    owner: Mapping[str, str] | None = None,
 ) -> tuple[CircuitSpec, PresentationSpec]:
     """The module-local view of both documents, as a *filtered* pair.
 
@@ -1470,8 +1638,21 @@ def _module_view(
     `presentation.modules` (053 sec.3), so a module compiled with the page's whole
     module list would see the chain it is drawing as *split across modules* and
     refuse.
+
+    689: a **declared shared part** is drawn by the one module that owns it
+    (:func:`_shared_part_owner` — the first in `modules[]` order), so every other
+    module's slice drops it. Before this, both modules drew their own copy of the
+    same designator and each wired it into the half it needed; the merge then put
+    two `R1`s on the page and the reader's pin table, indexed by designator, kept
+    one — the other module's wire ended in air (`dangling-wire-end`, 688's
+    reading). The part is pruned here, the other side's connection is the page's
+    own (`_net_style`), and `_compile_modules` names the decision in `notes`.
     """
-    part_ids = set(module.parts)
+    owner = _shared_part_owner(presentation_spec) if owner is None else owner
+    part_ids = {
+        part_id for part_id in module.parts
+        if owner.get(part_id, module.id) == module.id
+    }
     parts = [part for part in circuit_spec.parts if part.id in part_ids]
     nets: list[SpecNet] = []
     for net in circuit_spec.nets:
@@ -1516,7 +1697,11 @@ def _module_view(
     )
     sub_presentation = PresentationSpec(
         modules=[PresentationModule(
-            id=module.id, parts=list(module.parts), role=module.role,
+            id=module.id,
+            # 689: the module draws only its own parts — a shared part it does not
+            # own is a reference, not a second copy (see this function's docstring).
+            parts=[part_id for part_id in module.parts if part_id in part_ids],
+            role=module.role,
             # 088b's optional `branchOrder` travels with the group for the same
             # reason 088's `openInterfaces[].part` travels with the circuit: the
             # order is this group's own statement about its own branches, and a
@@ -1526,13 +1711,23 @@ def _module_view(
             # statement of which part the drawing is arranged around, and a page
             # whose module has two multi-pin parts would otherwise come back
             # `facts-missing` about a fact the document states.
-            branch_order=list(module.branch_order),
+            # 689b: a part this module no longer draws leaves its own branch
+            # order too — an order naming a branch the drawing does not have
+            # would be carried to nobody, and `_compile_modules` names the
+            # removal in `notes` rather than doing it silently.
+            branch_order=[
+                item for item in module.branch_order if item in part_ids
+            ],
             core=module.core,
             # 548L: the engineer's free-part declaration is the group's own
             # statement about its own branches (like `branchOrder` and `core`),
             # so a slice that dropped it would draw the page with the strict
             # reading while the standalone module used the declared one.
-            free_parts=list(module.free_parts),
+            # 689b: same rule as `branchOrder` for the engineer's free-part
+            # declaration — a pruned part is filtered out and named in `notes`.
+            free_parts=[
+                item for item in module.free_parts if item in part_ids
+            ],
         )],
         main_paths=_module_paths(presentation_spec.main_paths, part_ids, net_ids),
         feedback_paths=_module_paths(
@@ -1703,6 +1898,117 @@ def _module_paths(
     return out
 
 
+def _dropped_declaration_notes(
+    presentation_spec: PresentationSpec, owner: Mapping[str, str]
+) -> list[str]:
+    """Declarations that stop travelling once a shared part is pruned (689).
+
+    `seriesBranches`, `panelGroups` and `serviceGroups` are carried to a module
+    **whole or not at all** (`_module_view`), and the page's own validators accept
+    them on the documents as written — a claim spanning two modules would be
+    refused there by name. When one of the claim's parts is a shared part drawn by
+    the other module, the written claim still spans two modules while the drawn one
+    no longer does, so the group travels to no module: nothing is drawn and nothing
+    was said. Named here rather than silently dropped; only claims that actually
+    name a shared part are reported (an unrelated claim is unaffected).
+    """
+    effective = _effective_parts(presentation_spec, owner)
+    drawn_sets = list(effective.values())
+    out: list[str] = []
+
+    def dropped(label: str, parts: Sequence[str]) -> None:
+        if not any(part_id in owner for part_id in parts):
+            return
+        if any(set(parts) <= drawn for drawn in drawn_sets):
+            return
+        out.append(
+            f"{PAGE_COMPILER_NAME}: {label} names {', '.join(parts)} and the "
+            f"declared shared part ({', '.join(sorted(part for part in parts if part in owner))}) "
+            "is drawn once by its owning module, so no module holds all of them any "
+            "more — the declaration is dropped for this page instead of being "
+            "carried to the module that no longer draws it"
+        )
+
+    for branch in presentation_spec.series_branches:
+        dropped(f"seriesBranches[{'+'.join(branch.parts)}]", list(branch.parts))
+    for group in getattr(presentation_spec, "panel_groups", ()):
+        dropped(
+            f"panelGroups[{group.id}]",
+            [branch.part for branch in group.branches],
+        )
+    for group in getattr(presentation_spec, "service_groups", ()):
+        dropped(
+            f"serviceGroups[{group.id}]",
+            [branch.part for branch in group.branches],
+        )
+    # 689b (audit 4.3): `branchOrder` and `freeParts` are the module's **own**
+    # statements and `_module_view` carries them with the group, so a part the
+    # module no longer draws is filtered out of them there. Named here rather than
+    # silently: an order that lost an entry is a different drawing than the one
+    # the document wrote, and the reader has to be able to see which part left and
+    # who draws it now.
+    for module in presentation_spec.modules:
+        pruned = sorted(
+            part_id for part_id in set(module.parts)
+            if owner.get(part_id, module.id) != module.id
+        )
+        if not pruned:
+            continue
+        for label, listed in (
+            ("branchOrder", list(module.branch_order)),
+            ("freeParts", list(module.free_parts)),
+        ):
+            removed = [part_id for part_id in listed if part_id in pruned]
+            if not removed:
+                continue
+            out.append(
+                f"{PAGE_COMPILER_NAME}: modules[{module.id}].{label} names "
+                + ", ".join(removed)
+                + f" and module {owner[removed[0]]!r} draws "
+                + ("it" if len(removed) == 1 else "them")
+                + f", so the entry is filtered out of module {module.id!r}'s slice "
+                "and the rest of the order is kept as written"
+            )
+    # 689b (audit 4.3): an explicit flag share group is validated on the page and
+    # then carried to the one module holding **every** member of it, so pruning a
+    # shared part narrows it, and can empty it. Both are named, per module: a group
+    # that lost a member states a share the drawing no longer has, and a group with
+    # no member left would be dropped without a word.
+    for declaration in getattr(presentation_spec, "flag_share_groups", ()):
+        for module in presentation_spec.modules:
+            drawn = effective[module.id]
+            kept = [
+                members for members in declaration.groups
+                if all(member.partition(".")[0] in drawn for member in members)
+            ]
+            if len(kept) == len(declaration.groups):
+                continue
+            lost = sorted({
+                member for members in declaration.groups
+                for member in members
+                if member.partition(".")[0] not in drawn
+            })
+            if not kept:
+                out.append(
+                    f"{PAGE_COMPILER_NAME}: flagShareGroups[{declaration.net}] is "
+                    f"dropped for module {module.id!r}: every member of its "
+                    f"{len(declaration.groups)} group(s) is outside this module "
+                    f"after the pruning ({', '.join(lost)}), and a flag share with "
+                    "no member left would state a connection the drawing does not "
+                    "have"
+                )
+            else:
+                out.append(
+                    f"{PAGE_COMPILER_NAME}: flagShareGroups[{declaration.net}] is "
+                    f"narrowed on module {module.id!r}: "
+                    f"{len(declaration.groups) - len(kept)} of its "
+                    f"{len(declaration.groups)} group(s) name {', '.join(lost)}, "
+                    "which this module does not draw — the kept group(s) flag only "
+                    "the members this module has"
+                )
+    return out
+
+
 def _compile_modules(
     ctx: _Context, result: PageCompileResult
 ) -> list[GrammarFailure]:
@@ -1725,23 +2031,121 @@ def _compile_modules(
         drawcompiler._ground_domain(net.id)
         for net in ctx.circuit.nets if net.cls == "gnd"
     )
+    # 689b pass 1: every module drawn exactly as it declares itself — one
+    # `drawcompiler.compile` call per module, in `modules[]` order, the same call
+    # the pre-689b page made. The owners of the declared shared parts can only be
+    # decided *after* this, because the rule reads each holder's own grammar
+    # bindings (:func:`_shared_part_decisions`).
+    for module in ctx.modules:
+        _compile_one(ctx, result, module, {}, ground_domains)
+    decisions = _shared_part_decisions(ctx.presentation, ctx.results)
+    owner = {part_id: item.owner for part_id, item in decisions.items()}
+    # The page's effective division is over the parts each module **actually
+    # draws** — the same owner map the module views are cut with — so it is filled
+    # in here and not in `_Context`'s constructor.
+    ctx.nets_by_module = _nets_by_module(ctx.circuit, ctx.presentation, owner)
+    if not owner:
+        # No declared shared part: pass 1 *was* the page. No second compilation of
+        # any module and no extra `drawcompiler.compile` call, so the default
+        # path's cost (and its answer) is unchanged, byte for byte.
+        return _module_failures(ctx, {})
+    # 689: the page draws a declared shared part **once**. The decision is named —
+    # part, owner, why it is the owner (689b: its own grammar's binding, else
+    # `modules[]` order), and every module it was pruned from.
+    result.notes.extend(_shared_part_notes(ctx, decisions, owner))
+    refused: dict[str, GrammarFailure] = {}
+    # 689b pass 2: only the modules that must **lose** a pruned part are compiled
+    # again, with the owner map the rest of the page uses — never with their own
+    # reading of "who draws this".
+    for module in ctx.modules:
+        if not any(owner.get(part_id, module.id) != module.id
+                   for part_id in module.parts):
+            continue
+        # 689: `core` is the group's own statement of the part its drawing is
+        # arranged around. A shared part pruned from this module makes that
+        # statement self-contradictory ("arranged around it" but "does not draw
+        # it"), so it is refused by name instead of being dropped in silence.
+        if module.core is not None and owner.get(module.core) not in (None, module.id):
+            decision = decisions[module.core]
+            refused[module.id] = GrammarFailure(
+                category=FAILURE_PRESENTATION_POOR,
+                subject=module.core,
+                detail=(
+                    f"modules[{module.id}].core names {module.core}, which is a "
+                    "declared shared part (sharedParts) drawn by module "
+                    f"{decision.owner!r} — {decision.reason()}, so module "
+                    f"{module.id!r} does not draw {module.core} and cannot be "
+                    "arranged around it"
+                ),
+                action=(
+                    f"drop {module.core} from modules[{module.id}].parts, or state "
+                    "a `core` this module actually draws — the owner is the module "
+                    "whose own grammar binds the part, so merely listing it first "
+                    "no longer decides the drawing"
+                ),
+            )
+            ctx.results.pop(module.id, None)
+            result.modules.pop(module.id, None)
+            ctx.views.pop(module.id, None)
+            continue
+        _compile_one(ctx, result, module, owner, ground_domains)
+    return _module_failures(ctx, refused)
+
+
+def _compile_one(
+    ctx: _Context,
+    result: PageCompileResult,
+    module: PresentationModule,
+    owner: Mapping[str, str],
+    ground_domains: frozenset[str],
+) -> None:
+    """Compile one module through the single-module pipeline, in place (689b).
+
+    `owner` is the shared-part map the slice must be cut with: `{}` for pass 1 (the
+    module draws everything it declares, exactly as before 689) and the page's
+    decided map for pass 2 (a part another module owns is not drawn here). The
+    result is stored in `ctx.views`, `ctx.results` and `result.modules` together,
+    so a re-compiled module cannot leave a stale view or a stale result behind.
+    """
+    sub_circuit, sub_presentation = _module_view(
+        ctx.circuit, ctx.presentation, module, owner
+    )
+    ctx.views[module.id] = (sub_circuit, sub_presentation)
+    compiled = drawcompiler.compile(
+        sub_circuit,
+        sub_presentation,
+        ctx.book,
+        _module_budget_for(ctx.budget.module_budget, ctx.budget),
+        page_ground_domains=ground_domains,
+        page_net_members={net.id: len(net.members) for net in ctx.circuit.nets},
+    )
+    ctx.results[module.id] = compiled
+    result.modules[module.id] = compiled
+
+
+def _module_failures(
+    ctx: _Context, refused: Mapping[str, GrammarFailure]
+) -> list[GrammarFailure]:
+    """Every module's refusal, in `modules[]` order, read from the final results.
+
+    A module that could not be drawn is reported **against that module** and the
+    modules that are fine are not blamed (056 sec.5): the failure carries the
+    module's own category — its grammar's `circuit-invalid`, or the geometry
+    pipeline's `layout-unsat` — with the module named in the subject and in the
+    first line of the detail.
+
+    689b: the list is built *after* both passes, from what the page ended up with.
+    Pass 2 may replace a module's result and a `core` refusal removes it, so a
+    module that was re-compiled successfully cannot leave its pass-1 failure
+    behind, and a refused one cannot be listed as drawn.
+    """
     failures: list[GrammarFailure] = []
     for module in ctx.modules:
-        sub_circuit, sub_presentation = _module_view(
-            ctx.circuit, ctx.presentation, module
-        )
-        ctx.views[module.id] = (sub_circuit, sub_presentation)
-        compiled = drawcompiler.compile(
-            sub_circuit,
-            sub_presentation,
-            ctx.book,
-            _module_budget_for(module_budget, ctx.budget),
-            page_ground_domains=ground_domains,
-            page_net_members={net.id: len(net.members) for net in ctx.circuit.nets},
-        )
-        ctx.results[module.id] = compiled
-        result.modules[module.id] = compiled
-        if compiled.ok:
+        if module.id in refused:
+            failures.append(refused[module.id])
+            continue
+        compiled = ctx.results.get(module.id)
+        if compiled is None or compiled.ok:
             continue
         first = compiled.failures[0] if compiled.failures else None
         grammar = module.grammar_ref or ctx.presentation.grammar_ref
@@ -1762,6 +2166,39 @@ def _compile_modules(
             ),
         ))
     return failures
+
+
+def _shared_part_notes(
+    ctx: _Context,
+    decisions: Mapping[str, _SharedPartDecision],
+    owner: Mapping[str, str],
+) -> list[str]:
+    """Name every declared shared part, its owner, why, and where it was pruned.
+
+    One note per (part, pruned module) — the reader is entitled to see which
+    reading decided the drawing (689b: the owner's own grammar binding, or the
+    `modules[]` order fallback) — plus :func:`_dropped_declaration_notes` for the
+    page-level declarations that stop travelling once the part is pruned.
+    """
+    notes: list[str] = []
+    for part_id in sorted(decisions):
+        decision = decisions[part_id]
+        claimants = decision.claimants
+        for module_id in claimants:
+            if module_id == decision.owner:
+                continue
+            notes.append(
+                f"{PAGE_COMPILER_NAME}: {part_id} is declared shared in sharedParts "
+                f"and is claimed by modules "
+                + ", ".join(repr(name) for name in claimants)
+                + f"; {decision.reason()} — so {decision.owner!r} draws {part_id} "
+                f"once on the page and module {module_id!r} pruned it, stating the "
+                "connection by name (label/flag/wire), never a second copy of the "
+                "part"
+            )
+    notes.extend(_dropped_declaration_notes(ctx.presentation, owner))
+    return notes
+
 
 
 def _module_budget_for(
@@ -5151,7 +5588,8 @@ def _page_presentation_view(
     offsets: Mapping[str, tuple[float, float]],
     merged: LayoutPlan | None = None,
 ) -> PresentationSpec:
-    return page_presentation_view(ctx.presentation, ctx.modules, offsets, merged)
+    return page_presentation_view(
+        ctx.presentation, ctx.modules, offsets, merged, ctx.results)
 
 
 def page_presentation_view(
@@ -5159,6 +5597,7 @@ def page_presentation_view(
     modules: Sequence[PresentationModule | PageModule],
     offsets: Mapping[str, tuple[float, float]],
     merged: LayoutPlan | None = None,
+    results: Mapping[str, drawcompiler.CompileResult] | None = None,
 ) -> PresentationSpec:
     """The presentation as the *page* reads it: the locks translated with their modules.
 
@@ -5174,11 +5613,18 @@ def page_presentation_view(
     placement that derived the origin, that the part really is on the lock point.
     It pins a position, so its rotation is read from the drawing (the pose is the
     module's, and a module lock on the same part still checks it).
+
+    Which module's offset a module lock travels by is :func:`_shared_part_owner`'s
+    answer, not the last module that happens to list the part: 689 made a shared
+    part have exactly one owner, and a lock on it has to be translated by the same
+    module the page drew it in — otherwise the lock is measured against the wrong
+    frame. A part in one module is unchanged (the loop's first occurrence is its
+    only occurrence).
     """
-    owner: dict[str, str] = {}
+    owner: dict[str, str] = _shared_part_owner(presentation, results)
     for module in modules:
         for part_id in module.parts:
-            owner[part_id] = module.id
+            owner.setdefault(part_id, module.id)
     locks: list[UserLock] = []
     for lock in presentation.user_locks:
         if lock.is_page:
