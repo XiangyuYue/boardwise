@@ -13935,6 +13935,39 @@ async def _draw_attribute_census(
     return ledger
 
 
+def _unflagged_value_rows(source: str, designators) -> list[str]:
+    """664: the designators whose value row carries **no** ``valueVisible`` field.
+
+    `engines.partvisibility.hide_value_rows` reports a designator as ``hidden``
+    whenever the document holds a row for it — the bytes only move for a row that
+    says ``"valueVisible": true`` (638A-04).  So that list is a report about
+    *asking*, not about *writing*, and this function is what lets §5c say which of
+    those rows the run could not even put a question to: the record has no flag,
+    so whether the host paints it is the host's own default and nothing this tool
+    wrote, flipped or read.
+
+    The flag's absence is read as a **missing JSON member**, not as a regex over
+    the record's text: ``"valueVisible": null`` is a field that says nothing (and
+    keeps its existing words — `unconfirmed` before a write, `unreadable` after
+    one, 542/638A-06), while a row without the member at all is a different fact
+    about the document.  Both halves go through the engine's own parse
+    (``_value_rows`` is the one place that joins a ``Name`` record to its
+    component, 638A-01/02) rather than a second reader here — a copy of that parse
+    in the CLI is how the writer and the read-back drifted apart before.
+    """
+    from .engines import partvisibility
+
+    out: list[str] = []
+    rows = partvisibility._value_rows(source)
+    for designator in designators:
+        for _attribute_id, start, end in rows.get(designator) or ():
+            payload = partvisibility._payload(source[start:end])
+            if payload is not None and "valueVisible" not in payload:
+                out.append(designator)
+                break
+    return out
+
+
 async def _draw_apply_flow(
     client, bridge_error, plan, args, started: float, extra: dict | None = None
 ) -> int:
@@ -15242,6 +15275,10 @@ async def _draw_apply_flow(
         "written": [],
         "missing": [],
         "confirmed": [],
+        #: 664: rows the document carries **without** a `valueVisible` field.  They
+        #: are not "hidden" (no byte moved) and not "confirmed visible" (nothing was
+        #: read) — the verdict below names what this tool cannot prove.
+        "unflagged": [],
         "readBack": "",
     }
     if to_hide:
@@ -15323,10 +15360,37 @@ async def _draw_apply_flow(
             # `hide_value_rows` (it only ever writes `true` → `false`) nor
             # confirmed by `value_row_visible` (which answers `None`), and calling
             # that "already" is the flattering reading of a missing record.
+            #
+            # 664: and those two `None`s are not the same sentence.  A row holding
+            # `"valueVisible": null` is a flag this tool could not confirm; a row
+            # with **no `valueVisible` field at all** is a row it cannot even ask
+            # about — the host's own default decides whether that row is painted,
+            # and this run wrote nothing and read nothing.  The second fact has its
+            # own verdict and is judged **first**: "the write was not confirmed" is
+            # a claim about a write, and here there was none.
+            unflagged = _unflagged_value_rows(source, hidden)
             unconfirmed = [
                 designator for designator in hidden
-                if partvisibility.value_row_visible(source, designator) is not False
+                if designator not in unflagged
+                and partvisibility.value_row_visible(source, designator) is not False
             ]
+            if unflagged:
+                report["write"]["hiddenValues"]["readBack"] = "unflagged"
+                report["write"]["hiddenValues"]["unflagged"] = unflagged
+                notes.append(
+                    "these value row(s) carry no `valueVisible` field at all "
+                    f"({', '.join(unflagged)}) — there was no `true` to flip and no "
+                    "flag to read back, so whether the host prints the row is not "
+                    "something this run proves: the row is neither hidden nor "
+                    "confirmed visible"
+                )
+                notes.append(
+                    "这些值行的记录里**没有 `valueVisible` 这个字段**（"
+                    f"{', '.join(unflagged)}）—— 既无 true 可翻、也无标志可读，宿主到底"
+                    "印不印这一行不由本工具证明：既不算已隐藏、也不算确认可见，在拉线、"
+                    "保存、render 之前按未证判词停下"
+                )
+                return done(3, "unknown", "value_visibility_unflagged")
             if unconfirmed:
                 report["write"]["hiddenValues"]["readBack"] = "unconfirmed"
                 notes.append(
@@ -15386,33 +15450,68 @@ async def _draw_apply_flow(
             still = [
                 designator for designator in hidden if flags[designator] is not False
             ]
-            report["write"]["hiddenValues"]["readBack"] = (
-                "confirmed" if not still else "differs"
-            )
+            # 664: one part can hold a row the write flipped **and** a row with no
+            # flag at all — `value_row_visible` answers `None` for the pair, and
+            # neither existing word is true of it: `stillVisible` is a `true`
+            # nobody read, and `unreadable` is a read that failed when it in fact
+            # read one row while the other has nothing to read.  Such a part is
+            # named as `unflagged`; a part that *also* reads `true` keeps
+            # `stillVisible`, because that reading is direct evidence the host
+            # paints it.
+            unflagged = [
+                name for name in _unflagged_value_rows(after, hidden)
+                if flags.get(name) is not True
+            ]
+            if unflagged:
+                report["write"]["hiddenValues"]["unflagged"] = unflagged
+            printed = [name for name in still if flags[name] is True]
+            read_back = "confirmed"
+            if still:
+                read_back = "unflagged" if (unflagged and not printed) else "differs"
+            report["write"]["hiddenValues"]["readBack"] = read_back
             report["write"]["hiddenValues"]["answered"] = (
                 isinstance(written, dict)
             )
             if still:
-                printed = [name for name in still if flags[name] is True]
-                unreadable = [name for name in still if flags[name] is None]
+                unreadable = [
+                    name for name in still
+                    if flags[name] is None and name not in unflagged
+                ]
                 if printed:
                     report["write"]["hiddenValues"]["stillVisible"] = printed
                 if unreadable:
                     report["write"]["hiddenValues"]["unreadable"] = unreadable
-                notes.append(
-                    "the visibility write could not be confirmed for "
-                    f"{', '.join(still)} (still printed: {printed or '[]'}; "
-                    f"unreadable: {unreadable or '[]'}) — the plan states those "
-                    "rows are not printed and the document disagrees"
-                )
-                notes.append(
-                    "值行标志写后回读不是 false —— 在拉线、保存、render 之前停下"
-                    "（已写进文档的部分不清理、不重试）"
-                )
+                if printed or unreadable:
+                    notes.append(
+                        "the visibility write could not be confirmed for "
+                        f"{', '.join(printed + unreadable)} (still printed: "
+                        f"{printed or '[]'}; unreadable: {unreadable or '[]'}) — the "
+                        "plan states those rows are not printed and the document "
+                        "disagrees"
+                    )
+                    notes.append(
+                        "值行标志写后回读不是 false —— 在拉线、保存、render 之前停下"
+                        "（已写进文档的部分不清理、不重试）"
+                    )
+                if unflagged:
+                    notes.append(
+                        "these value row(s) carry no `valueVisible` field at all "
+                        f"({', '.join(unflagged)}) — the write could not even be "
+                        "aimed at them, so whether the host prints the row is not "
+                        "something this run proves: the part is neither hidden nor "
+                        "confirmed visible"
+                    )
+                    notes.append(
+                        "这些值行的记录里**没有 `valueVisible` 这个字段**（"
+                        f"{', '.join(unflagged)}）—— 写都无从落笔、也无标志可回读，宿主"
+                        "到底印不印这一行不由本工具证明：既不算已隐藏、也不算确认可见，"
+                        "在拉线、保存、render 之前停下（已写进文档的部分不清理、不重试）"
+                    )
                 return done(
                     3, "unknown",
                     "value_visibility_still_visible" if printed
-                    else "value_visibility_unreadable",
+                    else ("value_visibility_unflagged" if unflagged
+                          else "value_visibility_unreadable"),
                 )
             report["write"]["hiddenValues"]["confirmed"] = list(hidden)
 
