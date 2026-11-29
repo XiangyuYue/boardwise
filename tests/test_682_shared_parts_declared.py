@@ -23,9 +23,12 @@
 * 三种空形状（缺键 / `null` / `[]`，无同抢）是同一个读法；以及写一句空声明
   不改变任何几何（候选数与逐 float 相同）。
 
-范围外读数：`shared_parts` 在 HEAD 上**没有任何引擎读者**，所以正确声明之后
-两个编译器仍报 `presentation-poor`（见 `evidence/682/REPORT.md` §6）。那要改
-`drawcompiler.py`，本批禁触，不在本文件的断言里。
+范围外读数（682 当时）：`shared_parts` 在 682 的 HEAD 上**没有引擎读者**，所以
+正确声明之后两个编译器仍报 `presentation-poor`（见 `evidence/682/REPORT.md` §6）。
+685 已把声明接成两个 `_reference_failures` 的共用判据
+（`drawcompiler.declared_shared_part`），该读数已闭合：下面
+`test_a_correctly_declared_shared_part_is_not_refused` 补上了引擎读数，边界断言
+一字未动；页入口的同一条读数钉在 `test_685_shared_parts_live.py`。
 """
 
 from __future__ import annotations
@@ -132,13 +135,25 @@ def test_a_silent_key_is_still_readable_and_the_compiler_names_it():
 
 
 def test_a_correctly_declared_shared_part_is_not_refused():
-    """反例一：`["R1"]` 说清了共享，边界不许报红；两个答案变成说过的答案。"""
+    """反例一：`["R1"]` 说清了共享，边界不许报红；两个答案变成说过的答案。
+
+    685 补上的引擎读数：声明过的共享件，`drawcompiler._reference_failures`
+    也不再把它读成 `presentation-poor`（682 当时这里是红的，见模块 docstring）。
+    """
     spec = PresentationSpec.from_dict(_document(["R1"]))
     assert spec.shared_parts == ["R1"]
     assert spec.modules_of_part("R1") == ["a", "b"]
     assert spec.declared_part_ids() == ["R1", "C1"]
     assert PresentationSpec.from_dict(spec.to_jsonable()) == spec
     assert spec.to_jsonable()["sharedParts"] == ["R1"]
+    named = [
+        failure
+        for failure in drawcompiler._reference_failures(_circuit(), spec)
+        if failure.subject == "R1"
+    ]
+    assert named == [], [
+        (failure.category, failure.subject, failure.detail) for failure in named
+    ]
 
 
 def test_an_empty_declaration_with_no_shared_part_is_not_refused():

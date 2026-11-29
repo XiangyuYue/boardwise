@@ -2409,6 +2409,25 @@ def local_label_grammar_failures(
     return out
 
 
+def declared_shared_part(
+    presentation_spec: PresentationSpec, part_id: str
+) -> bool:
+    """Is this part's multi-module claim a statement the document made itself?
+
+    633B-05 gave the document one place to say "this part is shared **on
+    purpose**" — `PresentationSpec.shared_parts`, held to its own words at the
+    boundary (682: a written list that omits a shared part is refused). 685 makes
+    that declaration live: a part claimed by two modules is still a refusal when
+    the list does not name it (a silent key stays readable and the compiler says
+    `presentation-poor`, 660), and is the stated intent when it does.
+
+    Both `_reference_failures` entries ask **this** function — the single-module
+    compiler's and the page compiler's — so one document gets one criterion from
+    both entries instead of two hand-copied conditions.
+    """
+    return part_id in presentation_spec.shared_parts
+
+
 def _reference_failures(
     circuit_spec: CircuitSpec, presentation_spec: PresentationSpec
 ) -> list[GrammarFailure]:
@@ -2423,6 +2442,9 @@ def _reference_failures(
     Two readings are kept apart: a reference to nothing is `facts-missing` (the
     named element is missing from the circuit), while a part claimed by two
     modules is `presentation-poor` — the intent does not say which group owns it.
+    The one exception is the intent saying so: a part the document lists in
+    `shared_parts` is a declared shared part (:func:`declared_shared_part`), and
+    the claim is then the stated shape rather than a contradiction.
     """
     out: list[GrammarFailure] = []
     parts = set(circuit_spec.part_ids())
@@ -2450,7 +2472,9 @@ def _reference_failures(
         for part_id in module.parts:
             claims.setdefault(part_id, []).append(module.id)
     for part_id in sorted(claims):
-        if len(claims[part_id]) < 2:
+        if len(claims[part_id]) < 2 or declared_shared_part(
+            presentation_spec, part_id
+        ):
             continue
         out.append(GrammarFailure(
             category=FAILURE_PRESENTATION_POOR,
@@ -2463,7 +2487,8 @@ def _reference_failures(
             ),
             action=(
                 f"list {part_id} in exactly one PresentationSpec.modules[] entry, "
-                "or drop the module split if the page is one group"
+                "or drop the module split if the page is one group; a part that is "
+                "shared on purpose is stated in PresentationSpec.sharedParts"
             ),
         ))
 

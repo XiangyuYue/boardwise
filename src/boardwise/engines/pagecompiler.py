@@ -1127,13 +1127,15 @@ def _reference_failures(
 
     Four questions, and each has one right answer:
 
-    * which module owns each part — **the page has no reading of "no module" or
-      "two modules"**: this layer compiles groups and places their frames, so a
-      part that belongs to none has no frame that has to hold it, and a part in
-      two would be drawn twice. Both are `presentation-poor`: the *intent* is what
-      does not say where the part goes (053B pins the same vocabulary for a part
-      claimed by two modules, and two layers may not disagree about one
-      condition);
+    * which module owns each part — **the page has no reading of "no module"**:
+      this layer compiles groups and places their frames, so a part that belongs
+      to none has no frame that has to hold it. A part in two is
+      `presentation-poor` too — two frames claiming it would draw it twice —
+      unless the document declared it in `sharedParts` (633B-05 / 682 / 685): the
+      criterion is :func:`boardwise.engines.drawcompiler.declared_shared_part`,
+      the same one the single-module entry asks, so one document gets one answer
+      from both entries (053B pins the shared vocabulary, and two layers may not
+      disagree about one condition);
     * that a module's parts exist in the circuit — `facts-missing`;
     * that a flow edge names modules the page has, and that the flow is a partial
       order rather than a cycle — a cycle has no reading order, which is what the
@@ -1191,7 +1193,9 @@ def _reference_failures(
             claims.setdefault(part_id, []).append(module.id)
     for part_id in sorted(claims):
         owners = claims[part_id]
-        if len(owners) < 2:
+        if len(owners) < 2 or drawcompiler.declared_shared_part(
+            presentation_spec, part_id
+        ):
             continue
         out.append(GrammarFailure(
             category=FAILURE_PRESENTATION_POOR,
@@ -1203,7 +1207,9 @@ def _reference_failures(
                 "claiming it would draw it twice"
             ),
             action=(
-                f"list {part_id} in exactly one PresentationSpec.modules[] entry"
+                f"list {part_id} in exactly one PresentationSpec.modules[] entry; "
+                "a part that is shared on purpose is stated in "
+                "PresentationSpec.sharedParts"
             ),
         ))
     for part_id in sorted(parts):
