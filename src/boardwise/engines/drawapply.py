@@ -1400,13 +1400,6 @@ def module_plan(
     # the refusal names the partition rather than a downstream symptom of it.
     # Legacy passes inside the core check and nothing changes for it.
     validate_layout_partition(layout, presentation)
-    # 691 / 636B-03: the plan and the circuit are the same batch of parts. Asked
-    # here — right after the partition check and before any net name, library
-    # device or `ChangePlan` is built — so "circuit A compiled, circuit B landed"
-    # is refused by name instead of landing parts that belong to another design.
-    # Identity only: the LCSC/value remedy (054 C3) fills attributes the parts
-    # already share, and is untouched by a set of ids.
-    validate_layout_parts(layout, circuit)
     # 143 F5: the drawing's own names, read before anything is built from them.
     # A segment's `net` is not read by either judge the compiler runs
     # (`readability.derive_netlist` states netlist names from labels/symbols by
@@ -1418,6 +1411,18 @@ def module_plan(
     name_problems = net_name_problems(layout)
     if name_problems:
         raise DrawPlanError("; ".join(name_problems))
+    # 691 / 636B-03: the plan and the circuit are the same batch of parts. Asked
+    # here — after the drawing's own names and before any library device or
+    # `ChangePlan` is built — so "circuit A compiled, circuit B landed" is refused
+    # by name instead of landing parts that belong to another design. 143 F5's
+    # name check keeps its precedence on purpose: it is a statement about this
+    # plan's conductors (the thing this module was already judging), while the
+    # parts identity is a statement about which two documents met here, and a
+    # plan built by hand in a test to prove the name rule carries only the parts
+    # that test draws. Both refuse before anything is built either way.
+    # Identity only: the LCSC/value remedy (054 C3) fills attributes the parts
+    # already share, and is untouched by a set of ids.
+    validate_layout_parts(layout, circuit)
     book = {str(key): value for key, value in dict(profiles).items()}
     table = profile_table(book)
     known = {ref for ref, _digest in table}
