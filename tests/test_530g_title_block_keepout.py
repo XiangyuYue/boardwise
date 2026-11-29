@@ -329,27 +329,32 @@ def test_a_page_that_states_no_title_block_or_no_size_states_none() -> None:
     )
 
 
-def test_the_block_contains_the_legacy_320x100_carve() -> None:
+def test_the_carve_is_the_real_block_not_a_subset() -> None:
     """The relationship to `engines.layout.TITLE_BLOCK`, asserted rather than told.
 
-    The legacy constant is 320x100 at the bottom-right — a **subset** of the real
-    block on every sheet, which is exactly why S-01 could not be kept by it: on the
-    flyback's own sheet the island page as earlier batches packed it had 16 objects
-    inside the carve and 30 inside the block
-    (``evidence/530g/raw/50_gate.json``).
+    530g measured the real block as ``700x180`` (the sheet symbol's ``TABLE``)
+    while the legacy constant carved ``320x100`` at the bottom-right — a **strict
+    subset**, which is why S-01 could not be kept by it: on the flyback's own
+    sheet the island page as earlier batches packed it had 16 objects inside the
+    carve and 30 inside the block (``evidence/530g/raw/50_gate.json``).
+
+    677: the constant now **derives** from ``pageframe.TITLE_BLOCK_SIZE`` and is
+    the block itself.  The one-unit x difference that remains is not the block:
+    ``layout.SHEET_WIDTH`` is 1169 (the A4 calibration) while this fixture
+    declares 1170, so the carve's right edge sits one unit inside the flyback's
+    own ``x1 - margin``.
     """
     from boardwise.engines import layout as legacy
 
-    real = pageframe.title_block_box(FLYBACK_SHEET)
-    carve = (
-        FLYBACK_SHEET[2] - 330.0, legacy.TITLE_BLOCK[1],
-        FLYBACK_SHEET[2] - 10.0, legacy.TITLE_BLOCK[3],
-    )
+    carve = legacy.TITLE_BLOCK
     assert (
-        real[0] <= carve[0] and real[1] <= carve[1]
-        and carve[2] <= real[2] and carve[3] <= real[3]
-    ), (real, carve)
-    assert (carve[2] - carve[0], carve[3] - carve[1]) == (320.0, 100.0)
+        carve[2] - carve[0], carve[3] - carve[1]
+    ) == pageframe.TITLE_BLOCK_SIZE == (700.0, 180.0)
+    assert carve[2] == legacy.SHEET_WIDTH - pageframe.BLADE_WIDTH_DEFAULT
+    assert carve[3] == pageframe.BLADE_WIDTH_DEFAULT + pageframe.TITLE_BLOCK_SIZE[1]
+    real = pageframe.title_block_box(FLYBACK_SHEET)
+    assert real[2] - carve[2] == FLYBACK_SHEET[2] - legacy.SHEET_WIDTH == 1.0
+    assert (real[2] - real[0], real[3] - real[1]) == pageframe.TITLE_BLOCK_SIZE
 
 
 @pytest.mark.parametrize(

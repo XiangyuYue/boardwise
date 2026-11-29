@@ -106,13 +106,20 @@ def test_the_replay_fallback_hands_the_measured_frame_to_the_solver():
 
 
 def test_a_measured_title_block_is_the_ruler_the_naming_search_avoids():
-    """E1's other half: the title-block keep-out moves with the frame."""
+    """E1's other half: the title-block keep-out moves with the frame.
+
+    677: the legacy A4 datum is now the real 700x180 table, so the packer's
+    first shelf starts at ``y = 220`` (was 140) and a 140-tall box lands at
+    ``220..360``.  The measured page and title therefore have to reach above
+    that band for the measured rectangle — rather than the constant — to be the
+    ruler being tested: page 300x400, measured title up to ``y = 320``.
+    """
     model, offsets = _one_tall_part_net()
     # A title block over the whole page: nothing can be placed off it, and the
     # measured rectangle — not the A4 constant — is what the plan is held to.
-    whole_page_title = layout.Rect(10.0, 10.0, 290.0, 190.0)
+    whole_page_title = layout.Rect(10.0, 10.0, 290.0, 320.0)
     plan = generate.generate_plan(
-        model, offsets, frame=layout.Rect(0.0, 0.0, 300.0, 200.0),
+        model, offsets, frame=layout.Rect(0.0, 0.0, 300.0, 400.0),
         title_block=whole_page_title,
     )
     assert "PLACEMENT_ON_TITLE_BLOCK" in {v.code for v in plan.violations}, [

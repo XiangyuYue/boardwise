@@ -71,6 +71,7 @@ from dataclasses import dataclass, field
 import heapq
 from typing import Any
 
+from boardwise.core import pageframe
 from boardwise.core.model import DesignModel, Net, is_ground_net
 
 #: Sentinel for "this state has not been reached yet" in the route-cost search.
@@ -91,12 +92,26 @@ FRAME = 10.0
 
 #: The title block sits in the bottom-right corner. Canvas y grows **upward**
 #: (010c, measured 2026-09-18), so the bottom edge is ``y = 0`` and the block
-#: spans ``[10, 110]``. Before 010c the numbers were ``[H-110, H]``, which was
+#: spans ``[10, 190]``. Before 010c the numbers were ``[H-110, H]``, which was
 #: the bottom while y grew downward and became the **top** once the axis was
 #: corrected — and the lint built on this rectangle went blind to content that
-#: actually sat on the title block (M3). Conservative: if the real block is
-#: smaller this only costs layout space.
-TITLE_BLOCK = (SHEET_WIDTH - 330.0, 10.0, SHEET_WIDTH - 10.0, 110.0)
+#: actually sat on the title block (M3).
+#:
+#: 677: the rectangle is the **real** block, derived from
+#: :data:`boardwise.core.pageframe.TITLE_BLOCK_SIZE` rather than re-typed here.
+#: The old ``330x110`` carve was task 006's estimate and is a strict **subset**
+#: of the true ``700x180`` table (pageframe's module docstring and the 530g
+#: renders measure it), so the packer started its first shelf at ``y = 140``
+#: and the routers/lints treated a band that the real table already covers as
+#: free. One source of truth: this tuple is a *datum* on that size, and the
+#: right/bottom edges are the sheet frame's own inset
+#: (:data:`boardwise.core.pageframe.BLADE_WIDTH_DEFAULT`, equal to :data:`FRAME`).
+TITLE_BLOCK = (
+    SHEET_WIDTH - pageframe.BLADE_WIDTH_DEFAULT - pageframe.TITLE_BLOCK_SIZE[0],
+    pageframe.BLADE_WIDTH_DEFAULT,
+    SHEET_WIDTH - pageframe.BLADE_WIDTH_DEFAULT,
+    pageframe.BLADE_WIDTH_DEFAULT + pageframe.TITLE_BLOCK_SIZE[1],
+)
 
 #: Minimum gap between component boxes, and box-to-frame / box-to-title.
 BOX_GAP = 30.0

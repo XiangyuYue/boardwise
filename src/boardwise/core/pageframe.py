@@ -41,9 +41,10 @@ carves 320 x 100 at the bottom-right (``(W - 330, 10, W - 10, 110)``, task 006's
 is therefore a **subset** of the real one, which is why S-01 could not be kept by
 the constant: on the flyback's own sheet the island page as packed before this
 batch had 41 objects inside the *real* block (``evidence/530g/report.md``).  This
-module states the real one; the legacy constant is left where it is, because
-`engines.layout` is the shelf packer's own calibration and not this module's
-caller.
+module states the real one; **677 made ``engines.layout.TITLE_BLOCK`` derive from
+it** (``TITLE_BLOCK_SIZE`` plus this module's ``BLADE_WIDTH_DEFAULT`` inset)
+rather than re-type the estimate — one source of truth, so the shelf packer and
+the keep-out no longer disagree about the table.
 
 **Positions.**  ``Title Block Position`` selects a corner.  Only **3 =
 bottom-right** is measured (every page we have that is not ``Title Block = 0``

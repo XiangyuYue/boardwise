@@ -258,7 +258,11 @@ def test_the_rail_flag_is_placed_by_the_anchor_search_under_auto():
         assert own_wire(placed[0], plan), f"{strategy}: the GND flag floats"
 
     # the four anchor-at-router strategies agree on the router's point
-    router_anchor = (45.0, 160.0)
+    #: 677: the A4 title-block datum grew to the real 700x180 table, so the
+    #: packer's first shelf starts at ``190 + BOX_GAP = 220`` and this board's
+    #: router point moved with it: y 160 -> 240 (+80, the same delta on every
+    #: box of the page). x is unchanged.
+    router_anchor = (45.0, 240.0)
     for strategy in ("wire", "text", "label", "none"):
         assert flag(generate_plan(model, offsets, strategy=strategy)) == [router_anchor], strategy
 
