@@ -1533,7 +1533,16 @@ def test_scene_8_a_narrow_region_is_refused_with_the_measured_size_and_an_action
 
 # ------------------------------------------------------- 9. 页级集成（§四.9）
 
-PAGE_BOX = (0.0, 0.0, 1169.0, 826.0)
+# 680: 826 was 3 units too short. The sheet's own block is derived from this box
+# (648/637A-01) and lands as the top strip [459, 10, 1159, 190]; the serial module
+# is anchored at [7, 187, 688, 610], so y=187..190 shared the canvas with the
+# table. The two rules — "a module may not stand in the title block" and "a block
+# is a property of the sheet" — are both right; the page was the thing that was
+# wrong. 860 is the first height at which no variant's keep-out conflicts with a
+# module frame (850 still had one); the width stays 1169 (the block's own 700 +
+# inset 10 + margin leaves the serial frame clear at any width >= 1169, the
+# conflict was vertical).
+PAGE_BOX = (0.0, 0.0, 1169.0, 860.0)
 
 
 def page_circuit() -> CircuitSpec:
@@ -1611,6 +1620,37 @@ def test_scene_9_a_main_path_edge_draws_the_pairing_nets_as_whole_wires():
         pc.PageCompileBudget(page_box=PAGE_BOX),
     )
 
+    # 680: the page is taller for one reason and this pins it — the derived block
+    # and a module may not share the canvas. It is asserted **before** the gate
+    # skip on purpose: whether the merged drawing is readable is 147c's question,
+    # while "did the table get carved out of the drawing" is 648's, and a skip
+    # must not swallow the second. At 826 the serial frame [7, 187, 688, 610] met
+    # the block [459, 10, 1159, 190] in y=187..190 and two variants were refused
+    # with `page-keepout-conflict`; at 860 that conflict is gone.
+    from boardwise.core import pageframe
+
+    def _overlaps(one, other):
+        return not (
+            one[2] <= other[0] or other[2] <= one[0]
+            or one[3] <= other[1] or other[3] <= one[1]
+        )
+
+    blocks = pageframe.title_block_keepouts(PAGE_BOX)
+    assert blocks, "the delivery page still states a sheet and must reserve its block"
+    conflicts = [
+        item for item in result.rejected if item.kind == "page-keepout-conflict"
+    ]
+    assert not conflicts, (
+        "the derived block must not share the canvas with a module: "
+        + "\n".join(f"{item.variant}: {item.reason}" for item in conflicts)
+    )
+    for candidate in result.pages:
+        for module in candidate.modules:
+            for block in blocks:
+                assert not _overlaps(module.frame, block), (
+                    f"module {module.id!r} frame {module.frame} stands in the "
+                    f"title block {block}"
+                )
     skip_if_the_147_gate_refused(result, "098 scene 9, main-path page")
     assert result.ok, result.render_failures()
     page = result.pages[0]

@@ -338,6 +338,19 @@ class PageCompileBudget:
     #: live page turns this on. Nothing is squeezed either way: the frames, gaps
     #: and texts stay what they are, only the arrangement's translation changes.
     relocate_around_keepouts: bool = False
+    #: 680: is this page a **real sheet**? A page that is a synthetic test paper
+    #: (548d's measured 606x566 fixture, or a scene whose page box is a canvas
+    #: rather than a delivery sheet) has no title block to reserve: the table is a
+    #: property of a *sheet*, and a paper nobody prints does not carry one.
+    #: ``True`` (the default) is 648/637A-01's behaviour, byte for byte: the block
+    #: is derived from ``page_box``, it is a keep-out the packer and the gate read,
+    #: and a page too small to hold it is refused before any module is compiled.
+    #: ``False`` says "this call is not drawing a sheet": no derivation, no
+    #: keep-out, no early refusal — and, because an exemption nobody can see is
+    #: the thing this batch exists to prevent, the compile says so by name in
+    #: ``result.notes``. It exempts **this call only**; it does not relax S-01 for
+    #: a page drawn onto a real sheet (the default stays ``True``).
+    title_block_required: bool = True
 
 
 @dataclass
@@ -651,6 +664,20 @@ def _page_keepouts(
     """
     from boardwise.core import pageframe
 
+    if not budget.title_block_required:
+        # 680: the caller stated this page is not a real sheet. Nothing is
+        # derived, nothing is added, and the caller's own regions (if any) are
+        # kept as stated. The exemption is **named** in the notes: a page that
+        # quietly stops protecting S-01's block is exactly the silence 645-B-03
+        # removed one branch of, and this branch may not re-open it.
+        notes.append(
+            f"{PAGE_COMPILER_NAME}: this call states the page is not a real "
+            "sheet: no title block is required, so none was reserved "
+            "(title_block_required=False) — the caller's own keep-outs, if any, "
+            "are used as stated, and S-01's block is NOT protected on this page"
+        )
+        return tuple(budget.keepouts)
+
     if budget.keepouts:
         effective = list(budget.keepouts)
         sheet_block = pageframe.title_block_keepouts(budget.page_box)
@@ -907,7 +934,7 @@ def compile_page(
     # ordering, so it is a decision and not an accident.
     from boardwise.core import pageframe
 
-    if not pageframe.title_block_fits(budget.page_box):
+    if budget.title_block_required and not pageframe.title_block_fits(budget.page_box):
         width = budget.page_box[2] - budget.page_box[0]
         height = budget.page_box[3] - budget.page_box[1]
         block_width, block_height = pageframe.TITLE_BLOCK_SIZE

@@ -675,7 +675,14 @@ def test_a_three_module_page_the_grid_cannot_hold_but_a_ragged_fill_can():
     )
     assert (page_box[2] * page_box[3]) < (DELIVERY_PAGE[2] * DELIVERY_PAGE[3])
 
-    small = PageCompileBudget(page_box=page_box)
+    # 680: this fixture is a **synthetic 606x566 paper**, not a sheet anybody
+    # prints: it is deliberately below 710x190's block minimum, so 637A-01's
+    # "the page cannot hold its own title block" refusal (which is right about a
+    # delivered page) would answer before the packer was ever asked. The budget
+    # says so, in the open — `title_block_required=False` — so no block is
+    # derived, none is reserved, and the compile names the exemption in its notes
+    # (asserted below). The small-page claim this test pins is about the packer.
+    small = PageCompileBudget(page_box=page_box, title_block_required=False)
     grid = compile_both(scene, budget=small)
     assert not grid.ok, (
         "the fixture does not demonstrate a page the old grid cannot hold: "
@@ -687,6 +694,14 @@ def test_a_three_module_page_the_grid_cannot_hold_but_a_ragged_fill_can():
 
     result = compile_both(scene, compact_spec(scene.presentation), small)
     assert result.ok, p056.render(result)
+    assert any(
+        "no title block is required, so none was reserved" in note
+        for note in result.notes
+    ), (
+        "the synthetic paper is exempt from the title block, and the exemption "
+        "must be readable in result.notes — a silent exemption is the defect: "
+        + "\n".join(result.notes)
+    )
     packed = pages_of(result, compact=True)
     assert packed, "the packed arrangement produced nothing on the tight page"
     page = packed[0]
