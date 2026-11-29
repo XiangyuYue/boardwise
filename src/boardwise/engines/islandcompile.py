@@ -465,6 +465,21 @@ def _compile_one(
             request=request,
         )
 
+    # The projection's own claim, read against the netlist **before** anything is
+    # laid out.  `crossing` is the caller's judgement (671 made it required), so a
+    # set that is present but too narrow would paint a net as island-internal
+    # while its other pins are elsewhere: the placer then wires it inside and
+    # places no boundary name, and every later stage judges that picture instead
+    # of the netlist.  Naming the net here is the only stage that can still see
+    # the disagreement — see `islandlayout.IslandSubgraph.internal_net_contradictions`.
+    contradicted = subgraph.internal_net_contradictions(circuit)
+    if contradicted:
+        return IslandCompileResult(
+            island_id=island_id,
+            refusal=_internal_net_refusal(island_id, contradicted),
+            request=request,
+        )
+
     unknown_locks = sorted({
         lock.part_id
         for lock in presentation.user_locks
@@ -686,6 +701,35 @@ def _stage_refusal(
             action=action,
         ),
         request=request,
+    )
+
+
+def _internal_net_refusal(
+    island_id: str,
+    contradicted: tuple[islandlayout.InternalNetContradiction, ...],
+) -> GrammarFailure:
+    """``internal_nets`` against the netlist: name the net, its outside pins, the island."""
+    first = contradicted[0]
+    and_more = (
+        f" (and {len(contradicted) - 1} more net(s) in the same state: "
+        f"{', '.join(item.net_id for item in contradicted[1:])})"
+        if len(contradicted) > 1
+        else ""
+    )
+    return GrammarFailure(
+        category=FAILURE_PRESENTATION_POOR,
+        subject=first.net_id,
+        detail=(
+            f"island {island_id!r}: {first.render()}{and_more}; the crossing set "
+            "this island was projected with is narrower than the circuit's own "
+            "membership, so the island cannot be drawn from it — the net must be "
+            "named at the boundary, not wired as if it stayed here"
+        ),
+        action=(
+            "correct the crossing set (the net names the whole partition crosses, "
+            "`core.islands.cross_island_nets`) or the island's declared parts, "
+            "then compile this island again; no layout candidate was produced"
+        ),
     )
 
 

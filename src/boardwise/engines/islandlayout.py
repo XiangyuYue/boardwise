@@ -383,6 +383,37 @@ class IslandNet:
 
 
 @dataclass(frozen=True)
+class InternalNetContradiction:
+    """One ``internal_nets`` entry the circuit's own membership says is not internal.
+
+    671 made ``crossing`` a required argument, so a caller can no longer *forget*
+    the page's crossing set; it can still pass a set that is **too narrow**, and
+    then a net whose other end is another island (or a part no island declares)
+    is stamped ``crossing=False`` here — wired inside, named nowhere.  Two
+    statements then claim the same net at once: the subgraph says island-internal,
+    the netlist says it leaves.  This record is the disagreement, by name: the
+    net, the island that claims it, and the member pins the netlist puts outside
+    that island's ``parts``.
+    """
+
+    net_id: str
+    island_id: str
+    outside: tuple[IslandPin, ...]
+
+    def render(self) -> str:
+        """The one-sentence disagreement a refusal can quote verbatim."""
+        pins = ", ".join(str(pin) for pin in self.outside)
+        verb = "sits" if len(self.outside) == 1 else "sit"
+        return (
+            f"net {self.net_id!r} is marked island-internal on island "
+            f"{self.island_id!r}, but {pins} {verb} outside that island's parts "
+            "— the subgraph calls the net island-internal while the netlist says "
+            "it leaves, so the drawing would wire it inside and give it no "
+            "boundary name"
+        )
+
+
+@dataclass(frozen=True)
 class IslandSubgraph:
     """One island's subgraph: its parts, and every net that touches it."""
 
@@ -404,6 +435,57 @@ class IslandSubgraph:
     def crossing_nets(self) -> tuple[IslandNet, ...]:
         """Nets that reach this island and go on to another — 岳's 「跨岛段」."""
         return tuple(net for net in self.nets if net.crossing)
+
+    def internal_net_contradictions(
+        self, circuit: CircuitSpec
+    ) -> tuple[InternalNetContradiction, ...]:
+        """The ``internal_nets`` entries the **netlist** says are not internal.
+
+        :attr:`internal_nets` is "every net this subgraph was not told is
+        crossing", and ``crossing`` is the caller's judgement (671 made it
+        required), so the property alone cannot be wrong — only *contradicted*.
+        This reads it against the whole circuit, where the net's membership is
+        stated: a net is island-internal **only if every one of its member pins
+        sits on a part** :attr:`parts` declares.  A member pin outside them means
+        the crossing set the island was projected with was too narrow, and then
+        the two statements cannot both be true — the subgraph says island-internal,
+        the netlist says the net reaches elsewhere (another island, or a part no
+        island declares).  That is 637B-02's failure mode: internal wires, no
+        boundary name, a picture that looks self-consistent.
+
+        Empty means the projection and the netlist agree.  Answering by name
+        (:meth:`contradicted_internal_nets`) is what lets a caller refuse the
+        island and quote the net and the pins.
+        """
+        owned = set(self.parts)
+        members = {net.id: net.members for net in circuit.nets}
+        contradicted: list[InternalNetContradiction] = []
+        for net in self.internal_nets:
+            declared = members.get(net.net_id)
+            if declared is None:
+                # The net is not in this circuit at all: there is no membership
+                # to contradict, and a guess here would be a second fact source.
+                continue
+            outside = tuple(
+                IslandPin(
+                    part_id=member.partition(".")[0], pin=member.partition(".")[2]
+                )
+                for member in declared
+                if member.partition(".")[0] not in owned
+            )
+            if outside:
+                contradicted.append(InternalNetContradiction(
+                    net_id=net.net_id,
+                    island_id=self.island_id,
+                    outside=outside,
+                ))
+        return tuple(contradicted)
+
+    def contradicted_internal_nets(self, circuit: CircuitSpec) -> tuple[str, ...]:
+        """The net names :meth:`internal_net_contradictions` finds, island order."""
+        return tuple(
+            item.net_id for item in self.internal_net_contradictions(circuit)
+        )
 
     @property
     def wired_nets(self) -> tuple[IslandNet, ...]:
