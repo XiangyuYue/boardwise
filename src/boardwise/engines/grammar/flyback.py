@@ -128,6 +128,8 @@ from ...core.presentationspec import SIDES, PresentationSpec
 from ...core.symbolprofile import SymbolProfile
 from ...core.values import (
     VALUE_READ,
+    find_capacitance_farads,
+    find_resistance_ohms,
     find_voltage_volts,
     parse_resistance_ohms,
     read_value_quantity,
@@ -423,6 +425,11 @@ class FlybackGrammar:
         feedback_failures, feedback_note = _feedback_value_judgment(
             circuit, state, found, intent
         )
+        # 631A-07: the clamp's own R×C, from the arms `_clamp_split` bound. The
+        # note rides on the clamp diode's binding (always bound when a clamp
+        # exists), because the capacitor/string bindings are exactly what the
+        # unbound case does not have.
+        clamp_failures, clamp_value_note = _clamp_time_constant(circuit, found)
         # 628A-02: which of the transformer's power-class nets took the bus role,
         # by the build's own id order — named as a read-out, never as a verdict,
         # because a CircuitSpec records no winding boundary to judge it against.
@@ -450,7 +457,7 @@ class FlybackGrammar:
 
         # ---- the clamp (optional)
         self._bind_clamp(circuit, found, bindings, constraints, runners,
-                         power_side)
+                         power_side, clamp_value_note)
 
         # ---- the secondary side
         self._bind_secondary(circuit, found, bindings, constraints, runners,
@@ -519,8 +526,8 @@ class FlybackGrammar:
         obligations.extend(_obligations(circuit, found, in_side, out_side,
                                         gnd_side, power_side))
 
-        if feedback_failures:
-            return refused_result(feedback_failures)
+        if feedback_failures or clamp_failures:
+            return refused_result([*feedback_failures, *clamp_failures])
         return bound_result(bindings, constraints, obligations)
 
     # --------------------------------------------------------- role groups
@@ -653,6 +660,7 @@ class FlybackGrammar:
         constraints: list[RelativeConstraint],
         runners: str,
         power_side: str,
+        value_note: str = "",
     ) -> None:
         if not found.clamp_d:
             return
@@ -665,6 +673,7 @@ class FlybackGrammar:
                 f"it sits between {found.switch_node} (the switch node) and "
                 f"{found.clamp} (the clamp node)",
                 found.clamp_note,
+                value_note,
                 f"reading chosen: {found.describe()}",
                 f"provenance={part_provenance(circuit.part(found.clamp_d))}",
                 runners,
@@ -2952,6 +2961,195 @@ def _rail_where(rail) -> str:  # rail: base.RailVoltage
     if getattr(rail, "where", ""):
         return f"the contract's {rail.where} for rail {rail.net!r}"
     return f"the contract's rail {rail.net!r}"
+
+
+def _clamp_time_constant(
+    circuit: CircuitSpec, found: FlybackReading
+) -> tuple[list[GrammarFailure], str]:
+    """``R_total × C_total`` of the RCD clamp: computed, reported, **not judged**.
+
+    631A-07. The clamp's own arms are already bound by ``_clamp_split`` (which
+    capacitor, which discharge string), so this reads their ``Value`` fields and
+    multiplies — the last place in this grammar where a Value can be turned into
+    a number.
+
+    Three outcomes, and the note is the record of which one happened:
+
+    * **no clamp** — the reading bound no clamp diode: nothing to compute, no
+      note (a converter without an RCD clamp is not a converter with a fault).
+    * **not computed** — ``clamp_c`` or ``clamp_r`` is empty, i.e. exactly the
+      shape ``_clamp_split`` refused to split (a capacitor and a bleeder in
+      parallel, or a series string with no capacitor). ``clamp_note``'s own
+      sentence is quoted, and no time constant is produced: an empty sum would
+      be a number this build invented.
+    * **computed** — every arm's Value parses, and the note carries each
+      designator with its reading, ``C_total``, ``R_total`` and τ. **Nothing is
+      judged against it**: this build declares no switching frequency and no
+      bleeder time anywhere (``CircuitSpec.operatingConditions`` is a free
+      dictionary with no reader in ``src/``), so there is no limit τ could be
+      compared with, and a threshold this grammar invented would be a verdict
+      nobody asked for.
+
+    An unreadable arm is the same ``facts-missing`` the feedback divider raises
+    (631A-05): a time constant nobody could compute is not a time constant that
+    passed, and the default value that would have let the arithmetic finish is
+    exactly the invention this line forbids.
+    """
+    if not found.clamp_d or not found.clamp:
+        return [], ""
+    if not found.clamp_c or not found.clamp_r:
+        which = (
+            "no clamp capacitor"
+            if not found.clamp_c
+            else "no discharge string"
+        )
+        return [], (
+            "clamp RC time constant not computed: this build bound "
+            f"{which} for the clamp on {found.clamp!r} — {found.clamp_note} — so "
+            "there is no C and no R to multiply, and nothing here is judged: this "
+            "build states no switching frequency and no bleeder time, so there is "
+            "no declared limit, so not judged"
+        )
+
+    members = [(part_id, True) for part_id in found.clamp_c] + [
+        (part_id, False) for part_id in found.clamp_r
+    ]
+
+    def _raw(part_id: str) -> str:
+        part = circuit.part(part_id)
+        return (part.value if part is not None else "") or ""
+
+    # 095's rule, read across from 676-3: a converter whose clamp states no
+    # value at all is not lectured. The 110 fixture is exactly that board (36
+    # empty Values), and a`facts-missing` on every unvalued clamp would fail
+    # every board this grammar draws without telling anyone anything it did not
+    # already know. Nothing is computed here either — the note says so.
+    if not any(_raw(part_id).strip() for part_id, _is_cap in members):
+        return [], (
+            "clamp RC time constant not computed: none of the clamp's arms ("
+            + ", ".join(part_id for part_id, _is_cap in members)
+            + f") states a Value for the clamp on {found.clamp!r}, so there is no C "
+            "and no R to multiply — this build states no switching frequency and no "
+            "bleeder time, so there is no declared limit, so not judged"
+        )
+
+    failures: list[GrammarFailure] = []
+    capacitors: dict[str, float] = {}
+    resistors: dict[str, float] = {}
+    silent: list[str] = []
+    mismatched: list[str] = []
+    for part_id, is_capacitor in members:
+        value = _raw(part_id)
+        if not value.strip():
+            silent.append(part_id)
+            continue
+        read = (
+            find_capacitance_farads(value)
+            if is_capacitor
+            else find_resistance_ohms(value)
+        )
+        if read is not None and read[0] > 0.0:
+            (capacitors if is_capacitor else resistors)[part_id] = read[0]
+            continue
+        other = (
+            find_resistance_ohms(value)
+            if is_capacitor
+            else find_capacitance_farads(value)
+        )
+        if other is not None:
+            # A number this build *can* read, but of the other quantity. Reading
+            # it as its own would be the guess 631A-07 forbids, and calling it a
+            # missing fact would be wrong too — the Value is stated, just not as
+            # this arm's quantity. It is named in the note, and nothing is
+            # multiplied (676's all-`1k` variant lands here, and stays green).
+            mismatched.append(
+                f"{part_id} states Value {value!r}, which this build reads as a "
+                f"{'resistance' if is_capacitor else 'capacitance'}, not as the "
+                f"{'capacitance' if is_capacitor else 'resistance'} the clamp's "
+                "product needs"
+            )
+            continue
+        failures.append(
+            _clamp_value_failure(
+                circuit,
+                found,
+                part_id,
+                value,
+                "capacitance" if is_capacitor else "resistance",
+                "1nF, 100nF, 2n2" if is_capacitor else "100k, 10k, 4R7",
+            )
+        )
+    if failures:
+        return failures, ""
+    if silent or mismatched:
+        return [], (
+            "clamp RC time constant not computed: the clamp on "
+            f"{found.clamp!r} needs every arm's own reading, and "
+            + "; ".join(
+                [f"{part_id} states no Value" for part_id in silent] + mismatched
+            )
+            + " — so the product has a hole this reading will not fill with a "
+            "default: this build states no switching frequency and no bleeder "
+            "time, so there is no declared limit, so not judged"
+        )
+
+    c_total = sum(capacitors.values())
+    r_total = sum(resistors.values())
+    tau_us = r_total * c_total * 1e6
+    numbers = (
+        "the clamp on "
+        f"{found.clamp!r}: "
+        + ", ".join(f"{part_id}={value / 1e-9:g} nF" for part_id, value in capacitors.items())
+        + "; "
+        + ", ".join(f"{part_id}={value / 1e3:g} kΩ" for part_id, value in resistors.items())
+        + f"; C_total={c_total / 1e-9:g} nF, R_total={r_total / 1e3:g} kΩ, "
+        f"τ = R_total × C_total = {tau_us:g} µs"
+    )
+    return [], (
+        f"clamp RC time constant computed, not judged: {numbers} — this build "
+        "holds no declared switching frequency and no declared bleeder time to "
+        "set a limit against, and a threshold this grammar invented would be a "
+        "verdict nobody asked for: no declared limit, so not judged"
+    )
+
+
+def _clamp_value_failure(
+    circuit: CircuitSpec,
+    found: FlybackReading,
+    part_id: str,
+    value: str,
+    quantity: str,
+    examples: str,
+) -> GrammarFailure:
+    """One named ``facts-missing`` for an arm whose Value this build cannot read.
+
+    The same stated forms the feedback divider quotes (631A-05): absent, empty,
+    or a Value the parser cannot read — never a default that lets the sum close.
+    """
+    part = circuit.part(part_id)
+    if part is None:
+        stated = "no entry in CircuitSpec.parts[]"
+    elif not value.strip():
+        stated = "an empty Value"
+    else:
+        stated = f"Value {value!r}, which this build cannot read as a {quantity}"
+    arms = ", ".join((*found.clamp_c, *found.clamp_r))
+    return GrammarFailure(
+        category=FAILURE_FACTS_MISSING,
+        subject=part_id,
+        detail=(
+            f"{part_id} states {stated} — so the clamp RC time constant on "
+            f"{found.clamp!r} cannot be computed: the clamp's arms ({arms}) are "
+            f"multiplied as R_total × C_total, and every arm's {quantity} is needed "
+            "for that product"
+        ),
+        action=(
+            f"write the {quantity} into {part_id}'s Value ({examples} — or the "
+            "value with its rating token, such as '1nF 50V'): the clamp on "
+            f"{found.clamp!r} is already bound, and the reading needs only the "
+            "number"
+        ),
+    )
 
 
 def _feedback_arms(
