@@ -146,7 +146,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Mapping
 
-from ...core.circuitspec import CircuitSpec
+from ...core.circuitspec import CircuitSpec, SpecPart
 from ...core.designintent import DesignIntent, IntentSource
 from ...core.presentationspec import PresentationSpec
 from ...core.symbolprofile import SymbolProfile
@@ -327,6 +327,17 @@ class IcPeripheryGrammar:
             return refused_result([conflict])
         core = sorted(claims)[0] if len(claims) == 1 else ""
 
+        # 624B-03 / 624B-04 / 625B-06: the core is a claim about a **device**, and
+        # until 676-5 this grammar read the claim and never the row. A row that
+        # states an id and its pins and nothing else — every field that would name
+        # the device empty — was accepted exactly like a part whose device is
+        # written, so the island could be arranged around an empty shell. Refusing
+        # is the honest reading: nothing in the spec says there is a device there,
+        # and guessing one is what this grammar never does.
+        shell = _shell_core_failure(circuit, core, scope_id)
+        if shell is not None:
+            return refused_result([shell])
+
         core_nets = {net for net in pins_of_part(circuit, core).values()}
         power = nets_of_class(circuit, "power")
         ground = nets_of_class(circuit, "gnd")
@@ -404,12 +415,14 @@ class IcPeripheryGrammar:
                     claim.clause(),
                     part_clause(circuit, core),
                     _supply_note(circuit, core, rail, gnd),
+                    _core_identity_note(circuit, core),
                     f"the group this bind read: {shape}",
                     _scope_note(scope_id, scope_parts),
                     _partition_note(circuit, core),
                     _signal_note(circuit, signals, presentation),
                     _extra_supply_note(circuit, core_nets, rail, gnd),
                     _unplaced_note(circuit, core_nets, unplaced),
+                    _unbound_core_parts_note(circuit, core, core_nets, scope_parts),
                     _stray_note(circuit, core, strays),
                     arm_note(circuit, self.profiles, core_nets),
                     orientation.note,
@@ -897,6 +910,127 @@ def _no_core_failure(
 
 def _counts_text(counts: Mapping[str, int]) -> str:
     return ", ".join(f"{part_id}={counts[part_id]}" for part_id in sorted(counts))
+
+
+# ------------------------------------------------------- the core as a device
+
+
+def _identity_fields(part: SpecPart) -> tuple[tuple[str, str], ...]:
+    """The five fields a part row uses to say **what device it is**, as written.
+
+    Read in one place so the refusal, the shell test and the evidence clause can
+    never disagree about which fields count as the device's identity. `params` is
+    flattened to ``key=value`` pairs: it is a mapping, and "states nothing" has to
+    be one string for the same reason the other four are.
+    """
+    params = ", ".join(
+        f"{key}={value}" for key, value in sorted(part.params.items())
+    )
+    return (
+        ("symbolRef", part.symbol_ref),
+        ("Value", part.value),
+        ("mpn", part.mpn),
+        ("lcsc", part.lcsc),
+        ("params", params),
+    )
+
+
+def _is_shell(part: SpecPart) -> bool:
+    """True when the row states no device identity at all — an id and its pins.
+
+    Not "no Value": the golden board leaves `Value` empty on most placed devices
+    (that is a normal row, and `Value` is one field among five), so a rule keyed
+    on the value alone would call a real board a shell. The shell is the row that
+    states **nothing**: no symbol to instantiate, no name, no part number, no
+    parameters.
+    """
+    return not any(value for _name, value in _identity_fields(part))
+
+
+def _written_identity(part: SpecPart) -> str:
+    """The identity fields the row does state, quoted; ``none`` when none."""
+    written = [
+        f"{name}={value!r}" for name, value in _identity_fields(part) if value
+    ]
+    return ", ".join(written) or "none"
+
+
+def _core_identity_note(circuit: CircuitSpec, core: str) -> str:
+    """What the core's own row says about the device, and what it leaves unsaid.
+
+    The clause exists so "the row does not state a device" can never be read as
+    "the device is a plain IC" (624B-03/625B-06's shape): every field the row
+    leaves empty is named instead of being dropped from the reading. A row that
+    states every field prints just what it states — there is nothing to warn
+    about, and a warning on every drawing would be noise.
+    """
+    part = circuit.part(core)
+    if part is None:
+        return ""
+    fields = _identity_fields(part)
+    if _is_shell(part):
+        # `bind` refuses this row before a result is built; the clause stays so a
+        # caller that reasons about the note directly still reads the same fact.
+        return (
+            f"the core row states no device identity at all (id={part.id!r} with "
+            "symbolRef, Value, mpn, lcsc and params all empty) — an empty shell"
+        )
+    # "Names a device" is not "has a symbolRef": the symbol is what the drawing
+    # instantiates, and a symbol id is not a device name a reader can check. The
+    # four name fields are read as one fact because that is how the hole reads —
+    # a row carrying only a symbol was indistinguishable from a part whose device
+    # is written (624B-03/625B-06).
+    names = {
+        name: value for name, value in fields
+        if name in ("Value", "mpn", "lcsc", "params")
+    }
+    written = _written_identity(part)
+    if not any(names.values()):
+        return (
+            f"the core row names no device: symbolRef={part.symbol_ref!r} is the "
+            "only identity field it states, and Value, mpn, lcsc and params are "
+            "all empty — a symbol id is what the drawing instantiates, not a "
+            "device name, so what this island is arranged around is not stated "
+            "anywhere on the row"
+        )
+    return f"the core row as written: {written}"
+
+
+def _shell_core_failure(
+    circuit: CircuitSpec,
+    core: str,
+    scope_id: str,
+) -> GrammarFailure | None:
+    """Refuse a core whose row says nothing about the device (624B-03 / 625B-06).
+
+    ``facts-missing`` and not ``circuit-invalid``: nothing here contradicts the
+    spec — the fact the drawing needs (which device the island is arranged
+    around) is simply not written, and the two places it can be written are named.
+    ``_core_problem`` already answers a different absence (a part that is not
+    declared, not in the module, or too small to be a core); this one is about a
+    part that is all of those things and still nameless.
+    """
+    part = circuit.part(core)
+    if part is None or not _is_shell(part):
+        return None
+    return GrammarFailure(
+        category=FAILURE_FACTS_MISSING,
+        subject=core,
+        detail=(
+            f"the drawing states {core!r} as its core, and that part's row states "
+            "nothing about the device it is: symbolRef, Value, mpn, lcsc and params "
+            "are all empty, so the row is an id and its pins — an empty shell. A "
+            "core is the device the peripherals hang off, and 'this row states no "
+            "device' is not the same statement as 'the device is a plain IC': this "
+            "grammar will not arrange an island around a shell"
+        ),
+        action=(
+            f"write the device on {core!r} in the CircuitSpec — at least symbolRef "
+            "(the symbol the drawing instantiates) and a Value or mpn (what a "
+            f"reader can check) — or point modules[{scope_id or '<module>'}].core "
+            "at the part that is really this island's device"
+        ),
+    )
 
 
 def _core_problem(
@@ -1559,9 +1693,62 @@ def _unplaced_note(
         named.append(
             f"{part_id} (its other end is net {', '.join(outside) or 'none'} of "
             f"class {'/'.join(classes) or 'unknown'} — a net this core does not "
-            "sit on, so this grammar binds no rail or return for it)"
+            "sit on, so this grammar binds no rail or return for it, and it binds "
+            "no role and states no obligation for this part either)"
         )
     return "parts on a core pin net with no role here: " + "; ".join(named)
+
+
+def _unbound_core_parts_note(
+    circuit: CircuitSpec,
+    core: str,
+    core_nets: set[str],
+    scope_parts: tuple[str, ...],
+) -> str:
+    """Name every multi-pin part on a core pin net that no role here can bind.
+
+    `two_terminal_parts` is the arm set, so a part with three or more stated pins
+    is never a bridge and never a shunt. Before 676-5 the only sentence about
+    such a part was `arm_note`'s "not usable as a branch", which says what the
+    part is **not** and never that **no role binds it** — and the hole is exactly
+    that silence: the same island with a different three-pin device (626A-03's
+    `P6` and `P6b`) bound byte-identically, the part appearing in no role at all
+    (626A-03), and the reading gave no obligation for it either (626A-01).
+
+    Binding one would need a role this table does not carry — ``core`` /
+    ``bridge`` / ``shunt`` / ``rail`` / ``gnd`` / ``out`` are 098's promises, and
+    a new one would be a second vocabulary the compiler does not know. So the
+    honest answer is the named absence: the nets of the core it sits on, how many
+    pins it states, the device the row writes, and the fact that no role and no
+    obligation covers it. A four-pin connector on a core pin net is a legitimate
+    reading of this island (626A-03's own fixture), which is why this is a
+    statement and not a refusal: which of the core's pins it reads is not
+    something this grammar can judge.
+    """
+    named: list[str] = []
+    for part in sorted(circuit.parts, key=lambda item: item.id):
+        if part.id == core or not _in_scope(part.id, scope_parts):
+            continue
+        pins = pins_of_part(circuit, part.id)
+        if len(pins) <= MIN_CORE_PINS:
+            continue
+        touched = sorted(set(pins.values()) & core_nets)
+        if not touched:
+            continue
+        where = ", ".join(f"{pin}→{net}" for pin, net in sorted(pins.items()))
+        named.append(
+            f"{part.id} ({len(pins)} stated pins: {where}; row as written: "
+            f"{_written_identity(part)}) sits on the core pin net(s) "
+            f"{', '.join(touched)} and no role in this grammar's table "
+            f"({', '.join(ROLES)}) names a part of that shape — it is left "
+            "unbound: this grammar binds no role and states no obligation for it, "
+            "and the drawing places it as the island's own free part"
+        )
+    if not named:
+        return ""
+    return (
+        "a multi-pin part on a core pin net with no role here: " + "; ".join(named)
+    )
 
 
 def _stray_note(circuit: CircuitSpec, core: str, strays: tuple[str, ...]) -> str:
