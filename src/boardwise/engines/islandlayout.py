@@ -529,7 +529,7 @@ def island_subgraphs(
 
 
 def island_subgraph(
-    circuit: CircuitSpec, island: LayoutIsland, crossing: Iterable[str] = ()
+    circuit: CircuitSpec, island: LayoutIsland, crossing: Iterable[str]
 ) -> IslandSubgraph:
     """One island's parts and the nets that reach them.
 
@@ -537,6 +537,17 @@ def island_subgraph(
     owns; its ``pins`` are **only** those inside the island, because that is all
     the island can draw.  The island's own net order is the circuit's, so the
     picture does not depend on how the spec happened to spell the partition.
+
+    ``crossing`` is **required** (671): it is the set of net names the whole page
+    crosses islands with, and this island cannot decide it on its own — a net
+    looks internal from here even when its other end is two islands away.  It
+    used to default to ``()``, which is a fail-open: an omitted argument does not
+    mean "no net crosses", it means "nobody asked", and the silent ``()`` then
+    paints **every** crossing net as an island-internal one — no boundary name,
+    an ``internal_nets`` entry that contradicts the netlist, a picture that looks
+    self-consistent.  So the omission is a ``TypeError`` now; ask the page with
+    :func:`cross_island_nets` (or take the whole projection from
+    :func:`island_subgraphs`, which asks it once for every island).
     """
     owned = set(island.parts)
     crossing_set = {str(name) for name in crossing}

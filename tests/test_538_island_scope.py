@@ -61,7 +61,7 @@ def local_plans(ldo):
     islands = {island.id: island for island in spec.islands or ()}
     return {
         island_id: layout_island(
-            circuit, island_subgraph(circuit, islands[island_id]), profiles
+            circuit, island_subgraph(circuit, islands[island_id], crossing=()), profiles
         ).plan()
         for island_id in (CORE, DECOUPLING)
     }

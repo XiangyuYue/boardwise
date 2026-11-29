@@ -549,7 +549,10 @@ def test_island_subgraph_keeps_the_group(circuit, arch_spec):
 
     island = arch_spec.islands[0]
     assert island.id == "mcu_core"
-    assert island_subgraph(circuit, island).group == "mcu_cluster"
+    # 671: `crossing` is required — the group question needs no crossing set, and
+    # an explicit `()` says "this test asks nothing about cross-island nets"
+    # instead of leaving a fail-open default to answer it.
+    assert island_subgraph(circuit, island, crossing=()).group == "mcu_cluster"
 
 
 def test_block_plan_stamps_identity():
