@@ -141,6 +141,24 @@ UNSTATED_POSITION_NOTE = (
     f"corner {DEFAULT_TITLE_BLOCK_POSITION!r} was assumed"
 )
 
+#: 667's box-only sentence, templated.  It is **true** only of a call that stated
+#: no corner at all: the rectangle then really is the measured default's.
+BOX_ONLY_ASSUMED_NOTE = (
+    "title block: this call was handed a page box and no sheet attributes, so the "
+    "corner is assumed to be {corner!r} and the inset is the measured default "
+    "{inset:g}"
+)
+
+#: 681 / 642A-02: the same disclosure when the caller **did** hand a corner over.
+#: `position` reaches `title_block_box` unchanged, so ``position='1'`` is a
+#: corner-1 rectangle; the sentence above kept calling that corner an assumed
+#: ``'3'`` — 做了与说的相反.  Only the *inset* is an assumption in this branch.
+BOX_ONLY_STATED_NOTE = (
+    "title block: this call was handed a page box and no sheet attributes, so the "
+    "corner is the declared {corner!r} and only the inset is the measured default "
+    "{inset:g}"
+)
+
 #: ``Title Block`` -> the symbol's template selector, as far as this repo can
 #: read it: every page that has a title block declares ``1``, and the one page
 #: that declares ``0`` (级联多电平-主拓扑, 900x825) declares no block size at all.
@@ -403,6 +421,14 @@ def title_block_keepouts(
     (634A-05: `Title Block=0` used to give one answer here and another from
     `title_block_from_sheet_attrs`).
 
+    ``position=`` that **is** stated is a reading, not an assumption: 681 makes
+    the box-only note say ``the declared '1'`` and leave only the inset an
+    assumption, because that position is what decides the rectangle below
+    (642A-02).  The three cases keep their own sentences: stated corner
+    (:data:`BOX_ONLY_STATED_NOTE`), no corner at all (:data:`BOX_ONLY_ASSUMED_NOTE`
+    plus :data:`UNSTATED_POSITION_NOTE` from `title_block_box`), and
+    ``has_title_block=False`` (656's 「no keep-out was reserved」).
+
     A page smaller than the block (642A-01 / 634A-02) still answers with a
     keep-out, but **only with the part of the block that is on the sheet**: the
     rectangle returned never reaches outside ``page_box``.  The whole raw
@@ -424,16 +450,31 @@ def title_block_keepouts(
     if margin is None or margin < 0:
         margin = BLADE_WIDTH_DEFAULT
     if has_title_block is None and notes is not None:
-        # The sentence states the two assumptions this helper makes when it has
-        # no sheet attrs to read: the corner *and* the inset.  It used to end at
-        # "and the inset the measured default" — a dangling half-sentence that
-        # named neither, and `test_650` pinned the broken text verbatim, so the
-        # note could not be read for what it was reporting.
-        notes.append(
-            "title block: this call was handed a page box and no sheet attributes, "
-            f"so the corner is assumed to be {DEFAULT_TITLE_BLOCK_POSITION!r} and the "
-            f"inset is the measured default {margin:g}"
-        )
+        # The sentence states the assumptions this helper makes when it has no
+        # sheet attrs to read: the inset, and — only when no corner was handed
+        # over — the corner too.  It used to end at "and the inset the measured
+        # default" (667 fixed that half-sentence) and it used to say
+        # 「the corner is assumed to be '3'」 for **every** call, including one
+        # that passed ``position='1'`` and got a corner-1 rectangle back
+        # (642A-02: 做了与说的相反).  `_corner` is the same judgement
+        # `title_block_box` makes below, so the two cannot disagree again.
+        _shape, assumed = _corner(position)
+        if assumed:
+            # Not stated, or stated and unreadable: the rectangle is the measured
+            # corner, and the second case gets its own 「not a position this build
+            # reads」 sentence from `title_block_box`, while an absent selector
+            # gets `UNSTATED_POSITION_NOTE` (672).
+            notes.append(
+                BOX_ONLY_ASSUMED_NOTE.format(
+                    corner=DEFAULT_TITLE_BLOCK_POSITION, inset=margin
+                )
+            )
+        else:
+            notes.append(
+                BOX_ONLY_STATED_NOTE.format(
+                    corner=str(position).strip(), inset=margin
+                )
+            )
     if title_block_fits(page_box, border=margin):
         return (
             title_block_box(page_box, border=margin, position=position, notes=notes),
