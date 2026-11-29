@@ -101,7 +101,13 @@ def test_b05_a_real_bool_still_passes():
 
 
 def test_b07_a_padding_the_page_cannot_honour_is_disclosed():
-    """钳制照旧，但读者必须知道「多给的那部分没有效果」，而不是自己去量。"""
+    """钳制照旧，但读者必须同时知道两件事（658 重钉，645-B-02）：
+
+    * inset 被钳到 **0**（而不是原文写的「inset by 20」——21 时它就已经是 0）；
+    * 多给的 padding **没有**被丢掉：它仍然撑大每个模块的 frame，可能让本来排得下的
+      页排不下（`1e6` 实测 0 页 / 8 拒）。旧 docstring 的「多给的那部分没有效果」
+      正是 645 否定的说法，旧断言靠子串巧合仍然绿。
+    """
     scene = base.scenes()[1]
     result = pc.compile_page(
         scene.circuit,
@@ -110,8 +116,11 @@ def test_b07_a_padding_the_page_cannot_honour_is_disclosed():
         budget(frame_padding=1e6),
     )
     text = " ".join(result.notes)
-    assert "frame is inset by" in text, text
-    assert "no effect" in text, text
+    assert "frame is inset by 0 instead of going negative" in text, text
+    assert "still grows every module's frame" in text, text
+    assert "NOT dropped" in text, text
+    # 反例：这句话不许再说「没有效果」而不带限定。
+    assert "the rest has no effect" not in text, text
 
 
 def test_b07_the_default_padding_says_nothing_extra():

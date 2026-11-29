@@ -477,6 +477,29 @@ def page_layered_key(
     )
 
 
+def _as_float(value: float, label: str) -> float:
+    """``float(value)``, with the one failure this contract must never raise.
+
+    631B-01, in 645's own numbers: ``10**400`` is a legal Python ``int``, so the
+    type checks above let it through, and ``float(10**400)`` raises
+    ``OverflowError: int too large to convert to float`` **before**
+    ``math.isfinite`` can refuse it.  Every budget field is a number of canvas
+    units, so "this integer is too large to be a float" is an input problem and
+    gets the engine's one refusal, named, instead of an uncaught ``OverflowError``.
+    """
+    try:
+        return float(value)
+    except OverflowError:
+        if isinstance(value, int):
+            shape = f"an integer with {len(str(abs(value)))} digits"
+        else:
+            shape = repr(value)
+        raise PageCompileError(
+            f"budget.{label} is {shape} — the value is too large for a float, and "
+            "the budget is measured in canvas units (a float tops out near 1.8e308)"
+        ) from None
+
+
 def _check_budget(budget: PageCompileBudget) -> None:
     if budget.page_box is None:
         raise PageCompileError(
@@ -500,12 +523,13 @@ def _check_budget(budget: PageCompileBudget) -> None:
             )
     if isinstance(budget.grid, bool) or not isinstance(budget.grid, (int, float)):
         raise PageCompileError(f"grid must be a number, got {budget.grid!r}")
-    if not math.isfinite(float(budget.grid)):
+    grid = _as_float(budget.grid, "grid")
+    if not math.isfinite(grid):
         # 631B-01: NaN compares False to everything, so `<= 0` let it through and
         # `_snap` raised a bare ValueError — the one thing this compiler's
         # contract says never happens on an input problem.
         raise PageCompileError(f"grid must be a finite number, got {budget.grid!r}")
-    if budget.grid <= 0:
+    if grid <= 0:
         raise PageCompileError(f"grid must be positive, got {budget.grid!r}")
     # 631B-04: a count of pages is a whole number. `3.5` passed the `< 1` test and
     # then indexed a slice; `True` was only caught by accident, through the floor.
@@ -551,12 +575,13 @@ def _check_budget(budget: PageCompileBudget) -> None:
             "be retried with more room between its modules"
         )
     for value in budget.gap_ladder:
-        if (
-            isinstance(value, bool)
-            or not isinstance(value, (int, float))
-            or value <= 0
-            or not math.isfinite(float(value))
-        ):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise PageCompileError(
+                f"budget.gap_ladder holds {value!r}; every rung is a positive "
+                "multiplier of the module gap"
+            )
+        rung = _as_float(value, "gap_ladder")
+        if rung <= 0 or not math.isfinite(rung):
             raise PageCompileError(
                 f"budget.gap_ladder holds {value!r}; every rung is a positive "
                 "multiplier of the module gap"
@@ -568,8 +593,12 @@ def _check_budget(budget: PageCompileBudget) -> None:
             isinstance(value, bool)
             or not isinstance(value, (int, float))
             or value < 0
-            or not math.isfinite(float(value))
         ):
+            raise PageCompileError(
+                f"budget.{where} must be a non-negative number of canvas units, "
+                f"got {value!r}"
+            )
+        if not math.isfinite(_as_float(value, where)):
             raise PageCompileError(
                 f"budget.{where} must be a non-negative number of canvas units, "
                 f"got {value!r}"
@@ -587,6 +616,59 @@ def _check_budget(budget: PageCompileBudget) -> None:
             "budget.module_budget must be a drawcompiler.CompileBudget — the module "
             "compile runs the single-module pipeline with it"
         )
+
+
+# ---------------------------------------------------------------- the sheet
+
+
+def _same_keepout(left: Box, right: Box, tolerance: float = 1e-9) -> bool:
+    """Whether two keep-out boxes are the same rectangle (see `_page_keepouts`)."""
+    return all(abs(float(a) - float(b)) <= tolerance for a, b in zip(left, right))
+
+
+def _page_keepouts(
+    budget: PageCompileBudget, notes: list[str]
+) -> tuple[Box, ...]:
+    """The keep-outs this page is packed and gated against (648, 633A-01).
+
+    A page that states the sheet and **no** keep-out of its own is stating a page
+    with a title block: the block is a property of the sheet
+    (:func:`boardwise.core.pageframe.title_block_keepouts`), not a second field
+    the caller has to remember.  It is derived from ``budget.page_box`` here —
+    the same function on the same box the island and ordinary drawcompiler paths
+    call — and becomes the keep-out set the packer and the page gate read, so
+    S-01's 禁地 is geometry and not a sentence.  A caller that states regions of
+    its own keeps them **as stated**: the derivation does not add a second
+    rectangle to a page whose regions the caller chose.
+
+    ``notes`` takes the derivation's own account (the assumed corner, a sheet too
+    small to hold the block) and, whenever the final set does not hold the
+    sheet's block, a disclosure.  That branch is keyed on the block being absent,
+    never on "the caller stated no keep-out": an unrelated region on the page used
+    to silence the sentence while the block stayed unprotected (645-B-03), and a
+    caller that hands over its own regions still has to be told the sheet's table
+    is not one of them.
+    """
+    from boardwise.core import pageframe
+
+    if budget.keepouts:
+        effective = list(budget.keepouts)
+        sheet_block = pageframe.title_block_keepouts(budget.page_box)
+    else:
+        effective = list(
+            pageframe.title_block_keepouts(budget.page_box, notes=notes)
+        )
+        sheet_block = tuple(effective)
+    if not any(
+        _same_keepout(item, block) for item in effective for block in sheet_block
+    ):
+        notes.append(
+            f"{PAGE_COMPILER_NAME}: this page holds no title-block keep-out — the "
+            "sheet's own block was not reserved, so S-01's block is NOT protected "
+            "on this page; it is derived from budget.page_box only for a page that "
+            "states no keep-out of its own"
+        )
+    return tuple(effective)
 
 
 # ---------------------------------------------------------------- the entry
@@ -696,26 +778,34 @@ def compile_page(
         + f"), frame padding {budget.frame_padding:g}"
     )
     if budget.frame_padding > PAGE_MARGIN:
-        # 631B-07, 岳 J3 (loosen but disclose): the frame cannot borrow more than the
-        # sheet keeps at its edge — 534's rule, and it stays — but a padding the
-        # page cannot honour is the same page as the default, so the caller is told
-        # instead of being left to measure the difference.
+        # 631B-07 / 645-B-02: 534's clamp stays — a frame may not borrow more than
+        # the sheet keeps at its edge — but the sentence that stood here was the
+        # opposite of what the numbers do.  `_frame_inset` is
+        # `max(0, PAGE_MARGIN - frame_padding)`, so padding beyond PAGE_MARGIN is
+        # already fully spent on the inset (inset 0), and the *frame* is still grown
+        # by the whole padding in `_module_frame`: at 21 the inset is 0 and the page
+        # still fits (8 pages), at 1e6 the same rule refuses every variant (0 pages,
+        # 8 rejected).  So the note names the inset the clamp actually produces and
+        # says what the rest still does, instead of promising it is free.
         result.notes.append(
             f"{PAGE_COMPILER_NAME}: frame padding {budget.frame_padding:g} is more "
             f"than the {PAGE_MARGIN:g} units the sheet keeps at its edge, so the "
-            f"frame is inset by {PAGE_MARGIN:g} and the rest has no effect"
+            f"frame is inset by {_frame_inset(budget):g} instead of going negative — "
+            "the excess has no effect on the inset beyond that clamp, but it still "
+            "grows every module's frame, so it is NOT dropped: it can make a page "
+            "that would fit at the default padding not fit"
         )
-    if not budget.keepouts:
-        # 631B-03, 岳 J3.3: this path does not derive the sheet's title-block keep-out
-        # from `page_box` — the island chain does, this one does not, and the ruling
-        # keeps that leg closed here. The disclosure is what stands in for it: a page
-        # that was never checked against S-01's block must not read like one that was.
-        result.notes.append(
-            f"{PAGE_COMPILER_NAME}: no keep-out was stated, and this path does not "
-            "derive the sheet's own title block from budget.page_box — S-01's block "
-            "is NOT protected on this page; pass it in budget.keepouts if the drawing "
-            "has to clear it"
-        )
+    # 648 (633A-01/632A-01, 645-B-03): the sheet's title block is derived from
+    # `budget.page_box` right here and merged into the very tuple the packer
+    # (`_pack_modules` -> `pagepacking.pack_frames`) and the page gate read, so
+    # S-01's 禁地 is geometry and not a sentence.  Before this the page path only
+    # disclosed it: `compile_page(..., keepouts=())` returned `ok=True pages=8`
+    # while 4 objects sat inside the block.  The module compiles below are *not*
+    # given this box (`_module_budget_for` states why), which is the one place the
+    # derivation must not travel: a module is compiled without a page.
+    block_notes: list[str] = []
+    budget = replace(budget, keepouts=_page_keepouts(budget, block_notes))
+    result.notes.extend(block_notes)
     # 633B-01, 岳 2026-11-28 (b): the vocabulary a `sidePreferences` key has to come
     # from is the net classes this drawing actually has — `placement` reads that map
     # with `_net_class(...)`, so a key no net carries is stored and never asked for.
