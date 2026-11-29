@@ -87,16 +87,54 @@ imported, so this module keeps its own judgment. A page that states neither, a
 page whose `stubMin` is zero or absent, and every **power**-driven divider keeps
 the single-chain result byte for byte — only a declared signal top reads a
 family, because that is the measured two-branch island and nothing else.
+
+**The arms' values in the judgment (676-2: 630A-02 / 631A-02 / 631A-05).** Until
+this batch the grammar read the topology and nothing else, so `12 V→5 V` drawn
+with `10k/10k` and the same drawing with `100/1` bound, graded and compiled to
+byte-identical output: the arm values were printed on the sheet and never read.
+Three rulings shape the reading here, and each one is a sentence a reader can
+check:
+
+* **The contract states the requirement, not this module.** With no contract, or
+  with a contract that prices no rail, nothing is judged and nothing is said —
+  a caller that never promised a contract has not been failed (095's rule, the
+  same one `power-entry` states). A value judgment exists **only** when the
+  contract declares a voltage at **both** ends of one two-arm chain: the `in`
+  net and the `tap` net. One end declared is not a requirement, and the note
+  says which end is unstated instead of judging a ratio against a voltage
+  nobody promised.
+* **No invented tolerance.** The contract has no tolerance slot of its own, so
+  the one machine-readable place it can state one is a decision entry whose
+  `subject` is the tap net and whose `value` is `±N%` or a voltage
+  (`decisions[{tap}].value`). Stated → `err` is compared with it. Not stated →
+  `V_calc`, `err` and both declared ends are reported and the note says **no
+  declared tolerance, so not judged**. No 1%/5% default is written here: a
+  threshold this build made up would be a verdict the author never asked for.
+* **"Cannot check" is never "passed".** An arm whose Value is empty, absent, or
+  not a resistance this build can read makes the ratio uncomputable, and that is
+  a `FAILURE_FACTS_MISSING` naming the designator and quoting the Value — the
+  bind refuses rather than binding an unchecked divider. The note that travels
+  with a bound divider (in the `upper_arm` binding's evidence) is the account of
+  what was checked and what was not.
+
+The failure for a ratio that misses a declared tolerance is `circuit-invalid`,
+not `facts-missing`: the facts are all present and they disagree — the two arms
+do not produce the declared output. Nothing here moves a part: the note lives in
+the evidence, and a divider this grammar binds still compiles to the same
+candidate byte for byte.
 """
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Mapping
 
 from ...core.circuitspec import CircuitSpec
+from ...core.designintent import SECTION_DECISIONS, SECTION_RAILS
 from ...core.presentationspec import DEFAULT_SIDE_PREFERENCES, PresentationSpec
 from ...core.symbolprofile import SymbolProfile
+from ...core.values import find_resistance_ohms, find_voltage_volts
 from .base import (
     ABOVE,
     BELOW,
@@ -122,7 +160,9 @@ from .base import (
     bound_result,
     connected_net_sets,
     declares_modules,
+    declared_rail_voltage,
     evidence,
+    intent_document,
     modules_of_part,
     net_clause,
     net_provenance,
@@ -172,6 +212,27 @@ SIGNAL_TOP_DIRECTIONS: tuple[str, ...] = ("input", "source")
 #: signal input port (the 057 branch).
 TOP_POWER = "power"
 TOP_SIGNAL = "signal"
+
+#: The tolerance a contract may state for a divided output, in the one
+#: machine-readable field it carries beside a subject: a decision's `value`.
+#: Two spellings, and only these two: a percentage of the declared output
+#: voltage (``1%``), or an absolute voltage (``0.25V``). Anything else is named
+#: and refused; nothing here supplies a default (676-2's first ruling).
+TOLERANCE_PERCENT = re.compile(r"^\s*[±+\-]?\s*(\d+(?:\.\d+)?)\s*%\s*$")
+
+
+@dataclass(frozen=True)
+class _Tolerance:
+    """What the contract says about the tolerance, or why nothing is judged."""
+
+    fraction: float | None = None
+    volts: float | None = None
+    where: str = ""
+    why: str = ""
+
+    @property
+    def stated(self) -> bool:
+        return self.fraction is not None or self.volts is not None
 
 
 @dataclass(frozen=True)
@@ -250,7 +311,9 @@ class VoltageDividerGrammar:
             chain for chain in chains
             if not any(chain is taken for taken in family)
         ]
-        return self._result(circuit, presentation, edges, family, others, dropped)
+        return self._result(
+            circuit, presentation, edges, family, others, dropped, intent
+        )
 
     # ------------------------------------------------------------- internals
 
@@ -318,6 +381,7 @@ class VoltageDividerGrammar:
         family: list[_Chain],
         others: list[_Chain],
         dropped: list[_Chain],
+        intent: object | None = None,
     ) -> GrammarResult:
         runners = evidence(
             _runner_up_note(len(family), others),
@@ -346,6 +410,7 @@ class VoltageDividerGrammar:
         bindings: list[RoleBinding] = []
         constraints: list[RelativeConstraint] = []
         obligations: list[GrammarObligation] = []
+        value_failures: list[GrammarFailure] = []
 
         for chain in family:
             chain_nets = (chain.in_net, *chain.taps, chain.gnd_net)
@@ -357,6 +422,14 @@ class VoltageDividerGrammar:
             branch_constraints: list[RelativeConstraint] = []
             chain_obligations: list[GrammarObligation] = []
             chain_branches: list[str] = []
+            # 676-2: what the arms' values do to the declared output. The note
+            # rides on the upper arm (the power-side arm whose value the reader
+            # checks first); a refusal is collected and returned as the bind's
+            # failure, because an unchecked divider is not a bound one.
+            chain_value_failures, value_note = _divider_value_judgment(
+                circuit, chain, intent
+            )
+            value_failures.extend(chain_value_failures)
 
             for index, arm in enumerate(chain.arms):
                 role = _arm_role(index, len(chain.arms))
@@ -370,6 +443,7 @@ class VoltageDividerGrammar:
                             f"chain chosen: {chain.describe()}",
                             arm_note(circuit, self.profiles, chain_nets),
                             f"provenance={prov}",
+                            value_note if index == 0 else "",
                             runners,
                         ),
                     )
@@ -573,6 +647,11 @@ class VoltageDividerGrammar:
                             ),
                         )
                     )
+        # A ratio that misses a declared tolerance, or an arm whose value cannot
+        # be read while the contract requires one, refuses the bind: a divider
+        # that was not checked is not a divider that passed (631A-05).
+        if value_failures:
+            return refused_result(value_failures)
         return bound_result(bindings, constraints, obligations)
 
 
@@ -899,6 +978,198 @@ def _cross_module_failure(
             "entry, or fix the module split if the circuit is not one divider"
         ),
     )
+
+
+def _divider_value_judgment(
+    circuit: CircuitSpec,
+    chain: _Chain,
+    intent: object | None,
+) -> tuple[list[GrammarFailure], str]:
+    """What the arms' values say about the declared output, and what they cannot say.
+
+    Three outcomes, and the notes are the record of which one happened:
+
+    * **no requirement** — no contract, a contract pricing no rail, a ladder that
+      is not one upper arm over one lower arm, or a divider whose ends are not
+      both priced: nothing is judged (``[]``) and the note names the end that is
+      unstated. 095's rule: a caller who never promised a contract is not
+      lectured, so a bind with no contract writes no note at all.
+    * **cannot check** — both ends priced, an arm's Value empty/absent/unreadable
+      (631A-05): a `facts-missing` failure naming the designator and quoting the
+      Value. A divider this build could not compute is not a divider that passed.
+    * **checked** — `V_calc = V_in × R_lower / (R_upper + R_lower)` and
+      `err = |V_calc − V_out|`, reported with all four numbers. The verdict is
+      taken **only** against a tolerance the contract itself states
+      (:func:`_declared_tolerance`): stated → inside it passes and outside it is a
+      `circuit-invalid` failure with the numbers; not stated → the numbers are
+      reported and the note says no declared tolerance, so not judged.
+    """
+    document, _path = intent_document(intent)
+    if document is None or not document.entries(SECTION_RAILS):
+        return [], ""
+    vin = declared_rail_voltage(document, chain.in_net)
+    if len(chain.arms) != 2 or len(chain.taps) != 1:
+        return [], (
+            f"divider ratio unjudged: {chain.describe()} has {len(chain.arms)} arms "
+            f"and {len(chain.taps)} tap(s) — a ratio is exactly one upper arm over one "
+            "lower arm, and this build does not pick one tap of a ladder as the output"
+        )
+    upper, lower = chain.arms
+    tap = chain.taps[0]
+    vout = declared_rail_voltage(document, tap)
+    if vin.volts is None or vout.volts is None:
+        return [], (
+            "divider ratio unjudged: "
+            + "; ".join(why for why in (vin.why, vout.why) if why)
+            + f" — the contract prices no voltage at both ends of {chain.describe()}, "
+            "so this divider carries no value requirement to check"
+        )
+    failures: list[GrammarFailure] = []
+    readings: dict[str, float] = {}
+    for part_id in (upper, lower):
+        part = circuit.part(part_id)
+        value = (part.value if part is not None else "") or ""
+        read = find_resistance_ohms(value) if value.strip() else None
+        if read is not None and read[0] > 0.0:
+            readings[part_id] = read[0]
+            continue
+        if part is None:
+            stated = "no entry in CircuitSpec.parts[]"
+        elif not value.strip():
+            stated = "an empty Value"
+        else:
+            stated = (
+                f"Value {value!r}, which this build cannot read as a resistance"
+            )
+        failures.append(
+            GrammarFailure(
+                category=FAILURE_FACTS_MISSING,
+                subject=part_id,
+                detail=(
+                    f"{part_id} states {stated} — so the divider {chain.describe()} "
+                    f"cannot be checked against the contract's {vin.volts:g} V at "
+                    f"{chain.in_net!r} and {vout.volts:g} V at {tap!r}: the ratio, and "
+                    "with it the whole comparison, needs both arms' resistances"
+                ),
+                action=(
+                    f"write the resistance into {part_id}'s Value (10k, 4R7, 100R — "
+                    "or '10k 1%' with the tolerance token): the contract already "
+                    f"states both ends of {tap!r}"
+                ),
+            )
+        )
+    if failures:
+        return failures, ""
+    r_upper, r_lower = readings[upper], readings[lower]
+    if r_upper + r_lower <= 0.0:
+        return [
+            GrammarFailure(
+                category=FAILURE_CIRCUIT_INVALID,
+                subject=upper,
+                detail=(
+                    f"{upper}={r_upper:g} Ω and {lower}={r_lower:g} Ω leave no "
+                    "resistance between the ends, so the ratio is undefined"
+                ),
+                action=(
+                    "state the real resistances, or fix the circuit if an arm really "
+                    "is a short"
+                ),
+            )
+        ], ""
+    v_calc = vin.volts * r_lower / (r_upper + r_lower)
+    err = abs(v_calc - vout.volts)
+    numbers = (
+        f"R_upper={upper}={r_upper:g} Ω, R_lower={lower}={r_lower:g} Ω, "
+        f"V_in={vin.volts:g} V ({_voltage_where(vin)}), V_calc={v_calc:g} V, "
+        f"V_out declared={vout.volts:g} V ({_voltage_where(vout)}), "
+        f"err={err:g} V ({err / vout.volts * 100:g}%)"
+    )
+    tolerance = _declared_tolerance(document, tap)
+    if not tolerance.stated:
+        return [], (
+            f"divider ratio computed, not judged: {numbers} — {tolerance.why}, and a "
+            "threshold this build invented would be a verdict nobody asked for: no "
+            "declared tolerance, so not judged"
+        )
+    limit = (
+        tolerance.fraction * vout.volts
+        if tolerance.fraction is not None
+        else float(tolerance.volts or 0.0)
+    )
+    where = tolerance.where
+    if err <= limit + 1e-12:
+        return [], (
+            f"divider ratio within the declared tolerance: {numbers}; the contract's "
+            f"tolerance {where} is ±{limit:g} V and err={err:g} V is inside it"
+        )
+    return [
+        GrammarFailure(
+            category=FAILURE_CIRCUIT_INVALID,
+            subject=upper,
+            detail=(
+                f"{numbers}; the contract's tolerance {where} is ±{limit:g} V and "
+                f"err={err:g} V ({err / vout.volts * 100:g}%) is outside it — these two "
+                f"arms do not divide {vin.volts:g} V into the {vout.volts:g} V the "
+                f"contract requires at {tap!r}"
+            ),
+            action=(
+                f"pick {upper}/{lower} so that {vin.volts:g} V × R_lower / "
+                f"(R_upper + R_lower) lands within ±{limit:g} V of {vout.volts:g} V, or "
+                f"correct the contract's {tap!r} voltage if {vout.volts:g} V is not the "
+                "target"
+            ),
+        )
+    ], ""
+
+
+def _declared_tolerance(document: object, tap: str) -> _Tolerance:
+    """The contract's tolerance for the divided output, or why there is none.
+
+    The contract's rail entries are a closed key set with no tolerance slot, so
+    the only machine-readable string it carries beside a subject is a decision's
+    ``value`` (``decisions[].value``, read by :mod:`boardwise.rules.params` for
+    the same reason). The subject read here is the **tap net** — the node whose
+    divided voltage the tolerance is about. Absent, empty, or unreadable, the
+    answer says which, and no caller may turn that into a threshold.
+    """
+    entry = None
+    if document is not None:
+        try:
+            entry = document.entry(SECTION_DECISIONS, tap)  # type: ignore[attr-defined]
+        except AttributeError:
+            entry = None
+    if entry is None:
+        return _Tolerance(
+            why=f"the contract records no decision for the divided output {tap!r}"
+        )
+    text = (getattr(entry, "stated_value", "") or "").strip()
+    if not text:
+        return _Tolerance(
+            why=(
+                f"the contract's decision for {tap!r} states no machine-readable "
+                "value (decisions[].value)"
+            )
+        )
+    where = f"decisions[{tap}].value={text!r}"
+    match = TOLERANCE_PERCENT.match(text)
+    if match is not None:
+        return _Tolerance(fraction=float(match.group(1)) / 100.0, where=where)
+    volts = find_voltage_volts(text)
+    if volts is not None:
+        return _Tolerance(volts=volts[0], where=where)
+    return _Tolerance(
+        why=(
+            f"the contract's decision for {tap!r} states value {text!r}, which this "
+            "build cannot read as a tolerance (±N% or a voltage)"
+        )
+    )
+
+
+def _voltage_where(rail) -> str:  # rail: base.RailVoltage
+    """Where a declared rail voltage came from, for the note's account."""
+    if getattr(rail, "where", ""):
+        return f"the contract's {rail.where} for rail {rail.net!r}"
+    return f"the contract's rail {rail.net!r}"
 
 
 def _spec_net_clause(circuit: CircuitSpec, net_id: str) -> str:
