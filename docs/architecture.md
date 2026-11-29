@@ -365,6 +365,36 @@ on purpose, because the compiler is the part that must work with no editor:
   four grammars share, so it belongs to a later batch (measurements and the
   088b evidence are in `evidence/088b/`).
 
+  **Values are read, and judged (676).** The bind is still the structural one
+  described above; what 676 added is a judgement over the values the bound
+  circuit states, and it is three checkable things. *The numbers are read* —
+  `voltage-divider` reads both arms' `Value`s and reports `V_calc` and `err`
+  (only when the contract prices **both** ends of the chain: one end priced is
+  not a requirement, and the note names the end that is unstated); `flyback`
+  reads the feedback pair and the reference the contract names and reports the
+  ratio; `power-entry` reads the rating of the series element against the
+  `continuousCurrent` its rail declares — speaking of it as a fuse only when the
+  part's own fields (`Value`, `params`, `symbolRef`, `mpn`) say so — and a
+  capacitor's voltage from `Value`, `params` or the symbol's own name;
+  `ic-periphery` refuses a core row whose five identity fields (`symbolRef`,
+  `Value`, `mpn`, `lcsc`, `params`) are all empty. *The tolerance is the
+  contract's to state, and this build supplies none* — the one machine-readable
+  slot beside a subject is `decisions[<subject>].value` (`±1%`, or an absolute
+  voltage or current); with no such entry the computed numbers are reported and
+  the note says **no declared tolerance, so not judged**, and no default is
+  written into these grammars (the divider's own test asserts neither `1%` nor
+  `5%` appears in the note it emits). *A value that cannot be read is a
+  `facts-missing` failure that quotes the field*, never a silent pass —
+  `Value 'banana'`, *an empty Value*, `symbolRef 'Fuse-1206'` each arrive as a
+  `facts-missing` naming the designator, quoting what the field says, and
+  naming the field to write in its `action`; a ratio that misses a **declared**
+  tolerance is `circuit-invalid` instead, because there the facts are present
+  and they disagree. A judgement moves no part: the note and the failure live in
+  the evidence, and the geometry it accompanies is the geometry the values never
+  touched (pinned by `tests/test_676_divider_values.py`,
+  `test_676_flyback_values.py`, `test_676_power_entry_values.py` and
+  `test_676_periphery_roles.py`).
+
 The three rules the pair leans on: an offline plan is never landed without a page
 it was built against (`--page`, or a page `--new-page` creates and reads back; a
 `--new-page` beside a page the plan already carries is **refused**, never ignored
