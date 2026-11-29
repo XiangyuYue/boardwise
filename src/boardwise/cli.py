@@ -11806,6 +11806,21 @@ def _draw_plan_is_island_page(plan) -> bool:
     )
 
 
+def _draw_plan_is_page_plan(args) -> bool:
+    """Is this landing a **page document's** drawing (057 `PageLayoutPlan`)? (632A-02)
+
+    `_draw_plan_is_island_page` answers for a plan that **says** it is a page in its
+    own notes (the marker 569 writes).  A page document handed to
+    ``draw apply <page.json>`` says it differently: its plan is **rebuilt at apply
+    time** by `_cmd_draw_apply_page`, so the rebuilt plan's notes are a fresh set and
+    the island predicate answers ``False`` — 632A-02's measured shape.  What the
+    landing does hold is the document itself (``args._page_document``), so the
+    landing asks it, and the two identities stay separately named: a plan that says
+    it is a page, and a page document whose plan was built for it.
+    """
+    return getattr(args, "_page_document", None) is not None
+
+
 def _draw_same_box(left, right, *, tolerance: float = 1e-6) -> bool:
     """Are two boxes the same sheet, to a float's worth of noise?
 
@@ -11816,6 +11831,51 @@ def _draw_same_box(left, right, *, tolerance: float = 1e-6) -> bool:
     if len(left) != len(right):
         return False
     return all(abs(a - b) <= tolerance for a, b in zip(left, right))
+
+
+def _draw_landing_title_block(
+    live_attrs: dict[str, str],
+    live_box,
+    sheet,
+    recorded_rect,
+    notes: list[str],
+) -> tuple[str, tuple[float, float, float, float] | None]:
+    """The title block the landing page draws, or why the plan may not land (635A-01).
+
+    ``draw apply`` already knew the sheet (the page box was compared) and what the
+    plan reserved; it never derived the block **on this page** and compared the
+    two, so a page with the same ``Width``/``Height`` but another
+    ``Title Block Position`` or ``Blade Width`` read as "matches" and the drawing
+    landed inside a table the plan never cleared (6 of 7 cases in
+    ``outputs/hole635/TRIAGE.md`` §0.1).
+
+    The reader is the page's own, the same one the compile side should use:
+    :func:`pageframe.title_block_from_sheet_attrs` over the attributes the live
+    page's record stream handed over.  A page that could not be read (only
+    ``--page-box`` was stated) falls back to the compile stage's derivation
+    :func:`pageframe.title_block_keepouts`, which says in ``notes`` that its corner
+    is an assumption — and that derivation is what the plan recorded, so the
+    fallback can only ever agree; it never invents a mismatch.
+
+    Returns ``(code, rect)``.  ``("", None)`` means the page draws no title block
+    at all (``Title Block = 0``): there is no table to land inside, and the plan's
+    conservative reservation is not compared.  ``("", rect)`` is a landing that may
+    proceed.  ``("landing_title_block_mismatch", rect)`` must be refused before the
+    first write.
+    """
+    from .core import pageframe
+
+    if live_attrs and live_box is not None:
+        landing = pageframe.title_block_from_sheet_attrs(live_attrs, notes=notes)
+    else:
+        keepouts = pageframe.title_block_keepouts(sheet, notes=notes)
+        landing = keepouts[0] if keepouts else None
+    if landing is None:
+        return "", None
+    rect = tuple(float(value) for value in landing)
+    if not _draw_same_box(rect, recorded_rect):
+        return "landing_title_block_mismatch", rect
+    return "", rect
 
 
 def _draw_live_page_box(
@@ -12006,7 +12066,44 @@ def _draw_output_checks(args: argparse.Namespace, command: str, *, plan: bool) -
         _draw_output_check(command, "--json", args.json_path, directory=False)
 
 
-def _draw_compile(args: argparse.Namespace, *, page_box, notes: list[str]):
+def _draw_title_block_keepout(
+    page_box,
+    sheet_attrs,
+    notes: list[str],
+) -> tuple:
+    """The sheet's title-block keep-out for an island page (634A-01/633A-04).
+
+    ``sheet_attrs`` is what a page reader handed over — the live page's own
+    record stream in `draw plan`'s bound path.  When it is present the block is
+    asked of :func:`pageframe.title_block_from_sheet_attrs`, the **same reader**
+    `draw apply` compares against (635A-01), so the compile clears the rectangle
+    the page actually draws: another corner moves it and ``Title Block = 0``
+    removes it.  A caller with no attributes (`--page-box` alone) falls back to
+    :func:`pageframe.title_block_keepouts`, which says in ``notes`` that its
+    corner is the measured assumption.
+
+    634A-05: a page that declares ``Title Block = 0`` is answered by
+    ``title_block_keepouts(has_title_block=False)`` rather than by a second
+    sentence here, so the two APIs state one fact in one wording.
+    """
+    from .core import pageframe
+
+    if sheet_attrs:
+        block = pageframe.title_block_from_sheet_attrs(sheet_attrs, notes=notes)
+        if block is not None:
+            return (block,)
+        if str(sheet_attrs.get("Title Block", "") or "").strip() == (
+            pageframe.NO_TITLE_BLOCK
+        ):
+            return pageframe.title_block_keepouts(
+                page_box, has_title_block=False, notes=notes
+            )
+    return pageframe.title_block_keepouts(page_box, notes=notes)
+
+
+def _draw_compile(
+    args: argparse.Namespace, *, page_box, notes: list[str], sheet_attrs=None
+):
     """Compile the two specs. Raises :class:`_DrawInputError` for anything unreadable.
 
     095 A4: the compiler reads the design intent when the caller names one
@@ -12027,28 +12124,63 @@ def _draw_compile(args: argparse.Namespace, *, page_box, notes: list[str]):
 
     530G: a presentation that declares **several islands** is drawn as a *page*
     (`drawcompiler.compile` step 5), and a page has a title block in one of its
-    corners — S-01's keep-out.  The block is derived here from the page box this
-    stage was handed, because that box is the only page statement this stage has
-    (`--page-box`; there is no attribute read-back on this path), and it travels
-    on the budget so the packer and the gate are handed one derivation rather than
-    two.  The single-module path is untouched: it draws a module, and this stage
+    corners — S-01's keep-out.  The block is derived here, because that box is
+    the only page statement this stage has on the offline path
+    (`--page-box`; there is no attribute read-back there), and it travels on the
+    budget so the packer and the gate are handed one derivation rather than two.
+    The single-module path is untouched: it draws a module, and this stage
     states no sheet for a module.
+
+    634A-01 / 633A-04: when the caller has the page's own **attributes**
+    (``sheet_attrs``, read by `_draw_live_page_box` off the live page), they are
+    the page statement, and :func:`_draw_title_block_keepout` asks
+    `pageframe.title_block_from_sheet_attrs` — the reader the landing compares
+    against — instead of deriving the measured corner from the box.  Without
+    them the box-only derivation stands, and now says so in ``notes`` (634A-07).
+    661: they also travel on the budget (``CompileBudget.sheet_attrs``), because
+    the engine derives the block on its own path as well — the same record
+    reaching both readers is what keeps a page from being reserved two blocks.
     """
     from .core import pageframe
     from .engines import drawcompiler
 
     circuit, presentation, profiles = _draw_inputs(args)
     budget = drawcompiler.CompileBudget(page_box=page_box)
+    if sheet_attrs:
+        # 661: the page's attributes travel to the engine too.  They are the page
+        # statement `_draw_title_block_keepout` reads below for `budget.keepouts`,
+        # and the engine derives the block itself; without them it derives the
+        # measured corner as well, and the page holds two title blocks — its own
+        # and a phantom one at corner 3 (measured: (10, 635, 710, 815) beside
+        # (460, 10, 1160, 190)).  One reader, one block.
+        budget.sheet_attrs = dict(sheet_attrs)
     if page_box is not None and len(presentation.effective_islands()) > 1:
-        keepout = pageframe.title_block_keepouts(page_box)
+        from_attrs = bool(sheet_attrs)
+        keepout = _draw_title_block_keepout(page_box, sheet_attrs, notes)
+        # 662: the corner the plan's note names is the corner this compile used.
+        # 650 read `Title Block Position` here and reserved that rectangle, but
+        # the note still said 「corner 3 (position not read at compile time)」 over
+        # a corner-1 rectangle — a disclosure telling the old story.  The reading
+        # is made once, here, and handed to the note: `core.pageframe` never
+        # guesses which of the two it was given.
+        position, assumed = (
+            pageframe.corner_from_sheet_attrs(sheet_attrs)
+            if from_attrs
+            else (None, None)
+        )
         if keepout:
             budget.keepouts = keepout
             notes.append(
                 "S-01: reserving the sheet's title block "
                 f"{tuple(round(value, 1) for value in keepout[0])} as a keep-out "
-                "for the island page (derived from the run's sheet box by "
-                "core.pageframe; the block is the sheet symbol's own table, "
-                "anchored to the sheet corner)"
+                "for the island page ("
+                + (
+                    "read off the page's own sheet attributes by core.pageframe"
+                    if from_attrs
+                    else "derived from the run's sheet box by core.pageframe"
+                )
+                + "; the block is the sheet symbol's own table, anchored to the "
+                "sheet corner)"
             )
             # 533: the same fact, in the one spelling a **later landing** can
             # read.  `draw apply` runs in its own process against a plan file, so
@@ -12056,7 +12188,18 @@ def _draw_compile(args: argparse.Namespace, *, page_box, notes: list[str]):
             # to it — and a landing that cannot tell a protected drawing from
             # 532's unprotected one is exactly how the island page landed inside
             # the title block twice.
-            notes.append(pageframe.keep_out_note(page_box, keepout))
+            notes.append(pageframe.keep_out_note(
+                page_box, keepout, position=position, assumed=assumed,
+            ))
+        elif from_attrs and str(sheet_attrs.get("Title Block", "") or "").strip() == (
+            pageframe.NO_TITLE_BLOCK
+        ):
+            # 662: a page that declares `Title Block = 0` is a **legal** page with
+            # nothing to clear, and it used to leave the plan with no record at
+            # all — which `draw apply` can only read as 「reserved nothing」 (the
+            # 530F/532 shape) and refuse by name.  The fact is written down so a
+            # landing can tell the two apart (`page_no_block_from_notes`).
+            notes.append(pageframe.keep_out_note(page_box, None))
     intent = _intent_source_for_apply(args, "", notes)
     return (
         drawcompiler.compile(circuit, presentation, profiles, budget, intent=intent,
@@ -13000,6 +13143,7 @@ def _cmd_draw_plan(args: argparse.Namespace) -> int:
         print(f"boardwise draw plan: {exc}", file=sys.stderr)
         return 5
     bound_live = bool(args.page or args.project or args.instance)
+    sheet_attrs: dict[str, str] = {}
     if _draw_island_count(args) > 1 and page_box is None and bound_live:
         # 533: an island page bound to a live page is packed for a sheet whose
         # title block has to be kept out of — S-01 — and the sheet is right
@@ -13019,6 +13163,7 @@ def _cmd_draw_plan(args: argparse.Namespace) -> int:
             )
             return code
         page_box = box
+        sheet_attrs = attrs
         notes.append(
             "S-01: the sheet was read off the live page, not stated by hand — "
             f"Width {attrs.get('Width')} x Height {attrs.get('Height')}, Blade Width "
@@ -13037,7 +13182,7 @@ def _cmd_draw_plan(args: argparse.Namespace) -> int:
         )
     try:
         result, circuit, presentation, profiles = _draw_compile(
-            args, page_box=page_box, notes=notes
+            args, page_box=page_box, notes=notes, sheet_attrs=sheet_attrs
         )
     except _DrawInputError as exc:
         print(f"boardwise draw plan: {exc}", file=sys.stderr)
@@ -13101,8 +13246,13 @@ def _cmd_draw_plan(args: argparse.Namespace) -> int:
     ]
     if len(presentation.effective_islands()) > 1:
         plan_notes.append(islandlayout.ISLAND_PAGE_KIND)
+    # 662: the 「this page has no title block」 record travels by the same route,
+    # and it needs its own prefix because the reservation reader must keep
+    # answering `None` for it (`page_keep_out_from_notes`) while
+    # `page_no_block_from_notes` claims it.  A plan that dropped it here would be
+    # indistinguishable from 530F/532's unprotected one at the landing.
     plan_notes.extend(note for note in notes if str(note).startswith(
-        pageframe.KEEP_OUT_NOTE_PREFIX
+        (pageframe.KEEP_OUT_NOTE_PREFIX, pageframe.NO_BLOCK_NOTE_PREFIX)
     ))
 
     def build() -> int:
@@ -14257,7 +14407,7 @@ async def _draw_apply_flow(
             )
             return done(4, "refused", "focus_inconsistent")
 
-    # ---- 1b. the island page's sheet (S-01), before anything is written ----
+    # ---- 1b. the page's sheet (S-01), before anything is written ----
     #
     # 533. The drawing that started this batch was an island page packed with no
     # sheet, landed on a page whose title block nobody had reserved, and 32
@@ -14269,22 +14419,60 @@ async def _draw_apply_flow(
     # the drawing is about to land on. A plan that reserved nothing is refused —
     # no read-back, no `--page-box`, no heuristic makes an unprotected packing
     # safe, and a landing cannot re-pack a drawing that is already a file.
-    if _draw_plan_is_island_page(plan):
+    #
+    # 632A-02: two plans draw a page, and 533 named only the first — a plan that
+    # says it is an island page in its notes, and a **page document** whose plan
+    # `_cmd_draw_apply_page` rebuilds at apply time. The second never carried
+    # either mark, so the whole leg (the sheet read, the comparison, the refusal)
+    # was skipped for it. The two identities are asked separately, by their own
+    # predicates, and this leg is entered by either.
+    island_page_plan = _draw_plan_is_island_page(plan)
+    page_document_plan = _draw_plan_is_page_plan(args)
+    if island_page_plan or page_document_plan:
         from .core import pageframe
         from .parsers import schematic
 
         reserved = pageframe.page_keep_out_from_notes(plan.change.draw_notes)
-        if reserved is None:
+        # 662: 「this page has no title block」 is a legal packing, not the
+        # 「reserved nothing」 shape 533 refuses.  650 wrote no record for
+        # `Title Block = 0` at all, so the two were indistinguishable and a
+        # correct drawing could never land.  The no-block reader is asked first,
+        # because the reservation reader answers `None` for both by design.
+        no_block = (
+            pageframe.page_no_block_from_notes(plan.change.draw_notes)
+            if reserved is None
+            else None
+        )
+        if reserved is None and no_block is None:
             notes.append(
-                "this plan is an island page that reserved **no** sheet title block "
-                "(no --page-box at compile time, and nothing read off a page), so its "
-                "packing never cleared the title block — S-01's keep-out is what "
-                "530F deviation 4 and 532 both landed inside. Re-run `draw plan` "
-                "against the page (the sheet is then read off it) or with "
-                "--page-box x0,y0,x1,y1; nothing was written"
+                (
+                    "this plan is an island page that reserved **no** sheet title block "
+                    "(no --page-box at compile time, and nothing read off a page), so its "
+                    "packing never cleared the title block — S-01's keep-out is what "
+                    "530F deviation 4 and 532 both landed inside. Re-run `draw plan` "
+                    "against the page (the sheet is then read off it) or with "
+                    "--page-box x0,y0,x1,y1; nothing was written"
+                ) if island_page_plan else (
+                    "this plan belongs to a page document (057 `PageLayoutPlan`), and "
+                    "the document states no sheet box, so no title-block reservation "
+                    "could be derived for it — a landing that does not know the sheet "
+                    "cannot prove the page's table was cleared (S-01). Recompile the "
+                    "page with --page-box, or land the plan `draw plan` wrote (it "
+                    "records the sheet); nothing was written"
+                )
             )
-            return done(5, "refused", "island_page_title_block_not_reserved")
-        recorded_box, recorded_rect = reserved
+            return done(
+                5, "refused",
+                "island_page_title_block_not_reserved" if island_page_plan
+                else "page_plan_title_block_not_reserved",
+            )
+        if reserved is None:
+            # the plan recorded 「no title block on this page」: the sheet it names
+            # is the sheet this landing must agree with, and the block it never
+            # reserved is `None` rather than a rectangle.
+            recorded_box, recorded_rect = no_block, None
+        else:
+            recorded_box, recorded_rect = reserved
         stated = _draw_page_box(args.page_box)
         payload = await call(
             "sys.get_document_source", {"maxChars": 4_000_000},
@@ -14296,7 +14484,10 @@ async def _draw_apply_flow(
         sheet = live_box or stated
         report["titleBlock"] = {
             "planRecordedPageBox": list(recorded_box),
-            "planRecordedTitleBlock": list(recorded_rect),
+            "planRecordedTitleBlock": (
+                list(recorded_rect) if recorded_rect is not None else None
+            ),
+            "planRecordedNoTitleBlock": recorded_rect is None,
             "liveAttributes": dict(live_attrs),
             "livePageBox": list(live_box) if live_box else None,
             "statedPageBox": list(stated) if stated else None,
@@ -14307,7 +14498,7 @@ async def _draw_apply_flow(
         }
         if sheet is None:
             notes.append(
-                "this plan reserved a title block for a sheet, but the sheet it is "
+                "this plan recorded the sheet it was packed for, but the sheet it is "
                 "landing on could not be established: the live page's own source "
                 f"answered no usable Width/Height ({len(source_text)} char(s) read, "
                 f"{len(live_attrs)} sheet attribute(s): "
@@ -14325,13 +14516,89 @@ async def _draw_apply_flow(
                 "page. Re-plan against this page; nothing was written"
             )
             return done(5, "refused", "landing_sheet_mismatch")
-        notes.append(
-            "S-01: the plan's own title-block reservation "
-            f"{tuple(round(value, 1) for value in recorded_rect)} matches the sheet it "
-            f"is landing on ({sheet}; "
-            + ("read off the live page" if live_box else "stated by --page-box")
-            + ")"
-        )
+        if recorded_rect is None:
+            # 662: the plan's page declares no title block, so there is no
+            # rectangle to compare — the **statement** is compared instead.  A
+            # page that draws a table has a keep-out this packing never cleared,
+            # and that is the only thing that can make this landing unsafe.
+            if not live_attrs:
+                notes.append(
+                    "the plan records that the page it was packed for declares no "
+                    "title block (`Title Block = 0`), but this page's own sheet "
+                    f"attributes could not be read ({len(live_attrs)} attribute(s) "
+                    f"from {len(source_text)} char(s)), so the landing cannot confirm "
+                    "it draws none — a block derived from the sheet box alone always "
+                    "reserves one, and cannot tell 「no table」 from 「a table nobody "
+                    "cleared」. Re-plan against this page; nothing was written"
+                )
+                return done(5, "refused", "landing_title_block_unreadable")
+            declared = str(live_attrs.get("Title Block", "") or "").strip()
+            if declared == pageframe.NO_TITLE_BLOCK:
+                notes.append(
+                    "S-01: both the plan's page and the page it is landing on declare "
+                    f"no title block (`Title Block = {pageframe.NO_TITLE_BLOCK}`) on "
+                    f"the sheet {recorded_box}, so there is no table to land inside "
+                    "and nothing was reserved to compare — the landing is allowed "
+                    "with nothing to clear (no keep-out was ever needed on this page)"
+                )
+            else:
+                landing = pageframe.title_block_from_sheet_attrs(
+                    live_attrs, notes=notes
+                )
+                report["titleBlock"]["liveTitleBlock"] = (
+                    list(landing) if landing is not None else None
+                )
+                notes.append(
+                    "the plan records that the page it was packed for declares no "
+                    "title block, but the page it is landing on "
+                    + (
+                        f"declares `Title Block = {declared}`"
+                        if declared
+                        else "states no `Title Block` at all, so one is assumed "
+                        "(the safe direction)"
+                    )
+                    + " and draws it at "
+                    f"{tuple(round(float(value), 1) for value in landing)} — the "
+                    "keep-out this packing never had to clear is a table on this "
+                    "page. Re-plan against this page; nothing was written"
+                )
+                return done(5, "refused", "landing_title_block_unexpected")
+        else:
+            verdict, landing_rect = _draw_landing_title_block(
+                live_attrs, live_box, sheet, recorded_rect, notes
+            )
+            report["titleBlock"]["liveTitleBlock"] = (
+                list(landing_rect) if landing_rect is not None else None
+            )
+            if verdict:
+                notes.append(
+                    "the plan reserved the title block "
+                    f"{tuple(round(float(value), 1) for value in recorded_rect)}, but "
+                    "the page it is landing on draws it at "
+                    f"{tuple(round(float(value), 1) for value in landing_rect)} — the "
+                    "block moves with the page's own `Title Block Position` and "
+                    "`Blade Width` (core.pageframe: it is anchored to the declared "
+                    "corner and does not scale), so the keep-out this plan cleared is "
+                    "not the keep-out on this page. Re-plan against this page; nothing "
+                    "was written"
+                )
+                return done(5, "refused", verdict)
+            if landing_rect is None:
+                notes.append(
+                    "S-01: the page declares no title block (`Title Block = 0`), so "
+                    "there is no table to land inside; the plan's reservation "
+                    f"{tuple(round(float(value), 1) for value in recorded_rect)} was "
+                    "conservative and is not compared"
+                )
+            else:
+                notes.append(
+                    "S-01: the plan's own title-block reservation "
+                    f"{tuple(round(value, 1) for value in recorded_rect)} matches the "
+                    "title block this page draws "
+                    f"({tuple(round(float(value), 1) for value in landing_rect)}; "
+                    + ("read off the live page" if live_box else "stated by --page-box")
+                    + ")"
+                )
 
     # ---- 2. the guards, before the first write -----------------------------
     geometry = await call("sch.geometry", {}, "read the page before writing")
@@ -16012,11 +16279,16 @@ def _cmd_draw_compile_page(args: argparse.Namespace) -> int:
     # page compiler has (``PageCompileBudget.keepouts``) with the rigid-body move
     # on — otherwise an ``ok=True`` page packs the bottom row into the table
     # (H-567F-1: 5 and 16 drawn boxes inside it at 1170x600).
-    title_keepouts = pageframe.title_block_keepouts(page_box)
+    page_notes: list[str] = []
+    title_keepouts = pageframe.title_block_keepouts(page_box, notes=page_notes)
     result = pagecompiler.compile_page(
         circuit, presentation, profiles,
         _draw_page_budget(page_box, title_keepouts, relocate=bool(title_keepouts)),
     )
+    # 634A-07: the box-only derivation says in its own notes that the corner is
+    # the measured assumption; the page leg had never passed a note list, so that
+    # disclosure was written nowhere.  They go first, where the derivation ran.
+    result.notes.extend(page_notes)
     # U-13 / 567-F: the reservation has to be **said**, in the one note list both
     # outputs read — the printed `note:` lines below and `--json`'s `notes` both
     # come from `result.notes`. The island leg writes the same pair
@@ -16227,6 +16499,7 @@ def _draw_plan_from_page(
     labels become named stub wires where no wire carries the name, and the
     target names the page's modules.
     """
+    from .core import pageframe
     from .engines import drawapply
 
     # 536 §2.3: the partition is checked before the page's plan is handed over —
@@ -16234,6 +16507,30 @@ def _draw_plan_from_page(
     # one call a page document makes, and a contradiction between its identities
     # and the presentation's must be refused rather than built around.
     drawapply.validate_layout_partition(page.plan, presentation)
+    page_notes = list(notes)
+    if pageframe.page_keep_out_from_notes(page_notes) is None:
+        # 632A-02.  A plan `draw plan` writes for a page carries the S-01
+        # reservation in its own notes (533/569); a **page document** landed
+        # directly does not — this builder runs at apply time, so the plan it
+        # produces is born without the note and the landing's S-01 leg skipped the
+        # whole page (the measured shape: no `sys.get_document_source`, no
+        # `titleBlock`).  The document does state the sheet it was packed for, and
+        # the page compiler derived the sheet's block from that same box and packed
+        # around it (`pagecompiler._page_keepouts`, 648), so the reservation is not
+        # invented here: it is the compile's own derivation, written where a later
+        # landing can read it.  A document that states no sheet writes nothing, and
+        # the landing refuses by name rather than guessing one.
+        sheet = getattr(page, "page_box", None)
+        reserved = pageframe.title_block_keepouts(tuple(sheet)) if sheet else ()
+        if reserved:
+            page_notes.append(pageframe.keep_out_note(tuple(sheet), reserved))
+            page_notes.append(
+                "S-01: this plan carried no reservation note of its own; the page "
+                f"document states the sheet it was packed for {tuple(sheet)}, so the "
+                "block above is the same derivation the page compiler packed against "
+                "(core.pageframe, the compile's default corner) — `draw apply` compares "
+                "it with the live page's own block before the first write"
+            )
     return drawapply.module_plan(
         page.plan, circuit, presentation, profiles,
         candidate_index=candidate,
@@ -16242,7 +16539,7 @@ def _draw_plan_from_page(
         pool=list(pool),
         baseline=baseline,
         baseline_findings=list(baseline_findings),
-        notes=list(notes),
+        notes=page_notes,
         label_stubs=True,
         module_label="page " + "+".join(module.id for module in page.modules),
         keep_names=bool(keep_names),
@@ -16425,7 +16722,7 @@ def _cmd_draw_plan_page(args: argparse.Namespace) -> int:
         # back off the plan.  So it is derived for both routes here, added to the
         # census keep-outs the compiler is handed (never in place of them), and
         # recorded in the plan's notes by both routes below.
-        title_keepouts: tuple = pageframe.title_block_keepouts(page_box)
+        title_keepouts: tuple = pageframe.title_block_keepouts(page_box, notes=notes)
         preflight_boxes = list(keep_boxes)
         preflight_labels = list(keep_labels)
         for box in title_keepouts:

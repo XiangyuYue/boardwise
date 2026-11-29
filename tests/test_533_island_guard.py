@@ -328,6 +328,114 @@ def test_a_protected_island_plan_gets_past_the_guard(monkeypatch, tmp_path):
     assert payload["write"]["calls"] > 0, "the guard passed and the writes began"
 
 
+# --------------------------------------- 635A-01: the rectangle, not the page box
+
+
+@pytest.mark.parametrize(
+    "declared",
+    [
+        {"Title Block Position": "1"},
+        {"Title Block Position": "2"},
+        {"Title Block Position": "4"},
+        {"Blade Width": "40"},
+    ],
+    ids=["corner-1", "corner-2", "corner-4", "inset-40"],
+)
+def test_a_page_whose_title_block_is_not_the_recorded_one_is_refused(
+    monkeypatch, tmp_path, capsys, declared
+):
+    """635A-01: the page box is the same, the block is not.
+
+    The plan recorded the block the compile stage derived from the page box alone
+    (`(460, 10, 1160, 190)` on 1170x825).  This page declares another corner or
+    another inset, so that rectangle is not on it: the landing must refuse instead
+    of writing "matches" and landing inside a table the plan never cleared.
+    """
+    editor = _PageEditor(page="page-1", attrs={**LIVE_SHEET, **declared})
+    _stub_editor(monkeypatch, editor)
+    _stub_export(monkeypatch)
+    path, _plan_obj = _flyback_plan(tmp_path, page_box="0,0,1170,825")
+
+    code = _apply(tmp_path, path)
+
+    payload = json.loads((tmp_path / "apply.json").read_text(encoding="utf-8"))
+    assert code == 5, capsys.readouterr().out
+    assert payload["reason"] == "landing_title_block_mismatch"
+    assert editor.writes == [], "the refusal is before the first write"
+    assert payload["titleBlock"]["planRecordedTitleBlock"] == list(LIVE_TITLE_BLOCK)
+    drawn = payload["titleBlock"]["liveTitleBlock"]
+    assert drawn is not None and drawn != list(LIVE_TITLE_BLOCK)
+
+
+def test_the_block_this_page_draws_is_the_one_the_plan_cleared(monkeypatch, tmp_path):
+    """The control: same box, same corner, same inset — it goes on past the leg."""
+    editor = _PageEditor(page="page-1")
+    _stub_editor(monkeypatch, editor)
+    _stub_export(monkeypatch)
+    path, _plan_obj = _flyback_plan(tmp_path, page_box="0,0,1170,825")
+
+    _apply(tmp_path, path)
+
+    payload = json.loads((tmp_path / "apply.json").read_text(encoding="utf-8"))
+    assert payload["reason"] != "landing_title_block_mismatch", payload["notes"]
+    assert payload["titleBlock"]["liveTitleBlock"] == list(LIVE_TITLE_BLOCK)
+    assert any(
+        "matches the title block this page draws" in note for note in payload["notes"]
+    ), payload["notes"]
+
+
+def test_an_unstated_position_reads_the_measured_corner(monkeypatch, tmp_path):
+    """No ``Title Block Position`` at all: the reader falls back to the measured 3,
+    which is the rectangle the plan recorded, so the landing is licensed."""
+    attrs = {key: value for key, value in LIVE_SHEET.items()
+             if key != "Title Block Position"}
+    editor = _PageEditor(page="page-1", attrs=attrs)
+    _stub_editor(monkeypatch, editor)
+    _stub_export(monkeypatch)
+    path, _plan_obj = _flyback_plan(tmp_path, page_box="0,0,1170,825")
+
+    _apply(tmp_path, path)
+
+    payload = json.loads((tmp_path / "apply.json").read_text(encoding="utf-8"))
+    assert payload["reason"] != "landing_title_block_mismatch", payload["notes"]
+    assert payload["titleBlock"]["liveTitleBlock"] == list(LIVE_TITLE_BLOCK)
+
+
+def test_a_page_that_draws_no_block_is_not_a_mismatch(monkeypatch, tmp_path):
+    """``Title Block = 0``: there is no table to land inside, so the plan's
+    conservative reservation is disclosed rather than compared."""
+    editor = _PageEditor(page="page-1", attrs={**LIVE_SHEET, "Title Block": "0"})
+    _stub_editor(monkeypatch, editor)
+    _stub_export(monkeypatch)
+    path, _plan_obj = _flyback_plan(tmp_path, page_box="0,0,1170,825")
+
+    _apply(tmp_path, path)
+
+    payload = json.loads((tmp_path / "apply.json").read_text(encoding="utf-8"))
+    assert payload["reason"] != "landing_title_block_mismatch", payload["notes"]
+    assert payload["titleBlock"]["liveTitleBlock"] is None
+    assert any(
+        "declares no title block" in note for note in payload["notes"]
+    ), payload["notes"]
+
+
+def test_a_stated_page_box_falls_back_to_the_compiled_corner(monkeypatch, tmp_path):
+    """No attributes read and only ``--page-box`` stated: the derivation is the
+    compile stage's own, so it cannot invent a mismatch — and it says the corner
+    is an assumption (634A-07's disclosure, on the landing side)."""
+    editor = _PageEditor(page="page-1", attrs={})
+    _stub_editor(monkeypatch, editor)
+    _stub_export(monkeypatch)
+    path, _plan_obj = _flyback_plan(tmp_path, page_box="0,0,1170,825")
+
+    _apply(tmp_path, path, page_box="0,0,1170,825")
+
+    payload = json.loads((tmp_path / "apply.json").read_text(encoding="utf-8"))
+    assert payload["reason"] != "landing_title_block_mismatch", payload["notes"]
+    assert payload["titleBlock"]["liveTitleBlock"] == list(LIVE_TITLE_BLOCK)
+    assert any("assumed" in note for note in payload["notes"]), payload["notes"]
+
+
 def test_a_single_module_landing_is_untouched(monkeypatch, tmp_path):
     """No island marker, no title-block leg — the existing path is not moved."""
     editor = _PageEditor(page="page-1")
