@@ -76,7 +76,11 @@ kind                                what it refuses
                                     the page's own module-gap constant
 ``geometry-outside-module-frames``  a part, a text, a name anchor or a wire end
                                     that lies in no module frame at all
-``module-part-unassigned``          a placed part belongs to no module, or to two
+``module-part-unassigned``          a placed part belongs to no module, or to
+                                    two **and** the document did not declare it
+                                    shared (688: the declaration is
+                                    ``presentationSpec.sharedParts``, read through
+                                    ``drawcompiler.declared_shared_part``)
 ``wire-through-module-frame``       a wire runs through a frame that is not one
                                     of the frames its own two ends are in, or
                                     leaves one of them and comes back
@@ -3328,6 +3332,13 @@ def check_page(
     :class:`ReadabilityError` rather than a page finding, because there is no
     reading of the page that makes both true.
 
+    A part two modules claim is judged by the **declaration**, not by the count
+    (688): when ``presentationSpec.sharedParts`` names it, the drawing is the
+    document's stated intent and there is no finding; when it does not, the page
+    reports ``module-part-unassigned`` exactly as before. The criterion is
+    :func:`boardwise.engines.drawcompiler.declared_shared_part` — the same one
+    both compiler entries ask — so the page gate has no second copy of the rule.
+
     ``keepouts`` are the page-level reserved regions (a title block, a reserved
     area). ``module_gap`` is the clear space two frames must keep — the caller
     passes the values it compiled with; the defaults are this module's own
@@ -3380,7 +3391,7 @@ def check_page(
         _nets_by_module(circuit_spec, presentation_spec),
         _attached_pairs(presentation_spec),
     ))
-    violations.extend(_check_part_membership(plan, membership))
+    violations.extend(_check_part_membership(plan, membership, presentation_spec))
     violations.extend(_check_wires_clear_of_frames(plan, frames))
     violations.extend(_check_shared_expressions(
         plan, circuit_spec, presentation_spec, frames, cross,
@@ -3757,23 +3768,64 @@ def _check_geometry_framed(
     return out
 
 
+def _declared_shared_part(
+    presentation_spec: PresentationSpec, part_id: str
+) -> bool:
+    """Ask the engine's **one** reading of `sharedParts`; do not restate it.
+
+    688: a part claimed by two modules is the document's own stated intent when
+    it is in ``presentationSpec.sharedParts``, and that reading lives in
+    :func:`boardwise.engines.drawcompiler.declared_shared_part` — 685 made it the
+    one criterion `drawcompiler._reference_failures` and
+    `pagecompiler._reference_failures` both ask. This module asks the same
+    function rather than looking at the key itself, so the page gate cannot
+    drift from the two entry gates (053B: two layers may not disagree about one
+    condition).
+
+    The import is inside the call because :mod:`boardwise.engines.drawcompiler`
+    imports this module at module scope (it runs the eleven constraints on every
+    plan it builds), so a module-scope import here would be a cycle. The cost is
+    one cached lookup per part-claim finding, and the benefit is that no second
+    copy of the rule exists.
+    """
+    from . import drawcompiler
+
+    return drawcompiler.declared_shared_part(presentation_spec, part_id)
+
+
 def _check_part_membership(
-    plan: LayoutPlan, membership: Mapping[str, tuple[str, ...]]
+    plan: LayoutPlan,
+    membership: Mapping[str, tuple[str, ...]],
+    presentation_spec: PresentationSpec,
 ) -> list[HardViolation]:
-    """Every placed part belongs to exactly one module (056 sec.1)."""
+    """Every placed part belongs to exactly one module (056 sec.1).
+
+    Except the case the document itself declared: a part two modules claim is a
+    refusal — two frames claiming one drawing would draw it twice — **unless**
+    ``presentationSpec.sharedParts`` names it (633B-05 / 682 / 685 / 688). The
+    criterion is :func:`_declared_shared_part`, i.e. the draw entry's own
+    function: the page gate reads the declaration, it does not judge it.
+
+    A part that belongs to **no** module has no declaration to appeal to
+    (`sharedParts` only legalises a *second* claim — 682 refuses a declaration
+    only one module makes), so that half is unchanged.
+    """
     out = []
     for part in plan.parts:
         owners = membership.get(part.part_id, ())
         if len(owners) == 1:
             continue
         if len(owners) > 1:
+            if _declared_shared_part(presentation_spec, part.part_id):
+                continue
             out.append(HardViolation(
                 kind=KIND_MODULE_PART_UNASSIGNED,
                 objects=(f"parts[{part.part_id}]",),
                 evidence=(
                     f"the part is claimed by modules {', '.join(owners)} — a part "
                     "belongs to one group, and which one is what decides where its "
-                    "branches hang and which frame holds it"
+                    "branches hang and which frame holds it (a part that is shared "
+                    "on purpose is stated in presentationSpec.sharedParts)"
                 ),
             ))
             continue

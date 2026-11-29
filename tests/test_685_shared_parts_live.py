@@ -20,9 +20,12 @@
 * 判据是共用的：两个入口对同一份文档给同一个答案（M3 的靶子——只改
   `drawcompiler` 不改 `pagecompiler` 时页用例必红）。
 
-范围外（只记录、不钉）：真实双模块页面上，声明过共享件的页仍会在
-`readability` 的 `[module-part-unassigned]` 处 `layout-unsat` 拒——那是 685
-之后的下一处缺口，不在本批文件域。
+范围外（685 交卷时只记录、不钉）**已由 688 关闭**：真实双模块页面上，声明过共享
+件的页原先在 `readability` 的 `[module-part-unassigned] parts[R1]` 处拒；688 让
+`readability._check_part_membership` 也问 `drawcompiler.declared_shared_part`，该发现
+消失，读数与回归钉见 `tests/test_688_page_shared_part.py`。本文件的三条断言与
+「判据共用」的靶子一字未改。688 之后页仍 `pages=0`，但拒因已换成装配把共享件画了
+两次（`dangling-wire-end`），属 `pagecompiler` 的缺口，不在 685/688 的文件域。
 """
 
 from __future__ import annotations
