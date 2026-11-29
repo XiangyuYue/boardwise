@@ -49,6 +49,45 @@ __all__ = [
 #: the ``Designator`` ones (`evidence/532/probes/12_pin_text.py` reads the fills).
 VALUE_ROW_KEY = "Name"
 
+#: The flag's two readings, tolerant of the spacing the **write** half already
+#: accepted: `"valueVisible" : true` and `"valueVisible":true` are the same
+#: record to the host, so they have to be the same record to this reader
+#: (638A-06: the writer took ``\s*`` and the reader only took the tight form).
+_VISIBLE_TRUE = re.compile(r'"valueVisible"\s*:\s*true')
+_VISIBLE_FALSE = re.compile(r'"valueVisible"\s*:\s*false')
+
+
+def _payload(body: str) -> dict | None:
+    """The record's JSON object, or ``None`` when this line carries none.
+
+    The trailing ``|`` is the record terminator, and a ``\\r`` before the line
+    break is the document's own line ending rather than a parse error: a CRLF
+    document used to fail every join and read as "no value row at all" (638A-07).
+    """
+    try:
+        parsed = json.loads(body.rstrip("|\r"))
+    except ValueError:
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
+def _prints_designator(payload: dict) -> bool:
+    """Does this ``Name`` row print the **designator** rather than the value?
+
+    A placed part's designator row is usually the ``Designator`` ATTR, but a row
+    can also be a ``Name`` record whose ``value`` is ``={Designator}`` — the host
+    prints that row from the designator, so hiding it takes the designator off
+    the page, which S-21 never allows (638A-02 measured exactly that: the
+    designator vanished and the value stayed printed).  A template that *mentions*
+    the designator is read the same way: the row is printed from it, so it is not
+    this module's to hide.
+    """
+    value = payload.get("value")
+    if not isinstance(value, str):
+        return False
+    text = value.strip()
+    return text.startswith("={") and text.endswith("}") and "Designator" in text
+
 
 def _records(source: str) -> list[tuple[dict, str, int, int]]:
     """``(head, body, bodyStart, bodyEnd)`` for every record line of a document.
@@ -77,42 +116,62 @@ def _records(source: str) -> list[tuple[dict, str, int, int]]:
     return out
 
 
-def value_row_attributes(source: str) -> dict[str, tuple[str, int, int]]:
-    """``designator -> (attributeId, bodyStart, bodyEnd)`` for the value rows.
+def _value_rows(source: str) -> dict[str, list[tuple[str, int, int]]]:
+    """``designator -> [every value-row entry]``, in document order.
 
     Two joins, both stated by the document itself: the ``Designator`` attribute
     names the part (its ``value``) and owns it (its ``parentId`` is the component
     record's id), and the ``Name`` attribute of that same component is the value
-    row.  A part with no ``Name`` record has no value row to hide — kept out
-    rather than guessed at.
+    row.  A ``Name`` row that prints the designator (``={Designator}``) is a
+    *designator* row and is not returned (638A-02).
+
+    A designator can own **several** rows — a duplicated designator across two
+    components, or one part with two ``Name`` records — and every one of them is
+    returned.  Hiding only the first is how 638A-01 got a page that still printed
+    a value while the read-back answered "hidden".
     """
     records = _records(source)
     component_of: dict[str, str] = {}
     for head, body, _start, _end in records:
         if head.get("type") != "ATTR" or '"Designator"' not in body:
             continue
-        try:
-            payload = json.loads(body.rstrip("|"))
-        except ValueError:
+        payload = _payload(body)
+        if payload is None or payload.get("key") != "Designator":
             continue
         parent = str(payload.get("parentId") or "")
         designator = str(payload.get("value") or "")
         if parent and designator:
             component_of[parent] = designator
-    out: dict[str, tuple[str, int, int]] = {}
+    out: dict[str, list[tuple[str, int, int]]] = {}
     for head, body, start, end in records:
         if head.get("type") != "ATTR" or '"Name"' not in body:
             continue
-        try:
-            payload = json.loads(body.rstrip("|"))
-        except ValueError:
+        payload = _payload(body)
+        if payload is None or payload.get("key") != VALUE_ROW_KEY:
             continue
-        if payload.get("key") != VALUE_ROW_KEY:
+        if _prints_designator(payload):
             continue
         designator = component_of.get(str(payload.get("parentId") or ""))
-        if designator and designator not in out:
-            out[designator] = (str(head.get("id") or ""), start, end)
+        if designator:
+            out.setdefault(designator, []).append(
+                (str(head.get("id") or ""), start, end)
+            )
     return out
+
+
+def value_row_attributes(source: str) -> dict[str, tuple[str, int, int]]:
+    """``designator -> (attributeId, bodyStart, bodyEnd)`` for the value rows.
+
+    The single-row view: the **first** value row of each designator, which is the
+    shape this accessor has always had.  The write and the read-back below use
+    :func:`_value_rows` and cover *every* row of the designator, so a duplicated
+    designator is never half-hidden (638A-01).  A part with no value row is kept
+    out rather than guessed at.
+    """
+    return {
+        designator: entries[0]
+        for designator, entries in _value_rows(source).items()
+    }
 
 
 def hide_value_rows(
@@ -131,23 +190,30 @@ def hide_value_rows(
     own text is left alone otherwise: the host re-serialises the document it is
     given, so rewriting the JSON would be this module's formatting defending
     itself against a file it does not own.
+
+    Every value row of a designator is flipped, and a designator named twice is
+    processed once: hiding only the first row is a half-hidden page that reads
+    back as hidden (638A-01), and rewriting the same record twice grows the
+    document by a byte (638A-05).
     """
-    rows = value_row_attributes(source)
+    rows = _value_rows(source)
     hidden: list[str] = []
     missing: list[str] = []
     edits: list[tuple[int, int, str]] = []
+    seen: set[str] = set()
     for designator in designators:
-        entry = rows.get(designator)
-        if entry is None:
+        if designator in seen:
+            continue
+        seen.add(designator)
+        entries = rows.get(designator)
+        if not entries:
             missing.append(designator)
             continue
-        _attribute_id, start, end = entry
-        body = source[start:end]
-        flipped = re.sub(
-            r'"valueVisible"\s*:\s*true', '"valueVisible":false', body, count=1,
-        )
-        if flipped != body:
-            edits.append((start, end, flipped))
+        for _attribute_id, start, end in entries:
+            body = source[start:end]
+            flipped = _VISIBLE_TRUE.sub('"valueVisible":false', body, count=1)
+            if flipped != body:
+                edits.append((start, end, flipped))
         hidden.append(designator)
     # Applied from the **end** of the document backwards, so an edit that changes
     # the text's length cannot move the offsets of the records still to come.
@@ -161,18 +227,29 @@ def value_row_visible(source: str, designator: str) -> bool | None:
     """Is this part's value row printed on this document? ``None`` if unknowable.
 
     The read-back half of :func:`hide_value_rows`: the flag lives in the record the
-    write addressed, so the caller reads **that record** rather than searching the
-    document for the string. ``None`` means the document carries no value row for
-    the designator at all — not "not printed", which would be the flattering way to
-    read a missing record.
+    write addressed, so the caller reads **those records** rather than searching
+    the document for the string. ``False`` is only answered when **every** value
+    row the document gives this designator reads ``false`` — with a duplicated
+    designator, a row still printing is a row the host paints (638A-01: the first
+    row was false, the second still printed, and this answered ``False``).
+    ``None`` means the document carries no value row for the designator at all —
+    not "not printed", which would be the flattering way to read a missing record —
+    or a row whose flag is absent/``null``.
     """
-    entry = value_row_attributes(source).get(designator)
-    if entry is None:
+    entries = _value_rows(source).get(designator)
+    if not entries:
         return None
-    _attribute_id, start, end = entry
-    body = source[start:end]
-    if '"valueVisible":false' in body:
-        return False
-    if '"valueVisible":true' in body:
+    answers: list[bool | None] = []
+    for _attribute_id, start, end in entries:
+        body = source[start:end]
+        if _VISIBLE_FALSE.search(body):
+            answers.append(False)
+        elif _VISIBLE_TRUE.search(body):
+            answers.append(True)
+        else:
+            answers.append(None)
+    if any(answer is True for answer in answers):
         return True
+    if all(answer is False for answer in answers):
+        return False
     return None
