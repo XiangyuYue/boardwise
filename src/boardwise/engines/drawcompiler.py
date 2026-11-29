@@ -105,6 +105,7 @@ None of them say "no solution".
 from __future__ import annotations
 
 import math
+import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import partial
@@ -663,6 +664,18 @@ class CompileBudget:
     #: corner from ``page_box``.  ``None`` (the default) keeps the box-only
     #: derivation exactly as it was.
     sheet_attrs: Mapping[str, Any] | None = None
+    #: 694: one **optional wall-clock bound for the whole ``compile()`` call**.
+    #: ``None`` — the default, and what every caller that has not asked gets —
+    #: reads no clock at all and keeps today's answer byte for byte. A number is
+    #: the **total** seconds one call may spend, and it is deliberately neither a
+    #: per-variant bound nor a bound on one ``_build_one_variant``: a per-variant
+    #: ceiling would make the page's real cost depend on how long the ladder
+    #: happens to be, so "the same input got slower because a wider pose ladder
+    #: was added" would silently multiply the ceiling the caller thought it had
+    #: set. The stop is checked **before** each variant is built (a variant
+    #: already started is never chopped in half) and is reported as a named
+    #: ``layout-unsat`` refusal, never as a silent empty table.
+    time_budget_s: float | None = None
 
 
 @dataclass(frozen=True)
@@ -1848,6 +1861,10 @@ def compile(  # noqa: A001 - the name 053 sec.4 fixes for the entry point
         )
     budget = budget or CompileBudget()
     _check_budget(budget)
+    # 694: the wall clock the caller may spend on **this call** starts here, so
+    # binding and preparation are inside the bound too. `None` (no budget) starts
+    # nothing and the geometry stages never read a clock.
+    time_budget_started = _start_time_budget(budget)
     # 548M: the document's own `railClustering.radius` travels into the budget
     # **here**, at the entry every compile goes through. The page path already
     # carries `gndClustering` module by module (pagecompiler), but the
@@ -1972,6 +1989,7 @@ def compile(  # noqa: A001 - the name 053 sec.4 fixes for the entry point
         return result
     ctx = prepare.context
     assert ctx is not None
+    ctx.time_budget_started = time_budget_started
     if page_ground_domains is not None:
         ctx.ground_domains = page_ground_domains
 
@@ -1990,79 +2008,101 @@ def compile(  # noqa: A001 - the name 053 sec.4 fixes for the entry point
     # already works); `_build_one_variant` stamps that one declared island on every
     # part and checks it before the gate. A legacy implicit single island is still
     # `False` here and keeps its own path, byte for byte.
-    multi_island = len(presentation_spec.effective_islands()) > 1
-    if multi_island:
-        _try_island_variants(ctx, result, seen, circuit_spec, presentation_spec,
-                             book, budget, intent)
-    else:
-        _try_variants(ctx, _variants(ctx), result, seen, circuit_spec,
-                      presentation_spec, book, budget, intent)
-
-    # 119 and 201B are **single-module** mechanisms: one ladder of a chain's pose
-    # variants, and one topology search over the same chain.  A page of islands
-    # has one drawing by construction and no chain to re-pose, so neither round
-    # is run for it — running the topology search would hand back a *single*
-    # drawing for a spec that declared islands, which is the one outcome that
-    # would make the declaration mean nothing.
-    if not multi_island:
-        # 119: the pose ladder, widened. This runs **only** when the ladder just
-        # tried produced no candidate at all, and only for the one situation a
-        # wider ladder can answer — see :func:`_widened_variants` for both halves
-        # of that claim and for why it is structurally the identity on every
-        # input that compiles.
-        widened = _widened_variants(ctx, result)
-        if widened:
-            result.notes.append(
-                f"no candidate from the {len(result.rejected)} base variant(s); "
-                f"every one of them was refused by the same relation "
-                f"({_widening_blocker_label(result)}), so the pose ladder was "
-                f"widened to the {len(widened)} variant(s) its accepted poses "
-                "still hold"
-            )
-            _try_variants(ctx, widened, result, seen, circuit_spec,
+    # 694: every variant-building round below sits inside this `try`. The
+    # wall-clock checkpoint in `_order_baseline` runs *inside* a variant build, so
+    # the stop has to travel out to this frame — the only one holding the result —
+    # where it becomes a named `layout-unsat` refusal when no candidate was found,
+    # and a note only when one was (a candidate in hand is still the answer the
+    # caller asked for, and the budget may only cost variants never tried).
+    try:
+        multi_island = len(presentation_spec.effective_islands()) > 1
+        if multi_island:
+            _try_island_variants(ctx, result, seen, circuit_spec, presentation_spec,
+                                 book, budget, intent)
+        else:
+            _try_variants(ctx, _variants(ctx), result, seen, circuit_spec,
                           presentation_spec, book, budget, intent)
 
-        # 548C6: two-dimensional branch seats, as a **rescue round**. A page the
-        # constructive ladder and the widened round could not draw at all gets one
-        # more walk of its own ladder with the seats computed from the parts'
-        # texts; a page with a candidate never reaches this, which is what keeps
-        # 547A, 548C4's B1 and every other compiling input byte-for-byte theirs.
-        #
-        # The round runs on a result of its own. Its refusals are **not** appended
-        # to `result.rejected`: that list is the constructive ladder's, and both
-        # 147b's rung count and 201B's "how many constructive variants were built"
-        # note would otherwise double for a page the seat round did not draw. Its
-        # reading goes into one note that names the count and the first reason, so
-        # the refusal certificate still says what the second walk measured.
-        if not result.ranked:
-            rescue = CompileResult()
-            ctx.two_dimensional_seats = True
-            try:
-                _try_variants(ctx, _variants(ctx), rescue, seen, circuit_spec,
-                              presentation_spec, book, budget, intent)
-            finally:
-                ctx.two_dimensional_seats = False
-            if rescue.ranked:
-                result.ranked.extend(rescue.ranked)
-                result.notes.extend(rescue.notes)
-            else:
-                first = rescue.rejected[0].reason if rescue.rejected else ""
+        # 119 and 201B are **single-module** mechanisms: one ladder of a chain's pose
+        # variants, and one topology search over the same chain.  A page of islands
+        # has one drawing by construction and no chain to re-pose, so neither round
+        # is run for it — running the topology search would hand back a *single*
+        # drawing for a spec that declared islands, which is the one outcome that
+        # would make the declaration mean nothing.
+        if not multi_island:
+            # 119: the pose ladder, widened. This runs **only** when the ladder just
+            # tried produced no candidate at all, and only for the one situation a
+            # wider ladder can answer — see :func:`_widened_variants` for both halves
+            # of that claim and for why it is structurally the identity on every
+            # input that compiles.
+            widened = _widened_variants(ctx, result)
+            if widened:
                 result.notes.append(
-                    "the two-dimensional seat round also found nothing: the same "
-                    f"{len(rescue.rejected)} variant(s) were walked with one row "
-                    f"per sibling branch and refused again (first: {first[:240]})"
+                    f"no candidate from the {len(result.rejected)} base variant(s); "
+                    f"every one of them was refused by the same relation "
+                    f"({_widening_blocker_label(result)}), so the pose ladder was "
+                    f"widened to the {len(widened)} variant(s) its accepted poses "
+                    "still hold"
                 )
+                _try_variants(ctx, widened, result, seen, circuit_spec,
+                              presentation_spec, book, budget, intent)
 
-        # 201B: the topology search, for the inputs the constructive ladder cannot
-        # draw at all. Identity on every input that compiles, because it is only
-        # reached with `result.ranked` empty.
+            # 548C6: two-dimensional branch seats, as a **rescue round**. A page the
+            # constructive ladder and the widened round could not draw at all gets one
+            # more walk of its own ladder with the seats computed from the parts'
+            # texts; a page with a candidate never reaches this, which is what keeps
+            # 547A, 548C4's B1 and every other compiling input byte-for-byte theirs.
+            #
+            # The round runs on a result of its own. Its refusals are **not** appended
+            # to `result.rejected`: that list is the constructive ladder's, and both
+            # 147b's rung count and 201B's "how many constructive variants were built"
+            # note would otherwise double for a page the seat round did not draw. Its
+            # reading goes into one note that names the count and the first reason, so
+            # the refusal certificate still says what the second walk measured.
+            if not result.ranked:
+                rescue = CompileResult()
+                ctx.two_dimensional_seats = True
+                try:
+                    _try_variants(ctx, _variants(ctx), rescue, seen, circuit_spec,
+                                  presentation_spec, book, budget, intent)
+                finally:
+                    ctx.two_dimensional_seats = False
+                if rescue.ranked:
+                    result.ranked.extend(rescue.ranked)
+                    result.notes.extend(rescue.notes)
+                else:
+                    first = rescue.rejected[0].reason if rescue.rejected else ""
+                    result.notes.append(
+                        "the two-dimensional seat round also found nothing: the same "
+                        f"{len(rescue.rejected)} variant(s) were walked with one row "
+                        f"per sibling branch and refused again (first: {first[:240]})"
+                    )
+
+            # 201B: the topology search, for the inputs the constructive ladder cannot
+            # draw at all. Identity on every input that compiles, because it is only
+            # reached with `result.ranked` empty.
+            if not result.ranked:
+                _topology_round(ctx, result)
+            if not result.ranked:
+                _try_local_flag_repair(
+                    ctx, result, seen, circuit_spec, presentation_spec,
+                    book, budget, intent,
+                )
+    except _TimeBudgetStop as stop:
+        # 694: the same 口径 as the failure, so a caller that reads only `notes`
+        # still sees how far the search got, how long it took and what the budget
+        # was. Never a silent empty table: the branch below names the refusal.
+        result.notes.append(
+            stop.sentence() + "; the remaining variant(s) were not tried"
+        )
         if not result.ranked:
-            _topology_round(ctx, result)
-        if not result.ranked:
-            _try_local_flag_repair(
-                ctx, result, seen, circuit_spec, presentation_spec,
-                book, budget, intent,
-            )
+            result.failures = [stop.failure()]
+            result.failure_rounds = _failure_rounds(result)
+            result.label_fallbacks = _rejected_label_fallbacks(result)
+            return result
+        # A candidate is already in hand: the budget cost the search the variants
+        # it had not tried, not the drawing it found, so the ranking below is
+        # still this call's answer.
 
     if not result.ranked:
         result.failures = _no_candidate_failures(result, budget)
@@ -2089,11 +2129,114 @@ def compile(  # noqa: A001 - the name 053 sec.4 fixes for the entry point
 # -------------------------------------------------------------------- budget
 
 
+class _TimeBudgetStop(Exception):
+    """694: this compile's total wall-clock budget is spent.
+
+    An exception rather than a returned ``GrammarFailure`` because the pass that
+    notices is not always the pass that can answer: the checkpoint inside
+    :func:`_order_baseline` runs **inside** a variant build, several frames below
+    the only function that holds the :class:`CompileResult`. Letting that pass
+    return an empty answer on its own would be exactly the silent empty table
+    053 sec.4 forbids, so the stop travels out to :func:`compile`, which is the
+    one frame that can either name the refusal or keep a candidate it already
+    found.
+    """
+
+    def __init__(
+        self, stage: str, done: int, planned: int, elapsed: float, limit: float
+    ) -> None:
+        super().__init__(stage)
+        self.stage = stage
+        self.done = done
+        self.planned = planned
+        self.elapsed = elapsed
+        self.limit = limit
+
+    def sentence(self) -> str:
+        """The measured stop — the one 口径 the failure detail and the note share."""
+        return (
+            f"the {self.stage} stopped with {self.done} of {self.planned} "
+            f"variant(s) done: {self.elapsed:.2f} s elapsed against "
+            f"time_budget_s={self.limit:g}s for the whole compile"
+        )
+
+    def failure(self) -> GrammarFailure:
+        """:data:`FAILURE_LAYOUT_UNSAT`: a search cut short, not a document error."""
+        return GrammarFailure(
+            category=FAILURE_LAYOUT_UNSAT,
+            subject="",
+            detail=(
+                f"{self.sentence()} — the search was cut short, so this is 'not "
+                "found inside the budget' and never 'no solution': the input may "
+                "well be drawable given more time. The check runs before each "
+                "variant is built, so the stop costs the variants that were not "
+                "tried, never a half-built plan"
+            ),
+            action=(
+                f"raise `CompileBudget.time_budget_s` (now {self.limit:g}s), or "
+                "pass `None` for no bound, or make the input smaller — a smaller "
+                "page box, a coarser grid, or fewer parts and nets; the bound is "
+                "the whole compile's total, so adding ladder rungs cannot widen "
+                "it"
+            ),
+        )
+
+
+def _start_time_budget(budget: CompileBudget) -> float | None:
+    """694: one clock for the **whole** ``compile()``, or ``None`` for no bound.
+
+    ``None`` (the default) reads no clock at all — that is what keeps every
+    existing caller's answer byte-for-byte what it was — while a number starts
+    the clock at the top of the call, before binding. The bound the caller asked
+    for is the compile's total: the variant ladder is where the seconds go, but
+    what they may not exceed is the call.
+    """
+    if budget.time_budget_s is None:
+        return None
+    return time.monotonic()
+
+
+def _time_budget_gate(ctx: _Context, stage: str, done: int, planned: int) -> None:
+    """694: stop **before building the next variant** if the budget is spent.
+
+    Called at the top of each variant loop, before that variant's own build, for
+    two reasons: a variant already started is never chopped in half (a half-built
+    plan is a drawing nobody measured), and the only thing a spent budget may
+    cost is variants that were never tried.
+
+    ``_Context`` is defined further down; the annotation is a string because
+    ``from __future__ import annotations`` is in force at the top of the module.
+    """
+    limit = ctx.budget.time_budget_s
+    started = ctx.time_budget_started
+    if limit is None or started is None:
+        return
+    elapsed = time.monotonic() - started
+    if elapsed < limit:
+        return
+    raise _TimeBudgetStop(stage, done, planned, elapsed, float(limit))
+
+
 def _check_budget(budget: CompileBudget) -> None:
     if isinstance(budget.grid, bool) or not isinstance(budget.grid, (int, float)):
         raise CompileError(f"grid must be a number, got {budget.grid!r}")
     if budget.grid <= 0:
         raise CompileError(f"grid must be positive, got {budget.grid!r}")
+    # 694: the optional wall clock. ``None`` is the shipped default and is the
+    # only value that existed before the batch, so this block is the identity on
+    # every caller that has not asked for a bound.
+    time_limit = budget.time_budget_s
+    if time_limit is not None:
+        if isinstance(time_limit, bool) or not isinstance(time_limit, (int, float)):
+            raise CompileError(
+                "time_budget_s must be a duration in seconds or None, got "
+                f"{time_limit!r}"
+            )
+        if not math.isfinite(float(time_limit)) or float(time_limit) < 0.0:
+            raise CompileError(
+                "time_budget_s must be a finite, non-negative number of seconds "
+                f"or None, got {time_limit!r}"
+            )
     if budget.page_box is not None:
         check_box(budget.page_box, "budget.page_box", CompileError)
     for index, item in enumerate(budget.keepouts):
@@ -2812,6 +2955,11 @@ class _Context:
     #: 548P143: root-page membership for net→part order relations. Empty means
     #: this context's own circuit slice; module part/pose reads never use it.
     net_members: dict[str, int] = field(default_factory=dict)
+    #: 694: when this compile's **total** wall clock started (``time.monotonic``),
+    #: or ``None`` when the caller set no ``CompileBudget.time_budget_s``. Set by
+    #: :func:`compile` and read by :func:`_time_budget_gate`; ``None`` is the
+    #: default on a hand-built context, and a gate with no clock never trips.
+    time_budget_started: float | None = None
 
     def services(self):
         """The 543A relations, computed once per compilation (543B)."""
@@ -7925,7 +8073,17 @@ def _order_baseline(
         for item in _bound_orders(ctx, origins, poses, None)
     }
     tightest = min(ctx.budget.spacing_ladder)
-    for variant in _variants(ctx):
+    # 694: this loop builds one layout per variant at the tightest spacing, and it
+    # runs **inside** the first variant's own build (`_place_chain_and_shelf` ->
+    # `_honour_bound_orders`), so it is the second place where an unbounded
+    # number of layouts can be constructed for one page. The checkpoint sits
+    # before each layout, so the budget costs at most one extra construction and
+    # never leaves a half-measured baseline for a plan to be built on.
+    baseline_variants = _variants(ctx)
+    for done, variant in enumerate(baseline_variants):
+        _time_budget_gate(
+            ctx, "order-baseline measurement pass", done, len(baseline_variants)
+        )
         if variant.scale != tightest:
             continue
         layout = _chain_and_shelf_layout(ctx, variant)
@@ -19870,7 +20028,12 @@ def _try_variants(
     this_rung: dict[int, tuple] = {}
     scale: float | None = None
     rungs_done = 0
-    for variant in variants:
+    # 694: the compile's total wall clock, checked **before** this variant is
+    # built. It has to be the total rather than a per-variant ceiling (a wider
+    # ladder must not widen the page's bound), and it has to be before the build
+    # rather than after it (a variant already started is never chopped in half).
+    for index, variant in enumerate(variants):
+        _time_budget_gate(ctx, "variant build ladder", index, len(variants))
         if scale is not None and variant.scale != scale:
             rungs_done += 1
             if not result.ranked and _rung_reproduces(previous_rung, this_rung):
