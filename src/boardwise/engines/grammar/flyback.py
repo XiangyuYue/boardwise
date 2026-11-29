@@ -118,12 +118,20 @@ grammar rather than of the compiler's patience.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Mapping
 
 from ...core.circuitspec import CircuitSpec
+from ...core.designintent import SECTION_DECISIONS, SECTION_RAILS
 from ...core.presentationspec import SIDES, PresentationSpec
 from ...core.symbolprofile import SymbolProfile
+from ...core.values import (
+    VALUE_READ,
+    find_voltage_volts,
+    parse_resistance_ohms,
+    read_value_quantity,
+)
 from .base import (
     ABOVE,
     ADJACENT,
@@ -145,7 +153,9 @@ from .base import (
     RoleBinding,
     bound_result,
     connected_net_sets,
+    declared_rail_voltage,
     evidence,
+    intent_document,
     net_clause,
     net_provenance,
     nets_of_class,
@@ -380,7 +390,7 @@ class FlybackGrammar:
         readings = _readings(state)
         if not readings:
             return refused_result([_no_flyback_failure(circuit, state)])
-        return self._result(circuit, state, readings, presentation)
+        return self._result(circuit, state, readings, presentation, intent)
 
     # ------------------------------------------------------------- internals
 
@@ -390,6 +400,7 @@ class FlybackGrammar:
         state: "_State",
         readings: list[FlybackReading],
         presentation: PresentationSpec,
+        intent: object | None = None,
     ) -> GrammarResult:
         found = _reading_for(readings, presentation)
         others = [reading for reading in readings if reading is not found]
@@ -402,6 +413,20 @@ class FlybackGrammar:
         bindings: list[RoleBinding] = []
         constraints: list[RelativeConstraint] = []
         obligations: list[GrammarObligation] = []
+
+        # 676-3: what the divider's own values say about the declared output —
+        # and, where the contract states no pair to check against, the named
+        # reason it is not judged. Two arms of the feedback network are the one
+        # place in this grammar where a Value can be compared with the contract;
+        # the note rides on the first arm's binding, a refusal is returned as
+        # this bind's failure (631A-05: a ratio nobody checked is not a pass).
+        feedback_failures, feedback_note = _feedback_value_judgment(
+            circuit, state, found, intent
+        )
+        # 628A-02: which of the transformer's power-class nets took the bus role,
+        # by the build's own id order — named as a read-out, never as a verdict,
+        # because a CircuitSpec records no winding boundary to judge it against.
+        bus_note = _bus_ownership_note(state, found)
 
         # Which way the isolation band runs comes from the presentation's own
         # `sidePreferences` — the same four reads `ldo`, `rc_lowpass`,
@@ -433,7 +458,7 @@ class FlybackGrammar:
 
         # ---- the feedback chain
         self._bind_feedback(circuit, found, bindings, constraints, runners,
-                            in_side, out_side, gnd_side)
+                            in_side, out_side, gnd_side, feedback_note)
 
         # ---- the auxiliary chain (optional)
         self._bind_aux(circuit, found, bindings, constraints, runners,
@@ -485,6 +510,7 @@ class FlybackGrammar:
                     _spec_net_clause(circuit, net_id),
                     f"reading chosen: {found.describe()}",
                     f"provenance={net_provenance(circuit, net_id)}",
+                    bus_note if role == "bus" else "",
                     runners,
                 ),
             ))
@@ -493,6 +519,8 @@ class FlybackGrammar:
         obligations.extend(_obligations(circuit, found, in_side, out_side,
                                         gnd_side, power_side))
 
+        if feedback_failures:
+            return refused_result(feedback_failures)
         return bound_result(bindings, constraints, obligations)
 
     # --------------------------------------------------------- role groups
@@ -842,8 +870,9 @@ class FlybackGrammar:
         in_side: str,
         out_side: str,
         gnd_side: str,
+        value_note: str = "",
     ) -> None:
-        for part_id in found.divider:
+        for index, part_id in enumerate(found.divider):
             bindings.append(RoleBinding(
                 role="feedback-divider",
                 part_id=part_id,
@@ -855,6 +884,7 @@ class FlybackGrammar:
                     f"{found.vout}",
                     f"reading chosen: {found.describe()}",
                     f"provenance={part_provenance(circuit.part(part_id))}",
+                    value_note if index == 0 else "",
                     runners,
                 ),
             ))
@@ -2822,3 +2852,312 @@ def _obligations(
         ))
     del circuit
     return out
+
+
+# --------------------------------------------------- 676-3: values, and the bus
+#
+# Two judgments were added in 676-3, and neither changes a single role. The
+# feedback divider's arms are compared with the output and the reference the
+# **contract** states, and the transformer's power-class nets are named so the
+# bus role can be read out instead of assumed. Both read only what the specs
+# already carry — the partition, a two-terminal part's two ends, `parts[].value`
+# — plus the contract. Nothing here invents a tolerance, a reference voltage or
+# a winding boundary: those three are exactly what the specs do not state, and
+# each absence is written down as the reason it is not judged (631A-05).
+
+_TOLERANCE_PERCENT = re.compile(r"^\s*[±+\-]?\s*(\d+(?:\.\d+)?)\s*%\s*$")
+
+
+@dataclass(frozen=True)
+class _Tolerance:
+    """The contract's tolerance for one output, or why there is none."""
+
+    fraction: float | None = None
+    volts: float | None = None
+    where: str = ""
+    why: str = ""
+
+    @property
+    def stated(self) -> bool:
+        return self.fraction is not None or self.volts is not None
+
+
+def _decision_value(document: object, subject: str) -> tuple[str, str]:
+    """``(the contract's stated value, why there is none)`` for one subject.
+
+    The same channel ``voltage_divider`` reads its tolerance through: a
+    ``decisions[]`` entry is the only place a contract carries a
+    machine-readable string beside a subject (``decisions[].value``).
+    """
+    entry = None
+    if document is not None:
+        try:
+            entry = document.entry(SECTION_DECISIONS, subject)  # type: ignore[attr-defined]
+        except AttributeError:
+            entry = None
+    if entry is None:
+        return "", f"the contract records no decision for {subject!r}"
+    text = (getattr(entry, "stated_value", "") or "").strip()
+    if not text:
+        return "", (
+            f"the contract's decision for {subject!r} states no machine-readable "
+            "value (decisions[].value)"
+        )
+    return text, ""
+
+
+def _declared_tolerance(document: object, net: str) -> _Tolerance:
+    """The contract's tolerance for the output rail, or why there is none."""
+    text, why = _decision_value(document, net)
+    if not text:
+        return _Tolerance(why=why)
+    where = f"decisions[{net}].value={text!r}"
+    match = _TOLERANCE_PERCENT.match(text)
+    if match is not None:
+        return _Tolerance(fraction=float(match.group(1)) / 100.0, where=where)
+    volts = find_voltage_volts(text)
+    if volts is not None:
+        return _Tolerance(volts=volts[0], where=where)
+    return _Tolerance(
+        why=(
+            f"the contract's decision for the output {net!r} states value {text!r}, "
+            "which this build cannot read as a tolerance (±N% or a voltage)"
+        )
+    )
+
+
+def _declared_reference(
+    document: object, error_amp: str
+) -> tuple[float | None, str]:
+    """``(the contract's reference voltage for the error amplifier, where/why)``.
+
+    The reference is the contract's business, not the part's: a ``TL431``'s
+    ``Value`` may say ``2.5V``, but reading the threshold off a part would let a
+    wrong value validate itself, so only ``decisions[error_amp].value`` counts.
+    """
+    text, why = _decision_value(document, error_amp)
+    if not text:
+        return None, why
+    volts = find_voltage_volts(text)
+    if volts is None:
+        return None, (
+            f"the contract's decision for {error_amp!r} states value {text!r}, which "
+            "this build cannot read as a reference voltage"
+        )
+    return volts[0], f"decisions[{error_amp}].value={text!r}"
+
+
+def _rail_where(rail) -> str:  # rail: base.RailVoltage
+    """Where a declared rail voltage came from, for the note's account."""
+    if getattr(rail, "where", ""):
+        return f"the contract's {rail.where} for rail {rail.net!r}"
+    return f"the contract's rail {rail.net!r}"
+
+
+def _feedback_arms(
+    state: "_State", found: FlybackReading
+) -> tuple[str, str, str]:
+    """``(upper, lower, why)`` — which arm sits on the output, which on sec-gnd.
+
+    The divider string is already ``output → tap → secondary ground`` (that is
+    how ``_divider_strings`` finds it), so the arm with an end on ``vout`` is
+    R_upper and the arm with an end on ``sec_gnd`` is R_lower. The pairing is
+    read off the two-terminal ends, never off a designator.
+    """
+    on_output: list[str] = []
+    on_ground: list[str] = []
+    for part_id in found.divider:
+        ends = set(state.edges.get(part_id, ()))
+        if found.vout in ends:
+            on_output.append(part_id)
+        if found.sec_gnd in ends:
+            on_ground.append(part_id)
+    if len(on_output) == 1 and len(on_ground) == 1 and on_output[0] != on_ground[0]:
+        return on_output[0], on_ground[0], ""
+    return "", "", (
+        f"the reading names {len(found.divider)} feedback-divider arm(s) "
+        f"({', '.join(found.divider)}), and the arm on {found.vout!r} and the arm on "
+        f"{found.sec_gnd!r} are not one each ({', '.join(on_output) or 'none'} / "
+        f"{', '.join(on_ground) or 'none'}) — so which arm is R_upper cannot be read"
+    )
+
+
+def _feedback_value_judgment(
+    circuit: CircuitSpec,
+    state: "_State",
+    found: FlybackReading,
+    intent: object | None,
+) -> tuple[list[GrammarFailure], str]:
+    """What the divider's values say about the declared output, and what they cannot.
+
+    Three outcomes, and the note is the record of which one happened:
+
+    * **no requirement** — no contract, or a contract that prices no
+      output-and-reference pair for this divider: nothing is judged (``[]``).
+      095's rule keeps it from lecturing a caller who never promised a contract;
+      with a contract present but silent on these two numbers the note names the
+      missing sentence instead of inventing one.
+    * **cannot check** — the contract states both numbers and an arm's Value is
+      empty/absent/unreadable (631A-05): a `facts-missing` failure quoting the
+      Value and naming the designator. A ratio this build could not compute is
+      not a ratio that passed.
+    * **checked** — ``V_calc = V_ref × (1 + R_upper / R_lower)`` and
+      ``err = |V_calc − V_out|``, reported with every number. The verdict is
+      taken **only** against a tolerance the contract itself states: stated →
+      inside passes and outside is a `circuit-invalid` failure carrying the
+      numbers; not stated → the numbers are reported and the note says no
+      declared tolerance, so not judged.
+    """
+    document, _path = intent_document(intent)
+    if document is None or not document.entries(SECTION_RAILS):
+        return [], ""
+    vout = declared_rail_voltage(document, found.vout)
+    vref, vref_where = _declared_reference(document, found.error_amp)
+    if vout.volts is None or vref is None:
+        why_reference = "" if vref is not None else vref_where
+        return [], (
+            "feedback ratio unjudged: "
+            + "; ".join(why for why in (vout.why, why_reference) if why)
+            + f" — the contract states no output-and-reference pair for the divider "
+            f"on {found.sense_tap}, so this feedback network carries no value "
+            "requirement to check"
+        )
+    upper, lower, arms_why = _feedback_arms(state, found)
+    if not upper:
+        return [], (
+            f"feedback ratio unjudged: {arms_why} — the contract prices "
+            f"{found.vout!r} at {vout.volts:g} V, but an arm cannot be attributed, "
+            "so there is no ratio to compute"
+        )
+    failures: list[GrammarFailure] = []
+    readings: dict[str, float] = {}
+    for part_id in (upper, lower):
+        part = circuit.part(part_id)
+        value = (part.value if part is not None else "") or ""
+        reading = read_value_quantity(
+            value, parse_resistance_ohms, quantity="resistance"
+        )
+        if (
+            reading.kind == VALUE_READ
+            and reading.value is not None
+            and reading.value > 0.0
+        ):
+            readings[part_id] = reading.value
+            continue
+        if part is None:
+            stated = "no entry in CircuitSpec.parts[]"
+        elif not value.strip():
+            stated = "an empty Value"
+        elif reading.value is not None and reading.value <= 0.0:
+            stated = f"Value {value!r}, which is not a resistance above zero"
+        else:
+            stated = f"Value {value!r}, which this build cannot read as a resistance"
+        failures.append(
+            GrammarFailure(
+                category=FAILURE_FACTS_MISSING,
+                subject=part_id,
+                detail=(
+                    f"{part_id} states {stated} — so the feedback divider "
+                    f"{upper}/{lower} on {found.sense_tap} cannot be checked against "
+                    f"the contract's {vout.volts:g} V at {found.vout!r} and "
+                    f"{vref:g} V at {found.error_amp}: the ratio "
+                    "1 + R_upper/R_lower, and with it the whole comparison, needs "
+                    "both arms' resistances"
+                ),
+                action=(
+                    f"write the resistance into {part_id}'s Value (100k, 10k, 4R7 — "
+                    "or '10k 1%' with the tolerance token): the contract already "
+                    f"states the output {found.vout!r} and a reference at "
+                    f"{found.error_amp}"
+                ),
+            )
+        )
+    if failures:
+        return failures, ""
+    r_upper, r_lower = readings[upper], readings[lower]
+    v_calc = vref * (1.0 + r_upper / r_lower)
+    err = abs(v_calc - vout.volts)
+    numbers = (
+        f"R_upper={upper}={r_upper:g} Ω, R_lower={lower}={r_lower:g} Ω, "
+        f"V_ref={vref:g} V ({vref_where}), "
+        f"V_calc=V_ref × (1 + R_upper/R_lower)={v_calc:g} V, "
+        f"V_out declared={vout.volts:g} V ({_rail_where(vout)}), "
+        f"err={err:g} V ({err / vout.volts * 100:g}%)"
+    )
+    tolerance = _declared_tolerance(document, found.vout)
+    if not tolerance.stated:
+        return [], (
+            f"feedback ratio computed, not judged: {numbers} — {tolerance.why}, and a "
+            "threshold this build invented would be a verdict nobody asked for: no "
+            "declared tolerance, so not judged"
+        )
+    limit = (
+        tolerance.fraction * vout.volts
+        if tolerance.fraction is not None
+        else float(tolerance.volts or 0.0)
+    )
+    where = tolerance.where
+    if err <= limit + 1e-12:
+        return [], (
+            f"feedback ratio within the declared tolerance: {numbers}; the "
+            f"contract's tolerance {where} is ±{limit:g} V and err={err:g} V is "
+            "inside it"
+        )
+    return [
+        GrammarFailure(
+            category=FAILURE_CIRCUIT_INVALID,
+            subject=upper,
+            detail=(
+                f"{numbers}; the contract's tolerance {where} is ±{limit:g} V and "
+                f"err={err:g} V ({err / vout.volts * 100:g}%) is outside it — these "
+                f"two arms do not divide the reference {vref:g} V into the "
+                f"{vout.volts:g} V the contract requires at {found.vout!r}"
+            ),
+            action=(
+                f"pick {upper}/{lower} so that {vref:g} V × (1 + R_upper/R_lower) "
+                f"lands within ±{limit:g} V of {vout.volts:g} V, or correct the "
+                f"contract's {found.vout!r} voltage if {vout.volts:g} V is not the "
+                "target"
+            ),
+        )
+    ], ""
+
+
+def _bus_ownership_note(state: "_State", found: FlybackReading) -> str:
+    """Name the bus candidates and the nets the set difference leaves over.
+
+    A read-out, not a verdict. ``_winding_ends`` takes the bus by net-id order
+    among the transformer's power-class nets, because a ``CircuitSpec`` models
+    the transformer as one multi-net part and records **no winding boundary** —
+    so "this net belongs to the auxiliary winding" is a fact no input states,
+    and this build does not claim it (628A-02 / 628A-03).
+    """
+    tx_nets = set(state.part_nets.get(found.transformer, ()))
+    power_set = set(state.power)
+    candidates = sorted(net for net in tx_nets if net in power_set)
+    if not candidates or not found.bus:
+        return ""
+    others = [net for net in candidates if net != found.bus]
+    bound = {found.bus, found.vout}
+    unbound = [net for net in others if net not in bound]
+    clause = (
+        f"bus attribution read-out (628A-02/628A-03), not a verdict: "
+        f"{found.transformer} touches the power-class net(s) {', '.join(candidates)}; "
+        f"the bus role went to {found.bus!r}, which the build takes by net-id order "
+        "among them"
+    )
+    if others:
+        clause += (
+            f"; the other power-class net(s) on the same part: {', '.join(others)}"
+        )
+    if unbound:
+        clause += (
+            f"; of those, {', '.join(unbound)} carries no bound role in this reading "
+            "— a second output, or an auxiliary winding whose rail is power-class, "
+            "would look exactly like this"
+        )
+    clause += (
+        "; this project's CircuitSpec records no winding boundary, so which winding "
+        "each of these nets belongs to is not judged — only the set is named"
+    )
+    return clause
