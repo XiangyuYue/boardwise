@@ -2057,18 +2057,27 @@ def _shared_parts_from(
 
     * a listed part that is missing, or that only one module declares, is a
       declaration that says nothing — it would excuse a contradiction that does
-      not exist.
+      not exist;
+    * 682: a **written** list that leaves out a part two or more modules claim.
+      `[]` is a statement ("nothing is shared on purpose"), not a silence, so a
+      partition that shares a part while the declaration says it shares nothing
+      is one document with two answers about where that part sits. The refusal
+      names the key, the part and every claiming group, because that pair of
+      answers *is* the defect.
 
     The other direction — a part claimed by two or more modules and **not**
-    listed — is *readable* here and refused later, by name: the boundary keeps
-    the accept, and `drawcompiler._reference_failures` answers
-    ``presentation-poor`` naming the part and both groups. That is the one
-    ruling this key has (岳 J3): the document says which parts are shared **on
-    purpose**, a reader that wants to tell "shared on purpose" from "two groups
-    claim it" has this list plus `modules_of_part()`, and the diagnostic stays
-    where eight tests construct the shape to prove it fires.
+    listed, in a document whose `sharedParts` key is absent (or `null`, which
+    633B-02 reads as "said nothing") — is *readable* here and refused later, by
+    name: the boundary keeps the accept, and `drawcompiler._reference_failures`
+    answers ``presentation-poor`` naming the part and both groups. That is the
+    one ruling this key has (岳 J3): the document says which parts are shared
+    **on purpose**, a reader that wants to tell "shared on purpose" from "two
+    groups claim it" has this list plus `modules_of_part()`, and the diagnostic
+    stays where eight tests construct the shape to prove it fires. A stated list
+    is held to its own words above; silence is held by the compiler.
     """
-    listed = _text_list(root.get("sharedParts"), "sharedParts")
+    stated = root.get("sharedParts")
+    listed = _text_list(stated, "sharedParts")
     repeats = sorted({name for name in listed if listed.count(name) > 1})
     if repeats:
         raise PresentationSpecError(
@@ -2100,6 +2109,29 @@ def _shared_parts_from(
     # parts are shared *on purpose*, its own statements are checked strictly above,
     # and a reader that wants to tell "shared on purpose" from "two groups claim
     # it" has one place to ask instead of two guesses.
+    #
+    # 682: the exception above is for a **silent** key. A written list has made a
+    # statement and cannot be read as silence: `"sharedParts": []` says "no part
+    # is shared", so a part in two groups leaves `shared_parts == []` and
+    # `modules_of_part(part) == [a, b]` both on the record — the two answers this
+    # hole is about. Refusing here does not move the compiler's diagnostic: it
+    # adds the half the compiler cannot see (whether the document *declared* the
+    # sharing), and it fires only on a document whose own words contradict its own
+    # partition. `null` keeps 633B-02's reading of "said nothing".
+    if stated is not None:
+        for part in sorted(claiming):
+            owners = claiming[part]
+            if len(owners) < 2 or part in listed:
+                continue
+            raise PresentationSpecError(
+                f"$.sharedParts is {listed!r} but {part!r} is claimed by modules "
+                + " and ".join(repr(name) for name in owners)
+                + f" — one document, two answers about where {part!r} sits: the "
+                "declaration omits it and the partition shares it. List it in "
+                "$.sharedParts if the sharing is intended, or leave it in exactly "
+                "one module; an absent key (or null) is a silence the compiler "
+                "names later, a written list is held to its own words"
+            )
     return listed
 
 

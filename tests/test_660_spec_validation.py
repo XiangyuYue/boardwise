@@ -12,7 +12,11 @@ Three holes 646 re-read as open on `6d2e88e`:
   `6d2e88e` (pinned by `test_633b_presentationspec.py`); the shape that still had
   two answers is a part **two modules claim and the document does not list**:
   the boundary reads it, the compiler refuses it as `presentation-poor`. One
-  ruling, both halves pinned here: readable, then named by the compiler.
+  ruling, both halves pinned here: readable, then named by the compiler. 682 kept
+  the silent half exactly as it is and closed the written half elsewhere (an
+  explicit `sharedParts: []` that omits a shared part is refused at the boundary,
+  `tests/test_682_shared_parts_declared.py`), so the payloads below stay silent
+  on purpose: what they pin is the absent key, not the empty list.
 * **633B-06** `{}` and `{"modules": []}` were both accepted with nothing saying
   what they mean. They are now one documented reading — a spec that places
   nothing — and one written shape.
@@ -137,8 +141,9 @@ def test_b05_shared_parts_naming_an_undeclared_part_is_refused():
 def test_b05_an_unlisted_shared_part_is_readable_and_the_compiler_names_it():
     """One ruling for the shape that had two answers.
 
-    The boundary reads it — two groups, no claim about ownership (`shared_parts`
-    stays empty) — and `drawcompiler` refuses it by name as
+    The payload states no `sharedParts` key at all — a silence, which 682 kept
+    readable — so the boundary reads it (two groups, no claim about ownership,
+    `shared_parts` stays empty) and `drawcompiler` refuses it by name as
     `presentation-poor`, naming the part and both groups. The two answers are
     two stages of one rule, not two rules; a document that wants the sharing must
     list the part in `sharedParts`.
