@@ -683,10 +683,11 @@ def compile_page(
     """Compile a page, or say why there is none.
 
     The stages are in the module docstring: the page's own reference checks, then
-    one call to :func:`boardwise.engines.drawcompiler.compile` per module, then
-    the variant search (ports, frames, placement, cross-module wires), then the
-    gate (the merged drawing against the nine, the page against its own domain)
-    and the layered ranking.
+    the sheet's own minimum (637A-01), then one call to
+    :func:`boardwise.engines.drawcompiler.compile` per module, then the variant
+    search (ports, frames, placement, cross-module wires), then the gate (the
+    merged drawing against the nine, the page against its own domain) and the
+    layered ranking.
     """
     for value, expected in (
         (circuit_spec, CircuitSpec),
@@ -882,6 +883,54 @@ def compile_page(
     blockers.extend(_page_lock_failures(circuit_spec, presentation_spec, budget))
     if blockers:
         result.failures = blockers
+        return result
+
+    # 637A-01 (646 §2.1): whether the sheet can hold its **own** title block is
+    # a fact about the page, not about the circuit, and it is known before a
+    # single module is compiled. A page 60x40 used to pay the whole module
+    # compilation and the twelve-variant search before the arrangement failed
+    # with 「the smallest of them needs 780 x 329.5」 — 17-19 s on a real circuit
+    # to be told the sheet never had room for its own table. It is refused here,
+    # before `_compile_modules`: the refusal is a property of `budget.page_box`
+    # (`pageframe.title_block_fits`, the same expression 656 put on the minimum
+    # 710x190), so nothing about the circuit can make it cheaper or more
+    # accurate. The module compiles below are the expensive step and are *not*
+    # run: a block wider or taller than its sheet is not a keep-out, it is a
+    # rectangle that reaches outside the drawing (634A-02/03).
+    #
+    # It stays after the document-level facts above on purpose: a missing part,
+    # a cross-module series arm or a page lock naming nothing are facts about
+    # the author's input and are named without depending on the sheet. When a
+    # **module itself is invalid** and the sheet is too small, this page refusal
+    # is the one reported — the modules were never compiled, so nothing could
+    # have found that module error. `test_673_fail_fast_page.py` pins that
+    # ordering, so it is a decision and not an accident.
+    from boardwise.core import pageframe
+
+    if not pageframe.title_block_fits(budget.page_box):
+        width = budget.page_box[2] - budget.page_box[0]
+        height = budget.page_box[3] - budget.page_box[1]
+        block_width, block_height = pageframe.TITLE_BLOCK_SIZE
+        minimum_width, minimum_height = pageframe.MINIMUM_TITLE_BLOCK_PAGE
+        result.failures = [GrammarFailure(
+            category=FAILURE_PRESENTATION_POOR,
+            subject="page",
+            detail=(
+                f"the stated page is {width:g} x {height:g} canvas units and "
+                "cannot hold its own title block: the block is "
+                f"{block_width:g} x {block_height:g} plus the frame inset "
+                f"{pageframe.BLADE_WIDTH_DEFAULT:g}, and it is anchored to a "
+                f"corner, so the smallest page is {minimum_width:g} x "
+                f"{minimum_height:g} — the page was refused before any module "
+                "was compiled; a block wider or taller than its sheet is not a "
+                "keep-out, it is a rectangle that reaches outside the drawing"
+            ),
+            action=(
+                f"state a page of at least {minimum_width:g} x "
+                f"{minimum_height:g} canvas units — the modules were never "
+                "compiled, so this refusal says nothing about whether they fit"
+            ),
+        )]
         return result
 
     # 2. every module, compiled by the single-module pipeline (a call).

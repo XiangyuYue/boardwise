@@ -740,28 +740,28 @@ def test_the_eight_titles_are_the_table_from_the_task_book():
         assert keywords in titles[number], (number, titles[number])
 
 
-def test_scene_04_a_page_that_cannot_hold_the_modules_reports_the_size_it_needed():
-    """056 sec.4 scene 4: presentation-poor，报实测总尺寸 + enlarge 动作，不挤压."""
+def test_scene_04_a_page_that_cannot_hold_the_modules_is_refused_before_compiling():
+    """056 sec.4 scene 4: presentation-poor，不挤压；673 起在模块编译前就拒.
+
+    旧断言钉的是「模块编译 + 变体搜索之后报实测总尺寸」（`the smallest of them
+    needs …`）。673（637A-01）把页框判定提到 `_compile_modules` 之前：400x300
+    连自己的标题栏（最小 710x190）都装不下，所以现在报的是页框本身，而不是
+    排布尺寸——旧读数依赖的那一步不再发生，这是合法的行为变化。同一场景「装得下
+    标题栏但装不下模块时仍报实测尺寸」由 `test_673_fail_fast_page.py` 在
+    800x300 上继续钉住。
+    """
     scene = scenes()[4]
     result = compile_scene(scene)
     assert not result.ok
     assert "presentation-poor" in result.categories()
     detail = " ".join(failure.detail for failure in result.failures)
     action = " ".join(failure.action for failure in result.failures)
-    assert "the smallest of them needs" in detail, detail
-    assert "enlarge the page to at least" in action, action
-    assert "arrangement(s) were built and refused" in detail, detail
-    # The numbers are measurements, not the stated page: the smallest arrangement
-    # is wider than the page it was asked to fit.
-    found = re.findall(r"needs (\d+(?:\.\d+)?) x (\d+(?:\.\d+)?) canvas", detail)
-    assert found, detail
-    need_w, need_h = (float(found[0][0]), float(found[0][1]))
-    page_w = scene.budget.page_box[2] - scene.budget.page_box[0]
-    page_h = scene.budget.page_box[3] - scene.budget.page_box[1]
-    assert need_w > page_w or need_h > page_h, (need_w, need_h, page_w, page_h)
+    assert "cannot hold its own title block" in detail, detail
+    assert "the smallest page is 710 x 190" in detail, detail
+    assert "before any module was compiled" in detail, detail
+    assert "at least 710 x 190" in action, action
     # No candidate was handed out and no text was squeezed to fit.
     assert result.pages == []
-    assert "not squeezed" in detail
 
 
 def test_scene_05_an_invalid_module_is_named_and_the_other_modules_are_not_blamed():
