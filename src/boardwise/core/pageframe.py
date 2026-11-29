@@ -141,22 +141,51 @@ UNSTATED_POSITION_NOTE = (
     f"corner {DEFAULT_TITLE_BLOCK_POSITION!r} was assumed"
 )
 
+#: The lead every box-only sentence opens with (667): what the call was, and what
+#: it was not, handed.  No inset or corner branch may move this half.
+BOX_ONLY_LEAD = (
+    "title block: this call was handed a page box and no sheet attributes, so "
+)
+
+#: The corner half of that sentence — two wordings, never one (681 / 642A-02):
+#: a corner the caller handed over is a **reading**, a corner it did not is an
+#: assumption about the one measured corner.
+BOX_ONLY_CORNER_ASSUMED = "the corner is assumed to be {corner!r}"
+BOX_ONLY_CORNER_STATED = "the corner is the declared {corner!r}"
+
+#: The inset half — **one wording per source** (683).  ``{inset:g}`` is the margin
+#: the rectangle actually uses, and it is only 「the measured default」 when the
+#: caller declared no ``border`` at all.  681 fixed this half of the sentence for
+#: the corner and left the inset calling itself a default even when the caller
+#: had declared ``border=20`` — 声明值被说成默认值, the same lie one axis over.  A
+#: declaration this build cannot read is now reported *as* unreadable next to the
+#: default that stood in for it: keeping the value while losing the fact that it
+#: was not the caller's number is the silent fallback 683 forbids.
+BOX_ONLY_INSET_DEFAULT = "the inset is the measured default {inset:g}"
+BOX_ONLY_INSET_DECLARED = "the inset is the declared {inset:g}"
+BOX_ONLY_INSET_UNREADABLE = (
+    "the declared border {border!r} is not an inset this build reads, so the "
+    "inset is the measured default {inset:g}"
+)
+
 #: 667's box-only sentence, templated.  It is **true** only of a call that stated
-#: no corner at all: the rectangle then really is the measured default's.
+#: neither a corner nor a ``border``: the rectangle then really is the measured
+#: defaults'.
 BOX_ONLY_ASSUMED_NOTE = (
-    "title block: this call was handed a page box and no sheet attributes, so the "
-    "corner is assumed to be {corner!r} and the inset is the measured default "
-    "{inset:g}"
+    BOX_ONLY_LEAD + BOX_ONLY_CORNER_ASSUMED + " and " + BOX_ONLY_INSET_DEFAULT
 )
 
 #: 681 / 642A-02: the same disclosure when the caller **did** hand a corner over.
 #: `position` reaches `title_block_box` unchanged, so ``position='1'`` is a
 #: corner-1 rectangle; the sentence above kept calling that corner an assumed
-#: ``'3'`` — 做了与说的相反.  Only the *inset* is an assumption in this branch.
+#: ``'3'`` — 做了与说的相反.  Only the *inset* is an assumption in this branch, so
+#: the connector keeps the 681 wording 「and only」 — and only for the inset that
+#: really is the measured default (683).
 BOX_ONLY_STATED_NOTE = (
-    "title block: this call was handed a page box and no sheet attributes, so the "
-    "corner is the declared {corner!r} and only the inset is the measured default "
-    "{inset:g}"
+    BOX_ONLY_LEAD
+    + BOX_ONLY_CORNER_STATED
+    + " and only "
+    + BOX_ONLY_INSET_DEFAULT
 )
 
 #: ``Title Block`` -> the symbol's template selector, as far as this repo can
@@ -211,6 +240,58 @@ def _states_no_position(position: Any) -> bool:
     「not a position this build reads」); the rectangle is the same either way.
     """
     return position is None or not str(position).strip()
+
+
+def _keepout_inset(border: Any) -> tuple[float, str]:
+    """``(margin, source)`` — the inset a box-only keep-out is drawn at, and why.
+
+    ``source`` is ``"declared"`` (the caller handed a usable number over),
+    ``"default"`` (it handed nothing over) or ``"unreadable"`` (it handed
+    something over that this build cannot use — a negative number, a blank
+    string, a word, a NaN).  The last two draw the rectangle at the same margin,
+    which is exactly why they may not share a sentence (683): the rectangle
+    cannot tell a caller that its ``border`` was ignored — only the note can.
+
+    The margin is bit-for-bit what this module floored at before 683
+    (``_as_float`` then ``< 0`` then the default), so no rectangle moves.
+    """
+    if border is None:
+        return BLADE_WIDTH_DEFAULT, "default"
+    declared = _as_float(border)
+    if declared is None or declared < 0:
+        return BLADE_WIDTH_DEFAULT, "unreadable"
+    return declared, "declared"
+
+
+def _box_only_note(position: Any, margin: float, source: str, border: Any) -> str:
+    """The one sentence a box-only call gets, corner half and inset half apart.
+
+    The two axes are independent (683): the corner comes from ``position``
+    (:func:`_corner`, 681) and the inset from ``border`` (:func:`_keepout_inset`),
+    and each half names the source of **its own** value.  Wording only — the
+    rectangle is :func:`title_block_box`'s, computed from the same ``margin``
+    quoted here, so the sentence and the geometry cannot disagree about the
+    number either.  Every branch returns a sentence: 683 removes the wrong
+    source, never the disclosure.
+    """
+    _shape, assumed = _corner(position)
+    if assumed:
+        corner = BOX_ONLY_CORNER_ASSUMED.format(corner=DEFAULT_TITLE_BLOCK_POSITION)
+        connector = " and "
+    else:
+        corner = BOX_ONLY_CORNER_STATED.format(corner=str(position).strip())
+        # 681's 「and only」 belongs to the branch where the inset alone is an
+        # assumption; a declared or unreadable border has its own wording (683).
+        connector = " and only "
+    if source == "declared":
+        inset = BOX_ONLY_INSET_DECLARED.format(inset=margin)
+        connector = " and "
+    elif source == "unreadable":
+        inset = BOX_ONLY_INSET_UNREADABLE.format(border=border, inset=margin)
+        connector = " and "
+    else:
+        inset = BOX_ONLY_INSET_DEFAULT.format(inset=margin)
+    return BOX_ONLY_LEAD + corner + connector + inset
 
 
 def _inset(attrs: Mapping[str, Any]) -> tuple[float, str]:
@@ -424,7 +505,14 @@ def title_block_keepouts(
     ``position=`` that **is** stated is a reading, not an assumption: 681 makes
     the box-only note say ``the declared '1'`` and leave only the inset an
     assumption, because that position is what decides the rectangle below
-    (642A-02).  The three cases keep their own sentences: stated corner
+    (642A-02).  ``border=`` has a source of its own and 683 makes the note say
+    it: a usable declaration is quoted as **declared**, an absent one as the
+    **measured default**, and one this build cannot read (negative, blank, not a
+    number, NaN) is named as unreadable next to the default that replaced it —
+    a fallback that keeps the number and drops the fact is not allowed to hide
+    behind the value's own wording.  The two axes are independent: the corner
+    half and the inset half each state their own source.
+    The three cases keep their own sentences: stated corner
     (:data:`BOX_ONLY_STATED_NOTE`), no corner at all (:data:`BOX_ONLY_ASSUMED_NOTE`
     plus :data:`UNSTATED_POSITION_NOTE` from `title_block_box`), and
     ``has_title_block=False`` (656's 「no keep-out was reserved」).
@@ -446,9 +534,7 @@ def title_block_keepouts(
                 "keep-out was reserved"
             )
         return ()
-    margin = _as_float(border)
-    if margin is None or margin < 0:
-        margin = BLADE_WIDTH_DEFAULT
+    margin, inset_source = _keepout_inset(border)
     if has_title_block is None and notes is not None:
         # The sentence states the assumptions this helper makes when it has no
         # sheet attrs to read: the inset, and — only when no corner was handed
@@ -458,23 +544,15 @@ def title_block_keepouts(
         # that passed ``position='1'`` and got a corner-1 rectangle back
         # (642A-02: 做了与说的相反).  `_corner` is the same judgement
         # `title_block_box` makes below, so the two cannot disagree again.
-        _shape, assumed = _corner(position)
-        if assumed:
-            # Not stated, or stated and unreadable: the rectangle is the measured
-            # corner, and the second case gets its own 「not a position this build
-            # reads」 sentence from `title_block_box`, while an absent selector
-            # gets `UNSTATED_POSITION_NOTE` (672).
-            notes.append(
-                BOX_ONLY_ASSUMED_NOTE.format(
-                    corner=DEFAULT_TITLE_BLOCK_POSITION, inset=margin
-                )
-            )
-        else:
-            notes.append(
-                BOX_ONLY_STATED_NOTE.format(
-                    corner=str(position).strip(), inset=margin
-                )
-            )
+        #
+        # 683: the inset half has a source too.  ``_keepout_inset`` judged it once
+        # — the same judgement the rectangle below is drawn from — so a declared
+        # ``border=20`` is quoted as declared, an absent one as the measured
+        # default, and a declaration this build cannot read is named next to the
+        # default that replaced it instead of passing itself off as that default.
+        # `_box_only_note` keeps the corner half (681) and the inset half on
+        # their own axes; neither may speak for the other.
+        notes.append(_box_only_note(position, margin, inset_source, border))
     if title_block_fits(page_box, border=margin):
         return (
             title_block_box(page_box, border=margin, position=position, notes=notes),
