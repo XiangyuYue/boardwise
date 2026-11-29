@@ -39,8 +39,11 @@ otherwise be surprised:
   is a bounded depth-first backtrack over a finite corner-candidate space
   (page origin, the right/top edges of placed frames plus ``gap``, keep-out
   edges).  Exhausting that space reports ``unsat``; hitting ``max_nodes``
-  reports ``truncated`` with a different code.  A packing that is not found is
-  never returned as overlapping frames.
+  reports ``truncated`` with a different code.  The same ``truncated`` answer is
+  given when an optional wall-clock budget (``time_budget_s``, unbounded by
+  default) runs out, and its detail says the stop was on time rather than on a
+  proof that nothing fits.  A packing that is not found is never returned as
+  overlapping frames.
 
 The candidate space is a corner construction, not a proof over the continuum:
 ``unsat`` means "no packing in this module's discrete space", and the docstring
@@ -53,6 +56,7 @@ row height.
 from __future__ import annotations
 
 import math
+import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
@@ -64,6 +68,12 @@ DEFAULT_GAP = 40.0
 DEFAULT_GRID = 5.0
 #: Candidate placements one call may test before it reports truncation.
 DEFAULT_MAX_NODES = 20000
+#: Optional wall-clock bound for one search, in seconds (``None`` = unbounded).
+#: Deliberately separate from :data:`DEFAULT_MAX_NODES`: the node budget counts
+#: work, this one bounds time, and a node budget alone cannot promise a duration
+#: on a slow machine or a larger frame set.  ``None`` is the default so every
+#: existing caller keeps the byte-identical behaviour it had before 686.
+DEFAULT_TIME_BUDGET_S: float | None = None
 
 #: ``gap`` is compared with the same tolerance the page compiler uses, so this
 #: module and the checker cannot disagree about a pair that is exactly at 40.
@@ -243,6 +253,7 @@ def pack_frames(
     grid: float = DEFAULT_GRID,
     keepouts: Sequence[Box] = (),
     max_nodes: int = DEFAULT_MAX_NODES,
+    time_budget_s: float | None = DEFAULT_TIME_BUDGET_S,
 ) -> PackingResult:
     """Place every frame of ``order`` inside ``page`` without enlarging any.
 
@@ -255,20 +266,32 @@ def pack_frames(
     lower-left corner, the right and top edges of already placed frames plus
     ``gap``, and the edges of keep-outs; the cross product is tried bottom-left
     first with backtracking, and at most ``max_nodes`` candidates are tested.
+    ``time_budget_s`` adds an optional wall-clock bound in seconds on top of that
+    node budget: ``None`` (the default) reads no clock at all, so the answer is
+    byte-identical to the pre-686 packer, while a number stops the search once
+    that many seconds have elapsed and reports the same ``truncated`` status with
+    a detail that says the stop was on time.  A wall-clock stop depends on the
+    machine, so it can only make the search *shorter* than the node budget
+    allows; callers that need reproducible answers keep the default.
     ``unsat`` therefore means "this discrete corner space has no packing", and
-    ``truncated`` means the node budget ran out first — the two are reported
-    separately on purpose, and both carry the number of candidates tested.
-    Invalid input is refused as ``rejected`` rather than raised, so every
-    outcome has the same shape; one rule (``_has_no_extent``) decides "has no
-    area" for the page, every frame **and** every keep-out, so a reversed or
+    ``truncated`` means the node or time budget ran out first — the two are
+    reported separately on purpose, and both carry the number of candidates
+    tested.  Invalid input is refused as ``rejected`` rather than raised, so
+    every outcome has the same shape; one rule (``_has_no_extent``) decides "has
+    no area" for the page, every frame **and** every keep-out, so a reversed or
     zero-area keep-out is refused as ``invalid-keepout`` instead of silently
     becoming free space.
 
     Determinism: nothing depends on mapping insertion order, set iteration or
     the hash seed; equal inputs give byte-identical placements and node counts.
+    A run that stops on ``time_budget_s`` is the one exception, by construction:
+    the detail carries the measured elapsed seconds, which cannot be identical
+    across runs.
     """
 
-    refusal = _validate(frames, order, page, gap, grid, keepouts, max_nodes)
+    refusal = _validate(
+        frames, order, page, gap, grid, keepouts, max_nodes, time_budget_s
+    )
     if refusal is not None:
         return _refuse(refusal)
 
@@ -282,12 +305,35 @@ def pack_frames(
             nodes=0,
         )
 
+    started: float | None = None
+    deadline: float | None = None
+    if time_budget_s is not None:
+        started = time.monotonic()
+        deadline = started + float(time_budget_s)
+
     try:
         placements, nodes = _search(
             frames, list(order), page, float(gap), float(grid), tuple(keepouts),
-            int(max_nodes),
+            int(max_nodes), deadline,
         )
     except _Truncated as stop:
+        if stop.timed_out:
+            assert started is not None  # a timed stop can only come from a budget
+            elapsed = time.monotonic() - started
+            return _refuse(
+                PackingFailure(
+                    code=FAILURE_BUDGET_EXHAUSTED,
+                    detail=(
+                        "no packing was found within the wall-clock budget "
+                        f"time_budget_s={float(time_budget_s):g}s (measured "
+                        f"{elapsed:.3f}s, {stop.nodes} candidate(s) tested); the "
+                        "search was stopped on time, so this is a time stop and "
+                        "not a proof that no packing exists"
+                    ),
+                ),
+                status=STATUS_TRUNCATED,
+                nodes=stop.nodes,
+            )
         return _refuse(
             PackingFailure(
                 code=FAILURE_BUDGET_EXHAUSTED,
@@ -327,11 +373,12 @@ def pack_frames(
 
 
 class _Truncated(Exception):
-    """Internal signal: the node budget ran out before the space was exhausted."""
+    """Internal signal: a node or wall-clock budget ran out before exhaustion."""
 
-    def __init__(self, nodes: int) -> None:
+    def __init__(self, nodes: int, *, timed_out: bool = False) -> None:
         super().__init__(nodes)
         self.nodes = nodes
+        self.timed_out = timed_out
 
 
 def _search(
@@ -342,12 +389,15 @@ def _search(
     grid: float,
     keepouts: tuple[Box, ...],
     max_nodes: int,
+    deadline: float | None = None,
 ) -> tuple[list[FramePlacement] | None, int]:
     placed: list[FramePlacement] = []
     nodes = 0
 
     def visit(index: int) -> bool:
         nonlocal nodes
+        if deadline is not None and time.monotonic() >= deadline:
+            raise _Truncated(nodes, timed_out=True)
         if index == len(order):
             return True
         name = order[index]
@@ -355,6 +405,8 @@ def _search(
         width = local[2] - local[0]
         height = local[3] - local[1]
         for x, y in _candidates(placed, keepouts, page, gap, grid):
+            if deadline is not None and time.monotonic() >= deadline:
+                raise _Truncated(nodes, timed_out=True)
             if nodes >= max_nodes:
                 raise _Truncated(nodes)
             nodes += 1
@@ -473,6 +525,7 @@ def _validate(
     grid: object,
     keepouts: object,
     max_nodes: object,
+    time_budget_s: object = None,
 ) -> PackingFailure | None:
     if not _is_finite_number(gap):
         return PackingFailure(FAILURE_INVALID_ARGUMENT, f"gap must be a finite number, got {gap!r}")
@@ -486,6 +539,14 @@ def _validate(
         return PackingFailure(
             FAILURE_INVALID_ARGUMENT, f"max_nodes must be a positive integer, got {max_nodes!r}"
         )
+    if time_budget_s is not None:
+        budget_s = _as_time_budget(time_budget_s)
+        if budget_s is None:
+            return PackingFailure(
+                FAILURE_INVALID_ARGUMENT,
+                "time_budget_s must be None or a finite, non-negative number of "
+                f"seconds, got {time_budget_s!r}",
+            )
 
     page_box = _as_box(page)
     if page_box is None:
@@ -569,6 +630,26 @@ def _validate(
     return None
 
 
+def _as_time_budget(value: object) -> float | None:
+    """``value`` as seconds, or ``None`` when it is not a legal wall-clock bound.
+
+    ``None`` itself means "no bound" and is handled by the caller; this helper
+    judges only the numbers: a bool is not a duration, and neither NaN nor an
+    infinity can be compared with a clock meaningfully.  Zero is legal on
+    purpose — it is the deterministic way to ask for a stop without waiting.
+    """
+
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    try:
+        seconds = float(value)
+    except (OverflowError, ValueError):
+        return None
+    if not math.isfinite(seconds) or seconds < 0.0:
+        return None
+    return seconds
+
+
 def _is_finite_number(value: object) -> bool:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return False
@@ -602,6 +683,7 @@ __all__ = [
     "DEFAULT_GAP",
     "DEFAULT_GRID",
     "DEFAULT_MAX_NODES",
+    "DEFAULT_TIME_BUDGET_S",
     "FAILURE_ACTIONS",
     "FAILURE_BUDGET_EXHAUSTED",
     "FAILURE_DUPLICATE_ORDER",
