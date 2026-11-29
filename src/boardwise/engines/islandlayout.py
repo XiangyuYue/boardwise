@@ -2702,17 +2702,30 @@ def pack_islands(
        horizontally is what stops a narrow block (the flyback's `control` is 79
        units wide against `primary`'s 475) from looking like a mistake.
     4. **how high the page's bottom is** — the **floor** (:func:`_page_floor`), the
-       y the bottom row is packed *up from*.  It is :attr:`PageBudget.margin`
-       unless the sheet says otherwise, and the two things that raise it are
-       ``S-01``'s halves: the bottom blank band (a fraction of the stated sheet's
-       height) and the **title-block keep-out** — the whole page is lifted above
-       every keep-out that shares the drawing's x-range, which is the repair the
-       rule calls for, because the keep-outs a page states are the *bottom* corners
-       and content that cannot be lifted clear of one cannot be placed on that
-       sheet at all.  A floor that leaves no room is therefore reported (the
-       keep-out it cleared, the band it honoured, and the page it no longer fits)
-       rather than quietly drawn over — the compiler refuses such a page
-       (`drawcompiler._try_island_variants`).
+       y the bottom row is packed *up from* — and **how high it may not go** — the
+       **ceiling** the same function returns.  The floor is
+       :attr:`PageBudget.margin` unless the sheet says otherwise, and the two
+       things that raise it are ``S-01``'s halves: the bottom blank band (a
+       fraction of the stated sheet's height) and the **title-block keep-out** in
+       the sheet's **lower** half — the whole page is lifted above it, which is
+       the repair the rule calls for, because a keep-out the drawing's x-range
+       reaches is a rectangle content may not enter.
+
+       A keep-out in the sheet's **upper** half is the mirror case and used to be
+       read as a floor too (663): its *top* edge was taken as the y to pack up
+       from, which put the page above the top-left title block — ``y=815`` on a
+       1170x825 sheet with a 379.5-tall drawing (380.5 once ``_snap`` rounded the
+       top up), i.e. 370.5 units off the sheet, and ``layout-unsat`` for a page
+       whose island blocks fit the band between the block's *bottom* edge and the
+       floor with room to spare.  An upper
+       keep-out is therefore a **ceiling**: the top row is snapped *down* from it
+       (:func:`_snap_down`, the mirror of the bottom row's :func:`_snap_up`), and
+       a band shorter than the drawing is **named** (``band=`` and ``body=``)
+       instead of being packed as though it fitted.  A keep-out spanning the
+       sheet's middle is a floor and a ceiling at once and is named as such —
+       never silently assigned to one half.  The compiler still refuses a page
+       that leaves its sheet (`drawcompiler._try_island_variants`); what changes
+       here is that the refusal is no longer caused by a floor above the drawing.
 
     The result carries its own numbers (`columns`, `gaps`, `offsets`, `floor`,
     `keepouts`) so a reader can check the spacing without re-deriving a single
@@ -2762,8 +2775,31 @@ def pack_islands(
         )
         column_height[column] = top + bottom + (budget.channel if top else 0.0)
     body = max(column_height.values()) if column_height else 0.0
-    floor, floor_account = _page_floor(budget, x0, widths, order)
+    floor, ceiling, floor_account = _page_floor(budget, x0, widths, order)
     page_top = floor + body
+    band_account: list[str] = []
+    if ceiling is not None:
+        band = ceiling - floor
+        if band < body:
+            # Named, not attempted: no placement puts a drawing taller than the
+            # band inside it, so the page is refused for the reason that is
+            # actually true (663 — the floor above this sheet used to be a
+            # phantom, and the refusal blamed the blocks' own sizes).
+            band_account.append(
+                f"ceiling: floor={floor:g} ceiling={ceiling:g} band={band:g} < "
+                f"body={body:g} — the band between the packing floor and the "
+                f"upper keep-out is shorter than the {len(blocks)} island "
+                "block(s) stacked together, so no packing puts them inside it: "
+                "the sheet is too short for this drawing (see "
+                "drawcompiler._try_island_variants)"
+            )
+        else:
+            band_account.append(
+                f"ceiling: floor={floor:g} ceiling={ceiling:g} band={band:g} >= "
+                f"body={body:g} — the drawing is packed up from y={floor:g} and "
+                f"its top row is snapped down from y={page_top:g}, so no block "
+                f"rises above y={ceiling:g}"
+            )
 
     page = PackedPage(
         slots=slots, keepouts=tuple(budget.keepouts), floor=floor,
@@ -2781,7 +2817,19 @@ def pack_islands(
             # block 1.5 units *inside* the title block it was lifted to clear.
             dy = _snap_up(floor - box[1], budget.grid)
         else:
-            dy = _snap(page_top - box[3], budget.grid)
+            # **Down when a ceiling bounds it**, the mirror of the bottom row's
+            # ``_snap_up``: an upper keep-out is a bound the top row may not
+            # cross, and ``_snap`` rounds to the nearest lattice point — a ceiling
+            # of 635 with a block whose top is 2.5 units off the lattice lands it
+            # 2.5 units *inside* the title block the band exists to clear (663).
+            # With **no** ceiling the top is only page_top, nothing is violated by
+            # rounding either way, and the page keeps the geometry it had before
+            # 663 (measured: corner 2/3's ``(20.54, 190.0, 1023.19, 570.5)`` and
+            # every offset are unchanged — this is the regression proof).
+            if ceiling is None:
+                dy = _snap(page_top - box[3], budget.grid)
+            else:
+                dy = _snap_down(page_top - box[3], budget.grid)
         moved = block.translated(dx, dy)
         page.blocks.append(moved)
         page.offsets[block.island_id] = (dx, dy)
@@ -2810,6 +2858,7 @@ def pack_islands(
         f"page {cursor + budget.margin - budget.margin:g} x {body:g} before margins"
     )
     page.notes.extend(floor_account)
+    page.notes.extend(band_account)
     for block in page.blocks:
         dx, dy = page.offsets[block.island_id]
         page.notes.append(
@@ -2842,8 +2891,8 @@ def _page_floor(
     x0: Mapping[int, float],
     widths: Mapping[int, float],
     order: Sequence[int],
-) -> tuple[float, list[str]]:
-    """The y the bottom row is packed up from, and the account of how it was set.
+) -> tuple[float, float | None, list[str]]:
+    """The y the bottom row is packed up from, the ceiling above it, and the account.
 
     Three things can raise the floor above :attr:`PageBudget.margin`, and each is
     ``S-01``'s own sentence read one clause at a time:
@@ -2852,19 +2901,41 @@ def _page_floor(
       the 「整图下方留白」 half.  It needs a sheet to take a fraction of, so a
       budget with no ``page_box`` is left alone: the drawing defines its own frame
       and there is no page height to be 15% of.
-    * **the keep-outs that share the drawing's x-range** — the drawing is lifted
-      above the highest of them, which is 「内容不进入标题栏矩形」.  The x-test is
-      what keeps a keep-out in a corner the blocks never reach from costing page
-      height: a bottom-left title block on a page whose islands are packed to the
-      right lifts nothing.
+    * **the keep-outs that share the drawing's x-range and sit in the sheet's
+      lower half** — the drawing is lifted above the highest of them, which is
+      「内容不进入标题栏矩形」.  The x-test is what keeps a keep-out in a corner the
+      blocks never reach from costing page height: a bottom-left title block on a
+      page whose islands are packed to the right lifts nothing.
     * both at once, in which case the higher wins — the two rules are independent,
       not alternatives.
 
-    Returns the floor and the note lines that explain it.  The account is emitted
-    only when the floor is **not** the plain margin, so a page with no sheet (every
-    island page before this batch) keeps the note list it had.
+    The **ceiling** is the same rule read from the other side, and it is what 663
+    repaired.  A keep-out in the sheet's **upper** half is not a floor — its top
+    edge is not ground the drawing stands on, it is a rectangle hanging over the
+    page — so it presses the ceiling down to its ``keep[1]`` and the top row is
+    snapped *down* from there (:func:`pack_islands`).  Reading it as a floor put a
+    1170x825 page's 379.5-tall drawing (380.5 after ``_snap`` rounded it up) at
+    ``y=815``, 370.5 units off the sheet, and refused a page that fits the band
+    under the block with room to spare.
+    ``Title Block Position`` 2 and 3 (the bottom corners) are unaffected by
+    construction: their keep-outs are below the midline, the ceiling stays
+    ``None``, and the drawing is exactly where it was.
+
+    A keep-out that **spans the sheet's middle** is a floor and a ceiling at once
+    (its ``keep[3]`` lifts, its ``keep[1]`` presses); it is named in the account
+    rather than being assigned to one half by a guess.  A budget with **no**
+    ``page_box`` has no midline to compare against, so every covered keep-out
+    raises the floor there, exactly as before — the drawing defines its own frame
+    and states no top to hang a ceiling from.
+
+    Returns ``(floor, ceiling, account)``.  ``ceiling`` is ``None`` when no
+    keep-out presses it down: a page with no upper keep-out (and every page with
+    no sheet, i.e. every island page before this batch) keeps the note list and
+    the geometry it had.  The account is emitted only for the parts that are not
+    the plain case, so it reads as *why* the drawing sits where it does.
     """
     floor = budget.margin
+    ceiling: float | None = None
     account: list[str] = []
     if order:
         left = min(x0[column] for column in order)
@@ -2875,6 +2946,19 @@ def _page_floor(
         keep for keep in budget.keepouts
         if keep[0] < right and left < keep[2]
     ]
+    middle: float | None = None
+    if budget.page_box is not None:
+        middle = (budget.page_box[1] + budget.page_box[3]) / 2.0
+    lower: list[Box] = []
+    upper: list[Box] = []
+    spanning: list[Box] = []
+    for keep in covered:
+        if middle is None or keep[3] <= middle:
+            lower.append(keep)
+        elif keep[1] >= middle:
+            upper.append(keep)
+        else:
+            spanning.append(keep)
     if budget.page_box is not None and budget.bottom_blank > 0:
         height = budget.page_box[3] - budget.page_box[1]
         band = budget.bottom_blank * height
@@ -2885,20 +2969,51 @@ def _page_floor(
                 f"starts at y={floor:g} — {budget.bottom_blank:.0%} of the sheet "
                 "is left blank below it"
             )
-    if covered:
-        top = max(keep[3] for keep in covered)
+    # A spanning keep-out's top edge is still a floor: it must be cleared upward
+    # as well, and the note below says so instead of leaving it out.
+    under = [*lower, *spanning]
+    if under:
+        top = max(keep[3] for keep in under)
         if top > floor:
             floor = top
         accounted = ", ".join(
             f"({keep[0]:g}, {keep[1]:g})-({keep[2]:g}, {keep[3]:g})"
-            for keep in covered
+            for keep in under
         )
         account.append(
-            f"S-01 keep-out: {len(covered)} keep-out box(es) share the drawing's "
+            f"S-01 keep-out: {len(under)} keep-out box(es) share the drawing's "
             f"x-range {left:g}..{right:g} — {accounted} — so the drawing is packed "
             f"up from y={floor:g}, above every one of them"
         )
-    return floor, account
+    if spanning or upper:
+        assert budget.page_box is not None  # neither list is populated without it
+        pressed = min(keep[1] for keep in (*upper, *spanning))
+        ceiling = min(budget.page_box[3], pressed)
+        if spanning:
+            spanned = ", ".join(
+                f"({keep[0]:g}, {keep[1]:g})-({keep[2]:g}, {keep[3]:g})"
+                for keep in spanning
+            )
+            account.append(
+                f"S-01 keep-out: {len(spanning)} keep-out box(es) share the "
+                f"drawing's x-range {left:g}..{right:g} — {spanned} — and spans the "
+                f"sheet's middle y={middle:g}, so it is a floor and a ceiling at "
+                f"once: the drawing is packed up from y={floor:g} and no higher "
+                f"than y={ceiling:g}"
+            )
+        if upper or not spanning:
+            accounted = ", ".join(
+                f"({keep[0]:g}, {keep[1]:g})-({keep[2]:g}, {keep[3]:g})"
+                for keep in upper
+            )
+            account.append(
+                f"S-01 keep-out: {len(upper)} keep-out box(es) sit in the sheet's "
+                f"upper half and share the drawing's x-range {left:g}..{right:g} — "
+                f"{accounted} — so the drawing's ceiling is y={ceiling:g}: it may "
+                f"not rise into them (the sheet's own top is "
+                f"y={budget.page_box[3]:g})"
+            )
+    return floor, ceiling, account
 
 
 def _page_slots(
