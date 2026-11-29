@@ -10,6 +10,9 @@
 * **634A-02/-03** 块比纸大时既不裁剪也不告警，`(0,0,560,450)` 会拿到一条伸出纸外的矩形；
   现在 `title_block_fits` / `MINIMUM_TITLE_BLOCK_PAGE` 给出测量，越界写进 note。
   拒绝落在编译入口（那一批会动 `pagecompiler`/`cli`），不在几何助手里硬拒。
+  **656 补完几何一侧**：`title_block_keepouts` 只返回块落在纸内那一段（原矩形与被裁
+  结果都进 note），`MINIMUM_TITLE_BLOCK_PAGE` 由 `_minimum_page(margin)` 与
+  `title_block_fits` 共用——`720x200` 是错的，真正的最小页是 `710x190`（642A-01）。
 * **634A-04** 边距只读 `Blade Width`：页面只声明 `Border=20` 时块越出图框 10；
   现在回退 `Border` 并说明「块距是按图框推的」。
 * **634A-05** `Title Block=0` 的同一张纸，两个 API 一个说没块、一个保留 700×180；
@@ -43,23 +46,43 @@ A4 = (0.0, 0.0, 1170.0, 825.0)
 
 
 def test_a02_a_sheet_smaller_than_the_block_says_so():
-    """400×450 会拿到一条左越 310 的矩形；现在同一句话进 notes。"""
+    """400×450 的块左边越出 310；656 起矩形被裁到纸内，原读数进 notes。"""
     notes: list[str] = []
     keepouts = title_block_keepouts((0.0, 0.0, 400.0, 450.0), notes=notes)
-    assert keepouts and keepouts[0][0] < 0, "夹具本身就该是越界的矩形"
+    # 656 (634A-02/633A-05): 越界矩形 (-310, 10, 390, 190) 不再被返回，返回的是
+    # 落在纸内那一段——丢空会让 packer 把器件放进页面上看得见的那半张表。
+    assert keepouts == ((0.0, 10.0, 390.0, 190.0),), keepouts
+    assert keepouts[0][0] >= 0.0 and keepouts[0][2] <= 400.0
     text = " ".join(notes)
     assert "smaller than the block" in text, text
     assert "reaches outside the drawing" in text, text
+    # 裁剪不许静默：原矩形和被裁结果都在 notes 里。
+    assert "(-310, 10, 390, 190)" in text, text
+    assert "clipped to the sheet: (0, 10, 390, 190)" in text, text
 
 
-def test_a03_the_minimum_page_is_the_block_plus_two_insets():
+def test_a03_the_minimum_page_is_the_block_plus_one_inset_per_axis():
+    """656 / 642A-01：块锚角，只从贴住的两条边内缩，每轴只要一个 margin。
+
+    旧值 ``700x180 + 2x10 = 720x200`` 假定左右、上下都内缩；`title_block_box`
+    从不居中，只缩贴边的两条边——所以 ``710x190`` 才是真正装得下的最小页，
+    旧常量与 `title_block_fits` 互相矛盾（``fits(710x190)`` 早就返回 True）。
+    """
+    assert MINIMUM_TITLE_BLOCK_PAGE == (710.0, 190.0)
     assert MINIMUM_TITLE_BLOCK_PAGE == (
-        TITLE_BLOCK_SIZE[0] + 20.0,
-        TITLE_BLOCK_SIZE[1] + 20.0,
+        TITLE_BLOCK_SIZE[0] + 10.0,
+        TITLE_BLOCK_SIZE[1] + 10.0,
     )
     assert title_block_fits(A4) is True
     assert title_block_fits((0.0, 0.0, 400.0, 450.0)) is False
     assert title_block_fits((0.0, 0.0, MINIMUM_TITLE_BLOCK_PAGE[0], MINIMUM_TITLE_BLOCK_PAGE[1])) is True
+    # 边界以下一单位，两轴各自都要红。
+    assert title_block_fits((0.0, 0.0, 709.0, 190.0)) is False
+    assert title_block_fits((0.0, 0.0, 710.0, 189.0)) is False
+    # 恰好最小页：返回的禁地整条在纸内（656 的裁剪）。
+    box = title_block_keepouts((0.0, 0.0, *MINIMUM_TITLE_BLOCK_PAGE))[0]
+    assert 0.0 <= box[0] and box[2] <= MINIMUM_TITLE_BLOCK_PAGE[0], box
+    assert 0.0 <= box[1] and box[3] <= MINIMUM_TITLE_BLOCK_PAGE[1], box
 
 
 # ---------------------------------------------------------------- 634A-01/07

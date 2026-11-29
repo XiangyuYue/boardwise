@@ -66,20 +66,42 @@ from .symbolprofile import Box
 #: which two fixtures state it and which render draws it.
 TITLE_BLOCK_SIZE: tuple[float, float] = (700.0, 180.0)
 
-#: The smallest page that can hold the block plus the frame inset on both sides.
-#: Stated so a caller can refuse a page **before** the packing starts: a block
-#: wider than its sheet is not a keep-out, it is a rectangle that reaches outside
-#: the drawing (634A-02/03).
-MINIMUM_TITLE_BLOCK_PAGE: tuple[float, float] = (
-    TITLE_BLOCK_SIZE[0] + 2 * 10.0,
-    TITLE_BLOCK_SIZE[1] + 2 * 10.0,
-)
-
 #: ``Blade Width`` as every fixture we have declares it — the frame inset, and so
 #: the gap between the block and the sheet edge.  Used when a page does not state
 #: one; a stated non-positive value is treated as "not stated" rather than as
 #: "the block hangs off the sheet".
 BLADE_WIDTH_DEFAULT: float = 10.0
+
+
+def _minimum_page(margin: float) -> tuple[float, float]:
+    """The smallest page that holds the block, inset by ``margin`` (656).
+
+    The block is anchored to one corner and inset **only from the two edges it
+    touches** (:func:`title_block_box`): on a bottom-right page its right edge is
+    at ``x1 - margin`` and its bottom edge at ``y0 + margin``; the left and top
+    edges are free.  Containment therefore needs one margin per axis, not two::
+
+        x0 = page_x1 - margin - 700 >= page_x0   <=>   page width  >= 700 + margin
+        y0 = page_y0 + margin        >= page_y0   and   y1 = y0 + 180 <= page_y1
+                                                 <=>   page height >= 180 + margin
+
+    So the minimum is ``700 + margin`` by ``180 + margin`` — ``710x190`` with the
+    measured inset 10.  ``700 + 2*margin`` would be the answer only if the block
+    were inset from *both* horizontal edges (centred); it is not, and the old
+    two-inset constant (720x200) contradicted both this geometry and
+    :func:`title_block_fits` (642A-01).
+    """
+    return (TITLE_BLOCK_SIZE[0] + margin, TITLE_BLOCK_SIZE[1] + margin)
+
+
+#: The smallest page that can hold the block plus its inset — **one inset per
+#: touched edge**, i.e. ``700x180`` plus :data:`BLADE_WIDTH_DEFAULT` on each axis.
+#: Stated so a caller can refuse a page **before** the packing starts: a block
+#: wider than its sheet is not a keep-out, it is a rectangle that reaches outside
+#: the drawing (634A-02/03).  Derived from :func:`_minimum_page`, the same
+#: expression :func:`title_block_fits` judges at, so the constant and the guard
+#: cannot disagree again (642A-01).
+MINIMUM_TITLE_BLOCK_PAGE: tuple[float, float] = _minimum_page(BLADE_WIDTH_DEFAULT)
 
 #: ``Title Block Position`` -> ``(horizontal, vertical)`` corner, **as declared**.
 #:
@@ -178,14 +200,21 @@ def title_block_fits(
     packed clear of it, and a plan that carries it across a run carries a
     rectangle that reaches outside the drawing.  The caller decides whether to
     refuse the page — this is the measurement, not the policy.
+
+    The measurement is :func:`_minimum_page`'s own ``block + one margin`` per
+    axis — the block is anchored at a corner and inset only from the edges it
+    touches, so the free edges need no margin.  ``MINIMUM_TITLE_BLOCK_PAGE`` is
+    that same expression at :data:`BLADE_WIDTH_DEFAULT`, which is why
+    ``title_block_fits(MINIMUM_TITLE_BLOCK_PAGE)`` is ``True`` and ``False`` one
+    unit below it on either axis (642A-01).
     """
     margin = _as_float(border)
     if margin is None or margin < 0:
         margin = BLADE_WIDTH_DEFAULT
-    width, height = TITLE_BLOCK_SIZE
-    return (page_box[2] - page_box[0]) >= width + margin and (
+    minimum = _minimum_page(margin)
+    return (page_box[2] - page_box[0]) >= minimum[0] and (
         page_box[3] - page_box[1]
-    ) >= height + margin
+    ) >= minimum[1]
 
 
 def title_block_box(
@@ -278,8 +307,38 @@ def title_block_from_sheet_attrs(
         notes.append(f"title block: {inset_note}")
     position = attrs.get("Title Block Position")
     if position is None or not str(position).strip():
+        # 634A-07: normalising an absent selector to the measured one is right
+        # (the block has to be somewhere), but it used to become
+        # indistinguishable from a page that declared it — `_corner` only spoke
+        # up for a value it could not read, and by then the value was ``"3"``.
+        if notes is not None:
+            notes.append(
+                "title block: the page states no `Title Block Position`, so the "
+                f"measured corner {DEFAULT_TITLE_BLOCK_POSITION!r} was assumed"
+            )
         position = default_position
     return title_block_box(box, border=border, position=position, notes=notes)
+
+
+def corner_from_sheet_attrs(attrs: Mapping[str, Any]) -> tuple[str, bool]:
+    """``(position, assumed)`` — the corner a page's own attributes state.
+
+    634A-01/650 taught the compile to **read** ``Title Block Position``; 662 is
+    what carries that reading into the plan's note, because `keep_out_note` still
+    wrote 「corner 3 (position not read at compile time)」 over a rectangle it had
+    derived from corner 1 — a disclosure that told the old story (645's defect:
+    做了披露、说的是旧话).
+
+    ``assumed`` is true when the page states no value this build reads — an
+    absent selector, ``0``, ``9``, ``right-bottom`` — which is :func:`_corner`'s
+    own judgement, so the note and the rectangle cannot disagree.  The pair is
+    handed to :func:`keep_out_note`; that function does not re-derive it.
+    """
+    text = str(attrs.get("Title Block Position", "") or "").strip()
+    _shape, assumed = _corner(text if text else None)
+    if assumed:
+        return DEFAULT_TITLE_BLOCK_POSITION, True
+    return text, False
 
 
 def title_block_keepouts(
@@ -303,6 +362,14 @@ def title_block_keepouts(
     written into ``notes`` instead of being indistinguishable from a reading
     (634A-05: `Title Block=0` used to give one answer here and another from
     `title_block_from_sheet_attrs`).
+
+    A page smaller than the block (642A-01 / 634A-02) still answers with a
+    keep-out, but **only with the part of the block that is on the sheet**: the
+    rectangle returned never reaches outside ``page_box``.  The whole raw
+    rectangle and the reason are written into ``notes``, so the caller can refuse
+    the page at its own entrance (岳 J3) while the packer keeps clear of the block
+    it can see.  ``notes=None`` therefore clips silently — a caller that wants the
+    disclosure must pass the list.
     """
     if page_box is None:
         return ()
@@ -322,25 +389,50 @@ def title_block_keepouts(
     margin = _as_float(border)
     if margin is None or margin < 0:
         margin = BLADE_WIDTH_DEFAULT
-    if not title_block_fits(page_box, border=margin):
-        # 634A-02/03. The measurement is here; the **refusal** is a policy and
-        # belongs at the compile entrance, which is where a page box is chosen
-        # (岳 J3: 松一点 — do not hard-refuse inside a geometry helper, but say the
-        # fact out loud so the caller can judge). `title_block_fits` and
-        # `PageFrameError` are the two symbols that entrance needs; until it is
-        # wired, the note below is what a reader gets.
-        minimum = MINIMUM_TITLE_BLOCK_PAGE
-        if notes is not None:
-            notes.append(
-                f"title block: the sheet is {page_box[2] - page_box[0]:g}x"
-                f"{page_box[3] - page_box[1]:g}, smaller than the block it has to "
-                f"hold ({TITLE_BLOCK_SIZE[0]:g}x{TITLE_BLOCK_SIZE[1]:g} plus the "
-                f"frame inset {margin:g}) — the keep-out reaches outside the drawing; "
-                f"the smallest page is {minimum[0]:g}x{minimum[1]:g}"
-            )
-    return (
-        title_block_box(page_box, border=margin, position=position, notes=notes),
+    if title_block_fits(page_box, border=margin):
+        return (
+            title_block_box(page_box, border=margin, position=position, notes=notes),
+        )
+    # 634A-02/633A-05 + 642A-01. The block is bigger than the sheet. The
+    # **refusal** is a policy and belongs at the compile entrance, which is where
+    # a page box is chosen (岳 J3: 松一点 — do not hard-refuse inside a geometry
+    # helper, but say the fact out loud so the caller can judge); `title_block_fits`
+    # and `PageFrameError` are the two symbols that entrance needs.  The *geometry*
+    # this helper returns, however, must never reach outside the drawing, so the
+    # rectangle is clipped to the sheet instead of being returned whole: the
+    # in-sheet part is still a real keep-out (dropping it would let the packer put
+    # parts under the block that is visible on the page), and the raw reading is
+    # kept in `notes` — clipping must not be silent.  A page so small that no part
+    # of the block lands on it has no keep-out at all, and says that too.
+    block = title_block_box(page_box, border=margin, position=position, notes=notes)
+    clipped = (
+        max(block[0], page_box[0]),
+        max(block[1], page_box[1]),
+        min(block[2], page_box[2]),
+        min(block[3], page_box[3]),
     )
+    minimum = MINIMUM_TITLE_BLOCK_PAGE
+    empty = clipped[2] <= clipped[0] or clipped[3] <= clipped[1]
+    if notes is not None:
+        notes.append(
+            f"title block: the sheet is {page_box[2] - page_box[0]:g}x"
+            f"{page_box[3] - page_box[1]:g}, smaller than the block it has to "
+            f"hold ({TITLE_BLOCK_SIZE[0]:g}x{TITLE_BLOCK_SIZE[1]:g} plus the "
+            f"frame inset {margin:g}) — the block's rectangle "
+            f"({block[0]:g}, {block[1]:g}, {block[2]:g}, {block[3]:g}) reaches "
+            f"outside the drawing"
+            + (
+                " and no part of it lands on the sheet, so no title-block keep-out "
+                f"was reserved; the smallest page is {minimum[0]:g}x{minimum[1]:g}"
+                if empty
+                else f"; the keep-out was clipped to the sheet: "
+                f"({clipped[0]:g}, {clipped[1]:g}, {clipped[2]:g}, {clipped[3]:g})"
+                f"; the smallest page is {minimum[0]:g}x{minimum[1]:g}"
+            )
+        )
+    if empty:
+        return ()
+    return (clipped,)
 
 
 #: The prefix of the note a compile writes into the **plan** when it reserved a
@@ -366,26 +458,120 @@ _KEEP_OUT_PATTERN = re.compile(
 )
 
 
-def keep_out_note(page_box: Box, keepouts: Iterable[Box]) -> str:
+#: The prefix of the note a compile writes when the page it packed for declares
+#: **no** title block (`Title Block = 0`).  650 left that case with no record at
+#: all, so `draw apply` could read it only as 「reserved nothing」 and refused a
+#: legal drawing with `island_page_title_block_not_reserved` — a page that has no
+#: table can never clear one, so the fact had to become sayable (662).
+#:
+#: It is deliberately **not** :data:`KEEP_OUT_NOTE_PREFIX` plus a suffix: a
+#: reader that looks for a *reservation* by prefix must keep answering 「no
+#: reservation」 for this plan (that is the shape 530F/532 carry, and what
+#: refusal depends on), and only :func:`page_no_block_from_notes` claims this
+#: record.  「无块」 and 「完全没 reservation」 are told apart by **which** reader
+#: answers; the older contract that both look like `None` to the reservation
+#: reader is kept on purpose.
+NO_BLOCK_NOTE_PREFIX = "S-01 plan: no title block"
+
+#: ``page box (...)`` inside a :data:`NO_BLOCK_NOTE_PREFIX` line.  Same
+#: ``%.17g`` spelling as the reservation note, for the same reason: the landing
+#: compares sheets at 1e-6 (``cli._draw_same_box``) and the note is the only
+#: carrier of the sheet between the two runs.
+_NO_BLOCK_PATTERN = re.compile(
+    r"page box \(\s*([-0-9.eE+]+)\s*,\s*([-0-9.eE+]+)\s*,"
+    r"\s*([-0-9.eE+]+)\s*,\s*([-0-9.eE+]+)\s*\)"
+)
+
+
+def _note_corner(position: Any, assumed: bool | None) -> tuple[str, str]:
+    """``(corner, tag)`` — the corner the compile used, and what it *was*.
+
+    ``assumed is None`` is a caller that handed no reading over: the box-only
+    derivation, whose corner is the measured default and whose note has always
+    said the position was never read (634A-06).  A caller that **has** the
+    page's attributes says which case it is — ``False`` is a corner the page
+    states (「declared」), ``True`` is a value this build does not read
+    (「assumed」) — and nothing here guesses between them: 650 read the position
+    at compile time, so a note that still said 「not read」 was telling the old
+    story (645's defect, one layer down).
+    """
+    corner = (
+        DEFAULT_TITLE_BLOCK_POSITION if position is None else str(position).strip()
+    )
+    if assumed is None:
+        return corner, "assumed / position not read at compile time"
+    return corner, ("assumed" if assumed else "declared")
+
+
+def keep_out_note(
+    page_box: Box,
+    keepouts: Iterable[Box] | None,
+    *,
+    position: Any = None,
+    assumed: bool | None = None,
+) -> str:
     """The note a compile writes so a later landing can read what it reserved.
 
     One line, machine-readable on the way back in
     (:func:`page_keep_out_from_notes`), and it says **which page** as well as
     which rectangle: a plan packed for a 1170-wide sheet landed on a 1655-wide
     one must be refused, and the block on the two is not the same rectangle.
+
+    ``position`` / ``assumed`` are the corner the compile actually used, as the
+    caller read it (:func:`corner_from_sheet_attrs` over the page's own
+    attributes).  They are **not** re-derived here: the note may not claim a
+    reading the caller did not make, and it may not hide one it did.
+
+    ``keepouts is None`` is the third case 662 makes sayable — the page declares
+    no title block at all.  It writes a :data:`NO_BLOCK_NOTE_PREFIX` line that
+    :func:`page_no_block_from_notes` parses back to the page box, while
+    :func:`page_keep_out_from_notes` keeps answering ``None`` for it, exactly as
+    it does for 「nothing was reserved」.
     """
+    box = (
+        f"({page_box[0]:.17g}, {page_box[1]:.17g}, {page_box[2]:.17g}, "
+        f"{page_box[3]:.17g})"
+    )
+    if keepouts is None:
+        return (
+            f"{NO_BLOCK_NOTE_PREFIX} — page box {box} declares "
+            f"`Title Block = {NO_TITLE_BLOCK}` at compile time, so no title-block "
+            "keep-out was reserved and there is no table on this page to clear"
+        )
     boxes = tuple(keepouts)
     if not boxes:
         return f"{KEEP_OUT_NOTE_PREFIX} nothing was reserved"
     rect = boxes[0]
+    corner, tag = _note_corner(position, assumed)
     return (
-        f"{KEEP_OUT_NOTE_PREFIX} page box ({page_box[0]:.17g}, {page_box[1]:.17g}, "
-        f"{page_box[2]:.17g}, {page_box[3]:.17g}), title block ({rect[0]:.17g}, "
-        f"{rect[1]:.17g}, {rect[2]:.17g}, {rect[3]:.17g}); "
-        f"corner {DEFAULT_TITLE_BLOCK_POSITION} (position not read at compile time), "
+        f"{KEEP_OUT_NOTE_PREFIX} page box {box}, title block "
+        f"({rect[0]:.17g}, {rect[1]:.17g}, {rect[2]:.17g}, {rect[3]:.17g}); "
+        f"corner {corner} ({tag}), "
         f"fits {'yes' if title_block_fits(page_box) else 'no'} — the sheet's own "
         "table is a keep-out, so the packing was told to clear it"
     )
+
+
+def page_no_block_from_notes(notes: Iterable[Any]) -> Box | None:
+    """The page box of a plan that recorded 「this page has no title block」, or ``None``.
+
+    662.  :func:`page_keep_out_from_notes` answers ``None`` both for a plan that
+    reserved nothing (530F deviation 4 / 532 — the shape a landing must refuse)
+    and for a plan whose page declares ``Title Block = 0`` (a legal drawing that
+    must be allowed to land).  The two are *not* the same news, so the second one
+    has its own reader: a landing asks this one **first** and only falls back to
+    the refusal when both are silent.
+    """
+    for note in notes:
+        text = str(note)
+        if not text.startswith(NO_BLOCK_NOTE_PREFIX):
+            continue
+        found = _NO_BLOCK_PATTERN.search(text)
+        if found is None:
+            continue
+        values = tuple(float(item) for item in found.groups())
+        return (values[0], values[1], values[2], values[3])
+    return None
 
 
 def page_keep_out_from_notes(notes: Iterable[Any]) -> tuple[Box, Box] | None:
