@@ -2532,6 +2532,17 @@ class PageBudget:
     #: :func:`pack_islands`), because the keep-outs a page states are the bottom
     #: corners and the islands are packed upward from the sheet's bottom.
     keepouts: tuple[Box, ...] = ()
+    #: 666: the page's own declared sheet attributes, when the caller has them
+    #: (`Width`/`Height`/`Border`/`Blade Width`/`Title Block`/`Title Block
+    #: Position` — what `parsers.schematic.sheet_attrs_from_text` reads off a live
+    #: page).  They are the page's **statement** of which corner draws its title
+    #: block, so :func:`_sheet_keepouts` asks
+    #: :func:`boardwise.core.pageframe.title_block_from_sheet_attrs` — the same
+    #: reader ``drawcompiler._stated_title_block_keepouts`` uses — instead of
+    #: deriving the measured corner from ``page_box`` a second time.  ``None`` (the
+    #: default, and every offline caller) keeps the box-only derivation exactly as
+    #: it was.
+    sheet_attrs: Mapping[str, str] | None = None
 
 
 @dataclass
@@ -2638,32 +2649,58 @@ class PackedPage:
 
 
 def _sheet_keepouts(budget: PageBudget) -> tuple[PageBudget, list[str]]:
-    """The keep-out set this page is packed and measured against (648, 633A-02).
+    """The keep-out set this page is packed and measured against (648, 633A-02, 666).
 
     A stated sheet is a page with a title block, and the block is a property of
-    the sheet (:func:`boardwise.core.pageframe.title_block_keepouts`) — not a
-    second field every caller of :func:`island_page` has to remember.  It is
-    derived here from the one ``page_box`` this budget already carries and merged
-    **after** the caller's own keep-outs, so an explicit region is never dropped.
+    the sheet — not a second field every caller of :func:`island_page` has to
+    remember.  It is derived here and merged **after** the caller's own keep-outs,
+    so an explicit region is never dropped.
 
-    This is deliberately the same call on the same box that
-    ``drawcompiler._island_keepouts`` makes for the compile path, and the merge is
-    the same 1e-9 union: a caller that already handed the derived rectangle over
-    (the compile chain does) gets the identical tuple back, not two title blocks.
-    What it fixes is the other caller — ``island_page(..., page_budget=
-    PageBudget(page_box=sheet))`` used to pack with no keep-outs at all, put two
-    part bodies inside the table, and report ``conflicts=[]`` because there was
-    nothing to conflict with (633A-02: floor 90 instead of 190).
+    **666: the caller's own record picks the reader**, exactly as
+    ``drawcompiler._stated_title_block_keepouts`` does for the gate.  When the
+    budget carries the page's declared ``sheet_attrs``, the block is
+    :func:`boardwise.core.pageframe.title_block_from_sheet_attrs` — the same
+    reader `draw apply` compares against — so a declared corner 1 is the **only**
+    block and a page declaring ``Title Block = 0`` reserves none.  Without them
+    the box-only derivation stands (:func:`pageframe.title_block_keepouts`, which
+    says in ``notes`` that its corner is the measured assumption).  Asking the
+    box-only derivation *on top of* a declared corner is what produced the
+    phantom block: measured 2026-11-29, a page declaring corner 1
+    ``(10, 635, 710, 815)`` was reserved that block **and** the assumed corner 3
+    ``(460, 10, 1160, 190)``, which lifted the floor to 190 instead of the blank
+    band's 123.75 on a 825-tall sheet.
+
+    The merge is the same 1e-9 union as before: a caller that already handed the
+    derived rectangle over (the compile chain does) gets the identical tuple back,
+    not two title blocks.
 
     A page with **no** box stays exactly as it was: there is no sheet, hence no
-    table to keep out of, and the empty tuple is the correct answer.  It is said
-    in ``notes`` rather than left silent (645-B-03: an empty set that says nothing
-    is how S-01 stops being enforced).
+    table to keep out of, and the empty tuple is the correct answer — an attribute
+    record can never make a page-less module reserve one (661's rule).  Both
+    empty answers are said in ``notes`` rather than left silent (645-B-03: an
+    empty set that says nothing is how S-01 stops being enforced).
     """
     from ..core import pageframe
 
     notes: list[str] = []
-    derived = pageframe.title_block_keepouts(budget.page_box, notes=notes)
+    derived: tuple[Box, ...] = ()
+    if budget.page_box is None:
+        notes.append(
+            f"{ISLAND_PAGE_KIND}: the page states no box (page_box is None), so no "
+            "sheet's title block was reserved — S-01's block is nothing this "
+            "packing was asked to keep out of"
+        )
+    elif budget.sheet_attrs:
+        block = pageframe.title_block_from_sheet_attrs(budget.sheet_attrs, notes=notes)
+        derived = () if block is None else (block,)
+        if block is None:
+            notes.append(
+                f"{ISLAND_PAGE_KIND}: the page's own sheet attributes state no "
+                "title block (`Title Block = 0`, or no usable width/height), so "
+                "none was reserved — S-01's block is nothing this page draws"
+            )
+    else:
+        derived = pageframe.title_block_keepouts(budget.page_box, notes=notes)
     effective: list[Box] = []
     for item in (*budget.keepouts, *derived):
         if not any(
@@ -2671,12 +2708,6 @@ def _sheet_keepouts(budget: PageBudget) -> tuple[PageBudget, list[str]]:
             for seen in effective
         ):
             effective.append(item)
-    if not derived:
-        notes.append(
-            f"{ISLAND_PAGE_KIND}: the page states no box (page_box is None), so no "
-            "sheet's title block was reserved — S-01's block is nothing this "
-            "packing was asked to keep out of"
-        )
     return replace(budget, keepouts=tuple(effective)), notes
 
 

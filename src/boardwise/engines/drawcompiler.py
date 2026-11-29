@@ -20229,6 +20229,8 @@ def _try_island_variants(
         page_budget=island_layout.PageBudget(
             grid=budget.grid, page_box=budget.page_box,
             keepouts=keepouts,
+            # 666: the page's attributes reach the packer too, not only the gate.
+            sheet_attrs=budget.sheet_attrs,
         ),
     )
     # 536: the page's stamped partition has to be the declared one, and this is

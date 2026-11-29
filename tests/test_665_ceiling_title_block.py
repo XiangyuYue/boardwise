@@ -30,11 +30,26 @@ the **ceiling** down to its ``keep[1]``, the top row is snapped *down* from it
 * corners 2 and 3: ``floor`` 190 and ``bbox``
   ``(20.535064572425824, 190.0, 1023.1874485165794, 570.5)`` — unchanged to the
   last float, including every island offset (the regression proof);
-* 1170x400 corner 1: the refusal names ``band=20`` against ``body=379.5``.
+* 1170x400 corner 1: with the declared attributes the floor is the blank band's
+  ``60``, the ceiling is the block's ``210`` and the band is ``150 < body=379.5``;
+  the packer stacks into it and the audit names three islands inside the block
+  (before 666 the phantom corner 3 lifted the floor to ``190``, the band was
+  ``20`` and the refusal named that number instead).
 
 ``body`` is 379.5, not the 380.5 the 663 note quotes: 380.5 is the *packed extent*
 before this change (``1195.5 - 815``), which included ``_snap``'s round-up.  With
 the top row snapped **down** the extent is the body itself, ``569.5 - 190``.
+
+**666 重钉**: the corner-1/4 row above (``floor 190``, band 445) was measured on a
+page that stated a box and **no attributes**.  `_sheet_keepouts` then derived the
+measured corner 3 on top of the handed corner-1 block, and the floor was the
+phantom's top edge.  A page that *declares* ``Title Block Position = 1`` now reads
+that declaration (`islandlayout.PageBudget.sheet_attrs`, carried from
+`CompileBudget.sheet_attrs` by `drawcompiler._try_island_variants`), so the block
+is the only one, the floor is the blank band's ``123.75``, the band is ``511.25``
+and the packed top is ``500.5``.  The 190/445 numbers are still the honest reading
+of a page with no attributes (the no-attribute path is unchanged, and test_666
+pins it); they were never the reading of a declared corner-1 page.
 
 The tests below pin numbers and branches, not just ``ok``: the packed box, the
 floor/ceiling the split returns, the offsets of the two corners that may not
@@ -83,15 +98,17 @@ def _attrs(position: str, width: int = 1170, height: int = 825) -> dict[str, str
     }
 
 
-def _packed(sheet, keepouts=()) -> il.PackedPage:
+def _packed(sheet, keepouts=(), attrs=None) -> il.PackedPage:
     circuit, presentation, book = g530._flyback()
     return il.island_page(
         circuit, presentation, book,
-        page_budget=il.PageBudget(page_box=sheet, keepouts=tuple(keepouts)),
+        page_budget=il.PageBudget(
+            page_box=sheet, keepouts=tuple(keepouts), sheet_attrs=attrs,
+        ),
     )
 
 
-def _band(sheet, keepouts) -> tuple[float, float | None, list[str]]:
+def _band(sheet, keepouts, attrs=None) -> tuple[float, float | None, list[str]]:
     """`_page_floor`'s own answer for one column, on the page's effective set.
 
     The function takes the column layout it is asked about (`x0`, `widths`,
@@ -103,7 +120,9 @@ def _band(sheet, keepouts) -> tuple[float, float | None, list[str]]:
     the blank band alone.
     """
     budget, _notes = il._sheet_keepouts(
-        il.PageBudget(page_box=sheet, keepouts=tuple(keepouts))
+        il.PageBudget(
+            page_box=sheet, keepouts=tuple(keepouts), sheet_attrs=attrs,
+        )
     )
     return il._page_floor(budget, {0: 20.535064572425824}, {0: 1002.652}, [0])
 
@@ -120,16 +139,16 @@ def test_a_top_corner_block_is_a_ceiling() -> None:
     of the blocks may not rise into ``(10, 635, 710, 815)``, and ``floor`` alone
     would not prove it (``815`` satisfies ``bbox[1] >= floor`` too).
     """
-    page = _packed(SHEET, (CORNER_1,))
-    assert page.keepouts == (CORNER_1, CORNER_3), page.keepouts
-    assert page.floor == 190.0
+    page = _packed(SHEET, (CORNER_1,), attrs=_attrs("1"))
+    assert page.keepouts == (CORNER_1,), page.keepouts
+    assert page.floor == 123.75, page.floor
     box = page.bbox()
-    assert box[3] == pytest.approx(190.0 + BODY), box
+    assert box[3] == pytest.approx(500.5), box
     assert box[3] <= CORNER_1[1] + 1e-9, box
     assert box[1] >= page.floor - 1e-9, box
     assert page.keepout_conflicts == []
     assert any(
-        "ceiling=635" in note and "band=445" in note and f"body={BODY:g}" in note
+        "ceiling=635" in note and "band=511.25" in note and f"body={BODY:g}" in note
         for note in page.notes
     ), page.notes
 
@@ -151,11 +170,11 @@ def test_a_right_top_corner_is_the_same_ceiling() -> None:
     at the end is the other half of that proof: a top block entirely to the right
     of the drawing presses nothing, and the page keeps the geometry it had.
     """
-    page = _packed(SHEET, (CORNER_4,))
-    assert page.floor == 190.0
+    page = _packed(SHEET, (CORNER_4,), attrs=_attrs("4"))
+    assert page.floor == 123.75, page.floor
     box = page.bbox()
     assert box[2] > CORNER_4[0], box  # 1023.19 > 460: the x-ranges do intersect
-    assert box[3] == pytest.approx(190.0 + BODY), box
+    assert box[3] == pytest.approx(500.5), box
     assert box[3] <= CORNER_4[1] + 1e-9, box
     assert page.keepout_conflicts == []
     assert any("ceiling=635" in note for note in page.notes), page.notes
@@ -188,7 +207,8 @@ def test_the_two_bottom_corners_do_not_move() -> None:
     moves, so the branch is asserted and not only its consequence.
     """
     for position, block in (("2", CORNER_2), ("3", CORNER_3)):
-        page = _packed(SHEET, (block,))
+        page = _packed(SHEET, (block,), attrs=_attrs(position))
+        assert page.keepouts == (block,), (position, page.keepouts)
         assert page.floor == 190.0, position
         assert page.bbox() == pytest.approx(DRAWING_BBOX, abs=1e-9), position
         assert page.offsets == FLYBACK_OFFSETS, (position, page.offsets)
@@ -206,41 +226,49 @@ def test_the_two_bottom_corners_do_not_move() -> None:
 
 
 def test_a_band_that_cannot_hold_the_islands_is_named() -> None:
-    """1170x400, corner 1: ``band=20`` against ``body=379.5``, and it says so.
+    """1170x400, corner 1 declared: ``band=150`` against ``body=379.5``, and it says so.
 
     The old refusal blamed the blocks' own sizes (「pack into … outside the stated
-    page」) at ``floor=390`` — the top block's own top edge again.  Now the floor is
-    the bottom block's 190, the ceiling is the top block's 210, and the sentence
-    that names the real gap travels in the page's notes, which the compiler echoes
-    into ``result.notes`` before it refuses.  The refusal *category* is still
-    ``layout-unsat`` (`_try_island_variants` owns that text, and this batch's file
-    domain does not reach it).
+    page」) at ``floor=390`` — the top block's own top edge again.  **666 重钉**:
+    on a page that declares corner 1 the floor is the blank band's ``60``, the
+    ceiling is the block's ``210``, so the band is ``150`` — the sentence that
+    names the real gap travels in the page's notes, which the compiler echoes into
+    ``result.notes`` before it refuses.  The packer does stack into the band (the
+    phantom corner 3 is gone), so the audit adds three islands inside the block;
+    the refusal *category* is still ``layout-unsat`` (`_try_island_variants` owns
+    that text, and this batch's file domain does not reach it).
     """
     short = (0.0, 0.0, 1170.0, 400.0)
     block = (10.0, 210.0, 710.0, 390.0)
+    declared = _attrs("1", 1170, 400)
     assert pageframe.title_block_box(short, position="1") == block
 
-    page = _packed(short, (block,))
-    floor, ceiling, _account = _band(short, (block,))
-    assert (floor, ceiling) == (190.0, 210.0)
-    assert ceiling - floor == 20.0
+    page = _packed(short, (block,), attrs=declared)
+    floor, ceiling, _account = _band(short, (block,), attrs=declared)
+    assert (floor, ceiling) == (60.0, 210.0)
+    assert ceiling - floor == 150.0
     named = " ".join(page.notes)
     # The branch, not just the two numbers: the ``>=`` branch of the same split
-    # states ``band=20`` too, so a comparison that only grepped for the value
+    # states ``band=150`` too, so a comparison that only grepped for the value
     # would stay green with the refusal branch deleted (measured: M3 mutation,
     # 7 passed).  The ``<`` is what says "the band does not hold the drawing".
-    assert f"band=20 < body={BODY:g}" in named, page.notes
+    assert f"band=150 < body={BODY:g}" in named, page.notes
 
     circuit, presentation, book = g530._flyback()
     result = dc.compile(
         circuit, presentation, book,
-        dc.CompileBudget(page_box=short, sheet_attrs=_attrs("1", 1170, 400)),
+        dc.CompileBudget(page_box=short, sheet_attrs=declared),
     )
     assert result.ok is False
     assert result.candidates == []
     assert [item.category for item in result.failures] == [dc.FAILURE_LAYOUT_UNSAT]
     refusal = " ".join(result.render_failures()) + " " + " ".join(result.notes)
-    assert f"band=20 < body={BODY:g}" in refusal, refusal
+    assert f"band=150 < body={BODY:g}" in refusal, refusal
+    # 666 re-pin: with the declared corner the floor is the blank band's 60, so
+    # the packer does stack the islands into the band (unlike the phantom-corner
+    # page, whose floor=190 made the band 20 and refused before packing).  The
+    # audit is what names the defect now: three islands inside the block.
+    assert "keep-out conflict:" in refusal, refusal
 
 
 # ------------------------------------------------------------ the block across the midline
