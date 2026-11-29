@@ -49,12 +49,16 @@ __all__ = [
 #: the ``Designator`` ones (`evidence/532/probes/12_pin_text.py` reads the fills).
 VALUE_ROW_KEY = "Name"
 
-#: The flag's two readings, tolerant of the spacing the **write** half already
-#: accepted: `"valueVisible" : true` and `"valueVisible":true` are the same
-#: record to the host, so they have to be the same record to this reader
-#: (638A-06: the writer took ``\s*`` and the reader only took the tight form).
-_VISIBLE_TRUE = re.compile(r'"valueVisible"\s*:\s*true')
-_VISIBLE_FALSE = re.compile(r'"valueVisible"\s*:\s*false')
+#: The key and its spacing, **once** for both halves (638A-06).  The host prints
+#: `"valueVisible":true` and also `"valueVisible" : true`; these are the same
+#: record to it, so they have to be the same record to the writer and to the
+#: read-back.  The tolerance used to be spelled twice — the writer took ``\s*``
+#: and the reader only the tight form, so a page the host re-serialised with a
+#: space read back as ``None`` and the CLI refused a page that was in fact hidden.
+#: One constant: neither half can drift away from the other again.
+_FLAG_PREFIX = r'"valueVisible"\s*:\s*'
+_VISIBLE_TRUE = re.compile(_FLAG_PREFIX + r"true")
+_VISIBLE_FALSE = re.compile(_FLAG_PREFIX + r"false")
 
 
 def _payload(body: str) -> dict | None:
