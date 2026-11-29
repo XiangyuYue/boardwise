@@ -25,6 +25,14 @@ reading is independent of the packer (the object walk in
 `out-of-page`/keep-out half), because a packer that reports its own compliance is
 not a measurement.
 
+**648 note.** Since 648 the **entry** derives the block, too: `islandlayout.
+pack_islands` -> `_sheet_keepouts` calls `core.pageframe.title_block_keepouts`
+on the page's own box, so a caller that states a sheet and no keep-outs no longer
+packs with an empty set (the two tests below state their 改前 readings next to the
+改后 ones). The floor is now ``max(margin, blank band, top of every keep-out
+sharing the drawing's x-range)``, and the x-range test below reads that property
+on a sheet wide enough that the derived block sits clear of the drawing.
+
 **C. the no-op.** A page with no sheet stated packs **exactly** where it did
 before this batch — the five offsets and the layout digest 530B/530C/530D froze
 (``6239264238ef93e3…``). The blank band needs a sheet height and the keep-outs are
@@ -428,20 +436,45 @@ def test_the_real_island_page_stays_out_of_the_title_block() -> None:
     assert page_rows == [], page_rows
 
 
-def test_the_drawing_keeps_the_blank_band_clear() -> None:
-    """S-01's second half: 15% of the sheet's height, below everything.
+def test_the_floor_is_the_higher_of_the_blank_band_and_the_sheets_block() -> None:
+    """S-01's two halves meet at the floor: the band and the block, higher wins.
 
-    The band is a fraction of the stated sheet and nothing else, so it is read
-    here as the number it is: the flyback's own 825-unit sheet puts the floor at
-    123.75, the golden FOC sheet's 1170 puts it at 175.5, and the drawing's lowest
-    object is at or above whichever applies.
+    Until 648 this read 「the band is a fraction of the stated sheet and nothing
+    else」, which was true only while a page had to be *handed* its title block.
+    **648 之后：页自己的块总是被派生**（`islandlayout.pack_islands` ->
+    `_sheet_keepouts`, the same `core.pageframe.title_block_keepouts` call on the
+    page's own box), so a stated sheet is a page that reserves its corner and the
+    floor is ``max(margin, band, top of every keep-out sharing the drawing's
+    x-range)``:
+
+    ============  ========  ==================  =====
+    sheet         band       derived block       floor
+    ============  ========  ==================  =====
+    1170 x 825    123.75    (460, 10, 1160, 190)   190
+    1655 x 1170   175.5     (945, 10, 1645, 190)   190
+    ============  ========  ==================  =====
+
+    The band is still the band — its own number is what its note states, and it is
+    the floor wherever no keep-out shares the drawing's x-range (the 2100-wide
+    page in the x-test below).  Measured on these two pages with no keep-out
+    stated, 改前 (band only) -> 改后 (648 derivation): ``floor`` 123.75 -> 190.0 and
+    175.5 -> 190.0, ``bbox`` after = ``(20.54, 190.0, 1023.19, 570.5)``.
     """
-    for sheet, expected in ((FLYBACK_SHEET, 123.75), (FOC_SHEET, 175.5)):
+    for sheet, band, block in (
+        (FLYBACK_SHEET, 123.75, (460.0, 10.0, 1160.0, 190.0)),
+        (FOC_SHEET, 175.5, (945.0, 10.0, 1645.0, 190.0)),
+    ):
         page = _packed(sheet)
-        assert page.floor == expected, (sheet, page.floor)
-        assert page.bbox()[1] >= expected
+        assert page.keepouts == (block,), (sheet, page.keepouts)
+        assert page.floor == max(band, block[3]), (sheet, page.floor, band, block)
+        assert page.bbox()[1] >= page.floor
         assert il.PageBudget().bottom_blank == il.BOTTOM_BLANK == 0.15
-        assert any("S-01 blank band" in note for note in page.notes)
+        assert any(
+            f"S-01 blank band: the sheet is {sheet[3]:g} tall" in note
+            and f"starts at y={band:g}" in note
+            for note in page.notes
+        ), page.notes
+        assert any("S-01 keep-out" in note for note in page.notes), page.notes
 
 
 def test_the_bottom_row_is_snapped_up_to_the_floor() -> None:
@@ -462,16 +495,34 @@ def test_the_bottom_row_is_snapped_up_to_the_floor() -> None:
 def test_a_keepout_that_does_not_share_the_drawings_x_range_does_not_lift_it() -> None:
     """The x-test is what keeps a corner we never reach from costing height.
 
-    The islands are packed in three columns whose right edge is 1037.4 on this
-    page; a title block stated to the right of that (a corner no block goes near)
-    must leave the packing on its blank-band floor, and the same block moved left
-    under the islands must lift them.
+    On the 1655-wide FOC sheet this property can no longer be *observed*: **648
+    之后：页自己的块总是被派生**, the default corner-3 block is `(945, 10, 1645, 190)`
+    and the drawing's right edge is 1023.19, so the derived block already shares
+    the x-range and lifts the floor to 190 — measured on that page: ``far``
+    keep-out -> ``keepouts=((1200,10,1500,190), (945,10,1645,190)) floor=190.0``,
+    ``near`` keep-out -> ``floor=190.0``; the stated box adds nothing the
+    derivation had not already forced (改前: 175.5 vs 190.0).
+
+    The property is read on a sheet wide enough that the derived block sits clear
+    of the drawing: at 2100 wide the block is `(1390, 10, 2090, 190)`, right of the
+    drawing's 1023.19 edge.  There the derivation is in force on **both** pages
+    (each effective set carries the block) and a keep-out out at 1700..1900 leaves
+    the floor on the blank band (``175.5``, ``bbox=(20.54, 180.0, …, 555.5)``),
+    while the same box moved under the islands lifts it (``190.0``,
+    ``bbox=(20.54, 190.0, …, 570.5)``) — so the delta is the stated keep-out's,
+    not the derivation's.
     """
-    far = (1200.0, 10.0, 1500.0, 190.0)
+    sheet = (0.0, 0.0, 2100.0, 1170.0)
+    block = (1390.0, 10.0, 2090.0, 190.0)
+    far = (1700.0, 10.0, 1900.0, 190.0)
     near = (900.0, 10.0, 1160.0, 190.0)
-    sheet = (0.0, 0.0, 1655.0, 1170.0)
     without = _packed(sheet, (far,))
     with_ = _packed(sheet, (near,))
+    # the derivation is in force on both, and it is the one box that does *not*
+    # share the drawing's x-range here — that is what keeps the delta honest.
+    assert without.keepouts == (far, block), without.keepouts
+    assert with_.keepouts == (near, block), with_.keepouts
+    assert without.bbox()[2] < block[0], without.bbox()
     assert without.floor == 175.5, without.floor
     assert with_.floor == 190.0, with_.floor
     assert not any("S-01 keep-out" in note for note in without.notes)

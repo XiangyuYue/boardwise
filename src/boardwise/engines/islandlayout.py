@@ -2637,6 +2637,49 @@ class PackedPage:
         )
 
 
+def _sheet_keepouts(budget: PageBudget) -> tuple[PageBudget, list[str]]:
+    """The keep-out set this page is packed and measured against (648, 633A-02).
+
+    A stated sheet is a page with a title block, and the block is a property of
+    the sheet (:func:`boardwise.core.pageframe.title_block_keepouts`) — not a
+    second field every caller of :func:`island_page` has to remember.  It is
+    derived here from the one ``page_box`` this budget already carries and merged
+    **after** the caller's own keep-outs, so an explicit region is never dropped.
+
+    This is deliberately the same call on the same box that
+    ``drawcompiler._island_keepouts`` makes for the compile path, and the merge is
+    the same 1e-9 union: a caller that already handed the derived rectangle over
+    (the compile chain does) gets the identical tuple back, not two title blocks.
+    What it fixes is the other caller — ``island_page(..., page_budget=
+    PageBudget(page_box=sheet))`` used to pack with no keep-outs at all, put two
+    part bodies inside the table, and report ``conflicts=[]`` because there was
+    nothing to conflict with (633A-02: floor 90 instead of 190).
+
+    A page with **no** box stays exactly as it was: there is no sheet, hence no
+    table to keep out of, and the empty tuple is the correct answer.  It is said
+    in ``notes`` rather than left silent (645-B-03: an empty set that says nothing
+    is how S-01 stops being enforced).
+    """
+    from ..core import pageframe
+
+    notes: list[str] = []
+    derived = pageframe.title_block_keepouts(budget.page_box, notes=notes)
+    effective: list[Box] = []
+    for item in (*budget.keepouts, *derived):
+        if not any(
+            all(abs(float(a) - float(b)) <= 1e-9 for a, b in zip(item, seen))
+            for seen in effective
+        ):
+            effective.append(item)
+    if not derived:
+        notes.append(
+            f"{ISLAND_PAGE_KIND}: the page states no box (page_box is None), so no "
+            "sheet's title block was reserved — S-01's block is nothing this "
+            "packing was asked to keep out of"
+        )
+    return replace(budget, keepouts=tuple(effective)), notes
+
+
 def pack_islands(
     blocks: Sequence[IslandBlock], *, budget: PageBudget | None = None
 ) -> PackedPage:
@@ -2676,6 +2719,7 @@ def pack_islands(
     block's size.
     """
     budget = budget or PageBudget()
+    budget, sheet_notes = _sheet_keepouts(budget)
     slots = _page_slots(blocks)
     columns: dict[int, list[IslandBlock]] = {}
     for block in blocks:
@@ -2721,7 +2765,10 @@ def pack_islands(
     floor, floor_account = _page_floor(budget, x0, widths, order)
     page_top = floor + body
 
-    page = PackedPage(slots=slots, keepouts=tuple(budget.keepouts), floor=floor)
+    page = PackedPage(
+        slots=slots, keepouts=tuple(budget.keepouts), floor=floor,
+        notes=list(sheet_notes),
+    )
     for block in blocks:
         column, row = slots[block.island_id]
         box = block.bbox()
