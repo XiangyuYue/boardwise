@@ -990,6 +990,71 @@ def decode_eia_3digit(code: str, base: float) -> float | None:
     return reading * base
 
 
+#: The standard resistance values, as raw figures in ohms (**679**). Two
+#: significant figures are the E24 series and three are E96 (E12/E48/E192 are
+#: subsets of these two for the values a board spells bare, so the two lists
+#: cover the trade's catalogue). Only the **literal** reading of a bare token
+#: asks this table: ``220``/``470``/``330`` are the part's own name, while
+#: ``103``/``104``/``4702``/``1001`` are not values anyone stocks and are read as
+#: EIA codes instead.
+_E24_MANTISSAS = frozenset(
+    (10, 11, 12, 13, 15, 16, 18, 20, 22, 24, 27, 30,
+     33, 36, 39, 43, 47, 51, 56, 62, 68, 75, 82, 91)
+)
+_E96_MANTISSAS = frozenset(
+    (100, 102, 105, 107, 110, 113, 115, 118, 121, 124, 127, 130, 133, 137,
+     140, 143, 147, 150, 154, 158, 162, 165, 169, 174, 178, 182, 187, 191,
+     196, 200, 205, 210, 215, 221, 226, 232, 237, 243, 249, 255, 261, 267,
+     274, 280, 287, 294, 301, 309, 316, 324, 332, 340, 348, 357, 365, 374,
+     383, 392, 402, 412, 422, 432, 442, 453, 464, 475, 487, 499, 511, 523,
+     536, 549, 562, 576, 590, 604, 619, 634, 649, 665, 681, 698, 715, 732,
+     750, 768, 787, 806, 825, 845, 866, 887, 909, 931, 953, 976)
+)
+
+#: Every three- and four-figure number that *is itself* a standard resistance
+#: (679): an E24 or E96 mantissa times a decade, kept to the figures a bare
+#: token can have. ``220`` and ``4700`` are in it; ``103``, ``104``, ``472``,
+#: ``1001`` and ``4702`` are not.
+_LITERAL_OHM_CODES = frozenset(
+    figure
+    for mantissas in (_E24_MANTISSAS, _E96_MANTISSAS)
+    for mantissa in mantissas
+    for decade in (1, 10, 100)
+    if 100 <= (figure := mantissa * decade) <= 9999
+)
+
+
+def _eia_multiplier_ohms(text: str) -> float | None:
+    """A bare three- or four-figure EIA resistance code -> ohms (679).
+
+    The reel label's grammar: two (``103``) or three (``4702``) significant
+    figures followed by one multiplier digit, in ohms -- ``103`` = 10 kΩ,
+    ``4702`` = 47 kΩ. The same span guard the capacitance decoders use applies
+    (:data:`_EIA_SPAN_OHM`): ``999`` is 99 x 10^9 Ω, a placeholder no part
+    declares, and answers ``None`` rather than 99 GΩ.
+
+    This reader is **only** reached when the literal figures are not a standard
+    value: :func:`parse_resistance_ohms` asks
+    :data:`_LITERAL_OHM_CODES` first, because a person writing a standard part
+    writes its value (``220`` = 220 Ω), not its code (which would be 22 Ω).
+    A leading zero is refused here for the same reason the mid-letter scan
+    refuses it: it is the package-size spelling's padding (``0805R`` = 805 Ω),
+    never a significant figure of the code.
+    """
+    if re.fullmatch(r"\d{3,4}", text) is None or text.startswith("0"):
+        return None
+    if len(text) == 3:
+        return decode_eia_3digit(text, 1.0)
+    mantissa, exponent = int(text[:3]), int(text[3])
+    if mantissa == 0:
+        return None
+    reading = mantissa * (10.0 ** exponent)
+    low, high = _EIA_SPAN_OHM
+    if not (low <= reading <= high):
+        return None
+    return _finite(reading)
+
+
 #: The trade's **mid-letter** notations: the multiplier takes the place of the
 #: decimal point. One notation per quantity, one scan over both
 #: (:func:`_mid_letter_readings`) -- "one verdict has one implementation" is the
@@ -1335,6 +1400,38 @@ def parse_resistance_ohms(value: str) -> float | None:
     /``4532`` are meanwhile **not** in :data:`_SIZE_CODE_RUNS` and are still read
     as values on both sides (widening that shared tuple moves MPN reading and the
     capacitance code guard too -- another batch's file domain).
+
+    **679 (岳 2026-11-29 裁决): a bare three- or four-figure token is a standard
+    value first and an EIA code second.** This is the one precedence the value
+    grammar reads by *habit* rather than by shape. The reason is the board, not
+    the catalogue: a person entering a 220 Ω part types ``220``, a 470 Ω part
+    ``470``, a 4.7 kΩ part ``4700`` -- the figures are the value, because that is
+    how values are written on a schematic. Reading ``220`` as its EIA code
+    (22 Ω) would be wrong far more often than reading it literally. So the
+    literal reading wins whenever the figures *are* a standard E24/E96 value
+    (:data:`_LITERAL_OHM_CODES`), and only when they are not -- ``103``,
+    ``104``, ``472``, ``1001``, ``4702`` -- is the token read as the reel
+    label's code, two or three significant figures and one multiplier
+    (:func:`_eia_multiplier_ohms`), span-guarded by :data:`_EIA_SPAN_OHM`
+    exactly as 676-1's decoders are. The span is why ``999`` states nothing:
+    99 x 10^9 Ω is a placeholder, not a part.
+
+    Three boundaries keep the precedence from spreading beyond a **bare**
+    token: a multiplier letter (``10k``), a unit suffix (``103Ω`` -- an
+    explicit unit is a statement of the value, so it stays 103 Ω) and a leading
+    zero (``0806``, the size spelling's padding, read literally as before).
+    The 676b1 package guard runs first and is untouched.
+
+    The cost is deliberate and has an unambiguous escape. An author who really
+    means 103 Ω and writes the bare ``103`` is read as 10 kΩ -- that is this
+    rule's counter-example: a lab board whose 0.1 % shunt is genuinely 103 Ω
+    written bare is now read as 10 kΩ, ten times too large, and a divider
+    computed from it comes out wrong. The spelling that says 103 Ω without
+    ambiguity is ``103R`` (the mid-letter notation above, read here as
+    103.0 Ω), and four figures have the same escape (``1001R``). That is the
+    trade-off accepted: a standard part is written as its value, a non-standard
+    one as its code, and the one case the two collide -- a non-standard value
+    written bare -- is spelled with the letter.
     """
     text = (value or "").strip()
     if not text or _too_long(text):
@@ -1359,9 +1456,21 @@ def parse_resistance_ohms(value: str) -> float | None:
         return _finite(float(f"0.{match.group(1)}"))
     match = _PLAIN_OHMS_RE.fullmatch(body)
     if match is not None:
-        return _finite(
-            float(match.group(1)) * _PLAIN_OHMS_MULTIPLIERS[match.group(2)]
-        )
+        figures, multiplier = match.group(1), match.group(2)
+        # 679: a **bare** three- or four-figure token is a standard value
+        # first (``220`` = 220 Ω) and an EIA code only when the literal figures
+        # are not one (``103`` = 10 kΩ). A multiplier letter, an explicit unit
+        # suffix (already stripped into ``body``) or a leading zero keeps the
+        # literal read -- see the docstring for the ruling and its cost.
+        if (
+            not multiplier
+            and re.fullmatch(r"\d{3,4}", figures) is not None
+            and not figures.startswith("0")
+            and _OHM_SUFFIX_RE.search(text) is None
+            and int(figures) not in _LITERAL_OHM_CODES
+        ):
+            return _eia_multiplier_ohms(figures)
+        return _finite(float(figures) * _PLAIN_OHMS_MULTIPLIERS[multiplier])
     readings = _mid_letter_readings(body, vendor_prefix=False)
     if len(readings) != 1:
         return None  # absent or ambiguous -- both are "cannot read"

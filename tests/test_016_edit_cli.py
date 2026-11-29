@@ -24,6 +24,7 @@ field, and pairing must keep reading only `evidence` and `message`.
 from __future__ import annotations
 
 import hashlib
+import inspect
 import json
 import os
 from pathlib import Path
@@ -448,6 +449,34 @@ def test_every_repair_candidate_round_trips_through_its_own_parser():
                     kind, code, text, decoded, read
                 )
     assert refused, "the span guard must refuse something, or it is not firing"
+
+
+def test_the_round_trip_catch_refuses_a_tenfold_misreading():
+    """The catch 679 spent: a candidate read as a tenth of itself counted.
+
+    The 170 Ω candidate used to be written ``170``, and since 679 a bare
+    non-standard three-figure token is the EIA reel code (``170`` = 17 Ω), so
+    the round trip above is only worth anything while it stays the strict
+    ``1e-3`` equality. This is that catch's negative control, and it pins the
+    writer's side of it: the candidate is spelled so the parser reads the
+    quantity back, never its tenth.
+    """
+    decoded = 170.0
+    candidate = _human_value(decoded, "resistor")
+    assert candidate != f"{decoded:g}", candidate  # not the ambiguous bare token
+    assert candidate.endswith("R"), candidate
+    assert parse_resistance_ohms(candidate) == decoded
+    # The bare token is the misreading 679's widened assertion accepted.
+    assert parse_resistance_ohms(f"{decoded:g}") == decoded / 10
+    # Widening the assertion above is a regression, not a tolerance choice:
+    # the test that carries the strict equality must still carry it (679's
+    # `_LITERAL_OHM_CODES` special case is how it was widened, and may not
+    # come back).
+    source = inspect.getsource(
+        test_every_repair_candidate_round_trips_through_its_own_parser
+    )
+    assert "abs(read - decoded) <= 1e-3 * decoded" in source, source
+    assert "_LITERAL_OHM_CODES" not in source and "int(text) / 10" not in source
 
 
 def test_a_hand_built_model_threads_one_target_per_contradiction():

@@ -68,6 +68,7 @@ from .values import (
     mpn_resistance_candidates,
     mpn_value_code_anchor,
     parse_capacitance_farads,
+    parse_resistance_ohms,
 )
 
 LEVEL = "L2-facts"
@@ -396,19 +397,41 @@ def _human_value(quantity: float, kind: str) -> str:
     would paste into ``--after`` (``tests/test_016_*`` pins the round trip
     across the whole EIA code space).
 
+    **679b: a resistor candidate is written so that it reads back as itself.**
+    679 made a bare three- or four-figure token a standard value first and an
+    EIA reel code only when the figures are not one (``170`` is now 17 Ω, not
+    170 Ω), which left the 170 Ω candidate one tenth short of what the message
+    says. The unambiguous spelling is the mid-letter ``R`` as the decimal point
+    (``170R``), so a candidate the parser would otherwise read as a different
+    quantity is written with that suffix. The question is put to
+    :func:`parse_resistance_ohms` itself rather than to a second copy of its
+    literal table: the writer and the reader cannot drift, and only the tokens
+    that actually collide change (``220`` stays ``220``, ``4.7k`` stays
+    ``4.7k``). Capacitor candidates are never affected -- their grammar demands
+    the unit suffix -- and keep their exact spelling.
+
     Six significant digits is deliberate: the quantities this formatter sees
     are EIA codes (a two-digit mantissa times a power of ten), so six digits
     render every one of them exactly and strip the float noise that dividing
     by 1e-6 or 1e3 would otherwise print.
     """
     prefixes = _RESISTOR_PREFIXES if kind == "resistor" else _CAPACITOR_PREFIXES
+    text = f"{quantity:.6g}"
     for scale, suffix in prefixes:
         if quantity >= scale:
-            return f"{quantity / scale:.6g}{suffix}"
-    # Unreachable for decoded EIA codes (the smallest resistor is 10 ohm and
-    # the smallest capacitor is 10 pF, both above their last prefix); kept so
-    # the function is total rather than raising inside a rule.
-    return f"{quantity:.6g}"
+            text = f"{quantity / scale:.6g}{suffix}"
+            break
+    # 679: the bare spelling is the ambiguous one -- ``170`` is the reel code
+    # 17 Ω. Ask the parser that will read the candidate back; only a mismatch
+    # takes the letter, so every spelling that already round-trips is untouched.
+    # The tolerance is the round trip's own (``1e-3`` relative): a ``k``/``M``
+    # candidate rebuilds the quantity by multiplying a rounded mantissa, which
+    # can differ from the decoded value by an ulp, and that is not ambiguity.
+    if kind == "resistor":
+        read = parse_resistance_ohms(text)
+        if read is None or abs(read - quantity) > 1e-3 * quantity:
+            text = f"{quantity:.0f}R" if quantity >= 1 else f"{quantity:g}R"
+    return text
 
 
 def _closest_reading(
