@@ -189,8 +189,12 @@ def pack_frames(
     first with backtracking, and at most ``max_nodes`` candidates are tested.
     ``unsat`` therefore means "this discrete corner space has no packing", and
     ``truncated`` means the node budget ran out first — the two are reported
-    separately on purpose.  Invalid input is refused as ``rejected`` rather
-    than raised, so every outcome has the same shape.
+    separately on purpose, and both carry the number of candidates tested.
+    Invalid input is refused as ``rejected`` rather than raised, so every
+    outcome has the same shape; one rule (``_has_no_extent``) decides "has no
+    area" for the page, every frame **and** every keep-out, so a reversed or
+    zero-area keep-out is refused as ``invalid-keepout`` instead of silently
+    becoming free space.
 
     Determinism: nothing depends on mapping insertion order, set iteration or
     the hash seed; equal inputs give byte-identical placements and node counts.
@@ -239,6 +243,9 @@ def pack_frames(
                 ),
             ),
             status=STATUS_UNSAT,
+            # 636A-02: the exhausted search reports what it tested, so "searched
+            # the whole space" and "never searched" stop sharing the number 0.
+            nodes=nodes,
         )
 
     return PackingResult(
@@ -359,6 +366,20 @@ def _overlaps(left: Box, right: Box) -> bool:
     )
 
 
+def _has_no_extent(box: Box) -> bool:
+    """True when a box names no area on at least one axis.
+
+    The **same** rule for the page, every frame and every keep-out (636A-01):
+    a box written ``(x1, y1, x0, y0)`` — reversed — or one with a zero-width or
+    zero-height side has nothing ``_overlaps`` can ever match, so a safety
+    region accepted in that shape is free space.  Frames were already refused
+    for it; keep-outs were not, and the reverse statement of a keep-out packed
+    frames straight into the region it named.
+    """
+
+    return box[2] <= box[0] or box[3] <= box[1]
+
+
 def _refuse(
     failure: PackingFailure,
     *,
@@ -401,7 +422,7 @@ def _validate(
     page_box = _as_box(page)
     if page_box is None:
         return PackingFailure(FAILURE_INVALID_PAGE, f"page is not a box: {page!r}")
-    if page_box[2] <= page_box[0] or page_box[3] <= page_box[1]:
+    if _has_no_extent(page_box):
         return PackingFailure(FAILURE_INVALID_PAGE, f"page has no area: {page!r}")
 
     if isinstance(keepouts, (str, bytes)) or not isinstance(keepouts, Sequence):
@@ -413,6 +434,18 @@ def _validate(
         if box is None:
             return PackingFailure(
                 FAILURE_INVALID_KEEPOUT, f"keepouts[{index}] is not a box: {keepout!r}"
+            )
+        # 636A-01: a keep-out is judged by the same rectangle rule as a frame
+        # and the page.  Without this, `(x1, y1, x0, y0)` passed validation and
+        # then matched nothing, so the frames were packed **into** it while the
+        # normal spelling of the same rectangle was `unsat`.
+        if _has_no_extent(box):
+            return PackingFailure(
+                FAILURE_INVALID_KEEPOUT,
+                f"keepouts[{index}] has no extent: {keepout!r} — a keep-out must "
+                "state x0 < x1 and y0 < y1; a reversed or zero-area box has no "
+                "inside to avoid, so it can never be honoured as one",
+                subject=f"keepouts[{index}]",
             )
 
     if not isinstance(frames, Mapping):
@@ -427,7 +460,7 @@ def _validate(
             return PackingFailure(
                 FAILURE_INVALID_FRAME, f"frames[{name!r}] is not a box: {local!r}", subject=name
             )
-        if box[2] <= box[0] or box[3] <= box[1]:
+        if _has_no_extent(box):
             return PackingFailure(
                 FAILURE_INVALID_FRAME,
                 f"frames[{name!r}] has no extent: {local!r}",
