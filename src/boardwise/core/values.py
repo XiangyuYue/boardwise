@@ -1253,6 +1253,32 @@ _PLAIN_OHMS_RE = re.compile(r"(\d+(?:\.\d+)?)([kKmM]?)")
 _PLAIN_OHMS_MULTIPLIERS = {"": 1.0, "k": 1e3, "K": 1e3, "m": 1e-3, "M": 1e6}
 
 
+def _states_imperial_size(token: str) -> bool:
+    """True when a **bare, four-or-more-figure** token is a package size (676b1).
+
+    This is the resistance reader's half of the question
+    :func:`states_package_size` asks for ratings, and the difference between the
+    two is the whole judgement (岳 2026-11-29, 676b1 裁决 (b)):
+
+    * a **four-figure** run is a size and nothing else -- ``0603``, ``0402``,
+      ``0805``, ``1206`` -- because nobody writes a resistance as a four-figure
+      bare number (2.01 kΩ is ``2k01``/``2010R``, not ``2010``);
+    * a **three-figure** member of the same list (``105``, ``160``, ``188``,
+      ``201``, ``321``, ``322``, ``451``, ``453``) is **also a legal E24/E96
+      resistance**, and a resistor board really does spell 160 Ω as ``160``. The
+      rating reader refuses those because no rail is 105 V; the value reader may
+      not, or a repair candidate written ``160`` stops being readable -- a
+      functional regression, not a repaired defect
+      (``tests/test_016_edit_cli.py`` pins the whole EIA code space round-trip).
+
+    The set is not restated: the token has to be in the module's own
+    :data:`_SIZE_CODE_RUNS`. The **length** is the new part, and it is the only
+    reason this is not just :func:`states_package_size`.
+    """
+    text = (token or "").strip()
+    return re.fullmatch(r"\d{4,}", text) is not None and text in _SIZE_CODE_RUNS
+
+
 def parse_resistance_ohms(value: str) -> float | None:
     """A board resistor value -> ohms, or None when it is not one this reads.
 
@@ -1287,9 +1313,40 @@ def parse_resistance_ohms(value: str) -> float | None:
     non-finite float is not a resistance this can state -- ``"1" * 400`` used to
     come back as ``inf`` and took the whole review down when the rule divided a
     decoded reading by it.
+
+    **676b1 (岳 2026-11-29 裁决 (b)): a package is not a resistance -- but only
+    where that is true.** A Value field that *is* a package name (``SOT-23``) or
+    a **four-figure bare size** (``0402``/``0603``/``0805``/``1206``, which the
+    board grammar read as 402/603/805/1206 Ω) answers ``None``, for the same
+    reason :func:`parse_voltage_volts` refuses them (676-1): the figures are the
+    part's *size*, not its value. The **three-figure** metric codes in the same
+    list stay readings (``105`` = 105 Ω, ``160`` = 160 Ω), because those are
+    legal E24/E96 values; the rating reader may refuse 105 V, the value reader
+    may not refuse 105 Ω (see :func:`_states_imperial_size` for the ruling and
+    the evidence).
+
+    This judgement is **introduced by 676b1**, not a pre-existing rule, and its
+    basis is measured rather than invented: the module's own tokeniser already
+    drops these very tokens -- :func:`value_tokens` answers ``()`` for ``0603``
+    and ``SOT-23`` -- so a field made only of one of them states no quantity
+    (631A-04). The boundary has a counter-example and it is deliberate:
+    ``1206`` *also* looks like 1.206 kΩ written without its ``k``, and that
+    spelling is refused from now on; ``2012``/``1005``/``1608``/``3216``/``3225``
+    /``4532`` are meanwhile **not** in :data:`_SIZE_CODE_RUNS` and are still read
+    as values on both sides (widening that shared tuple moves MPN reading and the
+    capacitance code guard too -- another batch's file domain).
     """
     text = (value or "").strip()
     if not text or _too_long(text):
+        return None
+    # 676b1: the same refusal :func:`parse_voltage_volts` makes, narrowed to what
+    # is a package on the resistance side: a whole package *name* and a
+    # four-figure bare size. The three-figure metric codes are legal resistances
+    # and are left alone (that is the whole of the ruling; see
+    # :func:`_states_imperial_size`). The size *spelled as a value* was never a
+    # bare size: ``0603R`` is 603 Ω and ``0805R`` is 805 Ω by 108's rule (a Value
+    # field has no vendor prefix for a size code to come off).
+    if _package_name(text) is not None or _states_imperial_size(text):
         return None
     body = _OHM_SUFFIX_RE.sub("", text).strip()
     if not body:
@@ -2290,6 +2347,17 @@ def read_value_quantity(
 
     ``quantity`` only names the quantity in the note (``"capacitance"``,
     ``"voltage"``); it never changes the reading.
+
+    **The parser is asked first (676b1, 岳 2026-11-29 裁决 (b) item 3).** A field
+    this quantity's own parser reads **is** a reading, even when the module's
+    rating-oriented package list also knows the token: ``160`` is 160 Ω to the
+    resistance reader and 160 mm to nobody. Only a field the parser refuses is
+    then named as a package, and the note says so in words -- 「looks like a
+    package size, not a <quantity>」 -- rather than collapsing into the generic
+    unreadable sentence. That ordering is what keeps the two named refusals
+    truthful instead of mutually exclusive by accident: a bare ``0603`` reaches
+    the parser, is refused there, and comes back as :data:`VALUE_PACKAGE`, never
+    as a silent ``None``.
     """
     text = (value or "").strip()
     if not text:
@@ -2300,6 +2368,15 @@ def read_value_quantity(
             "",
             f"the Value field is empty: the part states no {quantity}",
         )
+    found = find_quantity(text, parser)
+    if found is not None:
+        return ValueReading(
+            VALUE_READ,
+            found[0],
+            text,
+            found[1],
+            f"Value '{text}' states {found[0]:g} {quantity} in '{found[1]}'",
+        )
     package = package_size_in(text)
     if package is not None:
         return ValueReading(
@@ -2307,21 +2384,12 @@ def read_value_quantity(
             None,
             text,
             package,
-            f"Value '{text}' states the package size '{package}', not a {quantity}",
-        )
-    found = find_quantity(text, parser)
-    if found is None:
-        return ValueReading(
-            VALUE_UNREADABLE,
-            None,
-            text,
-            "",
-            f"Value '{text}' is not a {quantity} this build can read",
+            f"Value '{text}' looks like a package size '{package}', not a {quantity}",
         )
     return ValueReading(
-        VALUE_READ,
-        found[0],
+        VALUE_UNREADABLE,
+        None,
         text,
-        found[1],
-        f"Value '{text}' states {found[0]:g} {quantity} in '{found[1]}'",
+        "",
+        f"Value '{text}' is not a {quantity} this build can read",
     )
