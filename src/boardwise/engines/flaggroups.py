@@ -71,10 +71,17 @@ def share_part(part_id: str) -> str:
     return f"part:{part_id}"
 
 
-#: Separator of the parallel-branch key. Net ids and part ids never carry a
-#: unit separator, so ``owner``/``shared_net``/``other_net`` can be joined
-#: without one triple standing in for another.
-_BRANCH_KEY_SEP = "\x1f"
+#: Prefix of the parallel-branch key. Ids are **not** assumed to be free of any
+#: character: a net or part name is the document's own text, and a name carrying
+#: U+001F used to let ``("A", "B\x1fC", "")`` and ``("A", "B", "C\x1f")`` spell
+#: one key (638A-08). Each field is therefore framed as ``<length>:<text>``,
+#: which is injective whatever separator the text itself holds.
+_BRANCH_KEY_PREFIX = "branch-return:"
+
+
+def _frame(*fields: str) -> str:
+    """An unambiguous spelling of a tuple of strings: ``len:text`` per field."""
+    return ":".join(f"{len(field)}:{field}" for field in fields)
 
 
 def share_branch_return(owner: str, shared_net: str, other_net: str) -> str:
@@ -84,8 +91,15 @@ def share_branch_return(owner: str, shared_net: str, other_net: str) -> str:
     off the same owner, both take their supply from the same net and both return
     to the same net. A pull-down and a decoupling capacitor on different nets
     have different keys and keep their own flags, whatever the ruler says.
+
+    The key is a spelling of that triple and of nothing else: every field is
+    length-prefixed, so two different triples can never produce the same key,
+    even when a name carries the character a plain join would have used as its
+    separator (638A-08). The token is an internal identifier — compared for
+    equality, carried as a group's ``share`` and quoted in refusals; nothing
+    parses it.
     """
-    return _BRANCH_KEY_SEP.join(("branch-return", owner, shared_net, other_net))
+    return _BRANCH_KEY_PREFIX + _frame(owner, shared_net, other_net)
 
 
 @dataclass(frozen=True)
@@ -145,6 +159,17 @@ class RouteRuler:
         return cost
 
 
+def _shareable(cost: float, reach: float) -> bool:
+    """Whether one measured run lets two seats share one flag.
+
+    ``∞`` means **unreachable**, never "very far": an infinite cost must not
+    satisfy an infinite reach, which it used to do (``inf <= inf`` — 638A-03).
+    The finiteness test comes first, so a document that states no finite reach
+    still cannot put two seats with no legal run on one flag.
+    """
+    return math.isfinite(cost) and cost <= reach
+
+
 def group_flag_candidates(
     candidates: Sequence[FlagCandidate],
     distance: Distance,
@@ -157,8 +182,11 @@ def group_flag_candidates(
     (能并就并), and starts a new group when none does. ``SHARE_ALONE`` never
     joins anything, so a branch keeps its own flag whatever the distance says.
 
-    ``reach`` ≤ 0 means "nothing may share", which is the honest reading of a
-    document that stated no reach at all.
+    A pair whose measured run is ``∞`` never joins, whatever ``reach`` says:
+    ``reach`` may itself be ``∞``, and then only *finite* runs count
+    (``boardwise-draw`` §5A: 不可达记 ∞，不得共簇). ``reach`` ≤ 0 means
+    "nothing may share", which is the honest reading of a document that stated
+    no reach at all.
     """
     groups: list[list[FlagCandidate]] = []
     for candidate in candidates:
@@ -167,7 +195,7 @@ def group_flag_candidates(
                 if group[0].share != candidate.share:
                     continue
                 if all(
-                    distance(candidate.point, other.point) <= reach
+                    _shareable(distance(candidate.point, other.point), reach)
                     for other in group
                 ):
                     group.append(candidate)
@@ -184,12 +212,19 @@ def group_pairs(
     distance: Distance,
     reach: float,
 ) -> tuple[tuple[str, str, float], ...]:
-    """``(member, member, cost)`` for every pair that a group keeps together.
+    """``(member, member, cost)`` for every pair a group **claims** to keep together.
 
     The audit's raw material: re-measuring these pairs after the wiring says
-    whether the grouping the page was drawn with still holds. Only pairs are
-    reported — a group is a set of pairwise promises, which is exactly what the
-    club rule claims.
+    whether the grouping the page was drawn with still holds. Two things are
+    kept apart here: this function reports the claim and the freshly measured
+    **cost**, never a verdict. A pair whose run is now ``∞`` (or longer than the
+    reach the group was built with) is reported with exactly that cost —
+    dropping it would hide the very evidence the audit reads, and this
+    signature does not even take a reach. Judging the cost is the caller's job.
+
+    Only pairs are reported — a group is a set of pairwise promises, which is
+    exactly what the club rule claims — so a group of fewer than two members
+    contributes none, and no pair is ever reported across two groups.
     """
     out: list[tuple[str, str, float]] = []
     for group in groups:
