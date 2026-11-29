@@ -17,8 +17,17 @@ the one that needs a second document:
 Separate module because `islands.py` never sees a netlist, and the plan check is
 a fact about two documents that no parser can decide.  Nothing here lays
 anything out, reads a coordinate, parses a note, or writes a second netlist.
-All three functions share one shape: **legacy is not an error** — a spec stating
-none of the four keys is the 520j reading and passes untouched.
+
+**Four** public functions and one error class share a shape with a single
+deliberate exception: **legacy is not an error** — a spec stating none of the
+four keys is the 520j reading and is not refused.  `validate_archipelago` and
+`validate_archipelago_plan` return on such a document before reading it, and
+`derive_archipelago_ports` derives it by the legacy rules (the implicit single
+island, no archipelago validation) rather than raising.  The exception is
+`validate_archipelago_island_plan`: it asks whether *this* plan is *this*
+island's own picture, a legacy document declares no island, so it refuses by
+name (538A).  That is not "legacy is an error" but "this question has no answer
+on a legacy document" — the one honest reading of a question with no subject.
 """
 
 from __future__ import annotations
