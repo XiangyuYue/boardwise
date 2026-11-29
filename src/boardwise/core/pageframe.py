@@ -380,15 +380,20 @@ def title_block_keepouts(
                 "keep-out was reserved"
             )
         return ()
-    if has_title_block is None and notes is not None:
-        notes.append(
-            "title block: this call was handed a page box and no sheet attributes, "
-            f"so the corner is assumed to be {DEFAULT_TITLE_BLOCK_POSITION!r} and the "
-            "inset the measured default"
-        )
     margin = _as_float(border)
     if margin is None or margin < 0:
         margin = BLADE_WIDTH_DEFAULT
+    if has_title_block is None and notes is not None:
+        # The sentence states the two assumptions this helper makes when it has
+        # no sheet attrs to read: the corner *and* the inset.  It used to end at
+        # "and the inset the measured default" — a dangling half-sentence that
+        # named neither, and `test_650` pinned the broken text verbatim, so the
+        # note could not be read for what it was reporting.
+        notes.append(
+            "title block: this call was handed a page box and no sheet attributes, "
+            f"so the corner is assumed to be {DEFAULT_TITLE_BLOCK_POSITION!r} and the "
+            f"inset is the measured default {margin:g}"
+        )
     if title_block_fits(page_box, border=margin):
         return (
             title_block_box(page_box, border=margin, position=position, notes=notes),

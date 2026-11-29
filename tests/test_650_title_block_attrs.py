@@ -44,7 +44,7 @@ CORNER_1 = (10.0, 635.0, 710.0, 815.0)
 CORNER_2 = (10.0, 10.0, 710.0, 190.0)
 ASSUMED_CORNER = (
     "title block: this call was handed a page box and no sheet attributes, so the "
-    "corner is assumed to be '3' and the inset the measured default"
+    "corner is assumed to be '3' and the inset is the measured default 10"
 )
 UNSTATED_POSITION = (
     "title block: the page states no `Title Block Position`, so the measured "
