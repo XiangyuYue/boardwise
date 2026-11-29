@@ -2807,11 +2807,18 @@ def test_023_the_capacitance_parser_reads_only_fields_that_state_a_value():
     The notation pattern below carries the fraction as optional for the same
     reason the reader does (087): ``100n`` *is* the notation as a whole field, so
     a pattern that still demanded a fraction would call it a mining accident.
+
+    676-1 (623A-08) adds the **third** whole-field grammar, the bare four-figure
+    EIA code: ``4702`` is 470 x 10^2 pF = 47 nF, and it too is read as the whole
+    field rather than mined out of a longer string. The invariant is unchanged —
+    a reading that is only a group of a longer token (``CL10A225KA8NNNC``) is
+    still outside all three grammars and still makes this test red.
     """
     import re
 
     suffix = re.compile(r"\d+(?:\.\d+)?\s*(?:pF|nF|uF|MF)", re.IGNORECASE)
     notation = re.compile(r"\d+[unp\u00b5\u03bc]\d{0,2}", re.IGNORECASE)
+    eia_four_figure = re.compile(r"\d{4}")
 
     tokens = _corpus_tokens()
     assert len(tokens) > 1000, f"the corpus shrank to {len(tokens)} tokens"
@@ -2819,8 +2826,16 @@ def test_023_the_capacitance_parser_reads_only_fields_that_state_a_value():
     # The corpus does read capacitor values (`100nF`, `22uF`, `1.2nF`), so
     # "nothing is read" would be a reader gone quiet, not a pass.
     assert len(read) >= 5, f"only {len(read)} token(s) readable: {read}"
-    outside = [t for t in read if not (suffix.fullmatch(t) or notation.fullmatch(t))]
+    outside = [
+        t
+        for t in read
+        if not (
+            suffix.fullmatch(t)
+            or notation.fullmatch(t)
+            or eia_four_figure.fullmatch(t)
+        )
+    ]
     assert outside == [], (
         f"{len(outside)} token(s) read as a capacitance without being one of the "
-        f"two grammars as a whole field: {outside[:5]}"
+        f"three grammars as a whole field: {outside[:5]}"
     )

@@ -80,6 +80,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Callable
+from dataclasses import dataclass
 
 #: How much of an outside string the decoders will look at (issue #27).
 #:
@@ -646,13 +647,14 @@ _VENDOR_POWER_CODE_RE = re.compile(r"\d{4}FR-(\d{2})")
 
 
 def _farads_of_field(text: str) -> float | None:
-    """The capacitance a **whole field** states, by the two grammars, or None.
+    """The capacitance a **whole field** states, by the three grammars, or None.
 
     One implementation of 「read this string as a capacitance」, so that the
     trailing-annotation read in :func:`parse_capacitance_farads` is the *same*
     reader handed a shorter string rather than a second grammar beside it: the
     suffix form first (an editor's ``100nF``), the trade's mid-letter notation
-    second (``4u7``), and each of them anchored at both ends of what it is given.
+    second (``4u7``), and the EIA four-figure code last (``4702``; 676-1), each
+    of them anchored at both ends of what it is given.
     """
     m = _CAP_RE.match(text)
     if m is None:
@@ -665,7 +667,13 @@ def _farads_of_field(text: str) -> float | None:
             if factor is None or value <= 0:
                 return None
             return _finite(value)
-        return _mid_letter_farads(text)
+        mid = _mid_letter_farads(text)
+        if mid is not None:
+            return mid
+        # 676-1 (623A-08): the bare four-figure EIA code (`4702` = 47 nF). Last,
+        # so every spelling the two grammars above already read keeps its exact
+        # value; a package size is refused inside the reader.
+        return _eia_4digit_farads(text)
     # GREEK SMALL LETTER MU (U+03BC) and MICRO SIGN (U+00B5) are one unit to a
     # reader and two code points to Python: ``_CAP_RE``'s ``re.IGNORECASE``
     # folds them together (both casefold to U+03BC), so ``22μF`` *matches* and
@@ -873,11 +881,87 @@ def _mid_letter_farads(text: str) -> float | None:
     return _finite(farads)
 
 
+#: The **metric** four-figure package sizes, the EIA metric alphabet written in
+#: tenths of a millimetre: ``1005`` = 0402, ``1608`` = 0603, ``2012`` = 0805,
+#: ``3216``/``3225`` = 1206/1210, ``4532`` = 1812. They share the four-figure
+#: shape of the EIA value code below, so they are guarded **before** it: a bare
+#: ``2012`` is a size, not 20.1 nF.
+_METRIC_SIZE_CODES_4 = ("1005", "1608", "2012", "3216", "3225", "4532", "5750")
+
+#: Four-figure sizes outside :data:`_IMPERIAL_SIZE_CODES` that would otherwise
+#: decode as a plausible value: ``1010`` reads 101 x 10^0 pF. The shared size
+#: tuple is not widened here because MPN reading is pinned against it; this is
+#: the capacitance field's own guard (676-1).
+_EIA_4DIGIT_SIZE_GUARD = frozenset(_SIZE_CODE_RUNS) | frozenset(
+    _METRIC_SIZE_CODES_4
+) | {"1010"}
+
+
+def _eia_4digit_farads(text: str) -> float | None:
+    """The farads a bare four-figure EIA code states, or ``None`` (676-1).
+
+    ``4702`` = 470 x 10^2 pF = **47 nF** — 623A-08's reading, which used to be
+    ``None`` while ``4.7nF`` read fine. The grammar is the EIA four-figure one:
+    three significant figures and one exponent digit, read against the
+    picofarad base. The same span guard the three-figure decoder uses applies,
+    so an out-of-range code (``9999`` = 999 F) states nothing instead of a
+    placeholder number.
+
+    A **package size** is never a value: the four-figure imperial sizes
+    (``0402``/``0603``/``0805``/``1206``/...), the metric four-figure sizes and
+    ``1010`` are refused before the digits are decoded. This is the same
+    ``_SIZE_CODE_RUNS`` whitelist :func:`states_package_size` and
+    :func:`value_tokens` ask — one list, not a second opinion.
+
+    Only the **capacitance** parser owns this reader. Four figures are also an
+    E96 *resistance* code (``4702`` = 47 kΩ), and this module cannot tell which
+    quantity a bare Value field means; the caller that asks for farads gets
+    farads, and no rule compares the two scales without asking for the parser
+    it means.
+    """
+    if re.fullmatch(r"\d{4}", text) is None:
+        return None
+    if text in _EIA_4DIGIT_SIZE_GUARD:
+        return None
+    mantissa, exponent = int(text[:3]), int(text[3])
+    if mantissa == 0:
+        return None
+    reading = mantissa * (10.0 ** exponent)  # picofarads
+    low, high = _EIA_SPAN_PICOFARAD
+    if not (low <= reading <= high):
+        return None
+    return _finite(reading * 1e-12)
+
+
+#: The span a real part occupies, in the decoder's own **base** units (676-1).
+#: An EIA code is two significant figures and an exponent digit, so ``999`` is
+#: grammatically well-formed yet names 99 x 10^9 units -- 99 mF of capacitance
+#: (read as ``0.099`` farads before this batch) or 99 GΩ. Both are placeholders,
+#: not parts. The ceiling is the trade's own: a capacitor runs to 10 mF
+#: (``10 x 10^9`` pF, which 623A-07 pinned as the real ``109``) and a resistor
+#: to 10 MΩ (``10 x 10^6``, ``106``). The base tells the two apart: a farad base
+#: is picofarads and smaller, a resistance base is ohms.
+_EIA_SPAN_PICOFARAD = (0.1, 1e10)
+_EIA_SPAN_OHM = (0.1, 1e7)
+
+
+def _eia_span(base: float) -> tuple[float, float]:
+    """The ``(low, high)`` span a reading may occupy, in ``base`` units."""
+    return _EIA_SPAN_PICOFARAD if base <= 1e-9 else _EIA_SPAN_OHM
+
+
 def decode_eia_3digit(code: str, base: float) -> float | None:
     """``"471"`` with base 1.0 (ohms) -> 470.0; base 1e-12 (farads) -> 100 nF.
 
     The EIA code is mantissa x 10^exponent, expressed in ``base`` units:
-    ``10**exponent`` is the decade, ``base`` only switches the unit."""
+    ``10**exponent`` is the decade, ``base`` only switches the unit.
+
+    **676-1 (623A-07): a well-formed code can still state no part.** ``999``
+    has the ``NNX`` shape and no reading: 99 x 10^9 is 99 mF (or 99 GΩ), far
+    outside the span of :data:`_EIA_SPAN_PICOFARAD` / :data:`_EIA_SPAN_OHM`.
+    ``None`` is the whole answer, never a placeholder number — no rule may
+    compare a rating against "0.099 F" that no part declared.
+    """
     if not re.fullmatch(r"\d{3}", code):
         return None
     mantissa = int(code[:2])
@@ -891,7 +975,19 @@ def decode_eia_3digit(code: str, base: float) -> float | None:
     # honest answer here is "cannot decode".
     if mantissa == 0:
         return None
-    return mantissa * (10.0 ** exponent) * base
+    # 676-1 (623A-07): ``NNX`` is a *grammar*, and the third digit's exponent
+    # still has to name a part that exists. ``999`` is the trade's placeholder
+    # -- 99 x 10^9 picofarads is 99 mF, which read as ``0.099 F`` and looked
+    # like a capacitor no board ever carries. The span is the quantity's own
+    # (see :data:`_EIA_SPAN_PICOFARAD`), asked in the decoder's base units, so
+    # the same rule holds for ohms without a second table: ``999`` states
+    # nothing under either base, while ``109`` (10 mF) stays a real reading
+    # pinned by 623A-07.
+    reading = mantissa * (10.0 ** exponent)
+    low, high = _eia_span(base)
+    if not (low <= reading <= high):
+        return None
+    return reading * base
 
 
 #: The trade's **mid-letter** notations: the multiplier takes the place of the
@@ -1724,6 +1820,49 @@ def states_package_size(token: str) -> bool:
     )
 
 
+#: The hyphenated package families a ``Value`` field sometimes carries instead
+#: of a value (``SOT-23``, ``TO-220``, ``QFN-32``; 676-1). Written out rather
+#: than a generic ``letters-digits`` pattern: a generic one would swallow real
+#: rail names (``3V3``, ``DC310``, ``A15``), and the families below are the
+#: industry's, not one vendor's.
+_PACKAGE_NAME_HEADS = frozenset(
+    {
+        "SOT", "SOD", "TO", "QFN", "DFN", "LQFP", "TQFP", "QFP", "SOIC", "SOP",
+        "SSOP", "TSSOP", "MSOP", "BGA", "DIP", "PLCC", "SC", "DO", "SMA", "SMB",
+        "SMC", "DPAK",
+    }
+)
+
+#: A whole package *name*: a family head, an optional separator and the size
+#: (``SOT-23``, ``SOT23``, ``TO-220``). Not a quantity, whatever its digits.
+_PACKAGE_NAME_RE = re.compile(r"(?P<head>[A-Za-z]{2,6})[-_ ]?(?P<size>\d{1,4})")
+
+
+def _package_name(text: str) -> str | None:
+    """``text`` when it is a whole package name (``SOT-23``), else ``None``."""
+    match = _PACKAGE_NAME_RE.fullmatch(text or "")
+    if match is None:
+        return None
+    return text if match.group("head").upper() in _PACKAGE_NAME_HEADS else None
+
+
+def package_size_in(value: str) -> str | None:
+    """The package size or name a field states, or ``None`` (676-1).
+
+    The one question the three-state reader asks before it hands a field to a
+    parser: a bare size (:func:`states_package_size` — ``0603``, ``0402``,
+    ``105``) and a hyphenated package name (``SOT-23``, ``TO-220``) are
+    **packages**, not quantities, and a caller that reads them as 603 V is
+    wrong in the dangerous direction (an under-rated part passes).
+    """
+    text = (value or "").strip()
+    if not text:
+        return None
+    if states_package_size(text):
+        return text
+    return _package_name(text)
+
+
 def mpn_value_code_anchor(mpn: str) -> tuple[str | None, str]:
     """``(code, anchor)`` -- :func:`mpn_value_code` with the anchor it carries.
 
@@ -1884,6 +2023,17 @@ def parse_voltage_volts(value: str) -> float | None:
     text = value.strip()
     if not text:
         return None
+    # 676-1: a package size is not a voltage. ``0603`` is a bare number, so the
+    # editor grammar read it as 603.0 V (and ``0402``/``0805``/``1206`` alike),
+    # the dangerous direction issue #72 names: a misread rating makes a rule
+    # *less* likely to warn. ``SOT-23`` is the same mistake one name further in
+    # (its ``23`` read as 23 V). Both are refused here, where the field is
+    # whole, and :func:`value_tokens` drops the same tokens.
+    if states_package_size(text) or _package_name(text) is not None:
+        return None
+    sized = re.fullmatch(r"(\d{4,5})\s*[Vv]", text)
+    if sized is not None and sized.group(1) in _SIZE_CODE_RUNS:
+        return None  # ``0402V`` is a size carrying its own unit, not 402 V
     prefixed = _PREFIXED_VOLTAGE_RE.fullmatch(text)
     if prefixed is not None:
         magnitude = float(prefixed.group("num")) * _VOLTAGE_PREFIXES[
@@ -2013,8 +2163,19 @@ def value_tokens(value: str) -> tuple[str, ...]:
             continue
         if states_package_size(token):
             continue
+        if _completes_package_name(text, match.start()):
+            # 676-1: ``SOT-23`` splits into ``SOT`` and ``23``, and ``23`` read
+            # as 23 V. The digits of a package name are the name's, not a
+            # quantity's.
+            continue
         out.append(token)
     return tuple(out)
+
+
+def _completes_package_name(text: str, start: int) -> bool:
+    """True when the token at ``start`` is the size half of a package name."""
+    match = re.search(r"([A-Za-z]{2,6})[-_ ]$", text[:start])
+    return match is not None and match.group(1).upper() in _PACKAGE_NAME_HEADS
 
 
 def find_quantity(
@@ -2068,3 +2229,99 @@ def find_voltage_volts(value: str) -> tuple[float, str] | None:
 def find_current_amps(value: str) -> tuple[float, str] | None:
     """A current out of a compound value field, with the token it came from."""
     return find_quantity(value, parse_current_amps)
+
+
+# ---------------------------------------------------------------------------
+# three named answers for one Value field (676-1, issue 631A-05's原料)
+# ---------------------------------------------------------------------------
+
+#: The four answers :func:`read_value_quantity` can give. Only
+#: :data:`VALUE_READ` carries a number; the other three are different *reasons*
+#: for "no number", and a caller has to be able to tell them apart:
+#:
+#: * :data:`VALUE_ABSENT` — the part states no value at all (``""``);
+#: * :data:`VALUE_UNREADABLE` — a value was given and this build cannot read it;
+#: * :data:`VALUE_PACKAGE` — what was given is a package size or name
+#:   (``0603``, ``SOT-23``), not a quantity.
+#:
+#: 631A-05's issue was that the absence of a value and a value that cannot be
+#: read looked like the same silence, and 676-1 found the third: a package size
+#: read as a number. Merging any two of them makes the caller's sentence wrong.
+VALUE_READ = "read"
+VALUE_ABSENT = "absent"
+VALUE_UNREADABLE = "unreadable"
+VALUE_PACKAGE = "package"
+
+
+@dataclass(frozen=True)
+class ValueReading:
+    """One ``Value`` field read for one quantity: the number, or why there is none.
+
+    ``kind`` is one of the four constants above, ``value`` the number when
+    ``kind == VALUE_READ`` and ``None`` otherwise, ``text`` the field as given,
+    ``token`` the token the number came from (or the package size/name that was
+    refused), and ``note`` the sentence a rule can quote: it always names what
+    was given and why it is not a reading, so 「读不懂」 can never be reported
+    without its original text.
+    """
+
+    kind: str
+    value: float | None
+    text: str
+    token: str
+    note: str
+
+
+def read_value_quantity(
+    value: str,
+    parser: Callable[[str], float | None],
+    *,
+    quantity: str = "quantity",
+) -> ValueReading:
+    """Read one compound ``Value`` field for one quantity, naming every refusal.
+
+    The same tokenisation :func:`find_quantity` uses (whole field first, then
+    :func:`value_tokens`), wrapped so the caller gets a **named** answer instead
+    of a bare ``None``: :class:`ValueReading` separates "no value was given"
+    (:data:`VALUE_ABSENT`), "a value was given and cannot be read"
+    (:data:`VALUE_UNREADABLE`) and "a package size/name was given"
+    (:data:`VALUE_PACKAGE`). No engineering default is ever invented: the
+    three no-number answers carry no number at all.
+
+    ``quantity`` only names the quantity in the note (``"capacitance"``,
+    ``"voltage"``); it never changes the reading.
+    """
+    text = (value or "").strip()
+    if not text:
+        return ValueReading(
+            VALUE_ABSENT,
+            None,
+            text,
+            "",
+            f"the Value field is empty: the part states no {quantity}",
+        )
+    package = package_size_in(text)
+    if package is not None:
+        return ValueReading(
+            VALUE_PACKAGE,
+            None,
+            text,
+            package,
+            f"Value '{text}' states the package size '{package}', not a {quantity}",
+        )
+    found = find_quantity(text, parser)
+    if found is None:
+        return ValueReading(
+            VALUE_UNREADABLE,
+            None,
+            text,
+            "",
+            f"Value '{text}' is not a {quantity} this build can read",
+        )
+    return ValueReading(
+        VALUE_READ,
+        found[0],
+        text,
+        found[1],
+        f"Value '{text}' states {found[0]:g} {quantity} in '{found[1]}'",
+    )

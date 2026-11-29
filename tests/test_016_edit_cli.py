@@ -418,7 +418,15 @@ def test_the_violation_row_carries_a_target_and_the_other_rows_do_not():
 
 def test_every_repair_candidate_round_trips_through_its_own_parser():
     """The whole EIA code space, both kinds: a candidate the parser cannot read
-    back is a value an operator cannot paste into `--after`."""
+    back is a value an operator cannot paste into `--after`.
+
+    676-1 (623A-07) re-pins the **refused** end of the space: a code whose value
+    lies outside the trade's span (99 x 10^9 -- 99 mF or 99 Gohm, e.g. ``999``)
+    is not a part, so `decode_eia_3digit` answers ``None`` instead of a
+    placeholder number. Those codes are skipped here; every code the decoder
+    still reads must round-trip exactly as before.
+    """
+    refused: list[tuple[str, str]] = []
     for mantissa in range(10, 100):
         for exponent in range(10):
             code = f"{mantissa}{exponent}"
@@ -427,12 +435,19 @@ def test_every_repair_candidate_round_trips_through_its_own_parser():
                 ("capacitor", 1e-12, parse_capacitance_farads),
             ):
                 decoded = decode_eia_3digit(code, base)
+                if decoded is None:
+                    # 676-1: only the out-of-span end may be refused.
+                    ceiling = 1e7 if base >= 1 else 1e10
+                    assert mantissa * 10**exponent > ceiling, (kind, code)
+                    refused.append((kind, code))
+                    continue
                 text = _human_value(decoded, kind)
                 read = parser(text)
                 assert read is not None, (kind, code, text)
                 assert abs(read - decoded) <= 1e-3 * decoded, (
                     kind, code, text, decoded, read
                 )
+    assert refused, "the span guard must refuse something, or it is not firing"
 
 
 def test_a_hand_built_model_threads_one_target_per_contradiction():
