@@ -163,6 +163,7 @@ __all__ = [
     "profile_table",
     "source_digest",
     "validate_layout_partition",
+    "validate_layout_parts",
     "value_problems",
 ]
 
@@ -1212,6 +1213,55 @@ def validate_layout_partition(
         raise DrawPlanError("archipelago plan partition: " + str(exc)) from exc
 
 
+def validate_layout_parts(layout: LayoutPlan, circuit: CircuitSpec) -> None:
+    """Refuse a layout whose parts are not the circuit's parts (691 / 636B-03).
+
+    Landing is the only place a `LayoutPlan` becomes executable, and it is the
+    one place that holds **both** documents — the plan and the `CircuitSpec` it
+    is supposed to be a drawing of (``module_plan``). Until 691 nothing compared
+    them: ``layout.source.circuit_sha256`` was only checked for being *non-empty*,
+    and the per-part loop checked one direction only (a part the layout places
+    that the spec does not declare), so "circuit A compiled, circuit B landed"
+    passed for every part the plan happened to have in common.
+
+    The question asked here is **identity, not attributes**: the set of
+    ``part.part_id`` in the plan against ``circuit.part_ids()``, both directions,
+    each named. It deliberately does **not** compare a whole-spec digest: a
+    circuit whose ``lcsc``/``value`` was stripped still lands correctly against
+    its own plan through ``lcsc_by_part``/``values_by_part`` (054 C3's documented
+    remedy, pinned at ``tests/test_054_drawapply.py:703-729``), and a digest test
+    would refuse that legitimate path before the ladder that fills it. Part ids
+    do not depend on ``lcsc``/``value``, so the hole closes without breaking it.
+    """
+    planned = {part.part_id for part in layout.parts}
+    declared = set(circuit.part_ids())
+    if planned == declared:
+        return
+    undrawn = sorted(declared - planned)
+    undeclared = sorted(planned - declared)
+    reasons: list[str] = []
+    if undeclared:
+        reasons.append(
+            "it draws "
+            + ", ".join(repr(item) for item in undeclared)
+            + " which the circuit does not declare"
+        )
+    if undrawn:
+        reasons.append(
+            "it leaves "
+            + ", ".join(repr(item) for item in undrawn)
+            + " with no part at all, though the circuit declares "
+            + ("it" if len(undrawn) == 1 else "them")
+        )
+    raise DrawPlanError(
+        "the plan is not a drawing of this circuit: "
+        + "; and ".join(reasons)
+        + " — every part of the circuit has exactly one part in the plan and no "
+        "other (the plan's parts are what the landing step places, 053 sec.2), so "
+        "these two documents were not compiled from each other"
+    )
+
+
 def _spec_device_identity(spec_part: Any, part_id: str) -> tuple[str, str]:
     """The library device pair a CircuitSpec part carries in its own ``params``.
 
@@ -1350,6 +1400,13 @@ def module_plan(
     # the refusal names the partition rather than a downstream symptom of it.
     # Legacy passes inside the core check and nothing changes for it.
     validate_layout_partition(layout, presentation)
+    # 691 / 636B-03: the plan and the circuit are the same batch of parts. Asked
+    # here — right after the partition check and before any net name, library
+    # device or `ChangePlan` is built — so "circuit A compiled, circuit B landed"
+    # is refused by name instead of landing parts that belong to another design.
+    # Identity only: the LCSC/value remedy (054 C3) fills attributes the parts
+    # already share, and is untouched by a set of ids.
+    validate_layout_parts(layout, circuit)
     # 143 F5: the drawing's own names, read before anything is built from them.
     # A segment's `net` is not read by either judge the compiler runs
     # (`readability.derive_netlist` states netlist names from labels/symbols by
