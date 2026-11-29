@@ -2766,16 +2766,26 @@ def _packing_failure(
     )
     reason = packed.failure.detail if packed.failure is not None else "no detail"
     code = packed.failure.code if packed.failure is not None else packed.status
+    # 636A-03: the packer is the only layer that knows *which input* it refused, so
+    # a `rejected` answer carries the packer's own author-facing sentence (a reversed
+    # keep-out is the author's typo, not our defect — telling them to report a bug
+    # points the fix at the wrong address). The two statuses that are about the
+    # sheet rather than an input keep the page layer's wording: what to change there
+    # is the module size or the page, and the page layer owns both.
     action = (
-        "enlarge the page, move the keep-out that takes the room, or split the page "
-        "— the frames are rigid bodies and no gap is narrowed to make them fit"
+        "shrink the module that carries the most drawing, enlarge the page, move "
+        "the keep-out that takes the room, or split the page — the frames are rigid "
+        "bodies and no gap is narrowed to make them fit"
         if packed.status == pagepacking.STATUS_UNSAT else
         "report this run: the packing search stopped on its node budget, which is "
-        "not a proof that no packing exists — or state a larger page, which shrinks "
-        "the space searched"
+        "not a proof that no packing exists — or state a larger page and fewer "
+        "modules, which shrinks the space searched"
         if packed.status == pagepacking.STATUS_TRUNCATED else
-        "report this run: the packer refused its own input, which is a compiler "
-        "defect and not a property of the page"
+        (
+            packed.failure.action
+            if packed.failure is not None and packed.failure.action
+            else "the packer refused an input it did not name: report this run"
+        )
     )
     return GrammarFailure(
         category=(

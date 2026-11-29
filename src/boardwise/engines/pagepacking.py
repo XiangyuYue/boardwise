@@ -86,6 +86,62 @@ FAILURE_TOO_MANY_FRAMES = "too-many-frames"
 FAILURE_UNSAT = "unsat"
 FAILURE_BUDGET_EXHAUSTED = "budget-exhausted"
 
+#: What the *author* changes to make a refusal go away, one line per code (636A-03).
+#: A refusal's ``detail`` is the reading — a box, a gap, a node count — and that is
+#: for us.  This table is the other half: who has to change what.  Every code here
+#: is reachable from a document a person wrote (a keep-out they typed, a module
+#: whose frame is empty, a page box with no area), so every line has to name an
+#: input, never "this is our defect" — the page compiler was telling readers to
+#: report a bug for their own reversed keep-out, which is the wrong address.
+FAILURE_ACTIONS: dict[str, str] = {
+    FAILURE_UNSAT: (
+        "the frames do not fit this sheet: shrink the module that carries the most "
+        "drawing, state a larger page, or split the page into two sheets — the "
+        "frames are rigid bodies and the gap is never narrowed to squeeze them in"
+    ),
+    FAILURE_BUDGET_EXHAUSTED: (
+        "state a larger page, fewer modules per page, or a coarser grid so the "
+        "search has fewer corners to try; the budget stop is not a proof that no "
+        "packing exists, so if a generous page still stops, report the run"
+    ),
+    FAILURE_INVALID_PAGE: (
+        "state the page box with a real extent — x1 > x0 and y1 > y0 — because a "
+        "sheet with no area has nothing to pack into"
+    ),
+    FAILURE_INVALID_KEEPOUT: (
+        "rewrite the keep-out so x0 < x1 and y0 < y1 (a reversed or zero-area box "
+        "is not a block, it is a typo), or drop it if the block it described is gone"
+    ),
+    FAILURE_INVALID_FRAME: (
+        "the module's own frame has no extent: give the module parts to draw, or "
+        "fix the group so its drawing has width and height before it is packed"
+    ),
+    FAILURE_INVALID_ORDER: (
+        "state the order as module names — each entry one of the presentation's "
+        "module names, not a coordinate or a number"
+    ),
+    FAILURE_UNKNOWN_ORDER: (
+        "the order names a module the presentation does not have: correct the name "
+        "or drop it from the order"
+    ),
+    FAILURE_DUPLICATE_ORDER: (
+        "list each module once in the order; a repeated name states two priorities "
+        "for one frame"
+    ),
+    FAILURE_MISSING_ORDER: (
+        "the order leaves a module out: add it, so every frame has a priority"
+    ),
+    FAILURE_TOO_MANY_FRAMES: (
+        "this page carries more modules than one sheet may hold: split them across "
+        "two pages"
+    ),
+    FAILURE_INVALID_ARGUMENT: (
+        "state a finite, non-negative gap and grid and a positive node budget — "
+        "these are the page budget's numbers, not the sheet's"
+    ),
+}
+
+
 #: A structural guard against unbounded recursion; frames per page are tiny.
 MAX_FRAMES = 256
 
@@ -101,6 +157,18 @@ class PackingFailure:
     code: str
     detail: str
     subject: str | None = None
+
+    @property
+    def action(self) -> str:
+        """What the author can change about this refusal (636A-03).
+
+        Read-only and derived, so a caller cannot attach an action that does not
+        belong to its code and no construction site has to repeat the sentence.
+        ``detail`` keeps the reading (which box, which gap); this is the sentence
+        a person acts on, and an empty string here would mean "we have no advice",
+        which is the state this property exists to make unreachable.
+        """
+        return FAILURE_ACTIONS.get(self.code, "")
 
 
 @dataclass(frozen=True)
@@ -534,6 +602,7 @@ __all__ = [
     "DEFAULT_GAP",
     "DEFAULT_GRID",
     "DEFAULT_MAX_NODES",
+    "FAILURE_ACTIONS",
     "FAILURE_BUDGET_EXHAUSTED",
     "FAILURE_DUPLICATE_ORDER",
     "FAILURE_INVALID_ARGUMENT",
