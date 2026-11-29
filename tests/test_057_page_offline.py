@@ -15,8 +15,11 @@ What the fake editor cannot decide is decided here, on the engines directly:
    a partial delete, a page document is found by position;
 5. **the leftovers** — the divider's signal-driven top (O1), the page router's
    memo being answer-for-answer the module router (O2, with the scene-7 route
-   timed *against that router* rather than against a wall clock: issue #20),
-   the Greek mu decoupling hint.
+   timed *against that router* rather than against a wall clock: issue #20).
+   695 adds 637A-04's two layers beside it: a **deterministic** count of how
+   often the style-spec soft floor is measured (bounded by the listed pages) and
+   one absolute wall-clock **liveness** bound, which prints its seconds and is
+   not a performance criterion. The Greek mu decoupling hint closes the file.
 
 The 053B / 056 hard invariants are the existing batteries' (their scene hashes
 are pinned there); this file adds the O2 equivalence proof on top of them.
@@ -606,6 +609,76 @@ def test_o2_scene_7s_shape_routes_within_a_factor_of_the_search(monkeypatch):
         f"the page router took {with_memo:.2f} s on its slowest variant against "
         f"the search's {by_search:.2f} s: more than {SEARCH_FACTOR:g}x the "
         "fallback it replaces (a degenerate criterion -- see SEARCH_FACTOR)"
+    )
+
+
+def test_o2_scene_7_measures_the_soft_floor_once_per_listed_page(monkeypatch):
+    """637A-04's deterministic half: the *work* is counted, not timed (695).
+
+    Machine-independent by construction — the number of calls does not move with
+    the host. One `compile_page` of scene 7 may measure the style-spec soft floor
+    at most once per page it lists. Before 695 the call sat inside `_gate` and ran
+    once per candidate the search gated (the probe measured 4 for the 4 pages this
+    scenario lists, and 8 for scene 1's 8); the bound is the listed-page count, so
+    a regression that goes back to per-candidate measuring is caught here rather
+    than by a stopwatch.
+    """
+    scene = m056.scenes()[7]
+    original = readability.soft_floor_violations
+    seen: list[int] = []
+
+    def counting(plan, soft_metrics, book):
+        seen.append(1)
+        return original(plan, soft_metrics, book)
+
+    monkeypatch.setattr(readability, "soft_floor_violations", counting)
+    result = pagecompiler.compile_page(
+        scene.circuit, scene.presentation, m056.library(), scene.budget,
+    )
+    assert seen, "the floor is still measured on the pages this scenario lists"
+    assert len(seen) <= len(result.pages), (
+        f"the soft floor was measured {len(seen)} time(s) for "
+        f"{len(result.pages)} listed page(s): the count is bounded by the listed "
+        "pages, never by the number of variants the search built"
+    )
+
+
+#: 637A-04's liveness bound for the regular page, in seconds. It is a **liveness**
+#: bound, not a performance gate: it exists so that a compile which stops
+#: *finishing* fails loudly with its own reading instead of hanging a run, and it
+#: sits two orders of magnitude above the measured ~0.8 s on this scenario so a
+#: loaded machine cannot fail it. Tightening it would turn a machine reading into
+#: a criterion — the very mistake the ratio test above replaced (issue #20: the
+#: old `slowest variant < 2.0 s` fired for a regression that did not exist).
+REGULAR_PAGE_LIVENESS_S = 180.0
+
+
+def test_o2_the_regular_page_finishes_inside_the_liveness_bound():
+    """Absolute wall clock, printed: `liveness`, never a performance criterion.
+
+    The ratio test above judges the code; this one only says the regular page
+    still terminates in a time a person would wait, and prints the seconds it
+    measured so the number is visible instead of implied (637A-04's complaint was
+    that nothing anywhere showed an absolute time).
+    """
+    scene = m056.scenes()[7]
+    started = time.perf_counter()
+    result = pagecompiler.compile_page(
+        scene.circuit, scene.presentation, m056.library(), scene.budget,
+    )
+    elapsed = time.perf_counter() - started
+    print(
+        f"695 liveness: scene 7 (1170x825 regular page) compiled in "
+        f"{elapsed:.2f} s against the {REGULAR_PAGE_LIVENESS_S:g} s liveness bound"
+    )
+    assert result.pages, (
+        "the scenario must deliver a page for its timing to mean anything"
+    )
+    assert elapsed < REGULAR_PAGE_LIVENESS_S, (
+        f"scene 7 took {elapsed:.2f} s, past the {REGULAR_PAGE_LIVENESS_S:g} s "
+        "liveness bound. This is not a performance verdict: it says the regular "
+        "page stopped finishing. The ratio check above and the call count are the "
+        "assertions that judge this code (637A-04)"
     )
 
 

@@ -1043,6 +1043,15 @@ def compile_page(
     result.pages = [
         item.page for item in result.ranked[: budget.max_candidates]
     ]
+    # 695 (637A-03): the soft floor is evidence about a page the caller
+    # **receives**, so it is measured here, once per listed page, rather than in
+    # `_gate` once per candidate the search gated and then mostly discarded. What
+    # changes for a caller is exactly this: a `ranked` entry beyond
+    # `max_candidates` no longer carries the soft-floor note (it never reached
+    # `pages` to be read); every page in `result.pages` carries the line it always
+    # carried, byte for byte, and `readability.soft_floor_violations` is untouched.
+    for page in result.pages:
+        _record_soft_floor(page, ctx.book)
     # 631B-02, 岳 J3.1 (do not drop it, make it visible): the gate is the only thing
     # that refuses a page — `_measure` counts legality into the sorting key and
     # never filters — so a page carrying a hard violation would otherwise sit in
@@ -5444,9 +5453,18 @@ def _gate(
     # refusing on the page's merged drawing would take every 534-class page out of
     # production with no drawer able to replace it — the ordering key reads the
     # breach, the evidence states it, and a reader sees it without opening a probe.
-    soft_floor = readability.soft_floor_violations(
-        page.plan, drawing_check.soft_metrics, ctx.book,
-    )
+    #
+    # 695 (637A-03): the floor is **not** measured here any more. It is a note on a
+    # page the caller receives, and the ranking does not read it (`_measure` reads
+    # the metrics, the findings and the two evidence violation lists — never the
+    # note), so measuring it per *gated* candidate meant judging the same kind of
+    # page once for every variant the search built and then throwing most of those
+    # readings away when `ranked` was cut to `max_candidates`. It is measured once
+    # per **listed** page, after the ranking, in :func:`_record_soft_floor`. The
+    # measurement (695 probe, eight offline scenes) is why this is a deferral and
+    # not a cache: every call's `geometry_sha256()` was a different page, so a
+    # memo keyed on the geometry would have answered exactly as many times as it
+    # was asked.
     findings = _module_findings(ctx, variant)
     page.plan.evidence = LayoutEvidence(
         checker=readability.CHECKER_NAME,
@@ -5464,16 +5482,6 @@ def _gate(
             f"{readability.PAGE_CHECKER_NAME} on the page",
             "the grammar findings are the modules' own, each prefixed with the "
             "module it belongs to: a page has no single grammar to bind",
-            *(
-                [
-                    "style spec soft floor — "
-                    + f"{len(soft_floor)} breach(es), recorded not refused "
-                    "(534 R5; the island gate refuses on the same numbers): "
-                    + "; ".join(soft_floor)
-                ]
-                if soft_floor else
-                ["style spec soft floor (534 R5): no breach"]
-            ),
         ],
     )
     page.page_evidence = LayoutEvidence(
@@ -5506,6 +5514,36 @@ def _gate(
                         for item in assembled)
         )
     return page, None, [], None, ""
+
+
+def _record_soft_floor(
+    page: PageLayoutPlan, book: Mapping[str, SymbolProfile]
+) -> None:
+    """Append the style spec's soft floor reading to one **listed** page (695).
+
+    534 R5's reading, unchanged in wording and in inputs: the same
+    :func:`readability.soft_floor_violations`, the same page's plan and the same
+    ``soft_metrics`` :func:`_gate` recorded on its evidence. What moved is *when*
+    and *how often* — 637A-03 measured the floor once for every candidate the
+    search gated, and a candidate beyond ``budget.max_candidates`` never reaches a
+    caller, so its note was a reading nobody could read. This runs on
+    ``result.pages`` after the ranking instead, so the number of calls is bounded
+    by the number of pages the caller is handed rather than by the number of
+    variants the search built.
+    """
+    soft_floor = readability.soft_floor_violations(
+        page.plan, page.plan.evidence.soft_metrics, book,
+    )
+    if soft_floor:
+        line = (
+            "style spec soft floor — "
+            + f"{len(soft_floor)} breach(es), recorded not refused "
+            "(534 R5; the island gate refuses on the same numbers): "
+            + "; ".join(soft_floor)
+        )
+    else:
+        line = "style spec soft floor (534 R5): no breach"
+    page.plan.evidence.notes.append(line)
 
 
 def _module_findings(ctx: _Context, variant: _Variant) -> list[str]:
