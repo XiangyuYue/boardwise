@@ -126,6 +126,20 @@ TITLE_BLOCK_POSITION_MEASURED: frozenset[str] = frozenset({"3"})
 #: usable value: the corner that was measured.
 DEFAULT_TITLE_BLOCK_POSITION = "3"
 
+#: The one sentence for 「no position was stated at all」 — a caller that has no
+#: sheet attributes to hand over, or a page whose field is blank.  672: it is
+#: **not** an unreadable value.  `_corner` calls both an absent selector and a
+#: value it cannot read ``assumed`` (the rectangle is the measured corner either
+#: way), but only the second may be reported as 「not a position this build
+#: reads」; saying that of ``None`` accuses a caller that declared nothing of
+#: handing over garbage.  Both readers (:func:`title_block_box` and
+#: :func:`title_block_from_sheet_attrs`) say this same sentence, so the fact has
+#: one wording, not three.
+UNSTATED_POSITION_NOTE = (
+    "title block: the page states no `Title Block Position`, so the measured "
+    f"corner {DEFAULT_TITLE_BLOCK_POSITION!r} was assumed"
+)
+
 #: ``Title Block`` -> the symbol's template selector, as far as this repo can
 #: read it: every page that has a title block declares ``1``, and the one page
 #: that declares ``0`` (级联多电平-主拓扑, 900x825) declares no block size at all.
@@ -165,6 +179,19 @@ def _corner(position: Any) -> tuple[tuple[str, str], bool]:
     if corner is None:
         return TITLE_BLOCK_POSITIONS[DEFAULT_TITLE_BLOCK_POSITION], True
     return corner, False
+
+
+def _states_no_position(position: Any) -> bool:
+    """Is ``position`` simply **not declared**, rather than declared and unread?
+
+    672.  ``None`` is what a caller hands over when it has no sheet attributes,
+    and a blank string is an empty field; `_corner` calls both "absent" and falls
+    back to the measured corner.  Neither is a value this build failed to read —
+    ``0`` and ``9`` are.  The distinction only decides **which sentence** the
+    assumption is reported in (:data:`UNSTATED_POSITION_NOTE` vs 634A-07's
+    「not a position this build reads」); the rectangle is the same either way.
+    """
+    return position is None or not str(position).strip()
 
 
 def _inset(attrs: Mapping[str, Any]) -> tuple[float, str]:
@@ -235,6 +262,12 @@ def title_block_box(
     The block keeps its own size (``TITLE_BLOCK_SIZE``) — it does not scale with
     the sheet — and is anchored to the corner ``position`` names, inset by
     ``border`` from both edges it touches.
+
+    ``position`` that is **not stated at all** (``None``, or a blank string) is
+    not an unreadable value: the note says the page stated no position
+    (:data:`UNSTATED_POSITION_NOTE`), while a value that *is* stated and still
+    not read (``0``, ``9``, ``right-bottom``) keeps the 「not a position this
+    build reads」 sentence 634A-07 pinned (672).
     """
     width, height = TITLE_BLOCK_SIZE
     margin = _as_float(border)
@@ -243,10 +276,17 @@ def title_block_box(
     (horizontal, vertical), assumed = _corner(position)
     if assumed and notes is not None:
         # 634A-07: the rectangle looks like a declared `3`; only this says it is not.
-        notes.append(
-            f"title block: {position!r} is not a position this build reads, so the "
-            f"measured corner {DEFAULT_TITLE_BLOCK_POSITION!r} was assumed"
-        )
+        # 672: an *absent* selector is not a value this build failed to read.  A
+        # box-only call used to be told 「None is not a position this build reads」
+        # — a normal default reported as bad input, next to a note that already
+        # said the corner was assumed.  The two sources now say what they are.
+        if _states_no_position(position):
+            notes.append(UNSTATED_POSITION_NOTE)
+        else:
+            notes.append(
+                f"title block: {position!r} is not a position this build reads, so "
+                f"the measured corner {DEFAULT_TITLE_BLOCK_POSITION!r} was assumed"
+            )
     if horizontal == "left":
         x0, x1 = page_box[0] + margin, page_box[0] + margin + width
     else:
@@ -306,16 +346,15 @@ def title_block_from_sheet_attrs(
     if notes is not None and inset_note:
         notes.append(f"title block: {inset_note}")
     position = attrs.get("Title Block Position")
-    if position is None or not str(position).strip():
+    if _states_no_position(position):
         # 634A-07: normalising an absent selector to the measured one is right
         # (the block has to be somewhere), but it used to become
         # indistinguishable from a page that declared it — `_corner` only spoke
         # up for a value it could not read, and by then the value was ``"3"``.
+        # 672: the wording is shared with `title_block_box`'s absent branch, so
+        # 「not declared」 reads the same wherever it is reported.
         if notes is not None:
-            notes.append(
-                "title block: the page states no `Title Block Position`, so the "
-                f"measured corner {DEFAULT_TITLE_BLOCK_POSITION!r} was assumed"
-            )
+            notes.append(UNSTATED_POSITION_NOTE)
         position = default_position
     return title_block_box(box, border=border, position=position, notes=notes)
 
