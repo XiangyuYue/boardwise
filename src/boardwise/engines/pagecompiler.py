@@ -351,6 +351,16 @@ class PageCompileBudget:
     #: ``result.notes``. It exempts **this call only**; it does not relax S-01 for
     #: a page drawn onto a real sheet (the default stays ``True``).
     title_block_required: bool = True
+    #: 687: the packing search's two bounds, forwarded verbatim to
+    #: :func:`pagepacking.pack_frames`. ``None`` (the default) forwards
+    #: **nothing** — the packer's own defaults apply (``DEFAULT_MAX_NODES``,
+    #: ``DEFAULT_TIME_BUDGET_S``) — so a caller that states neither gets exactly
+    #: the page 686 shipped, byte for byte. Stating a number is how a page-level
+    #: compile asks for a bound; the packer's own answer then says *which* bound
+    #: stopped it, and :func:`_packing_failure` quotes that answer instead of
+    #: naming a node budget the page layer never set.
+    packing_max_nodes: int | None = None
+    packing_time_budget_s: float | None = None
 
 
 @dataclass
@@ -2647,9 +2657,11 @@ def _compact_place(
 
     ``unsat``, ``truncated`` and ``rejected`` keep their own names: the first says
     this discrete corner space holds no packing, the second says the search ran out
-    of nodes, the third says the packer refused its input. None of them is
-    delivered as a partial or overlapping page — the packer returns no placements
-    on a refusal, and this function returns no offsets.
+    of its node or time budget (687: whichever bound the caller stated, or the
+    packer's own default when the caller stated neither), the third says the packer
+    refused its input. None of them is delivered as a partial or overlapping page —
+    the packer returns no placements on a refusal, and this function returns no
+    offsets.
 
     The answer is *checked*, not trusted (548D3X §30C: the packer's answer is not
     a hint). A packed frame that leaves the page it was asked about is refused by
@@ -2668,6 +2680,7 @@ def _compact_place(
     packed = pagepacking.pack_frames(
         local, order, inner,
         gap=gap, grid=budget.grid, keepouts=budget.keepouts,
+        **_packing_bounds(budget),
     )
     if not packed.ok:
         return {}, {}, _packing_failure(variant, packed, budget, inner, local), None, (
@@ -2754,6 +2767,28 @@ _PACKING_KINDS = {
 }
 
 
+def _packing_bounds(budget: PageCompileBudget) -> dict[str, object]:
+    """The two packing bounds a caller may state, forwarded only when stated (687).
+
+    ``pagepacking.pack_frames`` has bounded its search by ``max_nodes`` since
+    before 686 and by ``time_budget_s`` since 686, but the page layer forwarded
+    neither, so a page-level compile could not be bounded at all. The defaults
+    stay the packer's own: a bound left ``None`` is **not passed**, which is what
+    keeps ``PageCompileBudget()`` byte-identical to the pre-687 page instead of
+    restating 20000 here (a second copy of the default would drift).
+
+    A stated value is handed over unchecked on purpose — the packer validates its
+    own arguments and refuses an unusable one as ``rejected`` / ``invalid-argument``,
+    which is the same refusal every other bad input gets.
+    """
+    bounds: dict[str, object] = {}
+    if budget.packing_max_nodes is not None:
+        bounds["max_nodes"] = budget.packing_max_nodes
+    if budget.packing_time_budget_s is not None:
+        bounds["time_budget_s"] = budget.packing_time_budget_s
+    return bounds
+
+
 def _packing_failure(
     variant: _Variant,
     packed: pagepacking.PackingResult,
@@ -2766,6 +2801,13 @@ def _packing_failure(
     A truncated search is *not* a proof of unsat: the message says so, and asks for
     the run to be reported rather than for a smaller page. An ``unsat`` names the
     frames and the area it tried them in, so a caller can change one of the two.
+
+    687: *which* bound stopped a truncated search is the packer's own reading — 686
+    made its ``detail`` say "stopped on time" or "within max_nodes", both under the
+    one ``budget-exhausted`` code. The page layer therefore quotes the packer's
+    action line for a truncated answer instead of asserting a node budget: before
+    687 it said "the node budget ran out" even when the stop was the clock, which is
+    a claim this layer cannot check.
     """
     shapes = ", ".join(
         f"{name} {_box_text(box)}" for name, box in sorted(local.items())
@@ -2775,24 +2817,37 @@ def _packing_failure(
     # 636A-03: the packer is the only layer that knows *which input* it refused, so
     # a `rejected` answer carries the packer's own author-facing sentence (a reversed
     # keep-out is the author's typo, not our defect — telling them to report a bug
-    # points the fix at the wrong address). The two statuses that are about the
-    # sheet rather than an input keep the page layer's wording: what to change there
-    # is the module size or the page, and the page layer owns both.
-    action = (
-        "shrink the module that carries the most drawing, enlarge the page, move "
-        "the keep-out that takes the room, or split the page — the frames are rigid "
-        "bodies and no gap is narrowed to make them fit"
-        if packed.status == pagepacking.STATUS_UNSAT else
-        "report this run: the packing search stopped on its node budget, which is "
-        "not a proof that no packing exists — or state a larger page and fewer "
-        "modules, which shrinks the space searched"
-        if packed.status == pagepacking.STATUS_TRUNCATED else
-        (
+    # points the fix at the wrong address). ``unsat`` is about the sheet rather than
+    # an input, and the page layer owns the sheet's knobs, so it keeps its own
+    # wording there. A truncated search (687) is the third case: the bound is the
+    # packer's and so is the sentence.
+    if packed.status == pagepacking.STATUS_TRUNCATED:
+        # 687: 686 made the detail say *which* bound stopped the search ("stopped
+        # on time" vs "within max_nodes"), under one `budget-exhausted` code. The
+        # action is the packer's too, so the page layer quotes it instead of
+        # asserting a node budget it cannot check — before 687 this branch said
+        # "the node budget ran out" even when the clock was what stopped it.
+        # Nothing below names a bound: this fallback is reached only by a packer
+        # answer that carries no usable failure at all.
+        action = (
+            packed.failure.action
+            if packed.failure is not None and packed.failure.action
+            else "report this run: the packing search stopped before it proved "
+            "anything, which is not a proof that no packing exists — or state a "
+            "larger page and fewer modules, which shrinks the space searched"
+        )
+    elif packed.status == pagepacking.STATUS_UNSAT:
+        action = (
+            "shrink the module that carries the most drawing, enlarge the page, "
+            "move the keep-out that takes the room, or split the page — the frames "
+            "are rigid bodies and no gap is narrowed to make them fit"
+        )
+    else:
+        action = (
             packed.failure.action
             if packed.failure is not None and packed.failure.action
             else "the packer refused an input it did not name: report this run"
         )
-    )
     return GrammarFailure(
         category=(
             FAILURE_PRESENTATION_POOR
