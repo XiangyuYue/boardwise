@@ -653,6 +653,16 @@ class CompileBudget:
     #: the fallback; the ground flag is never aliased.
     gnd_flag: str = "PWR-GND"
     power_flag_prefix: str = "PWR-"
+    #: 661: the page's own declared sheet attributes, when the caller has them
+    #: (`Width`/`Height`/`Border`/`Blade Width`/`Title Block`/`Title Block
+    #: Position` — what `parsers.schematic.sheet_attrs_from_text` reads off a live
+    #: page).  They are the page's **statement** of where its title block is, so
+    #: :func:`_island_keepouts` asks
+    #: :func:`boardwise.core.pageframe.title_block_from_sheet_attrs` — the same
+    #: reader `draw apply` compares against — instead of deriving the measured
+    #: corner from ``page_box``.  ``None`` (the default) keeps the box-only
+    #: derivation exactly as it was.
+    sheet_attrs: Mapping[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -20067,6 +20077,38 @@ def single_module_gate_violations(
     return refusing, tolerated
 
 
+def _stated_title_block_keepouts(budget: CompileBudget) -> tuple[Box, ...]:
+    """The sheet's title block, read the way the caller stated the page (661).
+
+    Two statements, and the caller's own record picks the reader:
+
+    * ``budget.sheet_attrs`` is the page's own record when the caller read it (the
+      live page `draw plan` is bound to).  The block is then
+      :func:`boardwise.core.pageframe.title_block_from_sheet_attrs` — the **same
+      reader** `draw apply` compares the landing against (635A-01) — so a declared
+      corner moves it and ``Title Block = 0`` answers "none".  Asking the
+      box-only derivation here as well would hand the page **two** blocks:
+      measured 2026-11-29, a page declaring corner 1 was reserved both its own
+      `(10, 635, 710, 815)` (through ``budget.keepouts``) and the assumed
+      `(460, 10, 1160, 190)`, which lifted the packer's floor to 190 and kept the
+      bottom-right rectangle unusable for no reason the page ever stated.
+    * without attributes the derivation stands exactly as before,
+      :func:`boardwise.core.pageframe.title_block_keepouts` over ``page_box``.
+
+    A drawing with no ``page_box`` states no sheet, and a sheet it did not state
+    has no block to keep out of — the module path's own rule (648) — so an
+    attribute record can never make a page-less module reserve one.
+    """
+    from boardwise.core import pageframe
+
+    if budget.page_box is None:
+        return ()
+    if budget.sheet_attrs:
+        block = pageframe.title_block_from_sheet_attrs(budget.sheet_attrs)
+        return () if block is None else (block,)
+    return pageframe.title_block_keepouts(budget.page_box)
+
+
 def _island_keepouts(budget: CompileBudget) -> tuple[Box, ...]:
     """The one keep-out set an island page is packed and gated against (570-B2-1).
 
@@ -20077,6 +20119,11 @@ def _island_keepouts(budget: CompileBudget) -> tuple[Box, ...]:
     this path already reads, and merged **after** the caller's own keep-outs: an
     explicit region is never dropped or replaced by the derivation.
 
+    661: a caller that also has the page's **attributes** has stated where the
+    block is, and then the derivation *is* that reading
+    (:func:`_stated_title_block_keepouts`) — the measured corner is not assumed on
+    top of a page that already said which corner it draws its table in.
+
     The merge is a set union with a 1e-9 tolerance, because the CLI derives this
     very block itself and hands it on through ``budget.keepouts`` — the same box
     must not become two entries, or the packer's floor and the gate's count would
@@ -20086,8 +20133,6 @@ def _island_keepouts(budget: CompileBudget) -> tuple[Box, ...]:
     ``PageBudget`` and the readability gate below are handed this tuple, so there
     is no second derivation that could disagree with the first.
     """
-    from boardwise.core import pageframe
-
     effective: list[Box] = []
 
     def add(box: Box) -> None:
@@ -20098,7 +20143,7 @@ def _island_keepouts(budget: CompileBudget) -> tuple[Box, ...]:
 
     for item in budget.keepouts:
         add(item)
-    for item in pageframe.title_block_keepouts(budget.page_box):
+    for item in _stated_title_block_keepouts(budget):
         add(item)
     return tuple(effective)
 
