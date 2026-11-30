@@ -1713,7 +1713,10 @@ def test_the_rulebody_digest_covers_the_pcb_subpackage():
     # 新读入口 `value_tokens`——它是 `rules/` 顶层的**直接**文件，所以直接与递归两个
     # 口径**都**动；新增的读者本身在 `core/`，不在本配方射程内。指纹算法未改，
     # 两值取自当前这棵工作树。
-    assert old_digest == "f5d1efa7"
+    # **676b1/679b（2026-11-30 全量实测）**：direct f5d1efa7 -> **3761b19d**。
+    # `rules/params.py` 的电阻候选写出改为与 `parse_resistance_ohms` 同一读者
+    # 对拍，只有会改变读数的拼写才补 `R`；`core/values.py` 不在本配方内。
+    assert old_digest == "3761b19d"
     # **038Y4**：recursive 3f90b257 -> **1cc2bff3**。新文件 `rules/pcb/silkbody.py`
     # （`pcb-silk-under-body`）同样只在 `rules/pcb/` 里：递归口径看得见、直接
     # 口径（d345bfc0）不动。本批没有改动任何既有规则体——recursive 的移动只有
@@ -1737,7 +1740,9 @@ def test_the_rulebody_digest_covers_the_pcb_subpackage():
     # `rules/reviewmath.py` 增 `rust_or_python` 转发（直接文件，所以直接口径也动）
     # 与 `rules/pcb/ipc.py` 的 auto 接法。`core/reviewmath.py`（621E1/E2 的共享
     # 底座）不在本配方射程内。指纹算法未改，两值取自当前工作树，未重生成 621A golden。
-    assert recursive == "a06da9f7", (
+    # 676b1/679b 同一批也让 recursive a06da9f7 -> **637a7631**；
+    # 配方算法未改，两个新值都由发布全量时的当前工作树实测。
+    assert recursive == "637a7631", (
         "the measured value of the widened recipe over this tree; if a rule body "
         "changed since, update this together with the note in test_017"
     )

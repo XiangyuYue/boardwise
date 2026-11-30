@@ -73,10 +73,10 @@ def test_parent_path_moved_from_draw_to_edit_is_caught(tmp_path):
 
 
 def test_the_real_plugin_tree_has_no_missing_paths_or_flags():
-    """The same checker, over the real sources: fourteen tools, zero problems."""
+    """The same checker over the real sources: sixteen paths, zero problems."""
     invocations = sync.plugin_invocations()
     paths = {invocation.path for invocation in invocations}
-    assert len(paths) == len(sync.EXPECTED_PATHS) == 14, (
+    assert len(paths) == len(sync.EXPECTED_PATHS) == 16, (
         f"the plugin now spawns {len(paths)} distinct command paths, {len(sync.EXPECTED_PATHS)} "
         "expected — a new tool must be added to EXPECTED_PATHS (and a removed one is exactly the "
         "drift this file exists for)"

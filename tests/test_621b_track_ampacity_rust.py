@@ -69,9 +69,10 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/fixtures/ProPrj_ROBOT ctrl FOC_2026-09-16.epro2"
 INTENT_PATH = ROOT / "blocklib/intents/robot-ctrl-foc.intent.json"
 
-#: 621A's frozen canonical digest of the ROBOT fixture's Finding+section+currents
-#: (task book §1). Both modes must reproduce it exactly.
-ROBOT_SHA256 = "e50f535cc3e7fc9cf8a1b2511988fb23b3bf50c703d4383579ae1d225480d74f"
+#: Canonical digest of the ROBOT fixture's Finding+section+currents. The only
+#: pre-653 payload difference is the false open-outline note retiring when the
+#: circle became a real closed ring; off and require remain byte-identical.
+ROBOT_SHA256 = "ed02d4d0f1b7c738c553aee52077f3f186fe0368aed655f1365460b0e80ba9bc"
 
 LAYERS = {
     1: LayerInfo(layer_id=1, name="Top Layer", layer_type="TOP"),

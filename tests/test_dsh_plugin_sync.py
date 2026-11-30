@@ -46,20 +46,22 @@ PLUGIN_README = REPO / "dsh-plugin" / "README.md"
 PEER_RANGE = ">=0.0.1-rc.1 <0.3.0 || >=0.1.7-rc.2 <0.2.0-0 || >=0.2.0-rc.1 <0.3.0-0"
 VERIFIED_DSH = ("0.1.7-rc.2", "0.2.0-rc.1")
 
-# The fourteen command paths the plugin wrapped when 595 landed. Pinned as a
-# *subset*: a new tool may be added without touching this line, but losing or
-# renaming one of these paths (or a parse that stops seeing argv arrays) is red.
+# The fourteen command paths the plugin wrapped when 595 landed, plus 652's
+# two netlist-query doors (sixteen total). Pinned as a *subset*: losing or
+# renaming one (or a parse that stops seeing argv arrays) is red.
 EXPECTED_PATHS = frozenset({
     ("arch",),
     ("bridge", "call"),
     ("checkup",),
     ("doctor",),
     ("draw", "compile"),
+    ("draw", "explain"),
     ("draw", "lint"),
     ("draw", "plan"),
     ("draw", "v4-facts"),
     ("parts", "hunt"),
     ("pcb", "connection"),
+    ("review-net",),
     ("review", "finalize"),
     ("review-evidence",),
     ("review-read",),

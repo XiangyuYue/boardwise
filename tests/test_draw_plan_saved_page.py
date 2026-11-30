@@ -7,13 +7,68 @@ import dataclasses
 import pytest
 
 from boardwise import cli
+from boardwise.core import pageframe
 from boardwise.core.changeplan import ChangePlan
 from boardwise.core.pagelayoutplan import PageLayoutPlan
-from boardwise.engines import pagecompiler
+from boardwise.engines import islandlayout, pagecompiler
 from test_057_draw_page_cli import (
     LIBRARY, PAGE_BOX, _PageEditor, _stub_editor, _stub_export,
     page_presentation, write_specs,
 )
+
+#: What `draw plan` says about the file it just read, before the builder's own
+#: notes. They carry the run's paths and pool size, so they are matched by shape.
+_PROVENANCE_PREFIXES = (
+    "the layout is the saved page ",
+    "the designator pool is ",
+    "the drawing is page ",
+    "shared nets, as the page states them: ",
+)
+
+#: ``cli._draw_plan_from_page``'s own wording for a plan born without the note.
+_S01_NO_RESERVATION = "S-01: this plan carried no reservation note"
+
+
+def _is_s01(note: str) -> bool:
+    """One family: who holds the S-01 reservation, said by whoever knows it."""
+    return (
+        note == islandlayout.ISLAND_PAGE_KIND
+        or note.startswith(pageframe.KEEP_OUT_NOTE_PREFIX)
+        or note.startswith(_S01_NO_RESERVATION)
+    )
+
+
+def _keep_out_note(notes) -> str:
+    found = [
+        note for note in notes
+        if str(note).startswith(pageframe.KEEP_OUT_NOTE_PREFIX)
+    ]
+    assert found, "a page plan has to state the S-01 keep-out it was packed against"
+    return found[0]
+
+
+def _assert_same_builder_notes(actual, expected):
+    """The CLI's provenance notes may lead; everything after them is the builder's.
+
+    The two sides hold the S-01 record differently and both are right about it:
+    the saved page hands the builder the *compile's* note plus
+    `boardwise-island-page/1`, while the direct call in this test is handed no
+    notes and writes the same derivation as its own. That family is compared once
+    (`_keep_out_note` below) instead of positionally; every other note must match
+    one for one, in order.
+    """
+    kept_actual = [note for note in actual if not _is_s01(note)]
+    kept_expected = [note for note in expected if not _is_s01(note)]
+    cut = len(kept_actual) - len(kept_expected)
+    assert cut >= 0, f"the CLI dropped notes the builder wrote: {kept_expected!r}"
+    head, tail = kept_actual[:cut], kept_actual[cut:]
+    assert tail == kept_expected, (
+        "the saved page must use the existing full ChangePlan builder; its notes "
+        f"have to come out in the same order\n  plan:    {tail!r}\n  builder: {kept_expected!r}"
+    )
+    assert all(note.startswith(_PROVENANCE_PREFIXES) for note in head), (
+        f"`draw plan` may only add its own provenance notes here: {head!r}"
+    )
 
 
 @pytest.fixture
@@ -68,7 +123,11 @@ def test_all_saved_candidates_are_consumed_without_compile(saved, tmp_path, monk
         # The CLI adds provenance notes; every executable field stays identical.
         expected_notes = expected["change"].pop("notes")
         actual_notes = actual["change"].pop("notes")
-        assert actual_notes[-len(expected_notes):] == expected_notes
+        _assert_same_builder_notes(actual_notes, expected_notes)
+        assert _keep_out_note(actual_notes) == _keep_out_note(expected_notes), (
+            "the saved page's reservation note and the builder's own derivation "
+            "must state the same block"
+        )
         assert actual == expected, "the saved page must use the existing full ChangePlan builder"
     assert calls == [], "consuming a selected saved page must never run compile_page"
 

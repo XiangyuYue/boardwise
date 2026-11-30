@@ -336,21 +336,21 @@ def test_a_wire_still_goes_around_the_box_between_its_two_pins():
 
     Pinned from the zero-flip census (``outputs/perf02A/census_before.json``,
     scene ``detour``), which is the same answer the per-box scan gave: the wire
-    leaves U1's east edge, drops to ``y = 75`` — under the wall, which spans
-    ``y = 80..400`` — crosses, and comes back up to U5. A router that stopped
-    treating box cells as blocked would head straight across at ``y = 130``.
+    leaves U1's east edge, drops to ``y = 375`` — under the wall, which spans
+    ``y = 380..700`` — crosses, and comes back up to U5. A router that stopped
+    treating box cells as blocked would head straight across at ``y = 430``.
     """
     model, pins, placements = _scene(
-        ("U1", 100.0, 100.0, 160.0, 160.0),
-        ("U5", 700.0, 100.0, 760.0, 160.0),
-        ("U3", 350.0, 80.0, 500.0, 400.0),
+        ("U1", 100.0, 400.0, 160.0, 460.0),
+        ("U5", 700.0, 400.0, 760.0, 460.0),
+        ("U3", 350.0, 380.0, 500.0, 700.0),
     )
     model.nets["N1"] = Net("N1", [("U1", "1"), ("U5", "2")])
     routes, violations = layout.route_nets(model, pins, placements)
     assert violations == []
     assert _polylines(routes) == [
-        [[160.0, 130.0], [170.0, 130.0], [170.0, 75.0], [505.0, 75.0],
-         [505.0, 130.0], [700.0, 130.0]]
+        [[160.0, 430.0], [170.0, 430.0], [170.0, 375.0], [505.0, 375.0],
+         [505.0, 430.0], [700.0, 430.0]]
     ]
     wall = _cells(placements[2].bbox)
     for line in _polylines(routes):

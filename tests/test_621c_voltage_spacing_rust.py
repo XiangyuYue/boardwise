@@ -69,9 +69,12 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/fixtures/ProPrj_ROBOT ctrl FOC_2026-09-16.epro2"
 INTENT_PATH = ROOT / "blocklib/intents/robot-ctrl-foc.intent.json"
 
-#: The pre-621C canonical digest of the ROBOT fixture's Finding+section+voltages+
-#: conflicts (task book §1). Both modes must reproduce it exactly.
-ROBOT_SHA256 = "3825637434044742e6e28a812e18f76b63ab1af8742b744f1d9d9695a339069d"
+#: Canonical digest of the ROBOT fixture's Finding+section+voltages+conflicts.
+#: Re-pinned after the grammar's value reading established VCC from the
+#: architecture (one unknown-voltage finding retired) and 653 expanded the
+#: circle outline (the false open-outline note retired). Off and require were
+#: independently measured as the same 55ef17c4… document before this pin moved.
+ROBOT_SHA256 = "55ef17c4519c1a761f24d63f5d06d2debb86b105b9d1989d641b61cbf4d2a71c"
 
 
 def _rust_binary() -> Path | None:

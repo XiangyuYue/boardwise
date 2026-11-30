@@ -69,8 +69,10 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/fixtures/ProPrj_ROBOT ctrl FOC_2026-09-16.epro2"
 INTENT_PATH = ROOT / "blocklib/intents/robot-ctrl-foc.intent.json"
 
-#: The frozen digest of the ROBOT fixture's Finding+section+voltages+conflicts.
-ROBOT_SHA256 = "3825637434044742e6e28a812e18f76b63ab1af8742b744f1d9d9695a339069d"
+#: The ROBOT fixture's Finding+section+voltages+conflicts, re-pinned after the
+#: architecture established VCC and 653 retired the false circle-outline note.
+#: Off and require produce the same document, not two backend-specific answers.
+ROBOT_SHA256 = "55ef17c4519c1a761f24d63f5d06d2debb86b105b9d1989d641b61cbf4d2a71c"
 
 #: The oracle's own copy of the band table, taken before any test can patch the
 #: rule's call site (``test_require_does_not_recompute_the_band`` patches it).

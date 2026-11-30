@@ -37,11 +37,19 @@ WIDE = (0.0, 0.0, 1400.0, 900.0)
 
 
 def _compile(circuit, presentation, page_box):
+    """The frames/page arithmetic only, with the sheet's title block left out.
+
+    This test pins where the frames may end — the double-charged margin — not
+    S-01. Asking for the sheet's own table as well would put a keep-out in the
+    tight sheet below, and the refusal it produces ("the keep-out overlaps
+    module 'div''s frame") is a different law than the one measured here.
+    `too_small` still has to refuse for the 534 reason.
+    """
     return pc.compile_page(
         circuit,
         presentation,
         m056.library(),
-        pc.PageCompileBudget(page_box=page_box),
+        pc.PageCompileBudget(page_box=page_box, title_block_required=False),
     )
 
 
