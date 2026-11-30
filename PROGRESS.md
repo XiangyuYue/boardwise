@@ -4,6 +4,17 @@ Living index. Details live in `tasks/*.md` (one book per task) and
 `docs/implementation-log.md` (the connector debugging arc). This file only
 collects the current truth and the pointers.
 
+## [2026-11-30] 654–660 审查线实板反馈漏洞闭环
+
+- 修复 harvest 九条身份/收录/证据洞（643A-1…9）与跨板 Markdown 注入（640A-N2）：
+  空白 C 不再同桶、同板冲突不丢、重复位号不吞、工程换名副本不灌水、来源序确定、
+  `Supplier Footprint` 退出 params、`?` 不作位号证据；报告动态文本不能伪造章节。
+- 货架保留 109 份既有库验证答案，候选逐字段证明仅 107 条 params 删除污染键；
+  `tools/harvest_parts.py --check` 退出 0。652 的 owner/route 锚同步补齐。
+- 主代理五组独立变异均先红并 cp+SHA 恢复；最终联合 **913 passed in 40.72s**，
+  无 deselect、无新增 skip。证据 `tasks/660_review_hole_integration.md`。未跑全目录四线，
+  未上真机，不写全仓全绿。
+
 ## [2026-11-29] 653 圆板框误报修复
 
 - 根因：ROBOT 圆板框是单条 CIRCLE 记录，单记录分支只取圆心一点（未用既有
