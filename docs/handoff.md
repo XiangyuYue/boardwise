@@ -35,6 +35,9 @@
      当「声明说了算」（静默删铜）。
   3. 顺手修了一条 691 留下的回归（`be8dc75`）：全目录闸抓到 `test_145d` 14 红，夹具恒声明两件而
      layout 只放一件；只改夹具，`drawapply.py` 与 HEAD 逐字节一致。
+  4. **本线域收尾三笔**（2026-11-30 下午）：`633A-06` 禁地判据下沉到物件级（`882e893`）、
+     `636A-03` 残留半条把三个 packing kind 接进具名表（`21e87b8`）、`632A-05` 补 S-01 的四种写法
+     对照（`761aaa0`）。**放置线的洞到此收口**，剩下三条要扩模型（见下）。
 - **逐批读数与行为变化声明**：`evidence/FIXLINE/WAVE-639.md`；总账 `evidence/FIXLINE/README.md`
   （§1 已签收、§3 仍开、§6.2 全目录闸）；交付报告 `evidence/FIXLINE/DELIVERY.md` §F–I。
 - **全目录闸（2026-11-30）**：`23 failed, 14706 passed, 23 skipped, 2 xfailed, 4 errors`（24:37）。
@@ -62,13 +65,17 @@ daemon/connector 只要求 major.minor 系列同步、补丁号独立。
 ## 下一件该做的事（按线，2026-11-30 现状）
 
 **绘制/修复线**
-1. **还开着的洞**：`636A-03`（页侧具名清单）、`636A-04`（`_module_budget_for` 接 `time_budget_s`）、
-   `628A-02`（真判要扩 `CircuitSpec` 记绕组分界）、`626A-03`（真修要扩 `ROLES` 词表）。
-2. **`H639B-2` 的 `straight` 半条**：洞表说「`straight` 从未校验」，但今天的模型里没有这个字段
-   （`TrackSegment` 只有 id/net/layer_id/start/end/width，ARC 记录不进图）——要做先扩 parser/geometry。
-3. **10 条属 `review` 域、本线未授权**：`643A-1…9`（`engines/harvest.py`，含两条高：空白 C-number
-   成最宽等价类、同板同 C 不同 MPN 冲突永不记录）与 `640A-N2`（`engines/checkup.py`，`note` 能被
-   拼进 Markdown bullet 伪造报告章节标题）。要动需岳一句话授权，或交审查线。
+1. **本线域的洞已收口（2026-11-30 核实）**。`636A-03`（`97c2f13` + `21e87b8`）、`636A-04`（`7b7eb26`）、
+   `633A-06`（`882e893`）、`632A-05`（`761aaa0`），以及 `634A-01/02/05/07`、`635A-01`、`633A-04`、
+   `642A-02`、`632A-02`、`645-B-04` —— 逐条到 HEAD 上验过，**全部已修**（每条的文件:行或提交在
+   `evidence/FIXLINE/`）。**别再拿旧清单开工。**
+2. **只剩两条要扩模型，需岳点头**：
+   - `628A-02`：母线仍按 net-id 序被辅助绕组抢；真判要「同绕组配对」判据，而 `CircuitSpec`
+     不记绕组分界 ⇒ 要扩 shared 合同（走集成锁），不是一批能扫掉的。
+   - `626A-03`：`ROLES` 词表未扩（「无角色可绑」的披露已加，`f13c0ac`/`4ca243d`）；真修会改图。
+3. **`H639B-2` 的 `straight` 半条**：今天的 `TrackSegment` 没有这个字段（ARC 记录不进图），
+   要做先扩 parser/geometry。
+4. **10 条 `review` 域的洞（`643A-1…9`、`640A-N2`）不归本线**——岳 2026-11-30 明示「审查线有人做」。
 4. 改 `drawcompiler.py` / `pagecompiler.py` 之后**必须重录引擎证据**（命令见 §怎么干活）。
 
 **共享平台**：改动一律走 [`tasks/shared-platform.md`](../tasks/shared-platform.md) 的集成锁——

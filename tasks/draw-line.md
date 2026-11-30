@@ -28,22 +28,28 @@
    两条出路（connector 派生该段 / Python 受控例外）各需单独一批。
 4. **U-14 ③（缺环境）**：566-D-1 同窗口切工程，缺第二个被点名的可动工程（现只有 `test V4` 与一个
    禁地窗口）。
-5. **本线域还开着的洞（2026-11-30 收口后，只剩这些）**：
+5. **本线域的洞已经收口（2026-11-30 核实）**。此前那张「还开着」的表已作废：`636A-03`
+   （`97c2f13` + `21e87b8`）、`636A-04`（`7b7eb26`）、`633A-06`（`882e893`）、`632A-05`（`761aaa0`）、
+   `634A-01/02/05/07`、`635A-01`、`633A-04`、`642A-02`、`632A-02`、`645-B-04` 逐条验过，**全部已修**。
 
-   | 洞 | 严重度 | 现状 / 要什么 |
-   |---|---|---|
-   | `636A-03` | 中 | 页侧具名清单未做 |
-   | `636A-04` | 中 | `_module_budget_for` 还没把 `time_budget_s` 接进去（694 只给了单模块能力，页层未接） |
-   | `628A-02` | 高 | 真判要扩 `CircuitSpec` 记绕组分界 |
-   | `626A-03` | 中 | 真修要扩 `ROLES` 词表（会改图） |
-   | `H639B-2` 的 `straight` 半条 | 低 | 今天的 `TrackSegment` 没有 `straight` 字段（ARC 记录不进图），要做先扩 parser/geometry |
+   **只剩三条，都要先扩模型，不是一批能扫掉的**：
 
-   **归别线、本线不做**：`643A-1…9`（`engines/harvest.py`，含两条高）与 `640A-N2`
-   （`engines/checkup.py` 的报告 Markdown 注入）owner 是 `review`；文法值语义的其余项
-   （`630A`/`631A` 家族）与标题栏属性接线见 [`tasks/644_title_block_wiring.md`](../tasks/644_title_block_wiring.md)。
+   | 洞 | 要什么 |
+   |---|---|
+   | `628A-02` | 母线被辅助绕组按 net-id 序抢走；真判要「同绕组配对」，而 `CircuitSpec` 不记绕组分界 ⇒ 扩 shared 合同（集成锁），需岳点头 |
+   | `626A-03` | `ROLES` 词表未扩（披露已加）；真修会改图 |
+   | `H639B-2` 的 `straight` 半条 | `TrackSegment` 没有这个字段（ARC 不进图），先扩 parser/geometry |
+
+   **归别线**：`643A-1…9`（`engines/harvest.py`）与 `640A-N2`（`engines/checkup.py`）属 review 域，
+   岳 2026-11-30 明示「审查线有人做」。文法值语义的其余项（`630A`/`631A` 家族）与标题栏接线见
+   [`tasks/644_title_block_wiring.md`](../tasks/644_title_block_wiring.md)。
 
 ## 近期完成（2026-11-30）
 
+- **收尾三笔**（本线域最后三处）：`633A-06` 禁地判据下沉到**物件级**（本体/脚尖/文字全集/导线段
+  逐子段裁剪，帧级判据原样保留，一禁地一模块一条不重复）；`636A-03` 的残留半条——把
+  `packing-unsat/truncated/rejected` 三个 kind 接进具名优先表（裁决未动，只让它们可见）；
+  `632A-05` 在 `docs/schematic-style-spec.md` 补「S-01 的四种写法」对照表。
 - **共享半段 18 条**（639/640/643 里 owner=shared 的全部）：`core/{connection,netpath,measure,
   livepath,interconnect,model}.py`。病根一句话——**把「读不出」折成「0 / 没有」，于是
   `INDETERMINATE` 被洗成干净的 `NOT_PROVEN`**；或把「声明自相矛盾」当「声明说了算」（静默删铜）。
