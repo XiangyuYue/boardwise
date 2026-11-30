@@ -1320,6 +1320,37 @@ def enrich_cross_view_live_candidates(
     return enriched
 
 
+#: 653: how many corners a **readable** outline needs before 「未闭环」 is the
+#: honest sentence. Zero or one point is not a frame that failed to close — it is
+#: a frame the **reader** could not turn into an outline at all: a ``CIRCLE``
+#: record's own table is its centre (the ROBOT ctrl FOC circle板), and a
+#: rectangle the editor never finished drawing saves one vertex (毕设FOC PCB2).
+#: Calling that 「板框未闭环」 sends the user hunting for a gap in a frame that was
+#: never read; the report says 「轮廓读取失败」 instead — the tool's problem, not
+#: the board's. Two points is already a *drawn* line (an open polyline the editor
+#: really saved), so 「未闭环」 stays there, and a frame that closed keeps its own.
+#:
+#: The sentence lives here rather than in ``rules/pcb/distance.py`` beside
+#: :data:`~boardwise.rules.pcb.distance.MIN_OUTLINE_CORNERS` because the rule
+#: bodies there are **fingerprinted** (``test_017`` / ``test_126a`` pin the
+#: digest): a report sentence is not a rule's judgement and must not move it.
+OUTLINE_READ_FAILED_POINTS = 2
+
+
+def outline_read_failed_note(points: int) -> str:
+    """653: the report's sentence for a ``BOARD_OUTLINE`` read as 0/1 points.
+
+    ``points`` is the corner count the parser did produce. Same gate as
+    :data:`~boardwise.rules.pcb.distance.MIN_OUTLINE_CORNERS`, opposite
+    verdict: fewer than three corners from a **drawn** polyline is the board's
+    own open frame; zero or one corner is a reading that never produced a ring.
+    """
+    return (
+        f"轮廓读取失败（BOARD_OUTLINE 只读出 {points} 个点，读不出可用的板框环）"
+        "——「出板框」检查未运行（没跑，不是全过）"
+    )
+
+
 def _board_entry(
     *,
     title: str,
@@ -1420,7 +1451,13 @@ def _board_entry(
             outline_notes.append("未读出有效板框（无 BOARD_OUTLINE 记录）")
         outline_notes.append("「出板框」检查未运行（没跑，不是全过）")
     else:
-        if not outline.closed:
+        if not outline.closed and len(outline.points) < OUTLINE_READ_FAILED_POINTS:
+            # 653：0/1 个点不是一个「没闭环」的框，是**没读出来**的框（CIRCLE
+            # 记录的点表只有圆心、没画完的矩形只存一个顶点）。措辞归
+            # `outline_read_failed_note`，它与 MIN_OUTLINE_CORNERS 是同一道门上
+            # 的两句话，不在这里重写。
+            outline_notes.append(outline_read_failed_note(len(outline.points)))
+        elif not outline.closed:
             outline_notes.append(
                 "板框未闭环（单段开放折线或退化轮廓）——「出板框」检查未运行"
                 "（没跑，不是全过）"

@@ -661,6 +661,23 @@ def _path_is_rectangle(path: Any) -> bool:
     return bool(items) and items[0] == "R"
 
 
+def _path_is_whole_ring(path: Any) -> bool:
+    """True when ``path`` is one **whole** ring, the ``["CIRCLE", x, y, r]`` form.
+
+    The same statement as :func:`_path_is_rectangle` about a different form, and
+    for the same reason: the record *is* the closed ring, so nothing in its own
+    point table (which holds the centre alone) can say so, and the endpoint test
+    on the expanded ring fails by exactly one chord — ``_ring_points`` walks a
+    circle in 120 steps and stops one step before the start.
+    """
+    if not isinstance(path, Sequence) or isinstance(path, (str, bytes)):
+        return False
+    items: Sequence[Any] = path
+    if items and isinstance(items[0], (list, tuple)):
+        items = items[0]
+    return bool(items) and isinstance(items[0], str) and items[0].upper() == "CIRCLE"
+
+
 #: bug98-A: how close two outline endpoints must be to be read as the same
 #: drawn vertex, in mils. **House tolerance**, and the number is deliberate: an
 #: editor-split frame shares its vertices exactly (the 16 segments of the field
@@ -1248,6 +1265,18 @@ def _capsule_note(
     )
 
 
+def _segment_says_closed(segment: Sequence[Any]) -> bool:
+    """653: does a ``BOARD_OUTLINE`` segment carry a ring that closes by itself?
+
+    The sixth element :func:`parse_epro2` writes is True only for a record whose
+    own point table held fewer than three points and whose **expanded** ring
+    stood in for it *and* is a whole ring by construction (the ``CIRCLE`` form).
+    A three-to-five-element entry — every caller that is not the parser, the
+    fixtures included — answers False here and keeps bug98-A's reading whole.
+    """
+    return len(segment) > 5 and bool(segment[5])
+
+
 def _stitch_outline(
     segments: Sequence[tuple],
     tolerance: float = OUTLINE_STITCH_TOLERANCE_MIL,
@@ -1318,6 +1347,19 @@ def _stitch_outline(
     (which for a document with no ``ARC`` commands is the same thing), and no
     width only costs the sanity check's scale.
 
+    **653: the ring stands in for a table that cannot be a ring.** A ``CIRCLE``
+    outline record's own table is its centre (one point), and a whole circle
+    drawn as two half ``ARC`` records is two diameters (two points each): neither
+    table is an outline, while the ring the editor draws is exactly what
+    ``_ring_points`` expands. ``parse_epro2`` therefore replaces ``points`` with
+    that ring on any record whose own table holds fewer than three points, and
+    writes the **sixth** element — "this ring is a whole ring, closed by
+    construction" — for the ``CIRCLE`` form, whose 120 points stop one 3° step
+    short of their start (:func:`_path_is_whole_ring`). Both the single-record
+    and the stitching reading see the substituted table, so the circle reads as
+    a frame and the two half arcs weld into one full ring. A record that already
+    carries its own three or more points is untouched, byte for byte.
+
     **187A: a ring has to be a shape.** Both stitching paths (the capsule frame
     and bug98-A's open-polylines chain) now hand their result to
     :func:`_is_board_shaped_ring` before returning it. A ring that closes but has
@@ -1361,8 +1403,16 @@ def _stitch_outline(
         # The record's own points, byte for byte what bug98-A returned — the
         # arc-expanded ``ring`` a 5-element entry may carry is **not** used here:
         # a single-record frame keeps the reading every existing fixture has.
+        # 653: a 6-element entry whose ring **stood in** for a table of fewer
+        # than three points (:func:`parse_epro2`) is the one exception, and it
+        # says whether that ring closes — a ``CIRCLE`` record's 120 points stop
+        # short of their start by one step, so the endpoint test cannot see it.
         points = segments[0][1]
-        closed = bool(segments[0][2]) or _is_closed_ring(points, tolerance)
+        closed = (
+            bool(segments[0][2])
+            or _segment_says_closed(segments[0])
+            or _is_closed_ring(points, tolerance)
+        )
         return (
             BoardOutline(
                 points=list(points),
@@ -1379,7 +1429,7 @@ def _stitch_outline(
         is_rectangle = segment[2]
         width = float(segment[3]) if len(segment) > 3 and segment[3] else 0.0
         drawn = list(segment[4]) if len(segment) > 4 and segment[4] else list(points)
-        if is_rectangle or _is_closed_ring(points, tolerance):
+        if is_rectangle or _segment_says_closed(segment) or _is_closed_ring(points, tolerance):
             if len(points) >= 3:
                 closed.append((list(points), width, drawn))
             # else (187A M1): the record says "closed" — the ``R`` form, or a
@@ -3147,21 +3197,41 @@ def collect_pcb_context(
                     # may fall through to ``non_copper_shapes`` the way the
                     # second-and-later ones used to — and stitched into one ring
                     # after the walk (see :func:`_stitch_outline`).
+                    # bug98-B: the same record with its **arcs expanded**
+                    # (`_ring_points`, the editor's own command reading).
+                    # A board frame drawn as a line arrives as one closed
+                    # ring per piece, and a piece may be a stroke of an
+                    # ARC — `_path_points` keeps an arc's end point and
+                    # drops its sweep, so the flattened ring would turn an
+                    # 880-mil arc into its chord and the centre line read
+                    # off it would cut 82 mil off the board.
+                    ring = _ring_points(path)
+                    # 653: a record whose own point table cannot be a ring has
+                    # no outline in its table at all — a ``CIRCLE`` record is
+                    # its centre and nothing else, a whole circle written as two
+                    # half ``ARC`` records is two diameters. The ring the editor
+                    # draws is what `_ring_points` expands, so where the table
+                    # holds fewer than three points the **expanded ring stands
+                    # in for it**, and the record reads from here on exactly as
+                    # one that arrived with its vertices. A record that already
+                    # carries three points keeps its own table byte for byte.
+                    substituted = len(points) < 3 and len(ring) >= 3
+                    if substituted:
+                        points = ring
                     context.outline_segments.append(
                         (
                             record.id or "",
                             points,
                             _path_is_rectangle(path),
                             _as_float(body.get("width")),
-                            # bug98-B: the same record with its **arcs expanded**
-                            # (`_ring_points`, the editor's own command reading).
-                            # A board frame drawn as a line arrives as one closed
-                            # ring per piece, and a piece may be a stroke of an
-                            # ARC — `_path_points` keeps an arc's end point and
-                            # drops its sweep, so the flattened ring would turn an
-                            # 880-mil arc into its chord and the centre line read
-                            # off it would cut 82 mil off the board.
-                            _ring_points(path),
+                            ring,
+                            # 653: a substituted ring whose path is one **whole**
+                            # ring (`CIRCLE`) closes by construction — its 120
+                            # points stop one 3° step short of the start, so an
+                            # endpoint test on the ring itself would read the
+                            # whole circle as open. Every other form draws a
+                            # chain, and its closure is still the endpoints'.
+                            substituted and _path_is_whole_ring(path),
                         )
                     )
                     continue

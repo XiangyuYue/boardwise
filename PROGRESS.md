@@ -4,6 +4,25 @@ Living index. Details live in `tasks/*.md` (one book per task) and
 `docs/implementation-log.md` (the connector debugging arc). This file only
 collects the current truth and the pointers.
 
+## [2026-11-29] 653 圆板框误报修复
+
+- 根因：ROBOT 圆板框是单条 CIRCLE 记录，单记录分支只取圆心一点（未用既有
+  `_ring_points` 展开环），致「出板框」检查被静默跳过且误报「板框未闭环」。
+- 修复：自身点表 <3 点的 BOARD_OUTLINE 记录改用展开环；0/1 点轮廓在 pcbreview 报
+  「轮廓读取失败」。ROBOT 实测 120 点闭环、46mm、面积 1661.141 ≈ π·23²，出板框真跑；
+  邻域 419 passed、两项主代理变异恢复。任务书 `tasks/653_circle_outline.md` §5。
+
+
+## [2026-11-29] 652 网表函数层两线出口
+
+- 岳裁定「函数共用、接口不共用」：不新建语义模块，`NetlistView`/`compile_semantics`
+  即为函数层。新增只读 `boardwise review-net`（审查线）与 `boardwise draw explain`
+  （绘制线）及各自 DSH 薄工具，四组互斥参数（--summary/--net/--part/--from+to），
+  输出 `boardwise.netQuery/1`，退出码 0/2/3；多板按名字拒绝，不静默取第 0 块。
+- ROBOT 实测：summary 64 nets/49 parts/223 pins/27 unconnected、GND 48 members、
+  C11.1→R7.2 parallel [GND,VBUS]；聚焦 **164 passed**、DSH **230 passed | 1 skipped**，
+  same-net 变异 cp+SHA 恢复。任务书 `tasks/652_netlist_query_layer.md` §5。
+
 ## [2026-11-29] 647 全量墙时治理：十大重文件编译共享化
 
 - 全量串行总 CPU 曾达 **240 min**（6 并发墙时 42:52）。按 JUnit 耗时榜对前 10 个重文件
