@@ -36,6 +36,22 @@
 > 离线 `draw compile/plan` 不带 page-box 仍可跑（报告写明没有 S-01 保护），但这样的 plan
 > **不可能**落上图。
 
+### S-01 的四种写法，与谁说了算（632A-05）
+
+同一个「标题栏矩形」在代码里有四个写法，文档此前没有对照，读代码的人容易拿错一个去判。
+它们的分工是**定死的**，下表就是对照（2026-11-30 核过 `bd5df14` 之后的生产调用点）：
+
+| 写法 | 出处 | 是什么 | 谁说了算 |
+| --- | --- | --- | --- |
+| `layout.TITLE_BLOCK`（320×100） | `engines/layout.py:109` | 老常量矩形 | **不作数**：530G 实测它是真矩形的**真子集**（同一张真反激岛页进它 16 件、进真矩形 **30 件**）。只在没有图幅信息的 legacy 直出里留着 |
+| `pageframe.TITLE_BLOCK_SIZE`（700×180） | `core/pageframe.py:68` | 图页符号自己的 `TABLE` 矩形，**不随图幅缩放** | **尺寸的权威**（530G 实测，与真机 `export.render` 的 `table-*` 逐字相同） |
+| `pageframe.TITLE_BLOCK_POSITIONS` / `TITLE_BLOCK_POSITION_MEASURED` | `core/pageframe.py:113`、`:124` | 角位 → 相对位置；哪些角位**真量过** | **角位的权威**：今天只有角 `"3"` 量过，其它角位是 assumed，`keep_out_note` 必须说出来（634A-07 把「未声明 / `0` / `9`」与「声明过」分成不同的话） |
+| `pageframe.title_block_from_sheet_attrs(...)` | `core/pageframe.py:416` | 从**活页**的 `sheet_attrs` 读块 | **生产唯一入口**：`drawcompiler.py:20295`、`islandlayout.py:2787`、`cli.py:12100` 三处都走它，不再各自算 |
+| `pageframe.title_block_keepouts(...)` / `keep_out_note(...)` | `core/pageframe.py:483` / `:670` | 由块派生**禁地矩形**，并把结论写进 plan 的 note | **禁地的权威**：打包、闸、落地核对读的都是它产出的矩形与 note |
+
+一句话：**判「内容有没有进标题栏」只准用最后两行**（读者派生的矩形 + 它写下的 note）；前两行是
+它的输入与历史包袱，别拿常量去判一张真页。
+
 ## 二、岛层
 
 | # | 规格 | 证据 | 级别 |
