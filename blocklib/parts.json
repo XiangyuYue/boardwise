@@ -29,7 +29,6 @@
         "Driver Circuitry": "无源(外部驱动)",
         "Height": "5.7mm",
         "Sound Pressure Level(SPL)": "85dB",
-        "Supplier Footprint": "插件,D=9mm",
         "Technology": "电磁式",
         "Voltage - Supply": "2V~5V"
       },
@@ -61,7 +60,6 @@
       "footprint_name_verified": true,
       "params": {
         "Description": "容值:100nF;精度:±10%;额定电压:50V;温度系数:X7R;",
-        "Supplier Footprint": "0402",
         "Temperature Coefficient": "X7R",
         "Tolerance": "±10%",
         "Voltage Rating": "50V"
@@ -94,7 +92,6 @@
       "footprint_name_verified": true,
       "params": {
         "Description": "容值:100nF;精度:±10%;额定电压:100V;温度系数:X7R;",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "X7R",
         "Tolerance": "±10%",
         "Voltage Rating": "100V"
@@ -126,7 +123,6 @@
       "footprint_name_verified": true,
       "params": {
         "Description": "容值:100nF;精度:±10%;额定电压:50V;温度系数:X7R;",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "X7R",
         "Tolerance": "±10%",
         "Voltage Rating": "50V"
@@ -159,7 +155,6 @@
       "footprint_name_verified": true,
       "params": {
         "Description": "容值:100nF;精度:±10%;额定电压:50V;温度系数:X7R;",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "X7R",
         "Tolerance": "±10%",
         "Voltage Rating": "50V"
@@ -212,7 +207,6 @@
       "footprint_name": "C0805",
       "footprint_name_verified": true,
       "params": {
-        "Supplier Footprint": "0805",
         "Temperature Coefficient": "X7R",
         "Tolerance": "±10%",
         "Voltage Rating": "100V"
@@ -245,7 +239,6 @@
       "footprint_name_verified": true,
       "params": {
         "Description": "容值:100nF;精度:±10%;额定电压:50V;材质(温度系数):X7R;",
-        "Supplier Footprint": "0805",
         "Temperature Coefficient": "X7R",
         "Tolerance": "±10%",
         "Voltage Rated": "50V"
@@ -297,7 +290,6 @@
       "footprint_name_verified": true,
       "params": {
         "Description": "容值:100pF;精度:±5%;额定电压:50V;温度系数:C0G;",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "C0G",
         "Tolerance": "±5%",
         "Voltage Rating": "50V"
@@ -331,7 +323,6 @@
       "footprint_name_verified": true,
       "params": {
         "Description": "容值:10nF;精度:±10%;额定电压:100V;温度系数:X7R;",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "X7R",
         "Tolerance": "±10%",
         "Voltage Rating": "100V"
@@ -363,7 +354,6 @@
       "footprint_name_verified": true,
       "params": {
         "Description": "容值:10nF;精度:±10%;额定电压:50V;温度系数:X7R;",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "X7R",
         "Tolerance": "±10%",
         "Voltage Rating": "50V"
@@ -396,7 +386,6 @@
       "footprint_name_verified": true,
       "params": {
         "Description": "容值:10uF;精度:±20%;额定电压:25V;温度系数:X5R;",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "X5R",
         "Tolerance": "±20%",
         "Voltage Rating": "25V"
@@ -427,7 +416,6 @@
       "footprint_name_verified": true,
       "params": {
         "Description": "容值:10uF;精度:±10%;额定电压:25V;温度系数:X5R;",
-        "Supplier Footprint": "0805",
         "Temperature Coefficient": "X5R",
         "Tolerance": "±10%",
         "Voltage Rating": "25V"
@@ -459,7 +447,6 @@
       "footprint_name_verified": true,
       "params": {
         "Description": "容值:10uF;精度:±10%;额定电压:50V;温度系数:X5R;",
-        "Supplier Footprint": "0805",
         "Temperature Coefficient": "X5R",
         "Tolerance": "±10%",
         "Voltage Rating": "50V"
@@ -490,7 +477,6 @@
       "footprint_name": "C1210",
       "footprint_name_verified": true,
       "params": {
-        "Supplier Footprint": "1210",
         "Temperature Coefficient": "X7S",
         "Tolerance": "±10%",
         "Voltage Rating": "100V"
@@ -522,7 +508,6 @@
       "footprint_name_verified": true,
       "params": {
         "Description": "容值:1.2nF;精度:±5%;额定电压:50V;温度系数:C0G;",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "C0G",
         "Tolerance": "±5%",
         "Voltage Rating": "50V"
@@ -556,7 +541,6 @@
       "footprint_name_verified": true,
       "params": {
         "Description": "容值:1nF;精度:±10%;额定电压:50V;材质(温度系数):X7R;",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "X7R",
         "Tolerance": "±10%",
         "Voltage Rated": "50V"
@@ -589,7 +573,6 @@
       "footprint_name_verified": true,
       "params": {
         "Description": "容值:1uF;精度:±10%;额定电压:25V;温度系数:X7R;",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "X7R",
         "Tolerance": "±10%",
         "Voltage Rating": "25V"
@@ -620,7 +603,6 @@
       "footprint_name": "C1206",
       "footprint_name_verified": true,
       "params": {
-        "Supplier Footprint": "1206",
         "Temperature Coefficient": "X7R",
         "Tolerance": "±10%",
         "Voltage Rating": "100V"
@@ -652,7 +634,6 @@
       "footprint_name_verified": true,
       "params": {
         "Description": "容值:20pF;精度:±5%;额定电压:50V;温度系数:C0G;",
-        "Supplier Footprint": "0402",
         "Temperature Coefficient": "C0G",
         "Tolerance": "±5%",
         "Voltage Rating": "50V"
@@ -683,7 +664,6 @@
       "footprint_name_verified": true,
       "params": {
         "Description": "容值:22uF;精度:±20%;额定电压:25V;温度系数:X5R;",
-        "Supplier Footprint": "0805",
         "Temperature Coefficient": "X5R",
         "Tolerance": "±20%",
         "Voltage Rating": "25V"
@@ -716,7 +696,6 @@
         "Body Thickness": "-",
         "Body Width": "-",
         "Description": "温度系数:X5R;额定电压:35V;容值:2.2uF;电容体长:-;精度:±10%;电容体宽:-;电容体厚度:-;",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "X5R",
         "Tolerance": "±10%",
         "Voltage Rated": "35V"
@@ -748,7 +727,6 @@
       "footprint_name_verified": true,
       "params": {
         "Description": "容值:2.2uF;精度:±10%;额定电压:50V;温度系数:X5R;",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "X5R",
         "Tolerance": "±10%",
         "Voltage Rating": "50V"
@@ -784,7 +762,6 @@
       "footprint_name_verified": true,
       "params": {
         "Description": "容值:2.2uF;精度:±10%;额定电压:25V;温度系数:X7R;",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "X7R",
         "Tolerance": "±10%",
         "Voltage Rating": "25V"
@@ -819,7 +796,6 @@
       "footprint_name_verified": true,
       "params": {
         "Description": "容值:2.2uF;精度:±10%;额定电压:100V;温度系数:X7R;",
-        "Supplier Footprint": "0805",
         "Temperature Coefficient": "X7R",
         "Tolerance": "±10%",
         "Voltage Rating": "100V"
@@ -849,7 +825,6 @@
       "footprint_name_verified": true,
       "params": {
         "Description": "容值:47nF;精度:±10%;额定电压:50V;温度系数:X7R;",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "X7R",
         "Tolerance": "±10%",
         "Voltage Rating": "50V"
@@ -880,7 +855,6 @@
       "footprint_name": "C1206",
       "footprint_name_verified": true,
       "params": {
-        "Supplier Footprint": "1206",
         "Tolerance": "±5%",
         "Voltage Rated": "100V"
       },
@@ -911,7 +885,6 @@
       "footprint_name_verified": true,
       "params": {
         "Description": "容值:4.7uF;精度:±10%;额定电压:100V;温度系数:X7R;",
-        "Supplier Footprint": "1206",
         "Temperature Coefficient": "X7R",
         "Tolerance": "±10%",
         "Voltage Rating": "100V"
@@ -941,7 +914,6 @@
       "footprint_name_verified": true,
       "params": {
         "Description": "容值:56pF;精度:±5%;额定电压:50V;温度系数:NP0;",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "NP0",
         "Tolerance": "±5%",
         "Voltage Rating": "50V"
@@ -977,7 +949,6 @@
         "Lifetime": "2000hrs@105℃",
         "Operating Temperature": "-55℃~+105℃",
         "Ripple Current": "3.8A@100kHz",
-        "Supplier Footprint": "插件,D10xL15mm",
         "Tolerance": "±20%",
         "Type": "聚合物",
         "Voltage Rating": "50V"
@@ -1017,7 +988,6 @@
       "params": {
         "Description": "容值:2.2uF;精度:±20%;额定电压:50V;",
         "Rated Voltage": "50V",
-        "Supplier Footprint": "插件,D5xL11mm",
         "Tolerance": "±20%"
       },
       "datasheetUrl": "https://atta.szlcsc.com/upload/public/pdf/source/20210917/C2896712_EB2C0CCF88F2A8B5F1B9831C4C0C2CF1.pdf",
@@ -1059,7 +1029,6 @@
         "Operating Temperature": "-55℃~+105℃",
         "Rated Voltage": "50V",
         "Ripple Current": "1.85A@100kHz",
-        "Supplier Footprint": "插件,D6.3xL7mm",
         "Tolerance": "±20%",
         "Type": "-",
         "φD": "6.3mm"
@@ -1101,8 +1070,7 @@
         "Number of Rows": "单排",
         "Operating Temperature": "-40℃~+105℃",
         "Pin Structure": "1x3P",
-        "Pitch": "1.27mm",
-        "Supplier Footprint": "插件,P=1.27mm"
+        "Pitch": "1.27mm"
       },
       "datasheetUrl": "https://atta.szlcsc.com/upload/public/pdf/source/20230725/C20F4E8AA455A91903D6D6B88966FE30.pdf",
       "datasheetPdfUrl": "https://datasheet.lcsc.com/datasheet/pdf/60e29eb4bb9d8199ef755c0257b65153.pdf?productCode=C7470079",
@@ -1148,7 +1116,6 @@
         "Pin Structure": "-",
         "Pitch": "2.54mm",
         "Row Spacing": "2.54mm",
-        "Supplier Footprint": "插件,P=2.54mm",
         "Voltage Rating (Max)": "-"
       },
       "datasheetUrl": "https://item.szlcsc.com/datasheet/2.54-2*2P%25E9%2592%2588/67776.html",
@@ -1186,7 +1153,6 @@
         "Operating Temperature": "-40℃~+105℃",
         "Pin Location": "边脚",
         "Pitch": "7.62mm",
-        "Supplier Footprint": "插件,P=7.62mm",
         "Voltage Rating (Max)": "450V",
         "Wire Gauge - AWG": "14~22",
         "Wire Gauge - mm2": "-"
@@ -1234,7 +1200,6 @@
         "Pitch": "2.54mm",
         "Row Spacing": "-",
         "Supplementary Features": "-",
-        "Supplier Footprint": "弯插,P=2.54mm",
         "Voltage Rating (Max)": "1kV"
       },
       "datasheetUrl": "https://item.szlcsc.com/datasheet/HX%2520PZ2.54-1x4P%2520WZ/34444543.html",
@@ -1278,7 +1243,6 @@
         "Pitch": "2.54mm",
         "Row Spacing": "2.54mm",
         "Supplementary Features": "-",
-        "Supplier Footprint": "SMD,P=2.54mm",
         "Voltage Rating (Max)": "1kV"
       },
       "datasheetUrl": "https://item.szlcsc.com/datasheet/HX%2520PZ2.54-2x6P%2520TP/34444566.html",
@@ -1323,7 +1287,6 @@
         "Pitch": "2.54mm",
         "Row Spacing": "2.54mm",
         "Supplementary Features": "-",
-        "Supplier Footprint": "插件,P=2.54mm",
         "Voltage Rating (Max)": "1kV"
       },
       "datasheetUrl": "https://item.szlcsc.com/datasheet/HX%2520PZ2.54-2x6P%2520ZZ/34444559.html",
@@ -1362,7 +1325,6 @@
         "Number of Ports": "1",
         "Operating Temperature": "-20℃~+85℃",
         "Protocol Standard": "USB 2.0",
-        "Supplier Footprint": "SMD",
         "Voltage Rating": "30V"
       },
       "datasheetUrl": "https://item.szlcsc.com/datasheet/MicroXNJ/392534.html",
@@ -1392,9 +1354,7 @@
       "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
       "footprint_name": "CONN-TH_3P_MR60PB-M",
       "footprint_name_verified": true,
-      "params": {
-        "Supplier Footprint": "-"
-      },
+      "params": {},
       "datasheetUrl": "https://item.szlcsc.com/datasheet/MR60PB-M/56055074.html",
       "datasheetPdfUrl": "https://datasheet.lcsc.com/datasheet/pdf/beecfbc64e1e5366bafce3a730d4a75f.pdf?productCode=C53087234",
       "basic": false,
@@ -1418,9 +1378,7 @@
       "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
       "footprint_name": "CONN-SMD_3P-P1.25-MX1.25-LT-3",
       "footprint_name_verified": true,
-      "params": {
-        "Supplier Footprint": "MX1.25-LT-3P"
-      },
+      "params": {},
       "datasheetUrl": "",
       "datasheetPdfUrl": "",
       "basic": false,
@@ -1462,8 +1420,7 @@
         "Number of Rows": "单排",
         "Operating Temperature": "-40℃~+105℃",
         "Pitch": "2.54mm",
-        "Row Spacing": "-",
-        "Supplier Footprint": "插件,P=2.54mm"
+        "Row Spacing": "-"
       },
       "datasheetUrl": "https://item.szlcsc.com/datasheet/PM254V-11-03-H85/562471.html",
       "datasheetPdfUrl": "https://datasheet.lcsc.com/datasheet/pdf/af0d96c840da8f18a05276b787d46de6.pdf?productCode=C541850",
@@ -1505,7 +1462,6 @@
         "Operating Temperature": "-40℃~+105℃",
         "Pitch": "2.54mm",
         "Row Spacing": "-",
-        "Supplier Footprint": "插件,P=2.54mm",
         "Voltage Rating (Max)": "250V"
       },
       "datasheetUrl": "https://item.szlcsc.com/datasheet/PM254V-11-07-H85/2989788.html",
@@ -1550,7 +1506,6 @@
         "Pin Structure": "1x4P",
         "Pitch": "2.54mm",
         "Row Spacing": "-",
-        "Supplier Footprint": "插件,P=2.54mm",
         "Voltage Rating (Max)": "250V"
       },
       "datasheetUrl": "https://atta.szlcsc.com/upload/public/pdf/source/20200309/C492403_F9F19131791D08044AD4F84F8E751A34.pdf",
@@ -1599,7 +1554,6 @@
         "Operating Temperature": "-25℃~+85℃",
         "Protocol Standard": "USB 3.1",
         "Supplementary Features": "-",
-        "Supplier Footprint": "SMD",
         "Voltage Rating": "5V"
       },
       "datasheetUrl": "https://atta.szlcsc.com/upload/public/pdf/source/20250506/FFB74EDFDFA0AC372CE4A8E4F739CCEF.pdf",
@@ -1666,7 +1620,6 @@
         "Reference Series": "PicoBlade(MX 1.25)",
         "Row Spacing": "-",
         "Supplementary Features": "-",
-        "Supplier Footprint": "插件,P=1.25mm",
         "Voltage Rating": "125V",
         "X-Length of Bottom Edge on Board (Spacing Line)": "6.9mm",
         "Y-Width of Bottom Edge on Board": "3.3mm",
@@ -1703,7 +1656,6 @@
         "Rated current": "15A",
         "Rated voltage": "500VDC",
         "Size/Specification": "2pin",
-        "Supplier Footprint": "-",
         "Wire gauge": "16/18/20AWG",
         "contact resistance": "1.2mΩ",
         "interface form": "公头"
@@ -1750,7 +1702,6 @@
         "RatedVoltage": "-",
         "RecommendedWireGauge": "-",
         "Size": "-",
-        "Supplier Footprint": "-",
         "Type": "卧式插头",
         "Type1": "-",
         "colour": "黄色",
@@ -1802,7 +1753,6 @@
         "Reference Series": "PicoBlade(MX 1.25)",
         "Row Spacing": "-",
         "Supplementary Features": "辅助焊脚",
-        "Supplier Footprint": "SMD,P=1.25mm,卧贴",
         "Voltage Rating": "125V",
         "X-Length of Bottom Edge on Board (Spacing Line)": "10mm",
         "Y-Width of Bottom Edge on Board": "5.25mm",
@@ -1850,7 +1800,6 @@
         "Reference Series": "PicoBlade(MX 1.25)",
         "Row Spacing": "-",
         "Supplementary Features": "辅助焊脚",
-        "Supplier Footprint": "SMD,P=1.25mm",
         "Voltage Rating": "125V",
         "X-Length of Bottom Edge on Board (Spacing Line)": "12.5mm",
         "Y-Width of Bottom Edge on Board": "4.3mm",
@@ -1892,7 +1841,6 @@
         "Polarity": "双向",
         "Reverse Leakage Current (Ir)": "1uA",
         "Reverse Stand-Off Voltage (Vrwm)": "28V",
-        "Supplier Footprint": "SMC(DO-214AB)",
         "Type": "TVS",
         "Voltage - Breakdown": "34.4V",
         "level of protection": "IEC 61000-4-2"
@@ -1930,7 +1878,6 @@
         "Peak Pulse Power Dissipation (Ppp)": "1.5kW",
         "Polarity": "双向",
         "Reverse Stand-Off Voltage (Vrwm)": "40V",
-        "Supplier Footprint": "DO-214AB",
         "Type": "TVS",
         "Voltage - Breakdown": "44.4V",
         "level of protection": "IEC 61000-4-2"
@@ -1968,7 +1915,6 @@
         "Polarity": "双向",
         "Reverse Leakage Current (Ir)": "1uA",
         "Reverse Stand-Off Voltage (Vrwm)": "64V",
-        "Supplier Footprint": "SMC(DO-214AB)",
         "Type": "TVS",
         "Voltage - Breakdown": "78.6V",
         "level of protection": "IEC 61000-4-2"
@@ -2008,8 +1954,7 @@
         "Output Capacitance(Coss)": "460pF",
         "Pd - Power Dissipation": "83W",
         "RDS(on)": "9.3mΩ@10V",
-        "Reverse Transfer Capacitance (Crss@Vds)": "9pF",
-        "Supplier Footprint": "PDFN-8(5x6)"
+        "Reverse Transfer Capacitance (Crss@Vds)": "9pF"
       },
       "datasheetUrl": "https://item.szlcsc.com/datasheet/AGM12N10A/6380600.html",
       "datasheetPdfUrl": "https://datasheet.lcsc.com/datasheet/pdf/e29cd95b1eacd31c7b89977ce3a66ab4.pdf?productCode=C5464768",
@@ -2050,8 +1995,7 @@
         "Operating Temperature": "-55℃~+150℃",
         "Pd - Power Dissipation": "70W",
         "RDS(on)": "6.9mΩ@4.5V,10A",
-        "Reverse Transfer Capacitance (Crss@Vds)": "14pF@30V",
-        "Supplier Footprint": "DFN(5x6)"
+        "Reverse Transfer Capacitance (Crss@Vds)": "14pF@30V"
       },
       "datasheetUrl": "https://item.szlcsc.com/datasheet/MCAC53N06Y-TP/5867832.html",
       "datasheetPdfUrl": "https://datasheet.lcsc.com/datasheet/pdf/fae5c976a73b99fa79d1bff259f0219b.pdf?productCode=C5189463",
@@ -2094,7 +2038,6 @@
         "Pd - Power Dissipation": "350mW",
         "RDS(on)": "900mΩ@10V；1.1Ω@4.5V",
         "Reverse Transfer Capacitance (Crss@Vds)": "10pF@10V",
-        "Supplier Footprint": "SOT-23",
         "Type": "N沟道"
       },
       "datasheetUrl": "https://item.szlcsc.com/datasheet/2N7002K/23902955.html",
@@ -2136,7 +2079,6 @@
         "Output Type": "固定",
         "Output Voltage": "3.3V",
         "Power Supply Rejection Ratio (PSRR)": "-",
-        "Supplier Footprint": "SOT-223-4",
         "Voltage - Supply": "18V",
         "Voltage Dropout": "1.3V@(800mA)",
         "standby current": "8mA"
@@ -2206,7 +2148,6 @@
         "Output Type": "固定",
         "Output Voltage": "3.3V",
         "Power Supply Rejection Ratio (PSRR)": "72dB@(120Hz)",
-        "Supplier Footprint": "SOT-223",
         "Voltage - Supply": "16V",
         "Voltage Dropout": "1.1V@(800mA)",
         "standby current": "5mA"
@@ -2364,7 +2305,6 @@
         "Number of Channels": "1",
         "Operating Temperature": "-20℃~+70℃",
         "Protocol": "USB 2.0",
-        "Supplier Footprint": "SOP-8",
         "Voltage - Supply": "3.3V；5V"
       },
       "datasheetUrl": "https://atta.szlcsc.com/upload/public/pdf/source/20240313/115CDE92081B1D6CB446704AD5D0F5F2.pdf",
@@ -2453,8 +2393,7 @@
       "footprint_name": "HTSSOP-28_L9.8-W4.5-P0.65-LS6.6-BL-EP",
       "footprint_name_verified": true,
       "params": {
-        "Description": "DRV8313 具有集成 FET、65V 最大电压、3A 峰值电流的三相电机驱动器",
-        "Supplier Footprint": "HTSSOP-28-EP-4.5mm"
+        "Description": "DRV8313 具有集成 FET、65V 最大电压、3A 峰值电流的三相电机驱动器"
       },
       "datasheetUrl": "https://www.ti.com/cn/lit/gpn/drv8313",
       "datasheetPdfUrl": "https://datasheet.lcsc.com/datasheet/pdf/96f783672a1a4f37a514710c6bbe7fbf.pdf?productCode=C92482",
@@ -2506,8 +2445,7 @@
       "footprint_name": "WQFN-32_L5.0-W5.0-P0.50-TL-EP",
       "footprint_name_verified": true,
       "params": {
-        "Description": "DRV8350 102V（最大值）三相智能栅极驱动器",
-        "Supplier Footprint": "WQFN-32-EP(5x5)"
+        "Description": "DRV8350 102V（最大值）三相智能栅极驱动器"
       },
       "datasheetUrl": "https://www.ti.com/cn/lit/gpn/drv8353",
       "datasheetPdfUrl": "https://datasheet.lcsc.com/datasheet/pdf/b374a33eadd5836b4345cb0af4a8964a.pdf?productCode=C2861195",
@@ -2549,7 +2487,6 @@
         "Receive  Current": "56mA",
         "Send  Current": "170mA",
         "Sensitivity": "-90dBm",
-        "Supplier Footprint": "-",
         "Support Interface": "GPIO；UART；PWM",
         "Wireless Standard": "-"
       },
@@ -2591,8 +2528,7 @@
         "Operating Temperature": "-55℃~+150℃",
         "Pd - Power Dissipation": "60W",
         "RDS(on)": "9mΩ@10V,12A",
-        "Reverse Transfer Capacitance (Crss@Vds)": "165pF@20V",
-        "Supplier Footprint": "TO-252"
+        "Reverse Transfer Capacitance (Crss@Vds)": "165pF@20V"
       },
       "datasheetUrl": "https://item.szlcsc.com/datasheet/HB04N090S/51952243.html",
       "datasheetPdfUrl": "https://datasheet.lcsc.com/datasheet/pdf/5dc8d7368c40e37219636397170dbae2.pdf?productCode=C49423996",
@@ -2637,7 +2573,6 @@
         "Output Type": "可调",
         "Output Voltage": "-",
         "Quiescent Current": "10.5uA",
-        "Supplier Footprint": "SO-8-EP",
         "Switch tube (built-in/external)": "内置",
         "Synchronous Rectifier": "是",
         "Topology": "降压式",
@@ -2675,8 +2610,7 @@
       "params": {
         "Description": "传感器类型:加速度计陀螺仪;",
         "Operating Temperature": "-40℃~+85℃",
-        "Sensor Type": "加速度计陀螺仪",
-        "Supplier Footprint": "QFN-24-EP(4x4)"
+        "Sensor Type": "加速度计陀螺仪"
       },
       "datasheetUrl": "https://item.szlcsc.com/datasheet/MPU-6050/24852.html",
       "datasheetPdfUrl": "https://datasheet.lcsc.com/datasheet/pdf/bba2ae92bee94263bbad2d14bc8967f1.pdf?productCode=C24112",
@@ -2784,7 +2718,6 @@
         "Output Current": "20mA",
         "Output Type": "固定",
         "Reference Type": "串联",
-        "Supplier Footprint": "SOT-23-5",
         "Supply Current": "460uA",
         "Temperature Coefficient": "8ppm/℃",
         "Tolerance": "±0.05%"
@@ -2857,7 +2790,6 @@
         "Output Type": "固定",
         "Output Voltage": "3.3V",
         "Power Supply Rejection Ratio (PSRR)": "50dB@(10kHz)",
-        "Supplier Footprint": "SOT-23-5",
         "standby current": "50uA"
       },
       "datasheetUrl": "https://atta.szlcsc.com/upload/public/pdf/source/20150504/1457707282459.pdf",
@@ -2936,7 +2868,6 @@
         "Data Rate": "1Mbps",
         "Description": "类型:CAN收发器;数据速率:1Mbps;",
         "Operating Temperature": "-40℃~+85℃",
-        "Supplier Footprint": "SOIC-8",
         "Type": "CAN收发器",
         "Voltage - Supply": "-"
       },
@@ -3005,7 +2936,6 @@
         "Description": "CPU内核:ARM-M系列;CPU最大主频:170MHz;应用领域:-;",
         "Number of I/O": "52",
         "Program Storage Size": "128KB",
-        "Supplier Footprint": "LQFP-64(10x10)",
         "Voltage - Supply": "1.71V~3.6V"
       },
       "datasheetUrl": "https://item.szlcsc.com/datasheet/STM32G431RBT6/428111.html",
@@ -3046,7 +2976,6 @@
         "Description": "CPU内核:ARM-M系列;CPU最大主频:480MHz;应用领域:-;",
         "Number of I/O": "82",
         "Program Storage Size": "2MB",
-        "Supplier Footprint": "LQFP-100(14x14)",
         "Voltage - Supply": "1.71V~3.6V"
       },
       "datasheetUrl": "https://item.szlcsc.com/datasheet/STM32H743VIT6/115649.html",
@@ -3086,7 +3015,6 @@
         "Out Type": "IIF；SSC",
         "Resolution": "15bit",
         "Rotate Speed": "-",
-        "Supplier Footprint": "SO-8",
         "Supply Current": "14mA",
         "Supply Voltage": "3V~5.5V"
       },
@@ -3135,7 +3063,6 @@
         "Rail to Rail": "-",
         "Single supply": "1.8V~5.5V",
         "Slew Rate": "6.5V/us",
-        "Supplier Footprint": "SOIC-8",
         "Vos - Input Offset Voltage": "1.6mV"
       },
       "datasheetUrl": "https://www.ti.com/cn/lit/gpn/tlv9061",
@@ -3199,7 +3126,6 @@
       "footprint_name": "DFN2510-10_L2.5-W1.0-P0.50-BL",
       "footprint_name_verified": true,
       "params": {
-        "Supplier Footprint": "DFN2510-10",
         "Type": "ESD"
       },
       "datasheetUrl": "https://atta.szlcsc.com/upload/public/pdf/source/20220509/83DC68776E58751B01B3B3CE88B801B5.pdf",
@@ -3238,8 +3164,7 @@
         "Output Polarity": "正极",
         "Output Type": "固定",
         "Output Voltage": "3V",
-        "Power Supply Rejection Ratio (PSRR)": "70dB@(1kHz)",
-        "Supplier Footprint": "SOT-23-5"
+        "Power Supply Rejection Ratio (PSRR)": "70dB@(1kHz)"
       },
       "datasheetUrl": "https://atta.szlcsc.com/upload/public/pdf/source/20240521/B1E5C91DC1E8D52A5926C2FD8366B381.pdf",
       "datasheetPdfUrl": "https://datasheet.lcsc.com/datasheet/pdf/cde13e3f3c7de170f3198eb0f99ad4de.pdf?productCode=C22435132",
@@ -3275,7 +3200,6 @@
         "Rated Current": "2.2A",
         "Ratings": "AEC-Q200",
         "Saturation Current (Isat)": "2.8A",
-        "Supplier Footprint": "1008",
         "Tolerance": "±20%",
         "Type": "-"
       },
@@ -3317,7 +3241,6 @@
         "Current Rating": "860mA",
         "DC Resistance(DCR)": "650mΩ",
         "Description": "电感值:33uH;精度:±20%;额定电流:860mA;饱和电流(Isat):1.4A;类型:绕线电感;",
-        "Supplier Footprint": "SMD,4x4mm",
         "Tolerance": "±20%",
         "Type": "绕线电感"
       },
@@ -3349,7 +3272,6 @@
         "Description": "电感值:10uH;精度:±20%;额定电流:1.2A;饱和电流(Isat):1.6A;类型:一体成型电感;",
         "Rated Current": "1.2A",
         "Saturation Current (Isat)": "1.6A",
-        "Supplier Footprint": "SMD,2x2.5mm",
         "Tolerance": "±20%",
         "Type": "一体成型电感"
       },
@@ -3381,7 +3303,6 @@
         "Current Rating": "4.4A",
         "DC Resistance(DCR)": "92mΩ",
         "Description": "电感值:33uH;精度:±20%;额定电流:4.4A;饱和电流(Isat):5A;类型:一体成型电感;",
-        "Supplier Footprint": "SMD,11.5x10mm",
         "Tolerance": "±20%",
         "Type": "一体成型电感"
       },
@@ -3464,7 +3385,6 @@
         "Peak Wavelength": "-",
         "Power Dissipation": "65mW",
         "Power(Watts)": "65mW",
-        "Supplier Footprint": "0805",
         "Viewing Angle": "130°",
         "Voltage - Forward(Vf)": "1.6V~2.6V",
         "Wavelength - Dominant": "615nm~630nm"
@@ -3505,7 +3425,6 @@
         "Operating Temperature Range": "-55℃~+155℃",
         "Overload Voltage (Max)": "75V",
         "Power(Watts)": "333.333mW",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "-",
         "Tolerance": "-",
         "Type": "厚膜电阻"
@@ -3537,7 +3456,6 @@
         "Description": "电阻类型:采样电阻；合金电阻;阻值:0Ω;精度:±1%;功率:1W;安装方式:贴片;",
         "Mounting Type": "贴片",
         "Power(Watts)": "1W",
-        "Supplier Footprint": "1206",
         "Tolerance": "±1%",
         "Type": "采样电阻；合金电阻"
       },
@@ -3569,7 +3487,6 @@
       "params": {
         "Operating Temperature": "-55℃~+155℃",
         "Power(Watts)": "100mW",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "±100ppm/℃",
         "Tolerance": "±1%",
         "Type": "厚膜电阻",
@@ -3608,7 +3525,6 @@
         "Description": "电阻类型:厚膜电阻;阻值:100kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;",
         "Operating Temperature": "-55℃~+155℃",
         "Power(Watts)": "100mW",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "±100ppm/℃",
         "Tolerance": "±1%",
         "Type": "厚膜电阻",
@@ -3643,7 +3559,6 @@
         "Description": "电阻类型:厚膜电阻;阻值:100kΩ;精度:±1%;功率:125mW;工作电压:150V;温度系数:±100ppm/℃;",
         "Operating Temperature": "-55℃~+155℃",
         "Power(Watts)": "125mW",
-        "Supplier Footprint": "0805",
         "Temperature Coefficient": "±100ppm/℃",
         "Tolerance": "±1%",
         "Type": "厚膜电阻",
@@ -3680,7 +3595,6 @@
         "Description": "电阻类型:采样电阻；合金电阻;阻值:100mΩ;精度:±1%;功率:1W;温度系数:±50ppm/℃;安装方式:贴片;",
         "Mounting Type": "贴片",
         "Power(Watts)": "1W",
-        "Supplier Footprint": "1206",
         "Temperature Coefficient": "±50ppm/℃",
         "Tolerance": "±1%",
         "Type": "采样电阻；合金电阻"
@@ -3713,7 +3627,6 @@
         "Description": "电阻类型:厚膜电阻;阻值:10kΩ;精度:±1%;功率:62.5mW;工作电压:50V;温度系数:±100ppm/℃;",
         "Operating Temperature": "-55℃~+155℃",
         "Power(Watts)": "62.5mW",
-        "Supplier Footprint": "0402",
         "Temperature Coefficient": "±100ppm/℃",
         "Tolerance": "±1%",
         "Type": "厚膜电阻",
@@ -3746,7 +3659,6 @@
         "Description": "电阻类型:厚膜电阻;阻值:10kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;",
         "Operating Temperature": "-55℃~+155℃",
         "Power(Watts)": "100mW",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "±100ppm/℃",
         "Tolerance": "±1%",
         "Type": "厚膜电阻",
@@ -3785,7 +3697,6 @@
         "Description": "电阻类型:厚膜电阻;阻值:10kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;",
         "Operating Temperature": "-55℃~+155℃",
         "Power(Watts)": "100mW",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "±100ppm/℃",
         "Tolerance": "±1%",
         "Type": "厚膜电阻",
@@ -3821,7 +3732,6 @@
         "Description": "电阻类型:厚膜电阻;阻值:10kΩ;精度:±5%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;",
         "Operating Temperature": "-55℃~+155℃",
         "Power(Watts)": "100mW",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "±100ppm/℃",
         "Tolerance": "±5%",
         "Type": "厚膜电阻",
@@ -3860,7 +3770,6 @@
         "Description": "电阻类型:厚膜电阻;阻值:120Ω;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;",
         "Operating Temperature": "-55℃~+155℃",
         "Power(Watts)": "100mW",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "±100ppm/℃",
         "Tolerance": "±1%",
         "Type": "厚膜电阻",
@@ -3893,7 +3802,6 @@
         "Description": "电阻类型:厚膜电阻;阻值:150kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;",
         "Operating Temperature": "-55℃~+155℃",
         "Power(Watts)": "100mW",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "±100ppm/℃",
         "Tolerance": "±1%",
         "Type": "厚膜电阻",
@@ -3928,7 +3836,6 @@
         "Description": "电阻类型:厚膜电阻;阻值:15kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;",
         "Operating Temperature": "-55℃~+155℃",
         "Power(Watts)": "100mW",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "±100ppm/℃",
         "Tolerance": "±1%",
         "Type": "厚膜电阻",
@@ -3966,7 +3873,6 @@
         "Description": "电阻类型:厚膜电阻;阻值:1kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;",
         "Operating Temperature": "-55℃~+155℃",
         "Power(Watts)": "100mW",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "±100ppm/℃",
         "Tolerance": "±1%",
         "Type": "厚膜电阻",
@@ -4007,7 +3913,6 @@
         "Operating Temperature Range": "-55℃~+155℃",
         "Overload Voltage (Max)": "75V",
         "Power(Watts)": "100mW",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "±100ppm/℃",
         "Tolerance": "±1%",
         "Type": "厚膜电阻"
@@ -4042,7 +3947,6 @@
         "Description": "电阻类型:厚膜电阻;阻值:30kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;",
         "Operating Temperature": "-55℃~+155℃",
         "Power(Watts)": "100mW",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "±100ppm/℃",
         "Tolerance": "±1%",
         "Type": "厚膜电阻",
@@ -4080,7 +3984,6 @@
       "params": {
         "Description": "阻值:392kΩ;精度:±1%;功率:100mW;",
         "Power(Watts)": "100mW",
-        "Supplier Footprint": "0603",
         "Tolerance": "±1%"
       },
       "datasheetUrl": "https://item.szlcsc.com/datasheet/RCA03392KFLF/23848738.html",
@@ -4114,7 +4017,6 @@
         "Description": "电阻类型:厚膜电阻;阻值:41.2kΩ;精度:±1%;功率:125mW;工作电压:150V;温度系数:±100ppm/℃;",
         "Operating Temperature": "-55℃~+155℃",
         "Power(Watts)": "125mW",
-        "Supplier Footprint": "0805",
         "Temperature Coefficient": "±100ppm/℃",
         "Tolerance": "±1%",
         "Type": "厚膜电阻",
@@ -4152,7 +4054,6 @@
         "Operating Temperature Range": "-55℃~+155℃",
         "Overload Voltage (Max)": "150V",
         "Power(Watts)": "125mW",
-        "Supplier Footprint": "0805",
         "Temperature Coefficient": "±100ppm/℃",
         "Tolerance": "±5%",
         "Type": "厚膜电阻"
@@ -4189,7 +4090,6 @@
         "Description": "电阻类型:厚膜电阻;阻值:47Ω;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;",
         "Operating Temperature": "-55℃~+155℃",
         "Power(Watts)": "100mW",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "±100ppm/℃",
         "Tolerance": "±1%",
         "Type": "厚膜电阻",
@@ -4224,7 +4124,6 @@
         "Description": "电阻类型:厚膜电阻;阻值:4.7kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;",
         "Operating Temperature": "-55℃~+155℃",
         "Power(Watts)": "100mW",
-        "Supplier Footprint": "0603",
         "Temperature Coefficient": "±100ppm/℃",
         "Tolerance": "±1%",
         "Type": "厚膜电阻",
@@ -4257,7 +4156,6 @@
         "Description": "电阻类型:厚膜电阻;阻值:4.7Ω;精度:±1%;功率:125mW;工作电压:150V;温度系数:±200ppm/℃;",
         "Operating Temperature": "-55℃~+155℃",
         "Power(Watts)": "125mW",
-        "Supplier Footprint": "0805",
         "Temperature Coefficient": "±200ppm/℃",
         "Tolerance": "±1%",
         "Type": "厚膜电阻",
@@ -4295,7 +4193,6 @@
         "Description": "电阻类型:厚膜电阻;阻值:5.1kΩ;精度:±5%;功率:62.5mW;工作电压:50V;温度系数:±100ppm/℃;",
         "Operating Temperature": "-55℃~+155℃",
         "Power(Watts)": "62.5mW",
-        "Supplier Footprint": "0402",
         "Temperature Coefficient": "±100ppm/℃",
         "Tolerance": "±5%",
         "Type": "厚膜电阻",
@@ -4330,7 +4227,6 @@
       "params": {
         "Description": "电阻类型:采样电阻；合金电阻;阻值:5mΩ;精度:±1%;功率:3W;温度系数:±50ppm/℃;",
         "Power(Watts)": "3W",
-        "Supplier Footprint": "2512",
         "Temperature Coefficient": "±50ppm/℃",
         "Tolerance": "±1%",
         "Type": "采样电阻；合金电阻"
@@ -4366,7 +4262,6 @@
       "params": {
         "Description": "电阻类型:采样电阻；合金电阻;阻值:1mΩ;精度:±1%;功率:3W;温度系数:±50ppm/℃;",
         "Power(Watts)": "3W",
-        "Supplier Footprint": "2512",
         "Temperature Coefficient": "±50ppm/℃",
         "Tolerance": "±1%",
         "Type": "采样电阻；合金电阻"
@@ -4407,7 +4302,6 @@
         "Mounting Type": "立贴",
         "Operating Force": "2.5N",
         "Operating Temperature": "-25℃~+70℃",
-        "Supplier Footprint": "SMD-4P,6.2x6.2mm",
         "Switch Height": "3.1mm",
         "Termination Style": "鸥翼型",
         "Voltage Rating": "12V",
@@ -4449,7 +4343,6 @@
         "Mounting Type": "立贴",
         "Operating Force": "1.6N",
         "Operating Temperature": "-30℃~+80℃",
-        "Supplier Footprint": "SMD,4x3mm",
         "Switch Height": "2mm",
         "Termination Style": "SMD接片",
         "Voltage Rating": "12V",
@@ -4501,7 +4394,6 @@
         "Load Capacitance": "20pF",
         "Normal temperature Frequency Tolerance": "±10ppm",
         "Operating Temperature": "-40℃~+85℃",
-        "Supplier Footprint": "SMD3225-4P",
         "Type": "贴片晶振"
       },
       "datasheetUrl": "https://atta.szlcsc.com/upload/public/pdf/source/20240329/19D5F850207469550BEB00D7DFEDBC7A.pdf",
@@ -4538,7 +4430,6 @@
         "Load Capacitance": "12pF",
         "Normal temperature Frequency Tolerance": "±10ppm",
         "Operating Temperature": "-40℃~+85℃",
-        "Supplier Footprint": "SMD3225-4P",
         "Type": "贴片晶振"
       },
       "datasheetUrl": "https://item.szlcsc.com/datasheet/X32258MOB4SI/2777872.html",

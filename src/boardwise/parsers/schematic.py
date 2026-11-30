@@ -1459,6 +1459,45 @@ class SymbolDetail:
     body: tuple[float, float, float, float] | None = None
 
 
+def collect_part_device_placements(path: str | Path) -> list[tuple[str, str, str]]:
+    """``(designator, device uuid, page uuid)`` **per placement**, in page order (643A-4).
+
+    The list-shaped sibling of :func:`collect_part_devices`, for the one reading
+    that must not lose anything: a board can place two different devices under
+    one designator, and a ``dict`` keyed by the designator keeps only the last
+    of them. Measured on two real boards — the second device vanished, and could
+    even be reported as a library part nobody placed.
+
+    A repeat of the same ``(designator, device)`` is kept here as well: one
+    record on the page is one placement, and deciding whether two of them are
+    "the same fact" is the consumer's call, not this reader's.
+
+    The page is part of the fact, not decoration: a page is a board (040 §WI-1),
+    so the same designator on two pages is two boards each having its own ``R1``,
+    which is not a duplicate at all. Only a repeat *inside* one page is the
+    643A-4 case, and a reader that dropped the page could not tell the two apart.
+
+    The grouping is still :func:`_split_page` — this is a second *reading* of
+    the proven grouping, not a second implementation of it. ``?``-designators
+    (unannotated parts) and attributes missing either half are skipped exactly
+    as the dict reader skips them, so the two readers never disagree about
+    which placements exist.
+    """
+    text, meta = load_epru_text(Path(path))
+    stats = ParseStats(source=str(path), editor_version=meta.get("editorVersion"))
+    records = _iter_schematic_records(text, stats)
+    instances = _split_page(records).instances
+
+    out: list[tuple[str, str, str]] = []
+    for inst in instances:
+        designator = (inst.attrs.get("Designator") or "").strip()
+        device = (inst.attrs.get("Device") or "").strip()
+        if not designator or designator.endswith("?") or not device:
+            continue
+        out.append((designator, device, inst.page))
+    return out
+
+
 def collect_part_devices(path: str | Path) -> dict[str, str]:
     """Designator -> the ``DEVICE`` document uuid the placement uses.
 
@@ -1469,18 +1508,15 @@ def collect_part_devices(path: str | Path) -> dict[str, str]:
     clauses (an ATTR run ends at any other element, except ``ELE_PLACEHOLDER``
     and ``LINE``, and a body-less record ends it too) and a re-implementation
     that missed one of them silently attributed designators to the wrong device.
-    """
-    text, meta = load_epru_text(Path(path))
-    stats = ParseStats(source=str(path), editor_version=meta.get("editorVersion"))
-    records = _iter_schematic_records(text, stats)
-    instances = _split_page(records).instances
 
+    A designator placed **twice** keeps its last placement here — this shape has
+    one answer per designator by definition, and 008b's consumers were written
+    against that. A caller that must see both placements reads
+    :func:`collect_part_device_placements`; that is why the list exists rather
+    than this function growing a second return shape.
+    """
     out: dict[str, str] = {}
-    for inst in instances:
-        designator = (inst.attrs.get("Designator") or "").strip()
-        device = (inst.attrs.get("Device") or "").strip()
-        if not designator or designator.endswith("?") or not device:
-            continue
+    for designator, device, _page in collect_part_device_placements(path):
         out[designator] = device
     return dict(sorted(out.items()))
 

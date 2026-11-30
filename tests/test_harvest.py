@@ -482,10 +482,10 @@ def test_a_real_entry_carries_the_library_vocabulary_footprint_name():
     assert part.footprint_name.lower() == "r0805"
     assert not part.footprint_name.isdigit()
     assert part.footprint_name_verified is None
-    # The **human** label is a different vocabulary and does not become the
-    # footprint name — 006b measured where conflating them leads.
-    assert part.params.get("Supplier Footprint") == "0805"
-    assert part.footprint_name != part.params.get("Supplier Footprint")
+    # The **human** label is a different vocabulary: it becomes neither the
+    # footprint name nor an electrical parameter (006b + 643A-3).
+    assert "Supplier Footprint" not in part.params
+    assert part.footprint_name != "0805"
 
 
 @_no_private_sources

@@ -20,15 +20,27 @@ Four rules the task sets, and what each one means in code:
    becomes one entry, and ``provenance.designators`` accumulates
    ``"U1@smart_pillbox"``, ``"U5@thesis_FOC_board"`` — that track record is the
    confidence signal, so it is extended rather than overwritten. Duplicates are
-   not re-added, which is also what makes re-running the tool idempotent.
-4. **A conflict is recorded, not resolved.** When two boards describe the same
-   C-number differently, the entry keeps the first (deterministic order) value
-   and gains a note naming both. #202's discipline is that an unresolvable
-   disagreement is reported, never averaged into a plausible-looking number.
+   not re-added, which is also what makes re-running the tool idempotent. The
+   identity is a **non-blank** C-number (:func:`supplier_part`): whitespace is
+   not one, and treating it as one made it the broadest bucket on the shelf
+   (643A-1).
+4. **A conflict is recorded, not resolved.** When two descriptions of the same
+   C-number disagree — on two boards, or twice on one board — the entry keeps
+   the first value and the disagreement is reported, never averaged into a
+   plausible-looking number. #202's discipline. "First" means first in **stable
+   source order** (:func:`source_label`), not first on the operator's command
+   line: which side of a disagreement survives may not depend on the order
+   `--sources` was typed (643A-7). And a source whose non-empty
+   ``projectUuid`` was already harvested is a *copy* of that project — same
+   content is skipped as a duplicate, different content is refused and named —
+   because two file names for one board are not two boards (643A-5).
 """
 
 from __future__ import annotations
 
+import copy
+import hashlib
+import json
 from dataclasses import dataclass, field
 from typing import Callable
 from pathlib import Path
@@ -67,6 +79,10 @@ NON_PARAM_KEYS: frozenset[str] = frozenset(
         "LCSC Part Name",
         "JLCPCB Part Class",
         "Footprint",
+        # The *human* label for the package (`插件,D=9mm`, `0603`), not a
+        # parameter: 643A-3 measured it on the shelf for 50/50 real entries.
+        # `footprint_name` already carries the library's own spelling.
+        "Supplier Footprint",
         "Symbol",
         "3D Model",
         "3D Model Title",
@@ -124,6 +140,11 @@ class SourceReport:
     placeholder_devices: list[str] = field(default_factory=list)
     #: Library devices this board never placed.
     unused_devices: int = 0
+    #: Disagreements found while merging **this board's own** duplicates. The
+    #: cross-board merge records its conflicts on ``HarvestResult``; a board that
+    #: describes one C-number two ways is the same fact, so it arrives by the
+    #: same route rather than being dropped (643A-2).
+    conflicts: list[str] = field(default_factory=list)
     #: Dangling references: a placement naming a device the file does not hold.
     missing_devices: list[str] = field(default_factory=list)
     #: Which format this board was read as (`eprj2-local` / `epro2-export`).
@@ -132,6 +153,21 @@ class SourceReport:
     kind: str = ""
     notes: list[str] = field(default_factory=list)
     skipped_reason: str = ""
+    #: The file's own ``projects.uuid`` (``.eprj2`` only). Empty when the reader
+    #: found no such row — ``.epro2`` exports carry none. It is **read, never
+    #: inferred**: a title or a path is not an identity, so a board without this
+    #: row is never collapsed with another one (643A-5).
+    project_uuid: str = ""
+    #: A digest of what this board **contributes** — see
+    #: :func:`content_digest`. Two copies of one project share it; the file name
+    #: and the directory are not part of it, so renaming a copy cannot make the
+    #: harvest believe it is a second board.
+    content_digest: str = ""
+    #: The source label this board turned out to be a **copy** of (same non-empty
+    #: ``project_uuid`` and same ``content_digest``). Set only on the copy, which
+    #: is then skipped: merging it again would grow a phantom designator history
+    #: (``R1@old`` / ``R1@new``) for parts that were placed once.
+    duplicate_of: str = ""
 
     @property
     def ok(self) -> bool:
@@ -172,6 +208,25 @@ def source_label(path: str | Path) -> str:
     return source.as_posix()
 
 
+def supplier_part(attributes: dict[str, str]) -> str:
+    """The LCSC C-number, **stripped**: whitespace and absence are one fact.
+
+    ``LocalDevice.is_real_part`` asks whether the attribute is *set*, which a
+    ``" "`` answers yes to; everything that consumes the number strips it, so an
+    unstripped test would let a blank identity into the harvest as the broadest
+    equivalence class there is — every abstract resistor and capacitor of a board
+    merging into ``by_lcsc[""]`` and all but the first description vanishing
+    silently (643A-1). The identity is therefore read here, once, and the blank
+    case is handled exactly like a missing one.
+    """
+    return (attributes.get("Supplier Part") or "").strip()
+
+
+def is_curatable(device: LocalDevice) -> bool:
+    """Does this placed device carry an identity the shelf can be keyed by?"""
+    return bool(supplier_part(device.attributes))
+
+
 @dataclass
 class PlacedDevices:
     """The devices a board contributes entries for, and what was left out.
@@ -181,27 +236,72 @@ class PlacedDevices:
     the verifier and the harvest drift apart.
     """
 
-    #: designator -> device (the first placement of a designator wins).
+    #: Every curatable placement, ``(designator, device)``, in board order — the
+    #: full list, which is what production consumes. One designator can appear
+    #: more than once: a board may place two different devices under it, and
+    #: both are facts (643A-4). Keyed by designator instead, the second device
+    #: disappeared and could then be reported as a library part nobody placed.
+    placements: list[tuple[str, LocalDevice]] = field(default_factory=list)
+    #: designator -> device (the first placement of a designator wins). The
+    #: **compatible projection** of ``placements``, kept because 008b's readers
+    #: were written against it; it cannot represent a second device, so the
+    #: entry builder and the unused count read ``placements``, never this.
     devices: dict[str, LocalDevice] = field(default_factory=dict)
     #: Placed devices with no C-number: abstract placeholders, not curatable.
     placeholders: list[str] = field(default_factory=list)
+    #: Placements whose designator names nothing: ``?``, blank, or whitespace
+    #: (643A-9). They are **not** in ``placements`` — an unannotated placement is
+    #: no evidence of where a part sits, so it is neither curated nor asked about
+    #: — but they are still placed, so the device may not be reported as a library
+    #: part nobody used. One readable label per skipped placement.
+    unannotated: list[str] = field(default_factory=list)
+    #: The device uuids behind ``unannotated``, for the "was it placed?" answer.
+    unannotated_devices: list[str] = field(default_factory=list)
     #: Placements naming a device the file does not hold.
     missing: list[str] = field(default_factory=list)
 
 
+def names_a_placement(designator: str) -> bool:
+    """Does this designator name a position, or is it "not annotated yet"?
+
+    The editor writes ``?`` for a part whose reference has not been assigned,
+    and an empty/whitespace designator is the same fact spelled differently
+    (643A-9). Neither is a place on the board: recording ``?@board`` as
+    provenance would claim the shelf can be pointed back at something that has
+    no reference, and ``C?`` is that same unfinished annotation with a prefix.
+    """
+    label = (designator or "").strip()
+    return bool(label) and not label.endswith("?")
+
+
 def placed_devices(project: LocalProject) -> PlacedDevices:
-    """Walk a board's placements and keep the devices that can be curated."""
+    """Walk a board's placements and keep the devices that can be curated.
+
+    Both views are filled in one walk, so they cannot disagree: ``placements``
+    keeps every curatable placement (a repeated designator included), and
+    ``devices`` is the first-wins projection onto one device per designator.
+    """
     out = PlacedDevices()
     for placement in project.placements:
         device = project.devices.get(placement.device_uuid)
         if device is None:
             out.missing.append(f"{placement.designator} -> {placement.device_uuid[:10]}")
             continue
-        if not device.is_real_part:
+        if not is_curatable(device):
             name = device.display_title or device.title
             if name not in out.placeholders:
                 out.placeholders.append(name)
             continue
+        if not names_a_placement(placement.designator):
+            # A placed device with no usable reference: no entry, no query, and
+            # no claim that the library part went unused (643A-9).
+            label = f"{placement.designator.strip()!r} ({device.display_title or device.title})"
+            if label not in out.unannotated:
+                out.unannotated.append(label)
+            if device.uuid not in out.unannotated_devices:
+                out.unannotated_devices.append(device.uuid)
+            continue
+        out.placements.append((placement.designator, device))
         out.devices.setdefault(placement.designator, device)
     return out
 
@@ -228,8 +328,8 @@ def devices_to_verify(
             project = load_board_source(path)
         except LocalProjectError:
             continue
-        for device in placed_devices(project).devices.values():
-            lcsc = (device.attributes.get("Supplier Part") or "").strip()
+        for _designator, device in placed_devices(project).placements:
+            lcsc = supplier_part(device.attributes)
             override = corrections.identity_for(lcsc) if corrections else None
             if override is not None:
                 pair = (override.deviceUuid, override.libraryUuid)
@@ -327,7 +427,7 @@ def _entry_for(
     """
     attributes = device.attributes
     footprint_name, footprint_verified = library_footprint_name(project, device)
-    lcsc = (attributes.get("Supplier Part") or "").strip()
+    lcsc = supplier_part(attributes)
     override = corrections.identity_for(lcsc) if corrections else None
     if override is not None:
         device_uuid, library_uuid = override.deviceUuid, override.libraryUuid
@@ -352,7 +452,11 @@ def _entry_for(
     value = (attributes.get("Value") or "").strip()
     mpn = (attributes.get("Manufacturer Part") or "").strip()
 
-    category = category_of(footprint_name, attributes.get("Designator", ""))
+    # The **placement's** designator, not `attributes["Designator"]`: the latter
+    # is the library device's own prefix and can be `?` or stale, while the
+    # placement is the one fact the board is unambiguous about. A capacitor
+    # placed at `C1` whose device says `?` used to fall into `part.*` (643A-8).
+    category = category_of(footprint_name, designator)
     key = make_key(
         category=category,
         value=value,
@@ -526,8 +630,49 @@ def prefer_footprint_spelling(first: str, second: str) -> tuple[str, bool]:
     return (first, False)
 
 
+def _board_names(entry: PartEntry) -> list[str]:
+    """The boards an entry's history names, sorted and unique.
+
+    Read from the **designators** (``"R1@pillbox"``), which is the record the
+    harvest writes per placement, and only fall back to the provenance label if
+    an entry has no ``@board`` suffix at all (a curated entry, a hand-built one).
+    """
+    names: list[str] = []
+    for designator in entry.provenance.designators:
+        board = designator.partition("@")[2].strip()
+        if board and board not in names:
+            names.append(board)
+    if not names:
+        for label in _source_labels(entry.provenance.source):
+            stem = Path(label).stem
+            if stem and stem not in names:
+                names.append(stem)
+    return sorted(names)
+
+
+def _conflict_origin(into: PartEntry, other: PartEntry) -> str:
+    """Which board said what — the half of a conflict 643A-6 left out.
+
+    ``into`` and ``other`` are the two *sides* of one merge, so this is called
+    before ``_merge`` folds their histories together. When both sides name the
+    same board the line says so: since a board's own duplicates are merged too
+    (643A-2), "two boards disagree" is not the only case any more.
+    """
+    kept = _board_names(into)
+    theirs = _board_names(other)
+    kept_text = ", ".join(repr(name) for name in kept) or "an unnamed source"
+    other_text = ", ".join(repr(name) for name in theirs) or "an unnamed source"
+    if kept and kept == theirs:
+        return f" (both on {kept_text} — the same board, two placements)"
+    return f" (kept on {kept_text}, other on {other_text})"
+
+
 def _merge(into: PartEntry, other: PartEntry, conflicts: list[str]) -> None:
     """Fold a second occurrence into an entry, keeping the history and honesty."""
+    # Captured **before** the designator histories are folded: once they are one
+    # list, the two sides can no longer be told apart, and a conflict that does
+    # not say which board kept and which was refused is half a fact (643A-6).
+    origin = _conflict_origin(into, other)
     for designator in other.provenance.designators:
         if designator not in into.provenance.designators:
             into.provenance.designators.append(designator)
@@ -563,8 +708,8 @@ def _merge(into: PartEntry, other: PartEntry, conflicts: list[str]) -> None:
                 pass
             continue
         conflicts.append(
-            f"{into.lcsc}: {field_name} disagrees between boards — "
-            f"kept {mine!r}, other source says {theirs!r}"
+            f"{into.lcsc}: {field_name} disagrees between sources — "
+            f"kept {mine!r}, other source says {theirs!r}{origin}"
         )
     for key, value in other.params.items():
         if key not in into.params:
@@ -572,7 +717,7 @@ def _merge(into: PartEntry, other: PartEntry, conflicts: list[str]) -> None:
         elif into.params[key] != value:
             conflicts.append(
                 f"{into.lcsc}: parameter {key!r} disagrees — "
-                f"kept {into.params[key]!r}, other source says {value!r}"
+                f"kept {into.params[key]!r}, other source says {value!r}{origin}"
             )
     if into.basic is UNKNOWN and other.basic is not UNKNOWN:
         into.basic = other.basic
@@ -582,8 +727,8 @@ def _merge(into: PartEntry, other: PartEntry, conflicts: list[str]) -> None:
         and into.basic != other.basic
     ):
         conflicts.append(
-            f"{into.lcsc}: JLCPCB Part Class disagrees between boards — "
-            f"kept basic={into.basic}, other source says basic={other.basic}"
+            f"{into.lcsc}: JLCPCB Part Class disagrees between sources — "
+            f"kept basic={into.basic}, other source says basic={other.basic}{origin}"
         )
     if not into.datasheetUrl and other.datasheetUrl:
         into.datasheetUrl = other.datasheetUrl
@@ -597,6 +742,67 @@ def _merge(into: PartEntry, other: PartEntry, conflicts: list[str]) -> None:
 def _source_labels(source: str) -> list[str]:
     """The labels inside a `provenance.source` string (`"; "`-joined)."""
     return [part.strip() for part in source.split(";") if part.strip()]
+
+
+def _unboarded(designator: str) -> str:
+    """``"R1@smart_pillbox"`` -> ``"R1"`` — the designator, without its board.
+
+    The board half is the source file's stem, which is exactly the thing a copy
+    of the project does not preserve. Anything comparing *content* has to drop
+    it, or every renamed copy looks like a different board.
+    """
+    return designator.partition("@")[0]
+
+
+def content_digest(report: SourceReport, entries: list[PartEntry]) -> str:
+    """A digest of **what a board contributes**, blind to where it came from.
+
+    Two files holding the same project must hash the same, whatever they are
+    called and whichever directory they sit in, so nothing path-shaped enters
+    the payload: the provenance's ``source`` label is dropped and the
+    ``@board`` suffix is stripped from every designator. Everything else that
+    the harvest actually *takes* from the board stays: the entries (with their
+    params and notes), how many placements there were, and the devices that were
+    abstract, dangling or never placed. A board that merely stops placing a
+    library device is a different contribution and hashes differently.
+
+    ``entries`` are the **raw, one-per-placement** entries — what
+    :func:`_entry_for` produced, before any merge. That is deliberate: the
+    disagreement between two descriptions of one C-number is a fact *about the
+    data*, and its representation as data is those two raw entries. Hashing the
+    merged entry plus ``report.conflicts`` would have put **prose** in the
+    payload, and the prose names boards (643A-6) — so a renamed copy would hash
+    differently from its original and be refused as a second, divergent project
+    for the sole reason that the copy has a different name.
+    """
+    bodies = [_digest_entry(entry) for entry in entries]
+    # Sorted by the serialised body, not by C-number: two raw entries can share
+    # one C-number (that is exactly the disagreement above), and the digest must
+    # not depend on the order the board happened to place them in.
+    bodies.sort(
+        key=lambda body: json.dumps(
+            body, sort_keys=True, ensure_ascii=False, separators=(",", ":")
+        )
+    )
+    payload = {
+        "entries": bodies,
+        "placements": report.placements,
+        "abstract": sorted(report.placeholder_devices),
+        "dangling": sorted(report.missing_devices),
+        "unused": report.unused_devices,
+    }
+    body = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(body.encode("utf-8")).hexdigest()
+
+
+def _digest_entry(entry: PartEntry) -> dict:
+    """One entry, with the two source-shaped facts removed (see the digest)."""
+    body = entry_to_json(entry)
+    provenance = dict(body.get("provenance") or {})
+    provenance.pop("source", None)
+    provenance["designators"] = sorted(_unboarded(d) for d in provenance.get("designators", []))
+    body["provenance"] = provenance
+    return body
 
 
 def _resolve_keys(entries: list[PartEntry]) -> None:
@@ -635,6 +841,9 @@ def harvest_board(
         report.skipped_reason = str(exc)
         return ([], report)
     report.kind = project.kind
+    # Read from the file, never guessed from its name: `project_uuid` is empty
+    # for a reader that found no such row (643A-5).
+    report.project_uuid = project.project_uuid
 
     report.placements = len(project.placements)
     # One definition of "which devices this board is harvested for" — the bridge
@@ -642,14 +851,28 @@ def harvest_board(
     placed = placed_devices(project)
     report.missing_devices.extend(placed.missing)
     report.placeholder_devices.extend(placed.placeholders)
-    wanted: dict[str, LocalDevice] = dict(placed.devices)
 
     entries: list[PartEntry] = []
+    #: One **raw** entry per placement, exactly as `_entry_for` produced it, kept
+    #: for the digest: merging mutates the surviving entry, so these are copies.
+    #: See `content_digest` for why the digest may not hash the merged result.
+    raw: list[PartEntry] = []
     by_lcsc: dict[str, PartEntry] = {}
-    for designator in sorted(wanted):
+    seen: set[tuple[str, str]] = set()
+    # The **full list**, not the one-device-per-designator projection: a
+    # designator placed twice with two devices owes the shelf both of them
+    # (643A-4). Sorted by designator only — a stable sort, because the device
+    # half of the pair has no order worth imposing (and is not comparable).
+    for designator, device in sorted(placed.placements, key=lambda pair: pair[0]):
+        if (designator, device.uuid) in seen:
+            # One designator naming the *same* device twice is one placement
+            # fact, repeated — a second entry would invent a duplicate part.
+            continue
+        seen.add((designator, device.uuid))
         entry = _entry_for(
-            project, wanted[designator], designator, report.board, verifier, corrections
+            project, device, designator, report.board, verifier, corrections
         )
+        raw.append(copy.deepcopy(entry))
         existing = by_lcsc.get(entry.lcsc)
         if existing is None:
             by_lcsc[entry.lcsc] = entry
@@ -657,16 +880,32 @@ def harvest_board(
         else:
             # One part placed twice is one entry with two designators; the same
             # C-number on two designators is the normal case (decoupling caps),
-            # not a duplicate to be dropped.
-            _merge(existing, entry, [])
+            # not a duplicate to be dropped. A disagreement found here belongs to
+            # this board's report — dropping the list is how 643A-2 lost it.
+            _merge(existing, entry, report.conflicts)
 
-    used = {d.uuid for d in wanted.values()}
+    used = {device.uuid for _designator, device in placed.placements}
+    # A placement with no usable reference was still **placed**: counting it as
+    # unused would say the library part is on no board when it is (643A-9).
+    used.update(placed.unannotated_devices)
     report.unused_devices = sum(
-        1 for uuid, device in project.devices.items() if uuid not in used and device.is_real_part
+        1 for uuid, device in project.devices.items() if uuid not in used and is_curatable(device)
     )
+    if placed.unannotated:
+        report.notes.append(
+            f"{len(placed.unannotated)} placement(s) were skipped because the "
+            "designator names no position ("
+            + ", ".join(placed.unannotated)
+            + "): an unannotated placement is not evidence of where a part sits, "
+            "so it is neither curated nor asked about — the device is still "
+            "counted as placed, not as unused"
+        )
     report.real_parts = len(by_lcsc)
     report.entries = len(entries)
     report.notes.extend(project.notes)
+    # Computed last, because it is a digest of the whole contribution — from the
+    # raw per-placement entries, never from the conflict prose (see the function).
+    report.content_digest = content_digest(report, raw)
     return (entries, report)
 
 
@@ -702,6 +941,56 @@ def _apply_curated(
             ordered[ordered.index(existing)] = entry
 
 
+def _project_identity_conflict(
+    report: SourceReport, label: str, representatives: dict[str, SourceReport]
+) -> tuple[str, str]:
+    """Is this board a **copy** of a project already harvested, or a conflict?
+
+    Returns ``(skip_reason, conflict)``; both empty means "go ahead and merge".
+    The first source for a non-empty ``projectUuid`` is registered as that
+    project's representative and merged normally. A later source with the same
+    uuid is either
+
+    * a **copy** — the harvested content hashes the same, so it is recorded as
+      ``duplicate_of`` and skipped: merging it again would add a second
+      designator history for parts that were placed once, and a duplicate
+      ``library.sources`` label for a project the shelf already has; or
+    * a **contradiction** — same uuid, different content. Neither merged nor
+      overwritten: the source is skipped and the disagreement is named, because
+      "two different boards stamped with one uuid" is a fact about the projects
+      that no harvest may settle by itself.
+
+    A board with **no** uuid (an ``.epro2`` export) never reaches either branch:
+    it keeps the old merge path. A title or a path is not an identity, so none is
+    ever promoted into one here (643A-5).
+    """
+    uuid = report.project_uuid
+    if not uuid:
+        return ("", "")
+    first = representatives.get(uuid)
+    if first is None:
+        representatives[uuid] = report
+        return ("", "")
+    representative = source_label(first.path)
+    if report.content_digest == first.content_digest:
+        report.duplicate_of = representative
+        return (
+            f"a copy of the project already harvested from {representative}: "
+            f"projectUuid {uuid!r} and the harvested content both match, so it is "
+            "not merged again (that would invent a second designator history for "
+            "parts that were placed once)",
+            "",
+        )
+    return (
+        f"same projectUuid {uuid!r} as {representative} but different harvested "
+        f"content: {label} is refused instead of being merged into it, and "
+        "neither board is silently dropped",
+        f"projectUuid {uuid!r} is claimed by two boards whose harvested content "
+        f"differs — kept {representative}, refused {label} (nothing was merged; "
+        "re-export the copy, or give the second project its own uuid)",
+    )
+
+
 def harvest(
     sources: list[str | Path],
     *,
@@ -723,14 +1012,37 @@ def harvest(
     result = HarvestResult()
     by_lcsc: dict[str, PartEntry] = {}
     ordered: list[PartEntry] = []
-    for path in sources:
+    #: projectUuid -> the report that represents that project: the **first in
+    #: stable source order**, never the first one typed on the command line.
+    representatives: dict[str, SourceReport] = {}
+    # The walk order is the merge order, and the merge keeps the first value it
+    # sees — so the order has to be a property of the sources, not of the
+    # operator's command line (643A-7). `source_label` is the same string the
+    # provenance records; the raw path breaks the tie.
+    for path in sorted(sources, key=lambda item: (source_label(item), str(Path(item)))):
         entries, report = harvest_board(
             path, verifier=verifier, corrections=corrections
         )
         result.sources.append(report)
         if not report.ok:
             continue
-        result.library.sources.append(source_label(path))
+        label = source_label(path)
+        skip_reason, conflict = _project_identity_conflict(
+            report, label, representatives
+        )
+        if skip_reason:
+            report.skipped_reason = skip_reason
+            if conflict:
+                result.conflicts.append(conflict)
+            continue
+        # A board's own conflicts come first-hand: it already settled them
+        # against its own duplicates (643A-2), and they are the same kind of
+        # fact as the cross-board ones below.
+        result.conflicts.extend(report.conflicts)
+        # A source is listed once: the shelf's source list is the set of boards
+        # it came from, and naming one path twice does not make it two boards.
+        if label not in result.library.sources:
+            result.library.sources.append(label)
         for entry in entries:
             existing = by_lcsc.get(entry.lcsc)
             if existing is None:
@@ -823,11 +1135,13 @@ __all__ = [
     "SourceReport",
     "Verifier",
     "basic_flag",
+    "content_digest",
     "describe",
     "devices_to_verify",
     "footprint_uuid_of_device",
     "harvest",
     "harvest_board",
+    "is_curatable",
     "parameters_of",
     "placed_devices",
     "prefer_footprint_spelling",
@@ -836,4 +1150,5 @@ __all__ = [
     "spelling_notes",
     "strip_bridge_decided",
     "strip_bridge_decided_notes",
+    "supplier_part",
 ]

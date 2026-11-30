@@ -310,6 +310,43 @@ def _array_placements(text: str, where: str) -> list[LocalPlacement]:
     return sorted(out, key=lambda p: (p.designator, p.device_uuid))
 
 
+def _placements_from_facts(
+    facts: list[tuple[str, str, str]],
+) -> list[LocalPlacement]:
+    """``(designator, device uuid, page uuid)`` facts -> the board's placements.
+
+    Two rules, both measured rather than chosen:
+
+    * A placement's **identity is the designator/device pair** — the key task 657
+      §1 names. The same pair recorded twice on one page is one placement, not
+      two: ``thesis_FOC_board.eprj2`` carries U4 and U13 twice each with the same
+      device, and counting those as two parts of one board is not a reading
+      anyone can use.
+    * A designator repeated on **another page** is the other board's own part,
+      not a duplicate (040 §WI-1: a page is a board). The harvest's placement
+      namespace is flat, so across boards it keeps one winner per designator —
+      unchanged by 657 (§2 puts cross-board homonyms out of reach) — and the
+      winner is the last page that names the designator.
+
+    The sort is by designator only and is stable, so a board with no repeat gets
+    exactly the sequence it had, and a repeated designator keeps the page order
+    of its own placements.
+    """
+    owner: dict[str, str] = {}
+    for designator, _device, page in facts:
+        owner[designator] = page
+    seen: set[tuple[str, str]] = set()
+    out: list[LocalPlacement] = []
+    for designator, device, page in sorted(facts, key=lambda fact: fact[0]):
+        if owner[designator] != page:
+            continue
+        if (designator, device) in seen:
+            continue
+        seen.add((designator, device))
+        out.append(LocalPlacement(designator=designator, device_uuid=device))
+    return out
+
+
 def _project_identity(cursor: sqlite3.Cursor, tables: set[str]) -> tuple[str, str]:
     if "projects" not in tables:
         return ("", "")
@@ -410,11 +447,16 @@ def load_local_project(path: str | Path) -> LocalProject:
             raise LocalProjectError(
                 f"{source}: no schematic page document (docType={DOC_SCH_PAGE})"
             )
-        seen: dict[str, LocalPlacement] = {}
+        facts: list[tuple[str, str, str]] = []
         for page in pages:
             for placement in _array_placements(page.text, f"{source}: {page.title}"):
-                seen.setdefault(placement.designator, placement)
-        project.placements = sorted(seen.values(), key=lambda p: p.designator)
+                facts.append((placement.designator, placement.device_uuid, page.uuid))
+        # Not a dict keyed by designator any more (643A-4): a board can draw two
+        # different devices under one designator, and keying by the designator
+        # dropped the second one — after which the harvest could report that
+        # device as "never placed". See `_placements_from_facts` for the two
+        # rules that remain.
+        project.placements = _placements_from_facts(facts)
     finally:
         connection.close()
     return project
@@ -440,13 +482,16 @@ def load_exported_project(path: str | Path) -> LocalProject:
       ``META.source`` (``"<libraryDocUuid>|<libraryUuid>"``), which the existing
       device-meta collector does not read;
     * the **placement** link comes from
-      :func:`boardwise.parsers.schematic.collect_part_devices`, i.e. from the
-      proven ``_split_page`` grouping. Re-deriving "which ATTRs belong to this
-      COMPONENT" was tried and measured wrong: the rule has four clauses and a
-      version that missed one attributed designators to the wrong device
-      (85 placements found, a different 85 than the parser's).
+      :func:`boardwise.parsers.schematic.collect_part_device_placements`, i.e.
+      from the proven ``_split_page`` grouping. Re-deriving "which ATTRs belong
+      to this COMPONENT" was tried and measured wrong: the rule has four clauses
+      and a version that missed one attributed designators to the wrong device
+      (85 placements found, a different 85 than the parser's). The **list**
+      reader is used here and not the dict one, because a designator can be
+      placed twice with two different devices — and the dict keeps one
+      (643A-4).
     """
-    from .schematic import collect_library_documents, collect_part_devices
+    from .schematic import collect_library_documents, collect_part_device_placements
 
     source = Path(path)
     try:
@@ -465,7 +510,8 @@ def load_exported_project(path: str | Path) -> LocalProject:
     # The consistency view, per document: a DEVICE whose META arrived twice must
     # contribute the version the format's ticket/client rule picked, not whichever
     # copy this pass happened to read last. Placements stay on the schematic's own
-    # public grouping below (``collect_part_devices``), which resolves the same way.
+    # public grouping below (``collect_part_device_placements``), which resolves
+    # the same way — and keeps both placements of a repeated designator.
     for record in resolve_records(iter_epru_records(text, stats), stats):
         if record.type == "DOCHEAD":
             body = record.body or {}
@@ -503,16 +549,13 @@ def load_exported_project(path: str | Path) -> LocalProject:
             library_uuid=library_uuid,
         )
 
-    placements = collect_part_devices(source)
+    placements = collect_part_device_placements(source)
     if not placements:
         raise LocalProjectError(
             f"{source}: no placed component with both a designator and a device"
         )
     project.devices = devices
-    project.placements = [
-        LocalPlacement(designator=designator, device_uuid=device)
-        for designator, device in sorted(placements.items())
-    ]
+    project.placements = _placements_from_facts(placements)
     if not project.devices:
         project.notes.append(
             "this export carries no DEVICE document, so it has no library "
