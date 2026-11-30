@@ -303,3 +303,115 @@ def test_the_kind_strings_the_user_reads_are_unchanged() -> None:
     assert pagecompiler.KIND_PACKING_OSCILLATION == "packing-port-oscillation"
     assert pagecompiler.KIND_PACKING_NO_FIXED_POINT == "packing-port-replay-exhausted"
     assert pagecompiler.KIND_PACKING_LOCKED == "packing-page-lock"
+
+
+# --------------------------------------------------------------------------- #
+# 636A-03, the half 97c2f13 left: the kind has to reach the reader
+# --------------------------------------------------------------------------- #
+# ``render_failures`` prints ``[category] subject: detail — try: action``, so the
+# kind is never printed itself. What a kind decides here is *which* refusal the
+# page layer cites: a named cause must no longer swallow the packing lines, and a
+# page that failed only because it could not pack cites the packer's own answer
+# instead of the one variant that happened to be tried first.
+
+GENERIC_DETAIL = "the module needs 300 units of height and the sheet states 200"
+
+
+def _rejection(
+    kind: str, detail: str, *, variant: str = "compact#1", subject: str = "page",
+) -> pagecompiler.PageRejection:
+    return pagecompiler.PageRejection(
+        variant=variant,
+        reason=detail,
+        failure=pagecompiler.GrammarFailure(
+            category=pagecompiler.FAILURE_LAYOUT_UNSAT,
+            subject=subject,
+            detail=detail,
+            action="state a taller sheet",
+        ),
+        kind=kind,
+    )
+
+
+def _no_candidate(rejections):
+    result = pagecompiler.PageCompileResult(rejected=list(rejections))
+    return pagecompiler._no_candidate_failures(result)
+
+
+def test_a_page_that_only_failed_to_pack_cites_its_packing_kinds() -> None:
+    """Every packing answer is the packer's own reading, so each one is cited.
+
+    Nothing else is wrong with this page: no lock, no keep-out, no main-path edge.
+    Before the kinds entered the named table the answer was the single fallback
+    line for ``with_failure[0]`` — one of the two readings, not both. 687 is why
+    that matters: ``truncated`` says "stopped on time" and ``unsat`` says "no
+    packing exists", and a reader who sees only one cannot tell which they got.
+    """
+    unsat = _rejection(
+        pagecompiler.KIND_PACKING_UNSAT,
+        "compact#1: packer status 'unsat' (code 'unsat'): no packing exists",
+    )
+    truncated = _rejection(
+        pagecompiler.KIND_PACKING_TRUNCATED,
+        "compact#2: packer status 'truncated' (code 'budget-exhausted'): "
+        "the search stopped on time",
+        variant="compact#2",
+    )
+    failures = _no_candidate([unsat, truncated])
+    assert len(failures) == 2, [item.detail for item in failures]
+    assert "packer status 'unsat'" in failures[0].detail, failures[0].detail
+    assert "packer status 'truncated'" in failures[1].detail, failures[1].detail
+    for item in failures:
+        assert "2 variant(s) were built and refused" in item.detail, item.detail
+        assert "none recorded a reason" not in item.detail, item.detail
+
+
+def test_a_keepout_conflict_and_a_packing_refusal_are_both_reported() -> None:
+    """A named cause no longer eats the packing line, and the input comes first.
+
+    The rejections are handed in packing-first on purpose: the order of the lines
+    has to be the table's (a keep-out is an input the author can edit, a packing
+    refusal is the result of the page they wrote), not the order the variants were
+    tried in.
+    """
+    packing = _rejection(
+        pagecompiler.KIND_PACKING_TRUNCATED,
+        "compact#1: packer status 'truncated' (code 'budget-exhausted'): "
+        "the search stopped on time",
+    )
+    keepout = _rejection(
+        pagecompiler.readability.KIND_PAGE_KEEPOUT_CONFLICT,
+        "island 'bridge' sits inside a keep-out after packing",
+        variant="grid#1",
+        subject="modules[bridge] + keepouts[0]",
+    )
+    result = pagecompiler.PageCompileResult(rejected=[packing, keepout])
+    failures = pagecompiler._no_candidate_failures(result)
+    assert len(failures) == 2, [item.detail for item in failures]
+    assert "keep-out" in failures[0].detail, failures[0].detail
+    assert "packer status" not in failures[0].detail, failures[0].detail
+    assert "packer status 'truncated'" in failures[1].detail, failures[1].detail
+    result.failures = failures
+    rendered = result.render_failures()
+    assert rendered.count("\n") == 1, rendered
+    assert "keep-out" in rendered.splitlines()[0], rendered
+    assert "packer status 'truncated'" in rendered, rendered
+    assert "— try: state a taller sheet" in rendered, rendered
+
+
+def test_a_page_that_failed_for_no_named_kind_renders_byte_for_byte_as_before() -> None:
+    """The reverse control: this batch adds visibility, it does not change a line.
+
+    A rejection with no kind still falls through to the one summary line, word for
+    word as HEAD wrote it — the only difference this batch makes is for the kinds
+    it added to the table.
+    """
+    generic = _rejection("", GENERIC_DETAIL, subject="U1")
+    failures = _no_candidate([generic])
+    assert len(failures) == 1, [item.detail for item in failures]
+    assert failures[0].detail == (
+        f"{GENERIC_DETAIL} — 1 variant(s) were built and refused"
+    ), failures[0].detail
+    assert failures[0].subject == "U1"
+    assert failures[0].action == "state a taller sheet"
+    assert failures[0].category == pagecompiler.FAILURE_LAYOUT_UNSAT

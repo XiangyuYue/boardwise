@@ -5712,8 +5712,9 @@ def _no_candidate_failures(result: PageCompileResult) -> list[GrammarFailure]:
         key = (item.kind, item.failure.subject if item.failure else "")
         named.setdefault(key, item)
     # The causes a caller can act on, most concrete first: a keep-out to move, a
-    # main-path edge whose mark has to be dropped. Both are measured and named, and
-    # reporting only one of them would send the caller back with half the answer.
+    # packing search that answered, a main-path edge whose mark has to be dropped.
+    # Each is measured and named, and reporting only one of them would send the
+    # caller back with half the answer — a named cause no longer hides the rest.
     for kind in (
         # 057 sec.3: a lock that makes every candidate illegal is named first —
         # it is the input the author wrote to pin the page, so it is the first
@@ -5721,6 +5722,16 @@ def _no_candidate_failures(result: PageCompileResult) -> list[GrammarFailure]:
         KIND_PAGE_LOCK_CONTRADICTION,
         KIND_PAGE_LOCK_CONFLICT,
         readability.KIND_PAGE_KEEPOUT_CONFLICT,
+        # 636A-03 (the half left after 97c2f13): the packer's three answers are
+        # the packer's *own* reading — 687 made the detail say "stopped on time"
+        # or "within max_nodes", and the kind is the one label that tells the
+        # three apart at a glance ("packing-unsat" / "-truncated" / "-rejected").
+        # Listed after a keep-out on purpose: the keep-out is an input the author
+        # can edit directly, while a packing refusal is the *result* of the page
+        # the author wrote, so the input comes first and the result after it.
+        KIND_PACKING_UNSAT,
+        KIND_PACKING_TRUNCATED,
+        KIND_PACKING_REJECTED,
         readability.KIND_MAIN_PATH_EDGE_NOT_WIRED,
     ):
         for (found, _subject), item in sorted(named.items()):
