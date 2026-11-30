@@ -50,6 +50,7 @@ from boardwise.core.model import (
     NetInstance,
     Pin,
     ProjectModel,
+    UnaddressableBoardError,
     UnprovenNetEdge,
 )
 from boardwise.engines import checkup as checkup_engine
@@ -1079,3 +1080,91 @@ def test_an_edge_is_never_a_self_loop():
     # The same board's *other* net is two nodes, and stays allowed — 041 puts no
     # restriction on the name itself.
     assert UnprovenNetEdge(gnd, NetInstance("aaaa1111", "VCC")).reason == WELDED_BY_NAME
+
+
+# --------------------------------------------------------------------------
+# 13. a board with no identity is a *named* refusal, not a bare ValueError
+# --------------------------------------------------------------------------
+
+# The message ``NetInstance`` has always used for this refusal. Pinned verbatim
+# here so a later batch cannot widen or reword it while "just renaming the
+# exception": 640A-N1 is a naming change and nothing else.
+_BLANK_UUID_MESSAGE = (
+    "a NetInstance needs a real BOARD uuid: a project with no BOARD "
+    "document, or a page no board registers, is non-addressable and "
+    "has no instance (041 §1). Titles display only, and no id is "
+    "invented from position, title or page number."
+)
+
+
+def _unaddressable_project() -> ProjectModel:
+    """One board carrying real nets and a whitespace uuid.
+
+    Whitespace, not ``""``: the empty uuid is the *implicit* board of a project
+    that declares no BOARD document, and ``net_instances`` skips it before an
+    instance is built (041 §1). A blank-but-truthy id is the case that reaches
+    ``NetInstance``, so it is the case 640A-N1 names.
+    """
+    return _project(_board("   ", "Board?", nets=("GND", "VCC")))
+
+
+def test_a_blank_uuid_board_makes_net_instances_refuse_by_name():
+    """041 §1: a board with no readable id has no instance. Before 640A-N1 the
+    refusal existed but had no type — a caller could only catch ``ValueError``,
+    which also swallows every unrelated value error."""
+    with pytest.raises(UnaddressableBoardError):
+        _unaddressable_project().net_instances()
+
+
+def test_a_blank_uuid_board_makes_cross_board_groups_refuse_by_name():
+    """The group derivation goes through :meth:`net_instances`, so the same
+    board is refused rather than silently contributing no group members."""
+    with pytest.raises(UnaddressableBoardError):
+        _unaddressable_project().cross_board_net_instances()
+
+
+def test_a_blank_uuid_board_makes_unproven_edges_refuse_by_name():
+    """An instance edge needs two addressable boards; with one board that has no
+    identity there is nothing to derive, and "no edges" would be a silent lie."""
+    with pytest.raises(UnaddressableBoardError):
+        _unaddressable_project().unproven_edges
+
+
+def test_the_refusal_stays_a_value_error_for_every_existing_handler():
+    """640A-N1's compatibility half: the new class is a ``ValueError`` subclass,
+    so every existing ``except ValueError`` and ``pytest.raises(ValueError)``
+    keeps catching this refusal, and the message is byte-for-byte the old one."""
+    project = _unaddressable_project()
+    calls = (
+        ("net_instances", project.net_instances),
+        ("cross_board_net_instances", project.cross_board_net_instances),
+        ("unproven_edges", lambda: project.unproven_edges),
+    )
+    for label, call in calls:
+        with pytest.raises(ValueError) as caught:  # the pre-640A-N1 spelling
+            call()
+        assert isinstance(caught.value, UnaddressableBoardError), label
+        assert not isinstance(caught.value, MultiBoardProjectError), (
+            f"{label}: a board with no identity is not a multi-board refusal"
+        )
+        assert str(caught.value) == _BLANK_UUID_MESSAGE, label
+
+
+def test_an_addressable_board_still_yields_instances_groups_and_edges():
+    """Reverse control: the refusal is only for boards with no id. Two ordinary
+    boards answer exactly as before — the change renamed an exception, it did not
+    start refusing addressable boards."""
+    project = _project(
+        _board("aaaa1111", "Board1", nets=("GND",)),
+        _board("bbbb2222", "Board2", nets=("GND",)),
+    )
+    assert project.net_instances() == [
+        NetInstance("aaaa1111", "GND"),
+        NetInstance("bbbb2222", "GND"),
+    ]
+    assert project.cross_board_net_instances() == {
+        "GND": [NetInstance("aaaa1111", "GND"), NetInstance("bbbb2222", "GND")],
+    }
+    assert len(project.unproven_edges) == 1
+    assert project.unproven_edges[0].first.board_uuid == "aaaa1111"
+

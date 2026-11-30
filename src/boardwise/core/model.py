@@ -287,6 +287,34 @@ class MultiBoardProjectError(ValueError):
     """
 
 
+class UnaddressableBoardError(ValueError):
+    """A board with no readable uuid cannot carry a net instance (041 §1).
+
+    Raised by :class:`NetInstance` — and so by every project-level derivation
+    that builds one — when a board's id identifies nothing: a whitespace-only
+    uuid is the way a board reaches this check, because the empty uuid of an
+    *implicit* board (a project with no BOARD document) is skipped before an
+    instance is built.
+
+    A refusal, never a skip: a board with no identity has no instance to name,
+    and minting one from a title, a page position or a hash is the mistake 041
+    vetoes. That is why this is raised from ``__post_init__`` rather than the
+    callers returning early.
+
+    It is a ``ValueError`` **subclass on purpose**: every existing
+    ``except ValueError`` handler and every ``pytest.raises(ValueError)`` keeps
+    holding, so naming this class costs no compatibility. What a caller gains is
+    the ability to catch *only* this refusal instead of swallowing unrelated
+    value errors.
+
+    It is **not** :class:`MultiBoardProjectError`, and the split is worth keeping
+    sharp: that one says the multi-board project itself does not stand (several
+    boards handed to a single-board consumer, 040b §WI-2); this one says one
+    board — on a project whose shape is perfectly fine — has no identity to be
+    addressed by.
+    """
+
+
 @dataclass(frozen=True)
 class BoardRef:
     """Which board a model belongs to, and which pages it was drawn on.
@@ -336,7 +364,7 @@ class NetInstance:
 
     def __post_init__(self) -> None:
         if not isinstance(self.board_uuid, str) or not self.board_uuid.strip():
-            raise ValueError(
+            raise UnaddressableBoardError(
                 "a NetInstance needs a real BOARD uuid: a project with no BOARD "
                 "document, or a page no board registers, is non-addressable and "
                 "has no instance (041 §1). Titles display only, and no id is "
@@ -514,6 +542,11 @@ class ProjectModel:
         ``unattached`` page group, and neither can be paired with anything —
         :meth:`non_addressable_pages` is where the latter is disclosed.
 
+        A board whose uuid is blank but non-empty (whitespace only) is **refused**,
+        not skipped: building its instance raises :class:`UnaddressableBoardError`
+        — not a bare ``ValueError`` — because a board with no identity cannot have
+        a net instance at all (041 §1).
+
         The list is flat and every entry names its own board. There is no
         project-scoped net answering to this name, which is the point: a single
         name-keyed dict for the whole project is the weld 040b removed one level
@@ -539,6 +572,11 @@ class ProjectModel:
         nodes, and :attr:`unproven_edges` is the record of that. Names carried by
         one board only are absent, so an empty dict means "no name is shared",
         not "no boards".
+
+        A board with a blank uuid is refused rather than skipped — this derivation
+        goes through :meth:`net_instances`, so it raises
+        :class:`UnaddressableBoardError` (not a bare ``ValueError``) for such a
+        board instead of quietly dropping its nets.
         """
         groups: dict[str, list[NetInstance]] = {}
         for instance in self.net_instances():
@@ -571,6 +609,11 @@ class ProjectModel:
         rule must refuse, and feeding cross-board names into it would make every
         member rule report UNKNOWN on every multi-board project (041 §1's
         compatibility ruling).
+
+        A board with a blank uuid is refused rather than skipped: deriving the
+        pairs goes through :meth:`cross_board_net_instances`, so it raises
+        :class:`UnaddressableBoardError` (not a bare ``ValueError``) — an instance
+        edge needs two addressable boards, and one of them has no identity.
         """
         edges: list[UnprovenNetEdge] = []
         for members in self.cross_board_net_instances().values():
