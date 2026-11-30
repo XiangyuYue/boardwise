@@ -135,6 +135,57 @@ def _count(value: Any) -> int | None:
     return value if value >= 0 else None
 
 
+def _counted(
+    value: Any,
+    *,
+    code: str,
+    what: str,
+    gaps: _Gaps,
+    truncation: bool = False,
+    **extra: Any,
+) -> int:
+    """A counter: absent reads as 0, present-but-not-a-count is a named gap.
+
+    ``None`` means the field was simply not sent (an older or foreign response),
+    and today's reading of 0 stands — a missing field is not evidence that
+    something was withheld. A field that *is* sent but is not a non-negative int
+    (``True``, ``'3'``, ``-1``) is **not** "zero answers truncated": the count
+    cannot be read, so folding it to 0 would answer "nothing was withheld" from
+    a value that never said so. That is a named gap instead (H643B-1).
+    """
+    if value is None:
+        return 0
+    counted = _count(value)
+    if counted is not None:
+        return counted
+    message = (
+        f"{what} is {value!r}, not a count — how much it reports was withheld is unknown, "
+        "so a negative answer is not available"
+    )
+    # ``declared`` is a string so that no unrepresentable value can reach the JSON.
+    if truncation:
+        gaps.truncation(code, message, declared=repr(value), **extra)
+    else:
+        gaps.unknown(code, message, declared=repr(value), **extra)
+    return 0
+
+
+def _compared(
+    gaps: _Gaps, what: str, declared: int, observed: int, unit: str
+) -> None:
+    """A counter the response declares against the rows it actually carries (H643B-3)."""
+    if declared == observed:
+        return
+    gaps.unknown(
+        "coverage-count-mismatch",
+        f"{what} declares {declared} {unit} but the response carries {observed} — the block "
+        "contradicts itself, so what was withheld is unknown and a negative answer is not available",
+        what=what,
+        declared=declared,
+        observed=observed,
+    )
+
+
 def _issue(code: str, message: str, **extra: Any) -> dict[str, Any]:
     """One ``unknown`` / ``ignored`` / ``errors`` row; ``sort_keys`` sorts it."""
     row: dict[str, Any] = {"code": code, "message": message}
@@ -926,7 +977,12 @@ def _check_coverage(box: Mapping[str, Any], gaps: _Gaps) -> dict[str, Any]:
                 "coverage.scan.complete is not true",
                 complete=scan.get("complete"),
             )
-        read_errors = _count(scan.get("readErrors")) or 0
+        read_errors = _counted(
+            scan.get("readErrors"),
+            code="coverage-scan-read-errors-not-a-count",
+            what="coverage.scan.readErrors",
+            gaps=gaps,
+        )
         if read_errors:
             gaps.unknown(
                 "coverage-scan-read-errors",
@@ -934,7 +990,13 @@ def _check_coverage(box: Mapping[str, Any], gaps: _Gaps) -> dict[str, Any]:
                 readErrors=read_errors,
             )
     direct = coverage.get("direct")
-    if isinstance(direct, Mapping):
+    if not isinstance(direct, Mapping):
+        gaps.unknown(
+            "coverage-direct-missing",
+            "coverage.direct is missing — without it the per-end direct truncation check "
+            "cannot run, so a negative answer is not available",
+        )
+    else:
         truncated = direct.get("truncated")
         if isinstance(truncated, Mapping):
             for side in _ENDS:
@@ -945,8 +1007,31 @@ def _check_coverage(box: Mapping[str, Any], gaps: _Gaps) -> dict[str, Any]:
                         end=side,
                         truncated=truncated.get(side),
                     )
+        # A call cannot report more answers than the per-call cap it declares.
+        reported = direct.get("reported")
+        reported = reported if isinstance(reported, Mapping) else {}
+        per_call = _count(direct.get("perCall"))
+        if per_call is not None:
+            for side in _ENDS:
+                declared = _count(reported.get(side))
+                if declared is not None and declared > per_call:
+                    gaps.unknown(
+                        "coverage-count-mismatch",
+                        f"coverage.direct.reported.{side} declares {declared} answers but "
+                        f"coverage.direct.perCall caps one call at {per_call} — the block "
+                        "contradicts itself, so a negative answer is not available",
+                        what=f"coverage.direct.reported.{side}",
+                        declared=declared,
+                        observed=per_call,
+                    )
     adjacent = coverage.get("adjacent")
-    if isinstance(adjacent, Mapping):
+    if not isinstance(adjacent, Mapping):
+        gaps.unknown(
+            "coverage-adjacent-missing",
+            "coverage.adjacent is missing — without it the adjacency call/cap check cannot "
+            "run, so a negative answer is not available",
+        )
+    else:
         calls = _count(adjacent.get("calls"))
         cap = _count(adjacent.get("cap"))
         if calls is not None and cap is not None and calls > cap:
@@ -956,7 +1041,13 @@ def _check_coverage(box: Mapping[str, Any], gaps: _Gaps) -> dict[str, Any]:
                 calls=calls,
                 cap=cap,
             )
-    per_call = _count(coverage.get("perCallTruncated")) or 0
+    per_call = _counted(
+        coverage.get("perCallTruncated"),
+        code="per-call-truncated-not-a-count",
+        what="coverage.perCallTruncated",
+        gaps=gaps,
+        truncation=True,
+    )
     if per_call:
         gaps.truncation(
             "per-call-truncated",
@@ -964,26 +1055,82 @@ def _check_coverage(box: Mapping[str, Any], gaps: _Gaps) -> dict[str, Any]:
             answers=per_call,
         )
     nodes = coverage.get("nodes")
-    if isinstance(nodes, Mapping) and nodes.get("truncated") is not False:
-        gaps.truncation(
-            "coverage-nodes-truncated",
-            "coverage.nodes.truncated is not false — vertices were dropped",
-            truncated=nodes.get("truncated"),
+    if not isinstance(nodes, Mapping):
+        gaps.unknown(
+            "coverage-nodes-missing",
+            "coverage.nodes is missing — without it the vertex truncation check cannot run, "
+            "so a negative answer is not available",
         )
+    else:
+        if nodes.get("truncated") is not False:
+            gaps.truncation(
+                "coverage-nodes-truncated",
+                "coverage.nodes.truncated is not false — vertices were dropped",
+                truncated=nodes.get("truncated"),
+            )
+        declared_nodes = _count(nodes.get("count"))
+        observed_nodes = box.get("nodes")
+        if declared_nodes is not None and isinstance(observed_nodes, list):
+            _compared(gaps, "coverage.nodes.count", declared_nodes, len(observed_nodes), "vertex(es)")
     edges = coverage.get("edges")
-    if isinstance(edges, Mapping) and edges.get("truncated") is not False:
-        gaps.truncation(
-            "coverage-edges-truncated",
-            "coverage.edges.truncated is not false — candidate edges were dropped",
-            truncated=edges.get("truncated"),
+    if not isinstance(edges, Mapping):
+        gaps.unknown(
+            "coverage-edges-missing",
+            "coverage.edges is missing — without it the candidate-edge truncation check "
+            "cannot run, so a negative answer is not available",
         )
+    else:
+        if edges.get("truncated") is not False:
+            gaps.truncation(
+                "coverage-edges-truncated",
+                "coverage.edges.truncated is not false — candidate edges were dropped",
+                truncated=edges.get("truncated"),
+            )
+        declared_edges = _count(edges.get("count"))
+        observed_edges = box.get("edges")
+        if declared_edges is not None and isinstance(observed_edges, list):
+            _compared(gaps, "coverage.edges.count", declared_edges, len(observed_edges), "edge(s)")
+    # A layer set the collector could not read hides a via's cross-layer jump.
+    layer_unreadable = coverage.get("layerUnreadable")
+    if layer_unreadable is not None:
+        unreadable = _count(layer_unreadable)
+        if unreadable is None:
+            gaps.unknown(
+                "layer-unreadable-not-a-count",
+                f"coverage.layerUnreadable is {layer_unreadable!r}, not a count — whether an "
+                "element's layer set was read is unknown, so a negative answer is not available",
+                declared=repr(layer_unreadable),
+            )
+        elif unreadable > 0:
+            gaps.unknown(
+                "layer-unreadable",
+                f"coverage.layerUnreadable is {unreadable} — that many element layer sets were "
+                "not read, so a via's cross-layer jump may have been missed and a negative "
+                "answer is not available",
+                layers=unreadable,
+            )
     budget = coverage.get("budget")
-    if isinstance(budget, Mapping) and budget.get("exhausted") is not None:
-        gaps.truncation(
-            "budget-exhausted",
-            f"a fixed budget ran out: {budget.get('exhausted')!r}",
-            budgetName=budget.get("exhausted"),
+    if not isinstance(budget, Mapping):
+        gaps.unknown(
+            "coverage-budget-missing",
+            "coverage.budget is missing — without it the budget-exhaustion check cannot run, "
+            "so a negative answer is not available",
         )
+    else:
+        exhausted = budget.get("exhausted")
+        if isinstance(exhausted, str) and exhausted:
+            gaps.truncation(
+                "budget-exhausted",
+                f"a fixed budget ran out: {exhausted!r}",
+                budgetName=exhausted,
+            )
+        elif exhausted is not None:
+            gaps.unknown(
+                "budget-exhausted-unreadable",
+                f"coverage.budget.exhausted is {exhausted!r}, not the name of a budget — which "
+                "budget ran out (if any) cannot be read, so a negative answer is not available",
+                declared=repr(exhausted),
+            )
     return copy.deepcopy(dict(coverage))
 
 
@@ -997,6 +1144,10 @@ def _check_frontier(box: Mapping[str, Any], gaps: _Gaps) -> int:
             "unexpanded is unknown",
         )
         return 0
+    coverage = box.get("coverage")
+    declared = _count(coverage.get("frontier")) if isinstance(coverage, Mapping) else None
+    if declared is not None and declared != len(frontier):
+        _compared(gaps, "coverage.frontier", declared, len(frontier), "unexpanded vertex(es)")
     if frontier:
         gaps.truncation(
             "frontier-unexpanded",

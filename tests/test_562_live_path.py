@@ -153,6 +153,8 @@ def _coverage(
     nets: tuple[str | None, str | None] = (NET, NET),
     nodes_count: int = 4,
     edges_count: int = 4,
+    frontier_count: int = 0,
+    layer_unreadable: int = 0,
 ) -> dict:
     return {
         "scan": {
@@ -179,9 +181,9 @@ def _coverage(
             "to": nets[1],
             "same": nets[0] is not None and nets[0] == nets[1],
         },
-        "layerUnreadable": 0,
+        "layerUnreadable": layer_unreadable,
         "seeds": 2,
-        "frontier": 0,
+        "frontier": frontier_count,
         "unknown": 0,
         "ignored": 0,
         "errors": 0,
@@ -204,16 +206,30 @@ def _probe(
     ignored: list | None = None,
     errors: list | None = None,
 ) -> dict:
+    node_rows = list(nodes or [])
+    edge_rows = list(edges or [])
+    frontier_rows = list(frontier or [])
     return {
         "page": {"uuid": "pcb-uuid-1", "type": "pcb"} if page is None else page,
         "readOnly": read_only,
         "from": _end("R1", "1", PAD_FROM) if from_end is None else from_end,
         "to": _end("J1", "1", PAD_TO) if to_end is None else to_end,
-        "nodes": list(nodes or []),
-        "edges": list(edges or []),
+        "nodes": node_rows,
+        "edges": edge_rows,
         "seeds": list(seeds or []),
-        "frontier": list(frontier or []),
-        "coverage": _coverage() if coverage is None else coverage,
+        "frontier": frontier_rows,
+        # `actions.ts:4902-4903` reports `count` as the size of the very array it
+        # sends, so the derived default keeps a hand-built payload consistent with
+        # the collector it models (H643B-3 compares the two).
+        "coverage": (
+            _coverage(
+                nodes_count=len(node_rows),
+                edges_count=len(edge_rows),
+                frontier_count=len(frontier_rows),
+            )
+            if coverage is None
+            else coverage
+        ),
         "unknown": list(unknown or []),
         "ignored": list(ignored or []),
         "errors": list(errors or []),
@@ -967,3 +983,205 @@ def test_an_unreadable_edges_array_is_a_gap() -> None:
 
     assert result.verdict == INDETERMINATE
     assert "edges-unreadable" in _codes(result.unknown)
+
+
+# --------------------------------------------------------------------------
+# §6.8 H643B: a field sent but unreadable, or a block contradicting itself
+#
+# The rule every test below pins: a field that is *absent* keeps today's reading
+# (the field's documented default); a field that is *present but unreadable*, or
+# that contradicts the rows sent with it, is a named gap — never "zero of that
+# thing". On a PCB "nothing was withheld" said from a value that never said so is
+# a false negative, which is why each case must reach INDETERMINATE and not the
+# clean NOT_PROVEN.
+# --------------------------------------------------------------------------
+def _negative_with(**overrides) -> dict:
+    """`_clean_negative()` with top-level coverage keys replaced (counts untouched)."""
+    payload = _clean_negative()
+    payload["coverage"].update(overrides)
+    return payload
+
+
+def _mismatches(result: LivePathResult) -> list[dict]:
+    return [row for row in result.unknown if row.get("code") == "coverage-count-mismatch"]
+
+
+@pytest.mark.parametrize("reported", [True, "3"])
+def test_a_per_call_truncation_count_that_is_not_a_number_is_a_named_gap(reported) -> None:
+    # H643B-1: `_count(...) or 0` folded `true`/`'3'` to 0 truncations and said
+    # `complete: true` from it. The field is present, so 0 is not its reading.
+    payload = _negative_with(perCallTruncated=reported)
+    result = _project(payload)
+
+    assert result.verdict == INDETERMINATE
+    assert "per-call-truncated-not-a-count" in _codes(result.unknown)
+    assert "per-call-truncated" not in _codes(result.unknown), "the count itself was never read"
+    assert result.coverage["complete"] is False
+    assert result.coverage["partial"] is True
+
+
+def test_an_absent_per_call_truncation_count_still_reads_as_zero() -> None:
+    payload = _clean_negative()
+    del payload["coverage"]["perCallTruncated"]
+    result = _project(payload)
+
+    assert result.verdict == NOT_PROVEN, "an absent field keeps its documented default"
+    assert "per-call-truncated" not in _codes(result.unknown)
+    assert "per-call-truncated-not-a-count" not in _codes(result.unknown)
+    assert result.coverage["partial"] is False
+
+
+def test_scan_read_errors_that_is_not_a_number_is_a_named_gap() -> None:
+    # H643B-1b: the same fold on `coverage.scan.readErrors` ('0' read as 0).
+    payload = _clean_negative()
+    payload["coverage"]["scan"]["readErrors"] = "0"
+    result = _project(payload)
+
+    assert result.verdict == INDETERMINATE
+    assert "coverage-scan-read-errors-not-a-count" in _codes(result.unknown)
+    assert "coverage-scan-read-errors" not in _codes(result.unknown)
+
+
+@pytest.mark.parametrize("block", ["direct", "adjacent", "nodes", "edges", "budget"])
+def test_a_missing_coverage_subblock_is_unknown_not_a_clean_negative(block) -> None:
+    # H643B-2: the collector always sends these five (`actions.ts:4882-4924`), so
+    # an absent one means this projection cannot say the check ran at all.
+    payload = _clean_negative()
+    del payload["coverage"][block]
+    result = _project(payload)
+
+    assert result.verdict == INDETERMINATE, f"a missing {block} block cannot support a negative"
+    assert f"coverage-{block}-missing" in _codes(result.unknown)
+    assert result.coverage["complete"] is False
+
+
+def test_a_node_count_that_disagrees_with_the_rows_is_a_mismatch() -> None:
+    # H643B-3: nodes.count=9 over two rows would hide seven vertices.
+    payload = _clean_negative()
+    payload["coverage"]["nodes"]["count"] = 9
+    result = _project(payload)
+
+    assert result.verdict == INDETERMINATE
+    rows = _mismatches(result)
+    assert len(rows) == 1
+    assert rows[0]["what"] == "coverage.nodes.count"
+    assert rows[0]["declared"] == 9 and rows[0]["observed"] == 2
+    assert result.coverage["partial"] is True
+
+
+def test_an_edge_count_that_disagrees_with_the_rows_is_a_mismatch() -> None:
+    payload = _clean_negative()
+    payload["coverage"]["edges"]["count"] = 5
+    result = _project(payload)
+
+    assert result.verdict == INDETERMINATE
+    rows = _mismatches(result)
+    assert len(rows) == 1
+    assert rows[0]["what"] == "coverage.edges.count"
+    assert rows[0]["declared"] == 5 and rows[0]["observed"] == 2
+
+
+def test_direct_reported_above_the_per_call_cap_is_a_mismatch() -> None:
+    # One call cannot report 300 answers when its own cap is 64.
+    payload = _clean_negative()
+    payload["coverage"]["direct"]["perCall"] = 64
+    payload["coverage"]["direct"]["reported"]["from"] = 300
+    result = _project(payload)
+
+    assert result.verdict == INDETERMINATE
+    rows = _mismatches(result)
+    assert len(rows) == 1
+    assert rows[0]["what"] == "coverage.direct.reported.from"
+    assert rows[0]["declared"] == 300 and rows[0]["observed"] == 64
+
+
+def test_the_frontier_count_that_disagrees_with_the_array_is_a_mismatch() -> None:
+    payload = _clean_negative()
+    payload["frontier"] = [_ref(LN1, LINE)]
+    payload["coverage"]["frontier"] = 2
+    result = _project(payload)
+
+    assert result.verdict == INDETERMINATE
+    rows = _mismatches(result)
+    assert len(rows) == 1
+    assert rows[0]["what"] == "coverage.frontier"
+    assert rows[0]["declared"] == 2 and rows[0]["observed"] == 1
+
+
+def test_matching_counts_are_never_a_mismatch() -> None:
+    # The other half of H643B-3: a consistent response stays a clean negative.
+    result = _project(_clean_negative())
+
+    assert result.verdict == NOT_PROVEN
+    assert _mismatches(result) == []
+    assert result.coverage["complete"] is True
+
+
+def test_layer_sets_that_could_not_be_read_block_the_negative() -> None:
+    # H643B-4: a via's cross-layer jump lives in a layer set, so an unread one
+    # can hide the very hop that would have made this CONNECTED.
+    payload = _negative_with(layerUnreadable=2)
+    result = _project(payload)
+
+    assert result.verdict == INDETERMINATE
+    rows = [row for row in result.unknown if row.get("code") == "layer-unreadable"]
+    assert len(rows) == 1 and rows[0]["layers"] == 2
+    assert "via" in rows[0]["message"]
+    assert result.coverage["partial"] is True
+
+
+def test_zero_unreadable_layer_sets_is_not_a_gap() -> None:
+    result = _project(_negative_with(layerUnreadable=0))
+
+    assert result.verdict == NOT_PROVEN
+    assert "layer-unreadable" not in _codes(result.unknown)
+    assert "layer-unreadable-not-a-count" not in _codes(result.unknown)
+
+
+@pytest.mark.parametrize("value", ["two", True, -1])
+def test_a_layer_unreadable_count_that_is_not_a_count_is_a_named_gap(value) -> None:
+    payload = _negative_with(layerUnreadable=value)
+    result = _project(payload)
+
+    assert result.verdict == INDETERMINATE
+    assert "layer-unreadable-not-a-count" in _codes(result.unknown)
+    assert "layer-unreadable" not in _codes(result.unknown)
+
+
+@pytest.mark.parametrize("value", [False, True, 0, []])
+def test_a_budget_flag_that_is_not_a_budget_name_is_unreadable(value) -> None:
+    # H643B-5: `is not None` turned `false` into "a fixed budget ran out: False".
+    payload = _negative_with(budget={"capMs": 120000, "elapsedMs": 40, "exhausted": value})
+    result = _project(payload)
+
+    assert result.verdict == INDETERMINATE
+    codes = _codes(result.unknown)
+    assert "budget-exhausted" not in codes
+    assert "budget-exhausted-unreadable" in codes
+    assert "a fixed budget ran out" not in json.dumps(result.as_dict()), (
+        "a flag that is not a budget name must not be reported as one"
+    )
+
+
+def test_a_named_budget_still_blocks_the_negative() -> None:
+    payload = _negative_with(budget={"capMs": 120000, "elapsedMs": 120001, "exhausted": "vertices"})
+    result = _project(payload)
+
+    assert result.verdict == INDETERMINATE
+    assert "budget-exhausted" in _codes(result.unknown)
+    assert "budget-exhausted-unreadable" not in _codes(result.unknown)
+    assert any(
+        "a fixed budget ran out: 'vertices'" in str(row.get("message"))
+        for row in result.unknown
+    )
+
+
+def test_a_null_budget_flag_is_not_a_gap() -> None:
+    result = _project(
+        _negative_with(budget={"capMs": 120000, "elapsedMs": 40, "exhausted": None})
+    )
+
+    assert result.verdict == NOT_PROVEN
+    assert "budget-exhausted" not in _codes(result.unknown)
+    assert "budget-exhausted-unreadable" not in _codes(result.unknown)
+
