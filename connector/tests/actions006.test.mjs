@@ -451,3 +451,248 @@ test('sch.geometry reports absent drawing namespaces as unavailable', async (t) 
   assert.equal(frame.data.meta.available.components, true);
   assert.equal(frame.data.meta.available.netlabels, true);
 });
+
+// ---------------------------------------------------------------------------
+// 696 / U-14②A — the V4 host (4.1.100) has no `sch_PrimitiveNetLabel`; a net
+// label is an `ISCH_PrimitiveAttribute` whose `Key == 'NET'`. `netlabels` may
+// be derived from the attribute namespace, but **only** when the native
+// namespace is genuinely absent, and a read that could not be completed must
+// stay `available: false` with a reason — never an empty list, because the
+// Python empty-page proof accepts `[]` + `available: true` as "provably empty".
+// ---------------------------------------------------------------------------
+
+/** An `ISCH_PrimitiveAttribute` stand-in: one `getState_*` per given field. */
+function attributeItem(id, fields) {
+  const item = { getState_PrimitiveId: () => id };
+  for (const [name, value] of Object.entries(fields)) {
+    item[`getState_${name}`] = () => value;
+  }
+  return item;
+}
+
+/**
+ * A V4 host: the net-label namespace is gone, and the attribute namespace
+ * records every `getAll` so a test can prove the fallback was (not) taken.
+ * `attributes` is an array, a factory (to throw or answer a non-array), or a
+ * plain wrong answer.
+ */
+function v4Host(attributes) {
+  const host = edaHost();
+  delete host.sch_PrimitiveNetLabel;
+  const reads = [];
+  host.sch_PrimitiveAttribute = {
+    async getAll() {
+      reads.push('getAll');
+      if (typeof attributes === 'function') return attributes();
+      return attributes;
+    },
+    async createNetLabel() {
+      return primitive('label-1');
+    },
+  };
+  return { host, reads };
+}
+
+test('sch.geometry keeps the native net-label path and never reads attributes', async (t) => {
+  const host = edaHost();
+  const attrReads = [];
+  host.sch_PrimitiveNetLabel = {
+    getAll: async () => [primitive('label-1', { getState_Net: () => 'V3' })],
+  };
+  host.sch_PrimitiveAttribute = {
+    async getAll() {
+      attrReads.push('getAll');
+      return [attributeItem('attr-net', { Key: 'NET', Net: 'V3' })];
+    },
+    async createNetLabel() {
+      return primitive('label-1');
+    },
+  };
+  withEda(t, host);
+  await connector.activate();
+
+  const frame = await call(host, 'sch.geometry', {});
+  assert.equal(frame.ok, true, JSON.stringify(frame));
+  assert.equal(frame.data.meta.available.netlabels, true, JSON.stringify(frame.data.meta));
+  assert.equal(frame.data.netlabels.length, 1);
+  assert.equal(frame.data.netlabels[0].primitiveId, 'label-1');
+  assert.equal(frame.data.netlabels[0].state.Net, 'V3');
+  // Contract 1: a native host pays no attribute read at all.
+  assert.deepEqual(attrReads, [], 'the native path must not touch sch_PrimitiveAttribute');
+});
+
+test('sch.geometry derives net labels from Key==NET when the native namespace is absent', async (t) => {
+  const { host, reads } = v4Host([
+    attributeItem('attr-net', { Key: 'NET', Net: 'V3', X: 120, Y: -40 }),
+  ]);
+  withEda(t, host);
+  await connector.activate();
+
+  const frame = await call(host, 'sch.geometry', {});
+  assert.equal(frame.ok, true, JSON.stringify(frame));
+  assert.equal(frame.data.meta.available.netlabels, true, JSON.stringify(frame.data.meta));
+  assert.equal(frame.data.netlabels.length, 1);
+  // The row keeps the host's own `getState_*` facts under `state`.
+  assert.equal(frame.data.netlabels[0].primitiveId, 'attr-net');
+  assert.equal(frame.data.netlabels[0].state.Key, 'NET');
+  assert.equal(frame.data.netlabels[0].state.Net, 'V3');
+  assert.equal(frame.data.netlabels[0].state.X, 120);
+  assert.equal(frame.data.meta.reasons?.netlabels, undefined);
+  assert.deepEqual(reads, ['getAll']);
+  // The other nine sections are untouched by the derivation.
+  assert.equal(frame.data.meta.available.components, true);
+  assert.equal(frame.data.meta.available.wires, true);
+  assert.equal(frame.data.meta.available.pins, true);
+  assert.equal(frame.data.meta.available.texts, true);
+});
+
+test('sch.geometry reports a page with no NET attribute as a real empty net-label reading', async (t) => {
+  const { host } = v4Host([
+    attributeItem('attr-d', { Key: 'Designator', Value: 'R1' }),
+  ]);
+  withEda(t, host);
+  await connector.activate();
+
+  const frame = await call(host, 'sch.geometry', {});
+  assert.equal(frame.ok, true, JSON.stringify(frame));
+  assert.equal(frame.data.meta.available.netlabels, true, JSON.stringify(frame.data.meta));
+  assert.deepEqual(frame.data.netlabels, []);
+  assert.equal(frame.data.meta.reasons?.netlabels, undefined);
+});
+
+test('sch.geometry excludes non-NET attributes without rewriting their state', async (t) => {
+  const { host } = v4Host([
+    attributeItem('attr-d', { Key: 'Designator', Value: 'R1', X: 1, Y: 2 }),
+    attributeItem('attr-net', { Key: 'NET', Net: 'GND', X: 3, Y: 4 }),
+    attributeItem('attr-v', { Key: 'Value', Value: '10k' }),
+  ]);
+  withEda(t, host);
+  await connector.activate();
+
+  const frame = await call(host, 'sch.geometry', {});
+  assert.equal(frame.ok, true, JSON.stringify(frame));
+  assert.equal(frame.data.meta.available.netlabels, true);
+  assert.deepEqual(frame.data.netlabels.map((row) => row.primitiveId), ['attr-net']);
+  assert.equal(frame.data.netlabels[0].state.Key, 'NET');
+  assert.equal(frame.data.netlabels[0].state.Net, 'GND');
+});
+
+test('a throwing native net-label read is named and never papered over by attributes', async (t) => {
+  const host = edaHost();
+  host.sch_PrimitiveNetLabel = {
+    getAll: async () => {
+      throw new Error('native net label read broke');
+    },
+  };
+  let attrReads = 0;
+  host.sch_PrimitiveAttribute = {
+    async getAll() {
+      attrReads += 1;
+      return [attributeItem('attr-net', { Key: 'NET', Net: 'V3' })];
+    },
+    async createNetLabel() {
+      return primitive('label-x');
+    },
+  };
+  withEda(t, host);
+  await connector.activate();
+
+  const frame = await call(host, 'sch.geometry', {});
+  assert.equal(frame.ok, true, JSON.stringify(frame));
+  assert.equal(frame.data.meta.available.netlabels, false);
+  assert.deepEqual(frame.data.netlabels, []);
+  assert.match(frame.data.meta.reasons.netlabels, /native net label read broke/);
+  assert.equal(attrReads, 0, 'a broken native read must not be replaced by the attribute fallback');
+});
+
+test('a throwing attribute read leaves net labels unavailable with the reason', async (t) => {
+  const { host } = v4Host(() => {
+    throw new Error('attribute read broke');
+  });
+  withEda(t, host);
+  await connector.activate();
+
+  const frame = await call(host, 'sch.geometry', {});
+  assert.equal(frame.ok, true, JSON.stringify(frame));
+  assert.equal(frame.data.meta.available.netlabels, false);
+  assert.deepEqual(frame.data.netlabels, []);
+  assert.match(frame.data.meta.reasons.netlabels, /sch_PrimitiveAttribute\.getAll/);
+  assert.match(frame.data.meta.reasons.netlabels, /attribute read broke/);
+});
+
+test('an attribute answer that is not an array is unknown, not empty', async (t) => {
+  const { host } = v4Host({ items: [] });
+  withEda(t, host);
+  await connector.activate();
+
+  const frame = await call(host, 'sch.geometry', {});
+  assert.equal(frame.ok, true, JSON.stringify(frame));
+  assert.equal(frame.data.meta.available.netlabels, false);
+  assert.deepEqual(frame.data.netlabels, []);
+  assert.match(frame.data.meta.reasons.netlabels, /instead of an array/);
+});
+
+test('one attribute whose Key cannot be read makes the whole section unavailable', async (t) => {
+  // A missing accessor and a throwing one both mean "this attribute's Key is
+  // unknown", so a NET row cannot be excluded by inspection — the section has
+  // no honest answer and must not read as an empty page.
+  const missing = attributeItem('attr-1', { Net: 'V3' });
+  const throwing = {
+    getState_PrimitiveId: () => 'attr-2',
+    getState_Key: () => {
+      throw new Error('Key getter broke');
+    },
+  };
+  for (const broken of [missing, throwing]) {
+    const { host } = v4Host([attributeItem('attr-net', { Key: 'NET', Net: 'V3' }), broken]);
+    withEda(t, host);
+    await connector.activate();
+
+    const frame = await call(host, 'sch.geometry', {});
+    assert.equal(frame.ok, true, JSON.stringify(frame));
+    assert.equal(frame.data.meta.available.netlabels, false);
+    assert.deepEqual(frame.data.netlabels, []);
+    assert.match(frame.data.meta.reasons.netlabels, /Key/);
+    connector.deactivate();
+  }
+});
+
+test('a partially readable attribute dump is unavailable, never a partial net-label list', async (t) => {
+  // `deepDump` records a disclosure error for a getter that throws. One good
+  // NET row beside a broken one must not be returned as if it were the whole
+  // page — the empty-page proof would accept that answer.
+  const broken = { getState_PrimitiveId: () => 'attr-broken', getState_Key: () => 'NET' };
+  Object.defineProperty(broken, 'getState_Net', {
+    enumerable: true,
+    configurable: true,
+    get() {
+      throw new Error('dump broke');
+    },
+  });
+  const { host } = v4Host([
+    attributeItem('attr-net', { Key: 'NET', Net: 'V3' }),
+    broken,
+  ]);
+  withEda(t, host);
+  await connector.activate();
+
+  const frame = await call(host, 'sch.geometry', {});
+  assert.equal(frame.ok, true, JSON.stringify(frame));
+  assert.equal(frame.data.meta.available.netlabels, false);
+  assert.deepEqual(frame.data.netlabels, []);
+  assert.match(frame.data.meta.reasons.netlabels, /dump broke/);
+});
+
+test('a host with no attribute namespace at all leaves net labels unavailable', async (t) => {
+  const host = edaHost();
+  delete host.sch_PrimitiveNetLabel;
+  delete host.sch_PrimitiveAttribute;
+  withEda(t, host);
+  await connector.activate();
+
+  const frame = await call(host, 'sch.geometry', {});
+  assert.equal(frame.ok, true, JSON.stringify(frame));
+  assert.equal(frame.data.meta.available.netlabels, false);
+  assert.deepEqual(frame.data.netlabels, []);
+  assert.match(frame.data.meta.reasons.netlabels, /sch_PrimitiveAttribute/);
+});

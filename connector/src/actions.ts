@@ -5107,12 +5107,21 @@ function blobLike(value: any): boolean {
   }
 }
 
-/** One geometry namespace: every primitive, deep-dumped, with its uuid. */
-async function geometryOf(eda: Eda, namespace: string) {
+/**
+ * One geometry namespace, from a namespace already read off the host.
+ *
+ * Split out of :func:`geometryOf` so `netlabels` can decide *before* reading
+ * whether the host has the native namespace at all (V4 answers with `Key=='NET'`
+ * attributes instead — see :func:`netlabelsOf`) without reading it twice, and
+ * without a second copy of this dumping loop.
+ */
+async function geometryFromNamespace(
+  namespace: string,
+  nsRead: { value?: any; error?: string },
+) {
   // Every step here can fail on an exotic host object, and each failure must
   // be *named* — a silent `{available:false}` is what made this look like
   // "the page is empty" instead of "the read broke".
-  const nsRead = readMember(eda, namespace);
   const ns = nsRead.value;
   if (nsRead.error !== undefined || !ns || typeof ns !== 'object') {
     return { available: false as const, items: [], reason: `read ${namespace}: ${nsRead.error ?? 'absent'}` };
@@ -5156,6 +5165,131 @@ async function geometryOf(eda: Eda, namespace: string) {
   };
 }
 
+/** One geometry namespace: every primitive, deep-dumped, with its uuid. */
+async function geometryOf(eda: Eda, namespace: string) {
+  return geometryFromNamespace(namespace, readMember(eda, namespace));
+}
+
+/**
+ * `netlabels` for an editor whose host has **no** `sch_PrimitiveNetLabel`.
+ *
+ * Measured on EDA Pro 4.1.100 (`test V4`, U-14, `evidence/u14/REPORT.md` §6.4):
+ * that host has no net-label namespace at all — a net label is an
+ * `ISCH_PrimitiveAttribute` whose `Key` is `'NET'`. Reading only the native
+ * namespace therefore answered "absent" on every page, `meta.available.netlabels`
+ * stayed `false` forever, and the Python empty-page proof
+ * (`_draw_geometry_readable`) — correctly — never admitted a page for reuse.
+ *
+ * The derivation is deliberately narrow:
+ *
+ * - It is taken **only** when the native namespace is genuinely absent (no read
+ *   error *and* no object). A namespace that exists but whose `getAll` is missing
+ *   or throws keeps its own named failure: answering a second, different reading
+ *   there would paper over a real read error instead of reporting it.
+ * - It invents nothing: `primitiveId` and `state` are the host's own
+ *   `getState_*` facts, in exactly the shape the native path reports
+ *   (`PrimitiveId` + a deep dump), so a downstream consumer cannot tell the two
+ *   apart by shape. Non-NET attributes are excluded, not rewritten.
+ * - `[]` with `available: true` is answered **only** when the attribute table was
+ *   read whole and every item's `Key` could be judged. An absent/throwing
+ *   attribute namespace, a `getAll` that answers a non-array, an unreadable
+ *   `Key`, or a dump that disclosed a read error answers `available: false` with
+ *   the reason. "We could not read it" must never look like "there is nothing":
+ *   the empty-page proof fails closed on exactly that difference (566-A-1/2).
+ */
+async function netlabelsFromAttributes(eda: Eda) {
+  const nsRead = readMember(eda, 'sch_PrimitiveAttribute');
+  const ns = nsRead.value;
+  if (nsRead.error !== undefined || !ns || typeof ns !== 'object') {
+    return {
+      available: false as const,
+      items: [],
+      reason: 'read sch_PrimitiveAttribute (no sch_PrimitiveNetLabel on this host): '
+        + `${nsRead.error ?? 'absent'}`,
+    };
+  }
+  const getAllRead = readMember(ns, 'getAll');
+  const getAll = getAllRead.value;
+  if (typeof getAll !== 'function') {
+    return {
+      available: false as const,
+      items: [],
+      reason: 'read sch_PrimitiveAttribute.getAll (no sch_PrimitiveNetLabel on this host): '
+        + `${getAllRead.error ?? 'not a function'}`,
+    };
+  }
+  let raw: unknown;
+  try {
+    raw = await settle(getAll.call(ns));
+  } catch (error) {
+    return {
+      available: false as const,
+      items: [],
+      reason: 'call sch_PrimitiveAttribute.getAll() (no sch_PrimitiveNetLabel on this host): '
+        + `${String((error as Error)?.message ?? error)}`,
+    };
+  }
+  if (!Array.isArray(raw)) {
+    return {
+      available: false as const,
+      items: [],
+      reason: 'sch_PrimitiveAttribute.getAll answered '
+        + `${raw === undefined ? 'undefined' : typeof raw} instead of an array — `
+        + 'the attribute list is unknown, not empty',
+    };
+  }
+  const out: unknown[] = [];
+  const readErrors: string[] = [];
+  let index = 0;
+  for (const item of raw) {
+    const label = `attribute[${index}]`;
+    index += 1;
+    // `getState` collapses "the accessor is absent" and "the call threw" into
+    // one `undefined` — and a row whose Key reads as nothing would then be
+    // silently dropped as "not a net label". Whether this attribute *is* a net
+    // label has to be a fact, so its Key is read strictly (same reader
+    // `sch.list_attributes` uses for exactly this reason).
+    const keyRead = await readAttributeField(item, 'Key');
+    if (keyRead.error !== undefined) {
+      return {
+        available: false as const,
+        items: [],
+        reason: `${label}: ${keyRead.error} — this attribute cannot be classified, `
+          + 'so the net-label list is unknown, not empty',
+      };
+    }
+    if (keyRead.value !== 'NET') continue;
+    const uuid = await getState(item, 'PrimitiveId', readErrors);
+    out.push({
+      primitiveId: uuid == null ? null : String(uuid),
+      state: await deepDump(item, 0, 4, 512, readErrors),
+    });
+  }
+  if (readErrors.length) {
+    // One disclosed read error is enough to leave the *whole* section unproven:
+    // returning the rows that happened to survive would hand the empty-page
+    // proof a page it cannot see all of.
+    return {
+      available: false as const,
+      items: [],
+      reason: `${readErrors.length} read(s) failed; first: ${readErrors[0]}`,
+    };
+  }
+  return { available: true as const, items: out };
+}
+
+/**
+ * The `netlabels` section: the native namespace when this host has one, and the
+ * V4 `Key=='NET'` attribute derivation only when it genuinely does not.
+ */
+async function netlabelsOf(eda: Eda) {
+  const nsRead = readMember(eda, 'sch_PrimitiveNetLabel');
+  const nativeAbsent = nsRead.error === undefined
+    && (nsRead.value === undefined || nsRead.value === null);
+  if (!nativeAbsent) return geometryFromNamespace('sch_PrimitiveNetLabel', nsRead);
+  return netlabelsFromAttributes(eda);
+}
+
 /**
  * `sch.geometry` — full geometry of the open schematic page.
  *
@@ -5185,7 +5319,9 @@ export const schGeometry: ActionHandler = async (params, eda) => {
   const components = await geometryOf(eda, 'sch_PrimitiveComponent');
   const wires = await geometryOf(eda, 'sch_PrimitiveWire');
   const pins = await geometryOf(eda, 'sch_PrimitivePin');
-  const netlabels = await geometryOf(eda, 'sch_PrimitiveNetLabel');
+  // V4 (4.1.100) has no net-label namespace; the section is then derived from
+  // the ATTR `Key=='NET'` rows — and from nothing else (`netlabelsOf`).
+  const netlabels = await netlabelsOf(eda);
   // 566-A-2: the drawing primitives, in the key order the Python side names
   // (`drawapply.DRAWING_SECTIONS`). Each is a real host namespace; a failed read
   // is `available: false` with its reason, never a silent empty list.
