@@ -13,9 +13,10 @@ than restating it. Three owners, three jobs:
   the circuit: whether a satellite touches its owner, whether a ``decoupling``
   island holds a signal net, whether it shares a power net, and whether the two
   documents place the same parts.
-* :func:`boardwise.core.archipelago.derive_archipelago_ports` — the ports, from
-  ``net.members → part → island`` and nothing else (§2.1 / §8). The draft states
-  no ``ports`` key at all, and the schema has none.
+* :func:`boardwise.engines.islandlayout.island_subgraphs` — the ports, from
+  ``net.members → part → island`` and nothing else (§2.1 / §8), read through each
+  subgraph's ``crossing_nets`` / ``internal_nets``. The draft states no ``ports``
+  key at all, and the schema has none.
 
 Every refusal is a ``ValueError`` naming who and why, which is what makes the
 negative cases readable with ``pytest.raises(match=…)``: the match is the text
@@ -31,10 +32,11 @@ from typing import Any
 
 import pytest
 
-from boardwise.core.archipelago import derive_archipelago_ports, validate_archipelago
+from boardwise.core.archipelago import validate_archipelago
 from boardwise.core.circuitspec import CircuitSpec
 from boardwise.core.islands import IMPLICIT_ISLAND_ID
 from boardwise.core.presentationspec import PresentationSpec
+from boardwise.engines.islandlayout import island_subgraphs
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "docs" / "examples" / "archipelago_min"
 CIRCUIT = EXAMPLES / "mcu_cluster.circuit.json"
@@ -70,11 +72,21 @@ def validate_contract(
     return spec
 
 
+def project_ports(
+    circuit: CircuitSpec, spec: PresentationSpec
+) -> tuple[dict[str, set[str]], set[str]]:
+    """The production ports: one island's crossing nets, and what stays inside."""
+    subgraphs = island_subgraphs(circuit, spec)
+    ports = {s.island_id: {net.net_id for net in s.crossing_nets} for s in subgraphs}
+    internal = {net.net_id for s in subgraphs for net in s.internal_nets}
+    return ports, internal
+
+
 def derive_ports(
     circuit: CircuitSpec, raw_dict: dict[str, Any]
 ) -> tuple[dict[str, set[str]], set[str]]:
-    """A valid draft's ports: parse → validate → derive (§2.1 / §8)."""
-    return derive_archipelago_ports(circuit, validate_contract(circuit, raw_dict))
+    """A valid draft's ports: parse → validate → the production projection."""
+    return project_ports(circuit, validate_contract(circuit, raw_dict))
 
 
 def _island_entry(draft: dict[str, Any], island_id: str) -> dict[str, Any]:
@@ -125,14 +137,14 @@ def test_derived_ports_match_the_documented_tables(circuit, presentation):
 
 def test_ports_are_derived_from_the_netlist_not_the_presentation(circuit, presentation):
     spec = validate_contract(circuit, presentation)
-    normal = derive_archipelago_ports(circuit, spec)
+    normal = project_ports(circuit, spec)
     assert normal[0] == EXPECTED_PORTS
     # A `ports` claim the document itself would refuse (see the negative case
     # below) is injected where derivation would see it if it read one at all.
     for island in spec.islands or ():
         setattr(island, "ports", {"VDD", "NOT-A-NET"})
     assert all(hasattr(island, "ports") for island in spec.islands or ())
-    assert derive_archipelago_ports(circuit, spec) == normal
+    assert project_ports(circuit, spec) == normal
 
 
 def test_rejects_a_part_claimed_by_a_second_module(circuit, draft):
@@ -271,7 +283,7 @@ def test_legacy_port_derivation_skips_parts_the_spec_does_not_place(circuit, pre
     outside.id = "X_ONLY"
     outside.members = ["X9.1"]
     local_circuit.nets.append(outside)
-    ports, internal = derive_archipelago_ports(local_circuit, spec)
+    ports, internal = project_ports(local_circuit, spec)
     assert ports == EXPECTED_PORTS
     assert "X_ONLY" not in internal
     assert all("X_ONLY" not in island_ports for island_ports in ports.values())

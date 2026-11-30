@@ -18,15 +18,13 @@ Separate module because `islands.py` never sees a netlist, and the plan check is
 a fact about two documents that no parser can decide.  Nothing here lays
 anything out, reads a coordinate, parses a note, or writes a second netlist.
 
-**Four** public functions and one error class share a shape with a single
+**Three** public functions and one error class share a shape with a single
 deliberate exception: **legacy is not an error** — a spec stating none of the
 four keys is the 520j reading and is not refused.  `validate_archipelago` and
-`validate_archipelago_plan` return on such a document before reading it, and
-`derive_archipelago_ports` derives it by the legacy rules (the implicit single
-island, no archipelago validation) rather than raising.  The exception is
-`validate_archipelago_island_plan`: it asks whether *this* plan is *this*
-island's own picture, a legacy document declares no island, so it refuses by
-name (538A).  That is not "legacy is an error" but "this question has no answer
+`validate_archipelago_plan` return on such a document before reading it.  The
+exception is `validate_archipelago_island_plan`: it asks whether *this* plan is
+*this* island's own picture, a legacy document declares no island, so it refuses
+by name (538A).  That is not "legacy is an error" but "this question has no answer
 on a legacy document" — the one honest reading of a question with no subject.
 """
 
@@ -41,7 +39,6 @@ from .presentationspec import PresentationSpec
 
 __all__ = [
     "ArchipelagoError",
-    "derive_archipelago_ports",
     "validate_archipelago",
     "validate_archipelago_island_plan",
     "validate_archipelago_plan",
@@ -110,69 +107,6 @@ def validate_archipelago(
                     "the owner's rail, so the two must be on one power net, not "
                     "merely near each other (§2.3)"
                 )
-
-
-def derive_archipelago_ports(
-    circuit: CircuitSpec, presentation: PresentationSpec
-) -> tuple[dict[str, set[str]], set[str]]:
-    """``net.members → part → island``: the ports, and the nets that stay inside.
-
-    For an archipelago the contract is checked **first**:
-    :func:`validate_archipelago` runs before any net is read, so a structure or
-    part-coverage breach — including a repeated part — is refused here and not
-    last-wins'd away by the ``part → island`` table.
-
-    The islands are then the only input on the presentation side, read through
-    :meth:`PresentationSpec.effective_islands` (an islands-less spec is the single
-    implicit island: no ports, every net that touches it is internal; a net that
-    touches no declared island is skipped).  No handwritten ``ports`` is
-    read and the schema has none (§2.1).  A net reaching two or more islands is a
-    port of **each** island it touches (「岛间名字接」); one that stays inside an
-    island is ``internal``.  Every declared island appears in the answer, even one
-    no net crosses.
-
-    A member whose part is in no island is read two ways, because the two
-    readings ask different questions:
-
-    * **archipelago** — refused (:class:`ArchipelagoError`): every circuit part is
-      in exactly one island, so an unplaced pin is a partition that dropped it;
-    * **legacy** — skipped, exactly as :func:`boardwise.core.islands.cross_island_nets`
-      does: the island documents partition the *spec's* parts while a circuit may
-      carry parts the spec never mentions, and inventing an island for them here
-      would be a second partition.  A net that touches no declared island at all
-      is skipped too — it is not evidence that anything stays inside.
-    """
-    archipelago = presentation.is_archipelago
-    if archipelago:
-        validate_archipelago(circuit, presentation)
-    islands = presentation.effective_islands()
-    ports: dict[str, set[str]] = {island.id: set() for island in islands}
-    owner = {part: island.id for island in islands for part in island.parts}
-    internal: set[str] = set()
-    for net in circuit.nets:
-        touched: list[str] = []
-        for member in net.members:
-            island_id = owner.get(member.split(".", 1)[0])
-            if island_id is None:
-                if archipelago:
-                    raise ArchipelagoError(
-                        f"net {net.id} member {member}: its part is in no island "
-                        "— ports are derived through the partition, so a pin it "
-                        "does not place has no island to be a port of (§2.1)"
-                    )
-                continue
-            if island_id not in touched:
-                touched.append(island_id)
-        if not touched:
-            # Legacy only (an archipelago places every part): a net no declared
-            # island touches says nothing about what stays inside one.
-            continue
-        if len(touched) < 2:
-            internal.add(net.id)
-            continue
-        for island_id in touched:
-            ports[island_id].add(net.id)
-    return ports, internal
 
 
 def validate_archipelago_plan(

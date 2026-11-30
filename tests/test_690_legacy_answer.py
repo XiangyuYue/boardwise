@@ -1,15 +1,10 @@
 """690：`legacy is not an error` 只有一个例外，而它不算撒谎（636B-01）。
 
-守的是 `boardwise.core.archipelago` **模块 docstring** 的总述句。那句话原来说
-「All three functions share one shape: legacy is not an error」，两个地方不真：
-函数是四个不是三个；而且「legacy 不是错误」这条规则**有例外**——
-`validate_archipelago_island_plan` 对 legacy 文档是按名拒绝的（538A）。
+守的是 `boardwise.core.archipelago` **模块 docstring** 的总述句：公开函数是三个，
+且「legacy 不是错误」这条规则**有例外**——`validate_archipelago_island_plan`
+对 legacy 文档是按名拒绝的（538A），因为它问的问题在 legacy 文档上没有主语。
 
-下面的表把四个函数的 legacy 答案钉死。第三行 `derive_archipelago_ports` 的期望
-不是 `({}, set())`：一份不带 `islands` 的 legacy 文档经
-`PresentationSpec.effective_islands()` 读作**隐式单岛** `"all"`，所以端口恒有一个
-`"all"` 键（无网跨岛），而落在其上的网都算 `internal`。这是 520j 的既有读数，
-不是空表。
+下面的表把三个函数的 legacy 答案钉死；表还必须覆盖整个公开面，少一行就红。
 """
 
 from __future__ import annotations
@@ -22,7 +17,7 @@ from boardwise.core.circuitspec import CircuitSpec, SpecNet, SpecPart
 from boardwise.core.layoutplan import LayoutPlan
 from boardwise.core.presentationspec import PresentationSpec
 
-#: 岛 id 用不上真岛：legacy 文档没有岛，第四行只证明「按名拒绝」。
+#: 岛 id 用不上真岛：legacy 文档没有岛，最后一行只证明「按名拒绝」。
 ABSENT_ISLAND = "mcu_core"
 
 
@@ -77,7 +72,7 @@ def plan() -> LayoutPlan:
     return LayoutPlan()
 
 
-#: 四个函数的 legacy 答案，一行一个。`call(module, circuit, presentation, plan)`。
+#: 三个函数的 legacy 答案，一行一个。`call(module, circuit, presentation, plan)`。
 LEGACY_ANSWERS: list[tuple[str, Callable, object]] = [
     (
         "validate_archipelago",
@@ -85,14 +80,6 @@ LEGACY_ANSWERS: list[tuple[str, Callable, object]] = [
             circuit, presentation
         ),
         None,
-    ),
-    (
-        # 隐式单岛 `"all"`，无跨岛网 → 无端口、三张网全 internal。
-        "derive_archipelago_ports",
-        lambda module, circuit, presentation, plan: module.derive_archipelago_ports(
-            circuit, presentation
-        ),
-        ({"all": set()}, {"VCC", "GND", "SIG"}),
     ),
     (
         "validate_archipelago_plan",
@@ -121,7 +108,7 @@ LEGACY_ANSWERS: list[tuple[str, Callable, object]] = [
     ids=[row[0] for row in LEGACY_ANSWERS],
 )
 def test_legacy_answer(circuit, presentation, plan, name, call, expected):
-    """`name` 的 legacy 答案必须是 `expected`；四个函数共用一张表。"""
+    """`name` 的 legacy 答案必须是 `expected`；三个函数共用一张表。"""
     module = _module()
     if isinstance(expected, _Raises):
         error = getattr(module, expected.error_name)
@@ -134,3 +121,10 @@ def test_legacy_answer(circuit, presentation, plan, name, call, expected):
             )
         return
     assert call(module, circuit, presentation, plan) == expected
+
+
+def test_the_table_covers_every_public_function():
+    """Each public function has a legacy row; adding one without a row goes red."""
+    module = _module()
+    errors = {name for name in module.__all__ if name.endswith("Error")}
+    assert {name for name, _, _ in LEGACY_ANSWERS} == set(module.__all__) - errors
