@@ -3376,9 +3376,11 @@ def check_page(
 
     frames = _checked_frames(page_layout, presentation_spec)
     plan = page_layout.plan
-    placed = _placed_parts(plan, _profile_map(profiles))
+    profile_map = _profile_map(profiles)
+    placed = _placed_parts(plan, profile_map)
     derived = _derive(plan, placed)
     membership = _part_membership(plan, presentation_spec)
+    nets_by_module = _nets_by_module(circuit_spec, presentation_spec)
     cross = _cross_module_wires(plan, frames, derived, circuit_spec)
 
     violations: list[HardViolation] = []
@@ -3388,7 +3390,7 @@ def check_page(
     ))
     violations.extend(_check_geometry_framed(
         plan, placed, frames, membership,
-        _nets_by_module(circuit_spec, presentation_spec),
+        nets_by_module,
         _attached_pairs(presentation_spec),
     ))
     violations.extend(_check_part_membership(plan, membership, presentation_spec))
@@ -3400,6 +3402,9 @@ def check_page(
         presentation_spec, circuit_spec, frames, cross,
     ))
     violations.extend(_check_page_keepouts(frames, reserved))
+    violations.extend(_check_page_keepouts_on_objects(
+        plan, placed, profile_map, frames, membership, nets_by_module, reserved,
+    ))
 
     metrics, reasons = _page_metrics(plan, presentation_spec, frames, cross)
     return CheckResult(
@@ -4264,6 +4269,175 @@ def _check_page_keepouts(
                     f"frame {_box_text(frame)} — a reserved region and a module "
                     "cannot share the canvas, and the page may not shrink the "
                     "module's own drawing to get out of the way"
+                ),
+            ))
+    return out
+
+
+#: How many object names one object-level keep-out finding lists before it
+#: counts the rest. The list is for a reader ("which object is in the reserved
+#: region"), not for the ledger: the *finding* is the keep-out, one per module.
+_KEEPOUT_NAMED_OBJECTS = 4
+
+
+def _page_drawn_objects(
+    plan: LayoutPlan,
+    placed: Sequence[_PlacedPart],
+    profile_map: Mapping[str, SymbolProfile],
+    frames: Mapping[str, Box],
+    membership: Mapping[str, tuple[str, ...]],
+    nets_by_module: Mapping[str, tuple[str, ...]],
+) -> tuple[
+    list[tuple[str, Box, frozenset[str]]],
+    list[tuple[str, list[tuple[float, float]], frozenset[str]]],
+    list[tuple[str, tuple[float, float], frozenset[str]]],
+]:
+    """Every object the page draws, with the modules it belongs to (633A-06).
+
+    One enumeration, built from the readers this module already has, because
+    the page's keep-out rule must test the same objects every other rule tests:
+
+    - **bodies and pin tips** come from :func:`_placed_parts` — ``_PlacedPart``
+      carries the pose-applied pin tips (``pins``) and the drawn body (``body``),
+      the same two facts :func:`_check_geometry_framed` and :func:`_part_extent`
+      read. A pin tip is a *point*, not a box: the tip's own extent is zero, and
+      inventing a box around it would be the approximation this batch may not
+      make, so the tips are returned as points and tested with
+      :func:`_inside`;
+    - **texts** are :func:`_text_boxes`' closed set — a ``LayoutText``, every
+      pin name/number row, a ``LayoutLabel``, a flag's glyph and name row, and
+      the name the host prints on a wire — i.e. the designators, values, net
+      names and notes actually printed;
+    - **conductors** are ``plan.segments``, each with its polyline, so the test
+      can clip sub-segment by sub-segment instead of using a bounding box (a
+      wire routed *around* a reserved region has a box that covers it, which is
+      the false positive constraint 6 already refuses).
+
+    ``owners`` is what a finding is filed against: a part's modules
+    (``membership``) plus the frames its extent reaches into, a text's own
+    part's modules plus the frames its box overlaps, a conductor's net's
+    modules (``nets_by_module`` — a cross-module wire belongs to both ends)
+    plus the frames it runs through. Only *some* attribution is possible for a
+    text no part owns and no frame holds; such a text is left to
+    :func:`_check_geometry_framed`, which reports a text in no frame.
+    """
+    boxed: list[tuple[str, Box, frozenset[str]]] = []
+    wired: list[tuple[str, list[tuple[float, float]], frozenset[str]]] = []
+    tipped: list[tuple[str, tuple[float, float], frozenset[str]]] = []
+
+    def held_by(box: Box) -> frozenset[str]:
+        """The module frames that hold some of this box."""
+        return frozenset(
+            name for name, frame in frames.items() if _overlap(box, frame)
+        )
+
+    def wire_held_by(points: Sequence[tuple[float, float]]) -> frozenset[str]:
+        """The module frames a polyline runs into (a vertex in, or an edge through)."""
+        return frozenset(
+            name for name, frame in frames.items()
+            if any(_inside(point, frame) for point in points)
+            or any(
+                _clip_to_box(start, end, frame) is not None
+                for start, end in _edges(points)
+            )
+        )
+
+    for part in sorted(placed, key=lambda item: item.part_id):
+        own = frozenset(membership.get(part.part_id, ()))
+        owners = own | held_by(_part_extent(part))
+        if part.body is not None:
+            boxed.append((f"parts[{part.part_id}]", part.body, owners))
+        for number in sorted(part.pins):
+            tipped.append((f"parts[{part.part_id}].pins[{number}]",
+                           part.pins[number], owners))
+    for name, box, owner, text in _text_boxes(plan, profile_map):
+        owners = held_by(box)
+        owners = owners | frozenset(membership.get(owner, ()))
+        boxed.append((f"{name} {text!r}" if text else name, box, owners))
+    for index, segment in enumerate(plan.segments):
+        points = [tuple(point) for point in segment.points]
+        if len(points) < 2:
+            continue
+        owners = wire_held_by(points) | frozenset(
+            nets_by_module.get(segment.net, ())
+        )
+        wired.append((f"segments[{index}]", points, owners))
+    return boxed, wired, tipped
+
+
+def _check_page_keepouts_on_objects(
+    plan: LayoutPlan,
+    placed: Sequence[_PlacedPart],
+    profile_map: Mapping[str, SymbolProfile],
+    frames: Mapping[str, Box],
+    membership: Mapping[str, tuple[str, ...]],
+    nets_by_module: Mapping[str, tuple[str, ...]],
+    keepouts: Sequence[Box],
+) -> list[HardViolation]:
+    """A page-level keep-out may not land on **any object the page draws**.
+
+    633A-06: :func:`_check_page_keepouts` compares the keep-out against the
+    module **frames**, and a frame is not a module's whole drawing. A pin tip
+    that reaches past its frame's edge, a text row anchored at the edge, a wire
+    that leaves the frame — each is drawn in the page, each is what a reader
+    sees, and every one of them could sit in the title block while the frame
+    that owns it stayed clear. "The frame does not overlap" is therefore only
+    half the question, and this is the other half, asked of the same objects the
+    drawing layer's constraint 6 tests (:func:`_check_page`): a box for a body
+    and a text, the clipped polyline for a conductor, the point for a pin tip.
+
+    One finding per (**keep-out, module**) — the object list is what makes it
+    actionable, not a reason to file one finding per tip. A module whose own
+    frame already overlaps the keep-out is **not** seen here: that defect is
+    :func:`_check_page_keepouts`' sentence, and re-filing it per object would
+    report one mistake as forty (rule 4 of 633A-06).
+    """
+    if not frames or not keepouts:
+        return []
+    boxed, wired, tipped = _page_drawn_objects(
+        plan, placed, profile_map, frames, membership, nets_by_module,
+    )
+    out: list[HardViolation] = []
+    for index, keep in enumerate(keepouts):
+        clear = {
+            name for name, frame in frames.items() if not _overlap(keep, frame)
+        }
+        if not clear:
+            continue
+        landed: dict[str, set[str]] = {}
+
+        def note(owners: frozenset[str], name: str) -> None:
+            for owner in owners & clear:
+                landed.setdefault(owner, set()).add(name)
+
+        for name, box, owners in boxed:
+            if _overlap(box, keep):
+                note(owners, name)
+        for name, points, owners in wired:
+            if _first_box_crossing(points, keep) is not None:
+                note(owners, name)
+        for name, point, owners in tipped:
+            if _inside(point, keep):
+                note(owners, name)
+        for name in sorted(landed):
+            found = sorted(landed[name])
+            listed = found[:_KEEPOUT_NAMED_OBJECTS]
+            more = len(found) - len(listed)
+            out.append(HardViolation(
+                kind=KIND_PAGE_KEEPOUT_CONFLICT,
+                objects=(
+                    f"keepouts[{index}]", f"pageLayout.modules[{name}]", *listed,
+                ),
+                evidence=(
+                    f"the keep-out {_box_text(keep)} is reserved, and module "
+                    f"{name!r}'s frame {_box_text(frames[name])} clears it — but "
+                    f"{len(found)} object(s) the module draws do not: "
+                    + ", ".join(listed)
+                    + (f" and {more} more" if more > 0 else "")
+                    + ". A frame that clears a reserved region does not clear the "
+                    "objects drawn past it: a pin tip, a text row or a wire that "
+                    "reaches out of its frame lies in the reserved region all the "
+                    "same, and no reading of the page recovers what it prints there"
                 ),
             ))
     return out

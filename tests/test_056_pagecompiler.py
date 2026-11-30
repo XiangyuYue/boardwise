@@ -1489,3 +1489,150 @@ def test_the_page_asks_the_same_local_label_questions_as_the_module_entry():
     assert "facts-missing" in result.categories()
     detail = " ".join(failure.detail for failure in result.failures)
     assert "localLabelObligations names 'NOPE'" in detail
+
+
+# ------------------------------------------------- 633A-06 禁地物件级判据
+#
+# `_check_page_keepouts`（readability.py:4250 起）只比「禁地 × 模块框」，所以一个
+# 伸出帧外的物件（引脚脚尖、贴边文字、伸出去的导线）躺在标题栏里时页闸看不见它：
+# 帧没压到，就算它没压到。下面四条用例钉住补上的那一半——物件级判据复用页域既有的
+# 元素枚举（`_placed_parts` 的 body/pins、`_text_boxes` 的文字行、`plan.segments`
+# 的多段线），并按 633A-06 规则 4 不重复报「框已压到」的那一格。
+
+_HASH = "a" * 64
+
+
+def _keepout_circuit(*part_ids: str) -> CircuitSpec:
+    """Each part on its own pair of nets, so no rule but the keep-out one fires."""
+    return circuit(
+        [part(part_id, "R0402", "10k") for part_id in part_ids],
+        [
+            net(f"IN_{part_id}", "power", [f"{part_id}.1"])
+            for part_id in part_ids
+        ] + [
+            net(f"OUT_{part_id}", "signal", [f"{part_id}.2"])
+            for part_id in part_ids
+        ],
+    )
+
+
+def _keepout_spec(*module_rows) -> PresentationSpec:
+    from boardwise.core.presentationspec import PresentationModule
+
+    return PresentationSpec(
+        modules=[
+            PresentationModule(id=module_id, parts=list(part_ids))
+            for module_id, part_ids in module_rows
+        ],
+        grammar_ref="voltage-divider",
+    )
+
+
+def _keepout_layout(*placements, texts=()) -> LayoutPlan:
+    from boardwise.core.layoutplan import LayoutPart, LayoutSource
+
+    book = library()
+    return LayoutPlan(
+        source=LayoutSource(circuit_sha256=_HASH, presentation_sha256=_HASH),
+        parts=[
+            LayoutPart(part_id=part_id, symbol_ref="R0402",
+                       symbol_hash=book["R0402"].geometry_hash(), x=x, y=y)
+            for part_id, x, y in placements
+        ],
+        texts=list(texts),
+    )
+
+
+def test_a_keep_out_is_judged_against_the_pin_tip_that_reaches_past_the_frame():
+    """633A-06: 框外的引脚脚尖落进标题栏 —— 帧不重叠也是一个违规。"""
+    page = PageLayoutPlan(
+        plan=_keepout_layout(("R1", 100.0, 100.0)),
+        modules=[PageModule(id="main", parts=["R1"],
+                            frame=(80.0, 40.0, 120.0, 130.0))],
+        page_box=(-400.0, -400.0, 900.0, 900.0),
+    )
+    tip_keep_out = (90.0, 140.0, 120.0, 170.0)  # holds pin 1's tip (100, 150)
+    frame = page.modules[0].frame
+    assert not readability._overlap(keep_out := tip_keep_out, frame)
+
+    result = readability.check_page(
+        page, _keepout_circuit("R1"), _keepout_spec(("main", ["R1"])),
+        library(), keepouts=(keep_out,),
+    )
+    found = [item for item in result.hard_violations
+             if item.kind == "page-keepout-conflict"]
+    assert len(found) == 1, [item.render() for item in found]
+    conflict = found[0]
+    assert conflict.objects[0] == "keepouts[0]"
+    assert conflict.objects[1] == "pageLayout.modules[main]"
+    assert any(item.startswith("parts[R1].pins[1]") for item in conflict.objects[2:]), \
+        conflict.objects
+    assert "clears it" in conflict.evidence
+
+
+def test_a_keep_out_is_judged_against_a_text_row_that_reaches_past_the_frame():
+    """633A-06: 贴边的文字（这里是一条值行）落进标题栏，同样是一条。"""
+    from boardwise.core.layoutplan import LayoutText
+
+    text = LayoutText(kind="value", text="10k", bbox=(190.0, 290.0, 270.0, 320.0),
+                      part_id="R1", x=230.0, y=306.0)
+    page = PageLayoutPlan(
+        plan=_keepout_layout(("R1", 100.0, 100.0), texts=(text,)),
+        modules=[PageModule(id="main", parts=["R1"],
+                            frame=(80.0, 40.0, 120.0, 160.0))],
+        page_box=(-400.0, -400.0, 900.0, 900.0),
+    )
+    keep_out = (185.0, 285.0, 275.0, 325.0)
+    assert not readability._overlap(keep_out, page.modules[0].frame)
+
+    result = readability.check_page(
+        page, _keepout_circuit("R1"), _keepout_spec(("main", ["R1"])),
+        library(), keepouts=(keep_out,),
+    )
+    found = [item for item in result.hard_violations
+             if item.kind == "page-keepout-conflict"]
+    assert len(found) == 1, [item.render() for item in found]
+    assert found[0].objects[1] == "pageLayout.modules[main]"
+    assert any(item.startswith("texts[0]") and "10k" in item
+               for item in found[0].objects[2:]), found[0].objects
+
+
+def test_a_keep_out_clear_of_the_frames_and_the_objects_is_reported_by_nothing():
+    """反向对照：框与物件都在禁地外 —— 零条（新判据不许误报）。"""
+    page = PageLayoutPlan(
+        plan=_keepout_layout(("R1", 100.0, 100.0)),
+        modules=[PageModule(id="main", parts=["R1"],
+                            frame=(80.0, 40.0, 120.0, 160.0))],
+        page_box=(-400.0, -400.0, 900.0, 900.0),
+    )
+    result = readability.check_page(
+        page, _keepout_circuit("R1"), _keepout_spec(("main", ["R1"])),
+        library(), keepouts=((600.0, 600.0, 700.0, 700.0),),
+    )
+    assert result.hard_violations == [], [
+        item.render() for item in result.hard_violations
+    ]
+
+
+def test_a_keep_out_on_a_frame_still_reports_the_frame_once_and_not_per_object():
+    """633A-06 规则 4：框已压到的那一格保持既有那一条，不按物件再报。"""
+    page = PageLayoutPlan(
+        plan=_keepout_layout(("R1", 100.0, 100.0), ("R2", 300.0, 100.0)),
+        modules=[
+            PageModule(id="a", parts=["R1"], frame=(80.0, 40.0, 120.0, 160.0)),
+            PageModule(id="b", parts=["R2"], frame=(280.0, 40.0, 320.0, 160.0)),
+        ],
+        page_box=(-400.0, -400.0, 900.0, 900.0),
+    )
+    keep_out = page.modules[0].frame  # the frame, and every object inside it
+
+    result = readability.check_page(
+        page, _keepout_circuit("R1", "R2"),
+        _keepout_spec(("a", ["R1"]), ("b", ["R2"])),
+        library(), keepouts=(keep_out,),
+    )
+    found = [item for item in result.hard_violations
+             if item.kind == "page-keepout-conflict"]
+    assert len(found) == 1, [item.render() for item in found]
+    assert found[0].objects == ("keepouts[0]", "pageLayout.modules[a]"), \
+        found[0].objects
