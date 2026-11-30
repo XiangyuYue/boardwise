@@ -26,6 +26,7 @@ from boardwise.core.geometry import (
     TrackSegment,
     ViaGeometry,
 )
+from boardwise.core.measure import _element_layers
 from boardwise.core.netpath import (
     CONNECTED,
     INDETERMINATE,
@@ -468,8 +469,33 @@ def test_n11_a_via_spanning_both_layers_connects_the_chain():
     assert via_row["layers"] == [1, 2]
 
 
-def test_n11_a_via_that_skips_the_bottom_layer_breaks_the_chain():
-    result = find_net_path(_two_layer_chain(unused=(2,)), "R1.1", "R2.1")
+def _four_layer_chain_skipping(inner: int = 15) -> BoardGeometry:
+    """The same chain on a 4-layer board, with the far track on an inner layer.
+
+    639B-2 moved **this fixture only**: the old one ran the chain on a 2-layer
+    board and had the via say ``unused_inner_layers=[2]`` — an **outer** id, so
+    the old reading silently shortened the barrel to one face and answered a
+    clean ``NOT_PROVEN``. That record is exactly the hole. The 「a via that
+    skips a layer breaks the chain」 semantic is pinned here on a layer the
+    declaration may legally name (a real inner layer, 15), and the assertions
+    below are unchanged.
+    """
+    return _board(
+        layers=_layers(TOP, BOTTOM, PLANE, INNER2),
+        pads=(
+            _pad("R1", "1", "N1", 0, 0, layers=(1,)),
+            _pad("R2", "1", "N1", 100, 0, layers=(inner,)),
+        ),
+        tracks=(
+            _track("tTop", "N1", 1, (0, 0), (50, 0)),
+            _track("tInner", "N1", inner, (50, 0), (100, 0)),
+        ),
+        vias=(_via("v1", "N1", 50, 0, unused_inner_layers=(inner,)),),
+    )
+
+
+def test_n11_a_via_that_skips_an_inner_layer_breaks_the_chain():
+    result = find_net_path(_four_layer_chain_skipping(), "R1.1", "R2.1")
 
     assert result.verdict == NOT_PROVEN
     assert result.path == []
@@ -733,3 +759,276 @@ def test_the_projection_refuses_nan_outright():
 
     with pytest.raises(ValueError):
         NetPathResult(verdict=CONNECTED, coverage={"x": float("nan")}).to_json()
+
+
+# ---------------------------------------------------------------------------
+# Hole 639B — endpoint identity, repeated ids, honest coverage, zero-length LINE
+# ---------------------------------------------------------------------------
+
+
+def test_b1_a_track_whose_id_is_a_pad_key_cannot_stand_in_for_that_pad():
+    """639B-1: ``_net_shape_records`` emits tracks **before** pads.
+
+    So a track whose id is literally ``R1.1`` used to win the single shared id
+    dictionary and become the ``from`` endpoint. The track below reaches R2's
+    pad and never R1's, so under that first-wins index the answer was a walked
+    ``CONNECTED`` — a path that claims to start at R1.1 while the copper it
+    walked is somewhere else.
+    """
+    board = _board(
+        pads=(_pad("R1", "1", "N1", 0, 0), _pad("R2", "1", "N1", 100, 0)),
+        tracks=(_track("R1.1", "N1", 1, (60, 0), (100, 0)),),
+    )
+    result = find_net_path(board, "R1.1", "R2.1")
+
+    assert result.verdict != CONNECTED
+    assert result.verdict == INDETERMINATE
+    assert _codes(result.unknown) == ["element_id_collision"]
+    assert result.unknown[0]["id"] == "R1.1"
+    assert result.unknown[0]["kinds"] == ["pad", "track"]
+    assert result.path == []
+    # The track is still a vertex: it is real copper, only not the endpoint.
+    assert result.coverage["graph"]["vertices"] == 3
+
+
+def test_b1_the_same_copper_with_an_ordinary_track_id_answers_as_before():
+    """The collision fix changes the id only, never the graph reading."""
+    board = _board(
+        pads=(_pad("R1", "1", "N1", 0, 0), _pad("R2", "1", "N1", 100, 0)),
+        tracks=(_track("t1", "N1", 1, (60, 0), (100, 0)),),
+    )
+    result = find_net_path(board, "R1.1", "R2.1")
+
+    assert result.verdict == NOT_PROVEN
+    assert result.unknown == []
+    assert result.path == []
+    assert result.coverage["graph"] == {"vertices": 3, "edges": 1, "excluded": 0}
+
+
+def test_b3_two_tracks_with_one_id_are_disclosed_and_both_stay_in_the_graph():
+    """639B-3: a repeated track id is evidence, not a reason to drop copper.
+
+    Each record is its own copper and the graph addresses vertices by index, so
+    removing either copy would have broken a real chain and turned a walked
+    ``CONNECTED`` into a false negative. Both are kept; the ambiguity is said.
+    """
+    board = _board(
+        pads=(_pad("R1", "1", "N1", 0, 0), _pad("R2", "1", "N1", 100, 0)),
+        tracks=(
+            _track("dup", "N1", 1, (0, 0), (50, 0)),
+            _track("dup", "N1", 1, (50, 0), (100, 0)),
+        ),
+    )
+    result = find_net_path(board, "R1.1", "R2.1")
+
+    assert result.verdict == CONNECTED
+    assert _codes(result.unknown) == ["duplicate_element_id"]
+    row = result.unknown[0]
+    assert (row["id"], row["kind"], row["count"]) == ("dup", "track", 2)
+    # Both copies are in the graph and both were walked.
+    assert result.coverage["graph"]["vertices"] == 4
+    assert result.coverage["graph"]["excluded"] == 0
+    assert [walk["id"] for walk in result.path] == ["R1.1", "dup", "dup", "R2.1"]
+
+
+def test_b4_a_failed_graph_alignment_still_reports_real_element_counts(monkeypatch):
+    """639B-4: ``coverage.elements`` is inventory, so it is known before the loop.
+
+    The alignment guard fires when the measured shapes stop agreeing with the
+    records — a state no board can express today, because both passes share the
+    ``_element_layers`` predicate (which is why the second check is marked
+    ``pragma: no cover``). The mismatch the guard exists for is therefore
+    injected: one pad record too many. The old code filled ``elements`` *after*
+    the loop, so this answer carried ``elements`` all zeros beside a
+    ``coverage.board`` with the real numbers, which reads as 「no copper on this
+    net」 instead of 「the graph could not be aligned」.
+    """
+    board = _board(
+        pads=(_pad("R1", "1", "N1", 0, 0), _pad("R2", "1", "N1", 100, 0)),
+        tracks=(_track("t1", "N1", 1, (0, 0), (100, 0)),),
+        pours=(_pour("p1", "N1", 1, [(40, -5), (60, -5), (60, 5), (40, 5)]),),
+    )
+    from boardwise.core import netpath as netpath_module
+
+    real = netpath_module._net_shape_records
+
+    def one_pad_record_too_many(board_, net_, *, with_area):
+        rows = real(board_, net_, with_area=with_area)
+        first_pad = next(row for row in rows if row[1].kind == "pad")
+        return rows + [first_pad]
+
+    monkeypatch.setattr(netpath_module, "_net_shape_records", one_pad_record_too_many)
+    result = find_net_path(board, "R1.1", "R2.1")
+
+    assert result.verdict == INDETERMINATE
+    assert _codes(result.errors) == ["graph_alignment"]
+    assert result.coverage["elements"] == {
+        "pads": 2,
+        "tracks": 1,
+        "vias": 0,
+        "pours": 1,
+    }
+    # ... and the inventory agrees with the board-level counts beside it.
+    board_counts = result.coverage["board"]
+    assert board_counts["pads"] == result.coverage["elements"]["pads"]
+    assert board_counts["tracks"] == result.coverage["elements"]["tracks"]
+    assert board_counts["vias"] == result.coverage["elements"]["vias"]
+    assert board_counts["pours"] == result.coverage["elements"]["pours"]
+    # The loop never finished, so no vertex/edge count may be claimed.
+    assert result.coverage["graph"] == {"vertices": 0, "edges": 0, "excluded": 0}
+
+
+def test_b5_a_zero_length_track_between_two_pads_is_a_gap_not_a_hop():
+    """639B-5: a ``LINE`` with one point is a self-contradicting record.
+
+    Width 20 at (7,0) would touch both pads by ``measure._touching`` and answer
+    ``CONNECTED`` for a 14-mil gap that no copper spans. It is disclosed
+    (``degenerate_track``) *and* kept out of the graph, so it can neither carry
+    the walk nor leave the negative answer looking final.
+    """
+    board = _board(
+        pads=(_pad("R1", "1", "N1", 0, 0), _pad("R2", "1", "N1", 14, 0)),
+        tracks=(_track("z", "N1", 1, (7, 0), (7, 0), width=20.0),),
+    )
+    result = find_net_path(board, "R1.1", "R2.1")
+
+    assert result.verdict != CONNECTED
+    assert result.verdict == INDETERMINATE
+    assert _codes(result.unknown) == ["degenerate_track"]
+    row = result.unknown[0]
+    assert (row["id"], row["width"], row["x"], row["y"]) == ("z", 20.0, 7.0, 0.0)
+    assert result.path == []
+    assert result.coverage["graph"] == {"vertices": 2, "edges": 0, "excluded": 1}
+
+
+# ---------------------------------------------------------------------------
+# 639B-2 — ``unused_inner_layers`` is checked before it is believed
+#
+# The hole: the via layer set read the declaration with no check at all, so an
+# id that is not an inner copper layer either raised (``int("abc")``) or
+# silently shortened the barrel while ``unknown`` stayed empty. The reading is
+# now: an id that converts to ``int`` and sits on this board's **inner** copper
+# is subtracted as before; every other entry keeps its layer (the conservative
+# direction — a kept layer can only remove a false negative) and is reported.
+# ---------------------------------------------------------------------------
+
+INNER2 = LayerInfo(layer_id=16, name="Inner2", layer_type="SIGNAL")
+
+
+def _four_layer_board(*, unused: tuple) -> BoardGeometry:
+    """A 4-layer board whose inner copper is 15 / 16 (the EasyEDA id layout)."""
+    return _board(
+        layers=_layers(TOP, BOTTOM, PLANE, INNER2),
+        vias=(_via("v1", "N1", 0, 0, unused_inner_layers=unused),),
+    )
+
+
+def test_639b2_a_readable_inner_unused_layer_is_subtracted_and_raises_no_problem():
+    board = _four_layer_board(unused=(15,))
+    problems: list[dict] = []
+
+    layers = _element_layers(board, board.vias[0], via=True, problems=problems)
+
+    assert layers == {1, 2, 16}, "a readable declaration still shortens the barrel"
+    assert problems == [], "the legal input is the negative control for the outlet"
+    assert (
+        _element_layers(board, board.vias[0], via=True) == {1, 2, 16}
+    ), "the default problems=None keeps today's silent behaviour"
+
+
+def test_639b2_an_outer_unused_layer_is_kept_and_reported():
+    board = _four_layer_board(unused=(1,))
+    problems: list[dict] = []
+
+    layers = _element_layers(board, board.vias[0], via=True, problems=problems)
+
+    assert layers == {1, 2, 15, 16}, "an outer id may not shorten the barrel"
+    assert [row["code"] for row in problems] == ["via-unused-layer-invalid"]
+    assert problems[0]["id"] == "v1"
+    assert problems[0]["layer"] == "1"
+    assert problems[0]["layerIds"] == [1, 2, 15, 16]
+    assert problems[0]["reason"] == "not an inner copper layer of this board"
+
+
+def test_639b2_a_non_numeric_unused_layer_does_not_raise_and_is_reported():
+    board = _four_layer_board(unused=("abc",))
+    problems: list[dict] = []
+
+    layers = _element_layers(board, board.vias[0], via=True, problems=problems)
+
+    assert layers == {1, 2, 15, 16}, "the whole barrel is kept"
+    assert len(problems) == 1
+    assert problems[0]["layer"] == "'abc'"
+
+    bool_board = _four_layer_board(unused=(True,))
+    bool_problems: list[dict] = []
+    assert _element_layers(
+        bool_board, bool_board.vias[0], via=True, problems=bool_problems
+    ) == {1, 2, 15, 16}, "bool is not an integer"
+    assert len(bool_problems) == 1, "and it is reported, not silently accepted"
+
+
+def test_639b2_an_id_the_board_has_no_copper_on_is_kept_and_reported():
+    board = _four_layer_board(unused=(99,))
+    problems: list[dict] = []
+
+    layers = _element_layers(board, board.vias[0], via=True, problems=problems)
+
+    assert layers == {1, 2, 15, 16}
+    assert [row["code"] for row in problems] == ["via-unused-layer-invalid"]
+    assert problems[0]["layer"] == "99"
+
+
+def test_639b2_a_via_with_an_unreadable_unused_layer_is_disclosed_not_negative():
+    board = _board(
+        layers=_layers(TOP, BOTTOM, PLANE, INNER2),
+        pads=(
+            _pad("R1", "1", "N1", 0, 0, layers=(1,)),
+            _pad("R2", "1", "N1", 100, 0, layers=(2,)),
+        ),
+        vias=(_via("v1", "N1", 50, 0, unused_inner_layers=(1,)),),
+    )
+
+    result = find_net_path(board, "R1.1", "R2.1")
+
+    codes = _codes(result.unknown)
+    assert "via_unused_layer_invalid" in codes
+    assert codes.count("via_unused_layer_invalid") == 1, (
+        "vias_in and vias_dropped both measure the via; the outlet is de-duplicated"
+    )
+    assert result.verdict == INDETERMINATE, "not a clean negative"
+    assert result.verdict != NOT_PROVEN
+    row = next(r for r in result.unknown if r["code"] == "via_unused_layer_invalid")
+    assert row["id"] == "v1"
+    assert row["layer"] == "1"
+    assert row["layerIds"] == [1, 2, 15, 16]
+    assert "neither asserted nor ruled out" in row["message"]
+
+
+def test_639b2_an_id_that_is_outer_on_a_board_with_no_inner_layer_is_kept():
+    """The old hole, pinned: a 2-layer board has no inner layer at all."""
+    board = _board(vias=(_via("v1", "N1", 0, 0, unused_inner_layers=(2,)),))
+    problems: list[dict] = []
+
+    layers = _element_layers(board, board.vias[0], via=True, problems=problems)
+
+    assert layers == {1, 2}, "the bottom face may not be subtracted away"
+    assert [row["code"] for row in problems] == ["via-unused-layer-invalid"]
+    assert problems[0]["layer"] == "2"
+    assert problems[0]["layerIds"] == [1, 2]
+
+
+def test_639b2_a_two_layer_via_naming_the_bottom_face_is_not_a_clean_negative():
+    board = _board(
+        pads=(
+            _pad("R1", "1", "N1", 0, 0, layers=(1,)),
+            _pad("R2", "1", "N1", 100, 0, layers=(2,)),
+        ),
+        vias=(_via("v1", "N1", 50, 0, unused_inner_layers=(2,)),),
+    )
+
+    result = find_net_path(board, "R1.1", "R2.1")
+
+    assert result.verdict == INDETERMINATE, "not a clean negative"
+    assert result.verdict != NOT_PROVEN
+    assert "via_unused_layer_invalid" in _codes(result.unknown)

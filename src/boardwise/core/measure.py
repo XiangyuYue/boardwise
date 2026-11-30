@@ -39,7 +39,7 @@ from __future__ import annotations
 import math
 from bisect import bisect_left
 from dataclasses import dataclass, field
-from typing import Sequence
+from typing import Any, Sequence
 
 from . import measuremath
 from .geometry import (
@@ -1689,12 +1689,54 @@ def _copper_layer_ids(board: BoardGeometry) -> list[int]:
 
 
 def _element_layers(
-    board: BoardGeometry, element, *, via: bool = False, plated: bool | None = None
+    board: BoardGeometry,
+    element,
+    *,
+    via: bool = False,
+    plated: bool | None = None,
+    problems: list[dict[str, Any]] | None = None,
 ) -> set[int]:
     """Copper layers one element physically occupies.
 
     * **via** — every copper layer except ``unused_inner_layers``. This is
       the vertical barrel plus its annular rings.
+
+      **The declaration is checked before it is believed** (task 639B-2).
+      ``unused_inner_layers`` promises *inner* layers, so an id the reading
+      cannot place is a self-contradictory record, not an instruction to delete
+      copper: a non-``int`` entry (``bool`` is not an integer), an id the board
+      has no copper on, or an **outer** layer id is **kept** on the element and
+      reported instead of subtracted. The conservative direction is deliberate:
+      keeping a layer can only remove a false negative, while silently
+      subtracting one shortens the barrel and makes a cross-layer hop disappear
+      while ``unknown`` stays empty.
+
+      **Which layer is outer** is read from the layer table, not from id
+      ordering: the outer faces are the copper layers whose
+      :attr:`~boardwise.core.geometry.LayerInfo.layer_type` is ``TOP`` or
+      ``BOTTOM``. EasyEDA Pro numbers them 1 = Top / 2 = Bottom and puts the
+      inner copper at 15, 16, … (``geometry.StackupEntry``: the 毕设FOC four
+      copper layers sit at z order 1 / 15 / 16 / 2 but at id order
+      ``[1, 2, 15, 16]``), so 「min and max id」 would call *16* outer and the
+      real bottom face inner — measured: that reading broke
+      ``test_133a``'s ``[15, 16] → [1, 2]`` and ``test_125b``'s ``[15]``, both
+      legal inner-layer declarations. Only when the board carries no
+      ``TOP``/``BOTTOM`` type at all (a hand-built fixture with a bare id table)
+      does the reading fall back to the minimum and maximum id — a **兜底猜测**,
+      and the only board it is safe on is one with **no inner layers**, where
+      the answer is the same either way.
+
+      An id that does convert to ``int`` **and** sits on this board's inner
+      copper is subtracted exactly as before. Reading a non-``list``
+      declaration (``None``, a scalar) is 「no declaration」 — today's actual
+      behaviour.
+
+      ``problems`` is the keyword-only disclosure outlet: when a caller passes
+      a list, one ``via-unused-layer-invalid`` row is appended per rejected
+      entry (``id`` / ``layer`` as a JSON-safe string / ``layerIds`` as the
+      board's copper, verbatim). ``None`` — the default at every existing call
+      site — keeps today's silent behaviour, so the returned set differs from
+      the old one only for the entries this reading refuses.
     * **pad** — :attr:`~boardwise.core.geometry.PadGeometry.effective_layer_ids`,
       i.e. what the parser established about where the copper physically is
       (task 127b): all copper layers for a through-hole / Multi-Layer pad, the
@@ -1734,7 +1776,54 @@ def _element_layers(
     """
     copper = _copper_layer_ids(board)
     if via:
-        unused = {int(v) for v in getattr(element, "unused_inner_layers", [])}
+        # 639B-2: ``unused_inner_layers`` names *inner* layers, so the id is
+        # checked before it is believed. Only an id that converts to ``int``
+        # and sits on this board's inner copper is subtracted; everything else
+        # keeps its layer (the conservative direction: a kept layer can only
+        # remove a false negative) and is disclosed through ``problems`` when a
+        # caller passed one.
+        raw = getattr(element, "unused_inner_layers", None)
+        if not isinstance(raw, list):
+            raw = []
+        # 639B-2 实测修正：外层**不是** id 的最小/最大。EasyEDA Pro 的 copper
+        # id 是 1=Top、2=Bottom、15/16…=Inner（geometry.StackupEntry 的实读：
+        # 毕设FOC 四层铜按 z 序是 1/15/16/2，按 id 升序是 [1, 2, 15, 16]），
+        # 所以 min/max 会把 **16** 当外层，而真正的底面 2 当内层——
+        # test_133a 的 `[15, 16] → [1, 2]` 与 test_125b 的 `[15]` 一改就红。
+        # 外层因此按层定义读：``layer_type`` TOP/BOTTOM；层表没有说话
+        # （手搓板只有 id 表）时退回 id 的 min/max —— 那是**兜底猜测**，
+        # 只有「该板没有内层」时两种读法同答案，才安全。
+        copper_infos = read_stackup(board).copper_layers
+        copper = [info.layer_id for info in copper_infos]
+        outer = {
+            info.layer_id
+            for info in copper_infos
+            if info.layer_type in ("TOP", "BOTTOM")
+        }
+        if not outer and copper:
+            outer = {copper[0], copper[-1]}
+        inner = {lid for lid in copper if lid not in outer}
+        unused: set[int] = set()
+        for entry in raw:
+            layer_id: int | None = None
+            if not isinstance(entry, bool):
+                try:
+                    layer_id = int(entry)
+                except (TypeError, ValueError):
+                    layer_id = None
+            if layer_id is not None and layer_id in inner:
+                unused.add(layer_id)
+                continue
+            if problems is not None:
+                problems.append(
+                    {
+                        "code": "via-unused-layer-invalid",
+                        "id": getattr(element, "id", None),
+                        "layer": repr(entry),
+                        "layerIds": list(copper),
+                        "reason": "not an inner copper layer of this board",
+                    }
+                )
         return {lid for lid in copper if lid not in unused}
     if isinstance(element, PadGeometry):
         resolved = element.effective_layer_ids

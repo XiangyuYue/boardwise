@@ -338,6 +338,26 @@ def _track_usable(track: Any) -> bool:
     )
 
 
+def _track_degenerate(track: Any) -> bool:
+    """True when a track's two endpoints are one point (zero-length copper).
+
+    Such a record contradicts itself: it is a ``LINE``, and a line joins two
+    distinct places, yet its ``length`` is ``0.0``. Its copper is therefore
+    either 「a segment of no length」 or 「no copper at all」, and the record
+    cannot say which. Neither reading may be assumed here. The first would let
+    a wide stub sitting at one point join pads on both sides of a gap it never
+    crossed — a fabricated ``CONNECTED``; the second would be a silent absence
+    and would let a ``NOT_PROVEN`` be stated as clean. So the record is kept
+    out of the graph *and* disclosed (``degenerate_track``), which blocks both
+    false directions: it cannot carry the walk and it becomes an evidence gap,
+    never a certain answer.
+
+    Only call this for a track :func:`_track_usable` already accepted, so the
+    reported width/coordinates are finite numbers.
+    """
+    return track.start == track.end or float(track.length) == 0.0
+
+
 def _via_usable(via: Any) -> bool:
     """A via is usable when its barrel is finite and physically possible.
 
@@ -466,15 +486,54 @@ def _build_vertices(
     # The same skips `_net_shape_records` applies, replayed so each shape keeps
     # its own record: `_net_shape_records` reports ids only, and the report
     # needs width / diameters / shape / angle, which live on the record.
+    # 639B-2: both via readings share one ``problems`` outlet — a via whose
+    # ``unused_inner_layers`` names a layer this board has no *inner* copper on
+    # is kept on that layer (``measure._element_layers``'s conservative read)
+    # and has to be disclosed here, because this is the only caller that can
+    # carry an 「unknown」 back to a verdict.
+    via_problems: list[dict[str, Any]] = []
     pads_in = [pad for pad in geo.pads if _element_layers(board, pad)]
     tracks_in = [track for track in geo.tracks if _element_layers(board, track)]
-    vias_in = [via for via in geo.vias if _element_layers(board, via, via=True)]
+    vias_in = [
+        via
+        for via in geo.vias
+        if _element_layers(board, via, via=True, problems=via_problems)
+    ]
 
     pads_dropped = [pad for pad in geo.pads if not _element_layers(board, pad)]
     tracks_dropped = [
         track for track in geo.tracks if not _element_layers(board, track)
     ]
-    vias_dropped = [via for via in geo.vias if not _element_layers(board, via, via=True)]
+    vias_dropped = [
+        via
+        for via in geo.vias
+        if not _element_layers(board, via, via=True, problems=via_problems)
+    ]
+
+    # The same via is measured twice (``vias_in`` and ``vias_dropped``), so the
+    # outlet carries each rejected entry twice; de-duplicate by (id, layer) and
+    # sort so the report is byte-stable, then disclose one evidence gap per
+    # entry. The member decision itself is untouched above.
+    _seen_via_problems: set[tuple[Any, Any]] = set()
+    for _problem in sorted(
+        via_problems, key=lambda row: (str(row.get("id")), str(row.get("layer")))
+    ):
+        _key = (_problem.get("id"), _problem.get("layer"))
+        if _key in _seen_via_problems:
+            continue
+        _seen_via_problems.add(_key)
+        unknown.append(
+            _issue(
+                "via_unused_layer_invalid",
+                "this via's unused-layer declaration names a layer that is not an "
+                "inner copper layer of this board; the barrel is kept on that layer "
+                "by the conservative read, so a cross-layer hop through it can be "
+                "neither asserted nor ruled out",
+                id=_problem.get("id"),
+                layer=_problem.get("layer"),
+                layerIds=_problem.get("layerIds"),
+            )
+        )
 
     for pad in pads_dropped:
         if pad.effective_layer_ids is None:
@@ -538,6 +597,44 @@ def _build_vertices(
             )
         )
 
+    # The four element counts depend only on this net's inventory, never on the
+    # vertex loop, so they are stated **before** it: the loop can return early
+    # (`graph_alignment`) and a report whose ``coverage.elements`` was all zeros
+    # while ``coverage.board`` carried real numbers reads as 「nothing was on
+    # this net」 when the truth is 「the graph could not be aligned」.
+    coverage["elements"] = {
+        "pads": len(all_pads),
+        "tracks": len(geo.tracks),
+        "vias": len(geo.vias),
+        "pours": len(geo.pours),
+    }
+
+    # A repeated track/via id is **disclosed only, never removed from the graph**.
+    # A duplicated pad key has to leave (see above) because that key *is* the
+    # endpoint's identity; a track or via is addressed by its index here, so a
+    # repeated id does not change reachability and each record is real copper.
+    # Dropping one would delete copper from the inventory and turn a
+    # ``CONNECTED`` into a false 「not proven」 — the one direction this module
+    # must never move.
+    id_kind_counts = Counter(
+        (element_id, shape.kind)
+        for element_id, shape, _area in shapes_with_ids
+        if shape.kind in ("track", "via")
+    )
+    for (repeated_id, repeated_kind), repeated_count in sorted(id_kind_counts.items()):
+        if repeated_count > 1:
+            unknown.append(
+                _issue(
+                    "duplicate_element_id",
+                    f"more than one {repeated_kind} of this net carries this id; "
+                    "every copy stays in the graph as its own copper, but a row "
+                    "quoting this id names no single record",
+                    id=repeated_id,
+                    kind=repeated_kind,
+                    count=repeated_count,
+                )
+            )
+
     for element_id, shape, _area in shapes_with_ids:
         kind = shape.kind
         if kind == "pour":
@@ -585,6 +682,22 @@ def _build_vertices(
                         id=element.id,
                     )
                 )
+            elif _track_degenerate(element):
+                included = False
+                unknown.append(
+                    _issue(
+                        "degenerate_track",
+                        "this track's start and end are the same point: the record "
+                        "claims one segment while its length is zero, so its copper "
+                        "can be neither measured as a hop nor counted as absent; it "
+                        "takes no part in the graph and the negative answer is not "
+                        "final",
+                        id=element.id,
+                        width=_round(element.width),
+                        x=_round(element.start.x),
+                        y=_round(element.start.y),
+                    )
+                )
         elif kind == "via":
             if not _via_usable(element):
                 included = False
@@ -617,12 +730,6 @@ def _build_vertices(
         return vertices, "graph_alignment"
 
     coverage["graph"]["vertices"] = len(vertices)
-    coverage["elements"] = {
-        "pads": len(all_pads),
-        "tracks": len(geo.tracks),
-        "vias": len(geo.vias),
-        "pours": len(geo.pours),
-    }
     if geo.pours:
         ignored.append(
             _issue(
@@ -1029,13 +1136,33 @@ def find_net_path(
         )
         return finish(INDETERMINATE)
 
-    index_by_id: dict[str, int] = {}
+    # Only a **pad** vertex may answer a ``REF.PAD`` key. The key is a pad's
+    # identity, and a track whose id happens to be spelled ``R1.1`` is a
+    # different piece of copper. One dictionary shared by every vertex let
+    # whichever came first win (tracks precede pads in this order), so such a
+    # track could stand in for the endpoint pad and a path through it was
+    # reported as a path through ``R1.1``.
+    pad_index_by_id: dict[str, int] = {}
     for index, vertex in enumerate(vertices):
-        index_by_id.setdefault(vertex.id, index)
+        if vertex.shape.kind == "pad":
+            pad_index_by_id.setdefault(vertex.id, index)
+    pad_ids = set(pad_index_by_id)
+    for vertex in vertices:
+        if vertex.shape.kind != "pad" and vertex.id in pad_ids:
+            unknown.append(
+                _issue(
+                    "element_id_collision",
+                    "this id is carried by both a pad and a non-pad element of this "
+                    "net; an endpoint is resolved among pad vertices only, so an "
+                    "identity that matched on the string alone would be a guess",
+                    id=vertex.id,
+                    kinds=sorted({vertex.shape.kind, "pad"}),
+                )
+            )
     endpoints: list[int] = []
     for side in ("from", "to"):
         key = _pad_key(pads[side])
-        index = index_by_id.get(key)
+        index = pad_index_by_id.get(key)
         if index is None:  # pragma: no cover - excluded endpoints are refused above
             errors.append(
                 _issue(
