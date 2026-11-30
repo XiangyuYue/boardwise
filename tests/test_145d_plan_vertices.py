@@ -80,15 +80,29 @@ def _presentation() -> PresentationSpec:
     })
 
 
-def _circuit(nets) -> CircuitSpec:
+_PART_TABLE = {
+    "R1": {"id": "R1", "symbolRef": "R0402", "value": "10k",
+           "lcsc": "C25744", "provenance": PROV},
+    "D3": {"id": "D3", "symbolRef": "R0402", "value": "SS310",
+           "lcsc": "C9900021858", "provenance": PROV},
+}
+
+
+def _circuit(nets, *, extra_parts=()) -> CircuitSpec:
+    """Every part that appears on a net, plus any explicitly unconnected one.
+
+    691's ``validate_layout_parts`` asks the plan and the circuit to be drawings
+    of **each other**, so a fixture must declare exactly the parts its plan
+    places — no more (a part the layout forgot is a refusal) and no fewer (a part
+    the circuit never declared is one too). Deriving them from the netlist keeps
+    that identity true by construction instead of by a second hand-kept list.
+    """
+    ids = {member.split(".")[0] for net in nets for member in net.get("members", [])}
+    ids.update(extra_parts)
     return CircuitSpec.from_dict({
         "kind": "boardwise-circuit-spec", "specVersion": 1,
-        "parts": [
-            {"id": "R1", "symbolRef": "R0402", "value": "10k",
-             "lcsc": "C25744", "provenance": PROV},
-            {"id": "D3", "symbolRef": "R0402", "value": "SS310",
-             "lcsc": "C9900021858", "provenance": PROV},
-        ],
+        "parts": [dict(entry) for part_id, entry in _PART_TABLE.items()
+                  if part_id in ids],
         "nets": list(nets),
     })
 
