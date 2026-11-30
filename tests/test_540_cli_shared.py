@@ -1,7 +1,8 @@
-"""540B6: shared/assembly CLI extraction completes the 24-command surface.
+"""540B6: shared/assembly CLI extraction and the top-level route surface.
 
-038Y5 added the 25th (`pcb gate`), which is assembly-owned (`pcb_gate.py`): the same
-route the 24 take, one more parser registration and one more `main` branch.
+038Y5 added the 25th top-level command (`pcb gate`), assembly-owned (`pcb_gate.py`).
+652 added the 26th (`review-net`) plus the `draw explain` subcommand registration:
+27 `register_` calls in `build_parser`, 26 top-level `main` branches.
 """
 
 from __future__ import annotations
@@ -28,12 +29,12 @@ SHARED_DIRECT = {
 }
 
 
-def test_entry_is_only_parser_assembly_and_25_routes():
+def test_entry_is_only_parser_assembly_and_26_routes():
     parser_body = inspect.getsource(cli.build_parser)
-    assert parser_body.count("register_") == 25
+    assert parser_body.count("register_") == 27
     assert ".add_parser(" not in parser_body
     main_body = inspect.getsource(cli.main)
-    assert main_body.count("if args.command ==") == 25
+    assert main_body.count("if args.command ==") == 26
     assert "return _cmd" not in main_body
     assert main_body.count("shared_commands.dispatch_shared(") == len(SHARED_DIRECT)
     for command, handler in SHARED_DIRECT.items():
@@ -116,7 +117,9 @@ def test_owner_manifest_covers_the_final_command_modules():
     #: 621D2 adds `core/modeljson.py` — 169. 621D3 adds `core/designjson.py` — 170.
     #: 621D4 adds `core/libraryjson.py` — 171. 621D6 adds `core/boardjson.py` — 172.
     #: 621D7 adds `core/rulejson.py` (review) — 173 rows.
-    assert len(data["modules"]) == 173
+    #: 652 adds `commands/reviewnet.py` (review) and `commands/drawexplain.py`
+    #: (draw) — 175: one netlist-query ruling, two command front doors.
+    assert len(data["modules"]) == 175
     assert test_owner_rules.LEGACY_EDGES == frozenset()
 
 

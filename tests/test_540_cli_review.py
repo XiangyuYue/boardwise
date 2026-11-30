@@ -85,7 +85,9 @@ def test_owner_manifest_covers_review_commands():
     # 621D2 adds `core/modeljson.py` — 169. 621D3 adds `core/designjson.py` — 170.
     # 621D4 adds `core/libraryjson.py` — 171. 621D6 adds `core/boardjson.py` — 172.
     # 621D7 adds `core/rulejson.py` (review) — 173.
-    assert len(data["modules"]) == 173
+    # 652 adds `commands/reviewnet.py` (review) and `commands/drawexplain.py`
+    # (draw) — 175: one netlist-query ruling, two command front doors.
+    assert len(data["modules"]) == 175
     assert test_owner_rules.LEGACY_EDGES == frozenset()
 
 
