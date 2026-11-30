@@ -151,6 +151,27 @@ def _count(value: Any) -> int | None:
     return value if value >= 0 else None
 
 
+def _counted(
+    value: Any, *, code: str, what: str, collector: _Collector, **extra: Any
+) -> int:
+    """A counter: absent reads as ``0``, present-but-not-a-count is a named gap.
+
+    ``_count`` answers ``None`` both for 「the field is absent」 and for 「the
+    field is not a counter」, and this module previously folded the second case
+    into ``0`` with ``_count(value) or 0``. That is the false-negative direction:
+    a response that said something this contract cannot read was reported as
+    「nothing was unreadable」, and a negative answer survived a reading it never
+    made (639A-02). Absent keeps the documented default; malformed is a gap.
+    """
+    if value is None:
+        return 0
+    count = _count(value)
+    if count is None:
+        collector.gap(code, f"{what} is {value!r}, not a non-negative integer", **extra)
+        return 0
+    return count
+
+
 def _issue(code: str, message: str, **extra: Any) -> dict[str, Any]:
     """One ``unknown`` / ``ignored`` row; ``sort_keys`` sorts it at projection."""
     row: dict[str, Any] = {"code": code, "message": message}
@@ -178,6 +199,78 @@ def _end_query(raw: Any) -> dict[str, Any]:
     }
 
 
+def _check_end_identity(view: dict[str, Any], key: str, collector: _Collector) -> bool:
+    """One end's own ``REF.PAD`` identity: readable, complete, and in agreement.
+
+    ``ref`` is what the operator asked for; ``pad.padNumber`` is what the host says
+    it resolved. Four situations used to be invisible and all four fell through to
+    :data:`NOT_PROVEN`, i.e. the verdict asserted 「this end shares no direct
+    primitive」 about a pad it had never identified (639A-01): an empty ``ref.pad``,
+    an empty ``ref.designator``, a pad block with no readable ``padNumber``, and a
+    reference that disagrees with the resolved pad number.
+
+    Each situation is named, and it **refuses** as well as **gaps**: the refusal
+    keeps a proof from being collected on an unidentified end, while the gap is
+    what turns the answer into :data:`INDETERMINATE` instead of a clean
+    :data:`NOT_PROVEN`. The two values are compared only when both were read — a
+    missing one is its own situation and is never reported as a mismatch.
+
+    Returns whether the end may be identified further.
+    """
+    ref = view["ref"]
+    designator = ref["designator"]
+    ref_pad = ref["pad"]
+    pad_number = view["padNumber"]
+    if designator is None or ref_pad is None:
+        detail = f"ref.designator={designator!r}, ref.pad={ref_pad!r}"
+        collector.refuse(
+            "end-ref-unreadable",
+            f"{key}: the end reports no readable reference ({detail}) — an empty REF.PAD cannot name "
+            "the pad this verdict would be about",
+            end=key,
+        )
+        collector.gap(
+            "end-ref-unreadable",
+            f"{key}: the requested reference is unreadable ({detail}), so the resolved pad cannot be "
+            "checked against it and no negative answer is available",
+            end=key,
+        )
+        return False
+    if pad_number is None:
+        collector.refuse(
+            "end-pad-number-missing",
+            f"{key}: the resolved pad block reports no readable padNumber — the host resolved a pad "
+            f"that cannot be shown to be {designator}.{ref_pad}",
+            end=key,
+        )
+        collector.gap(
+            "end-pad-number-missing",
+            f"{key}: pad.padNumber is unreadable, so this end's identity is incomplete and no "
+            "negative answer is available",
+            end=key,
+        )
+        return False
+    if ref_pad != pad_number:
+        collector.refuse(
+            "end-pad-identity-mismatch",
+            f"{key}: ref.pad is {ref_pad!r} but the resolved pad's padNumber is {pad_number!r} — the "
+            "host answered about a different pad than the one asked for",
+            end=key,
+            refPad=ref_pad,
+            padNumber=pad_number,
+        )
+        collector.gap(
+            "end-pad-identity-mismatch",
+            f"{key}: the reference and the resolved pad disagree ({ref_pad!r} vs {pad_number!r}), so "
+            "this end is not identified and no negative answer is available",
+            end=key,
+            refPad=ref_pad,
+            padNumber=pad_number,
+        )
+        return False
+    return True
+
+
 @dataclass(frozen=True)
 class _End:
     """One end after it passed every prerequisite: identity plus typed answers."""
@@ -185,6 +278,8 @@ class _End:
     key: str
     pad_id: str
     net: str
+    #: The pad's own number; readable by construction (``_check_end_identity``).
+    pad_number: str
     #: ``primitiveId → host type`` for direct answers of type Line/Arc.
     tracks_by_id: dict[str, str]
     #: Direct answers whose host type can be the other pad, by id.
@@ -356,7 +451,13 @@ def _check_direct(raw: Any, key: str, collector: _Collector) -> dict[str, Any] |
             truncated=direct.get("truncated"),
         )
     unreadable = direct.get("unreadable")
-    unreadable_count = _count(unreadable) or 0
+    unreadable_count = _counted(
+        unreadable,
+        code="direct-unreadable-not-a-count",
+        what=f"{key}: direct.unreadable",
+        collector=collector,
+        end=key,
+    )
     if unreadable_count:
         collector.gap(
             "direct-unreadable",
@@ -506,7 +607,12 @@ def _check_coverage(payload: dict[str, Any], collector: _Collector) -> None:
                 "coverage.scan.truncated is not false — the component walk was capped",
                 truncated=scan.get("truncated"),
             )
-        read_errors = _count(scan.get("readErrors")) or 0
+        read_errors = _counted(
+            scan.get("readErrors"),
+            code="coverage-scan-read-errors-not-a-count",
+            what="coverage.scan.readErrors",
+            collector=collector,
+        )
         if read_errors:
             collector.gap(
                 "coverage-scan-read-errors",
@@ -525,6 +631,21 @@ def _check_coverage(payload: dict[str, Any], collector: _Collector) -> None:
                         end=key,
                         truncated=truncated.get(key),
                     )
+        elif "truncated" in direct and truncated is not False:
+            # 639A-03: the per-end object is the only shape this summary is read
+            # in, and today's `isinstance(dict)` gate silently dropped every other
+            # one — so a bare `true` (or "true", or 0) read as 「nothing withheld」,
+            # the exact opposite failure direction from the top-level
+            # `direct.truncated` above, which is `is not False`. A missing key is
+            # absence and keeps the document default (no gap); a present value that
+            # is neither `false` nor a per-end object is a reading this contract
+            # cannot use and blocks the negative.
+            collector.gap(
+                "coverage-direct-truncated",
+                "coverage.direct.truncated is neither false nor a per-end object, so the direct "
+                f"walk's cap cannot be read (truncated={truncated!r})",
+                truncated=truncated,
+            )
 
 
 def _collect_proofs(
@@ -708,6 +829,8 @@ def project_connection(payload: Any) -> ConnectionResult:
             continue
         _check_resolution(raw, key, collector)
         view = _end_query(raw)
+        if not _check_end_identity(view, key, collector):
+            continue
         pad_id = view["padId"]
         net = view["net"]
         if pad_id is None:
@@ -724,14 +847,19 @@ def project_connection(payload: Any) -> ConnectionResult:
                 end=key,
             )
             continue
+        # 639A-04: the legacy disclosure is derived from this end's own reading, not
+        # from the direct call, so it must not be skipped when that call failed —
+        # `direct is None` used to `continue` past it and the `entire-track-
+        # unsupported` gap disappeared exactly when another gap was already there.
+        _check_legacy_tracks(raw, key, collector)
         direct = _check_direct(raw, key, collector)
         if direct is None:
             continue
-        _check_legacy_tracks(raw, key, collector)
         identified[key] = _End(
             key=key,
             pad_id=pad_id,
             net=net,
+            pad_number=view["padNumber"],
             tracks_by_id=direct["tracks"],
             pad_ids=direct["pads"],
         )
@@ -746,11 +874,39 @@ def project_connection(payload: Any) -> ConnectionResult:
     left, right = identified.get("from"), identified.get("to")
     if left is not None and right is not None:
         if left.pad_id == right.pad_id:
-            collector.refuse(
-                "same-pad",
-                f"both ends resolve to pad {left.pad_id} — a pad is not connected to itself",
-                primitiveId=left.pad_id,
-            )
+            # 639A-05: a `primitiveId` string is not an identity on its own. When the
+            # same id arrives on two different pads (different pad numbers or
+            # different nets) the id is a collision, not a self-connection — so the
+            # payload cannot be read as `same-pad` and nothing here may be turned
+            # into CONNECTED. Both fields are readable by construction: A-01 refuses
+            # an end whose padNumber is unreadable and this loop refuses an
+            # unreadable net, so the comparison is only ever made between readings.
+            if left.pad_number != right.pad_number or left.net != right.net:
+                collector.refuse(
+                    "pad-id-collision",
+                    f"both ends report primitive id {left.pad_id!r} but on different pads "
+                    f"(padNumber {left.pad_number!r} vs {right.pad_number!r}, net {left.net!r} vs "
+                    f"{right.net!r}) — the same primitive id landing on two different pads means the "
+                    "id string is not an identity, so this is neither a self-connection nor a "
+                    "connection",
+                    primitiveId=left.pad_id,
+                    fromPadNumber=left.pad_number,
+                    toPadNumber=right.pad_number,
+                    fromNet=left.net,
+                    toNet=right.net,
+                )
+                collector.gap(
+                    "pad-id-collision",
+                    f"primitive id {left.pad_id!r} names two different pads, so no intersection "
+                    "between these ends can be read as one pad's copper",
+                    primitiveId=left.pad_id,
+                )
+            else:
+                collector.refuse(
+                    "same-pad",
+                    f"both ends resolve to pad {left.pad_id} — a pad is not connected to itself",
+                    primitiveId=left.pad_id,
+                )
         elif left.net != right.net:
             collector.refuse(
                 "different-net",

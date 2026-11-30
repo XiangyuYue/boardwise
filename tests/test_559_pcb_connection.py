@@ -684,3 +684,265 @@ def test_result_defaults_are_indeterminate() -> None:
     assert ConnectionResult().verdict == INDETERMINATE
     assert ConnectionResult().shared_ids == []
     assert ConnectionResult().proofs == []
+
+
+# --------------------------------------------------------------------------
+# 639A: a reading this contract cannot make is a named gap, never a default.
+# Every case below starts from the same complete negative
+# (`test_clean_negative_probe_is_not_proven`) and breaks exactly one reading, so
+# a verdict that changes is caused by that reading and nothing else.
+# --------------------------------------------------------------------------
+def _negative_probe() -> dict:
+    """Two ends, no shared primitive, no gap at all: the control payload."""
+    return _probe(
+        from_end=_end("R1", "1", PAD_FROM, "GND", items=[_item(TRACK_A)]),
+        to_end=_end("J1", "1", PAD_TO, "GND", items=[_item(TRACK_B)]),
+    )
+
+
+def test_clean_negative_probe_is_not_proven() -> None:
+    result = project_connection(_negative_probe())
+
+    assert result.verdict == NOT_PROVEN
+    assert result.unknown == []
+
+
+# ---- 639A-02: `unreadable` counts ----------------------------------------
+@pytest.mark.parametrize("bad", ["2", -1, True])
+def test_direct_unreadable_not_a_count_is_a_named_gap(bad) -> None:
+    # `_count(...) or 0` folded 「not a counter」 into 「0 unreadable」, so the
+    # negative below survived a reading nobody made.
+    payload = _negative_probe()
+    payload["from"]["direct"]["unreadable"] = bad
+    result = project_connection(payload)
+
+    assert result.verdict == INDETERMINATE
+    assert "direct-unreadable-not-a-count" in _codes(result.unknown)
+    assert "direct-unreadable" not in _codes(result.unknown)
+
+
+def test_direct_unreadable_count_keeps_its_own_gap() -> None:
+    payload = _negative_probe()
+    payload["from"]["direct"]["unreadable"] = 2
+    result = project_connection(payload)
+
+    assert result.verdict == INDETERMINATE
+    assert "direct-unreadable" in _codes(result.unknown)
+    assert "direct-unreadable-not-a-count" not in _codes(result.unknown)
+
+
+def test_direct_unreadable_absent_is_still_the_documented_default() -> None:
+    # Reverse reading: absence is not a malformed counter, so the negative holds.
+    payload = _negative_probe()
+    assert "unreadable" not in payload["from"]["direct"]
+
+    result = project_connection(payload)
+
+    assert result.verdict == NOT_PROVEN
+    assert "direct-unreadable-not-a-count" not in _codes(result.unknown)
+
+
+# ---- 639A-02 (second site): coverage.scan.readErrors ----------------------
+def test_coverage_scan_read_errors_not_a_count_is_a_named_gap() -> None:
+    payload = _negative_probe()
+    payload["coverage"]["scan"]["readErrors"] = "0"
+    result = project_connection(payload)
+
+    assert result.verdict == INDETERMINATE
+    assert "coverage-scan-read-errors-not-a-count" in _codes(result.unknown)
+    assert "coverage-scan-read-errors" not in _codes(result.unknown)
+
+
+def test_coverage_scan_read_errors_zero_is_no_gap() -> None:
+    payload = _negative_probe()
+    assert payload["coverage"]["scan"]["readErrors"] == 0
+
+    result = project_connection(payload)
+
+    assert result.verdict == NOT_PROVEN
+    assert "coverage-scan-read-errors-not-a-count" not in _codes(result.unknown)
+    assert "coverage-scan-read-errors" not in _codes(result.unknown)
+
+
+# ---- 639A-03: coverage.direct.truncated, in any shape ---------------------
+@pytest.mark.parametrize("bad", [True, "true", 0])
+def test_bare_coverage_direct_truncated_is_a_named_gap(bad) -> None:
+    # The `isinstance(dict)` gate dropped every other shape, so `truncated: true`
+    # read as 「nothing was withheld」 — while the top-level `direct.truncated`
+    # check treats a non-`false` value the other way round.
+    payload = _negative_probe()
+    payload["coverage"]["direct"]["truncated"] = bad
+    result = project_connection(payload)
+
+    assert result.verdict == INDETERMINATE
+    named = [row for row in result.unknown if row["code"] == "coverage-direct-truncated"]
+    assert len(named) == 1
+    assert f"truncated={bad!r}" in named[0]["message"]
+    assert "end" not in named[0], "a bare flag names no end"
+
+
+def test_coverage_direct_truncated_false_stays_not_proven() -> None:
+    payload = _negative_probe()
+    payload["coverage"]["direct"]["truncated"] = False
+    result = project_connection(payload)
+
+    assert result.verdict == NOT_PROVEN
+    assert "coverage-direct-truncated" not in _codes(result.unknown)
+
+
+def test_coverage_direct_per_end_truncated_still_names_the_end() -> None:
+    # The dict branch is unchanged: only the end whose flag is not false is named.
+    payload = _negative_probe()
+    payload["coverage"]["direct"]["truncated"] = {"from": True, "to": False}
+    result = project_connection(payload)
+
+    assert result.verdict == INDETERMINATE
+    named = [row for row in result.unknown if row["code"] == "coverage-direct-truncated"]
+    assert [(row["end"], row["truncated"]) for row in named] == [("from", True)]
+
+
+# ---- 639A-04: the legacy disclosure does not depend on the direct call ----
+def test_direct_failure_still_discloses_the_legacy_track_gap() -> None:
+    # `if direct is None: continue` sat above `_check_legacy_tracks`, so a failed
+    # direct call hid `entire-track-unsupported` exactly when the payload was
+    # already unanswerable.
+    payload = _probe(
+        from_end=_end(
+            "R1",
+            "1",
+            PAD_FROM,
+            "GND",
+            tracks=[_track(TRACK_A, [TRACK_A])],
+            direct=_direct([], ok=False, error="getConnectedPrimitives(false) threw"),
+        ),
+        to_end=_end("J1", "1", PAD_TO, "GND", items=[_item(TRACK_B)]),
+    )
+    result = project_connection(payload)
+
+    assert result.verdict == INDETERMINATE
+    assert "direct-not-ok" in _codes(result.errors)
+    assert "entire-track-unsupported" in _codes(result.unknown)
+    legacy = next(row for row in result.unknown if row["code"] == "entire-track-unsupported")
+    assert legacy["end"] == "from"
+    assert legacy["primitiveIds"] == [TRACK_A]
+    assert result.proofs == []
+
+
+# ---- 639A-01: the end's own REF.PAD identity ------------------------------
+def _with_broken_from(mutate) -> dict:
+    """The same wire as a proven connection, with one end's identity broken."""
+    payload = _probe(
+        from_end=_end("R1", "1", PAD_FROM, "GND", items=[_item(TRACK_A)]),
+        to_end=_end("J1", "1", PAD_TO, "GND", items=[_item(TRACK_A)]),
+    )
+    mutate(payload["from"])
+    return payload
+
+
+def _empty_ref_pad(end: dict) -> None:
+    end["ref"]["pad"] = ""
+
+
+def _empty_designator(end: dict) -> None:
+    end["ref"]["designator"] = ""
+
+
+def _missing_pad_number(end: dict) -> None:
+    del end["pad"]["padNumber"]
+
+
+def _numeric_pad_number(end: dict) -> None:
+    end["pad"]["padNumber"] = 1
+
+
+def _mismatched_pad_number(end: dict) -> None:
+    end["pad"]["padNumber"] = "9"
+
+
+@pytest.mark.parametrize(
+    ("mutate", "code"),
+    [
+        (_empty_ref_pad, "end-ref-unreadable"),
+        (_empty_designator, "end-ref-unreadable"),
+        (_missing_pad_number, "end-pad-number-missing"),
+        (_numeric_pad_number, "end-pad-number-missing"),
+        (_mismatched_pad_number, "end-pad-identity-mismatch"),
+    ],
+)
+def test_broken_end_identity_is_indeterminate_and_named(mutate, code) -> None:
+    # The payload below *has* a proof (both ends name TRACK_A). A broken end
+    # identity must refuse, not merely gap: a gap alone leaves a positive answer
+    # standing, and a clean negative would be the false negative this batch is
+    # about. Both halves are asserted.
+    payload = _with_broken_from(mutate)
+    result = project_connection(payload)
+
+    assert result.verdict == INDETERMINATE
+    assert code in _codes(result.errors)
+    assert code in _codes(result.unknown)
+    assert result.proofs == []
+    assert result.shared_ids == []
+    assert "no-intersection" not in _codes(result.ignored)
+
+
+def test_well_formed_end_identity_adds_no_gap() -> None:
+    # Reverse reading: a readable, agreeing REF.PAD keeps today's answer.
+    payload = _probe(
+        from_end=_end("R1", "1", PAD_FROM, "GND", items=[_item(TRACK_A)]),
+        to_end=_end("J1", "1", PAD_TO, "GND", items=[_item(TRACK_A)]),
+    )
+    result = project_connection(payload)
+
+    assert result.verdict == CONNECTED
+    assert not [row for row in [*result.unknown, *result.errors] if str(row["code"]).startswith("end-")]
+
+
+# ---- 639A-05: a primitive id that names two different pads ----------------
+def test_same_primitive_id_on_two_pads_is_a_collision_not_a_self_connection() -> None:
+    # Same id and same net, but the pad numbers differ: `same-pad` would assert
+    # 「a pad is not connected to itself」 about an id that is naming two pads.
+    payload = _probe(
+        from_end=_end("R1", "2", PAD_FROM, "GND", items=[_item(TRACK_A)]),
+        to_end=_end("J1", "1", PAD_FROM, "GND", items=[_item(TRACK_A)]),
+    )
+    result = project_connection(payload)
+
+    assert result.verdict == INDETERMINATE
+    assert result.verdict != CONNECTED
+    assert "pad-id-collision" in _codes(result.errors)
+    assert "pad-id-collision" in _codes(result.unknown)
+    assert "same-pad" not in _codes(result.errors)
+    assert result.proofs == []
+    row = next(row for row in result.errors if row["code"] == "pad-id-collision")
+    assert row["primitiveId"] == PAD_FROM
+    assert (row["fromPadNumber"], row["toPadNumber"]) == ("2", "1")
+
+
+def test_same_primitive_id_across_two_nets_is_a_collision_too() -> None:
+    # The same pad number, but the two ends are on different nets: still a
+    # collision, so it is not mislabelled as `different-net` either.
+    payload = _probe(
+        from_end=_end("R1", "1", PAD_FROM, "GND", items=[_item(TRACK_A)]),
+        to_end=_end("J1", "1", PAD_FROM, "VCC", items=[_item(TRACK_A)]),
+    )
+    result = project_connection(payload)
+
+    assert result.verdict == INDETERMINATE
+    assert "pad-id-collision" in (_codes(result.errors) | _codes(result.unknown))
+    assert "same-pad" not in _codes(result.errors)
+    assert "different-net" not in _codes(result.errors)
+    assert result.proofs == []
+
+
+def test_same_primitive_id_on_the_same_pad_is_still_same_pad() -> None:
+    # pad id, pad number and net all agree: this really is one pad, so the
+    # existing refusal stands and the collision branch does not swallow it.
+    payload = _probe(
+        from_end=_end("R1", "1", PAD_FROM, "GND", items=[_item(TRACK_A)]),
+        to_end=_end("J1", "1", PAD_FROM, "GND", items=[_item(TRACK_A)]),
+    )
+    result = project_connection(payload)
+
+    assert result.verdict == INDETERMINATE
+    assert "same-pad" in _codes(result.errors)
+    assert "pad-id-collision" not in (_codes(result.errors) | _codes(result.unknown))
