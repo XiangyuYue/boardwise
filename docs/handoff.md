@@ -1,5 +1,12 @@
 # 交接记忆 —— 换 harness / 开新会话先读这份
 
+> **2026-11-30 重写。** 旧版 863 行里有三块已经过时：`§0 历史状态通告（2026-11-16）`、
+> `§3.0 0.6.x 与发布流水（2026-11-10 及更早）`、`§3.1 审查线 issue 状态（2026-10）`。
+> 它们连同逐日读数一并删除，只值一句「去哪查」：
+> `PROGRESS.md`（流水账，**只 grep 不从头读**）、`tasks/TASKMAP.md`（按编号查）、
+> `evidence/<批号>/`（长期依据）、`outputs/hole6xx/TRIAGE.md`（洞表原文）。
+> 删除前的整份备份在 `.tmp_handoff/handoff.before.md`（本地、未跟踪）。
+
 ## 项目大致内容
 
 - 一句话：boardwise 是立创 EDA Pro（EasyEDA Pro）的 AI harness —— 离线设计审查、把发现画回画布、
@@ -7,853 +14,143 @@
 - 稳定件三份：[`docs/roadmap.md`](roadmap.md)（当前在哪、版本骨架、五个方向、绘制主线验收锚）、
   [`docs/product-boundary.md`](product-boundary.md)（硬边界、撞车区、独有区）、
   [`tasks/TASKMAP.md`](../tasks/TASKMAP.md)（任务全图，按编号查，不按时间查）。
-- 业务线：审查线 [`tasks/review-line.md`](../tasks/review-line.md)、绘制线
-  [`tasks/draw-line.md`](../tasks/draw-line.md)、插件线 `dsh-plugin/`、迁移线见 §3.4。
-  SOP 权威是 `.agents/skills/boardwise/SKILL.md`（与 `.kimi-code/` 副本逐字节相同，`test_doc_claims` 盯着）；
-  绘制线专项裁决在同目录的 `boardwise-draw/SKILL.md`。
-- 阅读习惯：`PROGRESS.md` 是流水账，只在查历史细节时 grep；长期依据在 `evidence/<批号>/`，
-  可重跑产物在 `outputs/`；本文件第 4、5 节是铁律索引与干活方式。
+- 五条能力：① 离线审查（自有规则 + 主机 ERC/DRC + 数据手册闸）② 审查发现画回画布
+  ③ 从一条 finding 生成并执行局部修改 ④ 经本机 bridge 读写**活着的**编辑器
+  ⑤ 原理图自动绘制（`draw compile → plan → apply → lint`）。
+- 仓库 `E:\boardwise`，分支 `main`；GitHub 旧址 `xianyuyijinban/boardwise` **已重定向**到
+  `XiangyuYue/boardwise`（`origin` 仍写旧名，要不要改 URL 待岳定）。Python 一律用仓库自己的
+  `.venv/Scripts/python.exe`；桥 daemon 默认 `127.0.0.1:61190`。
 
-## 当前状态（2026-11-28 22:30 核对）
+## 当前状态（2026-11-30 核对）
 
-- **HEAD `7183955`，与 `origin/main` 同步**：`a539358..7183955` 共 **38 个提交**已推送（本线 18 笔
-  + 前几轮积压 20 笔）。推送前四道保密闸已过（凭据、本机路径、工程导出件、禁地工程名在 diff 与
-  提交说明里全 0），仓库自己的 pre-push 也放行（`repo hygiene: 发布件闸扫了 1/1 个文件`）。
-- **远端已改名**：GitHub 回 `This repository moved` → <https://github.com/XiangyuYue/boardwise.git>；
-  旧地址仍重定向，`origin` 目前仍写旧名，要不要改 URL 待岳定。
-- **dsh 里 push 需要一次性 `danger-full-access`**：沙箱会掐断 git 的凭据助手
-  （`sh.exe: couldn't create signal pipe, Win32 error 5` + `could not read Username`），
-  提权重试后由 Git Credential Manager 读过已存令牌。commit 不受此限。
-- **工作树是混合的**：`engines/router.py`、`parsers/*`、`rules/pcb/ipc.py`、`tests/_process_guards.py`、
-  `tests/test_621*` 等大量改动**不是本线的**，未提交也未推送；`test_548c6` 的三条几何基线红就来自
-  这些改动。不要 `git restore`、不要整树提交。
+- **HEAD `be8dc75`，与 `origin/main` 同步**（`342d512..be8dc75`，今天 7 笔已推）。远端仍回
+  `This repository moved` 重定向，推送照常成功。
+- **今天做完的两件事**（岳 2026-11-30 的两条指令）：
+  1. **`636B-02` 删掉**：`core/archipelago.py` 的 `derive_archipelago_ports` 零生产读者，四输入
+     等价探针与 `islandlayout.island_subgraphs` 投影逐岛逐网全等；测试改钉投影，`test_690` 的表
+     加了「表 ≡ `__all__` − 错误类」自检（`9a41a58`）。
+  2. **639 / 640 / 643 的共享半段 18 条**：`core/{connection,netpath,measure,livepath,interconnect,model}.py`
+     全部修完（`cb40726`/`8295167`/`46782db`/`31a1a07`/`a34fb34`）。病根一句话：**把「读不出」
+     折成「0 / 没有」，于是 `INDETERMINATE` 被洗成干净的 `NOT_PROVEN`**；或把「声明自相矛盾」
+     当「声明说了算」（静默删铜）。
+  3. 顺手修了一条 691 留下的回归（`be8dc75`）：全目录闸抓到 `test_145d` 14 红，夹具恒声明两件而
+     layout 只放一件；只改夹具，`drawapply.py` 与 HEAD 逐字节一致。
+- **逐批读数与行为变化声明**：`evidence/FIXLINE/WAVE-639.md`；总账 `evidence/FIXLINE/README.md`
+  （§1 已签收、§3 仍开、§6.2 全目录闸）；交付报告 `evidence/FIXLINE/DELIVERY.md` §F–I。
+- **全目录闸（2026-11-30）**：`23 failed, 14706 passed, 23 skipped, 2 xfailed, 4 errors`（24:37）。
+  **27 红逐条回勾后与 2026-11-30 这批无关**（把本轮 7 个源文件临时换回 HEAD 版再跑，读数一致）：
+  其中 14 条是 691 的回归已由 691b 修掉（单跑绿），其余 13 条归别条线或环境
+  （`pcbreview.py`/`cli.py`/`dsh-plugin/` 的未提交改动、posix 执行位在 Windows、`test_perf02a`、
+  `test_534`）。**691b 之后没有再跑第二遍全量**——这是未验收项。
+- **工作树是混合的**：`src/boardwise/cli.py`、`engines/pcbreview.py`、`parsers/epru.py`、
+  `contracts/*.json`、`docs/{circuit-semantics,handoff}.md`、`dsh-plugin/*`、`tests/test_540*`、
+  `test_owner_rules.py`、`tools/cli_contract.py` 等**不是本线的**，未提交也未推送。
+  不要 `git restore`、不要整树提交、不要把它们当既存红去陪跑。
 
-### 本线：hole630–635 修洞，约 **58/84**
+## 三条线现在在哪
 
-| 批 | 进度 | 备注 |
+| 线 | 当前落点 | 入口 |
 |---|---|---|
-| 630B · 631B · 632B | 6/6 · 7/7 · 6/6 | |
-| 633B | 7/8 | B-06（`modules: []` 是否合法空文档）要做仓库级清扫，单独一批 |
-| 634A | 8/9 | A-09（legacy `TITLE_BLOCK`）随 J2.3 一起停用 |
-| 634B · 635B | 13/13 · 7/7 | B-04 的写入侧旁路未穷举 |
-| 值语义 630A | 1/7 | 630A-01（`7183955`） |
-| 值语义 631A | 2.5/8 | 631A-04（`decb728`）、631A-03 一半（`7183955`） |
-| 禁地簇 632A · 633A · 635A | 0/5 · 0/6 · 0/2 | 会动几何，必须配 replay 重录并重钉 205 文件面 |
+| **审查线** | 实板反馈修复循环；GitHub issue 由提出人自己关，我们只 comment「待验证」 | [`tasks/review-line.md`](../tasks/review-line.md) |
+| **绘制线** | 挖洞 + 修洞两条腿；洞表在 `outputs/hole6xx/TRIAGE.md`，修复账在 `evidence/FIXLINE/` | [`tasks/draw-line.md`](../tasks/draw-line.md) |
+| **插件线** | `dsh-plugin/` 与外部版本同号（0.6.x）；TS 侧不实现任何审查逻辑 | `dsh-plugin/README.md` |
+| **迁移线** | Kimi Code → dsh；方案在仓库外 `C:\Users\xiangyu\.kbw-dsh-migration\migration-to-dsh.md` | 本文件 §还没定的 |
 
-84 = 这 12 个缝的洞数之和；631A-03 只算半条，所以是「约」。**全库口径另算**：`outputs/hole646/INVENTORY.md`
-对 `5e381f6` 的三缝对账是仍开约 95 条，本线没有重新对账——下一批开工先用 `git log 5e381f6..HEAD` 重算。
+版本骨架见 [`docs/roadmap.md`](roadmap.md)：0.6.1 已于 2026-11-10 发布（tag `9ffeb3b`），
+daemon/connector 只要求 major.minor 系列同步、补丁号独立。
 
-**下一批（一个文件域：`engines/grammar/flyback.py` + `power_entry.py`）**
+## 下一件该做的事（按线，2026-11-30 现状）
 
-1. 631A-03 的 `flyback` 半：`_clamp_split` 认出的 RCD 钳位电容要读 `find_capacitance_farads` +
-   `find_voltage_volts`，与 `base.declared_rail_voltage(intent, 钳位网)` 比（J1 的两条阈值：额定 ≥ 母线、
-   只有电压时按钳位且必须 > 母线）；读不出 → `facts-missing`；母线没声明 → 只写证据句
-   （`GrammarResult` 没有 undecidable 通道）。
-2. 631A-06 的 `fuse` 角色：`power_entry.ROLES` 加 `"fuse"`；`_entry_chain` 已找到串联件与它之后的母线，
-   但目前只进 `_chain_note`，要真绑定。**动角色表之前先读 `test_098_ic_periphery` 到底钉什么**
-   （该用例现在就红：`ROLES_BY_GRAMMAR` 里 `ic_periphery.ROLES` 带着 `'out'`）。保险丝的负载电流
-   无处声明 → 只能 UNDECIDABLE，不造阈值。
+**绘制/修复线**
+1. **还开着的洞**：`636A-03`（页侧具名清单）、`636A-04`（`_module_budget_for` 接 `time_budget_s`）、
+   `628A-02`（真判要扩 `CircuitSpec` 记绕组分界）、`626A-03`（真修要扩 `ROLES` 词表）。
+2. **`H639B-2` 的 `straight` 半条**：洞表说「`straight` 从未校验」，但今天的模型里没有这个字段
+   （`TrackSegment` 只有 id/net/layer_id/start/end/width，ARC 记录不进图）——要做先扩 parser/geometry。
+3. **10 条属 `review` 域、本线未授权**：`643A-1…9`（`engines/harvest.py`，含两条高：空白 C-number
+   成最宽等价类、同板同 C 不同 MPN 冲突永不记录）与 `640A-N2`（`engines/checkup.py`，`note` 能被
+   拼进 Markdown bullet 伪造报告章节标题）。要动需岳一句话授权，或交审查线。
+4. 改 `drawcompiler.py` / `pagecompiler.py` 之后**必须重录引擎证据**（命令见 §怎么干活）。
 
-**再之后**：分压比簇（631A-01/02、630A-02/03/06/07，容差 1%，intent 通路已通）；`part_clause` 值投影
-（630A-05/-07、631A-08，**会改每个文法的 digest**，必须单独一批并逐条核既有断言）；禁地簇 13 条
-（要 replay 重录）。
+**共享平台**：改动一律走 [`tasks/shared-platform.md`](../tasks/shared-platform.md) 的集成锁——
+单独成批、写清调用方与回退、至少验证两个消费者的等价性。
 
-**口径**：`evidence/RULINGS-2026-11-28.md`（J1–J8 + 逐批状态，本地 gitignored，**动手前先读**）；
-证据在 `evidence/{630b,631b,631a,631a2,632b,633b,634a,634b,634b2,635b2}/`，
-洞表原文在 `outputs/hole63{0,1,2,3,4,5}/`。
-
-**本线踩坑（照做就行）**
-
-- **PowerShell**：不支持 `<<'PY'` heredoc；含中文/反引号的补丁先写成 `.tmp_<批>/` 里的脚本文件再跑。
-  `git show HEAD:src\...` 的反斜杠会失败（要正斜杠），且失败时 `Out-File` 会写出空文件——别用这种方式回退文件。
-- **改 `pagecompiler.py` 之后必须重录**：`replay.py` → `refresh_provenance.py` →
-  `test_620a_replay_engine_current` + `test_618_p126_provenance`（应 7 passed），否则几何基线会红。
-- **变异要防「因错误原因通过」**：两条分支可能产出同一个 detail，用例必须钉**分支身份**。
-  `7183955` 的 M3 第一轮就是全绿——因为负例的 detail 也含被测料号。
-- **失败清单不许截断**：不看汇总只看前 N 条会把 174 条看成 16 条。
-
-**既存红项（交接记录，未在本轮复跑；非本线，归 owner 处置）**：`test_098_ic_periphery`、
-`test_548c4_text_label_repair`×2、`test_548j_joint_seats`、`test_118_measured_profiles`、
-`test_543e_perturbations`、`test_543h3b_stated_text_lane`、`test_543f2_changeplan_bounds`、
-`test_133c_foc_ground`（`0R` 自 `1572f34` 起被核心读成 0.0，该用例本身是条预警钉）、
-`test_548c6_two_dimensional_seats`×3（几何基线，来自工作树里别人未提交的改动）。
-
-## 近期完成（2026-11-26，历史）
-
-- **绘制线（本会话主线）**：未处理清单 14 条收口到 **2 条**，五批入库 —— 622 收尾 `4134b8b`、
-  U 系列 `4253a9c`（18 文件）、U-06 `70b8387`、U-10 `3dfe1fa`、572B connector 回读 `72fff89`
-  （均**未推送、未部署**）。逐条结论：[`evidence/622/UNRESOLVED.md`](../evidence/622/UNRESOLVED.md)；
-  派单口径见 [`tasks/draw-line.md`](../tasks/draw-line.md)。
-- **绘制线真机（首次上机）**：EDA 4.1.100 / connector 0.6.3，只碰 `test V4`（另一窗口未读写）。
-  wire 折线字段实测是 **`Line`**（原回读只试 `PointArr/Points/PointArray/Polyline`，使 `place_wire` 的
-  `landed` 恒 `null`，已修并配变异）；bundle 已 `update-connector` 热更新；新发现 `netlabels` 段在该
-  宿主永久不可用。证据 [`evidence/u14/REPORT.md`](../evidence/u14/REPORT.md)。
-- **审查线**：600R 不可达路由在 A* 前快速拒绝（同一 panel 探针 501.31→85.61 s，48 个 route 结果
-  多重集一致，聚焦 119 passed；工作树未提交）；621A–D6 Rust 迁移垂切（D1–D6 完成，默认 off、
-  auto 未开放、exe/pip 未打包）。
-- **共享/语义**：563 网表查询与电路语义（主体已在 `f508328`，最终闭环与文档在工作树）。
-- **更早批次**（564 P1 闭环、565/570/571/572 hole 修复、566–579、568/569、620、622 挖洞）不再在
-  本文件展开：读数在 `PROGRESS.md`，逐条账在 `evidence/<批号>/INTEGRATION.md`。
-
-## 待完成
-
-1. **绘制线 U-05**：`grid=2.5` 归因，仓库内八场景两档 grid 逐行相同、复现不出——**必须先拿到触发时的
-   circuit/presentation、页框与命令**；拿到后按 `evidence/u05/REPORT.md` §三 读每个 module 的
-   `_lattice_residue` 与它自己的 refusal，再决定是否改归因。
-2. **绘制线 U-14 剩余**：① 572B 写路径（`place_wire/text/power/netlabel` 各一次，事后
-   `delete_primitives` 回收）需**受控写授权**；② `netlabels` 缺口（connector 从 `NET` 属性派生，或
-   Python 闸对「宿主确无此命名空间」给受控例外）单独一批，需一张有 NET 属性的页验证；③ 566-D-1
-   同窗口切工程缺第二个被点名的可动工程。
-3. **绘制线挖洞待认领**（旧的对账数字，截至 `7bc9831`；**当前进度与下一批见上节**）：623–646 二十四批；去重后累计约 **360 条**、已修约 **266**、**仍开 95 条**（646 对账口径，含 633A-04 接线层 CHANGED；原「367 条」含约 7 条跨批重复：631B-01=645-B-01、631B-07=645-B-02、633A-02=632A-03、633A-03=632A-04、633A-06=632A-05、645-A-05=633B-05）（真机只读补测：宿主无 `Position` 属性、`meta.sheets` 可读；**634A-10 已撤回**；635 岛页支内页框相等即放行；636 反向 keep-out 失效开放；637 `compile_page` 17–19 s 全在 stage 2、**正常页 24.90 s 最慢**、唯一 liveness 断言看不见绝对耗时；638 位号重复时**回读闸被绕过**、`reach=inf` 合不可达两座；639 坏 `REF.PAD` 仍给 `NOT_PROVEN`、track id 撞 `REF.PAD` **顶替 pad** 得伪 `CONNECTED`、`unused_inner_layers` 点名外层时静默缩层；640 **报告 Markdown 可被 `note` 注入伪造标题**；**631B 的 110 s = 探针伪影**）。**修复线已到 `5e381f6`；`b981d8e` 之后又有四笔（`de90be0`/`a892052`/`0559964`/`9ffc622`）由 645 复验**：632B 6/6、629 修 9 留 1、630B 修 5 留 1、**633B：B-02/B-04 已修，B-01 由 `ca907f5` 补了披露（默认四名仍豁免，见 645-B-04），B-05 只修了声明式一半**、**634A 修 4 条但有 6 条 CHANGED——能力加了、四个消费点没接线**；**631B：02/03/04/05/06 已修，01（`10**400` 仍裸抛 `OverflowError`）与 07（新 note 与实现相反）未闭合**。**最该先接的线**：`title_block_from_sheet_attrs` 生产零调用（634A-01 / 635A-01），所以窄页与错角问题在生产路径上**尚未改变**。**643 新增 14 条（高 4）**：`harvest` 里**空白 C-number 成最宽等价类**（电阻与电容合成一条、另一个 MPN 无声消失）、同板内同 C 不同 MPN 的冲突**永不记录**（`_merge` 收的是每次新建的空 list）；`livepath` 里 `perCallTruncated` 非数字被 `_count(...) or 0` 吞成「0 个截断」、`coverage` 的 `direct`/`adjacent` 子块**缺失即跳过检查**。**注意**：`_count(x) or 0` 在 `connection.py:359` 与 `livepath.py:929/959` 各出现一次，**同一缺陷被复制到两个在线裁决模块**，修一处必留一处。**645 复验（第二十八批）**：5 条新洞——`sharedParts` 插错字段位（下标 3）顶掉 23 个位置参数、`tests/test_548j_service_groups.py` **1 failed**（`de90be0` 提交说明误归既存，实际归 `a892052`）、`_module_json` 把省略的 role 写回成 `""`、631B-07 新 note 说「inset by 20 / no effect」而实现内缩 0 且 `1e6` 0 页/8 拒、S-01 披露以 keepouts 为空为条件、`ca907f5` 默认四名豁免；**未闭合**：631B-01（`10**400` 裸抛 `OverflowError`）、631B-07、633B-05。**646 对账（第二十九批）**：三缝覆盖 213 条，去重后**仍开 94**（高约 24/中约 40/低约 30）。最扎眼：**636/637/638 三批自 `7bc9831` 零提交、一条没修**；标题栏「披露做了、图没变」（`633A-01`/`635A-01`/`634A-01/02/05` CHANGED）；**文法零值**——`voltage_divider.py`/`flyback.py` 全文 `.value` 引用为 **0**（`628A-02` 母线被抢、`631A-05` 查不了当通过）；`638A-02` 位号行被当值行；`645-A-01` 红测试仍在。**未开挖**：`islandcompile`/`circuitsemantics`/`cut`/`harvest` 在 src 无调用者；函数级 `drawapply.validate_layout_partition`（矩形互斥）与 `livepath.has_gap` **0 测试**。完整表见 `outputs/hole646/INVENTORY.md`。**单点收益最高、已记录待认领**：`tasks/644_title_block_wiring.md`——属性读取接到四个消费点，可一并修 `634A-01`/`633A-04`/`635A-01`/`634A-05`/`634A-07`（**不是** `634A-02`/`633A-05`/`642A-01`，那三条要各自修）。**工作树状态（2026-11-28 16:30 后）**：`presentationspec.py` 的 633B part 2 已由 `de90be0`/`a892052` 提交、`pagecompiler.py` 的 633B-01 note 已由 `ca907f5` 提交，二者均经 645 复验；642 对 633B-02/04/05/06 的 `STILL` 结论只对 `978df5c` 成立，**已作废**。**数提交用 `git log <上次已验证>..HEAD`，别用 `-5`**；628 已修 12/14，**628A-02 / 628A-03 两条高留档未做**：`bus` 需「同绕组配对」判据而 spec 不记绕组分界、第二路输出静默消失需动 `_result` 证据结构）（**623 已修**：`1572f34` values + `ebf6e51` propose、**625 已修**：`evidence/625a|625b/REPORT.md`、**624 已全批收口**：`evidence/624a|624b/REPORT.md`，抽验 `RTT034702FTP` 不再产出 `'702'`、`0R`→0.0、报告新增 `sharedParts`/`unresolvedParts`）——630 证到**值在三个文法里零消费**（25 行矩阵、24 对只改值全 `DIGEST IDENTICAL`：24 V 母线挂 5 V TVS 仍 `ok=True`）且 `--benchmark` 覆盖表有 3 格 fail-open（目录/`--target` 不存在/`root=None` 的 NOTE 都算通过）；629 挖 `flyback` 深水（RCD 并联放电电阻整条丢、启动电阻被读成辅助二极管、第二路分压绑哪个输出由网名字典序决定）与**岛链端到端**（链是通的：propose→apply→compile 四步全 exit 0，未 apply 时 compile exit 5；但零判断提案也 exit 0 落出**无 role** 的岛，而 compile 拒未知 role 不拒缺 role）；
-   628 收尾 last 两本文法（`flyback` 5/7 仍在、`power_entry` 4/7），
-   至此**七本文法 04-H 合计 28/49 仍在**（无一本干净），且 `grammar/__init__.py` 的 `ROLES_BY_GRAMMAR` 零消费者；
-   627 的四本文法（base/ldo/voltage_divider/rc_lowpass）
-   交 19 条，04-H 家族 **14/28 仍在**（`base.py` 的 H2/H5/H7 被六本文法继承）；626 的 04-H1…H7 七条家族项
-   **五条仍在**；**625 已全批收口**（A 缝 8 条：5 修 + 1 文档 + 2 复核否决 `evidence/625a/REPORT.md`；B 缝 6 条：5 修 + 1 复核否决 `evidence/625b/REPORT.md`）；**624 已全批收口**（A 缝 3 洞 `evidence/624a/REPORT.md`：零引脚件折行、缺框件按原点入闸、`OFF_GRID_SYMBOL`；B 缝 4 洞 `evidence/624b/REPORT.md`：`class-mix`、`levels` 不再整条跳过、岛内重复 part、双归属抛错）；**623 全批收口**（A 缝 9 条：8 修 + A-05 复核否决，`evidence/623a/REPORT.md`；B 缝 4 条 `evidence/623b/REPORT.md`）。逐条见
-   `outputs/hole62{3,4,5,6,7}/TRIAGE.md`。
-4. **审查线**：600R 的工作树改动未提交；621 默认 off、auto 未开放、exe/pip 未打包。
-5. **仓库级**：`7183955` 已推送并与 `origin/main` 同步（见上节）；工作树仍混有审查线的未提交改动
-   （不碰、不整树提交）；全量、Rust、发布闸未跑；§0 通告与 §3.2/§3 的 2026-11-13 状态属历史，
-   冲突时以「当前状态」一节与 `PROGRESS.md` 为准。
-
-## 0. 历史状态通告（2026-11-16，不构成当前派单）
-
-> 下列automatic探索状态保留追溯；P48已完成的参考与当前本地DSH试跑安排见顶部。不要据此重画药箱或恢复P145。
-
-> **智能药箱 automatic 整图与 LCD automatic 均未完成。** WiFi 三组页最新状态及P111拒因见本文首段和`evidence/548P111/README.md`；P44 是人工关系参考，不是 automatic 结果。
-> 548N2 是端口避让修复历史，不代表当前已通过；P44 是人工关系参考，不是 automatic 结果。LCD 当前唯一可接受的产物仍是 P47 人工参考，P108 候选不得当作 automatic 完成，细节见上方 P108/P109 条目。暂停历史见
-> [`evidence/548P68_PAUSE/HANDOFF.md`](../evidence/548P68_PAUSE/HANDOFF.md)。
-> 历史接续：P67 完整旗位轨迹证明 `_flag_anchor` 的零长兜底提前结束横向第一轮，
-> 现有无转折第二轮未被执行。112 条记录=100 拒绝+12 零长终止，无未解释条目；
-> P67 共跑 3 次原 base（前两次为工具缺陷，记录未掩盖），未扩预算或阈值。
-> 根独立冻结回放仅延后零长兜底，J1.2 预留从无座变为 (-20,25)→(-80,25)，
-> 恢复原函数后重现无座。P69 一次同变异整链进入 J1.7 半格旗位后继拒因，仍 built=False。
-> 证据：`evidence/548P67/TOOL-V2.md`、`parent-zero-tail.json`、`evidence/548P69/report.json`。
-> **P70 原旗位梯级零长终止已独立验收。P71 查明 J1.7 落格首墙是已知 LCD_BLK 标签盒；P72 全量传墙反证失败，未实施。**
-> P71 冻结回放单补该墙能过局部落格，但 P72 整链传入全部五块 service_walls 会堵回 J1.2，不能把局部成功当修复。
-> 证据：`evidence/548P71/README.md`、`parent-wall-replay.json`、`evidence/548P72/README.md`。
-> P73 一次原 LCD compile 7.231567s，13 次布局尝试（基础6/二维6/拓扑1），0候选；独立输入/预算及两数据负控通过。
-> P75原解释器单脚input/source可见载体机制已由P78独立两变异验收（6红/3红），恢复聚焦51passed；
-> 当前source `81422c73…bd4a86`。真实LED一次compile仍0候选，拓扑输入载体撞邻脚，未完成。
-> P76原生图验旧keys/UART/SWD：原闸及逐脚均过，KEYS因S20拒收，UART/SWD被原module_plan文字/载体冲突拒绝。
-> P79 一次完整base反证：仅传lead bodies虽越过落格拒因，原readability仍因C4/J1.2两GND字形重叠报3hard，不得实施为完成修复。
-> P81冻结复算证实：已定旗glyph只存入稍后返回的walls，没有传下一旗；同net_id又豁免20个重叠预留格。补glyph可防错但第二旗无座，P83只读评估原联合走廊能否复用。
-> P80定位LED两输入同排35而stubMin40，无同向可行载体；signal family仍读power方向，忽略input=left。P82仅内存验证原grammar方向和完整构建，不改规格或生产。
-> 不扩预算、不改输入、不另造算法。详见 `evidence/548P79/`、`548P80/`、`548P81/`；原生诊断限制仍见P76。
-> P70 生产 drawcompiler `494e8e59…01c5f6`；独立变异 3红/4红，恢复聚焦 50 passed。
-> P66 两派生姿态已独立核 4/4 脚、9/9 本体及两负控，只签 derivedPose 几何；
-> `evidence/548P66/independent/README.md`。WiFi 既有局部通过不代表整页完成；
-> P60 整页 pages=0、五模块无候选仍是最后整页读数。无新成功 LCD plan、无新候选渲染、无全量或真机。
-> 主仓 HEAD 已由其他工作推进至 `504e766450453d5a10abef03c6f2263f29d910bf`；
-> 混合改动保留，本线无 Git 写、移动删除或审查线修改。
-
-> **P25–P28校准纠偏（暂停前历史）**：用户指出离线preview桩位与立创不同。
-> P25证实P18/P24用的是`HOST4/R/C`合成库，不能代表真实ESP；548J混合库的电容body、ESP边界和旗几何
-> 与P40有差异，不再作为真实WiFi编译输入。P44六件18脚与P40实测库的脚号/名字/端点/方向/长度一致；
-> 根另用整数四分之一转从P40局部tip推回P44绝对坐标18/18、最大误差0，tip偏移5负控红。
-> 读回state角与place API请求角不可混用；直接取负会制造40单位假误差，不据此改生产转换。
-> P27独立审计并目看：svgpreview只画bbox和tip圆点，不画原生引脚线/极板/完整脚名，文字也不是宿主ATTR复刻。
-> 该图只能作几何诊断，不能冒充立创最终外观或真实符号校准。
-> P26已从P8物理full精确切出6件/7网/0NC/18端点（IO0保留J2.2与J2.3），六份profile完整复用P40；
-> spec仅加native-attr，J2 below仍待验。根独立源对象核对及删IO2/错TX两负控均通过预期。
-> P28以这组实测输入、原1170×825和默认预算做一次真实编译：18.9367s，ok=False/0候选。
-> 主拒因为J2.1本地GND旗；cfg-right+50.5/cfg-left0一档到checker后4hard，首项导线穿实测旗本体。
-> **P29/P30继续纠偏**：P40的GND.body是原生负y坐标，但既有`flag_glyph_box`要求先规范为正向后再加family180。
-> P26原对象相等只证来源，不能替代格式适配。P29原checker不改，捕获到两只GND各自引线穿自己glyph，共4hard；
-> 同plan仅内存规范body后4→0，单翻一旗仍2hard。P30新库只将GND.body转为[-10.5,9.5,10.5,19.5]，
-> 原P40/P26测量保留；根独立全对象差分核对，并用原helper复原P44 rot0/180两bbox各四边0，未转换均差29。
-> 新库`evidence/548P30/library.flag-contract.json` SHA203f520f…4b12a，转换provenance单列。P31正按原预算固定复编，
-> **P31结果**：原compile ok=True/1候选/15.5844524s，但原LayoutPlan.load拒segment6同点(290,675)，
-> 因此未继续最终逐脚/module_plan/视觉签字；不得把编译绿当通过。P32定位单支共同trunk退化且record端点有语义用途。
-> **P33已过窄修复验收**：原追加口仅2行guard，保留record/非零原顶点；source现
-> `f5d92aaf4d550dfe4e9b1ac9a9077fcb108755dbb49529a2e9b354fd166be425`。实施4文件18passed，
-> 根独立两变异各3红3绿并cp+hash恢复，恢复P33/owner/layer/doc共78passed。
-> **P37消费结果**：一次compile15.683s/1候选，原loader/往返成功，hard0/grammar0、18/18脚及7网分区一致；
-> 根独立重算相同，VCC端点偏移1负控17/18缺J2.8。相对P31只少零长段，非零线/器件/旗/文字/标签不变。
-> 原module_plan仍被543I拒：ESP_RXD文字盒(298,660.5)-(353,669.5)在carrier x365..405外，未生成可执行落图计划；
-> P39只读查原标签链，不能缩网名或放宽守卫凑绿。P35独立视觉仍拒J2 below。
-> P36证partTexts同块单侧无法表达S20上下分置，原native ATTR可分别移动；P38已授权仅原_part_texts对native+
-> serviceGroups+声明core+无天然锚/显式侧的宿主优化S20，复用原单行font/碰撞/ATTR；已新增38行。
-> 原码新测3failed/6passed；实施19passed，根独立关闭门控3failed/6passed、去碰撞2failed/7passed，
-> 各cp+SHA恢复，恢复P38+owner/layer33passed/25.49s。额外宽旧回归180s超时，无汇总，不算通过。
-> P38释放时source=6837ffff…55a58080，后续P45当前hash见下；未动core/schema/drawapply。
-> P39已交只读侦察：原开放端口用stubMin40固定长度，55宽ESP_RXD放在线外，apply补长又撞IO0。
-> P40首次pin-anchor方案被原dangling闸拒绝，已cp恢复上述hash；新测两红三绿保留，未签修复。
-> P43只读确认既有两阶段合同：compile保留外置label盒，apply在足够长carrier内移动最终ATTR行。
-> 下一最小修复只提前预留长名所需长度，不改far anchor/riding/线尾守卫；不能要求原Layout盒也已内置。
-> P41/P42已从P44提取六份原生art，18条pin线内外端误差0、去12人工ATTR、留16嵌套脚字；
-> 根独立原图18/18及提取树6/6复算/负控通过。两电容270度art对x镜像逐线相等且无字，限定证明见P42。
-> P44已扩展原svgpreview可选同pose原生art；根亲看diff，独立去placement3failed/18passed、
-> fallback15failed/6passed，各cp+SHA恢复，恢复21passed。source=f7750137…2d3e9f7，默认输出不变。
-> P45原端口提前预留长名仅11行+保留stubMin语义，实施13passed，根独立两变异均2failed/3passed，
-> 恢复29passed；compiler现5e4fc1fd7817c9dc36fccf52759c01f3a2a423b1d36f0d1a6e734666066ef038。
-> P46真实输入仅移除J2 below，原compile一次9.098s/1候选，原loader/hard0/grammar0/18脚7网/原moduleplan全过；
-> TX/RX各80，最终55宽实际ATTR原cover无问题且wire点列不变。根独立逐脚同样18/18、断VCC+1为17/18。
-> **P46视觉仍拒**：右RST长465vsManhattan95，VCC最终host→rail595vs端点35，上绕y800/805；
-> 宿主S20已修但不能用机器绿放行。P47独立原闸/18脚一致且视觉拒，大绕上廊下移5仍原闸绿可省20，
-> 下移10撞旗名而红，两反证保留。用户明确指出左右电阻位置都有问题：以P44 RST近/EN远、左IO0靠宿主左上为验。
-> P48静态证P46在(right40.5,left0)首绿返回，最大真实脚行尚未尝试；branch数组不承诺几何序，
-> module.branchOrder原合同可表达近远但joint漏消费，单补顺序不能修左R6上下位置。
-> P49最高真实脚行同时纠正上下/近远，但仍被J2.1 GND拒；P50/P51证左R6距host−50挤占旗位，
-> 人工短肩也经原尺拒绝，不能靠加短挂修。P52只将左组原start_x沿本侧外推一个GAP，原seater/build
-> 得R6(−70,+25)、RST(+50,+25)、EN(+120,+25)，hard0/grammar0、18脚7网、原module_plan/ATTR通过；
-> 根独立断VCC+1得17/18、P53另上下文复算与亲看局部电阻/供电通过。六条宿主路径excess均0。
-> **P52只是原内部候选探针（compileCalls=0），生产自动搜索尚未选中它**；原生器件art已复用，旗仍诊断。
-> P54已补原列向外一档候选，生产SHA42ff7b25536f493aa2f54fff71ca67b39976f2607adebed0fbdba44472be7275；
-> 根独立去列/断offset各3红3绿、重置budget1红，各cp+SHA恢复，恢复聚焦40passed/50.23s。
-> 仅P6单预算test隔离行集合，全部跨variant/计数断言保留，不加生产调度特判。P54不改旧成功早返回。
-> P55已消费显式近远意图与原真实行；source e6812c79e1b5d88d4ee0f1f54a9da7b8f76476c3c4d0dd72e243992c6cdd7f8b，
-> 根独立禁preferred/禁preferred列各4红5绿、禁顺序拒绝1红8绿，cp+SHA恢复，恢复49passed/82.15s。
-> P56用P55I spec（只增wifi branchOrder=[R5,R4]）一次原compile24.267758s/2候选，首选18脚7网/hard0grammar0/
-> 原moduleplan最终ATTR通过；根亲看图与已验P52关系一致，左右电阻正确且无大绕线。
-> P58已独立验两候选hard0/grammar0、18脚7网、原计划/实际ATTR及断J2.8负控；局部视觉通过。
-> 两候选编译标签预留盒不同，分别生成的最终计划图形全等，未把预留盒相等当验收。
-> P57同步边界文档+docclaims49passed。仍是离线automatic WiFi局部，未签整页/真机外观。
-> P59完整10模块输入已备：30件31网4NC/120成员，五处spec意图变化与GND.body两个y适配；
-> 根独立逆向差分及删IO2负控复算一致。P60一次原pagecompile102.658185s，1170×825/default24variants/max8，
-> 显式沿原title_block_keepouts保护(460,10)-(1160,190)，未扩页框；pages0，模块层未过，不是页排布无解。
-> keys6/led1/wifi2/uart2/swd2候选；mcu/lcd/imu/env/bmp0，详见evidence/548P60/report.json。
-> 根独立13候选：WiFi同P58电阻关系/18脚7网/断端负控及原计划通过，keys/uart/swd原尺和逐脚NC过；
-> LED虽8脚/hard0，原grammar2仍开放（单端LED1/2_K链承诺与label表达），不得签完整图。
-> P63已提取18资产+引用P42一资产，根以profile端点/方向独立复算150脚最大误差2.842e-14、
-> 内端+1/错误pose两负控红，亲看原生WiFi局部通过；P60其余5种缺pose未补，旗/字体仍诊断。
-> P62已定位LCD预分组与最终foreign桩位分歧，根冻结原Router复算预尺50/终尺200，
-> 删自GND仍200，仅去四条foreign reservation为60，实际GND长200；保留reach100和最终audit。
-> P64已备份冻结源码，仅实施原标签早段前置/同状态消费；P65另域只静态侦察LED文法，未签修复。
-> 当前用户质疑仍成立：实测profile校准不使bbox/圆点预览等同立创；最终外观须原生导出验收。
-> P34证模块override只有sidePreferences，native/label全局传，railClustering未传入模块spec/预算；未接真实整页。
-> WiFi局部已签，完整图仍未签；不再执行旧P22混合库脚本，不为此改shared/helper。
-> 原校准纠偏阶段未改生产；随后P33/P38仅修改既有drawcompiler，未真机/git写。
-> 证据：`evidence/548P25/profile-fidelity.md`、`evidence/548P26/INPUT-DELTA.md`、`evidence/548P27/renderer-audit.md`；
-> 根独立脚位与输入读数在`.tmp_548p25_parent_checkpoint/pins-check.log`及`.tmp_548p26_parent/verify.log`；
-> P28读数在`evidence/548P28/report.json`。本段文档钉48passed；18输入物理键可解析不代表最终连通已验。
-
-> **同日继续 P13–P17（优先于下文较旧状态）**：目标仍是智能药箱automatic整图，用户明确要求有下一步就继续。
-> P13原Router反证：VCC到共同轨内端被未来去耦旧座挡住，另一既有端点可达。P14仅接有限外端回退，
-> 当前drawcompiler SHA `3e2f6d5045d2ee2aae25a924f04cb54014e0fa368687b6cc0232b7f56c049027`；
-> 实施20passed，父独立两变异3红/1红并cp+hash恢复，恢复P14/owner/layer 28passed。
-> 合成13脚/hard0，但父亲看供电有多余上绕，**视觉拒绝，不接真实页**；独立视觉继续复算。
-> P17只读查未来组旧墙与最终路由几何。P15另已静态确认service builder漏现有native标签三helper，
-> 真实spec未声明native；不得直接把P44人工文字锚冒充自然库profile。证据`evidence/548P14/parent/acceptance.md`、
-> `evidence/548P15/recon.md`。无审查/shared改动、无新解释器、无git写/清理/真机/全量四线。
-
-> **续进 P16/P17 后进入 P18**：P16 service尾部复用原native三收尾；hash
-> `b1e11cf996011a910ad7abf53fd9711882bc8ada1362dffdff24f4698be6c482`，实施55passed，
-> 父两变异2红/1红并恢复，恢复P16/owner/layer28passed。P14独立视觉最终拒绝，13/13、断供电12/13；
-> P17最终所有真实墙下原Router量近端45（旧155），反序控制也完整build/13脚通过，不推广成去耦优先。
-> P18仅让原host→rail消费口使用最终placement并替换具体旧run，正在实施；P19只读查native+serviceLayout载体接缝。
-> 不写新builder/Router，不清墙；真实WiFi和智能药箱整页仍未验收。详见`evidence/548P16/parent/acceptance.md`、`evidence/548P17/recon.md`。
-
-> **P18已过合成局部，继续P20（最新）**：source
-> `98d2321efaa6d96d0f18b1183ce0e60b03c1df48f937c56ceda4e50ae2457793`；实施聚焦29passed，
-> 父三变异4红/2红/2红均cp+SHA恢复，恢复owner/layer等29passed。原Router最终墙下替换旧155为唯一45，
-> 独立13/13、断端12/13、追加旧路仍13/13但P3环红；父与独立视觉均通过合成局部。
-> P19定位_open_far逐grid点未压缩，native载体把40桩末段误读为5；P20只复用原_compress保角/长度/端点，
-> native+serviceLayout门控，在实施。P21只读准备P8整页输入路线。实际WiFi仍未编译新版本，整图未完成。
-
-> **P20机制通过，P24局部示范在途（最新）**：hash
-> `a10667e45603f915d8c4afb28d0ea198330604be47345d0b77bd279fc37e59ba`；实施35passed，
-> 父变异2红/1红cp+SHA恢复，恢复P20/owner/layer28passed。旧P20合成图沿P6低行/below仍视觉拒绝，
-> P24只把native载体接到已验P18合成结构；独立视觉过后才执行已准备`.tmp_548p22_wifi/compile.py`。
-> P21证实10语义模块自动底件f19bf72c…58d8e46与P8静态30件唯一覆盖，不能换成g4辅助8岛。
-> P23未找到自然文字锚；P44另有12条人工锚，仅agent-adjusted证据，不能直接塞profile冒充默认。
-> 真实Wifi/整图仍未验收，目标持续推进。证据`evidence/548P20/parent/acceptance.md`、`evidence/548P21/full-input-route.md`、`evidence/548P23/text-source-audit.md`。
-
-> **工程约束补充（岳 2026-11-14）**：后续绘制开发复用现有解释器与规则，控制模块耦合和
-> 临时状态，新工具优先考虑 Rust，审查/绘制保持独立，代码可读性优先于省 token。
-> 具体约束在 [`tasks/draw-line.md`](../tasks/draw-line.md) §1「工程实现约束」；
-> Rust 工具与算法迁移仍分批，不由此另造绘制引擎。
-
-> **同日持续推进 P5–P13（优先于下文旧中止状态）**：用户要求目标/下一步明确时持续推进，
-> 当前goal仍是智能药箱automatic整图。P6已把真实宿主脚行接回原完整builder，P10让原页锚
-> 消费已有record.frame/port边界；当前drawcompiler SHA-256
-> `cfd563464cd94d5cdab0ad38b4ce0e883612ec63d363deb3b343ac7a7a1af77e`，Pspec仍F63B89AC…0BA60。
-> P6四独立变异、P10两独立变异均红并cp+hash恢复。P10聚焦32passed；根恢复宽邻域
-> 1failed/60passed，唯一原P宿主GND目标仍红。P6旧合成因功能名误作脚号及U1 below视觉拒绝，
-> P11只修纯合成输入，9/9连通与断端负控、独立视觉通过；不得把旧拒图当基准。
-> P8按P4连接做物理脚派生（30/31/4，120网成员），未采用g4的C3/R1/VREF+/CSB assumed改接，
-> 输入证据 `evidence/548P8/INPUT-DELTA.md`。
-> P12真实WiFi当前0候选：9个行组合已试，右组真实脚行均在座位器被host VCC→3V3 rail路径拒，
-> 旧行完整build仍GND拒；不是漏试max/max，也未扩预算。证据 `evidence/548P12/compile.json`。
-> 下一单缺口P13只读侦察原路由器固定host-facing rail入口与P44真实VCC走向，不另造router，
-> 不跳host接线、不清文字。尚无真实WiFi新渲染/视觉，更无整页/真机/全量四线通过。
-> 全部生产变更仅drawcompiler内部，未改审查/shared/bridge/CLI；混合未提交现场保留，无git写。
-
-> **同日续跑 548P2–P4：局部推进，整图未验收。** P2 只修现有解释器的座位事务：失败不改输入，
-> 成功才写回；源码现 hash `66A865339AFC785687535985B83D6D53D8D3103018D1BB0DC28800D8E2D7B4DC`，
-> `presentationspec.py` 仍 `F63B89AC…0BA60`。聚焦43 passed；主代理独立变异分别3红/1过、1红/3过，
-> 均cp+hash恢复；恢复后事务/owner/layer共28 passed。详情 `evidence/548P2/acceptance.md`。
-> 岳明确裁定“以 P44 样例为准，按功能关系修正机械指标”：P1/P4不再统一判距离或跨度；
-> P44实测265×25，因此下文§0.2/§0.6将“一字带/跨度”当根因的表述只保留为被推翻的历史判断，
-> 不再指导实现。现行口径见 `docs/draw.md` §Baseline、`evidence/548P3/README.md`。
-> P4派生输入 `evidence/548P4/circuit.full.p44.json` 为30件/31网/4NC，WiFi为6/7/0；
-> 只把IO2从NC并入ESP_IO0，固件UART方向及其他字段未变，旧输入不覆盖。修正WiFi后编译仍0候选，
-> 7个变体在现预算内均被J2.GND旗拒绝；不能据此断言所有布局无解。
-> 最新文档/原P洞口组合1 failed/49 passed，唯一红项为宿主GND旗；O的两个真实目标仍strict xfail。
-> **不重接旧行候选的漏字预检，也不扩参数续试。** 下一最小动作是设计行选择如何复用现有
-> `_build_service_group_variant` 的最终结果，让旗/文字/座位使用同一生产判断；组间回退另批，
-> 不新增第二套builder/router。未跑全量四线、未真机、无新渲染；未做git写、清理或审查线改动。
->
-> **同日接手 548P：停止 / 未验收。** 用户已授权接下来两天绘制线开发；首批已复算边界与基线，
-> 但行候选补丁未产出合法图，已 cp 恢复本节原hash，生产净零。恢复后聚焦
-> **2 failed / 116 passed / 2 xfailed**，两红为新增 `tests/test_548p_service_rows.py`，不隐藏。
-> 新反向实验推翻“只改row_y就够”：预检漏宿主文字，placement绿而build红；不是提前return截断。
-> 下一批先补预检/生产墙集同源回归，不继续堆行参数；详见
-> [`evidence/548P/README.md`](../evidence/548P/README.md)、`row-recon.md`。
-> 原校准电路IO2=NC与P44共上拉不等价，不能冒称P44电气交付；两天推进顺序在
-> [`tasks/548p_service_row_candidates.md`](../tasks/548p_service_row_candidates.md)。下文原通告保留为历史。
-
-绘制线**中止**。本会话在 548K–548P 上工作一天，产出四批可用代码，但**没有交付一张能被
-岳接受的图**；岳叫停并指示写这份交接。**本通告优先于下文各节"四批已落"的叙述**——那四批
-代码可用，但它们的验收口径已被推翻，见 §0.3。
-
-### 0.1 现在什么在、什么不在
-
-| 项 | 状态 |
-|---|---|
-| 主仓 `E:\boardwise` | **混合未提交，未做任何 git 写**。绘制线因果文件只有两个：`drawcompiler.py` = `05139E85246A0735BC3A1F554742C37BDDCEA40C14C19E11FBD6FA8C0AA5EA3E`、`presentationspec.py` = `F63B89AC61C55FE11555C9BCC9131F87326C0AF501D4A16C652BAD22EC40BA60`。其余 `M`/`??`（`docs/bridge.md`、`docs/roadmap.md`、`tasks/038q*`、`tasks/shared-platform.md`、`connector/**`、`contracts/**`、`blocklib/parts.json.tmp`、`cases/`、`checkup/`）是他人或早前批次，本会话没碰 |
-| 548K / 548L / 548M / 548N2 | 代码在，测试 8 文件 **93 passed**；能力真实，验收口径作废（§0.3-1） |
-| 548N | 净零，已撤 |
-| 548O（宿主旗房间预留） | **判废**，补丁存 `.tmp_548o_over/548o-wrong-layer.patch`，未合并；理由见 [`evidence/548O/README.md`](../evidence/548O/README.md) |
-| 548P（组座位行候选） | **未完成**，实现在 worktree 被叫停，`drawcompiler.py` 已还原为 `05139E85…5EA3E` |
-| worktree `E:\boardwise-wt-548o` | 分支 `drawing-548o`，HEAD `f23b801`，只读档案；岳指示"这批不解决就整删" |
-
-### 0.2 唯一确定的结论：根因是一行代码
-
-校准 WiFi 岛（6 件 + 2×4 宿主）在 1170×825 上只占 **370 × 45**（31.6% 宽 × 5.5% 高，
-`whitespace_ratio=0.991`、`occupied_ratio=0.0089`）。三组 `serviceGroups`（岳裁 (b) 接受）
-下整页 `ok=False`：`the pin J2.GND has no clear upright hang…`。
-
-`drawcompiler.py:28985` `row_y = min([host_body[1]] + [全组宿主脚 y]) - GAP` —— **全组一个
-标量行**；`:29023` 的候选生成器只沿 x 扫 8 档；`:29263` 的 `_joint_rail` 把"所有 pad 同一 y"
-写成硬条件。三条独立实验（548O 补丁 / 页框翻倍 2340×1650 / 默认页测量）都指向它。
-
-**下一步最小动作**：把 `row_y` 改成**每组的行候选**（宿主本行 / 上方 / 下方 + 组间
-`taken rows` 表），行距量出来不造常数；一行一 rail 语义保留（同组 pad 仍同一 y）；门控只对
-声明 `serviceGroups` 的页生效；判据用"这一行剩下的 rail 旗能不能落座"。侦察全文
-`.tmp_548o_over/recon/SEAM_REPORT.md`（A/B/C 三方案 + 预测读数；结论选 A）。
-
-### 0.3 这一天被推翻的三个判断（**别再照旧结论做**）
-
-1. **"默认页 `8802d317cfae…` 逐字节不变"曾被当作验收线**（548M 起，548N2/548O 沿用）。
-   它是 548L 自己产出的候选指纹，那张图当时**已被视觉闸判废**；该 spec 带
-   `stubLaneReserve: true`，也不是"默认页"（开关全关是 `81557467…`）。
-   **指纹不证明能看。** 规则：[`docs/draw.md`](draw.md) §Baseline。
-2. **"548L 的 `not _service_layout_page(...)` 把 service 页排除了，所以三组页失败"** —— 错。
-   `_service_layout_page`（`:5557`）要求 `serviceLayout.localSeats is True`，校准页只写
-   `pinGap: 30` → 恒 False → 548L 一直生效；`if True` / `if False` 两测几何都不变。
-3. **"缺的是预留"** —— 错，缺的是**行**。548O 因此判废（拒因只是搬家）。
-
-### 0.4 本会话在仓库里留下的改动（要撤按此清单）
-
-文档/测试（主仓，均未提交）：[`docs/draw.md`](draw.md) §Baseline（新增）；
-[`tasks/draw-line.md`](../tasks/draw-line.md) §4（基准口径 + 勘误）；
-[`PROGRESS.md`](../PROGRESS.md)（一条 548O + 基准勘误流水）；
-[`tasks/TASKMAP.md`](../tasks/TASKMAP.md) / [`tasks/SCHEDULE.md`](../tasks/SCHEDULE.md) /
-[`tasks/548_drawing_capability_ladder.md`](../tasks/548_drawing_capability_ladder.md)
-（三处"逐字不变"→"仅指纹"）；[`tests/test_doc_claims.py`](../tests/test_doc_claims.py)
-（两条新钉：基准口径、验收独立性）；新增
-[`tests/test_548o_island_shape.py`](../tests/test_548o_island_shape.py)（两条 strict xfail 洞口）；
-`.agents/skills/boardwise-draw/SKILL.md` + `.kimi-code/…`（新增 §5B 验收独立性，两份逐字节同步
-`6954663EE024E8C5C616CBB3E77E53C34B8131C4CCB2FE52C69D5F810590BBA0`）；
-[`tasks/548p_island_shape_recon.md`](../tasks/548p_island_shape_recon.md)（侦察任务书）。
-
-证据：`evidence/548O/README.md`、`evidence/548O/spec-3groups.json`；`evidence/548L`、
-`evidence/548M` 各加一个勘误块。临时：`.tmp_548o_over/`（读数、recon 报告、548O 补丁）。
-
-### 0.5 环境坑（省一小时）
-
-`E:\boardwise\.venv\Scripts\python.exe` **不能写** `E:\boardwise-wt-*`（`PermissionError` /
-`WinError 5`；主仓内正常、系统 Python 正常）。在 worktree 里一律：
-
-```powershell
-$env:PYTHONPATH = "E:\boardwise-wt-548o\src;E:\boardwise\.venv\Lib\site-packages"
-$env:TEMP = "E:\boardwise\.tmp_548o_pt"; $env:TMP = $env:TEMP
-C:\Python314\python.exe -m pytest tests/<file>.py -q --basetemp=E:\boardwise\.tmp_548o_pt\pt -p no:cacheprovider
-```
-
-新 worktree 从 HEAD 切出**不含**主仓未提交的改动，须按 sha256 从主仓 `cp` 7 个 src + 8 个
-548 测试 + 三份 evidence 输入（`evidence/548J/wifi-canvas/calibrated-*`、
-`evidence/548M/presentation.rail.json`）。行为对等已验：默认页 `8802d317cfae…`、两组件
-`ok=True`（`317E7FD773E76A66`）、三组件 `ok=False`（同一拒因）。
-
-### 0.6 给下一任的一句
-
-**四批能力是真的，方向是错的。先量岛的形状（半小时），再修那四个错误。** 在"图能看"之前
-不要再写能力批次；判过一张图之前，不要用"逐字节不变"当验收。
-
-## 1. 一句话
-
-boardwise 是**立创 EDA Pro（EasyEDA Pro）的 AI harness**，五条能力：① 离线审查
-（20 条自有规则 + 主机 ERC/DRC + 数据手册闸）② 把审查发现画回编辑器画布 ③ 从一条 finding
-生成并执行局部修改 ④ 经本机 bridge 读写**活着的**编辑器 ⑤ 原理图自动绘制（画法编译器
-`draw compile → plan → apply → lint`）。
-
-仓库 `E:\boardwise`（GitHub 旧址 `xianyuyijinban/boardwise`，**2026-11 起已重定向到
-`XiangyuYue/boardwise`**，分支 `main`）。跑 Python 一律用
-**仓库自己的解释器** `.venv/Scripts/python.exe`。桥 daemon 默认 `127.0.0.1:61190`，
-不在时任何需要桥的命令会自己 detached 拉起（日志 `~/.boardwise/log/`）。
-
-## 2. 先读哪几份（入口路由）
+## 先读哪几份（入口路由）
 
 | 什么时候 | 读哪份 |
 |---|---|
 | 动手之前（任何一次） | [`AGENTS.md`](../AGENTS.md)——红线 + 项目地图；**dsh 原生自动读它** |
-| 审查 SOP（何时加载 / 闭环 / R1–R3 / 坑表 / 命令面） | `SKILL.md` 的**两份同步副本**：`.kimi-code/skills/boardwise/SKILL.md`（kimi 的约定路径）与 `.agents/skills/boardwise/SKILL.md`（dsh 等通用入口）；两份**逐字节相同**，同步由 `tests/test_doc_claims.py` 盯着 |
+| 审查 SOP（何时加载 / 闭环 / R1–R3 / 坑表 / 命令面） | `.kimi-code/skills/boardwise/SKILL.md` 与 `.agents/skills/boardwise/SKILL.md`，**逐字节相同的两份**，`test_doc_claims` 盯着 |
+| 绘制线专项裁决（分岛/合岛、成对支路、机器闸与视觉闸分工） | 同目录的 `boardwise-draw/SKILL.md`（也是两份同步） |
 | 现在在哪 / 版本骨架 / 方向 | [`docs/roadmap.md`](roadmap.md)（**稳定层**） |
 | 做什么、不做什么 | [`docs/product-boundary.md`](product-boundary.md) |
-| **V3 / V4 边界（唯一口径）** | [`docs/v3-v4-boundary.md`](v3-v4-boundary.md)——哪些共用、哪些只在适配层、V4 明确不承诺什么 |
+| **V3 / V4 边界（唯一口径）** | [`docs/v3-v4-boundary.md`](v3-v4-boundary.md) |
 | 任务全图（编号 / 状态 / 证据） | [`tasks/TASKMAP.md`](../tasks/TASKMAP.md) |
 | 下一版排期 | [`tasks/SCHEDULE.md`](../tasks/SCHEDULE.md) |
-| 查历史细节 | `PROGRESS.md`——**不要从头读**（1000+ 行流水账），只在需要时 grep |
+| 查历史细节 | `PROGRESS.md`——**不要从头读**，只在需要时 grep |
 
 深水区各自的权威件：审查操作细节 [`docs/review-sop.md`](review-sop.md)｜画法
 [`docs/draw.md`](draw.md)｜桥协议全表 [`docs/bridge.md`](bridge.md)｜真机坑全表
-[`docs/pits.md`](pits.md)｜V3/V4 边界 [`docs/v3-v4-boundary.md`](v3-v4-boundary.md)｜
-测试与保密闸地图 [`docs/testing-doctrine.md`](testing-doctrine.md)。
+[`docs/pits.md`](pits.md)｜测试与保密闸地图 [`docs/testing-doctrine.md`](testing-doctrine.md)｜
+画法风格规格 [`docs/schematic-style-spec.md`](schematic-style-spec.md)。
 
-## 3. 三条线的当前状态（核对日期 2026-11-13）
-
-### 3.0 0.6.x与派单路由（先看这里）
-
-- **0.6.1 已正式发布（2026-11-10）**：main 推送 `47713c2`、`8ad625e`、`9ffeb3b`；release tag 与
-  Release `targetCommitish` 均为 `9ffeb3b2850f8391f75700f1f3f37851a4ee4ac2`
-  <https://github.com/XiangyuYue/boardwise/releases/tag/v0.6.1>，`prerelease=false` 且 latest。
-  发布只带已提交内容，不带候选货架、临时测试计划、锁文件和探针产物。版本骨架见 `docs/roadmap.md`，
-  发布结果与能力边界以本版 Release 为准。
-- **549 首次配对显式授权：已随 0.6.1 正式版发布（tag `9ffeb3b`）；本地实现、离线验收及 4.1.93 真机/回滚验收完成；4.1.71 仍只有模拟证据**：`boardwise bridge pair <CODE>`
-  用 CLI token 调 daemon-owned `pair.authorize`，daemon 内存单槽 5 分钟 grant（8 位公开编号、
-  授权时记指纹、一次性消费、重启失效）；未认证的任何 Origin 都不能首配或换配，有效旧配对任意
-  Origin 可重连；**错码不作废 grant**（红队 2026-11-10 推翻“10 次作废”，次数只进审计）；
-  记录写盘同目录临时文件 + `os.replace`，写完才消费；Connector 编号 Web Crypto only、
-  `pairCodeUsed===true` 才轮换。`pair.authorize` 是政策测试里的第四个 `design_write=False` 例外
-  （`risk=write` 不变）。读数：主代理 Python 聚焦 **455 passed / 3 skipped**、Connector
-  **608 passed** + typecheck、DSH **137 passed / 1 skipped** + typecheck/build、Rust
-  **111 passed / 4 ignored**、CLI 合同一致。**全量一轮 10611 passed / 25 skipped / 1 xfailed /
-  23 failed / 5 errors（27:15）——不是全绿**：两条 `test_537a_daemon_write_policy` 是 549 新动作
-  未登记例外（已补，聚焦 126 passed 关闭），4 处 549 测试审计写根目录已改 `tmp_path`，其余为
-  既有货架数据、绘制线在途与已知 MSYS 环境错误；未跑第二轮全量。红队两轮 7 条 + 3 条非阻断项
-  已修，无已知阻断项。**真机（2026-11-10，EDA 4.1.93 `test V4`）**：独立 `BOARDWISE_HOME` 首次
-  `bridge pair` 成功（审计 `authorizedBy=pair.authorize`，编号只留掩码）；`sys.probe`/`doc.list`
-  通过；`checkup` 取到 **77 components / 225 nets**，exit 1 是工程自身 85 项 ERROR、
-  `completion=incomplete`；隔离 daemon 重启后未再授权，旧 token 自动重连且 `doc.list` 成功
-  （审计 `pair-authorize=1 / pairing=1 / re-pairing=0`）；随后回滚到原 0.6.0 bundle，最终
-  Connector 0.6.0 / daemon 0.6.1 / 两窗口 connected、paired fingerprint 不变。证据
-  `outputs/review/549_real/ACCEPTANCE.md` 与 `outputs/review/549_real/checkup/`。
-  4.1.71 只有模拟 Origin 证据，朋友的真实候选跑通不是本实现的验收；
-  部署时新版 daemon 与 Connector 必须同步（旧内嵌 Connector 的热更不算安全包）。**未做**：提交、
-  推送、版本 bump、发布、生产升级、整板验收。
-- **daemon / connector 版本纪律（岳 2026-11-06 定）**：只要求 major.minor 系列同步，补丁号独立；
-  同系列混跑为 `compatible`，不是全功能相等，新动作仍按能力探测，缺失时明确 `UNKNOWN_ACTION`。
-  0.6.1 daemon 可与 0.6.0 connector 做常规审查；`attributeMoves` 仍需要支持它的 connector。
-- **0.6.0 功能门槛已收口**：200A/B/C 已随 `d2130b7` 入库；542 P0 反激三关、岳人眼和重开
-  `saved_verified` 全过；527D2/D3 已落。CH343 示例随 `a8613c5` 入库。
-- **540 已完成**：A/B/C + 对抗修复 + 只读真机验收；142 模块/0 legacy、24 CLI 命令、DSH 10 工具。
-  最终候选读数见 `evidence/540/candidate-regression.md`（Python **8132/94/5/0 failed**），
-  不再等待该文件；它是 540 的历史读数，0.6.0 发布验收另记。
-- **V4 / #89 已进入候选**：`e431e94`、`ba4fbae`、`1a7e4a1`、`643cf6d` 覆盖 V4 单 PCB、
-  主机 ERC、同网测量与证据边界。归档**多 PCB 逐板**已随 `a4fc387` 提交（038M/N/P/T 同批）；
-  真实多板 + 库工程、部分跨视图语义和实时 PCB 位图缺口仍公开；
-  `incomplete/partial` 不解释为板级通过。
-- **038G–038L 已随 `d542f14` 收口**：Short-Symbol 不再造假网；分歧库副本有第四类覆盖计数，
-  纯重编号不误报；旋转 R 矩形按 `(x,y)` pivot 读取（54 父区域/1843 点全过，PGND 30→12）；
-  Rust SYMBOL 与 Python 9-case 差分一致，重复脚号逐字段合并。真机 `test` doctor 9/9、
-  evidence 与焦点恢复正常，`conflicting_library_documents=0`；在线没有这些专项实例，不冒充覆盖。
-- **038M 已随 `a4fc387` 提交**：Rust DEVICE 库垂直迁移——`device-library-sample` 成为
-  第 8 个 kind，case book 9→11（新增 `device-library-v3-meta`、`device-library-v4-copies`），
-  Python/Rust 投影一致、旧 9 case 不变。输入只有 `text`（无 `pinKey`），输出
-  `boardwise.device-library/1`，合并语义对齐 `_collect_device_meta`（首 `META`、重复 uuid
-  first-wins、模型可见差异才计冲突）。
-- **038N 已随 `a4fc387` 提交**：Rust FOOTPRINT 库垂直迁移——`footprint-library-sample`
-  成为第 9 个 kind，case book 11→13（新增 `footprint-library-v3-title`、
-  `footprint-library-v4-copies`），Python/Rust 投影一致、旧 11 input 不变。输入只有 `text`，
-  输出 `boardwise.footprint-library/1`，形状只有 `schema` + `footprints`（uuid→title），
-  **没有** `stats`、也没有冲突计数：首个 `META` 生效、重复 uuid first-wins（空标题同样占位），
-  字面 `"null"` 标题原样保留（DEVICE 属性值的排除规则不适用于这里）。
-- **038P 已随 `a4fc387` 提交**：eprj3 **多 PCB 逐板审查**——同一 `source`/`runner` 逐板
-  出 `boards`（title/boardUuid/components/checksRun/findings，索引不串板），`checkup --file`
-  逐板落地；`_load_model(view="pcb")` 对多板**列出板名后拒绝**并指向 `checkup`（一模型一板），
-  单板历史形状不变。实测 `test V4` 两个**空 PCB**：在线/离线 `boards`、32 checks、
-  40 findings 一致；空板读 0 器件是读数不是缺板。**未覆盖**：真实多板 + 库工程（只有合成证据）。
-- **联合挖洞修复（038P1，已随 `a4fc387` 提交；四类）**：多板合流那道缝挖出的四类问题一次修掉——
-  ① **Rust DEVICE 属性浮点溢出**与 Python 对齐成 `inf`/`-inf`（`json.dumps` 的
-  `NaN`/`Infinity` 拼写保留，有限值读数不变）；② 板文档 **`DOCHEAD` 无 uuid** 时按文件
-  stem 命名，不再出无名板（板名改按 PCB 文档顺序逐位消费，不再用 uuid 查表）；③ **重复 PCB
-  文档 uuid 明确拒绝**——同一块板导出两次不合流、不审两遍、不静默去重；④ `FOOTPRINT` /
-  `DEVICE` / `SYMBOL` 同 uuid 只有**签名（记录顺序/id/body，剔 `DOCHEAD` 簿记字段）相同**
-  才允许合流，**分歧即拒绝**，不拿另一块板的库几何去审。证据：
-  `tests/test_038p1_eprj3_multi_guards.py` 与 Rust 侧 `device_library` 差分；本地探针在
-  `.tmp_joint_audit/`（ignored，未提交，不是已提交产物）。单文件工程与旧差分 case 读数不变；
-  真实多板 + 库工程仍未实测，分歧/重复守卫是**合成证据**。
-- **038T 已随 `a4fc387` 提交**：`footprint-declared-sample` 成为第 10 个 kind，case book
-  13→15（新增 `footprint-declared-v3-hit`、`footprint-declared-v4-empty`），Python/Rust
-  15/15 一致、旧 13 input 不变。输入 `{schema,name,text,value}`——`text` 是一份 `.epru`
-  记录流，`value` 是器件 `Footprint` 字段原文；输出
-  `{schema:"boardwise.footprint-declared/1",footprint,libraryId}`：`value` 先 trim，只有
-  命中且该标题非空才返回标题 + 原始库 id，空标题/未命中都保留 raw text、`libraryId` 为空；
-  普通名称 trim 后不解析。
-- **038U / 038V 已提交**：记录一致性与文档 tombstone 随 `d0275ae`，焊盘形状间距修正随
-  `683a526`；两者的共同缺口（真实多板 + 库、原始 PCB-A、真机）仍在，不因提交消失。
-- **2026-11-04 测试反馈**：544P 已堵住 DSH `commandLine` 正常返回与
-  spawn 异常的凭据形状泄露；544 已把 checkup/arch 写盘失败统一为局部 exit 2 人话；545 已为
-  同一 `--out` 加 OS 互斥（锁失败关闭）与串行 `rerun:` 提示。专项 8+13 条、主代理邻域
-  213/226 passed；DSH 129 passed / 1 skipped。任务书 `tasks/544_checkup_output_errors.md`、
-  `tasks/545_checkup_output_lock.md`，证据 `.tmp_544/`、`.tmp_545/`。
-- **审查线下一步（真实外部依赖，逐项不合并）**：eprj3 在线容器、真实 NO_CONNECT、`down` 与
-  envelope marker（信封字段缺省形态）、缺省 `yAxisDirection`、旋转几何样本需明确的 4.1.94+
-  测试环境；真实多板 + 库工程 / CBB 样本 / 原始 PCB-A 复核 / 真机复测各自单独排期，缺样本
-  不开工；541 R3/I/R4 已在隔离真实 DSH 0.2.2-rc.3 验收，桌面 profile 尚未部署；R6 资料获取、Rust
-  迁移、绘制线各自独立，不并进审查线。041 S1/S2 均已完成离线验收（S2 入口
-  `tasks/041s2_interconnect.md`，已随 `6253a0b` 提交），真实 3 板与 2 板声明均已双报告对拍；
-  全量 9682 passed / 25 skipped / 2 个既有 Windows 环境失败，connector/DSH/Rust 通过。
-  S3 宿主交叉验证与语义网表函数层继续暂缓，S4 正式规则必须先有真实板间证据，不自动接续。
-- **审查线本批已随 `cdff88b` 提交**：038W PAD_NET 每脚判优、038X 默认货架绝对路径与
-  缺失披露、527C2 跨视图几何分类与全部位号、529 mid 容值带、541 R1/R2/R4 strict；
-  任务书 `tasks/038w_pad_net_journal.md`、`tasks/038x_shelf_resolution.md`、
-  `tasks/527c2_cross_view_geometry.md`、`tasks/529_decap_mid_band.md`、
-  `tasks/541_offline_runtime_gates.md`。最终全量 **9893 passed / 25 skipped / 14 failed /
-  1 warning**（12 条工作树既有货架数据漂移 + 2 条既有 Windows 环境失败，不宣称全量全绿）；
-  connector、DSH、Rust 均通过。后续 541R3/I/R4 已在工作树实现（DSH 169 passed/1 skipped），
-  隔离 DSH 0.2.2-rc.3 已验文件收据不解锁、initial/partial 解锁、跨目录欠账与 tool-gap；
-  桌面 profile 尚未部署，任意宿主文件解析仍不覆盖；见 `tasks/541r3_dsh_stage_gate.md`、
-  `tasks/541r4_dsh_error_result_fold.md` 与 `.tmp_541_live/session-4-events.jsonl`。
-- **#87②⑤ 已落 `3d4a0d5`（`origin/main`）与 test V4 在线验收（2026-11-16，未发布）**：087E 的 `sch.readback`
-  可选 value/mpn 与来源已实现，P43 三器件与公开 ATTR 双源一致、11 netflag 为 null；087F1/F2
-  PCB viewport、`capabilities` 能力闸与 liveevidence 已接入，旧 connector 缺 flag 零 render。
-  主代理 F1 74、F2 Python 242、connector 809，独立变异均先红后恢复；直接 render 两板目检、SVG
-  具名拒绝；`review-evidence` exit0/capture.ok=true，`pcbImage.status=ok` 三板、livePcb ok、
-  P43 焦点恢复，delivery 仅 datasheets=unavailable。V3/生产非空板未覆盖，#87 待提出人复验不关单。
-  任务书 `tasks/087e_readback_value_mpn.md`、`tasks/087f1_pcb_viewport_render.md`、
-  `tasks/087f2_pcb_evidence_integration.md`、`tasks/087f3_pcb_visual_docs_live.md`。
-- **038Y5L/M/N 在线验收（2026-11-15/16）**：test V4 活动页拒绝、PCB1 与 PCB2 严格 DRC
-  各 1 错得 RED/exit 2、旧目录拒绝和焦点恢复均完成；第三板天然 DRC=0 后新鲜 checkup 真跑，
-  因工程自身 26 ERROR、缺手册/分诊与 boardsEmpty 得 INCOMPLETE/exit 3，不是 GREEN。
-  DRC 清洁后的 checkup 编排已补齐；V3 与天然 GREEN 仍需合适授权样本。证据
-  `outputs/review/038y5l/`、`038y5m/`、`038y5n/`，任务书同名 `tasks/038y5l_pcb_gate_live.md`、
-  `tasks/038y5m_pcb_gate_checkup_live.md`、`tasks/038y5n_pcb_gate_third_live.md`。
-- **038Y5O 与验收边界裁定（2026-11-16）**：V3 `test` 的宿主实测仍为 4.1.100，PCB1/2
-  各严格 DRC errors=1，gate RED、checkup 未运行，Start Page 已恢复；只完成 `.eprj2` 路径验证，
-  不是 3.2.x 宿主验收。岳确认没有天然 GREEN 可用板，天然 GREEN 不再本机必做、不为凑通过放宽规则；
-  V3 宿主验收等待外部用户反馈，仍不宣称已验证。证据 `outputs/review/038y5o/`。
-- **038Z1 真实三板骨架对拍（2026-11-15）**：两次导出哈希不同，只做语义对拍；离线/在线
-  57 条自有 findings 一致，三板各 35 checks、findings 20/20/9。三板全 0 器件、铜层 2/0/0，
-  不是非空多板或真实多文件守卫证据；NC/缺省 yAxisDirection 待样本。证据
-  `outputs/review/038z1/differential.json`，任务书 `tasks/038z1_v4_live_archive_differential.md`。
-- **038Z2–Z4 真实 eprj3 兼容核查（2026-11-16，EDA 4.1.100）**：`E:/LC Project/test V4`
-  的 3 个 `.epcb2` 与 7 个 `.esch2` 只读合流；离线/在线均 exit 1、schema7，三板字段一致、
-  60 条 findings 多重集一致。真实多文件正路径成立，但无库副本，三种 guard 未在真实文件上触发；
-  17 个合成测试仅补充。NC 与缺省 yAxisDirection 样本均不存在；逐板 components 全为 0，
-  真实非空多板仍未覆盖。证据 `outputs/review/038z2/differential.json`、`038z3/record-scan.json`、
-  `038z4/board-scan.json`，任务书同名 `tasks/038z2_v4_folder_live.md`、`038z3_nc_yaxis_live.md`、
-  `tasks/038z4_nonempty_multiboard_live.md`。
-- **038Q 的 Q1–Q4 支撑批已完成各自范围（2026-11-11）**：库只读 `lib.cbb.search/get`、
-  上游候选归一化、符号文件只读通路与单符号 elibz2 profile；AMS1117 单符号身份/几何已核对。
-  四模块仍 candidate/unverified/notForDrawCompile。Q5 已补齐 AMS1117 三个电容的真实身份与
-  elibz2 profile（`tasks/038q5_ams_passive_profiles.md`）。Q6 已读出 PAD 1/2/3/4，PAD 4 存在；
-  但 datasheet 的 TAB 注记属于 TO-252，SOT-223 内部同网未证实，`U.VOUT*` 保持未展开
-  （`tasks/038q6_footprint_file_read.md`）。Q7 已完成 SY8089 双身份与双 profile，5 脚映射均吻合，
-  但几何和电气变体不同，不合并（`tasks/038q7_sy8089_identity_profiles.md`）。Q8 已把六份真实
-  profile 收进 `blocklib/symbols/`，`tools/check_symbol_book.py` 可在无 outputs 的 clean checkout
-  全量校验（`tasks/038q8_symbol_book.md`）。Q9 已按集中窗口方式补齐剩余13个身份，book 现有
-  19份、覆盖四个候选全部19个唯一 device UUID（`tasks/038q9_remaining_identity_sweep.md`）。
-  Q10 已让 SY8089 block 绑定七个真实 symbolRef（identityStatus=bound）；Q11 编译3候选且
-  6/6逐脚一致，但输出侧四件未绑定、旗标缺失，主代理亲看首候选后**视觉拒收**
-  （`tasks/038q11_sy8089_offline_pilot.md`），缺口交绘制线 `tasks/038q11a_buck_grammar_gap.md`。
-  Q12 已把 CH340 五组通配显式落成12个物理脚并绑定七 part；复合脚号不拆，U.7 是唯一 NC，
-  其余未声明脚进 unstatedPins，Rust core 56、主代理 Python 125
-  （`tasks/038q12_ch340c_electrical_contract.md`）。Q13 两岛4候选11/11网及NC一致，但长自动
-  网名压字、缺旗标且 D_ESD 未绑定，主代理亲看后视觉拒收（`tasks/038q13_ch340c_offline_pilot.md`）。
-  **Q11/Q13 及 Q11A/Q13A 的 CBB 绘制相关工作已由岳裁定搁置（2026-11-12）**：保留现有离线
-  证据，不再推进内部网语义命名、多脚ESD/短载体或旗标，不 plan/apply
-  （`tasks/038q13a_ch340_presentation_gaps.md`）。book/模块仍是 candidate、不接 compile；
-  CH340 的 EP 与 GND 关系缺厂家图纸。**038Q16–Q18 已打通原生块首轮垂直链（2026-11-15）**：
-  project 搜索改用 `lib_Symbol.get(project)`，`sch.place_project_cbb` 得到真实 block_symbol、
-  local/源身份与视觉/容器证据；`collect_block_instances` 三锚读出，普通读数不变，无位号假信号已修。
-  Q18 用真实 PIN 证明 N1：已接块端口不再被 `arch-nrst-closure` 误报单成员网，转为
-  `TRUNCATED_BY_BLOCK_PORT` 的 unproven；N2 普通真悬空仍报，N3 无块 findings 逐字不变。
-  探针页全部回收，导入模块保留。V3、嵌套、非端点接触和块内部展开未覆盖；证据
-  `evidence/038q16/live-report.md`、`evidence/038q18/live-report.md`。
-  最终 Python **11226 passed / 26 skipped / 3 xfailed / 3 failed**，本批新增失败清零，
-  三红均属绘制线未提交 548D/K/P；Connector 774、DSH 137/1、Rust 177/4，均通过，不称全量全绿。
-  **038Q14 只读调查（2026-11-12）**：工作树新增 `lib.cbb.personal/libraries/export`，只负责个人库身份、
-  其他可枚举库与身份核对后的 opaque `.epro2` 归档。真机个人库 UUID 为 `undefined`，系统库非空关键词、
-  当前工程库及两个其他可读库均返回 0 个 CBB；故没有真实样件可归档，创建/放置/解析与端口规则继续停闸。
-  未写任何库或工程内容，test V4 Connector 0.6.0 已恢复。恢复阶段曾读到 daemon 0.6.1；随后当前进程变为
-  另一工作流拉起的源码 daemon，本批不再重启或冒称正式 exe 仍在运行；详见
-  `tasks/038q14_native_block_bootstrap.md`、`evidence/038q14/report.md`。
-  Q14 聚焦 94 passed，Connector 720、DSH 137/1、Rust 177/4；全量 Python 10902 passed / 26 skipped /
-  1 xfailed / **1 failed**，唯一红项属于未提交绘制线 548D forced-topology，不称四线全绿。
-  **038Q15 真实样件与幻影放置**：`晶振` CBB 身份和工程导出已核实，`META.docType=17`，但零 PIN、
-  `boards=[]`，源页无块实例。`sch.place_cbb` 已实现并在 test V4 新 P43 试探；宿主返回 primitiveId，
-  但组件清单/source/渲染均无块，动作正确报 partial。P43 已回收，源 CBB 未改；下一步需要岳用宿主 UI
-  真实放置、最好带 PIN 的块实例。Connector 740、Python 邻接 176；证据 `evidence/038q15/live-report.md`。
-  提交前挖洞的 portPins key、跨组重复脚、LF 与 catalog symbolRef 四项已修；最终完整 Python
-  **10873 passed / 26 skipped / 1 xfailed / 1 warning**，Connector 691、DSH 137/1、Rust 177/4
-  均通过（`.tmp_038q14_final/`、`.tmp_038q14_accept/`）。
-  `core/blocks.py` 的 `BlockSymbol` 是绘图模板域，不是宿主原生块。
-- **独立派单**：审查读 `tasks/review-line.md`，绘制读 `tasks/draw-line.md`，shared/CLI/bridge/
-  parser/model 的集成改动读 `tasks/shared-platform.md`。两线可独立派小批，shared、全量、真机串行；
-  算法与迁移不同批。旧档案 worktree 不当可写工作区；新建/删除 worktree 仍逐次问岳。
-- **行为与证据**：540B 见 `evidence/540/b-behavior-equivalence.md`，540C 见
-  `evidence/540/c-acceptance.md`；构建见 `docs/rust-platform.md`。V4 在线证据见
-  `outputs/review/v4-online-acceptance.md`，#89 见 `tasks/89a_regulator_same_net_distance.md`、
-  `tasks/89b_fb_same_net_distance.md`。
-- **下一段**：0.6.x 绘制算法与 Rust strangler 并行，V4 后续样本/多板 + 库组合和 041 跨板网络分批；
-  R4 stub 仍冻结。版本骨架见 `docs/roadmap.md` §1–§2。
-- **绘制下一批路由**：`tasks/548_drawing_capability_ladder.md`。A、C4-B1 与 **548C6/C6R 的 B2
-  同岛二维支路座位**已落并通过离线三关：普通/加宽轮无候选后才启用单模块救援轮，真实文字与器件
-  度量闭式分配 line 轴座位；绕针后再以同一 `_foreign_pins_on_run` 尺复核 leg+tail，残留外来针
-  整组回退。B2 自动产出 1 候选 `814ed66f…`、hard=0、26 网各一节点、0 短路、全文完整；C5
-  摘标 3 passed、C6 **13 passed**。主代理聚焦 **121 passed / 2 skipped / 1 xfailed**（四负控
-  74/2）、CH34 pinned不变；关闭救援/绕针/最终复核三项变异均先红并 cp 字节恢复，最终生产渲染
-  已逐区目检。最终完整 pytest **10038 passed / 25 skipped / 1 xfailed / 16 failed / 1 warning、
-  0 errors**，与548R及修复前第一轮均无新增失败/错误；connector **576 passed + typecheck**、
-  DSH **137 passed / 1 skipped + typecheck/build**、Rust **111 passed / 4 ignored + fmt/clippy**。
-  仓库卫生与文档声明钉通过，不称全绿。
-  下一批仍从 `tasks/draw-line.md` 进入。**548C7/C7A/C7B 库内旗标三次未通过、生产零改动**，
-  剩余聚簇与预留/布线契约另派小批，C3 strict xfail未摘。**548B1/B2 已完成各自离线范围；548B3 正例 + 不可落座负例通过，「禁止静默回退」已落地（checker 六点检查未做，不宣称）；A-R/B3-R 第二轮全量 **16 failed / 10130 passed / 25 skipped / 1 xfailed、0 errors**（`evidence/548D/full-pytest-rs.log`，added=[]、removed=[]，不称全绿）**：B1 数据合同（41 passed、聚焦369/2、旧摘要与CH34 pinned
-  不变、两项变异恢复）、B2 V1–V8 跨文档校验（前红24/2转26 passed、聚焦423/2、本批不做几何）、
-  B3 串联几何与独立 checker 合同（`_with_series_arms` 让 `compile` 与 `check_grammar` 共见
-  同一组两件关系；宿主→parts[0]→middleNet→parts[1]→终端，pitch 取原布局中心距，非GND终端
-  旗优先挂臂尾真实脚；未声明/[]不变；前红10/4转14 passed，聚焦232 passed/2 skipped，三项
-  变异均完成（第三项先暴露⑤b覆盖洞、测试加强后复红；恢复点`2cc92fc0…`，其后520b2兼容修复
-  得到最终hash`d9ba64ab…`），渲染经主代理目检）。完整四线：B1 pytest **10086 passed / 25 skipped / 1 xfailed /
-  16 failed / 1 warning、0 errors**，B2 **10112 passed / 25 skipped / 1 xfailed / 16 failed /
-  1 warning、0 errors**，16 条均为既有（12条货架/分类漂移、2条115/116、2条Windows环境）；
-  connector 576+typecheck、DSH 137/1+typecheck/build、Rust 111/4+fmt/clippy；B3 第一轮全量
-  **18 failed / 10124 passed / 25 skipped / 1 xfailed**（= 既有16条 + 520b2 两条新红：
-  SimpleNamespace 无 `series_branches` → AttributeError；`getattr` 最小兼容修后 520b2+B3
-  21 passed，测试未改）；第二轮最终全量 **16 failed / 10126 passed / 25 skipped / 1 xfailed、
-  0 errors**（`full-pytest-final.log`，与 548B2 基线比较 added=[]、removed=[]，16 条均既有，
-  不称全绿）。下一步：548C7 聚簇/预留/
-  布线缺口另批，**548D 暂停于跨轮串联预留（D2/D2R 两版均未通过、生产净零改动、未进入整页实施）**、
-  548E 真机未做，不能把离线通过记成 548D/548E 完成；
-  547G 保持暂停，其只读复核依原任务书单独收口，不借548成果关闭547D/E、自动整页或真机。
-
-  **548D3 当前交接（2026-11-09）**：base MCU 的原 7 条 xfail 已真实通过后摘除；连续旗引线、
-  相邻 power/GND 联合选档、页/岛 `PWR-+3V3` 回退及局部文字修复已保留，WiFi 单岛候选通过
-  机器、逐脚和主代理放大目检，CH34 `allMatch=true`。但强制 topology 仍 0 候选，完整页面
-  需要 **1694.75×1009**、放不进 1170×825，MCU/整页视觉未签，**548D 仍未闭环**。
-  corridor binder/service_gaps 只有内部测试、未接生产消费者，不写成可用能力。局部让位轴、
-  全局标签回放与删 ghost-lane 等实验均已还原，未调预算/排名或放大图幅。第二轮全量
-  **10261 passed / 25 skipped / 1 xfailed / 16 failed**，新增7条兼容回归全部消除，余16条与既有
-  名单一致，不称全绿；connector 576+typecheck、DSH 137/1+typecheck/build、Rust 111/4+fmt/clippy。
-  最新生产哈希、全量复验状态和失败矩阵见 **`evidence/548D/HANDOFF.md`**；548E/547G 继续暂停，未做 git 写。
-
-  **548D3X 通用小批（2026-11-10）**：岳选页级二维路线。参考辅助页普通岛框最小净距为 40；实测
-  当前 MCU/WiFi 页端口后 frame 横放需 1373.5 宽、竖放需 844 高，故只换 packing 仍不能放进
-  1170×825。新增默认关闭的 `pageArrangement=compact`、有限二维 packer 与页面 consumer，支持
-  attach、端口方向定点回放、mainPath 实际布线及原网格回退；未写新键时旧 variant/digest 不变。
-  主代理聚焦 **215 passed / 1 skipped**，有效变异均先红并 cp/hash 恢复；两个旧用例的覆盖洞已补。
-  主代理随后固定页实测 compact 及 compact+attach bottom，各 **6 变体、0 候选**，只改附着方向
-  仍不足，证据 `evidence/548D/page-layout/full-compact-baseline.md`。
-  `panelGroups` 的数据、电气与页面切片校验已落：两脚两网、每支路唯一宿主脚、全组同一宿主件，
-  主代理 **272 passed / 1 skipped**、两项变异恢复。topology 已真实产生2×2 panel plan，宿主逐候选
-  重投影、panel件禁止单独move。base与topology `_Placement` 随后均真实通过2×2，默认near=300，
-  host逃逸/spread预留/重绑与hard面积梯度均落地；主代理两项有效变异恢复。terminal向下预留、
-  host channel、terminal seat与模板文字已分段回放；宿主相对route cache已落地，最小fixture
-  `dc.compile` 已 **ok=True / hard=0**。但主代理亲看最新渲染：2×2成立、GND外框仍在，
-  **9交叉31弯，视觉拒收**。per-pin无座、聚簇与seat回放不一致、簇内短接出现5簇3座；
-  seat-first需要新合同，目标在本轮 **blocked**。后续A新建seat-first合同，B接受
-  `agent-adjusted`，不得冒称automatic。真实整页与本轮全量四线未做，交接见
-  `evidence/548D/HANDOFF.md`。
-
-  **548D3S7/B3（2026-11-10）**：ServiceSeat与path-first生产已接，`dc.compile` ok=True / hard0，
-  3V3六枚、GND五枚，LED2真实fallback；缺seat与跨seat变异先红恢复、CH34 MATCH。主代理亲看
-  `service-seat/path-first-final.svg`：LED1长1220、全页4交叉，视觉拒收。真实MCU/整页未验收；
-  提交前全量pytest **10628 passed / 25 skipped / 1 xfailed / 16 failed**（均既有），connector 608、
-  DSH 137/1、Rust 111/4通过，不称全绿；548E/547G暂停。
-
-  **548D3B4反证（2026-11-10）**：显式命名候选虽机器/逐脚通过，主代理放大后仍因裸名脱离自己的
-  引脚而拒收。两版载体WIP均失败回滚，第三版只读证明冻结KEY通道下MCU侧name row/name box没有
-  共同可读合法档；不再做第四轮标签调参，转panel/service联合走廊布局。生产仍为
-  `drawcompiler=08c1d17e…`、`placement=e2eb191a…`，两轮聚焦各 **99 passed**，`src/tests`无改动。
-  当前权威交接 `evidence/548D/HANDOFF.md`、`service-seat/visual-review.md` 与
-  `service-seat/led-corridor-verdict.md`；未做git写。
-
-  **548D3B7（2026-11-11，KEY/LED独立岛离线三关通过）**：岳明确KEY/LED可独立成岛，旧同岛走廊与
-  13交叉局部多腿版本停止并回滚。现共同power coreless bank、return侧向驱动的纵向支路及全组旗桩联合
-  选档已接生产；缺省GND/横排与CH34 pinned不变。三岛automatic page compile、页闸、逐脚通过，跨岛仅名字；
-  主代理亲看LED/KEY独立岛PNG通过。生产 `drawcompiler=95b52424…`、`ic_periphery=7346edba…`、placement
-  不变；主代理两项变异先红恢复。**MCU整页边界名拥挤，整页视觉不签，留与岳共同规划**；真实SmartMedicineBox、
-  强制topology、548E未做，未做git写。最终证据 `evidence/548D/service-seat/semantic-islands-final.md`。
-
-  **548D3C1（2026-11-11，MCU本地结构离线三关通过）**：岳明确右侧标签后置，先修C1/R1座位与绕旗。
-  `serviceLayout.localSeats=true`（配 `pinGap=30`）启用本地服务支路，R1近端、C1在VBAT行外侧，BOOT0直连；3V3两枚、GND三枚
-  本地旗，原外框消失。主代理亲看最终MCU/三岛SVG通过本地结构，KEY/LED不退化。新能力仅在serviceLayout
-  且无panelGroups时开启，base/topology同源设置内部联合开关；旧panelGroups逐候选恢复，CH34 pinned不变。
-  C1六文件 **126 passed**，两项变异先红后cp/hash恢复；第一轮全量158 failed/22 errors暴露误用旧
-  serviceLayout，C2以默认False的localSeats子键恢复，旧失败族81 passed、本批六文件129 passed。
-  生产 `drawcompiler=48c2c89d…`、`presentationspec=9f72836f…`、`placement=a8aa1d35…`。
-  **岳复验绘制线全量2 failed**；本 agent混合工作区全量 **10702 passed / 25 skipped / 1 xfailed /
-  16 failed / 1 warning**，含其他线未提交改动与既有环境项，不能全归绘制线，不称全绿；Connector 660+typecheck、DSH 137/1+build、Rust 150/4+fmt/clippy。右侧标签、真实整页、
-  强制topology与548E仍未做；未做git写。证据 `evidence/548D/service-seat/mcu-local/final-c1.md`。另注意：topology request无placed姿态时
-  C1仍读VDD，与base VBAT不同；联合开关同源不表示宿主座位/强制topology统一，该项后续另批。
-
-  **547S 098 scene08基线修复（2026-11-11）**：岳指出绘制线全量仅115/116两条failed。旧提交可逐字节
-  复现旧基线，HEAD与当前工作树一致，证明是547S统一支路网尺的合法拒因演进，场景不产图且localSeats
-  零影响。保留pre_547s旧版后依法重钉114基线与116 hash，生产未改。主代理相关四文件 **93 passed**，
-  变异先红并恢复。证据 `evidence/548D/scene08-baseline-repair.md`。最终全量
-  **10775 passed / 26 skipped / 1 xfailed / 0 failed / 0 errors**，两条目标测试均消失，绘制线全绿
-  （另有1条既有编码警告）。
-
-> 以下 3.1–3.4 保留 2026-10-23/24 的业务与发布历史；当前派单和平台状态以 §3.0 为准。
-
-> **2026-10-23 已合并提交到 `17893f4`（version 0.5.20）**：绘图线 worktree 已并回 main
-> （merge `534d21f`），审查线 #83–#86、插件线 shim、记忆交接均已 commit。工作树另有一笔
-> **未 commit 的 535 跟进修复**（143 F1 分支序，见 §3.2 末）。一切 git 写操作仍逐次经岳批准。
-
-### 3.1 审查线 —— 实板反馈的修复循环
-
-GitHub issue **#83–#88 全部仍是 OPEN**。仓库纪律：**issue 不由我们关**——修复落地只
-comment「待验证」+ 验证步骤，由提出人实测确认后自己关；代码完成 ≠ 问题解决。
-
-| # | 一句话 | 状态 |
-|---|---|---|
-| 83 | `core/measure.py::_capsule_distance` 的铺铜包含性判据两个析取项都拿多边形比**自己的顶点** → 有铺铜的配对**恒判 `contained`**（间距静默丢行、岛数恒相连） | **修复已在工作树**：`src/boardwise/core/measure.py`；新回归 `tests/test_83_pour_containment.py`（手算几何） |
-| 84 | `pcb-track-ampacity` 不建模铺铜/分支：铺铜担主电流、10 mil 细线只做取样时按最小线宽判过载（实板 4 条假 ERROR） | **修复已在工作树**：`measure.py` 新增 `conductor_copper`（分段分辨率 + 铺铜面积/跨度粗读），`ipc.py` 有承担铜（门槛 `max(3×最窄段, 所需宽度)`，屋规）时细线档降 **UNKNOWN(INFO)** 逐段点名；新回归 `tests/test_84_ampacity_branch.py`（11 条）；实板 A 6 ERROR→0/5 INFO |
-| 85 | `pcb-voltage-spacing` 把**同一颗器件封装内**的焊盘对当间距违规（实板 10 条 WARN 里 4 条同颗） | **修复已在工作树**：`measure.py` 新增 `_Shape.component` / `ClearanceResult.within_one_footprint` / `net_clearance(ignore_within_component=…)`，消费侧 `src/boardwise/rules/pcb/ipc.py`（并排报间距、不当 WARN） |
-| 86 | 去耦候选池：旧库实例 `Value` 为空时读不到容值（MPN/货架其实有）→ 身旁去耦被报成很远 | **修复已在工作树**：`rules/decap.py`（`value_source` + `recovered_capacitance`，原理图 `Value` 为空时按货架 MPN / C 号补值并标注来源），消费侧 `rules/pcb/distance.py` / `pcb/regulator.py`；新回归 `tests/test_86_legacy_value.py` |
-| 87 | 审查顺手性五条：报告不带引擎版本 / `export.render` 对 PCB 超时 / `review-summary` 覆盖 / finding 无元素身份 / `sch.readback` 无 value | 未动 |
-| 88 | **#83 的修复带出来的新问题**：铺铜多边形用 `PourShape.points`（弧当弦，见 135）参与间距/连通判定 → 假 0.0 短路 WARN 与假岛数 | 已开；作为 **5 条 `xfail(strict=True)`** 记档（`test_126c` ×2、`test_131f`、`test_133d`、`test_135`）；根因是弧当弦的视图，修法指向「弧展开的 rings 视图」 |
-
-**下一步**：#87（顺手性五条，未动）→ 回收 #88（现在有 5 条 xfail 占位，修好会自己变红提醒摘掉）。
-
-### 3.2 绘图线 —— 见 [`tasks/draw-line.md`](../tasks/draw-line.md)
-
-旧的 2026-11-13 状态已删（git 记录里仍可取）。现行派单、待做项与证据入口都在那份文件，
-未处理清单的全账在 [`evidence/622/UNRESOLVED.md`](../evidence/622/UNRESOLVED.md)。
-
-### 3.3 插件线 —— boardwise-dsh（发给 dsh 用户的产品面）
-
-- **0.6.0**：根 shim 与 `dsh-plugin/package.json` 已统一为 0.6.0；`index.ts` 仅组装
-  review/shared/draw 注册，旧 8 工具顺序不变，另有离线 `boardwise_draw_compile` /
-  `boardwise_draw_lint` 共 10 工具。**127 passed / 1 skipped** + typecheck + build；新 tarball 为
-  `boardwise-dsh-0.6.0.tgz`。下列 0.1.x 内容只作历史，不是当前版本。
-- `dsh-plugin/package.json` 0.1.2 → **0.1.3**（commit `23b2a53`）：`npm run check` 全绿
-  （51 passed / 1 skipped + typecheck + build），`npm pack` 出 `boardwise-dsh-0.1.3.tgz`，
-  `npm publish --dry-run` exit 0。
-- **headless store 分裂按新建 profile 处置**（2026-10-24）：从 headless 模板建
-  `boardwise-clean`，装 `boardwise-dsh-0.1.3.tgz`，`--dump-config` 见 `tool-boardwise`；
-  旧 `headless` 的 `node_modules` / store 未动。PATH 只接受 `boardwise.exe`，`.cmd/.bat`
-  不再直接 spawn（Node 批处理 EINVAL），改用 `BOARDWISE_EXE` 指向 exe 或 Python。
-- **web store 分裂**（2026-10-24）：现有 `web` profile 的 `node_modules/.modules.yaml`
-  仍指向 `C:\Users\xiangyu\.dsh\profiles\web\...`，在原 profile 上 `add` 会报
-  `ERR_PNPM_UNEXPECTED_VIRTUAL_STORE`；不改旧 profile，从 web 模板新建
-  `boardwise-web-clean` 并装 0.1.3，`--dump-config` 见 `tool-boardwise`，旧 `web` 未动。
-- 仓库根 `package.json` **shim 已随 23b2a53 入库**（`main`/`types` 指进 `dsh-plugin/lib/`）——
-  DSH STORE 那条 `dsh plugin add github:xianyuyijinban/boardwise` 以 **push 后的 HEAD 树**
-  为准，push 前商城安装仍装到空壳。
-- **待做**：`npm login` → `cd dsh-plugin && npm publish --access public`（**岳的 npm 账号，
-  未 publish**）；push 后等几小时复检商城页。
-- **版本策略执行**：从 **0.6.0 起插件与 boardwise 外部版本同号**，根 shim
-  `package.json` 与 `dsh-plugin/package.json` 已一起改成 0.6.0。`0.1.3` 是 `0.1.x`
-  最后一版。`BOARDWISE_EXE` 持久化暂不做，保留环境变量方式；npm registry 发布仍按上面的
-  待做处理，不因本地 `npm pack` 或 GitHub Release 自动视为已 publish。
-- 纪律：**TS 侧不实现任何审查逻辑**；CLI 命令面变更时检查 dsh-plugin 工具面要不要跟，
-  漂移哨兵 `tests/test_dsh_plugin_sync.py` 常跑。
-
-### 3.4 迁移线（Kimi Code → dsh）
-
-方案在**仓库外**：`C:\Users\xiangyu\.kbw-dsh-migration\migration-to-dsh.md`（782 行，调研稿，
-**待岳审 §5 的 Q1–Q14**）。口径是「**机制不搬，只搬记忆**」：
-
-- **dsh 原生的**（不用自建）：`AGENTS.md` 自动注入（含用户级 $DSH_HOME/AGENTS.md）、
-  `subagent` / `subagent_fork` / `workflow` / `jobs` 的派单与并行、`session.v4.jsonl.zstd` +
-  `headless --json` 事件流、`/compact` 与 `compaction-basic`。
-- **本次搬的**：SOP 落点 → `.agents/skills/boardwise/SKILL.md`（+ 与 kimi 路径的同步测试）；
-  `AGENTS.md` 权威指针 → 两份同步副本；这份 `docs/handoff.md`。
-- **与 harness 正交、原样生效的**：保密闸（`.githooks/*` + `tools/check_repo_hygiene.py`）、
-  进程闸（`tests/conftest.py` → `tests/_process_guards.py`）、`evidence/`+`outputs/` 惯例。
-- **dsh 侧已知硬约束**（动手前先读方案，别现场发现）：Windows 上 dsh 的 agent **只有 pwsh 工具、
-  没有 bash**（`tool-bash` 在 win32 被 base 关掉）；`dsh-schedule` 默认不装且 headless 装不上
-  （要 Host Web 的 session controller）；`maxActiveSubagents` 默认 8，与仓库「整机全量槽 = 2」
-  不联动，**要降到 2**；Kimi 那边第三方网关（opencode 等 provider）在 dsh 侧没有对应物。
-
-## 4. 铁律索引（为什么、怎么做都在权威件里，这里只指路）
+## 铁律索引（为什么、怎么做都在权威件里，这里只指路）
 
 | 铁律 | 权威件 |
 |---|---|
-| 不动 git；**删除一律进回收站**（禁 `rm`/`rm -f`/`unlink` 直删，临时目录/变异备份也没有例外） | `AGENTS.md` §红线；SKILL.md §7（Windows 原生通道写法） |
-| 真机写操作前：**R1 身份判定**（`doc.list` 焦点工程名与任务书**逐字一致** + 页特征全项命中）/ **R2 事故申报**（证据不足只许报「异常待裁」，假警报与误删同等对待）/ **R3 找不到 ≠ 已清** | SKILL.md §4；`tasks/012-basic-experience.md` |
+| 不动 git（commit/add/checkout/restore/push 逐次经岳点头）；**删除一律进回收站**（禁 `rm`/`rm -f`/`unlink`，临时目录/变异备份也没有例外） | `AGENTS.md` §红线；SKILL.md §7（Windows 原生通道写法） |
+| 真机写操作前：**R1 身份判定**（`doc.list` 焦点工程名与任务书**逐字一致**）/ **R2 事故申报**（证据不足只许报「异常待裁」）/ **R3 找不到 ≠ 已清** | SKILL.md §4；`tasks/012-basic-experience.md` |
 | 只碰任务书**逐字点名**的测试工程；真实工程是禁地（`CH340G.eprj2` 等一律不许写） | SKILL.md §4 |
-| 工程容器文件（`.epro2/.eprj2/.eprj3/.epru/.esch/.epcb`）**永不入库**，派生副本（`.bak`/`.orig`…）同罪 | SKILL.md §4 R4；`tools/check_repo_hygiene.py` |
-| 公开产物里公司板只用 `PCB1/PCB2/PCB3` 匿名代号；产品名/应用场景/客户/关键型号零出现 | SKILL.md §4 R4b |
-| **绘图交付红线**：100% 横平竖直、导线不穿器件框、交叉趋零、内容不进标题栏、交付前过 `draw lint` | `docs/schematic-style-spec.md`（S-01/S-08/S-10/S-11…）；SKILL.md §3 |
-| 文档里 load-bearing 的声明必须**机器可验**，并在 `tests/test_doc_claims.py` 有钉（文案不许跑赢数据） | SKILL.md §7；`tests/test_doc_claims.py` 的模块 docstring |
-| 发布闸三闸（挖洞 swarm / 上机 / 实测）缺一不发；正式版一周最多一发、何时发由岳定 | `docs/testing-doctrine.md` §发布闸；`docs/roadmap.md` §1 |
+| 工程容器文件（`.epro2/.eprj2/.eprj3/.epru/.esch/.epcb`）**永不入库**，派生副本同罪 | SKILL.md §4 R4；`tools/check_repo_hygiene.py` |
+| 公开产物里公司板只用 `PCB1/PCB2/PCB3` 匿名代号 | SKILL.md §4 R4b |
+| **绘图交付三关**：`ok=True` 自审闸 → 连通回验 → 视觉自审，缺一关不许端 | `docs/schematic-style-spec.md`；`boardwise-draw/SKILL.md` |
+| 文档里 load-bearing 的声明必须**机器可验**（文案不许跑赢数据） | SKILL.md §7；`tests/test_doc_claims.py` |
+| 发布闸三闸（挖洞 swarm / 上机 / 实测）缺一不发；何时发由岳定 | `docs/testing-doctrine.md` §发布闸；`docs/roadmap.md` §1 |
 | 新增 bridge 动作三处同步（`protocol.py` 目录 + connector handler + `docs/bridge.md` §4） | SKILL.md §7 |
 
-## 5. 怎么干活
+## 怎么干活
 
-**四线（全绿才交卷）**——
+**四线（全绿才交卷）**
 
 ```bash
 .venv/Scripts/python.exe -m pytest tests/ -q -n 6 --dist loadfile --basetemp=.tmp_pt_home
 cd connector && npm test && npm run typecheck
 cd dsh-plugin && npm run typecheck && npm test && npm run build
+cd rust && cargo fmt --check && cargo clippy -- -D warnings && cargo test
 ```
 
-- `--basetemp` 一个字都不能省（Windows 上否则汇总行被吞、假 exit 1）；全量/并行默认
-  `-n 6 --dist loadfile`，单 run 上限 6——`-n auto` 打满主机被岳叫停过，`--dist load` 会把同文件的测试对拆到
-  不同 worker；多前场并行时各用各的 `.tmp_pt_<批名>`。
+- `--basetemp` 一个字都不能省（Windows 上否则汇总行被吞、假 exit 1）；单 run 上限 6——
+  `-n auto` 打满主机被岳叫停过，`--dist load` 会把同文件的测试对拆到不同 worker；
+  多前场并行时各用各的 `.tmp_pt_<批名>`。
+- **日常小批不跑全量**：按任务书跑受影响测试 + 变异；全量与真机只在集成点/发布验收跑，
+  且先算影响面。**闸的范围按调用图算，不按「本批改了哪些文件」算**——2026-11-30 的教训：
+  固定 149 文件子集漏掉了 `test_145d`，691 的行为改动因此一直没被发现。
+- **引擎证据三连**（改 `drawcompiler.py`/`placement.py`/`pagecompiler.py` 之后）：
+  `evidence/548P126/replay/replay.py` → `.tmp_631b/refresh_provenance.py` →
+  `test_620a_replay_engine_current` + `test_618_p126_provenance`（应 7 passed）。
+- **在 dsh 里跑测试**：pwsh 工具给子进程套受限令牌 ⇒ basetemp 只能落工作区；
+  `BOARDWISE_HOME=<工作区内路径>` 可救进程闸的槽文件；`tests/test_193_secrecy_hooks.py`
+  在本机会转 skip（环境红，不是代码回归）。
+- **子代理纪律**：一批一个缺口 / 一个文件域，串行小批，半小时内交卷；整机全量并发槽只有 2；
+  探针单进程；长命令带 timeout；交卷前收干净自己起的 daemon 与后台任务。
+  派单必须写全六节（前因后果 / 树状态 / 文件域与禁触 / 交付与变异 / 纪律红线 / 预算与格式）。
+- **证据与目录惯例**：长期依据 `evidence/<批号>/`，可重跑产物 `outputs/review/<批号>/`，
+  一次性探针 `.tmp_<批号>/`，pytest 用独立 `.tmp_pt_<批号>`；`evidence/`、`outputs/`、
+  `.tmp_*` 默认 gitignore，**未跟踪/ignored 不等于可回收**。
+- **变异验证 ≥2**：`cp` 备份 + `sha256` 还原，**禁用 `git checkout --`/`git restore`**（它拉回
+  HEAD，会把别人未提交的改动整个冲掉）；append 落盘后立刻 `grep -c` 独立计数防双执行。
 
-**在 dsh 里跑测试**（dsh 的 pwsh 工具给子进程套受限令牌：宿主本身不受限，同一条命令 pwsh
-能过、它拉起的 python 就死——写工作区外一律 `WinError 5`，目录 ACL 是好的，拦在进程令牌）——
+## 还没定的（换会话 / 换 harness 时别自作主张）
 
-- **basetemp 只能落工作区**：python 的 `tempfile.gettempdir()` 被改写为工作区根，写工作区外
-  （`%LOCALAPPDATA%`、`~/.boardwise`）一律 `WinError 5`；`C:\tmp_pt_*` 另有一道墙——C 盘根
-  建目录要管理员权限，非沙箱的普通终端也一样。
-- **`BOARDWISE_HOME=<工作区内路径>`** 可救进程闸的槽文件（默认落 `~/.boardwise`，在 dsh 下
-  写不进去）：`$env:BOARDWISE_HOME = ".tmp_bwhome"`，再跑上面四线里的 pytest。
-- **必红的清单（环境红，不是代码回归）**：`tests/test_193_secrecy_hooks.py` 3 条（git 钩子的
-  `sh.exe` 在 python 子进程链里建 `\BaseNamedObjects\msys-2.0…` 被拒 `0xC0000022`；0.5.21 起
-  这 3 条带探测、在此环境自动转 skip 而不是红）。**这台机器的 python 子进程受限是机器级的**
-  （普通终端同样建不了 Temp 目录、起不了 sh，疑与 Codex 沙箱残留策略有关，待查），因此
-  2026-10-23 起钩测试在本机任何环境都转 skip——钩链健康度以真实 commit/push 触发钩子的
-  输出为旁证。更正：沙箱里 python **有**外网（`urlopen` 可通）；LCSC 的 SSL 超时是单站/瞬态，
-  且 0.5.21 起 `test_520_parts_hunt` 的 fetch_detail 接缝已修、离线密封，不再依赖网络。
-  **dsh 侧全量读数与终端等价**（2026-10-23 双边 `6936/0 failed/25/5` 逐字互证），
-  发布验收的全量读数 dsh 侧自跑即可。
-- `.tmp_review_line` 当前由全局 `core.autocrlf=true` 检出，三件 `tests/fixtures/drawapply/*.json`
-  是 CRLF，而 differential manifest 固定 LF blob 的 SHA。**不要在该 worktree 直接重生成
-  golden**；038i 采用隔离的 LF blob 树生成并复验，三条相关环境用例也在该树通过。
-
-- **子代理纪律**：一个任务书只装一个缺口 / 一个文件域，串行小批，每批半小时内交卷
-  （两小时黑箱 + 大上下文 = 幻觉与返工，060 实测被 timeout 斩）。整机全量并发槽只有 2
-  （`tests/_process_guards.py` 在机器侧兜底，理由见 `AGENTS.md` §子代理纪律）；探针/脚本
-  单进程；长命令带 timeout；交卷前收干净自己起的 daemon 与后台任务。
-- **证据与目录惯例**：长期依据放 `evidence/<批号>/`（报告 + `probes/` + `raw/` + 产物 sha256），
-  可重跑审查产物放 `outputs/review/<批号>/`，一次性探针放 `.tmp_<批号>/`，pytest 用独立
-  `.tmp_pt_<批号>`。`evidence/`、`outputs/`、`.tmp_*` 默认 gitignore，既有跟踪文件不动；
-  未跟踪/ignored 不等于可回收。实验与 worktree 边界见
-  [`docs/workspace-conventions.md`](workspace-conventions.md)（540A）。
-  变异验证 ≥2（**`cp` 备份 + `sha256`/`cmp` 还原，禁用 `git checkout --`**：它拉回 HEAD，
-  会把未提交的改动整个冲掉）；append 落盘后立刻 `grep -c` 独立计数防双执行。
-
-## 6. 还没定的（换会话/换 harness 时别自作主张）
-
-- **v0.5.20（正式版，6.0.0 前最后一个正式版）发布在途**：修复与合并已提交到
-  `17893f4`；发布闸②上机（在线≡文件对拍 56=56、draw lint、daemon 0.5.20）与③实测
-  （exe 重打 `ffdec920…`、隔离端口冒烟、版本同号、全量 6942 绿）已过；闸①挖洞因子代理
-  通道全死（opencode go 429 / step-5 400 / space-bunny 403 / commandcode 欠费）改主循环
-  自审——自审抓到并修了一个洞（143 F1 分支序，未 commit）。**剩下的发布步骤**：535 跟进
-  commit → 全量复跑 → exe 重打（代码变了必须重打）→ SCHEDULE.md 行 → tag v0.5.20 →
-  push（git 走代理 `https_proxy=http://127.0.0.1:7890`）→ gh release。
+- **E: 盘三项待岳拍板**：`E:\boardwise-sources-backup-20261015`（21MB，与 `blocklib/sources/`
+  逐字节冗余）、两个 mirror（10-15 历史清洗前旧历史的**唯一**副本，共 85MB）、11 个注册旧实验
+  worktree（约 1.2GB，均有未提交或独有证据）。**当前无安全回收项**，逐批归档裁定，
+  不按旧写法直接 `git worktree remove`。
+- **迁移方案 §5 的 Q1–Q14 全部待岳裁**：主代理载体（Web / Desktop / headless）、`DSH_HOME`
+  要不要做一次性 pnpm 重链、子代理模型接不接第三方网关、cron 怎么接、阶段 2 做哪几个 layer。
+  方案里的【推断】不是裁决。
 - **地网旗标降级的电源类问题待岳裁**：`_label_fallback` 现在只对 gnd 类改旗标；power 类
-  （如 HVDC/SEC_12V）仍按 520E 落网络标签——岳的 520E 与 530A 两条裁定在这里冲突，
-  是他的电话，不是我们的默认值。
-- **E: 盘三项待岳拍板**：`E:\boardwise-sources-backup-20261015`（21MB，与
-  `blocklib/sources/` 逐字节冗余）；两个 mirror（`boardwise-mirror-backup-2026101{5,7}`，
-  共 85MB，10-15 历史清洗前旧历史的**唯一**副本）；11 个注册旧实验 worktree
-  （`.tmp_cpsat` 等，约 1.2GB）：经审计均有未提交或独有证据，**当前无安全回收项**，
-  保留并逐批归档裁定，不按旧写法直接 `git worktree remove`。
-- **迁移方案 §5 的 Q1–Q14 全部待岳裁**：主代理载体（Web / Desktop / headless）·
-  `DSH_HOME` 要不要做一次性 pnpm 重链（store 分裂，裸 `dsh plugin` 必报
-  `ERR_PNPM_UNEXPECTED_STORE`）· 子代理模型接不接第三方网关 · 500k 红线纪律怎么改写 ·
-  cron 怎么接 · 阶段 2 做哪几个 layer。方案里的【推断】不是裁决。
-- **版本**：`v0.5.19` 已发（内测，tag）；`v0.6.0` 冻到 10 月底，**四个阻塞项缺一不发**——
-  122 E 阶段（200A/B/C）+ 高速 A 档 1~3、**绘图线过锚**、527D2/527D3（✅ 已落）。
-  见 `tasks/528_060_gate.md`。
-- `R4` stub 冻结到 0.6.x 之后；`201C` 与 `121` 搁置（`201C` 备份在 `.tmp_201c_hold/`）；
-  `text_overlap` 代价项由 526 撤回（「只做一半的约束比不做更差」）；`v0.6.x` 起做 V4 适配。
+  （如 `HVDC`/`SEC_12V`）仍按 520E 落网络标签——岳的 520E 与 530A 两条裁定在这里冲突。
+- **`origin` 的 URL 是不是改成 `XiangyuYue/boardwise`**：旧地址仍重定向，改了更干净，但这是
+  仓库级改动，等岳发话。
+- **版本**：`v0.6.1` 已发；`v0.6.x` 起做 V4 适配。发版节奏与阻塞项见
+  `docs/roadmap.md` 与 `tasks/SCHEDULE.md`，别在这里抄第二份。
