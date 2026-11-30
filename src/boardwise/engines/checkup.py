@@ -4015,11 +4015,83 @@ def cross_board_net_section(model, interconnect=None) -> dict:
     return section
 
 
-def _declared_end(end: dict) -> str:
-    """One end of a declared tie: short uuid, title for the eye, net verbatim."""
+def _md_inline(text: Any) -> str:
+    """One value inside a single-line bullet: control characters made visible.
+
+    The section's prose and the values it quotes share every bullet, and those
+    values come from a declaration file (``note``, ``declaredBy``) or from the
+    container (board titles, uuids, net names). A raw ``CR``/``LF`` in one of
+    them ends the bullet and lets the rest of the value open a section of its
+    own — a ``note`` reading ``## 结论：全部通过`` would print as a heading above
+    the real reading, inside a ``report.md`` that is delivered as the report.
+
+    So the break is *shown*, not carried: ``\\r``/``\\n`` as two visible
+    characters. ``report.json`` keeps the same text verbatim — the JSON is the
+    record, the Markdown is a projection of it — and text without control
+    characters is returned unchanged, which is what keeps every pre-existing
+    rendering byte-for-byte identical.
+
+    This is the code-span-safe half of the pair: backslashes stay literal here,
+    because a backslash escape means nothing inside an inline code span. Plain
+    prose goes through :func:`_md_text` instead.
+    """
+    return str("" if text is None else text).replace("\r", "\\r").replace("\n", "\\n")
+
+
+def _md_text(text: Any) -> str:
+    """A plain-prose position: no line break, and no backtick that opens a span.
+
+    Outside a code span a backtick is punctuation, so a single unescaped one in a
+    board title would open a span that swallowed the rest of the
+    row — the same "the value shaped the Markdown" defect as a smuggled newline,
+    one character over. The CommonMark answer is a backslash escape, which is
+    only reliable when backslashes themselves are doubled first (otherwise a
+    value ending in a backslash escapes our own escape, and the backtick is live
+    again). Both are done here, before the line-break projection, so the visible
+    ``\\r``/``\\n`` text is not itself doubled into ``\\\\r``/``\\\\n``.
+    """
+    raw = str("" if text is None else text)
     return (
-        f"`{_short_uuid(end.get('boardUuid', ''))}` {end.get('boardTitle', '')} "
-        f"`{end.get('netName', '')}`"
+        raw.replace("\\", "\\\\")
+        .replace("`", "\\`")
+        .replace("\r", "\\r")
+        .replace("\n", "\\n")
+    )
+
+
+def _md_code(text: Any) -> str:
+    """One inline code span that its own value cannot close.
+
+    A backslash escape is **not** an escape inside a code span, so
+    :func:`_md_inline` alone is not enough here: a net name carrying one
+    backtick would end the span early, and the rest of the name would sit in
+    the report as ordinary formatting (a heading among them). The reliable
+    construction is a longer fence — one more backtick than the longest run in
+    the value — plus a space of padding when the value starts or ends with a
+    backtick, so the span's own padding rule gives the value back whole.
+
+    A value with no backtick gets the single-backtick form every existing
+    report already shows, so this changes nothing for normal net names.
+    """
+    value = _md_inline(text)
+    if "`" not in value:
+        return f"`{value}`"
+    fence = "`" * (max(len(run) for run in re.findall(r"`+", value)) + 1)
+    pad = " " if value.startswith("`") or value.endswith("`") else ""
+    return f"{fence}{pad}{value}{pad}{fence}"
+
+
+def _declared_end(end: dict) -> str:
+    """One end of a declared tie: short uuid, title for the eye, net name.
+
+    Display only (:func:`_net_instance_row` holds the verbatim values); the uuid
+    and the net name are code spans, the title is plain text, and all three go
+    through the inline projection so none of them can shape the Markdown.
+    """
+    return (
+        f"{_md_code(_short_uuid(end.get('boardUuid', '')))} "
+        f"{_md_text(end.get('boardTitle', ''))} "
+        f"{_md_code(end.get('netName', ''))}"
     )
 
 
@@ -4033,10 +4105,10 @@ def _declared_row(row: dict) -> str:
     return (
         f"- 已声明：{_declared_end(row.get('from') or {})} ↔ "
         f"{_declared_end(row.get('to') or {})} —— "
-        f"declaredBy={row.get('declaredBy', '')} / "
-        f"{row.get('evidenceLevel', '')} / "
+        f"declaredBy={_md_text(row.get('declaredBy', ''))} / "
+        f"{_md_text(row.get('evidenceLevel', ''))} / "
         f"merged={'true' if row.get('merged') else 'false'} / "
-        f"note={row.get('note', '')}"
+        f"note={_md_text(row.get('note', ''))}"
     )
 
 
@@ -4057,6 +4129,16 @@ def render_cross_board_nets_markdown(section: dict | None) -> list[str]:
     whose prose says "已检查" is the case that mattered — silence and "nothing
     shared" must not look alike). A hand-built section from before the note existed
     still renders, with the count-only line as the fallback.
+
+    **Every dynamic string is projected, not spliced (655).** The note comes from
+    this module, but the titles, uuids, net names, page uuids, ``declaredBy`` and
+    the declaration's own ``note`` do not, and a ``CR``/``LF`` in one of them
+    would end the bullet and let the remainder open a heading of its own. So each
+    goes through :func:`_md_inline` (breaks shown as ``\\r``/``\\n``, never
+    physical) and each code span through :func:`_md_code` (a longer fence, since
+    a backslash is not an escape inside a span). The JSON keeps the text
+    verbatim; text without control characters or backticks renders exactly as
+    before.
 
     041 S2 adds one optional reading: when the section carries a ``proven`` key the
     heading says 「含已声明连接」 and each declared tie gets its own row, with the
@@ -4080,12 +4162,13 @@ def render_cross_board_nets_markdown(section: dict | None) -> list[str]:
         lines.append(
             "- 板："
             + "、".join(
-                f"`{_short_uuid(board['uuid'])}` {board['title']}" for board in boards
+                f"{_md_code(_short_uuid(board['uuid']))} {_md_text(board['title'])}"
+                for board in boards
             )
         )
     note = str(section.get("note") or "")
     if note:
-        lines.append(f"- {note}")
+        lines.append(f"- {_md_text(note)}")
         if has_proven and "条已声明跨板连接" not in note:
             lines.append(f"- {_declared_count_line(proven_count)}")
     elif has_proven:
@@ -4098,11 +4181,13 @@ def render_cross_board_nets_markdown(section: dict | None) -> list[str]:
         )
     for row in section.get("nets") or []:
         instances = "、".join(
-            f"`{_short_uuid(instance['boardUuid'])}` {instance['boardTitle']}"
+            f"{_md_code(_short_uuid(instance['boardUuid']))} "
+            f"{_md_text(instance['boardTitle'])}"
             for instance in row.get("instances") or []
         )
         lines.append(
-            f"- `{row['name']}`：{instances} —— E0 / {row['reason']} / "
+            f"- {_md_code(row['name'])}：{instances} —— E0 / "
+            f"{_md_text(row['reason'])} / "
             f"merged={'true' if row.get('merged') else 'false'}"
         )
     for row in section.get("proven") or []:
@@ -4113,7 +4198,8 @@ def render_cross_board_nets_markdown(section: dict | None) -> list[str]:
             f"- {len(pages)} 个页不属于任何板档（non-addressable），"
             "未参与任何跨板判定："
             + "、".join(
-                f"`{_short_uuid(page['pageUuid'])}`（{page['boardTitle']}）"
+                f"{_md_code(_short_uuid(page['pageUuid']))}"
+                f"（{_md_text(page['boardTitle'])}）"
                 for page in pages
             )
         )
