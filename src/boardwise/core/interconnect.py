@@ -203,6 +203,13 @@ def _addressable_boards(model: ProjectModel, *, where: str) -> dict[str, BoardMo
     BOARD document, or an ``unattached`` page group) is not in here: it has no id
     a file could name, and no id is invented for it.
 
+    This gate runs **before** the payload is validated (``parse_interconnect``
+    calls it first), so its refusal is about the **model**, never about the
+    file: on a single-board project no file content is judged at all, not even
+    an explicit ``edges: []``. That order is deliberate — a declaration states a
+    relation between boards, and with one addressable board there is no second
+    endpoint for any declaration to be about.
+
     Two boards answering to **one** uuid is refused, not resolved. A container
     that mints a duplicate BOARD id leaves the declaration ambiguous — which
     netlist the endpoint names is unknowable from the file — and every way of
@@ -241,7 +248,8 @@ def _addressable_boards(model: ProjectModel, *, where: str) -> dict[str, BoardMo
             f"{len(boards)} of them addressable by BOARD uuid"
             + (f" ({', '.join(sorted(boards))})" if boards else "")
             + " — a single-board or implicit project has no cross-board endpoint "
-            "to declare (041 S2 §3)"
+            "to declare, so the declaration is refused before its contents are "
+            "judged (041 S2 §3)"
         )
     return boards
 
@@ -345,6 +353,15 @@ def parse_interconnect(
     ``source`` names the origin in every rejection (a path for
     :func:`load_interconnect`, ``"<memory>"`` for a caller holding decoded JSON),
     so a message is actionable without a traceback.
+
+    **Order matters and is deliberate:** the model is checked first
+    (:func:`_addressable_boards`), and only then is ``payload`` itself
+    validated. A project with fewer than two addressable boards is therefore
+    refused *regardless of the payload* — a single-board call with a perfectly
+    valid ``edges: []`` gets the board-count refusal, and a payload error it
+    carries is never reported. That is the intended reading, not a leftover:
+    the declaration is a statement about boards, so the boards must exist
+    before anything in the file can be judged against them.
     """
     where = str(source) or "<memory>"
 
@@ -454,14 +471,35 @@ def load_interconnect(
 
     ``path`` is the only file this reader ever opens: there is no default name
     and no discovery, so a declaration next to the project is not applied until
-    somebody names it. Every failure — missing file, a directory, an unreadable
-    file, bytes that are not UTF-8, broken JSON, a repeated key, a version or
+    somebody names it. It must be a ``str`` or a ``Path``; anything else
+    (``None``, a number, ``bytes``) is refused as an :class:`InterconnectError`
+    naming the type it received, never as a bare ``TypeError``.
+
+    **The board gate comes first.** ``parse_interconnect`` asks the model for its
+    addressable boards and refuses a project with fewer than two *before* the
+    payload is validated. On a single-board (or all-implicit) project that means
+    a perfectly valid ``edges: []`` is refused by the board count, and an error
+    inside the file — a wrong version, a malformed edge — is never reported.
+    This order is deliberate: a cross-board declaration says how boards relate,
+    so with fewer than two addressable boards the file's every declaration has
+    no second endpoint and no subject; the count, not the file, is what is
+    wrong, and the refusal says so.
+
+    Every failure *of the file* — missing file, a directory, an unreadable file,
+    bytes that are not UTF-8, broken JSON, a repeated key, a version or
     structure this reader does not know, an endpoint the model does not have —
     arrives as one :class:`InterconnectError` naming the path and the reason.
     It never returns an empty contract in place of a failure: "no declared ties"
     and "could not read the declaration" must not look the same to a report.
     """
-    location = Path(path)
+    try:
+        location = Path(path)
+    except (TypeError, ValueError):
+        raise InterconnectError(
+            "the declaration path must be a str or a Path, not "
+            f"{type(path).__name__} — this reader opens the one file the caller "
+            "names, and a value whose fspath is not a str is not that name"
+        ) from None
     try:
         if location.is_dir():
             raise InterconnectError(

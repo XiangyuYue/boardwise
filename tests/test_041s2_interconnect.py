@@ -1490,3 +1490,60 @@ def test_a_blank_uuid_does_not_disturb_the_two_real_boards() -> None:
         ),
     )
     assert len(accepted.edges) == 1
+
+# --------------------------------------------------------------------------
+# 10. 640A: a non-path argument is a refusal, not a bare TypeError
+# --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("bad_path", "type_name"),
+    [
+        (None, "NoneType"),
+        (123, "int"),
+        (b"x.epro2", "bytes"),
+    ],
+    ids=["none", "int", "bytes"],
+)
+def test_a_non_path_argument_is_refused_as_an_interconnect_error(
+    project: ProjectModel, bad_path: object, type_name: str
+) -> None:
+    """``Path(path)`` lives inside the refusal boundary (hole 640A-01).
+
+    ``bytes`` is deliberately here: it is *not* only ``None`` that breaks — on
+    Python 3.14 ``Path(b"...")`` raises ``TypeError`` just the same, and that
+    must not escape as a bare exception either.
+    """
+    with pytest.raises(InterconnectError) as raised:
+        load_interconnect(bad_path, project)  # type: ignore[arg-type]
+    assert type(raised.value) is InterconnectError
+    message = str(raised.value)
+    assert type_name in message
+    assert "str or a Path" in message
+
+
+def test_a_str_and_a_path_still_reach_the_file(
+    project: ProjectModel, tmp_path: Path
+) -> None:
+    """The negative control for 640A-01: the accepted spellings are unchanged."""
+    path = _write(tmp_path / "ok.json", _payload([]))
+    for spelled in (path, str(path)):
+        assert load_interconnect(spelled, project).edges == ()
+
+
+def test_the_board_count_gate_and_not_the_file_content_refuses_a_single_board(
+    project: ProjectModel,
+) -> None:
+    """640A-02, documented behaviour: one ``edges: []`` file is a zero *or* a refusal.
+
+    Accepted on the two-board fixture (section 1 pins that), refused on a
+    single-board project *before* the payload is looked at — so the refusal is
+    about the project's boards, not about the declaration the file carries.
+    """
+    assert _parse(_payload([]), project).edges == ()
+    single = _project(_board(A, "Board1", nets=("5V_IN",)))
+    with pytest.raises(InterconnectError, match="at least two addressable") as raised:
+        _parse(_payload([]), single)
+    message = str(raised.value)
+    assert "this project has 1 board(s)" in message
+    assert "refused before its contents are judged" in message
