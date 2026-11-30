@@ -4,10 +4,12 @@
 > （[`.agents/skills/boardwise-draw/SKILL.md`](../.agents/skills/boardwise-draw/SKILL.md)，与 `.kimi-code/` 副本逐字节相同）；
 > 通用 SOP、真机纪律 R1–R3 与交付三关仍以 [`boardwise` skill](../.agents/skills/boardwise/SKILL.md) 为唯一权威。
 
-## 当前落点（2026-11-30，代码基线 `be8dc75`，已推送）
+## 当前落点（2026-11-30，代码基线 `b7162d8`，已推送）
 
-- **HEAD `be8dc75` 与 `origin/main` 同步**。2026-11-30 五批入库，验收账在
+- **`origin/main` = `b7162d8`**（本线今天 11 笔全推了）。本地 HEAD 比远端多 4 笔，是**审查线**的、
+  **尚未推送**——不是本线的。2026-11-30 共八批入库，验收账在
   [`evidence/FIXLINE/WAVE-639.md`](../evidence/FIXLINE/WAVE-639.md)（本地 gitignored）。
+- **本线域已收口**：洞只剩三条，且都要先扩模型（见「待派」第 5 条），不是再派一批能解决的。
 - **洞的全账不在本文件**：逐条状态看 `outputs/hole6xx/TRIAGE.md`（636–643 各一份），
   对账口径 `outputs/hole646/INVENTORY.md`（截至 `5e381f6`，**数字已过期**）；
   修复账、本线裁决与整合闸见 [`evidence/FIXLINE/README.md`](../evidence/FIXLINE/README.md) §1/§3/§6。

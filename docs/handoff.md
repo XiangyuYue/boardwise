@@ -21,34 +21,28 @@
   `XiangyuYue/boardwise`（`origin` 仍写旧名，要不要改 URL 待岳定）。Python 一律用仓库自己的
   `.venv/Scripts/python.exe`；桥 daemon 默认 `127.0.0.1:61190`。
 
-## 当前状态（2026-11-30 核对）
+## 当前状态（2026-11-30 15:40 核对）
 
-- **HEAD `be8dc75`，与 `origin/main` 同步**（`342d512..be8dc75`，今天 7 笔已推）。远端仍回
-  `This repository moved` 重定向，推送照常成功。
-- **今天做完的两件事**（岳 2026-11-30 的两条指令）：
-  1. **`636B-02` 删掉**：`core/archipelago.py` 的 `derive_archipelago_ports` 零生产读者，四输入
-     等价探针与 `islandlayout.island_subgraphs` 投影逐岛逐网全等；测试改钉投影，`test_690` 的表
-     加了「表 ≡ `__all__` − 错误类」自检（`9a41a58`）。
-  2. **639 / 640 / 643 的共享半段 18 条**：`core/{connection,netpath,measure,livepath,interconnect,model}.py`
-     全部修完（`cb40726`/`8295167`/`46782db`/`31a1a07`/`a34fb34`）。病根一句话：**把「读不出」
-     折成「0 / 没有」，于是 `INDETERMINATE` 被洗成干净的 `NOT_PROVEN`**；或把「声明自相矛盾」
-     当「声明说了算」（静默删铜）。
-  3. 顺手修了一条 691 留下的回归（`be8dc75`）：全目录闸抓到 `test_145d` 14 红，夹具恒声明两件而
-     layout 只放一件；只改夹具，`drawapply.py` 与 HEAD 逐字节一致。
-  4. **本线域收尾三笔**（2026-11-30 下午）：`633A-06` 禁地判据下沉到物件级（`882e893`）、
-     `636A-03` 残留半条把三个 packing kind 接进具名表（`21e87b8`）、`632A-05` 补 S-01 的四种写法
-     对照（`761aaa0`）。**放置线的洞到此收口**，剩下三条要扩模型（见下）。
+- **远端 `origin/main` = `b7162d8`**（本线今天 11 笔全推了：`9a41a58`…`b7162d8`）。**本地 HEAD 是
+  `68cb477`**，比远端多 4 笔，那是**审查线**的（`91fe8f2`/`c0e19d1`/`b067d1f`/`68cb477`），
+  **尚未推送**——推不推是他们的决定，我没动。
+- **绘制/修复线 2026-11-30 收口**（岳当天三条指令）：636B-02 删掉零读者的 `derive_archipelago_ports`
+  （`9a41a58`）；639/640/643 的**共享半段 18 条**修完（`cb40726`/`8295167`/`46782db`/`31a1a07`/`a34fb34`）；
+  691 留下的 `test_145d` 回归只改夹具修掉（`be8dc75`）；本线域收尾三笔 `633A-06`/`636A-03b`/`632A-05`
+  （`882e893`/`21e87b8`/`761aaa0`）。**本线域的洞到此收口**，只剩三条要扩模型（见下节）。
 - **逐批读数与行为变化声明**：`evidence/FIXLINE/WAVE-639.md`；总账 `evidence/FIXLINE/README.md`
   （§1 已签收、§3 仍开、§6.2 全目录闸）；交付报告 `evidence/FIXLINE/DELIVERY.md` §F–I。
-- **全目录闸（2026-11-30）**：`23 failed, 14706 passed, 23 skipped, 2 xfailed, 4 errors`（24:37）。
-  **27 红逐条回勾后与 2026-11-30 这批无关**（把本轮 7 个源文件临时换回 HEAD 版再跑，读数一致）：
-  其中 14 条是 691 的回归已由 691b 修掉（单跑绿），其余 13 条归别条线或环境
-  （`pcbreview.py`/`cli.py`/`dsh-plugin/` 的未提交改动、posix 执行位在 Windows、`test_perf02a`、
-  `test_534`）。**691b 之后没有再跑第二遍全量**——这是未验收项。
-- **工作树是混合的**：`src/boardwise/cli.py`、`engines/pcbreview.py`、`parsers/epru.py`、
-  `contracts/*.json`、`docs/{circuit-semantics,handoff}.md`、`dsh-plugin/*`、`tests/test_540*`、
-  `test_owner_rules.py`、`tools/cli_contract.py` 等**不是本线的**，未提交也未推送。
-  不要 `git restore`、不要整树提交、不要把它们当既存红去陪跑。
+- **全目录闸跑了两遍**（`-n 4 --dist loadfile`，带 `--durations` 与 junitxml）：
+  第一遍 `23 failed, 14706 passed, 23 skipped, 2 xfailed, 4 errors`（24:37）；
+  691b 之后第二遍 `13 failed, 14720 passed, 23 skipped, 2 xfailed`（29:09）。
+  两遍 junit 逐条对表：**已修 14**（全是 `test_145d`）、**新红 0**、**仍红 13**（本批开始前就红）。
+  13 条里 12 条已归因（`pcbreview.py`/`cli.py`/`dsh-plugin/` 的未提交改动、posix 执行位在 Windows、
+  `test_perf02a`、`test_534`），第 13 条 `test_draw_plan_saved_page` **归因未定**——只证明与本轮无关
+  （回勾：源文件换回 HEAD 版它照样红），留待其 owner。
+- **工作树现在很干净**：只剩 `PROGRESS.md`、`tasks/TASKMAP.md` 两处改动（审查线的）与未跟踪的
+  `build/`、`node_modules/`、`blocklib/parts.json.tmp`、`checkup/.checkup.lock`、`docs/debug.log`
+  等环境产物。别条线的 `cli.py`/`pcbreview.py`/`epru.py`/`contracts/*`/`dsh-plugin/*` 已由他们自己提交。
+  仍然：不要 `git restore`、不要整树提交、不要把别人的未提交改动当既存红去陪跑。
 
 ## 三条线现在在哪
 
