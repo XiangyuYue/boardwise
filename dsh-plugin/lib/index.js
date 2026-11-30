@@ -4,6 +4,7 @@
  */
 import { isPendingRegistration } from './review-finalize.js';
 import { registerDrawTools } from './draw-tools.js';
+import { registerNetQueries } from './net-queries.js';
 import { registerPartsHunt } from './parts-hunt.js';
 import { registerPcbConnection } from './pcb-connection.js';
 import { registerReviewDelivery } from './review-delivery.js';
@@ -59,6 +60,10 @@ function publish(ctx, finalizeReader, stageReader) {
     // nothing, so it lands right after the batch hunt and before draw.
     registerPcbConnection(ctx);
     registerDrawTools(ctx);
+    // 652: the two read-only netlist query front doors. They read a file and need
+    // no projection, so they land after draw and before the delivery gate — one
+    // contract, two doors (review-net / draw explain), and nothing else.
+    registerNetQueries(ctx);
     registerReviewDelivery(ctx, finalizeReader);
     // The stage gate proves a checkpoint with **both** projections: a stage
     // checkpoint without the Session receipt it belongs to proves nothing, and the

@@ -114,7 +114,9 @@ from .engines.evidence import (
 )
 from .engines.generate import DEFAULT_NAMING_STRATEGY, NAMING_STRATEGIES
 from .commands import assembly as assembly_commands
+from .commands import drawexplain as drawexplain_commands
 from .commands import review as review_commands
+from .commands import reviewnet as reviewnet_commands
 from .commands import shared as shared_commands
 from .commands.draw import (
     DEFAULT_ISLANDS_OUT,
@@ -433,6 +435,20 @@ def _version_text() -> str:
     return f"{first}\nconnector bundle {version} ({bundle}{size})"
 
 
+def _draw_subparsers(sub: argparse._SubParsersAction) -> argparse._SubParsersAction:
+    """The draw parser's own subparsers action (652: `draw explain` hangs here).
+
+    `commands/draw.py` builds it in `register_draw_parser`, and this batch's file
+    domain keeps that module out: the drawing line's new subcommand is attached
+    beside the registration it belongs to, the same way 572D-3 added
+    `pintable check --mcu-component` from here.
+    """
+    for action in sub.choices["draw"]._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            return action
+    raise RuntimeError("the draw parser has no subparsers action to attach to")
+
+
 def _add_pintable_gate1_option(sub: argparse._SubParsersAction) -> None:
     """Add the one selector gate 1 needs to ``pintable check`` (572D-3).
 
@@ -519,6 +535,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     register_draw_parser(sub, force_help=FORCE_HELP)
 
+    # 652: `draw explain` hangs off the draw parser's own subparsers action —
+    # the drawing line's read-only front door to the shared netlist view. The
+    # legacy `draw --spec …` argv is untouched (the group stays optional).
+    drawexplain_commands.register_explain_parser(_draw_subparsers(sub))
+
     shared_commands.register_persistence_parser(sub)
 
     assembly_commands.register_pcb_parser(sub)
@@ -540,6 +561,11 @@ def build_parser() -> argparse.ArgumentParser:
     shared_commands.register_intent_parser(sub)
 
     shared_commands.register_config_parser(sub)
+
+    # 652: the review line's read-only netlist query surface. Registered last so
+    # every historical top-level command keeps its position in the surface the
+    # contract snapshot and the frozen-order tests pin.
+    reviewnet_commands.register_review_net_parser(sub)
 
     return parser
 
@@ -18703,6 +18729,16 @@ def _cmd_draw_move_propose(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_draw_explain(args: argparse.Namespace) -> int:
+    """652: `draw explain` — the draw line's read-only netlist queries.
+
+    The command module owns the projections and the exit codes; assembly owns
+    the one thing it may not import, `_load_model` (cli.py is assembly, so a
+    draw-owned module reaching for it would be a draw -> assembly edge).
+    """
+    return drawexplain_commands.run_cli_draw_explain(args, load_model=_load_model)
+
+
 DRAW_COMMANDS = {
     "compile": _cmd_draw_compile,
     "plan": _cmd_draw_plan,
@@ -18713,6 +18749,7 @@ DRAW_COMMANDS = {
     "islands": _cmd_draw_islands,
     "v4-facts": _cmd_draw_v4_facts,
     "move-propose": _cmd_draw_move_propose,
+    "explain": _cmd_draw_explain,
 }
 
 
@@ -34468,6 +34505,10 @@ def main(argv: list[str] | None = None) -> int:
         return shared_commands.dispatch_config(args, CONFIG_COMMANDS)
     if args.command == "intent":
         return shared_commands.dispatch_intent(args, INTENT_COMMANDS)
+    if args.command == "review-net":
+        # 652: the review line's read-only netlist queries. Assembly hands the
+        # command module the one callable it may not import (`_load_model`).
+        return reviewnet_commands.run_cli_review_net(args, load_model=_load_model)
     if args.command == "bom":
         return review_commands.dispatch_bom(args, BOM_COMMANDS)
     if args.command == "pintable":

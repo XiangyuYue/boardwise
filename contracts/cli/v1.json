@@ -11,7 +11,7 @@
     "description": "AI harness for EasyEDA Pro: offline design review (stage 1).",
     "epilog": null,
     "helpWidth": 80,
-    "help": "usage: boardwise [-h] [--version]\n                 {review,checkup,need-datasheet,triage,triage-batch,review-evidence,review-read,review-eval,bridge,review-mark,edit,doctor,install-skill,compare,draw,persistence,pcb,lint,parts,bom,pintable,validate,arch,intent,config} ...\n\nAI harness for EasyEDA Pro: offline design review (stage 1).\n\npositional arguments:\n  {review,checkup,need-datasheet,triage,triage-batch,review-evidence,review-read,review-eval,bridge,review-mark,edit,doctor,install-skill,compare,draw,persistence,pcb,lint,parts,bom,pintable,validate,arch,intent,config}\n    review              Review an EasyEDA .enet netlist or .epro2 backup\n                        offline.\n    checkup             One-command review: read the live project, report what\n                        tier it used.\n    need-datasheet      Mark a device/pin the review cannot explain yet, so the\n                        report stops short of a pass (058 ⓪: ask for the\n                        datasheet before judging it).\n    triage              Record the verdict for one warning of an existing\n                        `checkup` report (有益/有害/无害 + reason, or needs-manual\n                        where the source gave no per-item text), so a re-run\n                        cannot drop it (issue #12).\n    triage-batch        Apply a whole batch of warning verdicts to an existing\n                        `checkup` report in one atomic step (537D1b1): every row\n                        is checked and applied in memory first, so one bad row\n                        writes nothing at all.\n    review-evidence     Collect the live schematic/PCB evidence for an existing\n                        `checkup` report and merge it into that report's\n                        evidence ledger (537C3b2).\n    review-read         Read one existing `checkup` report as structured JSON —\n                        one of the questions a review asks (537D1a).\n    review-eval         Measure review rules against oracle annotation sets\n                        (task 011a).\n    bridge              Live channel to a running EasyEDA (daemon + editor\n                        extension).\n    review-mark         Draw a `boardwise review` pass on the live schematic\n                        canvas (012v2 §八: markers + jump list).\n    edit                Review-to-local-edit (task 016): turn one review finding\n                        into an authorised, verified change of a single\n                        component's value.\n    doctor              Check that this installation can do anything (daemon ·\n                        extension · versions · project).\n    install-skill       Copy the bundled SKILL.md into the user-level skill\n                        directory of each agent harness (Kimi Code, Claude\n                        Code), or — with --agent — print the prompt that has any\n                        other harness's AI install it itself.\n    compare             Compare a candidate .epro2 against the golden board, per\n                        pin (task 005). With --spec the candidate side is the\n                        **spec netlist** assembled from block templates instead\n                        of a file (task 008a). Exit 0 equal / 1 differences / 2\n                        bad input.\n    draw                Redraw a golden board on a blank schematic page through\n                        the bridge and diff the result per pin (task 006). With\n                        --spec the plan is assembled from block templates\n                        instead of replayed from the golden page (task 008a),\n                        and the spec first passes the product validation gates —\n                        a refused spec draws nothing (009-M0). Exit 0 equal / 1\n                        differences or failures / 2 bad input / 3 a write's\n                        outcome is unknown (a timeout or a dropped connection),\n                        which outranks 0 and 1 — the page's state cannot be\n                        stated.\n    persistence         Snapshot the live page and compare it across a real\n                        close-and-reopen (read-only). Exit 0 the snapshot's\n                        content survived / 1 it is missing or changed / 2 bad\n                        input / 3 undecidable.\n    pcb                 Read-only PCB gate: the editor's own DRC, then a fresh\n                        checkup.\n    lint                Offline layout lint of the plan (overlap / out-of-frame\n                        / through-part / floating or stacked names). No bridge,\n                        no editor. Exit 0 clean / 1 violations.\n    parts               The curated part library (task 008b): offline selection\n                        from blocklib/parts.json, with an explicit --online\n                        catalog compare.\n    bom                 The bill of materials a board spec implies (task 008c):\n                        a BOM is an output of the design, so it is derived from\n                        the spec and the shelf.\n    pintable            The firmware pin table (task 008c): what the MCU is\n                        wired to, read from firmware and cross-checked against\n                        the CubeMX .ioc baseline.\n    validate            Run a board spec through the validation gates of task\n                        008c item 4 (sources, pin budget, levels, power tree;\n                        --benchmark adds the closed book). Exit 0 clean / 1\n                        blocked / 2 bad input. An undecidable result blocks like\n                        a violation does; a skipped gate says so instead of\n                        passing.\n    arch                Offline: the architecture skeleton for an export (task\n                        044 M1) — power tree / analog chains / control chains /\n                        buses / intent slots, every judgement a tool cannot make\n                        left as a TODO slot.\n    intent              The DesignIntent contract's rails: `intent audit` lists\n                        the power nets whose voltage only the engineer knows\n                        (issue #65), `intent set-rail` writes one answer into\n                        the contract with provenance user_stated.\n    config              User-level settings in ~/.boardwise/config.json (039\n                        批②). `config get <key>` / `config set <key> <value>` /\n                        `config show`. Exit 0 ok / 2 bad key, bad value or\n                        unreadable file.\n\noptions:\n  -h, --help            show this help message and exit\n  --version             Print the CLI version and the embedded connector bundle\n                        version.\n",
+    "help": "usage: boardwise [-h] [--version]\n                 {review,checkup,need-datasheet,triage,triage-batch,review-evidence,review-read,review-eval,bridge,review-mark,edit,doctor,install-skill,compare,draw,persistence,pcb,lint,parts,bom,pintable,validate,arch,intent,config,review-net} ...\n\nAI harness for EasyEDA Pro: offline design review (stage 1).\n\npositional arguments:\n  {review,checkup,need-datasheet,triage,triage-batch,review-evidence,review-read,review-eval,bridge,review-mark,edit,doctor,install-skill,compare,draw,persistence,pcb,lint,parts,bom,pintable,validate,arch,intent,config,review-net}\n    review              Review an EasyEDA .enet netlist or .epro2 backup\n                        offline.\n    checkup             One-command review: read the live project, report what\n                        tier it used.\n    need-datasheet      Mark a device/pin the review cannot explain yet, so the\n                        report stops short of a pass (058 ⓪: ask for the\n                        datasheet before judging it).\n    triage              Record the verdict for one warning of an existing\n                        `checkup` report (有益/有害/无害 + reason, or needs-manual\n                        where the source gave no per-item text), so a re-run\n                        cannot drop it (issue #12).\n    triage-batch        Apply a whole batch of warning verdicts to an existing\n                        `checkup` report in one atomic step (537D1b1): every row\n                        is checked and applied in memory first, so one bad row\n                        writes nothing at all.\n    review-evidence     Collect the live schematic/PCB evidence for an existing\n                        `checkup` report and merge it into that report's\n                        evidence ledger (537C3b2).\n    review-read         Read one existing `checkup` report as structured JSON —\n                        one of the questions a review asks (537D1a).\n    review-eval         Measure review rules against oracle annotation sets\n                        (task 011a).\n    bridge              Live channel to a running EasyEDA (daemon + editor\n                        extension).\n    review-mark         Draw a `boardwise review` pass on the live schematic\n                        canvas (012v2 §八: markers + jump list).\n    edit                Review-to-local-edit (task 016): turn one review finding\n                        into an authorised, verified change of a single\n                        component's value.\n    doctor              Check that this installation can do anything (daemon ·\n                        extension · versions · project).\n    install-skill       Copy the bundled SKILL.md into the user-level skill\n                        directory of each agent harness (Kimi Code, Claude\n                        Code), or — with --agent — print the prompt that has any\n                        other harness's AI install it itself.\n    compare             Compare a candidate .epro2 against the golden board, per\n                        pin (task 005). With --spec the candidate side is the\n                        **spec netlist** assembled from block templates instead\n                        of a file (task 008a). Exit 0 equal / 1 differences / 2\n                        bad input.\n    draw                Redraw a golden board on a blank schematic page through\n                        the bridge and diff the result per pin (task 006). With\n                        --spec the plan is assembled from block templates\n                        instead of replayed from the golden page (task 008a),\n                        and the spec first passes the product validation gates —\n                        a refused spec draws nothing (009-M0). Exit 0 equal / 1\n                        differences or failures / 2 bad input / 3 a write's\n                        outcome is unknown (a timeout or a dropped connection),\n                        which outranks 0 and 1 — the page's state cannot be\n                        stated.\n    persistence         Snapshot the live page and compare it across a real\n                        close-and-reopen (read-only). Exit 0 the snapshot's\n                        content survived / 1 it is missing or changed / 2 bad\n                        input / 3 undecidable.\n    pcb                 Read-only PCB gate: the editor's own DRC, then a fresh\n                        checkup.\n    lint                Offline layout lint of the plan (overlap / out-of-frame\n                        / through-part / floating or stacked names). No bridge,\n                        no editor. Exit 0 clean / 1 violations.\n    parts               The curated part library (task 008b): offline selection\n                        from blocklib/parts.json, with an explicit --online\n                        catalog compare.\n    bom                 The bill of materials a board spec implies (task 008c):\n                        a BOM is an output of the design, so it is derived from\n                        the spec and the shelf.\n    pintable            The firmware pin table (task 008c): what the MCU is\n                        wired to, read from firmware and cross-checked against\n                        the CubeMX .ioc baseline.\n    validate            Run a board spec through the validation gates of task\n                        008c item 4 (sources, pin budget, levels, power tree;\n                        --benchmark adds the closed book). Exit 0 clean / 1\n                        blocked / 2 bad input. An undecidable result blocks like\n                        a violation does; a skipped gate says so instead of\n                        passing.\n    arch                Offline: the architecture skeleton for an export (task\n                        044 M1) — power tree / analog chains / control chains /\n                        buses / intent slots, every judgement a tool cannot make\n                        left as a TODO slot.\n    intent              The DesignIntent contract's rails: `intent audit` lists\n                        the power nets whose voltage only the engineer knows\n                        (issue #65), `intent set-rail` writes one answer into\n                        the contract with provenance user_stated.\n    config              User-level settings in ~/.boardwise/config.json (039\n                        批②). `config get <key>` / `config set <key> <value>` /\n                        `config show`. Exit 0 ok / 2 bad key, bad value or\n                        unreadable file.\n    review-net          Read-only netlist queries for the review line:\n                        --summary, --net, --part, or --from/--to. One JSON\n                        document (boardwise.netQuery/1) per run; no rule is run\n                        and nothing is written.\n\noptions:\n  -h, --help            show this help message and exit\n  --version             Print the CLI version and the embedded connector bundle\n                        version.\n",
     "actions": [
       {
         "optionStrings": [
@@ -2641,7 +2641,7 @@
             "description": null,
             "epilog": null,
             "helpWidth": 80,
-            "help": "usage: boardwise draw [-h] [--from FROM_FILE] [--spec SPEC] [--golden GOLDEN]\n                      [--yes] [--screenshot SCREENSHOT] [--overrides OVERRIDES]\n                      [--render RENDER] [--solver]\n                      [--naming {auto,wire,text,label,none}]\n                      [--port-meta PORT_META] [--library LIBRARY]\n                      {compile,plan,apply,discard,lint,propose,islands,v4-facts,move-propose} ...\n\npositional arguments:\n  {compile,plan,apply,discard,lint,propose,islands,v4-facts,move-propose}\n    compile             Offline: compile two specs into legal drawings, rank\n                        them, and write the previews (053 stage B, task 054).\n    plan                Offline (or page-bound): one candidate -> the ChangePlan\n                        a human authorises.\n    apply               On the live page: guard, land the drawing, read it back,\n                        save, render.\n    discard             On the live page: delete exactly one plan's drawing,\n                        identity-checked.\n    lint                Read-only readability lint of one page: 19 predicates\n                        (16 geometric + 3 netlist-only), findings by severity\n                        (task 111).\n    propose             Offline: one DesignIntent contract -> one\n                        PresentationSpec draft (module list + flow + roles,\n                        109).\n    islands             Offline: propose the islands a spec has not declared,\n                        and write a judged proposal into it (530E).\n    v4-facts            Read an .eprj3 project and emit evidence-bound V4\n                        net/pin facts.\n    move-propose        Propose an agent-adjusted move from V4 evidence (no live\n                        writes).\n\noptions:\n  -h, --help            show this help message and exit\n  --from FROM_FILE      Path to the golden .epro2 whose connectivity is the\n                        design input.\n  --spec SPEC           Path to a board spec. The design is assembled from its\n                        block templates; --from is then only used for the\n                        double-check.\n  --golden GOLDEN       With --spec: the .epro2 to double-check the spec netlist\n                        against **before** anything is created. A mismatch\n                        aborts the run.\n  --yes                 Skip the execution gate (print the plan and go).\n  --screenshot SCREENSHOT\n                        Where to write the post-draw canvas screenshot (PNG\n                        path).\n  --overrides OVERRIDES\n                        Golden-corrections sidecar (JSON). Default: the file\n                        next to the golden fixture, `<stem>.overrides.json`. The\n                        fixture itself is evidence and is never edited; the\n                        sidecar carries the corrections and every hit is\n                        reported with its provenance.\n  --render RENDER       Where to write the acceptance image — an `export.render`\n                        document render (PNG). A viewport screenshot is NOT\n                        evidence (cached frames).\n  --solver              Use the generic layout solver instead of replaying the\n                        golden page's own geometry (the default).\n  --naming {auto,wire,text,label,none}\n                        How signal nets are named (default: auto). auto: name a\n                        signal net only when it is long or cross-page —\n                        everything else is read off its wires (a net label is an\n                        electrical net port in EasyEDA, so naming everything\n                        buries connections); wire: the wire carries the net name\n                        only; text: wire plus a decorative text label beside\n                        every signal net (visible, not an electrical object —\n                        the report says so); label: the native net-label API\n                        (needs an EDA v4 host; dormant); none: no signal names\n                        at all. Rails always keep their flags.\n  --port-meta PORT_META\n                        Spec mode only: the port-metadata sidecar the pre-draw\n                        validation reads (default:\n                        blocklib/blocks.portmeta.json, same convention as\n                        `validate`). Without it the levels and power-tree gates\n                        answer \"cannot tell\", which refuses the draw.\n  --library LIBRARY     Spec mode only: curated part library a `part` reference\n                        in the spec can cite (default: none; a part citation\n                        without a library is undecidable, which refuses the\n                        draw).\n",
+            "help": "usage: boardwise draw [-h] [--from FROM_FILE] [--spec SPEC] [--golden GOLDEN]\n                      [--yes] [--screenshot SCREENSHOT] [--overrides OVERRIDES]\n                      [--render RENDER] [--solver]\n                      [--naming {auto,wire,text,label,none}]\n                      [--port-meta PORT_META] [--library LIBRARY]\n                      {compile,plan,apply,discard,lint,propose,islands,v4-facts,move-propose,explain} ...\n\npositional arguments:\n  {compile,plan,apply,discard,lint,propose,islands,v4-facts,move-propose,explain}\n    compile             Offline: compile two specs into legal drawings, rank\n                        them, and write the previews (053 stage B, task 054).\n    plan                Offline (or page-bound): one candidate -> the ChangePlan\n                        a human authorises.\n    apply               On the live page: guard, land the drawing, read it back,\n                        save, render.\n    discard             On the live page: delete exactly one plan's drawing,\n                        identity-checked.\n    lint                Read-only readability lint of one page: 19 predicates\n                        (16 geometric + 3 netlist-only), findings by severity\n                        (task 111).\n    propose             Offline: one DesignIntent contract -> one\n                        PresentationSpec draft (module list + flow + roles,\n                        109).\n    islands             Offline: propose the islands a spec has not declared,\n                        and write a judged proposal into it (530E).\n    v4-facts            Read an .eprj3 project and emit evidence-bound V4\n                        net/pin facts.\n    move-propose        Propose an agent-adjusted move from V4 evidence (no live\n                        writes).\n    explain             Read-only netlist queries beside the draw flow:\n                        --summary, --net, --part, or --from/--to. One JSON\n                        document (boardwise.netQuery/1); draws nothing and plans\n                        nothing.\n\noptions:\n  -h, --help            show this help message and exit\n  --from FROM_FILE      Path to the golden .epro2 whose connectivity is the\n                        design input.\n  --spec SPEC           Path to a board spec. The design is assembled from its\n                        block templates; --from is then only used for the\n                        double-check.\n  --golden GOLDEN       With --spec: the .epro2 to double-check the spec netlist\n                        against **before** anything is created. A mismatch\n                        aborts the run.\n  --yes                 Skip the execution gate (print the plan and go).\n  --screenshot SCREENSHOT\n                        Where to write the post-draw canvas screenshot (PNG\n                        path).\n  --overrides OVERRIDES\n                        Golden-corrections sidecar (JSON). Default: the file\n                        next to the golden fixture, `<stem>.overrides.json`. The\n                        fixture itself is evidence and is never edited; the\n                        sidecar carries the corrections and every hit is\n                        reported with its provenance.\n  --render RENDER       Where to write the acceptance image — an `export.render`\n                        document render (PNG). A viewport screenshot is NOT\n                        evidence (cached frames).\n  --solver              Use the generic layout solver instead of replaying the\n                        golden page's own geometry (the default).\n  --naming {auto,wire,text,label,none}\n                        How signal nets are named (default: auto). auto: name a\n                        signal net only when it is long or cross-page —\n                        everything else is read off its wires (a net label is an\n                        electrical net port in EasyEDA, so naming everything\n                        buries connections); wire: the wire carries the net name\n                        only; text: wire plus a decorative text label beside\n                        every signal net (visible, not an electrical object —\n                        the report says so); label: the native net-label API\n                        (needs an EDA v4 host; dormant); none: no signal names\n                        at all. Rails always keep their flags.\n  --port-meta PORT_META\n                        Spec mode only: the port-metadata sidecar the pre-draw\n                        validation reads (default:\n                        blocklib/blocks.portmeta.json, same convention as\n                        `validate`). Without it the levels and power-tree gates\n                        answer \"cannot tell\", which refuses the draw.\n  --library LIBRARY     Spec mode only: curated part library a `part` reference\n                        in the spec can cite (default: none; a part citation\n                        without a library is undecidable, which refuses the\n                        draw).\n",
             "actions": [
               {
                 "optionStrings": [
@@ -4413,6 +4413,126 @@
                         "required": false,
                         "help": "Write the work order here (default: print it to stdout).",
                         "metavar": "'PATH'",
+                        "choices": "None"
+                      }
+                    ]
+                  },
+                  "explain": {
+                    "prog": "boardwise draw explain",
+                    "description": "Ask one question of the netlist a plan would be drawn from and answer it as machine JSON, before any geometry exists. Reads only the shared `NetlistView` and the compiled `boardwise.circuitSemantics/1` program, so it adds no semantics of its own: `--summary` is the inventory a plan is judged on, `--net NET` and `--part REF` are the two lookups a rejection round argues about, and `--from A.PIN --to B.PIN` says whether two pins are one net (`same-net`), one chain (`series`), one parallel pair (`parallel`), unrelated (`none`) or not provable (`unknown`) — never a connection welded by name. Exactly one of the four per run; output is one JSON document with `schema` = boardwise.netQuery/1 and a `kind`. Exit 0 = answered, 2 = the parameters or the queried name were refused (a designator two instances answer to is refused by name, never picked), 3 = the model states no part at all. Nothing is drawn, saved or planned.",
+                    "epilog": null,
+                    "helpWidth": 80,
+                    "help": "usage: boardwise draw explain [-h] [--summary | --net NET | --part REF |\n                              --from REF.PIN] [--to REF.PIN] [--source-id ID]\n                              FILE\n\nAsk one question of the netlist a plan would be drawn from and answer it as\nmachine JSON, before any geometry exists. Reads only the shared `NetlistView`\nand the compiled `boardwise.circuitSemantics/1` program, so it adds no semantics\nof its own: `--summary` is the inventory a plan is judged on, `--net NET` and\n`--part REF` are the two lookups a rejection round argues about, and `--from\nA.PIN --to B.PIN` says whether two pins are one net (`same-net`), one chain\n(`series`), one parallel pair (`parallel`), unrelated (`none`) or not provable\n(`unknown`) — never a connection welded by name. Exactly one of the four per\nrun; output is one JSON document with `schema` = boardwise.netQuery/1 and a\n`kind`. Exit 0 = answered, 2 = the parameters or the queried name were refused\n(a designator two instances answer to is refused by name, never picked), 3 = the\nmodel states no part at all. Nothing is drawn, saved or planned.\n\npositional arguments:\n  FILE            An .epro2 backup or an .eprj3 folder project, read-only.\n\noptions:\n  -h, --help      show this help message and exit\n  --summary       The whole netlist inventory the drawing plan would be judged\n                  on.\n  --net NET       One net by name: members, unproven disclosure, compiled\n                  relations.\n  --part REF      One part by designator: pins, nets and the compiled relations.\n  --from REF.PIN  One end of a pin-to-pin question, for example C7.1 — needs\n                  --to.\n  --to REF.PIN    The other end of the --from question.\n  --source-id ID  Which instance a repeated designator means (the host\n                  components key). Only --part and --from/--to can be asked\n                  about; an unnamed ambiguous name is refused rather than\n                  picked, because the plan would then be planned against the\n                  wrong part.\n",
+                    "actions": [
+                      {
+                        "optionStrings": [
+                          "-h",
+                          "--help"
+                        ],
+                        "dest": "help",
+                        "nargs": "0",
+                        "const": "None",
+                        "default": "'==SUPPRESS=='",
+                        "type": null,
+                        "required": false,
+                        "help": "show this help message and exit",
+                        "metavar": "None",
+                        "choices": "None"
+                      },
+                      {
+                        "optionStrings": [],
+                        "dest": "file",
+                        "nargs": "None",
+                        "const": "None",
+                        "default": "None",
+                        "type": null,
+                        "required": true,
+                        "help": "An .epro2 backup or an .eprj3 folder project, read-only.",
+                        "metavar": "'FILE'",
+                        "choices": "None"
+                      },
+                      {
+                        "optionStrings": [
+                          "--summary"
+                        ],
+                        "dest": "summary",
+                        "nargs": "0",
+                        "const": "True",
+                        "default": "False",
+                        "type": null,
+                        "required": false,
+                        "help": "The whole netlist inventory the drawing plan would be judged on.",
+                        "metavar": "None",
+                        "choices": "None"
+                      },
+                      {
+                        "optionStrings": [
+                          "--net"
+                        ],
+                        "dest": "net",
+                        "nargs": "None",
+                        "const": "None",
+                        "default": "None",
+                        "type": null,
+                        "required": false,
+                        "help": "One net by name: members, unproven disclosure, compiled relations.",
+                        "metavar": "'NET'",
+                        "choices": "None"
+                      },
+                      {
+                        "optionStrings": [
+                          "--part"
+                        ],
+                        "dest": "part",
+                        "nargs": "None",
+                        "const": "None",
+                        "default": "None",
+                        "type": null,
+                        "required": false,
+                        "help": "One part by designator: pins, nets and the compiled relations.",
+                        "metavar": "'REF'",
+                        "choices": "None"
+                      },
+                      {
+                        "optionStrings": [
+                          "--from"
+                        ],
+                        "dest": "from_pin",
+                        "nargs": "None",
+                        "const": "None",
+                        "default": "None",
+                        "type": null,
+                        "required": false,
+                        "help": "One end of a pin-to-pin question, for example C7.1 — needs --to.",
+                        "metavar": "'REF.PIN'",
+                        "choices": "None"
+                      },
+                      {
+                        "optionStrings": [
+                          "--to"
+                        ],
+                        "dest": "to_pin",
+                        "nargs": "None",
+                        "const": "None",
+                        "default": "None",
+                        "type": null,
+                        "required": false,
+                        "help": "The other end of the --from question.",
+                        "metavar": "'REF.PIN'",
+                        "choices": "None"
+                      },
+                      {
+                        "optionStrings": [
+                          "--source-id"
+                        ],
+                        "dest": "source_id",
+                        "nargs": "None",
+                        "const": "None",
+                        "default": "''",
+                        "type": null,
+                        "required": false,
+                        "help": "Which instance a repeated designator means (the host components key). Only --part and --from/--to can be asked about; an unnamed ambiguous name is refused rather than picked, because the plan would then be planned against the wrong part.",
+                        "metavar": "'ID'",
                         "choices": "None"
                       }
                     ]
@@ -7026,6 +7146,126 @@
                 }
               }
             ]
+          },
+          "review-net": {
+            "prog": "boardwise review-net",
+            "description": "Ask one question of a project's schematic netlist and answer it as machine JSON: every answer is read out of the shared `NetlistView` and the compiled `boardwise.circuitSemantics/1` program, so this command owns no rule, no derivation and no write. Exactly one of four questions per run — `--summary` (the whole inventory), `--net NET` (one net's members), `--part REF` (one part's pins and nets), `--from A.PIN --to B.PIN` (how two pins stand to each other: same-net, series, parallel, none, or unknown). Output is one JSON document with `schema` = boardwise.netQuery/1 and a `kind` naming the question; `ok: false` plus `refusal` is a name the model does not hold (a designator two instances answer to is refused by name, never picked), and an unproven net or unresolvable name answers `unknown` instead of a connection welded by name. Exit 0 = answered, 2 = the parameters or the queried name were refused, 3 = the model states no part at all (never quoted as a clean board).",
+            "epilog": null,
+            "helpWidth": 80,
+            "help": "usage: boardwise review-net [-h] [--summary | --net NET | --part REF |\n                            --from REF.PIN] [--to REF.PIN] [--source-id ID]\n                            FILE\n\nAsk one question of a project's schematic netlist and answer it as machine JSON:\nevery answer is read out of the shared `NetlistView` and the compiled\n`boardwise.circuitSemantics/1` program, so this command owns no rule, no\nderivation and no write. Exactly one of four questions per run — `--summary`\n(the whole inventory), `--net NET` (one net's members), `--part REF` (one part's\npins and nets), `--from A.PIN --to B.PIN` (how two pins stand to each other:\nsame-net, series, parallel, none, or unknown). Output is one JSON document with\n`schema` = boardwise.netQuery/1 and a `kind` naming the question; `ok: false`\nplus `refusal` is a name the model does not hold (a designator two instances\nanswer to is refused by name, never picked), and an unproven net or unresolvable\nname answers `unknown` instead of a connection welded by name. Exit 0 =\nanswered, 2 = the parameters or the queried name were refused, 3 = the model\nstates no part at all (never quoted as a clean board).\n\npositional arguments:\n  FILE            An .epro2 backup or an .eprj3 folder project, read-only.\n\noptions:\n  -h, --help      show this help message and exit\n  --summary       Every part, pin, net and empty-net pin the model states, with\n                  the disclosed duplicates, unproven nets and refused relations.\n  --net NET       One net by name: its members, whether it is unproven, and the\n                  compiled relations that name it.\n  --part REF      One part by designator: its pins, its nets and the compiled\n                  relations it appears in.\n  --from REF.PIN  One end of a pin-to-pin question, for example R1.2 — needs\n                  --to.\n  --to REF.PIN    The other end of the --from question.\n  --source-id ID  Which instance a repeated designator means (the host\n                  components key). Only --part and --from/--to can be asked\n                  about; an unnamed ambiguous name is refused rather than\n                  guessed.\n",
+            "actions": [
+              {
+                "optionStrings": [
+                  "-h",
+                  "--help"
+                ],
+                "dest": "help",
+                "nargs": "0",
+                "const": "None",
+                "default": "'==SUPPRESS=='",
+                "type": null,
+                "required": false,
+                "help": "show this help message and exit",
+                "metavar": "None",
+                "choices": "None"
+              },
+              {
+                "optionStrings": [],
+                "dest": "file",
+                "nargs": "None",
+                "const": "None",
+                "default": "None",
+                "type": null,
+                "required": true,
+                "help": "An .epro2 backup or an .eprj3 folder project, read-only.",
+                "metavar": "'FILE'",
+                "choices": "None"
+              },
+              {
+                "optionStrings": [
+                  "--summary"
+                ],
+                "dest": "summary",
+                "nargs": "0",
+                "const": "True",
+                "default": "False",
+                "type": null,
+                "required": false,
+                "help": "Every part, pin, net and empty-net pin the model states, with the disclosed duplicates, unproven nets and refused relations.",
+                "metavar": "None",
+                "choices": "None"
+              },
+              {
+                "optionStrings": [
+                  "--net"
+                ],
+                "dest": "net",
+                "nargs": "None",
+                "const": "None",
+                "default": "None",
+                "type": null,
+                "required": false,
+                "help": "One net by name: its members, whether it is unproven, and the compiled relations that name it.",
+                "metavar": "'NET'",
+                "choices": "None"
+              },
+              {
+                "optionStrings": [
+                  "--part"
+                ],
+                "dest": "part",
+                "nargs": "None",
+                "const": "None",
+                "default": "None",
+                "type": null,
+                "required": false,
+                "help": "One part by designator: its pins, its nets and the compiled relations it appears in.",
+                "metavar": "'REF'",
+                "choices": "None"
+              },
+              {
+                "optionStrings": [
+                  "--from"
+                ],
+                "dest": "from_pin",
+                "nargs": "None",
+                "const": "None",
+                "default": "None",
+                "type": null,
+                "required": false,
+                "help": "One end of a pin-to-pin question, for example R1.2 — needs --to.",
+                "metavar": "'REF.PIN'",
+                "choices": "None"
+              },
+              {
+                "optionStrings": [
+                  "--to"
+                ],
+                "dest": "to_pin",
+                "nargs": "None",
+                "const": "None",
+                "default": "None",
+                "type": null,
+                "required": false,
+                "help": "The other end of the --from question.",
+                "metavar": "'REF.PIN'",
+                "choices": "None"
+              },
+              {
+                "optionStrings": [
+                  "--source-id"
+                ],
+                "dest": "source_id",
+                "nargs": "None",
+                "const": "None",
+                "default": "''",
+                "type": null,
+                "required": false,
+                "help": "Which instance a repeated designator means (the host components key). Only --part and --from/--to can be asked about; an unnamed ambiguous name is refused rather than guessed.",
+                "metavar": "'ID'",
+                "choices": "None"
+              }
+            ]
           }
         }
       }
@@ -7172,6 +7412,11 @@
       "config": [
         0,
         2
+      ],
+      "review-net": [
+        0,
+        2,
+        3
       ]
     },
     "subcommands": {
@@ -7226,6 +7471,11 @@
         0,
         2,
         5
+      ],
+      "draw.explain": [
+        0,
+        2,
+        3
       ],
       "pcb.gate": [
         0,

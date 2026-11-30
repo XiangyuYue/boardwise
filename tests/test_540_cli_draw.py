@@ -20,14 +20,16 @@ TOP_COMMANDS = [
     "edit", "doctor", "install-skill", "compare", "draw", "persistence",
     "pcb",
     "lint", "parts", "bom", "pintable", "validate", "arch", "intent", "config",
+    # 652: registered last, so no earlier command moved.
+    "review-net",
 ]
 DRAW_PARSER_COMMANDS = [
     "compile", "plan", "apply", "discard", "lint", "propose", "islands", "v4-facts",
-    "move-propose",
+    "move-propose", "explain",
 ]
 DRAW_REGISTRY_COMMANDS = [
     "compile", "plan", "apply", "discard", "propose", "lint", "islands", "v4-facts",
-    "move-propose",
+    "move-propose", "explain",
 ]
 
 
@@ -84,7 +86,9 @@ def test_owner_manifest_covers_the_two_command_modules():
     # 621D2 adds `core/modeljson.py` — 169. 621D3 adds `core/designjson.py` — 170.
     # 621D4 adds `core/libraryjson.py` — 171. 621D6 adds `core/boardjson.py` — 172.
     # 621D7 adds `core/rulejson.py` (review) — 173.
-    assert len(data["modules"]) == 173
+    # 652 adds `commands/reviewnet.py` (review) and `commands/drawexplain.py`
+    # (draw) — 175: one netlist-query ruling, two command front doors.
+    assert len(data["modules"]) == 175
     assert test_owner_rules.LEGACY_EDGES == frozenset()
 
 

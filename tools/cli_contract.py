@@ -53,6 +53,9 @@ TOP_EXIT_CODES = {
     "arch": [0, 2],
     "intent": [0, 2],
     "config": [0, 2],
+    # 652: `review-net` answers a read-only netlist question — 0 answered,
+    # 2 the parameters or the queried name were refused, 3 the model is empty.
+    "review-net": [0, 2, 3],
 }
 SUBCOMMAND_EXIT_CODES = {
     "review.finalize": [0, 1, 2, 3],
@@ -64,6 +67,9 @@ SUBCOMMAND_EXIT_CODES = {
     "draw.propose": [0, 2, 5],
     "draw.islands.propose": [0, 2, 5],
     "draw.islands.apply": [0, 2, 5],
+    # 652: the draw line's read-only netlist query — 0 answered, 2 the
+    # parameters or the queried name were refused, 3 the model is empty.
+    "draw.explain": [0, 2, 3],
     "pcb.gate": [0, 2, 3],
 }
 EXIT_MEANINGS = {

@@ -26,6 +26,9 @@ EXPECTED_COMMANDS = [
     "edit", "doctor", "install-skill", "compare", "draw", "persistence",
     "pcb",
     "lint", "parts", "bom", "pintable", "validate", "arch", "intent", "config",
+    # 652's review-line netlist query surface; registered last so every earlier
+    # command keeps the position this list pins.
+    "review-net",
 ]
 
 POSITIVE_INPUTS = [

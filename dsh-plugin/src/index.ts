@@ -7,6 +7,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import { isPendingRegistration } from './review-finalize.ts'
 import type { ReviewProjectionReader } from './review-finalize.ts'
 import { registerDrawTools } from './draw-tools.ts'
+import { registerNetQueries } from './net-queries.ts'
 import { registerPartsHunt } from './parts-hunt.ts'
 import { registerPcbConnection } from './pcb-connection.ts'
 import { registerReviewDelivery } from './review-delivery.ts'
@@ -75,6 +76,10 @@ function publish(
   // nothing, so it lands right after the batch hunt and before draw.
   registerPcbConnection(ctx)
   registerDrawTools(ctx)
+  // 652: the two read-only netlist query front doors. They read a file and need
+  // no projection, so they land after draw and before the delivery gate — one
+  // contract, two doors (review-net / draw explain), and nothing else.
+  registerNetQueries(ctx)
   registerReviewDelivery(ctx, finalizeReader)
   // The stage gate proves a checkpoint with **both** projections: a stage
   // checkpoint without the Session receipt it belongs to proves nothing, and the

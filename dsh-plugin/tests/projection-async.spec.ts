@@ -52,7 +52,7 @@ interface Tool {
 type Decision = { kind: 'allow' } | { kind: 'deny'; reason: string }
 type Listener = (exec: unknown, next: () => Promise<Decision>) => Promise<Decision>
 
-/** The original eight tools followed by the four drawing tools. */
+/** The original eight tools, the four drawing tools, and the two netlist query doors. */
 const TOOL_ORDER = [
   'boardwise_checkup',
   'boardwise_arch',
@@ -68,6 +68,8 @@ const TOOL_ORDER = [
   'boardwise_draw_lint',
   'boardwise_draw_v4_facts',
   'boardwise_draw_plan',
+  'boardwise_review_net',
+  'boardwise_draw_explain',
 ] as const
 
 /** Everything before the finalize tool: registered without touching projections. */

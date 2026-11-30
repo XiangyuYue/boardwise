@@ -258,8 +258,14 @@ def test_the_scan_sees_the_package():
     # `boardwise.review-rule/1` `pcb-voltage-spacing` document and its row
     # validation, one seam over `core/reviewmath.py`'s process discipline that
     # `rules/pcb/ipc.py` wraps — so the arrow stays review -> shared).
-    assert len(PATHS) == 173, (
-        f"found {len(PATHS)} modules, expected the 173 this batch owns — "
+    # 175 since 652 added the two command modules — `commands/reviewnet.py`
+    # (review, `boardwise review-net`) and `commands/drawexplain.py` (draw,
+    # `boardwise draw explain`). One ruling, two front doors: both project the
+    # 563 facts (`core/netlist.py` + `core/circuitsemantics.py`) and neither
+    # builds a semantics module of its own, which is why the two owners are the
+    # lines that serve the command, not a new shared layer.
+    assert len(PATHS) == 175, (
+        f"found {len(PATHS)} modules, expected the 175 this batch owns — "
         "a new module needs an owner line in contracts/module-owners.json"
     )
     assert {"core", "parsers", "rules", "engines", "bridge"} <= {

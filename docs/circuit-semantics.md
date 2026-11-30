@@ -8,6 +8,12 @@
 **拓扑事实的投影**：网表说了什么就记什么，能派生的只有
 `two_pin` / `parallel` / `series` 三条，其余全部落进 `unknowns`。
 
+> **652 两线出口**：`boardwise review-net`（审查线）与 `boardwise draw explain`（绘制线）
+> 已落地——四组互斥参数（--summary/--net/--part/--from+to）直接调用本页的
+> `NetlistView`/`compile_semantics`，输出 `boardwise.netQuery/1`，退出码 0/2/3；
+> DSH 薄工具 `boardwise_review_net` / `boardwise_draw_explain` 同步注册。
+> 验收见 [`tasks/652_netlist_query_layer.md`](../tasks/652_netlist_query_layer.md) §5。
+
 ## 1. 入口
 
 ```python

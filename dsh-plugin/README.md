@@ -60,6 +60,8 @@ review_read/finalize/doctor 始终可收尾，已派发命令不被取消。541R
 | `boardwise_draw_compile` | `draw compile --circuit C --presentation P --profiles S --out D --json J` | 三个输入必填，`pageBox`/`intent`/`out` 可选；整份 JSON 返回：单模块 `candidates`，页级 `pages`（见下） | 600 000 |
 | `boardwise_draw_lint` | `draw lint --snapshot S --render R [--bodies B] [--netlist N] --json J` | `snapshot`/`render` 必填，`netlist` 可选；未给时电气谓词明确未运行；仅离线回放，完整 JSON 返回 | 120 000 |
 | `boardwise_draw_plan` | `draw plan --layout L --circuit C --presentation P --profiles S --out D/plan.json --json J` | 四个现有文件必填，仅离线预检保存的PageLayoutPlan；`out`目录可选，默认独立持久临时目录；完整CLI JSON返回 | 120 000 |
+| `boardwise_review_net` | `review-net --summary \| --net NET \| --part REF \| --from A.PIN --to B.PIN [--source-id ID] <file>` | `file` 必填，四组查询互斥；输出 `boardwise.netQuery/1`，退出码 0/2/3 | 120 000 |
+| `boardwise_draw_explain` | `draw explain --summary \| --net NET \| --part REF \| --from A.PIN --to B.PIN [--source-id ID] <file>` | 同 `review-net` 的参数契约；同一 NetlistView/compile_semantics 回答，接口各自独立 | 120 000 |
 
 统一约定：
 
