@@ -22,7 +22,7 @@ dependencies = [
 
 [[package]]
 name = "boardwise-cli"
-version = "0.6.4"
+version = "0.6.5"
 dependencies = [
  "boardwise-core",
  "serde_json",
@@ -30,7 +30,7 @@ dependencies = [
 
 [[package]]
 name = "boardwise-core"
-version = "0.6.4"
+version = "0.6.5"
 dependencies = [
  "regex",
  "serde",

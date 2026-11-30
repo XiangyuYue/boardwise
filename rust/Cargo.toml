@@ -6,7 +6,7 @@ resolver = "2"
 # One version for every crate in this workspace: it is what `boardwise-cli
 # version` reports, and the Python side refuses a binary whose report differs
 # from `boardwise.__version__` (621E1 §3). Bump here, nowhere else.
-version = "0.6.4"
+version = "0.6.5"
 edition = "2024"
 license = "MIT"
 
