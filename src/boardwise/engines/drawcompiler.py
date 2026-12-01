@@ -1898,6 +1898,15 @@ def compile(  # noqa: A001 - the name 053 sec.4 fixes for the entry point
         stated_gnd_radius = getattr(presentation_spec, "gnd_cluster_radius", 0.0)
         if isinstance(stated_gnd_radius, (int, float)) and stated_gnd_radius > 0.0:
             budget = replace(budget, gnd_cluster_radius=float(stated_gnd_radius))
+    # 696: `flagLeadLimit` is the third document budget key.  The page path
+    # already carries it into every module; a standalone compile used to leave
+    # it at 60 regardless of the document.  Unlike the radii its unset value is
+    # the ordinary default, so fill only that default and keep an explicitly
+    # different caller budget intact.
+    if float(getattr(budget, "flag_lead_limit", FLAG_LEAD_LIMIT)) == FLAG_LEAD_LIMIT:
+        stated_flag_lead = getattr(presentation_spec, "flag_lead_limit", None)
+        if isinstance(stated_flag_lead, (int, float)) and stated_flag_lead > 0.0:
+            budget = replace(budget, flag_lead_limit=float(stated_flag_lead))
     book = _profile_book(profiles)
 
     result = CompileResult()
