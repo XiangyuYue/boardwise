@@ -1944,6 +1944,21 @@ ACTIONS: tuple[Action, ...] = (
         design_write=False,
     ),
     Action(
+        name="board.doc.new",
+        summary=(
+            "CREATE a board entity through dmt_Board.createBoard, optionally rename "
+            "it, read back its associated schematic/PCB, then focus one and verify "
+            "the current document UUID. Requires params.confirm: true."
+        ),
+        params=("schematicUuid", "pcbUuid", "boardName", "confirm"),
+        returns="{boardName, schematicUuid, pcbUuid, activeUuid, focused}",
+        params_schema=(
+            "schematicUuid/pcbUuid: optional associations; boardName: optional new "
+            "name; confirm: must be true"
+        ),
+        risk="create",
+    ),
+    Action(
         name="pcb.doc.new",
         summary=(
             "CREATE a PCB in the current project (mirrors sch.doc.new). Produces a "

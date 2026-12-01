@@ -29,6 +29,8 @@ const DOC_TYPE = { SCHEMATIC_PAGE: 1, PCB: 3 };
 function project({
   renameHonoured = true,
   pcbFocusable = true,
+  boardFocusable = true,
+  boardCreateFails = false,
   enumerationFails = false,
   active = 'page-1',
 } = {}) {
@@ -127,6 +129,33 @@ function project({
       },
     },
 
+    dmt_Board: {
+      async createBoard(schematicUuid, pcbUuid) {
+        state.calls.push(`createBoard:${schematicUuid ?? ''}:${pcbUuid ?? ''}`);
+        if (boardCreateFails) return undefined;
+        state.schematics.push({ uuid: 'sch-2', name: 'Schematic2' });
+        state.pcbs.push({ uuid: 'pcb-2', name: 'PCB2' });
+        state.boardName = 'Generated';
+        return state.boardName;
+      },
+      async modifyBoardName(original, next) {
+        state.calls.push(`modifyBoardName:${original}:${next}`);
+        if (!renameHonoured) return true;
+        if (original !== state.boardName) return false;
+        state.boardName = next;
+        return true;
+      },
+      async getBoardInfo(name) {
+        state.calls.push(`getBoardInfo:${name}`);
+        if (name !== state.boardName) return undefined;
+        return {
+          name: state.boardName,
+          schematic: { uuid: 'sch-2', name: 'Schematic2' },
+          pcb: { uuid: 'pcb-2', name: 'PCB2' },
+        };
+      },
+    },
+
     dmt_SelectControl: {
       async getCurrentDocumentInfo() {
         state.calls.push('getCurrentDocumentInfo');
@@ -145,10 +174,10 @@ function project({
       async openDocument(uuid) {
         state.calls.push(`openDocument:${uuid}`);
         if (!find(uuid)) return undefined;
-        if (uuid === 'pcb-2' && !pcbFocusable) {
+        if ((uuid === 'pcb-2' && !pcbFocusable) || (uuid === 'sch-2' && !boardFocusable)) {
           // Opens a tab but never takes focus — the case the action must refuse.
-          state.tabId = 'tab-pcb-2';
-          return 'tab-pcb-2';
+          state.tabId = `tab-${uuid}`;
+          return state.tabId;
         }
         state.active = uuid;
         state.tabId = `tab-${uuid}`;
@@ -392,6 +421,57 @@ test('pcb.doc.new refuses when the new board cannot be focused', async (t) => {
   await ready(t, h);
 
   const frame = await call(h, 'pcb.doc.new', {});
+  assert.equal(frame.ok, false);
+  assert.equal(frame.error.code, 'CONNECTOR_ERROR');
+  assert.match(frame.error.message, /refusing to edit the wrong document/);
+});
+
+// --------------------------------------------------------------------------
+// board.doc.new
+// --------------------------------------------------------------------------
+
+test('board.doc.new creates, renames and focuses the associated schematic', async (t) => {
+  const h = project();
+  await ready(t, h);
+
+  const frame = await call(h, 'board.doc.new', { boardName: 'BOARDWISE_DRAW_TEST' });
+  assert.equal(frame.ok, true);
+  assert.equal(frame.data.boardName, 'BOARDWISE_DRAW_TEST');
+  assert.equal(frame.data.schematicUuid, 'sch-2');
+  assert.equal(frame.data.pcbUuid, 'pcb-2');
+  assert.equal(frame.data.activeUuid, 'sch-2');
+  assert.equal(frame.data.focused, true);
+  assert.ok(h.__state.calls.includes('createBoard::'));
+  assert.ok(h.__state.calls.includes('modifyBoardName:Generated:BOARDWISE_DRAW_TEST'));
+  assert.equal(h.__state.active, 'sch-2');
+});
+
+test('board.doc.new does not retry or focus when createBoard returns undefined', async (t) => {
+  const h = project({ boardCreateFails: true });
+  await ready(t, h);
+
+  const frame = await call(h, 'board.doc.new', { boardName: 'BOARDWISE_DRAW_TEST' });
+  assert.equal(frame.ok, false);
+  assert.equal(frame.error.code, 'CONNECTOR_ERROR');
+  assert.match(frame.error.message, /createBoard returned no board name/);
+  assert.equal(h.__state.calls.filter((x) => x === 'createBoard::').length, 1);
+  assert.equal(h.__state.calls.includes('openDocument:sch-2'), false);
+});
+
+test('board.doc.new refuses a rename the host does not store', async (t) => {
+  const h = project({ renameHonoured: false });
+  await ready(t, h);
+
+  const frame = await call(h, 'board.doc.new', { boardName: 'BOARDWISE_DRAW_TEST' });
+  assert.equal(frame.ok, false);
+  assert.match(frame.error.message, /getBoardInfo does not confirm/);
+});
+
+test('board.doc.new refuses when the associated document cannot be focused', async (t) => {
+  const h = project({ boardFocusable: false });
+  await ready(t, h);
+
+  const frame = await call(h, 'board.doc.new', {});
   assert.equal(frame.ok, false);
   assert.equal(frame.error.code, 'CONNECTOR_ERROR');
   assert.match(frame.error.message, /refusing to edit the wrong document/);

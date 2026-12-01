@@ -6446,6 +6446,96 @@ export const pcbDocNew: ActionHandler = async (params, eda) => {
   return { pcbUuid, focused };
 };
 
+/**
+ * `board.doc.new` — a board entity with its associated schematic/PCB.
+ *
+ * `dmt_Pcb.createPcb(boardName)` only creates a PCB under an *existing* board;
+ * it cannot create the board itself. The board API is the separate
+ * `dmt_Board.createBoard(schematicUuid?, pcbUuid?)`, which returns the board
+ * name and the associated documents. This action reads that association back,
+ * optionally renames it, then opens the associated schematic (or PCB) and
+ * proves the current document before any caller may write to it.
+ */
+export const boardDocNew: ActionHandler = async (params, eda) => {
+  const schematicUuid = typeof params.schematicUuid === 'string' && params.schematicUuid
+    ? params.schematicUuid : undefined;
+  const pcbUuid = typeof params.pcbUuid === 'string' && params.pcbUuid
+    ? params.pcbUuid : undefined;
+  const createdName = await settle(
+    requireFn(eda, 'dmt_Board.createBoard')(schematicUuid, pcbUuid),
+  ) as string | undefined;
+  if (!createdName) {
+    throw new ActionError(
+      'CONNECTOR_ERROR',
+      'createBoard returned no board name (is any project open?)',
+      { schematicUuid: schematicUuid ?? null, pcbUuid: pcbUuid ?? null },
+    );
+  }
+
+  let boardName = createdName;
+  if (typeof params.boardName === 'string' && params.boardName
+      && params.boardName !== createdName) {
+    const renamed = await settle(
+      requireFn(eda, 'dmt_Board.modifyBoardName')(createdName, params.boardName),
+    );
+    if (!renamed) {
+      throw new ActionError(
+        'CONNECTOR_ERROR',
+        `created board ${createdName} but could not rename it to ${params.boardName}`,
+      );
+    }
+    boardName = params.boardName;
+  }
+  const info: any = await settle(
+    requireFn(eda, 'dmt_Board.getBoardInfo')(boardName),
+  );
+  if (!info || plainGet(info, 'name') !== boardName) {
+    throw new ActionError(
+      'CONNECTOR_ERROR',
+      `created board ${createdName} but getBoardInfo does not confirm ${boardName}`,
+      { createdName, boardName },
+    );
+  }
+  const schematic: any = plainGet(info, 'schematic') ?? {};
+  const pcb: any = plainGet(info, 'pcb') ?? {};
+  const associatedSchematic = (plainGet(schematic, 'uuid') as string | undefined) ?? null;
+  const associatedPcb = (plainGet(pcb, 'uuid') as string | undefined) ?? null;
+  const activeUuid = associatedSchematic ?? associatedPcb;
+  if (!activeUuid) {
+    throw new ActionError(
+      'CONNECTOR_ERROR',
+      `created board ${boardName} but it has no schematic or PCB to focus`,
+      { boardName },
+    );
+  }
+
+  let focused = false;
+  let problem = '';
+  try {
+    await settle(requireFn(eda, 'dmt_EditorControl.openDocument')(activeUuid));
+    const current: any = await settle(
+      requireFn(eda, 'dmt_SelectControl.getCurrentDocumentInfo')(),
+    );
+    focused = plainGet(current, 'uuid') === activeUuid;
+  } catch (error) {
+    problem = String((error as Error)?.message ?? error);
+  }
+  if (!focused) {
+    throw new ActionError(
+      'CONNECTOR_ERROR',
+      `created board ${boardName} but could not focus its document — refusing to edit the wrong document`,
+      { boardName, activeUuid, ...(problem ? { problem } : {}) },
+    );
+  }
+  return {
+    boardName,
+    schematicUuid: associatedSchematic,
+    pcbUuid: associatedPcb,
+    activeUuid,
+    focused,
+  };
+};
+
 /** A host return value as the short string an error message can quote. */
 function describeHostAnswer(value: unknown): string {
   if (value === undefined) return 'undefined';
@@ -8610,12 +8700,34 @@ export const schPlaceNetlabel: ActionHandler = async (params, eda) => {
 
   if (created) {
     const uuid = await getState(created, 'PrimitiveId');
-    return {
-      uuid: uuid == null ? null : String(uuid),
-      outcome: 'ok',
-      elapsedMs,
-      landedAnyway: true,
-    };
+    // 696B5: a returned object is not proof that the page contains it. The
+    // measured V4 host returned a fresh PrimitiveId while the attribute table
+    // stayed empty, so even the created branch must prove a NEW label exists.
+    const readback = await netAttributeLanded(eda, net, x, y, before);
+    if (readback.landed === true) {
+      return {
+        uuid: uuid == null ? null : String(uuid),
+        outcome: 'ok',
+        elapsedMs,
+        landedAnyway: true,
+      };
+    }
+    throw new ActionError(
+      'CONNECTOR_ERROR',
+      `createNetLabel returned ${uuid == null ? 'an object' : String(uuid)}, but `
+        + `the page readback did not confirm a NEW net label for ${net} near `
+        + `(${x},${y}) (landed=${String(readback.landed)}) — do NOT retry blind`,
+      {
+        net,
+        x,
+        y,
+        elapsedMs,
+        landedAnyway: readback.landed,
+        matches: readback.matches,
+        readbackBasis: readback.basis,
+        ...(readback.readError ? { readError: readback.readError } : {}),
+      },
+    );
   }
 
   const readback = await netAttributeLanded(eda, net, x, y, before);
@@ -14322,6 +14434,7 @@ export function buildHandlers(eda: Eda): Record<string, BoundHandler> {
     'pcb.geometry': bind(pcbGeometry),
     'doc.list': bind(docList),
     'doc.open': bind(docOpen),
+    'board.doc.new': bind(boardDocNew),
     'pcb.doc.new': bind(pcbDocNew),
     'doc.rename': bind(docRename),
     'sch.doc.new': bind(schDocNew),

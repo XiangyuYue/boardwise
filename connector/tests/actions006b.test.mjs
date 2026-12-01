@@ -118,17 +118,15 @@ function host(overrides = {}) {
     sch_PrimitiveAttribute: {
       async createNetLabel(x, y, net) {
         state.labelCalls.push({ x, y, net });
+        state.attributes = [...(state.attributes ?? []), {
+          id: 'label-1', key: 'NET', value: net, x, y,
+        }];
         return primitive('label-1');
       },
       async getAll() {
-        return (state.attributes ?? []).map((a) =>
-          primitive(a.id, {
-            getState_Key: () => a.key,
-            getState_Value: () => a.value,
-            getState_X: () => a.x,
-            getState_Y: () => a.y,
-          }),
-        );
+        return (state.attributes ?? []).map((a) => primitive({
+          PrimitiveId: a.id, Key: a.key, Value: a.value, X: a.x, Y: a.y,
+        }));
       },
     },
 
@@ -395,12 +393,36 @@ test('sch.place_netlabel reports success with its elapsed time', async (t) => {
   const frame = await call(h, 'sch.place_netlabel', {
     x: 100, y: 200, net: 'RX', pageUuid: 'page-1',
   });
-  assert.equal(frame.ok, true);
+  assert.equal(frame.ok, true, JSON.stringify(frame));
   assert.equal(frame.data.uuid, 'label-1');
   assert.equal(frame.data.outcome, 'ok');
   assert.equal(frame.data.landedAnyway, true);
   assert.equal(typeof frame.data.elapsedMs, 'number');
   assert.deepEqual(h.__state.labelCalls.at(-1), { x: 100, y: 200, net: 'RX' });
+});
+
+test('sch.place_netlabel rejects a returned ghost object absent from the page', async (t) => {
+  const h = host({
+    sch_PrimitiveAttribute: {
+      async createNetLabel() {
+        return primitive('ghost-40ca');
+      },
+      async getAll() {
+        return [];
+      },
+    },
+  });
+  withEda(t, h);
+  await connector.activate();
+
+  const frame = await call(h, 'sch.place_netlabel', {
+    x: 300, y: 100, net: 'TEST_SIG', pageUuid: 'page-1',
+  });
+  assert.equal(frame.ok, false);
+  assert.equal(frame.error.code, 'CONNECTOR_ERROR');
+  assert.equal(frame.error.detail.landedAnyway, false);
+  assert.match(frame.error.message, /returned ghost-40ca/);
+  assert.match(frame.error.message, /do NOT retry blind/);
 });
 
 test('sch.place_netlabel bounds a hung host and reports it did not land', async (t) => {

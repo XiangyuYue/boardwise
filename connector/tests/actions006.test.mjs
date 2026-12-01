@@ -34,7 +34,7 @@ function primitive(id, extra = {}) {
  */
 function edaHost(stored = {}) {
   const calls = {
-    wire: [], netFlag: [], netPort: [], netLabel: [], component: [],
+    wire: [], netFlag: [], netPort: [], netLabel: [], attributes: [], component: [],
     componentModify: [], lcsc: [], search: [], save: [],
   };
   let nextId = 1;
@@ -123,7 +123,15 @@ function edaHost(stored = {}) {
     sch_PrimitiveAttribute: {
       async createNetLabel(x, y, net) {
         calls.netLabel.push({ x, y, net });
-        return primitive(`label-${nextId++}`);
+        const id = `label-${nextId++}`;
+        calls.attributes.push(primitive(id, {
+          getState_Key: () => 'NET', getState_Value: () => net,
+          getState_X: () => x, getState_Y: () => y,
+        }));
+        return primitive(id);
+      },
+      async getAll() {
+        return [...calls.attributes];
       },
     },
 
