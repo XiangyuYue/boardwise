@@ -5,9 +5,8 @@
 再用它查 `_pin_points`；符号没有的 token 是点名拒绝，不是静默 `None`。
 ③ `pagecompiler._label_port_point` 给页的兜底 label 一根**自己的水平承载杆**，
 不让模块既有导线因为 label 锚点而变成宿主打印名字的载体。
-④ 547A 夹具在**页面预算**（`gndClusterRadius=100`）下仍失败——出厂测试只走
-radius=0，这条路径从未被它走过（548C2 的假绿）。① 未裁定前不可能绿，故 strict xfail；
-转绿（XPASS(strict)）即信号：该洞已被补上，需回改 548C3 的账。
+④ 547A 夹具在**页面预算**（`gndClusterRadius=100`）下仍曾失败——出厂测试只走
+radius=0，这条路径从未被它走过（548C2 的假绿）。547 的缺旗不拆簇修复后，该场景转正式通过。
 """
 
 from __future__ import annotations
@@ -309,7 +308,7 @@ def test_the_page_port_stands_on_the_label_the_module_faces():
 
 
 # --------------------------------------------------------------------------
-# ④ 覆盖洞：547A 在页面预算下仍失败
+# ④ 覆盖洞：547A 在页面预算下仍曾失败（547 已修复缺旗拆簇）
 # --------------------------------------------------------------------------
 
 
@@ -348,17 +347,7 @@ def _assert_the_known_page_budget_gap(result) -> None:
     raise _PageBudgetGap(failure.detail)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=_PageBudgetGap,
-    reason=(
-        "548C2 的假绿：547A 出厂测试只编译 radius=0（dc.compile 不传预算），"
-        "页面预算 gndClusterRadius=100 的拆分地路径从未被它走过。该预算下 547A 的 "
-        "mcu 仍是 layout-unsat（GND 拆成 4 个零命名邻域），① 每簇命名未裁定前不可能绿；"
-        "本测试转绿即说明 ① 或等价能力已落地，需回改 548C3 的账"
-    ),
-)
-def test_the_547a_island_still_refuses_the_page_budget():
+def test_the_547a_island_compiles_at_the_page_budget():
     result, module, _sub_circuit, _sub_presentation, _book = _module(
         "mcu", radius=100
     )

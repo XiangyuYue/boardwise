@@ -306,8 +306,9 @@ def test_the_topology_refusal_is_visible_beside_the_ladder_refusal():
     # 530A 之下一条连不上的地只能是旗标，这页的旗标挂不上，于是它既进了降级名单、
     # 又是整页被拒的那条理由。顺序是 `rejected` 的跑序（`_rejected_label_fallbacks`
     # 每条网取第一次见到的那一笔），真载入器下 `SEC_GND` 落在 `FB_SENSE` 之前。
+    # 628A-02/G3 的地网聚簇把 PGND 也记入同一降级病历，顺序与当前实测一致。
     assert [item.net for item in result.label_fallbacks] == [
-        "HVDC", "SEC_12V", "SEC_GND", "FB_SENSE",
+        "HVDC", "SEC_12V", "SEC_GND", "PGND", "FB_SENSE",
     ], (
         "520E's account: every net the router cannot join is named and "
         f"recorded: {[f.net for f in result.label_fallbacks]}"

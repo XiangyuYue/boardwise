@@ -525,7 +525,7 @@ def test_the_real_flyback_widens_and_still_refuses_honestly():
     # 3) 单模块那条路（同一个模块、剥掉 islands）仍按老读数跑。
     _assert_single_module_widening_reading(
         circuit, presentation, book,
-        named=("HVDC", "SEC_12V", "SEC_GND", "FB_SENSE"),
+        named=("HVDC", "SEC_12V", "SEC_GND", "PGND", "FB_SENSE"),
     )
 
 
@@ -537,7 +537,7 @@ FLAG_LADDER_PHRASE = "is named by a flag of its own"
 
 
 def _assert_single_module_widening_reading(
-    circuit, presentation, book, *, named: tuple[str, ...] = ("HVDC", "SEC_12V", "SEC_GND"),
+    circuit, presentation, book, *, named: tuple[str, ...] = ("HVDC", "SEC_12V", "SEC_GND", "PGND"),
 ) -> None:
     """119 的历史读数，量在**它真正会跑的那条路**上（530F 剥岛夹具）。
 
@@ -616,7 +616,8 @@ def _assert_single_module_widening_reading(
     downgraded = sorted(
         {fb.net for item in past_the_relation_gate for fb in item.label_fallbacks}
     )
-    assert downgraded == ["HVDC", "SEC_12V", "SEC_GND"], (
+    # 628A-02/G3 的地网聚簇把 PGND 也纳入这些档位的降级名单。
+    assert downgraded == ["HVDC", "PGND", "SEC_12V", "SEC_GND"], (
         "the two rungs that get past the relation gate are the ones the router "
         "cannot wire — and 520E names those nets instead, including since 535 the "
         f"unjoinable ground: {downgraded}"

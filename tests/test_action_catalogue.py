@@ -39,7 +39,8 @@ THREE_SEGMENT_FAMILIES = (
     # 038Q14: native-CBB personal-library discovery, the other libraries' list,
     # and the opaque archive export.
     re.compile(r"^lib\.cbb\.(personal|export|libraries)$"),
-    re.compile(r"^(sch|pcb)\.doc\.(new|save)$"),
+    # 696B5: board-entity lifecycle is a reviewed sibling of sch/pcb documents.
+    re.compile(r"^(sch|pcb|board)\.doc\.(new|save)$"),
     # 551: the persisted net-class and net-rule read, not a write family.
     re.compile(r"^pcb\.net_class\.list$"),
 )
@@ -192,7 +193,8 @@ def test_only_document_producing_actions_are_create():
     keyed on this field, so filing it here is what makes the rule mechanical.
     """
     creators = {action.name for action in ACTIONS if action.risk == "create"}
-    assert creators == {"sch.doc.new", "pcb.doc.new", "doc.delete_page"}, (
+    # 696B5: dmt_Board.createBoard really does bring a board entity into existence.
+    assert creators == {"sch.doc.new", "pcb.doc.new", "board.doc.new", "doc.delete_page"}, (
         f"create actions are {sorted(creators)}; a new one needs the gate's "
         "reasoning re-checked, not just a label"
     )
