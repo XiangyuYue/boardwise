@@ -12077,6 +12077,11 @@ def _expressions(ctx: _Context, placed: _Placement) -> dict[str, _Expression]:
             style == "wire"
             and cluster_radius > 0.0
             and not _flag_grouping_for_net(ctx, net.id)
+            # 547: split clusters are joined as one net only by their same-named
+            # flags.  A library without that flag cannot express the join, so
+            # splitting here would create isolated wires and a split netlist;
+            # keep one cluster on the established no-flag wire fallback instead.
+            and not _missing_flag_symbol(ctx, net.id)
         ):
             grouped = _gnd_clusters(points, cluster_radius)
             if len(grouped) > 1:
