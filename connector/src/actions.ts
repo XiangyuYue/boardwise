@@ -5171,6 +5171,52 @@ async function geometryOf(eda: Eda, namespace: string) {
 }
 
 /**
+ * A wire's own net, by primitive id, from a geometry dump the caller already has.
+ *
+ * 696B3 needs it because V4 records a net label as a `Name` attribute **under
+ * the wire**, so "is this `Name` a net label" is answered only by the wire it
+ * hangs on. The dump is not re-read here: each caller passes the `wires`
+ * section it already holds (`schGeometry` its own read, `sch.place_netlabel`
+ * the one `geometryOf` takes for it), so there is exactly one wire reading in
+ * the connector and no second interpretation of the host's wire shape.
+ */
+type WireNetsRead = {
+  available: boolean;
+  nets: Map<string, string>;
+  reason?: string;
+};
+
+function wireNetsFrom(wires: {
+  available: boolean; items: unknown[]; reason?: string;
+}): WireNetsRead {
+  const nets = new Map<string, string>();
+  for (const raw of wires.items) {
+    const item = raw as { primitiveId?: unknown; state?: Record<string, unknown> };
+    const id = item?.primitiveId == null ? '' : String(item.primitiveId);
+    if (!id) continue;
+    const net = (item?.state ?? {}).Net;
+    nets.set(id, net == null ? '' : String(net));
+  }
+  // A `reason` means `geometryFromNamespace` already disclosed that some wire
+  // primitive (or one of its fields) could not be read. The map above is then a
+  // **partial** wire list, so the fact a `Name` classification needs — "the
+  // parent is a wire and its net is X" — is not established: the missing wire
+  // could be exactly that parent. Answering from the surviving rows would be
+  // "we could not read it" wearing the costume of "it is not a wire". The
+  // NET-only derivation never consults this, so it is unaffected.
+  const available = wires.available && !wires.reason;
+  return {
+    available,
+    nets,
+    ...(wires.reason ? { reason: wires.reason } : {}),
+  };
+}
+
+async function wireNetsOf(eda: Eda): Promise<WireNetsRead> {
+  return wireNetsFrom(await geometryOf(eda, 'sch_PrimitiveWire'));
+}
+
+/**
  * `netlabels` for an editor whose host has **no** `sch_PrimitiveNetLabel`.
  *
  * Measured on EDA Pro 4.1.100 (`test V4`, U-14, `evidence/u14/REPORT.md` §6.4):
@@ -5189,15 +5235,32 @@ async function geometryOf(eda: Eda, namespace: string) {
  * - It invents nothing: `primitiveId` and `state` are the host's own
  *   `getState_*` facts, in exactly the shape the native path reports
  *   (`PrimitiveId` + a deep dump), so a downstream consumer cannot tell the two
- *   apart by shape. Non-NET attributes are excluded, not rewritten.
+ *   apart by shape. Attributes that are not a net label in either shape — a
+ *   `Key` that is neither `NET` nor `Name`, a `Name` off a wire or disagreeing
+ *   with its wire's `Net`, an empty `Name` — are excluded, not rewritten.
+ * The second candidate shape is 696B3's: measured on `test V4` (696B2,
+ * `evidence/696b2/09-after-netlabel-attributes.json`), `createNetLabel` adds a
+ * **`Key=='Name'`** attribute under the parent wire — there is no `Key=='NET'`
+ * row at all — so a NET-only derivation reported a page full of net labels as
+ * empty. A `Name` is admitted only when its parent is an actual wire **and**
+ * its value equals that wire's own `Net`; every part carries a `Name`
+ * attribute of its own, so anything looser would report parts as net labels.
+ * Both `Name` rows of one wire are kept (the automatic name and the one the
+ * call added are different primitives with their own coordinates).
+ *
  * - `[]` with `available: true` is answered **only** when the attribute table was
  *   read whole and every item's `Key` could be judged. An absent/throwing
  *   attribute namespace, a `getAll` that answers a non-array, an unreadable
- *   `Key`, or a dump that disclosed a read error answers `available: false` with
- *   the reason. "We could not read it" must never look like "there is nothing":
- *   the empty-page proof fails closed on exactly that difference (566-A-1/2).
+ *   `Key` (or, for a `Name`, an unreadable `Value`/`ParentPrimitiveId`, or a
+ *   wire dump that could not be read), or a dump that disclosed a read error
+ *   answers `available: false` with the reason. "We could not read it" must
+ *   never look like "there is nothing": the empty-page proof fails closed on
+ *   exactly that difference (566-A-1/2).
  */
-async function netlabelsFromAttributes(eda: Eda) {
+async function netlabelsFromAttributes(
+  eda: Eda,
+  wires: { available: boolean; items: unknown[]; reason?: string },
+) {
   const nsRead = readMember(eda, 'sch_PrimitiveAttribute');
   const ns = nsRead.value;
   if (nsRead.error !== undefined || !ns || typeof ns !== 'object') {
@@ -5240,6 +5303,7 @@ async function netlabelsFromAttributes(eda: Eda) {
   }
   const out: unknown[] = [];
   const readErrors: string[] = [];
+  const wireNets = wireNetsFrom(wires);
   let index = 0;
   for (const item of raw) {
     const label = `attribute[${index}]`;
@@ -5258,7 +5322,55 @@ async function netlabelsFromAttributes(eda: Eda) {
           + 'so the net-label list is unknown, not empty',
       };
     }
-    if (keyRead.value !== 'NET') continue;
+    if (keyRead.value === 'NET') {
+      const uuid = await getState(item, 'PrimitiveId', readErrors);
+      out.push({
+        primitiveId: uuid == null ? null : String(uuid),
+        state: await deepDump(item, 0, 4, 512, readErrors),
+      });
+      continue;
+    }
+    if (keyRead.value !== 'Name') continue;
+    // 696B3: a wire's own `Name` *is* the V4 net label. Each field that decides
+    // this is read strictly, because a row this code cannot classify is not the
+    // same thing as a row that is not a net label.
+    const valueRead = await readAttributeField(item, 'Value');
+    if (valueRead.error !== undefined) {
+      return {
+        available: false as const,
+        items: [],
+        reason: `${label}: ${valueRead.error} — a Name attribute's value cannot be read, `
+          + 'so the net-label list is unknown, not empty',
+      };
+    }
+    const name = valueRead.value == null ? '' : String(valueRead.value);
+    // An unnamed wire attribute states no net (B.3): nothing to project.
+    if (!name) continue;
+    const parentRead = await readAttributeField(item, 'ParentPrimitiveId');
+    if (parentRead.error !== undefined) {
+      return {
+        available: false as const,
+        items: [],
+        reason: `${label}: ${parentRead.error} — a Name attribute's parent cannot be read, `
+          + 'so the net-label list is unknown, not empty',
+      };
+    }
+    const parent = parentRead.value == null ? '' : String(parentRead.value);
+    // No parent, or a parent that is not a wire (a part's own Name), is not a
+    // net label. Not knowing which wires exist is a different case: that one is
+    // unprovable, below.
+    if (!parent) continue;
+    if (!wireNets.available) {
+      return {
+        available: false as const,
+        items: [],
+        reason: 'the wire dump could not be read '
+          + `(${wireNets.reason ?? 'absent'}), so a Name attribute cannot be shown to sit `
+          + 'on a wire — the net-label list is unknown, not empty',
+      };
+    }
+    const wireNet = wireNets.nets.get(parent);
+    if (wireNet === undefined || wireNet === '' || wireNet !== name) continue;
     const uuid = await getState(item, 'PrimitiveId', readErrors);
     out.push({
       primitiveId: uuid == null ? null : String(uuid),
@@ -5280,14 +5392,19 @@ async function netlabelsFromAttributes(eda: Eda) {
 
 /**
  * The `netlabels` section: the native namespace when this host has one, and the
- * V4 `Key=='NET'` attribute derivation only when it genuinely does not.
+ * V4 attribute derivation (`Key=='NET'`, or a wire's own `Name`) only when it
+ * genuinely does not. `wires` is the section `schGeometry` already read — the
+ * wire facts the `Name` classification needs, not a second reading of them.
  */
-async function netlabelsOf(eda: Eda) {
+async function netlabelsOf(
+  eda: Eda,
+  wires: { available: boolean; items: unknown[]; reason?: string },
+) {
   const nsRead = readMember(eda, 'sch_PrimitiveNetLabel');
   const nativeAbsent = nsRead.error === undefined
     && (nsRead.value === undefined || nsRead.value === null);
   if (!nativeAbsent) return geometryFromNamespace('sch_PrimitiveNetLabel', nsRead);
-  return netlabelsFromAttributes(eda);
+  return netlabelsFromAttributes(eda, wires);
 }
 
 /**
@@ -5320,8 +5437,8 @@ export const schGeometry: ActionHandler = async (params, eda) => {
   const wires = await geometryOf(eda, 'sch_PrimitiveWire');
   const pins = await geometryOf(eda, 'sch_PrimitivePin');
   // V4 (4.1.100) has no net-label namespace; the section is then derived from
-  // the ATTR `Key=='NET'` rows — and from nothing else (`netlabelsOf`).
-  const netlabels = await netlabelsOf(eda);
+  // the attribute rows — `Key=='NET'`, or a `Name` on its own wire (`netlabelsOf`).
+  const netlabels = await netlabelsOf(eda, wires);
   // 566-A-2: the drawing primitives, in the key order the Python side names
   // (`drawapply.DRAWING_SECTIONS`). Each is a real host namespace; a failed read
   // is `available: false` with its reason, never a silent empty list.
@@ -8192,24 +8309,48 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
   });
 }
 
+/** How far from the requested point a label may sit and still be that label. */
+const NETLABEL_NEAR = 30;
+
+/** Within the existing `<30` window of `target`, and a number at all. */
+function nearNetLabel(value: unknown, target: number): boolean {
+  return Number.isFinite(Number(value)) && Math.abs(Number(value) - target) < NETLABEL_NEAR;
+}
+
+/** One attribute row, and whether it *is* a net label for the request. */
+type NetLabelRow = { primitiveId: string | null; candidate: boolean };
+
 /**
- * Did a ``NET`` attribute for ``net`` actually land near ``(x, y)``?
+ * Every attribute row of the page, each flagged when it is a net label for
+ * ``net`` near ``(x, y)``.
  *
- * Three answers, never two (572B-4): `true` = read and found, `false` = read and
- * did not find, `null` = **could not read**. The last one used to be flattened
- * into `false`, which the caller reads as "nothing appeared" — a confident
- * negative built out of a missing capability. That is the one mistake this
- * action must not make, because a retry of `createNetLabel` stacks a second
- * label on top of a first one that may well have landed.
+ * Two shapes count, and only these two (696B3):
+ *
+ * - `Key=='NET' && Value==net` — the measured V3 row (U-14 / 566-A-1).
+ * - `Key=='Name' && Value==net` **on a real wire whose own `Net` is that same
+ *   value**. Measured 696B2 (`evidence/696b2/09-after-netlabel-attributes.json`):
+ *   `createNetLabel(200,100,'U14B2_NET')` added no `Key=='NET'` row at all — it
+ *   added `Name=U14B2_NET` under parent wire `1013d1ad1213a103`, whose `Net` is
+ *   `U14B2_NET`. The wire fact comes from the geometry dump (`wireNetsOf`), so a
+ *   parent id is never guessed: a part's own `Name` attribute (every part has
+ *   one) is not a net label.
+ *
+ * `ok:false` means the table could not be read far enough to *classify* a row,
+ * and is the only reason a caller may answer `null`; a clean read that finds no
+ * candidate is a real `false`. `rows` carries **every** row, not only the
+ * candidates, because only a primitive id that was absent from the pre-write
+ * table can prove the write itself landed.
  */
-async function netAttributeLanded(
+async function netLabelAttributeRows(
   eda: Eda, net: string, x: number, y: number,
-): Promise<ReadbackVerdict & { matches: number }> {
+  wires: () => Promise<WireNetsRead> = () => wireNetsOf(eda),
+): Promise<
+  { ok: true; rows: NetLabelRow[] } | { ok: false; basis: string; readError: string }
+> {
   const apiRead = readMember(eda, 'sch_PrimitiveAttribute');
   if (apiRead.error !== undefined) {
     return {
-      landed: null,
-      matches: 0,
+      ok: false,
       basis: 'sch_PrimitiveAttribute could not be read',
       readError: apiRead.error,
     };
@@ -8217,8 +8358,7 @@ async function netAttributeLanded(
   const api = apiRead.value;
   if (!api || typeof api !== 'object') {
     return {
-      landed: null,
-      matches: 0,
+      ok: false,
       basis: 'sch_PrimitiveAttribute is not available',
       readError: 'namespace absent',
     };
@@ -8227,45 +8367,192 @@ async function netAttributeLanded(
   const getAll = getAllRead.value;
   if (typeof getAll !== 'function') {
     return {
-      landed: null,
-      matches: 0,
+      ok: false,
       basis: 'sch_PrimitiveAttribute.getAll is not available, so whether the label landed is '
         + 'UNKNOWN',
       readError: getAllRead.error ?? 'getAll is not a function',
     };
   }
   let items: any[] = [];
+  let raw: unknown;
   try {
-    items = (await settle(getAll.call(api))) ?? [];
+    raw = await settle(getAll.call(api));
   } catch (error) {
     return {
-      landed: null,
-      matches: 0,
+      ok: false,
       basis: 'sch_PrimitiveAttribute.getAll threw, so whether the label landed is UNKNOWN',
       readError: String((error as Error)?.message ?? error),
     };
   }
-  let matches = 0;
-  for (const item of items) {
-    const key = await getState(item, 'Key');
-    const value = await getState(item, 'Value');
-    const ax = await getState(item, 'X');
-    const ay = await getState(item, 'Y');
-    if (
-      String(key ?? '') === 'NET'
-      && String(value ?? '') === net
-      && Number.isFinite(Number(ax)) && Number.isFinite(Number(ay))
-      && Math.abs(Number(ax) - x) < 30 && Math.abs(Number(ay) - y) < 30
-    ) {
-      matches += 1;
+  if (!Array.isArray(raw)) {
+    // A non-array is **not** an empty table (same rule as `netlabelsFromAttributes`):
+    // counting it as 0 rows would answer `landedAnyway: false` — a confident
+    // "nothing appeared" built out of a read that never happened.
+    return {
+      ok: false,
+      basis: 'sch_PrimitiveAttribute.getAll answered '
+        + `${raw === undefined ? 'undefined' : typeof raw} instead of an array — the attribute `
+        + 'list is unknown, not empty, so whether the label landed is UNKNOWN',
+      readError: 'sch_PrimitiveAttribute.getAll answered a non-array',
+    };
+  }
+  items = raw;
+  const rows: NetLabelRow[] = [];
+  let wireNets: WireNetsRead | null = null;
+  const wiresOnce = async () => (wireNets ??= await wires());
+  for (let index = 0; index < items.length; index += 1) {
+    const item = items[index];
+    const label = `attribute[${index}]`;
+    // Identity is read leniently (a row without one simply cannot prove
+    // anything new); the fields that decide *whether this is a net label* are
+    // read strictly, because a row this code cannot classify is not the same
+    // thing as a row that is not a net label.
+    const uuid = await getState(item, 'PrimitiveId');
+    const primitiveId = uuid == null ? null : String(uuid);
+    const keyRead = await readAttributeField(item, 'Key');
+    if (keyRead.error !== undefined) {
+      return {
+        ok: false,
+        basis: `${label}: ${keyRead.error} — this attribute cannot be classified, so whether `
+          + 'the label landed is UNKNOWN',
+        readError: keyRead.error,
+      };
     }
+    const key = String(keyRead.value ?? '');
+    if (key !== 'NET' && key !== 'Name') {
+      rows.push({ primitiveId, candidate: false });
+      continue;
+    }
+    const valueRead = await readAttributeField(item, 'Value');
+    if (valueRead.error !== undefined) {
+      return {
+        ok: false,
+        basis: `${label}: ${valueRead.error} — this attribute cannot be classified, so whether `
+          + 'the label landed is UNKNOWN',
+        readError: valueRead.error,
+      };
+    }
+    const value = valueRead.value == null ? '' : String(valueRead.value);
+    let candidate = false;
+    if (value === net && nearNetLabel(await getState(item, 'X'), x)
+      && nearNetLabel(await getState(item, 'Y'), y)) {
+      if (key === 'NET') {
+        candidate = true;
+      } else {
+        // `Name`: the parent must be an actual wire, and that wire's own net
+        // must be this value — the row is the label *of* the wire.
+        const parentRead = await readAttributeField(item, 'ParentPrimitiveId');
+        if (parentRead.error !== undefined) {
+          return {
+            ok: false,
+            basis: `${label}: ${parentRead.error} — a Name attribute's parent cannot be read, `
+              + 'so whether the label landed is UNKNOWN',
+            readError: parentRead.error,
+          };
+        }
+        const parent = parentRead.value == null ? '' : String(parentRead.value);
+        if (parent) {
+          const index_ = await wiresOnce();
+          if (!index_.available) {
+            return {
+              ok: false,
+              basis: 'the wire dump could not be read '
+                + `(${index_.reason ?? 'absent'}), so a Name attribute cannot be shown to sit `
+                + 'on a wire, and whether the label landed is UNKNOWN',
+              readError: index_.reason ?? 'the wire dump could not be read',
+            };
+          }
+          const wireNet = index_.nets.get(parent);
+          candidate = wireNet !== undefined && wireNet !== '' && wireNet === value;
+        }
+      }
+    }
+    rows.push({ primitiveId, candidate });
+  }
+  return { ok: true, rows };
+}
+
+/**
+ * Did a net label for ``net`` actually land near ``(x, y)``?
+ *
+ * Three answers, never two (572B-4): `true` = read and found, `false` = read and
+ * did not find, `null` = **could not read**. The last one used to be flattened
+ * into `false`, which the caller reads as "nothing appeared" — a confident
+ * negative built out of a missing capability. That is the one mistake this
+ * action must not make, because a retry of `createNetLabel` stacks a second
+ * label on top of a first one that may well have landed.
+ *
+ * 696B3 adds the other half of that mistake. ``before`` is the attribute table
+ * read *before* the write, and a candidate only counts when its `primitiveId`
+ * was absent from it: the wire already carries an automatic `Name` with exactly
+ * the value being written (696B2), so "a matching Name exists" proved nothing
+ * about *this* call — it answered `true` for a no-op. Without a usable
+ * ``before`` no candidate can be shown to be new, so a candidate then answers
+ * `null`, never `true` and never `false`.
+ */
+async function netAttributeLanded(
+  eda: Eda, net: string, x: number, y: number,
+  before: Awaited<ReturnType<typeof netLabelAttributeRows>> | null,
+  wires: () => Promise<WireNetsRead> = () => wireNetsOf(eda),
+): Promise<ReadbackVerdict & { matches: number; preexisting: number }> {
+  const after = await netLabelAttributeRows(eda, net, x, y, wires);
+  if (!after.ok) {
+    return { landed: null, matches: 0, preexisting: 0, basis: after.basis, readError: after.readError };
+  }
+  const baselineProven = before !== null && before.ok;
+  const beforeIds = new Set<string>();
+  if (baselineProven) {
+    for (const row of before.rows) if (row.primitiveId) beforeIds.add(row.primitiveId);
+  }
+  let matches = 0;
+  let preexisting = 0;
+  let unproven = 0;
+  for (const row of after.rows) {
+    if (!row.candidate) continue;
+    if (!baselineProven) {
+      unproven += 1;
+      continue;
+    }
+    if (row.primitiveId && !beforeIds.has(row.primitiveId)) matches += 1;
+    else if (row.primitiveId) preexisting += 1;
+    // A candidate with no readable primitive id cannot be shown to be new.
+    else unproven += 1;
+  }
+  const count = after.rows.length;
+  const what = `net-label attribute(s) (Key=='NET', or a wire's own Name)`;
+  if (matches > 0) {
+    return {
+      landed: true,
+      matches,
+      preexisting,
+      basis: `read ${count} attribute(s); ${matches} NEW ${what} for ${net} near (${x},${y})`,
+    };
+  }
+  if (unproven > 0) {
+    return {
+      landed: null,
+      matches: 0,
+      preexisting,
+      basis: `read ${count} attribute(s); ${unproven} ${what} for ${net} near (${x},${y}) `
+        + 'cannot be shown to be new '
+        + (baselineProven
+          ? '(no readable primitiveId to compare with the pre-write table)'
+          : '(the pre-write read did not succeed)')
+        + ', so whether the label landed is UNKNOWN',
+      readError: baselineProven
+        ? 'a candidate attribute has no readable PrimitiveId'
+        : (before && !before.ok ? before.readError : 'the pre-write read did not succeed'),
+    };
   }
   return {
-    landed: matches > 0,
-    matches,
-    basis: matches > 0
-      ? `read ${items.length} attribute(s); ${matches} NET attribute(s) for ${net} near (${x},${y})`
-      : `read ${items.length} attribute(s); no NET attribute for ${net} near (${x},${y})`,
+    landed: false,
+    matches: 0,
+    preexisting,
+    basis: preexisting > 0
+      ? `read ${count} attribute(s); no NEW ${what} for ${net} near (${x},${y}) — `
+        + `${preexisting} matching attribute(s) were already there before the call, so they `
+        + 'do not prove this call landed'
+      : `read ${count} attribute(s); no ${what} for ${net} near (${x},${y})`,
   };
 }
 
@@ -8296,6 +8583,11 @@ export const schPlaceNetlabel: ActionHandler = async (params, eda) => {
   const timeoutMs = Number.isFinite(Number(params.timeoutMs))
     ? Math.min(Math.max(Number(params.timeoutMs), 200), 30_000)
     : NETLABEL_TIMEOUT_MS;
+  // 696B3: the table as it stands *before* the write. A matching attribute may
+  // already be there (696B2: the wire's automatic `Name` carries the very value
+  // being written), so only a primitive id absent from this snapshot can prove
+  // that this call created anything.
+  const before = await netLabelAttributeRows(eda, net, x, y);
   let created: any;
   let failure = '';
   let timedOut = false;
@@ -8326,14 +8618,20 @@ export const schPlaceNetlabel: ActionHandler = async (params, eda) => {
     };
   }
 
-  const readback = await netAttributeLanded(eda, net, x, y);
+  const readback = await netAttributeLanded(eda, net, x, y, before);
   // 572B-4: the three readback values say three different things, and the message
   // has to say the same thing the detail does. `null` is "the read could not be
   // taken" — never "nothing appeared".
   const readbackText = readback.landed === true
-    ? `a NET attribute for ${net} IS present near (${x},${y}) — it landed, do NOT retry`
+    ? `a net-label attribute for ${net} (Key=='NET', or a wire's own Name) IS present near `
+      + `(${x},${y}) and is NEW — it landed, do NOT retry`
     : readback.landed === false
-      ? `nothing for ${net} appeared near (${x},${y}) — the call is unusable`
+      ? `nothing NEW for ${net} appeared near (${x},${y})`
+        + (readback.preexisting > 0
+          ? ` — ${readback.preexisting} matching attribute(s) there predate this call and do `
+            + 'not prove it landed'
+          : '')
+        + ' — the call is unusable'
       : `readback unavailable (${readback.readError ?? readback.basis}) — whether `
         + `${net} landed is UNKNOWN; look at the page before retrying, do NOT retry blind`;
   const summary = timedOut

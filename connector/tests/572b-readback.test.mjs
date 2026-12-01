@@ -45,7 +45,12 @@ class FakePrimitive {
     this.fields = fields;
   }
 }
-for (const name of ['PrimitiveId', 'ComponentType', 'X', 'Y', 'Net', 'Line', 'PointArr', 'Key', 'Value']) {
+for (const name of [
+  'PrimitiveId', 'ComponentType', 'X', 'Y', 'Net', 'Line', 'PointArr', 'Key', 'Value',
+  // 696B3: whether a `Key=='Name'` attribute is a net label is decided by its
+  // parent wire, so the fake has to carry that field like the real host does.
+  'ParentPrimitiveId',
+]) {
   Object.defineProperty(FakePrimitive.prototype, `getState_${name}`, {
     value: function () {
       return this.fields[name];
@@ -212,11 +217,18 @@ test('572B-4: a read that really found nothing is still a hard false', async (t)
 });
 
 test('572B-4: a label found by readback is true and says do NOT retry', async (t) => {
+  // 696B3: a readback may only count an attribute that was **not** in the table
+  // before the write, so this fake's `createNetLabel` really adds the row. It
+  // still never settles (#191), so the timeout path stays the one under test.
+  const rows = [];
   const h = host({
     sch_PrimitiveAttribute: {
-      createNetLabel: () => new Promise(() => {}),
+      createNetLabel() {
+        rows.push(primitive({ PrimitiveId: 'attr-1', Key: 'NET', Value: 'TX', X: 10, Y: 20 }));
+        return new Promise(() => {});
+      },
       async getAll() {
-        return [primitive({ PrimitiveId: 'attr-1', Key: 'NET', Value: 'TX', X: 10, Y: 20 })];
+        return [...rows];
       },
     },
   });
@@ -229,6 +241,250 @@ test('572B-4: a label found by readback is true and says do NOT retry', async (t
   assert.equal(frame.error.detail.landedAnyway, true);
   assert.equal(frame.error.detail.matches, 1);
   assert.match(frame.error.message, /do NOT retry/);
+});
+
+// --------------------------------------------------------------------------
+// 696B3: the V4 host records a net label as `Key=='Name'` under the wire
+// --------------------------------------------------------------------------
+
+/**
+ * A V4-style net-label host: `createNetLabel` answers nothing (measured 696B2)
+ * and — when `onCreate` says so — really appends `Key=='Name'` attributes under
+ * a wire. The attribute table is a live array, because "did *this* call land"
+ * can only be answered against the table that existed before the write.
+ */
+function v4AttributeHost({ wires = [], rows = [], onCreate } = {}) {
+  const table = [...rows];
+  return host({
+    sch_PrimitiveWire: {
+      async getAll() {
+        return wires;
+      },
+    },
+    sch_PrimitiveAttribute: {
+      async createNetLabel(x, y, net) {
+        if (onCreate) table.push(...onCreate(x, y, net));
+        return undefined;
+      },
+      async getAll() {
+        return [...table];
+      },
+    },
+  });
+}
+
+function nameAttribute(id, { parent, value, x, y }) {
+  return primitive({
+    PrimitiveId: id,
+    ParentPrimitiveId: parent,
+    Key: 'Name',
+    Value: value,
+    X: x,
+    Y: y,
+  });
+}
+
+function wirePrimitive(id, net) {
+  return primitive({ PrimitiveId: id, Net: net });
+}
+
+test('696B3: a Name attribute newly added under the wire proves the label landed', async (t) => {
+  // Measured on 696B2 (P7, `createNetLabel(200,100,'U14B2_NET')`): the call
+  // answers nothing, no `Key=='NET'` appears, and a `Name=U14B2_NET` attribute
+  // is added under the parent wire. A NET-only readback called that a miss — a
+  // false negative that invites the duplicate retry this action exists to avoid.
+  const h = v4AttributeHost({
+    wires: [wirePrimitive('wire-1', 'U14B2_NET')],
+    onCreate: (x, y, net) => [
+      nameAttribute('attr-new', { parent: 'wire-1', value: net, x, y }),
+    ],
+  });
+  withEda(t, h);
+  await connector.activate();
+
+  const frame = await call(h, 'sch.place_netlabel', {
+    x: 200, y: 100, net: 'U14B2_NET', pageUuid: 'page-1',
+  });
+  assert.equal(frame.ok, false);
+  assert.equal(frame.error.code, 'CONNECTOR_ERROR');
+  assert.equal(
+    frame.error.detail.landedAnyway,
+    true,
+    `a Name attribute on its own wire IS the label: ${frame.error.detail.readbackBasis}`,
+  );
+  assert.equal(frame.error.detail.matches, 1);
+  assert.match(frame.error.detail.readbackBasis, /NEW net-label/);
+  assert.match(frame.error.message, /do NOT retry/);
+});
+
+test('696B3: an identical Name that was already there is NOT this call landing', async (t) => {
+  // The 696B2 trap: the wire already carried `Name=U14B2_NET` (the automatic
+  // name, at a different coordinate). A readback that only asks "is there a
+  // Name with this value" answers yes for a call that did nothing.
+  const h = v4AttributeHost({
+    wires: [wirePrimitive('wire-1', 'TX')],
+    rows: [nameAttribute('attr-old', { parent: 'wire-1', value: 'TX', x: 200, y: 100 })],
+    // the call writes nothing at all
+  });
+  withEda(t, h);
+  await connector.activate();
+
+  const frame = await call(h, 'sch.place_netlabel', {
+    x: 200, y: 100, net: 'TX', pageUuid: 'page-1',
+  });
+  assert.equal(frame.ok, false);
+  assert.equal(
+    frame.error.detail.landedAnyway,
+    false,
+    'an attribute that predates the write must never be reported as this landing',
+  );
+  assert.equal(frame.error.detail.matches, 0);
+  assert.match(frame.error.detail.readbackBasis, /no NEW net-label/);
+  assert.match(frame.error.detail.readbackBasis, /before the call/);
+  assert.doesNotMatch(frame.error.message, /do NOT retry/);
+});
+
+test('696B3: a failed pre-write read leaves the candidate unknown, not landed', async (t) => {
+  // New *or* old cannot be told apart without the baseline, so the only honest
+  // answer is `null`. Answering `true` here is the false positive this batch
+  // removes; answering `false` is the 572B-4 false negative.
+  let reads = 0;
+  const h = host({
+    sch_PrimitiveWire: {
+      async getAll() {
+        return [wirePrimitive('wire-1', 'TX')];
+      },
+    },
+    sch_PrimitiveAttribute: {
+      async createNetLabel() {
+        return undefined;
+      },
+      async getAll() {
+        reads += 1;
+        if (reads === 1) throw new Error('baseline read broke');
+        return [nameAttribute('attr-x', { parent: 'wire-1', value: 'TX', x: 10, y: 20 })];
+      },
+    },
+  });
+  withEda(t, h);
+  await connector.activate();
+
+  const frame = await call(h, 'sch.place_netlabel', {
+    x: 10, y: 20, net: 'TX', pageUuid: 'page-1',
+  });
+  assert.equal(frame.ok, false);
+  assert.equal(
+    frame.error.detail.landedAnyway,
+    null,
+    'without the pre-write table, "new" cannot be claimed — and "not new" cannot either',
+  );
+  assert.equal(frame.error.detail.matches, 0);
+  assert.match(frame.error.detail.readbackBasis, /UNKNOWN/);
+  assert.match(frame.error.message, /UNKNOWN/);
+});
+
+test('696B3: a Name attribute whose parent is not a wire is not a net label', async (t) => {
+  // Every part carries a `Name` attribute; none of them is a net label.
+  const h = v4AttributeHost({
+    wires: [wirePrimitive('wire-1', 'TX')],
+    onCreate: (x, y, net) => [
+      nameAttribute('attr-part', { parent: 'comp-1', value: net, x, y }),
+    ],
+  });
+  withEda(t, h);
+  await connector.activate();
+
+  const frame = await call(h, 'sch.place_netlabel', {
+    x: 10, y: 20, net: 'TX', pageUuid: 'page-1',
+  });
+  assert.equal(frame.error.detail.landedAnyway, false, frame.error.detail.readbackBasis);
+  assert.equal(frame.error.detail.matches, 0);
+});
+
+test('696B3: a Name that disagrees with its wire net is not a net label', async (t) => {
+  const h = v4AttributeHost({
+    wires: [wirePrimitive('wire-1', 'OTHER')],
+    onCreate: (x, y, net) => [
+      nameAttribute('attr-mismatch', { parent: 'wire-1', value: net, x, y }),
+    ],
+  });
+  withEda(t, h);
+  await connector.activate();
+
+  const frame = await call(h, 'sch.place_netlabel', {
+    x: 10, y: 20, net: 'TX', pageUuid: 'page-1',
+  });
+  assert.equal(frame.error.detail.landedAnyway, false, frame.error.detail.readbackBasis);
+  assert.equal(frame.error.detail.matches, 0);
+});
+
+test('696B3: an attribute answer that is not an array is UNKNOWN, not "nothing appeared"', async (t) => {
+  // Counting a non-array as 0 rows would answer `landedAnyway: false` — the
+  // 572B-4 lie this action exists to avoid — even though no table was read.
+  for (const answer of [{ items: [] }, undefined]) {
+    const h = host({
+      sch_PrimitiveAttribute: {
+        createNetLabel: () => new Promise(() => {}),
+        async getAll() {
+          return answer;
+        },
+      },
+    });
+    withEda(t, h);
+    await connector.activate();
+
+    const frame = await call(h, 'sch.place_netlabel', {
+      x: 10, y: 20, net: 'TX', pageUuid: 'page-1', timeoutMs: 250,
+    });
+    assert.equal(frame.ok, false);
+    assert.equal(
+      frame.error.detail.landedAnyway,
+      null,
+      'a non-array is an unread table, never an empty one',
+    );
+    assert.equal(frame.error.detail.matches, 0);
+    assert.match(frame.error.detail.readbackBasis, /instead of an array/);
+    assert.match(frame.error.detail.readbackBasis, /UNKNOWN/);
+    assert.doesNotMatch(frame.error.message, /nothing NEW for TX appeared/);
+    connector.deactivate();
+  }
+});
+
+test('696B3: a Name candidate on a partially read wire dump is UNKNOWN', async (t) => {
+  // `geometryFromNamespace` discloses a partial wire dump as `wires.reason`; the
+  // surviving wires are then not the whole list, so "the parent is a wire with
+  // this net" cannot be established — the missing wire could be exactly it.
+  const h = v4AttributeHost({
+    wires: [wirePrimitive('wire-1', 'TX')],
+    onCreate: (x, y, net) => [
+      nameAttribute('attr-new', { parent: 'wire-1', value: net, x, y }),
+    ],
+  });
+  // One wire whose dump discloses a read error → the wire section carries a reason.
+  const broken = wirePrimitive('wire-2', 'OTHER');
+  Object.defineProperty(broken, 'getState_Line', {
+    enumerable: true,
+    configurable: true,
+    get() {
+      throw new Error('wire dump broke');
+    },
+  });
+  h.sch_PrimitiveWire = { getAll: async () => [wirePrimitive('wire-1', 'TX'), broken] };
+  withEda(t, h);
+  await connector.activate();
+
+  const frame = await call(h, 'sch.place_netlabel', {
+    x: 200, y: 100, net: 'TX', pageUuid: 'page-1',
+  });
+  assert.equal(frame.ok, false);
+  assert.equal(
+    frame.error.detail.landedAnyway,
+    null,
+    `a partial wire dump cannot prove a Name label landed: ${frame.error.detail.readbackBasis}`,
+  );
+  assert.equal(frame.error.detail.matches, 0);
+  assert.match(frame.error.detail.readbackBasis, /UNKNOWN/);
+  assert.match(frame.error.message, /UNKNOWN/);
 });
 
 // --------------------------------------------------------------------------

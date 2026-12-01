@@ -428,13 +428,18 @@ test('sch.place_netlabel bounds a hung host and reports it did not land', async 
 test('sch.place_netlabel reads back a label that landed after the timeout', async (t) => {
   // The reference lesson: a timed-out call may have created the marker
   // anyway, so a blind retry would stack duplicates.
+  // 696B3: the readback only counts an attribute the table did **not** hold
+  // before the write, so this fake's `createNetLabel` really adds the row (and
+  // still never settles, so the timeout path stays the one under test).
+  const rows = [];
   const h = host({
     sch_PrimitiveAttribute: {
-      createNetLabel: () => new Promise(() => {}),
+      createNetLabel() {
+        rows.push(primitive({ PrimitiveId: 'attr-1', Key: 'NET', Value: 'TX', X: 10, Y: 20 }));
+        return new Promise(() => {});
+      },
       async getAll() {
-        return [
-          primitive({ PrimitiveId: 'attr-1', Key: 'NET', Value: 'TX', X: 10, Y: 20 }),
-        ];
+        return [...rows];
       },
     },
   });

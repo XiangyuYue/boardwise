@@ -577,6 +577,141 @@ test('sch.geometry excludes non-NET attributes without rewriting their state', a
   assert.equal(frame.data.netlabels[0].state.Net, 'GND');
 });
 
+// ---------------------------------------------------------------------------
+// 696B3 — V4 writes a net label as `Key=='Name'` **under the wire** (measured
+// 696B2: `evidence/696b2/09-after-netlabel-attributes.json`), so the derived
+// `netlabels` section must project those rows too. The classification is
+// deliberately narrow: a `Name` counts only when its parent is a real wire and
+// its value equals that wire's own `Net`. Every part carries a `Name`
+// attribute, so a looser rule would report parts as net labels.
+// ---------------------------------------------------------------------------
+
+test('696B3: sch.geometry projects both wire Name attributes as net labels', async (t) => {
+  // The same wire carried the automatic `Name` (150,100) and the one
+  // `createNetLabel` added (200,100): same Key and Value, different
+  // primitiveId and coordinate. Both are net labels; neither may be dropped,
+  // and each keeps its own identity and state.
+  const { host } = v4Host([
+    attributeItem('a05b2665340e38fb', {
+      ParentPrimitiveId: '1013d1ad1213a103', Key: 'Name', Value: 'U14B2_NET', X: 150, Y: 100,
+    }),
+    attributeItem('a32771face41a23e', {
+      ParentPrimitiveId: '1013d1ad1213a103', Key: 'Name', Value: 'U14B2_NET', X: 200, Y: 100,
+    }),
+    attributeItem('attr-net', { Key: 'NET', Net: 'GND', X: 3, Y: 4 }),
+  ]);
+  host.sch_PrimitiveWire = {
+    getAll: async () => [primitive('1013d1ad1213a103', { getState_Net: () => 'U14B2_NET' })],
+  };
+  withEda(t, host);
+  await connector.activate();
+
+  const frame = await call(host, 'sch.geometry', {});
+  assert.equal(frame.ok, true, JSON.stringify(frame));
+  assert.equal(frame.data.meta.available.netlabels, true, JSON.stringify(frame.data.meta));
+  assert.deepEqual(
+    frame.data.netlabels.map((row) => row.primitiveId),
+    ['a05b2665340e38fb', 'a32771face41a23e', 'attr-net'],
+  );
+  const [auto, added] = frame.data.netlabels;
+  // The host's own facts are carried, not rewritten: a Name row still reads as
+  // Key=='Name' with its Value, and its coordinates are its own.
+  assert.equal(auto.state.Key, 'Name');
+  assert.equal(auto.state.Value, 'U14B2_NET');
+  assert.equal(auto.state.X, 150);
+  assert.equal(auto.state.ParentPrimitiveId, '1013d1ad1213a103');
+  assert.equal(added.state.Key, 'Name');
+  assert.equal(added.state.Value, 'U14B2_NET');
+  assert.equal(added.state.X, 200);
+  // The NET derivation is unchanged beside it.
+  assert.equal(frame.data.netlabels[2].state.Key, 'NET');
+  assert.equal(frame.data.meta.reasons?.netlabels, undefined);
+});
+
+test('696B3: a Name that is not a wire-label is excluded, not rewritten', async (t) => {
+  // Three shapes that are not this page's net labels: a part's own Name, a Name
+  // whose value disagrees with its wire's net, and an empty Name.
+  const { host } = v4Host([
+    attributeItem('attr-part', {
+      ParentPrimitiveId: 'comp-1', Key: 'Name', Value: 'U14B2_NET', X: 150, Y: 100,
+    }),
+    attributeItem('attr-mismatch', {
+      ParentPrimitiveId: 'wire-1', Key: 'Name', Value: 'SOMETHING_ELSE', X: 200, Y: 100,
+    }),
+    attributeItem('attr-empty', {
+      ParentPrimitiveId: 'wire-1', Key: 'Name', Value: '', X: 200, Y: 100,
+    }),
+    attributeItem('attr-real', {
+      ParentPrimitiveId: 'wire-1', Key: 'Name', Value: 'V3', X: 300, Y: 100,
+    }),
+  ]);
+  host.sch_PrimitiveWire = {
+    getAll: async () => [primitive('wire-1', { getState_Net: () => 'V3' })],
+  };
+  withEda(t, host);
+  await connector.activate();
+
+  const frame = await call(host, 'sch.geometry', {});
+  assert.equal(frame.ok, true, JSON.stringify(frame));
+  assert.equal(frame.data.meta.available.netlabels, true, JSON.stringify(frame.data.meta));
+  assert.deepEqual(frame.data.netlabels.map((row) => row.primitiveId), ['attr-real']);
+  assert.equal(frame.data.netlabels[0].state.Key, 'Name');
+  assert.equal(frame.data.netlabels[0].state.Value, 'V3');
+});
+
+test('696B3: an unreadable Name value leaves the section unproven, not empty', async (t) => {
+  // A row whose Value cannot be read cannot be classified; answering `[]` with
+  // `available: true` would tell the empty-page proof the page has no net
+  // labels, which is exactly what it must never be told on a guess.
+  const { host } = v4Host([
+    // `getState_Value` absent: this attribute cannot be judged.
+    attributeItem('attr-broken', { ParentPrimitiveId: 'wire-1', Key: 'Name', X: 10, Y: 20 }),
+  ]);
+  host.sch_PrimitiveWire = {
+    getAll: async () => [primitive('wire-1', { getState_Net: () => 'V3' })],
+  };
+  withEda(t, host);
+  await connector.activate();
+
+  const frame = await call(host, 'sch.geometry', {});
+  assert.equal(frame.ok, true, JSON.stringify(frame));
+  assert.equal(frame.data.meta.available.netlabels, false);
+  assert.deepEqual(frame.data.netlabels, []);
+  assert.match(frame.data.meta.reasons.netlabels, /Value/);
+});
+
+test('696B3: a partially read wire dump leaves Name classification unproven', async (t) => {
+  // `wires.reason` means some wire primitive could not be read, so the surviving
+  // wires are not the whole list — and the missing one could be the `Name`'s
+  // parent. Projecting the rows that happen to survive would turn "could not
+  // read that wire" into "that parent is not a wire".
+  const { host } = v4Host([
+    attributeItem('attr-name', {
+      ParentPrimitiveId: 'wire-1', Key: 'Name', Value: 'V3', X: 10, Y: 20,
+    }),
+  ]);
+  const broken = primitive('wire-2', { getState_Net: () => 'OTHER' });
+  Object.defineProperty(broken, 'getState_Line', {
+    enumerable: true,
+    configurable: true,
+    get() {
+      throw new Error('wire dump broke');
+    },
+  });
+  host.sch_PrimitiveWire = {
+    getAll: async () => [primitive('wire-1', { getState_Net: () => 'V3' }), broken],
+  };
+  withEda(t, host);
+  await connector.activate();
+
+  const frame = await call(host, 'sch.geometry', {});
+  assert.equal(frame.ok, true, JSON.stringify(frame));
+  assert.equal(frame.data.meta.available.netlabels, false);
+  assert.deepEqual(frame.data.netlabels, []);
+  assert.match(frame.data.meta.reasons.netlabels, /wire dump/);
+  assert.match(frame.data.meta.reasons.netlabels, /unknown, not empty/);
+});
+
 test('a throwing native net-label read is named and never papered over by attributes', async (t) => {
   const host = edaHost();
   host.sch_PrimitiveNetLabel = {
