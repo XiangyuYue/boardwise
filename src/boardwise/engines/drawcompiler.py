@@ -1876,6 +1876,18 @@ def compile(  # noqa: A001 - the name 053 sec.4 fixes for the entry point
         stated_rail_radius = getattr(presentation_spec, "rail_cluster_radius", 0.0)
         if isinstance(stated_rail_radius, (int, float)) and stated_rail_radius > 0.0:
             budget = replace(budget, rail_cluster_radius=float(stated_rail_radius))
+    # 628A-02/G3: the same fill-in for the document's `gndClustering.radius`. 548M
+    # carried only the rail key here, so a single-module compile silently ignored
+    # the ground statement the page path already carried module by module
+    # (pagecompiler), and P5's `gndClustering: {radius: 60}` produced the pre-053f
+    # drawing byte for byte. The two keys are independent statements: this fills
+    # the ground one only when the caller stated none, and `_cluster_radius_for`
+    # still takes the larger radius when both apply — a document never overrides
+    # a value the caller set.
+    if float(getattr(budget, "gnd_cluster_radius", 0.0) or 0.0) <= 0.0:
+        stated_gnd_radius = getattr(presentation_spec, "gnd_cluster_radius", 0.0)
+        if isinstance(stated_gnd_radius, (int, float)) and stated_gnd_radius > 0.0:
+            budget = replace(budget, gnd_cluster_radius=float(stated_gnd_radius))
     book = _profile_book(profiles)
 
     result = CompileResult()
