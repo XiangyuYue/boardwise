@@ -5541,28 +5541,6 @@ def _arm_pose(
     return best[1] if best is not None else None
 
 
-def _arm_host_foot(
-    ctx: _Context, placed: _Placement, part_ids: Sequence[str], net_id: str
-) -> tuple[tuple[float, float], str] | None:
-    """The one foot that drives this arm, and the part it belongs to."""
-    for part in ctx.circuit.parts:
-        if part.id in part_ids or part.id not in placed.origins:
-            continue
-        if part.id not in placed.poses:
-            continue
-        token = _arm_token_on(_part_nets(ctx.circuit, part.id), net_id)
-        if not token:
-            continue
-        profile = ctx.profile(part.id)
-        pin = _pin_of_token(profile, token)
-        if pin is None:
-            continue
-        tip = _posed_tip(pin, placed.poses[part.id])
-        origin = placed.origins[part.id]
-        return (origin[0] + tip[0], origin[1] + tip[1]), part.id
-    return None
-
-
 class _SeriesTemplateError(Exception):
     """A declared arm's facts are incomplete; carries the named refusal."""
 
@@ -6045,26 +6023,6 @@ def _service_host_sides(
                 and pin.direction not in sides):
             sides.append(pin.direction)
     return tuple(sides)
-
-
-def _service_host_side(
-    ctx: _Context, part_id: str, tokens: Sequence[str],
-) -> str:
-    """The one reading side every admitted host foot states (``""`` otherwise).
-
-    A service branch is read on the side its host foot faces, so a set of feet
-    that does not agree on one side states no answer this build can draw on. It
-    is a property of the admitted set, not of a chosen foot: choosing first and
-    then reading the side would be the very premature answer 548D3D-H removes.
-    """
-    admitted = set(tokens)
-    sides = {
-        pin.direction
-        for pin in ctx.profile(part_id).pins
-        if (pin.number in admitted or pin.name in admitted)
-        and pin.direction in ("left", "right")
-    }
-    return next(iter(sides)) if len(sides) == 1 else ""
 
 
 def _service_templates(
@@ -8032,23 +7990,6 @@ def _spread_band_collisions(
 #: refuses. It only matters on a page that states no box; a stated page is
 #: bounded by its own edges, which is the constraint that means something.
 _BAND_SPREAD_STEPS = 32
-
-
-def _band_text_reach(ctx: _Context, part_id: str) -> float:
-    """The width this part's own reference/value row needs past its box (548D3B).
-
-    Read from the text the compiler will print for it, with the existing ruler
-    (:func:`text_width`), and only for a part whose rows the presentation states
-    on the far side of the escape. A part with no rows measured here keeps a
-    reach of zero: text is the text ladder's business, and this pass only needs
-    to leave it room when the page says where it goes.
-    """
-    side = ctx.presentation.part_texts.get(part_id, "")
-    if side not in ("right", "left", "top", "bottom"):
-        return 0.0
-    part = ctx.circuit.part(part_id)
-    texts = [part_id, part.value if part is not None and part.value else ""]
-    return max(text_width(text) for text in texts if text)
 
 
 def _band_grown(
@@ -22224,23 +22165,6 @@ def _series_channel_refusal(
             "move the arm's host or give the row it crosses some room; the "
             "placement and the router check the same legs, so a page that refuses "
             "here refuses the seat, not only the wire"
-        ),
-    )
-
-
-def _series_path_failure(problems: Sequence[str]) -> GrammarFailure:
-    """The drawn wire left the arm's own path (548D3B)."""
-    return GrammarFailure(
-        category=FAILURE_LAYOUT_UNSAT,
-        subject="$.seriesBranches",
-        detail=(
-            "the drawing's own conductors do not follow the seat the placement "
-            "reserved: " + "; ".join(problems)
-        ),
-        action=(
-            "keep the arm's lead on its declared channel, or drop the entry; a "
-            "reservation the wire does not use is a different drawing from the "
-            "one that was checked"
         ),
     )
 

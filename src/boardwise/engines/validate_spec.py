@@ -326,24 +326,11 @@ def _spec_text(spec: BoardSpec) -> str:
     return file.read_text(encoding="utf-8", errors="replace").lower()
 
 
-def _find_reference_path(ref_path: str, root: str | Path | None) -> Path | None:
-    candidates: list[Path] = []
-    candidate = Path(ref_path)
-    if candidate.is_absolute():
-        candidates.append(candidate)
-    elif root is not None:
-        candidates.append(Path(root) / candidate)
-    for item in candidates:
-        if item.exists():
-            return item
-    return None
-
-
 def _citation_problem(ref_path: str, root: str | Path | None, spec_path: str) -> str:
     """Why this citation is not a **readable file**, or ``""`` when it is one.
 
-    `_find_reference_path` answered the older, weaker question — "is there
-    anything at this path" — and `exists()` says yes to a directory, to the
+    The retired existence-only helper answered the older, weaker question — "is
+    there anything at this path" — and `exists()` says yes to a directory, to the
     spec file itself and to any absolute path on the machine. All three are
     citations nobody can read as *this document's evidence*, which is what the
     message beside this check has always promised (630B-01):

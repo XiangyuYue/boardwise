@@ -1463,11 +1463,6 @@ class _Context:
             if module_id in modules and len(modules) > 1
         )
 
-    def module_local_net(self, module_id: str, net_id: str) -> SpecNet | None:
-        """The net as the module's own drawing sees it (its members only)."""
-        return self.views[module_id][0].net(net_id)
-
-
 @dataclass(frozen=True)
 class _SharedPartDecision:
     """Who draws one declared shared part, and the sentence that decides it (689b).
