@@ -986,6 +986,25 @@ def compile_page(
     )
     failures = _compile_modules(ctx, result)
     if failures:
+        # U-05: a module that cannot be drawn ends the call **before** the
+        # variant search, so `rejected` and `ranked` are both empty for a reason
+        # that is not "no candidate failed" — no candidate was ever built. The
+        # counters alone read as "nothing was refused and nothing fit", while
+        # the refusals in `result.failures` belong to the modules. Said here, on
+        # the only branch that can hand back `0/0/0`, and **after**
+        # `_compile_modules`' own notes so the disclosure is an appendix to them
+        # and cannot reorder or overwrite one. The count is the refusal list's
+        # own length, never a guessed number of modules.
+        result.notes.append(
+            f"{PAGE_COMPILER_NAME}: {len(failures)} module compilation "
+            "refusal(s) terminated this call before the page was assembled — the "
+            "module compiles are the step that feeds the variant search, so no "
+            "page variant was tried at all (orders x grid shapes x gap rungs x "
+            "generations never ran). rejected=0 on this result therefore means "
+            "untried, not 'no candidate failed': the page counters describe a "
+            "search that never happened, and the refusals above are the whole "
+            "reason there is no page"
+        )
         result.failures = failures
         return result
 
