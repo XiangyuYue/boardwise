@@ -128,7 +128,7 @@ _SCOPE: dict[str, Any] = {
     "excludes": [
         "FILL/POLY/POUR/POURED copper",
         "PLANE copper",
-        "ARC copper (not modelled by this repository)",
+        "ARC copper and flattened arc chords (not modelled exactly)",
         "direct pad<->via edges (host semantics unconfirmed)",
         "net-name-only connectivity",
         "path length, angle, impedance, width-rule or DRC conclusions",
@@ -673,7 +673,18 @@ def _build_vertices(
             if element_id in duplicate_pad_keys:
                 included = False
         elif kind == "track":
-            if not _track_usable(element):
+            if not getattr(element, "straight", True):
+                included = False
+                unknown.append(
+                    _issue(
+                        "arc_chord_geometry_unsupported",
+                        "this track is a chord flattened from a KiCad ARC, not "
+                        "exact straight copper; it can neither join a path nor "
+                        "leave a negative answer final",
+                        id=element.id,
+                    )
+                )
+            elif not _track_usable(element):
                 included = False
                 unknown.append(
                     _issue(
