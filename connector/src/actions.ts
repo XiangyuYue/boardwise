@@ -8012,14 +8012,46 @@ async function wirePointsOf(obj: any): Promise<number[] | null> {
   return null;
 }
 
-/** Largest coordinate disagreement between two flat lists; `null` on a length mismatch. */
+/**
+ * Largest coordinate disagreement between two flat `[x1, y1, …]` lists; `null`
+ * on a length mismatch.
+ *
+ * A wire is an **undirected** segment. Measured on EDA 4.1.100 / `test V4`
+ * (2026-12-01, evidence/696b/07-wire-reversed-geometry.json): requesting
+ * `[[100,100],[200,100]]` created a wire whose `Line` came back
+ * `[200,100,100,100]` on the requested net — the same segment, written from the
+ * other end. Comparing left-to-right only answered maxDelta 100, so a write
+ * that had landed was reported as a mismatch, which invites a retry that stacks
+ * a second wire on the same net.
+ *
+ * So exactly two readings are compared and the **smaller** disagreement is the
+ * answer: the request's own point order, and the whole point column reversed.
+ * The reversal is pair by pair — reversing the flat array scalar-wise would
+ * compare the request's x against the read's y and must never happen here. No
+ * third reading exists: the points are not sorted, not partially reordered, not
+ * translated, padded or trimmed, and a length difference is still `null`.
+ */
 function maxCoordinateDelta(wanted: number[], read: number[]): number | null {
   if (wanted.length !== read.length) return null;
-  let worst = 0;
-  for (let i = 0; i < wanted.length; i += 1) {
-    worst = Math.max(worst, Math.abs(wanted[i] - read[i]));
+  const n = wanted.length;
+  if (n === 0) return 0;
+  let forward = 0;
+  for (let i = 0; i < n; i += 1) {
+    forward = Math.max(forward, Math.abs(wanted[i] - read[i]));
   }
-  return worst;
+  // A single point, or a list that is not a whole number of pairs, has no
+  // mirrored reading distinct from the one above.
+  if (n < 4 || n % 2 !== 0) return forward;
+  let reversed = 0;
+  for (let i = 0; i + 1 < n; i += 2) {
+    const j = n - 2 - i;
+    reversed = Math.max(
+      reversed,
+      Math.abs(wanted[i] - read[j]),
+      Math.abs(wanted[i + 1] - read[j + 1]),
+    );
+  }
+  return Math.min(forward, reversed);
 }
 
 /**
@@ -8037,6 +8069,12 @@ function maxCoordinateDelta(wanted: number[], read: number[]): number | null {
  * time the call is made the parameters are already flat, so a rejection here is
  * the window (see {@link WIRE_CREATE_RETRY_DELAY_MS}); the call is therefore
  * retried on that shape alone.
+ *
+ * The write is confirmed from a fresh read (572B-1), and a wire is an
+ * **undirected** segment: a host that hands the same polyline back end-for-end
+ * has still placed the requested wire, so the geometry comparison takes the
+ * smaller disagreement between the request order and the reversed point column
+ * ({@link maxCoordinateDelta}). The raw read-back is reported as read.
  */
 export const schPlaceWire: ActionHandler = async (params, eda) => {
   await guardPage(eda, params.pageUuid);
@@ -8100,8 +8138,10 @@ export const schPlaceWire: ActionHandler = async (params, eda) => {
           ? `the read-back polyline has ${readPoints.length / 2} point(s) but `
             + `${points.length} were requested`
           : delta <= READBACK_TOLERANCE
-            ? `read back by id; every coordinate is within ${delta} of the request`
-            : `read back by id; the coordinates disagree by up to ${delta}`,
+            ? `read back by id; every coordinate is within ${delta} of the request, compared in `
+              + 'request order and end-for-end (a wire is an undirected segment)'
+            : `read back by id; the coordinates disagree by ${delta} even end-for-end, which is `
+              + 'the smaller of the two readings of an undirected segment',
       };
     }
   }

@@ -489,6 +489,152 @@ test('572B-1: place_wire with an unreadable polyline answers landed null', async
 // --------------------------------------------------------------------------
 // 572B-2: sch.place_power — no PrimitiveId means unverified, not placed
 // --------------------------------------------------------------------------
+// 696B1: a wire is an undirected segment — the host may hand it back end-for-end
+// --------------------------------------------------------------------------
+//
+// Measured on EDA 4.1.100 / `test V4` page P6 (2026-12-01, evidence/696b/
+// 07-wire-reversed-geometry.json): asking for [[100,100],[200,100]] created
+// wire 676d9caa87820d31 whose `Line` came back [200,100,100,100] carrying the
+// requested net. That is the same undirected segment, yet the forward-only
+// comparison answered maxDelta 100 / `landed:false` — a write that landed
+// reported as a mismatch, which invites a retry that stacks a second wire on
+// the same net. The accepted readings are exactly two: the request's own point
+// order, and its whole `[x, y]`-point column reversed. Nothing else — the
+// flattened array is never reversed scalar-wise (that swaps x with y), the
+// points are never sorted, and a partial reordering stays a mismatch.
+
+test('696B1: the live reversed wire geometry is the same segment (two points)', async (t) => {
+  const h = host({
+    sch_PrimitiveWire: {
+      async create() {
+        return primitive('676d9caa87820d31');
+      },
+      async get() {
+        return primitive({
+          PrimitiveId: '676d9caa87820d31',
+          Line: [200, 100, 100, 100],
+          Net: 'U14B_NET',
+        });
+      },
+    },
+  });
+  withEda(t, h);
+  await connector.activate();
+
+  const frame = await call(h, 'sch.place_wire', {
+    points: [[100, 100], [200, 100]], net: 'U14B_NET', pageUuid: 'page-1',
+  });
+  assert.equal(frame.ok, true, JSON.stringify(frame));
+  assert.equal(frame.data.landed, true, 'end-for-end is the same undirected segment');
+  assert.equal(frame.data.readback.maxDelta, 0);
+  assert.deepEqual(
+    frame.data.readback.points,
+    [200, 100, 100, 100],
+    'the raw read-back is reported as read, never reordered to look tidy',
+  );
+  assert.deepEqual(
+    frame.data.points,
+    [[100, 100], [200, 100]],
+    'the request echo keeps its own order',
+  );
+});
+
+test('696B1: a three-point polyline read back end-for-end also lands', async (t) => {
+  const h = host({
+    sch_PrimitiveWire: {
+      async create() {
+        return primitive('wire-3');
+      },
+      async get() {
+        return primitive({ PrimitiveId: 'wire-3', Line: [10, 10, 10, 0, 0, 0] });
+      },
+    },
+  });
+  withEda(t, h);
+  await connector.activate();
+
+  const frame = await call(h, 'sch.place_wire', {
+    points: [[0, 0], [10, 0], [10, 10]], pageUuid: 'page-1',
+  });
+  assert.equal(frame.ok, true, JSON.stringify(frame));
+  assert.equal(frame.data.landed, true, 'the whole point column reversed is the same polyline');
+  assert.equal(frame.data.readback.maxDelta, 0);
+});
+
+test('696B1: a reordered three-point polyline is still a mismatch', async (t) => {
+  // [10,0] and [0,0] swapped: still the same three points, a different path.
+  const h = host({
+    sch_PrimitiveWire: {
+      async create() {
+        return primitive('wire-3');
+      },
+      async get() {
+        return primitive({ PrimitiveId: 'wire-3', Line: [10, 0, 0, 0, 10, 10] });
+      },
+    },
+  });
+  withEda(t, h);
+  await connector.activate();
+
+  const frame = await call(h, 'sch.place_wire', {
+    points: [[0, 0], [10, 0], [10, 10]], pageUuid: 'page-1',
+  });
+  assert.equal(frame.ok, false, 'an arbitrary permutation is not the requested path');
+  assert.equal(frame.error.code, 'CONNECTOR_ERROR');
+  assert.equal(frame.error.detail.landed, false);
+  assert.equal(frame.error.detail.readbackMismatch, true);
+  assert.equal(frame.error.detail.readback.maxDelta, 10);
+});
+
+test('696B1: a reversed polyline somewhere else is still a mismatch', async (t) => {
+  // Reversed, then shifted +5 on x: reversal must not hide a translation.
+  const h = host({
+    sch_PrimitiveWire: {
+      async create() {
+        return primitive('wire-3');
+      },
+      async get() {
+        return primitive({ PrimitiveId: 'wire-3', Line: [15, 10, 15, 0, 5, 0] });
+      },
+    },
+  });
+  withEda(t, h);
+  await connector.activate();
+
+  const frame = await call(h, 'sch.place_wire', {
+    points: [[0, 0], [10, 0], [10, 10]], pageUuid: 'page-1',
+  });
+  assert.equal(frame.ok, false, 'a reversal is not a licence to accept other coordinates');
+  assert.equal(frame.error.code, 'CONNECTOR_ERROR');
+  assert.equal(frame.error.detail.landed, false);
+  assert.equal(frame.error.detail.readbackMismatch, true);
+  assert.equal(frame.error.detail.readback.maxDelta, 5, 'the closest reading still disagrees by 5');
+});
+
+test('696B1: a reversed polyline of another length is no comparison at all', async (t) => {
+  const h = host({
+    sch_PrimitiveWire: {
+      async create() {
+        return primitive('wire-2');
+      },
+      async get() {
+        return primitive({ PrimitiveId: 'wire-2', Line: [10, 0, 0, 0] });
+      },
+    },
+  });
+  withEda(t, h);
+  await connector.activate();
+
+  const frame = await call(h, 'sch.place_wire', {
+    points: [[0, 0], [10, 0], [10, 10]], pageUuid: 'page-1',
+  });
+  assert.equal(frame.ok, false);
+  assert.equal(frame.error.code, 'CONNECTOR_ERROR');
+  assert.equal(frame.error.detail.readback.maxDelta, null, 'different lengths cannot be compared');
+  assert.match(frame.error.detail.readback.basis, /2 point\(s\) but 3 were requested/);
+});
+
+// --------------------------------------------------------------------------
 
 test('572B-2: place_power without a PrimitiveId is explicitly unverified', async (t) => {
   const h = host({
