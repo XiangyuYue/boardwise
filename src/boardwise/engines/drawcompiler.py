@@ -393,6 +393,16 @@ LABEL_STRAIGHT_STANDOFF = 4.0
 #: served by one step still takes one step, and these longer rungs are only
 #: reached after every shorter one measured a row too close to its neighbour.
 LOCAL_LABEL_RUNGS = 12
+
+#: The straight carrier's measured useful reach is ``LOCAL_LABEL_RUNGS`` on this
+#: original lattice.  Smaller lattices append straight rungs until they reach the
+#: same distance; the bent family stays at its old two steps because 534 refuses
+#: its vertical middle run on the U-05 input.  Reading ``LOCAL_LABEL_RUNGS`` at
+#: call time also preserves the 534 test's four-rung legacy replay.  The cap keeps
+#: an extreme but valid grid from creating an unbounded candidate list.
+LOCAL_LABEL_REFERENCE_GRID = 5.0
+LOCAL_LABEL_RUNG_CAP = LOCAL_LABEL_RUNGS * 10
+
 #: 548D3D-P1C: how many times the port columns, the flag seats and the signal
 #: pre-flight may be re-read against each other before the page is said not to
 #: settle. Three rounds is the measured size of the real 64-pin page's answer
@@ -28483,14 +28493,24 @@ def _local_label_paths(
     segment** — the plan's 099f idiom, and the only shape whose name row lands in
     the adjacent band. Nothing here reads a net, a part or a coordinate.
 
-    534 r18 grows only the **straight** half (:data:`LOCAL_LABEL_RUNGS`): the bent
-    half is offered exactly as before, and :func:`_carrier_name_reason` decides
-    whether the host could name it horizontally at all. No shape is removed from
-    the family here — a carrier is refused by **direction**, never by its leg
-    count, so a legal stagger stays a candidate.
+    534 r18 grows the **straight** half (:data:`LOCAL_LABEL_RUNGS`). U-05 keeps
+    that reach when the lattice gets smaller: the old straight rungs are an
+    exact prefix and appended rungs reach ``LOCAL_LABEL_RUNGS`` on the reference
+    grid, bounded by :data:`LOCAL_LABEL_RUNG_CAP`. The bent half remains the old one/two-step
+    family — on the original input every one is vetoed by its vertical middle
+    run, so extending it cannot repair the missing straight reach.
+    :func:`_carrier_name_reason` still decides whether the host could name the
+    carrier horizontally at all.
     """
     out: list[tuple[tuple[float, float], list[tuple[float, float]]]] = []
-    for rung in range(1, LOCAL_LABEL_RUNGS + 1):
+    straight_rungs = min(
+        LOCAL_LABEL_RUNG_CAP,
+        max(
+            LOCAL_LABEL_RUNGS,
+            math.ceil(LOCAL_LABEL_RUNGS * LOCAL_LABEL_REFERENCE_GRID / grid),
+        ),
+    )
+    for rung in range(1, straight_rungs + 1):
         out.append((direction, [
             _rounded(point),
             _rounded((point[0] + direction[0] * rung * grid,

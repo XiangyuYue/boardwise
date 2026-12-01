@@ -5,14 +5,13 @@ The input is the shipped four-island CH343 sheet
 1170 x 825 sheet, with the sheet's title-block keep-out — the same three pieces,
 page box and keep-out U-05-recon replayed.
 
-On `grid=2.5` the module `usb_c` refuses on `USB1.B6` (the local-label exception
-534: the short carrier run has no legal end) and the page compiler stops there:
-`ok=False`, `pages=0`, `ranked=0`, `rejected=0`. The lattice is not the cause —
-the recon measured every module's `_lattice_residue` at exactly `(0, 0)` on this
-grid — so the page-level `rejected=0` is **not** "no candidate failed": no page
-variant was ever tried, because the module step that feeds the variant search
-refused first. `pagecompiler.compile_page` has to say that in `notes`; a reader
-who sees `0/0/0` and no sentence reads it as "nothing was refused".
+The original `grid=2.5` USB1.B6 local-label refusal was repaired by the U-05
+geometry batch.  This disclosure test therefore uses the recon's other measured
+early refusal, `grid=10`: `usb_c` reports that its pin tips do not share one
+compilation lattice and the page compiler stops before assembly with
+`ok=False`, `pages=0`, `ranked=0`, `rejected=0`.  The page-level `rejected=0`
+is **not** "no candidate failed": no page variant was ever tried, because the
+module step that feeds the variant search refused first.
 
 `grid=5` is the negative control: the whole document compiles, so the page path
 must carry no such early-refusal note, and the eight pages it lists are pinned
@@ -91,8 +90,8 @@ def ch343():
         "circuit": circuit,
         "presentation": presentation,
         "book": book,
-        "grid_2_5": pagecompiler.compile_page(
-            circuit, presentation, book, _budget(2.5)
+        "grid_10": pagecompiler.compile_page(
+            circuit, presentation, book, _budget(10.0)
         ),
         "grid_5": pagecompiler.compile_page(
             circuit, presentation, book, _budget(5.0)
@@ -103,31 +102,28 @@ def ch343():
 def test_module_refusal_before_assembly_is_disclosed(ch343):
     """`rejected=0` on a page that never entered the variant search is untried.
 
-    The module refusal is real (USB1.B6, the 534 local-label carrier) and the
-    page counters stay exactly the recon's; what was missing is the sentence
-    that says the variant search never ran.
+    The grid=10 module refusal is real and the page counters stay exactly the
+    recon's; what was missing is the sentence that says the search never ran.
     """
-    result = ch343["grid_2_5"]
+    result = ch343["grid_10"]
 
-    # The page really stopped with no page and no rejected variant, and the
-    # lattice is not claimed to be the reason.
+    # The page really stopped with no page and no rejected variant.
     assert result.ok is False
     assert len(result.pages) == 0
     assert len(result.ranked) == 0
     assert len(result.rejected) == 0
 
-    # The module refusal that ended it is unchanged — its subject, its category
-    # and the pin the run actually named.
+    # The module refusal that ended it is named with its real layer and subject.
     assert len(result.failures) == 1
     failure = result.failures[0]
     assert failure.category == "layout-unsat"
     assert failure.subject == "modules[usb_c]"
-    assert "USB1.B6 is named by the local-label exception (534)" in failure.detail
+    assert "pin tips do not share one compilation lattice of 10 units" in failure.detail
 
     # Every note the budget and the document already produced is still there,
     # in order, before the new one.
     assert result.notes[:4] == [
-        "boardwise-pagecompiler/1: lattice 2.5 units, module gap 40 "
+        "boardwise-pagecompiler/1: lattice 10 units, module gap 40 "
         "(ladder 1x, 1.6x), frame padding 20",
         *SIDE_PREFERENCE_NOTES,
     ]
