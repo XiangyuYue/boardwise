@@ -975,6 +975,11 @@ class TrackSegment:
     start: Point = Point(0.0, 0.0)
     end: Point = Point(0.0, 0.0)
     width: float = 0.0
+    #: ``True`` for an actual LINE/segment; ``False`` for a chord flattened
+    #: from a KiCad ``arc``.  Last in the dataclass so every old positional
+    #: constructor keeps its meaning; EasyEDA ARC stays the separate, verbatim
+    #: :class:`ArcGeometry` and never acquires this invented input field.
+    straight: bool = True
 
     @property
     def length(self) -> float:

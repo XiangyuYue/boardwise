@@ -1343,6 +1343,9 @@ def read_kicad_board(path: str | Path) -> BoardGeometry:
                 id=f"{_arg(arc, 'uuid', default='')}#{i}", net=_net_name(arc, net_table),
                 layer_id=layers.by_name.get(str(_arg(arc, "layer", default=""))),
                 start=_mil(*a), end=_mil(*b), width=_num_arg(arc, "width", what) * MM_TO_MIL,
+                # These chords approximate an arc; they are not exact straight
+                # copper and a connectivity consumer must not treat them as such.
+                straight=False,
             ))
     vias: list[ViaGeometry] = []
     for via in _kids(tree, "via"):
