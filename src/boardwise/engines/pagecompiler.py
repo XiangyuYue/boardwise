@@ -1323,6 +1323,16 @@ def _reference_failures(
             ),
         ))
     out.extend(drawcompiler.local_label_failures(circuit_spec, presentation_spec))
+    # 696: these declarations must be checked before `_module_view` filters them.
+    # Page-scope locks stay with `_page_lock_failures`; adding them here too would
+    # report one missing part twice with two different messages.
+    out.extend(drawcompiler.declaration_reference_failures(
+        circuit_spec, presentation_spec,
+    ))
+    out.extend(drawcompiler.user_lock_reference_failures(
+        circuit_spec,
+        (lock for lock in presentation_spec.user_locks if not lock.is_page),
+    ))
     return out
 
 

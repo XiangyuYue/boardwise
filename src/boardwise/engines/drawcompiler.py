@@ -2602,6 +2602,87 @@ def declared_shared_part(
     return part_id in presentation_spec.shared_parts
 
 
+def declaration_reference_failures(
+    circuit_spec: CircuitSpec, presentation_spec: PresentationSpec
+) -> list[GrammarFailure]:
+    """Dangling path, port-role and direct-wire declarations (696).
+
+    The page must ask these questions **before** `_module_view` filters the
+    declarations down to one module.  The standalone entry calls the same helper
+    at its historical position, so both entries use one rule and one message.
+    """
+    out: list[GrammarFailure] = []
+    parts = set(circuit_spec.part_ids())
+    nets = set(circuit_spec.net_ids())
+    for path in (*presentation_spec.main_paths, *presentation_spec.feedback_paths):
+        for step in path.chain:
+            kind, _, name = step.partition(":")
+            known = parts if kind == "part" else nets if kind == "net" else set()
+            if name in known:
+                continue
+            out.append(GrammarFailure(
+                category=FAILURE_FACTS_MISSING,
+                subject=path.id or "path",
+                detail=(
+                    f"PresentationSpec path {path.id or '(no id)'} walks {step!r}, "
+                    f"but the circuit declares no {kind} {name!r}"
+                ),
+                action=(
+                    f"declare {kind} {name!r} in the CircuitSpec, or fix the step — "
+                    "a path is a claim about the drawing the reader will follow"
+                ),
+            ))
+    for net_id in sorted(presentation_spec.port_roles):
+        if net_id in nets:
+            continue
+        out.append(GrammarFailure(
+            category=FAILURE_FACTS_MISSING,
+            subject=net_id,
+            detail=(
+                f"PresentationSpec.portRoles names {net_id!r}, which is not one of "
+                "the circuit's nets"
+            ),
+            action="fix the port's net id, or declare the net in CircuitSpec.nets",
+        ))
+    for obligation in presentation_spec.direct_wiring_obligations:
+        unknown = sorted(net_id for net_id in obligation.nets if net_id not in nets)
+        if unknown:
+            out.append(GrammarFailure(
+                category=FAILURE_FACTS_MISSING,
+                subject=obligation.nets[0],
+                detail=(
+                    "PresentationSpec.directWiringObligations names "
+                    f"{', '.join(unknown)}, which the circuit does not declare"
+                ),
+                action=(
+                    "fix the net ids — an obligation protects a local topology, and "
+                    "it can only protect a net the circuit has"
+                ),
+            ))
+    return out
+
+
+def user_lock_reference_failures(
+    circuit_spec: CircuitSpec, locks: Iterable[UserLock]
+) -> list[GrammarFailure]:
+    """Dangling user locks, with the caller choosing the lock scope (696)."""
+    out: list[GrammarFailure] = []
+    parts = set(circuit_spec.part_ids())
+    for lock in locks:
+        if lock.part_id in parts:
+            continue
+        out.append(GrammarFailure(
+            category=FAILURE_FACTS_MISSING,
+            subject=lock.part_id,
+            detail=(
+                f"{LOCK_PREFIX}[{lock.part_id}] locks a part the CircuitSpec does "
+                "not declare — the lock has nothing to hold"
+            ),
+            action="fix the locked part id, or drop the lock",
+        ))
+    return out
+
+
 def _reference_failures(
     circuit_spec: CircuitSpec, presentation_spec: PresentationSpec
 ) -> list[GrammarFailure]:
@@ -2666,68 +2747,15 @@ def _reference_failures(
             ),
         ))
 
-    for path in (*presentation_spec.main_paths, *presentation_spec.feedback_paths):
-        for step in path.chain:
-            kind, _, name = step.partition(":")
-            known = parts if kind == "part" else nets if kind == "net" else set()
-            if name in known:
-                continue
-            out.append(GrammarFailure(
-                category=FAILURE_FACTS_MISSING,
-                subject=path.id or "path",
-                detail=(
-                    f"PresentationSpec path {path.id or '(no id)'} walks {step!r}, "
-                    f"but the circuit declares no {kind} {name!r}"
-                ),
-                action=(
-                    f"declare {kind} {name!r} in the CircuitSpec, or fix the step — "
-                    "a path is a claim about the drawing the reader will follow"
-                ),
-            ))
-    for net_id in sorted(presentation_spec.port_roles):
-        if net_id in nets:
-            continue
-        out.append(GrammarFailure(
-            category=FAILURE_FACTS_MISSING,
-            subject=net_id,
-            detail=(
-                f"PresentationSpec.portRoles names {net_id!r}, which is not one of "
-                "the circuit's nets"
-            ),
-            action="fix the port's net id, or declare the net in CircuitSpec.nets",
-        ))
-    for obligation in presentation_spec.direct_wiring_obligations:
-        unknown = sorted(net_id for net_id in obligation.nets if net_id not in nets)
-        if unknown:
-            out.append(GrammarFailure(
-                category=FAILURE_FACTS_MISSING,
-                subject=obligation.nets[0],
-                detail=(
-                    "PresentationSpec.directWiringObligations names "
-                    f"{', '.join(unknown)}, which the circuit does not declare"
-                ),
-                action=(
-                    "fix the net ids — an obligation protects a local topology, and "
-                    "it can only protect a net the circuit has"
-                ),
-            ))
+    out.extend(declaration_reference_failures(circuit_spec, presentation_spec))
     # The stated exception to "a local net is wired": the document's own facts
     # about it (a net that exists, is a signal, is said once, has a connection
     # and a module that holds it). The grammar's half is answered after binding,
     # where the obligations exist (`local_label_grammar_failures`).
     out.extend(local_label_failures(circuit_spec, presentation_spec))
-    for lock in presentation_spec.user_locks:
-        if lock.part_id in parts:
-            continue
-        out.append(GrammarFailure(
-            category=FAILURE_FACTS_MISSING,
-            subject=lock.part_id,
-            detail=(
-                f"{LOCK_PREFIX}[{lock.part_id}] locks a part the CircuitSpec does "
-                "not declare — the lock has nothing to hold"
-            ),
-            action="fix the locked part id, or drop the lock",
-        ))
+    out.extend(user_lock_reference_failures(
+        circuit_spec, presentation_spec.user_locks,
+    ))
     return out
 
 
