@@ -514,6 +514,21 @@ def test_the_flyback_has_no_candidate_today_which_is_why_this_module_exists():
 
     所以「0 候选」这个事实没变，变的是**哪一层**把它拒掉。断言按这个新事实写：
     它抓的是「页面又退回关系闸」这种回归，也抓「降级凭空消失」这种回归。
+
+    **628A-02 重钉（2026-12-01，实测驱动，G2 自由件货架）**：`_chain_and_shelf_layout`
+    的 `shelf_y` 从链长 `axial` 改成链的**有符号末端** `progress*axial`（P5 上自由件
+    从 `(50,+540)` 落到 `(50,-740)`，LED_A 1560→210）。这份单模块夹具同样带自由件，
+    于是几何整体下移，降级账本**多了一条**：`PGND` 现在以
+    `stage="attachment"` 记名，原因是
+
+        nothing reaches the pin at (110, -450) from this net's own wiring …
+
+    ——`R10.2` 所在的 `PGND` 在任何一折走线、任何格点搜索下都接不回本网自己的走线
+    （另一个被拒候选里它以旗席阶梯 069 sec.1 的语言拒过一次）。**口径变化不是修复**：
+    页面照旧 `ok=False`、**0 候选**，拒绝的**头一句仍是** `SEC_GND` 的旗席阶梯
+    （`net 'SEC_GND' is named by a flag of its own on C13.2 … no lead fits`），
+    `HVDC`/`SEC_12V` 两条 trunk 降级也照旧。所以名单按新事实写成四条，
+    并且**不**拿「多记一条」当通过——地/电源的旗席与自由件语义（G1）仍各自是缺口。
     """
     _, compiled = _flyback(single_module=True)
     assert compiled.ok is False
@@ -534,13 +549,15 @@ def test_the_flyback_has_no_candidate_today_which_is_why_this_module_exists():
         "a refusal that follows a downgrade owes both halves: "
         f"{reasons[:300]}"
     )
-    assert [item.net for item in compiled.label_fallbacks] == [
-        "HVDC", "SEC_12V", "SEC_GND",
+    fallbacks = [item.net for item in compiled.label_fallbacks]
+    assert fallbacks == [
+        "HVDC", "SEC_12V", "SEC_GND", "PGND",
     ], (
         "520E's own subject: the nets the router could not join are named and "
-        "recorded, not silently dropped — and since 535 the unjoinable ground is "
-        f"one of them (530A has no third expression): "
-        f"{[f.net for f in compiled.label_fallbacks]}"
+        "recorded, not silently dropped — since 535 the unjoinable ground is one "
+        "of them (530A has no third expression), and since 628A-02's signed free "
+        "shelf PGND is one too (stage 'attachment'): "
+        f"{[(f.net, f.stage) for f in compiled.label_fallbacks]}"
     )
     assert "same-column(Q1, R5)" not in reasons, (
         "the relation the page used to die on is honoured by the placement now; "

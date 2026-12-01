@@ -7794,7 +7794,15 @@ def _chain_and_shelf_layout(
     _align_branch_lanes(ctx, origins, poses, residue,
                         exclude=bays | reseated | bay_reseated)
 
-    shelf_y = axial if ctx.chain else 0.0
+    # 628A-02: the shelf is a **line coordinate**, not a length. The chain is laid
+    # out at `progress * axial` (line 7532 above), so a free part "past the chain"
+    # stands on the y of that same signed end: negative down the page, positive up,
+    # zero along a row. `axial` alone is the chain's length, always positive, and
+    # put the free part at the *mirror* of the chain's end — measured on P5 (a
+    # `progress=(0,-1)` chain ending at U5 (0,-640)): R9 at (50,+540), LED_A 1560
+    # units long. Only this ordinate moves; the x shelf, the slot classification
+    # and every other origin are untouched (`test_628a02_free_shelf_direction`).
+    shelf_y = progress[1] * axial if ctx.chain else 0.0
     shelf_x = 0.0
     # 548D3B7: a coreless bank whose document states that its common return
     # leaves on the **left or right** reads down one column — the branches are
