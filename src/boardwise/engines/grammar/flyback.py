@@ -1502,6 +1502,74 @@ def _sense_on(
     return ""
 
 
+def _declared_windings(
+    state: "_State", transformer: str
+) -> list[tuple[int, list[str], list[str]]] | None:
+    """This transformer's declared windings as ``(index, ends, taps)``, or ``None``.
+
+    ``None`` means the part is **completely undeclared**, and every read below
+    keeps the behaviour it had before 628A-02 existed. A part that declares any
+    winding takes the bus, the secondary's cold end and the auxiliary winding
+    from the declaration alone: a declaration that is not enough for the pair a
+    read wants yields *nothing* for that read, never half a guess completed from
+    the partition. "This pin belongs to that winding" is precisely the fact the
+    partition cannot express, so filling it in would be inventing it.
+
+    The index is the spec-wide one, so a note can say `windings[i]` — this build
+    does not invent winding ids (628A-02 contract).
+    """
+    windings = getattr(state.circuit, "windings", ())
+    if not windings:
+        return None
+    out = [
+        (index, list(winding.ends), list(winding.taps))
+        for index, winding in enumerate(windings)
+        if winding.part == transformer
+    ]
+    return out or None
+
+
+def _net_of_pin(state: "_State", pin: str) -> str:
+    """The net a ``<partId>.<pin>`` sits on, or ``""`` when the spec never wires it."""
+    return state.circuit.net_of_pin(pin) or ""
+
+
+def _declared_winding_ends(
+    state: "_State",
+    declared: list[tuple[int, list[str], list[str]]],
+    switch_node: str,
+    pgnd: str,
+) -> list[tuple[str, str]]:
+    """``(bus, secondary ground)`` from the declaration alone.
+
+    The bus is the power-class net at one end of a declared winding whose *other*
+    end is the switch node: the primary **pair**, not "a power net the part
+    touches". The secondary's cold end is a gnd-class end of a declared winding
+    that is not the primary pair and is not the primary ground. A declaration
+    with no such pair returns nothing on purpose.
+    """
+    power_set = set(state.power)
+    ground_set = set(state.ground)
+    pairs = [
+        (_net_of_pin(state, ends[0]), _net_of_pin(state, ends[1]))
+        for _index, ends, _taps in declared
+    ]
+    buses: list[str] = []
+    for first, second in pairs:
+        for near, far in ((first, second), (second, first)):
+            if near == switch_node and far in power_set and far not in buses:
+                buses.append(far)
+    out: list[tuple[str, str]] = []
+    for bus in buses:
+        for first, second in pairs:
+            if {first, second} == {bus, switch_node}:
+                continue  # the primary pair is not the secondary
+            for cold, _hot in ((first, second), (second, first)):
+                if cold in ground_set and cold != pgnd and (bus, cold) not in out:
+                    out.append((bus, cold))
+    return out
+
+
 def _winding_ends(
     state: _State, transformer: str, switch_node: str, pgnd: str
 ) -> list[tuple[str, str]]:
@@ -1515,7 +1583,15 @@ def _winding_ends(
     two-winding transformer has no third pair, and the auxiliary winding's
     cold end is the primary ground — so the walk finds the secondary ground
     from the *other* winding's cold end, and the aux chain from the leftover.
+
+    When the transformer **declares** its windings (628A-02), both answers come
+    from that declaration instead — see :func:`_declared_winding_ends`. The
+    heuristic below is not consulted at all for a declared part: an
+    under-declared transformer produces no reading rather than a guessed one.
     """
+    declared = _declared_windings(state, transformer)
+    if declared is not None:
+        return _declared_winding_ends(state, declared, switch_node, pgnd)
     nets = set(state.part_nets.get(transformer, ()))
     power_set = set(state.power)
     ground_set = set(state.ground)
@@ -1554,16 +1630,40 @@ def _secondary(
     end. That fixes the rectification phase from the partition rather than
     from a dot on the symbol: the end sharing the secondary ground is cold,
     and the rectifier's other end is the output.
+
+    When the transformer declares its windings (628A-02), "the other end" is
+    read from the declaration: the rectifier's hot node must be the other end of
+    a declared winding whose one end is ``sec_gnd``. The old ``tx_nets`` test is
+    *not* used as a fallback — a declared secondary whose hot end is somewhere
+    else produces no reading, which is the point of declaring it.
     """
     out: list[tuple[str, str, str]] = []
     tx_nets = set(state.part_nets.get(transformer, ()))
     power_set = set(state.power)
     ground_set = set(state.ground)
+    declared = _declared_windings(state, transformer)
+    partners: set[str] | None = None
+    if declared is not None:
+        partners = {
+            other
+            for _index, ends, _taps in declared
+            for end, other in (
+                (_net_of_pin(state, ends[0]), _net_of_pin(state, ends[1])),
+                (_net_of_pin(state, ends[1]), _net_of_pin(state, ends[0])),
+            )
+            if end == sec_gnd
+        }
     for part_id, (first, second) in sorted(state.edges.items()):
         for hot, out_net in ((first, second), (second, first)):
             if hot not in tx_nets or out_net not in power_set or out_net == bus:
                 continue
             if hot in ground_set:
+                continue
+            if partners is not None:
+                # Declared: the hot end must be the other end of the very
+                # winding whose cold end is `sec_gnd`.
+                if hot in partners:
+                    out.append((part_id, out_net, hot))
                 continue
             # The winding end this rectifier hangs off must be the **other**
             # end of the secondary: the transformer's own pin on the secondary
@@ -1667,7 +1767,7 @@ def _feedback_readings(
                     output_caps=_output_caps(state, vout, sec_gnd, sec_d, arms),
                     compensation=_compensation(state, pgnd, opto, sense),
                     **_clamp(state, switch_node, bus),
-                    **_aux(state, transformer, bus, vout, pgnd),
+                    **_aux(state, transformer, bus, vout, pgnd, sec_gnd),
                     note=(
                         f"reached by the partition alone: {transformer} has "
                         f"{len(state.part_nets.get(transformer, ()))} distinct "
@@ -2270,7 +2370,12 @@ def _touches(state: "_State", parts: tuple[str, ...], net_id: str) -> bool:
 
 
 def _aux(
-    state: _State, transformer: str, bus: str, vout: str, pgnd: str
+    state: _State,
+    transformer: str,
+    bus: str,
+    vout: str,
+    pgnd: str,
+    sec_gnd: str = "",
 ) -> dict[str, str]:
     """The auxiliary supply chain: ``Naux → D → C → VCC``.
 
@@ -2279,10 +2384,24 @@ def _aux(
     nor the output is the auxiliary rectifier, and the capacitor is the
     two-terminal part from that same rail to the primary ground. A two-winding
     transformer has no such net, and returns nothing.
+
+    When the transformer declares its windings (628A-02), the *winding* side of
+    that pairing is read from the declaration: the rectifier must hang off an
+    end (or tap) of a declared winding that is neither the bus pair nor the
+    secondary pair — the two windings the other reads already own. Which rail
+    that winding rectifies onto stays a topological read (629A-03's
+    discriminator is unchanged); what the declaration removes is the old "any
+    net the transformer touches" search, which is how a power-class auxiliary
+    rail could be taken as the bus and lose the whole chain.
     """
     empty = {"aux": "", "aux_d": "", "aux_c": "", "vcc": ""}
     tx_nets = set(state.part_nets.get(transformer, ()))
     power_set = set(state.power)
+    declared = _declared_windings(state, transformer)
+    if declared is not None:
+        return _declared_aux(
+            state, transformer, bus, vout, pgnd, sec_gnd, declared
+        )
     for part_id, (first, second) in sorted(state.edges.items()):
         for winding, rail in ((first, second), (second, first)):
             if winding not in tx_nets:
@@ -2295,6 +2414,55 @@ def _aux(
             # two-winding transformer — the exact case the docstring below
             # promises cannot happen — and with a real aux diode beside it the
             # winner was whichever designator sorted first (629A-03).
+            if winding in (bus, vout, pgnd):
+                continue
+            if rail not in power_set or rail in (bus, vout):
+                continue
+            for cap_id, pair in sorted(state.edges.items()):
+                if cap_id == part_id or set(pair) != {rail, pgnd}:
+                    continue
+                return {
+                    "aux": winding, "aux_d": part_id,
+                    "aux_c": cap_id, "vcc": rail,
+                }
+    return empty
+
+
+def _declared_aux(
+    state: "_State",
+    transformer: str,
+    bus: str,
+    vout: str,
+    pgnd: str,
+    sec_gnd: str,
+    declared: list[tuple[int, list[str], list[str]]],
+) -> dict[str, str]:
+    """The aux chain restricted to the declared windings' own nodes.
+
+    A winding is *left over* when it is neither the bus winding (the pair with
+    the bus and the switch node) nor the secondary winding (the pair with the
+    secondary ground). Only such a winding's ends and taps may carry the
+    auxiliary rectifier, and the winding node still may not be the bus, the
+    output or the primary ground — the old clause, kept. With no leftover
+    winding the answer is empty: the heuristic search does not run behind a
+    declaration.
+    """
+    empty = {"aux": "", "aux_d": "", "aux_c": "", "vcc": ""}
+    power_set = set(state.power)
+    allowed: set[str] = set()
+    for _index, ends, taps in declared:
+        nets = {_net_of_pin(state, pin) for pin in [*ends, *taps]}
+        if bus in nets or vout in nets or sec_gnd in nets:
+            continue  # a winding the bus or the secondary read already owns
+        allowed.add(_net_of_pin(state, ends[0]))
+        allowed.add(_net_of_pin(state, ends[1]))
+        allowed.update(_net_of_pin(state, pin) for pin in taps)
+    if not allowed:
+        return empty
+    for part_id, (first, second) in sorted(state.edges.items()):
+        for winding, rail in ((first, second), (second, first)):
+            if winding not in allowed:
+                continue
             if winding in (bus, vout, pgnd):
                 continue
             if rail not in power_set or rail in (bus, vout):
@@ -3338,6 +3506,77 @@ def _bus_ownership_note(state: "_State", found: FlybackReading) -> str:
     others = [net for net in candidates if net != found.bus]
     bound = {found.bus, found.vout}
     unbound = [net for net in others if net not in bound]
+    declared = _declared_windings(state, found.transformer)
+    if declared is not None:
+        # 628A-02: the part states its windings, so the note has to say what the
+        # declaration says. Saying "this project's CircuitSpec records no winding
+        # boundary" here would be false, and naming an id order would be a
+        # second, contradictory explanation of the same choice.
+        holders: dict[str, list[int]] = {}
+        for index, ends, taps in declared:
+            for pin in [*ends, *taps]:
+                net = _net_of_pin(state, pin)
+                if index not in holders.setdefault(net, []):
+                    holders[net].append(index)
+        # The bus is the end of the *pair* whose other end is the switch node.
+        # A rail can sit on several declared windings (the schema allows shared
+        # pins and a shared rail), so a net-to-one-index map would let the last
+        # declaration win and point at a winding that is not the primary.
+        bus_index: int | None = None
+        for index, ends, _taps in declared:
+            pair = {_net_of_pin(state, ends[0]), _net_of_pin(state, ends[1])}
+            if pair == {found.bus, found.switch_node}:
+                bus_index = index
+                break
+        if bus_index is None:
+            only = holders.get(found.bus, [])
+            bus_index = only[0] if len(only) == 1 else None
+        where = (
+            f"the declared winding windings[{bus_index}]"
+            if bus_index is not None
+            else "a declared winding"
+        )
+        clause = (
+            f"bus attribution read-out (628A-02), not a verdict: "
+            f"{found.transformer} touches the power-class net(s) "
+            f"{', '.join(candidates)}; the bus role went to {found.bus!r}, one "
+            f"end of {where} whose other end is the switch node "
+            f"{found.switch_node!r} — the pairing is the declaration's, not an id "
+            "order"
+        )
+        if others:
+            clause += (
+                f"; the other power-class net(s) on the same part: "
+                f"{', '.join(others)}"
+            )
+        for net in unbound:
+            indexes = holders.get(net, [])
+            if not indexes:
+                clause += (
+                    f"; {net} is not an end of any declared winding of this part "
+                    "— the declaration does not say which winding owns it"
+                )
+            elif len(indexes) == 1:
+                clause += (
+                    f"; {net} is an end of the declared winding "
+                    f"windings[{indexes[0]}] and carries no bound role in this "
+                    "reading"
+                )
+            else:
+                # Several declarations contain this rail (a shared common end is
+                # legal). Naming one of them would be picking a winding the
+                # declaration did not pick, so the read-out names the set.
+                clause += (
+                    f"; {net} is an end of more than one declared winding "
+                    f"({', '.join(f'windings[{i}]' for i in indexes)}) — the "
+                    "declaration does not single one out, so this read-out names "
+                    "no single winding for it"
+                )
+        clause += (
+            "; which winding each end belongs to is the fact the declaration "
+            "states, not a guess from net names or ids"
+        )
+        return clause
     clause = (
         f"bus attribution read-out (628A-02/628A-03), not a verdict: "
         f"{found.transformer} touches the power-class net(s) {', '.join(candidates)}; "

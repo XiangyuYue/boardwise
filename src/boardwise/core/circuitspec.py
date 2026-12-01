@@ -62,6 +62,7 @@ __all__ = [
     "SpecNoConnect",
     "SpecOpenInterface",
     "SpecPart",
+    "SpecWinding",
     "spec_sha256",
     "weakest_provenance",
 ]
@@ -142,6 +143,7 @@ _TOP_KEYS = (
     "openInterfaces",
     "operatingConditions",
     "connections",
+    "windings",
     "draft",
 )
 _PART_KEYS = ("id", "symbolRef", "value", "mpn", "lcsc", "params", "provenance")
@@ -149,6 +151,9 @@ _NET_KEYS = ("id", "class", "members", "provenance", "memberProvenance", "scope"
 _NC_KEYS = ("pin", "provenance")
 _INTERFACE_KEYS = ("net", "direction", "role", "provenance", "part")
 _CONNECTION_KEYS = ("from", "to", "provenance")
+#: Optional (628A-02). No ``part`` key: the part is derived from the pins, which
+#: is the only spelling that cannot disagree with them.
+_WINDING_KEYS = ("ends", "taps", "provenance", "memberProvenance")
 
 #: Keys that mean "a place on the canvas". A CircuitSpec is *meaning*, so no
 #: coordinate may appear in one at all (052 sec.4: the model entry point does
@@ -262,6 +267,51 @@ class SpecOpenInterface:
 
 
 @dataclass
+class SpecWinding:
+    """One winding of a multi-winding part: its two ends, its taps, its basis.
+
+    628A-02. A ``CircuitSpec`` models a transformer as one part on many nets, so
+    nothing in the partition says **which two pins are one winding** — and the
+    flyback walk needs exactly that to tell the primary from the auxiliary
+    winding when both touch power-class nets. This is the optional fact that
+    states it:
+
+    * ``ends`` — exactly two distinct ``<partId>.<pin>``; the part is *derived*
+      from the pin prefix, and there is deliberately no ``part`` key (a second
+      spelling could disagree with the pins);
+    * ``taps`` — zero, one or more pins of the same winding (a centre tap), never
+      one of the ends and never repeated;
+    * ``provenance`` / ``member_provenance`` — the same three-state every other
+      fact carries, with the member map naming only a pin of *this* winding.
+
+    A pin this spec never wires is still a legal winding end: whether a pin is
+    on a net and which two pins form a winding are different facts, and refusing
+    the second because the first is absent would make the declaration
+    unusable for an unwired spare pin. What *is* refused is a winding pin the
+    spec declares NC — one pin cannot be both.
+
+    The list is empty-or-absent on every document that does not state it, and it
+    takes no part in the net partition: a winding adds no member and unions no
+    pin (052 sec.4's partition stays the connectivity fact).
+    """
+
+    ends: list[str] = field(default_factory=list)
+    taps: list[str] = field(default_factory=list)
+    provenance: str = ""
+    member_provenance: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def pins(self) -> list[str]:
+        """Every pin the winding names: its ends, then its taps."""
+        return [*self.ends, *self.taps]
+
+    @property
+    def part(self) -> str:
+        """The part this winding belongs to, read off its first end."""
+        return self.ends[0].partition(".")[0] if self.ends else ""
+
+
+@dataclass
 class CircuitSpec:
     """The whole circuit fact set, in normal form."""
 
@@ -274,6 +324,15 @@ class CircuitSpec:
     #: it, so a nested shape would be a guess about what a later stage wants.
     operating_conditions: dict[str, Any] = field(default_factory=dict)
     spec_version: int = CIRCUIT_SPEC_VERSION
+    #: Optional winding declarations (628A-02). Declared **last** so the six
+    #: positional arguments this dataclass had before the field existed keep
+    #: meaning what they meant: an external caller writing
+    #: ``CircuitSpec(parts, nets, nc, interfaces, conditions, 1)`` must not
+    #: silently hand its version to a winding list. Empty means "this document
+    #: does not say", which is not the same as "this part has no windings" — a
+    #: reader that needs the fact must say so itself, and the writers leave the
+    #: key out entirely so an old document hashes and round-trips as it did.
+    windings: list[SpecWinding] = field(default_factory=list)
 
     # ------------------------------------------------------------ derived
 
@@ -309,6 +368,19 @@ class CircuitSpec:
             reasons.update(
                 _draft_lines(interface.provenance, f"open interface {interface.net}")
             )
+        for index, winding in enumerate(self.windings):
+            # Indexed rather than named: a winding has no id this build invents
+            # (628A-02 contract), and `windings[i]` is exactly the coordinate the
+            # reader can go and look at.
+            reasons.update(
+                _draft_lines(winding.provenance, f"winding windings[{index}]")
+            )
+            for pin, provenance in winding.member_provenance.items():
+                reasons.update(
+                    _draft_lines(
+                        provenance, f"winding windings[{index}] member {pin}"
+                    )
+                )
         return sorted(reasons)
 
     def part(self, part_id: str) -> SpecPart | None:
@@ -389,6 +461,28 @@ class CircuitSpec:
                 for interface in self.open_interfaces
             ],
             "operatingConditions": dict(self.operating_conditions),
+            # Optional (628A-02): written only when a winding is declared, so a
+            # document that states none keeps its bytes, its digest and its
+            # draft flag exactly as before the key existed.
+            **(
+                {
+                    "windings": [
+                        {
+                            "ends": list(winding.ends),
+                            **({"taps": list(winding.taps)} if winding.taps else {}),
+                            "provenance": winding.provenance,
+                            **(
+                                {"memberProvenance": dict(winding.member_provenance)}
+                                if winding.member_provenance
+                                else {}
+                            ),
+                        }
+                        for winding in self.windings
+                    ]
+                }
+                if self.windings
+                else {}
+            ),
             # Derived, written for the consumer that only reads the document —
             # and *checked* on the way back in (see `from_dict`), so a
             # hand-written `draft: false` cannot silence it.
@@ -423,6 +517,7 @@ class CircuitSpec:
             nc=nc,
             open_interfaces=interfaces,
             operating_conditions=_operating_conditions(root),
+            windings=_windings_from(root, by_id, nc),
         )
         _check_stated_draft(root, spec)
         return spec
@@ -740,6 +835,109 @@ def _nc_from(
                 f"{net_id!r} — NC is explicit precisely so it cannot contradict "
                 "the wiring (053 sec.2)"
             )
+    return out
+
+
+# ------------------------------------------------------------ windings (628A-02)
+
+
+def _windings_from(
+    root: dict[str, Any], parts: dict[str, SpecPart], nc: list[SpecNoConnect]
+) -> list[SpecWinding]:
+    """The optional winding declarations, normalised and checked.
+
+    The rules are the contract 628A-02 states, and nothing more:
+
+    * two distinct ends, any number of taps of the same winding;
+    * one part per winding, read off the pin prefix (there is no ``part`` key to
+      disagree with it), so a cross-part winding and an unknown part are both
+      refused — the latter already by :func:`_pin_ref`;
+    * no pin twice inside one winding (an end used as a tap is the same repeat);
+    * one winding declared once — same part and the same unordered ends;
+    * no winding pin may be NC;
+    * ``memberProvenance`` names an end or a tap of its own winding.
+
+    Deliberately **not** checked here: whether a pin exists on the symbol (this
+    layer has no symbol), whether the spec wires it, and whether two ends happen
+    to sit on one net. Those are different facts, and a parser that refused them
+    would be answering questions it cannot see — the grammar reports what it can
+    and cannot read. Nothing is derived from a net name, a net id, a class, a pin
+    order or a part category: that derivation is exactly what 628A-02 removed.
+    """
+    out: list[SpecWinding] = []
+    seen: dict[tuple[str, frozenset[str]], int] = {}
+    nc_pins = {item.pin for item in nc}
+    for index, item in enumerate(_list(root.get("windings"), "windings")):
+        spot = f"windings[{index}]"
+        body = _object(item, spot)
+        _check_keys(body, _WINDING_KEYS, spot)
+        ends = _pin_list(body.get("ends"), f"{spot}.ends", parts)
+        if len(ends) != 2:
+            raise CircuitSpecError(
+                f"{spot}.ends is {ends!r}; a winding has exactly two ends — a "
+                "third end is a tap, and any number of taps may be listed"
+            )
+        if ends[0] == ends[1]:
+            raise CircuitSpecError(
+                f"{spot}.ends names {ends[0]} twice — the two ends of a winding "
+                "are distinct pins"
+            )
+        taps = _pin_list(body.get("taps"), f"{spot}.taps", parts)
+        pins = [*ends, *taps]
+        repeated = sorted({pin for pin in pins if pins.count(pin) > 1})
+        if repeated:
+            raise CircuitSpecError(
+                f"{spot} names {', '.join(repeated)} twice — a pin is either an "
+                "end or a tap of one winding, not both"
+            )
+        part_id = ends[0].partition(".")[0]
+        if ends[1].partition(".")[0] != part_id:
+            raise CircuitSpecError(
+                f"{spot}.ends pairs {ends[0]} with {ends[1]}, whose pins belong "
+                "to different parts — one winding is one part's, and its part is "
+                "read off the pin prefix"
+            )
+        for pin in taps:
+            if pin.partition(".")[0] != part_id:
+                raise CircuitSpecError(
+                    f"{spot}.taps names {pin!r}, which belongs to another part; "
+                    f"one winding is one part's, and these ends are {part_id!r}"
+                )
+        key = (part_id, frozenset(ends))
+        if key in seen:
+            raise CircuitSpecError(
+                f"{spot} is already declared as windings[{seen[key]}] "
+                f"({ends[0]}–{ends[1]}) — one winding is declared once, and the "
+                "order of its ends is not a difference"
+            )
+        seen[key] = index
+        member_provenance: dict[str, str] = {}
+        raw_members = body.get("memberProvenance")
+        if raw_members is not None:
+            for pin, value in _object(
+                raw_members, f"{spot}.memberProvenance"
+            ).items():
+                if pin not in pins:
+                    raise CircuitSpecError(
+                        f"{spot}.memberProvenance names {pin!r}, which is not an "
+                        f"end or a tap of this winding ({', '.join(pins)})"
+                    )
+                member_provenance[pin] = _provenance(
+                    value, f"{spot}.memberProvenance.{pin}"
+                )
+        for pin in pins:
+            if pin in nc_pins:
+                raise CircuitSpecError(
+                    f"{spot} puts {pin} on a winding but nc says it is "
+                    "unconnected — a winding end is a connection, and NC is "
+                    "explicit precisely so it cannot contradict the wiring"
+                )
+        out.append(SpecWinding(
+            ends=list(ends),
+            taps=list(taps),
+            provenance=_provenance(body.get("provenance"), f"{spot}.provenance"),
+            member_provenance=member_provenance,
+        ))
     return out
 
 

@@ -320,3 +320,35 @@ def test_a_mismatch_never_passes_without_a_declared_number():
     note = _divider_evidence(mismatched)
     assert "V_calc=V_ref × (1 + R_upper/R_lower)=5 V" in note
     assert "not judged" in note
+
+
+# --------------------------------- the read-out once the windings are declared
+
+
+def test_a_declaration_makes_the_read_out_name_the_declared_pair():
+    """628A-02: with a declaration, "no winding boundary" is no longer true.
+
+    The undeclared read-out above is not superseded — a transformer that states
+    nothing keeps exactly that note. What changes is the declared case: the note
+    names the declaration that gave the bus, and it may not keep claiming the
+    CircuitSpec records no winding boundary, nor explain the same choice a
+    second time by net-id order.
+    """
+    doc = json.loads(json.dumps(t113.flyback_circuit().to_jsonable()))
+    doc.pop("draft", None)  # derived; the fixture's normal form states `false`
+    doc["windings"] = [
+        {"ends": ["T1.P1", "T1.P2"], "provenance": "engineer_confirmed"},
+        {"ends": ["T1.S1", "T1.S2"], "provenance": "engineer_confirmed"},
+        {"ends": ["T1.A1", "T1.A2"], "provenance": "engineer_confirmed"},
+    ]
+    result = _bind(t113.CircuitSpec.from_dict(doc))
+    assert result.ok is True
+    note = _evidence(result, "bus")
+    assert "the bus role went to 'HVDC'" in note
+    assert "declared winding windings[0]" in note
+    assert "not an id order" in note
+    assert "records no winding boundary" not in note
+    assert "by net-id order" not in note
+    # AUX is the aux winding's hot end and has no bound role in this reading:
+    # the note names the declaration that owns it instead of calling it unowned.
+    assert "end of the declared winding" in note

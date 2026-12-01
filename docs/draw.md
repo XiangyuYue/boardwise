@@ -1941,3 +1941,19 @@ exit 4 零写入（C5）；库几何不符 → exit 4 零写入（C6，写前那
   回归 `tests/test_534x_page_native_layout.py`（9 项）；v46（C3/C4 并入 `ch343`，
   `C3=(-70,0)`/`C4=(70,0)` 芯片外侧）离线 4 候选、16 旗、`flag-body-on-wire` 0 条，
   真机 P27 `fcbf0ddbe79dc94d` 已 apply（11 件/52 线/16 旗）。
+
+**628A-02：`CircuitSpec` 的可选绕组声明 `windings`。** 顶层可选数组，每项
+`{"ends":[两脚], "taps":[脚…], "provenance":…, "memberProvenance":{…}}`。`ends` 恰两个不同
+`<partId>.<pin>`；`taps` 缺省/空/多脚皆可，不得与 ends 相交、不得在同一绕组内重复；每项声明的
+ends+taps 只能属于同一 part，part 由脚前缀导出（**没有** `part` 键），跨件、未知件、同一绕组重复
+声明（同 part + 无序 ends）
+一律拒；同一脚可被不同绕组共享（中心抽头/公共端）；未在网表出现的脚允许声明，与 `nc` 冲突必须拒；
+`memberProvenance` 只能指本绕组 ends/taps，provenance 复用现有三态（`ai_asserted`/无依据即 draft），
+诊断一律写 `windings[i]`，本批不生成 winding id。
+
+它只回答「哪两个脚属于同一绕组」，不回答连通：绕组**不**向 `nets` 加成员、不参与并查集，也不从
+网名/net-id/class/脚顺序/脚数/件类别推导。空列表归一化为省略；未声明 `windings` 的文档其规范化
+JSON、digest、draft、LayoutPlan 的 source hash 与几何逐字不变，`specVersion` 仍为 1（旧构建遇新键
+响亮拒绝）。flyback 的三个读取点（bus、次级冷端、aux）对**已声明**的变压器只读声明：声明的绕组
+配对不足以给出所求那一项时，该项为空/既有具名失败，不回退 id 序或"变压器上任意 power 网"；
+完全未声明时逐行为旧版（含 `_bus_ownership_note` 的原文），声明后该 note 改说声明配对。
