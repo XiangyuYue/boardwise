@@ -479,13 +479,16 @@ def test_a_layout_exception_refuses_that_island_and_the_batch_continues(
     original = islandlayout.layout_island
     laid_out: list[str] = []
 
-    def flaky(circuit_arg, subgraph, profile_arg, *, budget=None):
+    def flaky(circuit_arg, subgraph, profile_arg, *, budget=None,
+              series=(), main_paths=(), side_preferences=None):
         laid_out.append(subgraph.island_id)
         if subgraph.island_id == CORE:
             raise readability.ReadabilityError(
                 "U1's anchor row leaves no room for its own pin fan-out"
             )
-        return original(circuit_arg, subgraph, profile_arg, budget=budget)
+        return original(circuit_arg, subgraph, profile_arg, budget=budget,
+                        series=series, main_paths=main_paths,
+                        side_preferences=side_preferences)
 
     monkeypatch.setattr(islandlayout, "layout_island", flaky)
 
@@ -680,10 +683,13 @@ def test_two_different_failures_in_one_batch_stay_separate(ldo, monkeypatch):
     partial = _missing_c1_profiles(circuit, profiles)
     original = islandlayout.layout_island
 
-    def flaky(circuit_arg, subgraph, profile_arg, *, budget=None):
+    def flaky(circuit_arg, subgraph, profile_arg, *, budget=None,
+              series=(), main_paths=(), side_preferences=None):
         if subgraph.island_id == CORE:
             raise readability.ReadabilityError("the anchor pin fan-out collapsed")
-        return original(circuit_arg, subgraph, profile_arg, budget=budget)
+        return original(circuit_arg, subgraph, profile_arg, budget=budget,
+                        series=series, main_paths=main_paths,
+                        side_preferences=side_preferences)
 
     monkeypatch.setattr(islandlayout, "layout_island", flaky)
 
@@ -749,9 +755,12 @@ def test_recompile_recomputes_only_the_named_island_from_its_own_request(
     laid_out: list[tuple[str, object]] = []
     original_layout = islandlayout.layout_island
 
-    def layout_spy(circuit_arg, subgraph, profile_arg, *, budget=None):
+    def layout_spy(circuit_arg, subgraph, profile_arg, *, budget=None,
+                   series=(), main_paths=(), side_preferences=None):
         laid_out.append((subgraph.island_id, budget))
-        return original_layout(circuit_arg, subgraph, profile_arg, budget=budget)
+        return original_layout(circuit_arg, subgraph, profile_arg, budget=budget,
+                               series=series, main_paths=main_paths,
+                               side_preferences=side_preferences)
 
     checked: list[str] = []
     original_identity = islandcompile.validate_archipelago_island_plan
@@ -823,9 +832,12 @@ def test_recompile_with_a_new_budget_passes_it_and_names_the_changed_input(
     seen: list[object] = []
     original_layout = islandlayout.layout_island
 
-    def layout_spy(circuit_arg, subgraph, profile_arg, *, budget=None):
+    def layout_spy(circuit_arg, subgraph, profile_arg, *, budget=None,
+                   series=(), main_paths=(), side_preferences=None):
         seen.append(budget)
-        return original_layout(circuit_arg, subgraph, profile_arg, budget=budget)
+        return original_layout(circuit_arg, subgraph, profile_arg, budget=budget,
+                               series=series, main_paths=main_paths,
+                               side_preferences=side_preferences)
 
     monkeypatch.setattr(islandlayout, "layout_island", layout_spy)
 

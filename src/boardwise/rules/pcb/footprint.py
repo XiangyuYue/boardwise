@@ -70,6 +70,24 @@ ERROR**。这里照办，但按 **板** 对齐（PCB 文档的 ``META.board`` �
 PCB 没放」的器件只在本板报一次；本项目里同名位号在别的板上是另一颗件（040b §WI-2），
 不跨板重复报。
 
+**「按设计不进 PCB」不是同步缺失**（任务 702）
+=================================================================
+
+原理图上的器件可以**显式声明**自己不投板：立创 EDA 的实例属性 ``Convert to
+PCB``。外部真实审查出现过 65 条「原理图有、PCB 没摆」ERROR 全部产自这类器件
+（``Convert to PCB = "False"``）——它们不投板是设计意图，报成缺件是假错。
+
+所以「没摆」这一支先过一道**声明过滤**：只有布尔 ``False``，或字符串
+``strip() + casefold()`` 后等于 ``false`` / ``no``，才算工程师显式声明不进 PCB
+（:func:`declares_not_for_pcb`）。``None``、空串、``True``、``"true"`` 以及任何
+认不出的写法**一律不豁免**——UNKNOWN 纪律的同一套：读不准就不许把一条真缺失从
+报告里抹掉。被排除的数目不隐藏，逐板记在 summary 的 ``notForPcb`` 计数与证据行
+里，``unplaced`` 仍是**原始位号差**（``sch_refs - pcb_refs``，含声明不进 PCB 的
+件——它们在 PCB 上确实没有位号），两个数各自说得清，谁也不是谁的别名。
+
+过滤只作用于**本板**：位号在别的板上同名是另一颗件（040b §WI-2），声明也只对
+它自己那块原理图板有效。
+
 每个器件**至多一条** finding：焊盘数 → 尺寸码 → 封装族 依次判，第一条命中即出，
 避免一个缺陷被报两遍。
 
@@ -88,11 +106,14 @@ from .distance import _measurement, _mil
 __all__ = [
     "AMBIGUOUS_NAME_WARN",
     "CHIP_SIZE_CODES",
+    "CONVERT_TO_PCB_KEY",
     "DO_214_OUTLINES",
+    "NOT_FOR_PCB_VALUES",
     "PACKAGE_FAMILIES",
     "FootprintConsistency",
     "NAMELESS_FOOTPRINTS",
     "chip_size_code",
+    "declares_not_for_pcb",
     "dimension_tokens",
     "package_family",
     "tokenize",
@@ -172,6 +193,40 @@ DO_214_OUTLINES: dict[str, str] = {"AB": "smc", "AA": "smb", "AC": "sma"}
 #: PCB 上摆的是 ``热焊盘``），``null``/``None`` 是库件属性的占位（
 #: ``parsers/epro2_model.py::_NULL_LITERALS`` 的同一套写法）。
 NAMELESS_FOOTPRINTS: frozenset[str] = frozenset({"", "-", "null", "none", "n/a", "na"})
+
+#: 原理图实例上「这颗器件投不投板」的属性键（立创 EDA 自己的写法，逐字）。
+#: 值在导出里是字符串（``"yes"``/``"no"``/``"False"``），模型层也可能给布尔。
+CONVERT_TO_PCB_KEY = "Convert to PCB"
+
+#: 该属性里表示「**按设计不进 PCB**」的字符串写法，比较前先 ``strip`` + ``casefold``。
+#: 只收这两种：``false`` 与 ``no``。``none``/``0``/``disabled`` 之类都**不收**——
+#: 认不出就不豁免（UNKNOWN 纪律，见 :func:`declares_not_for_pcb`）。
+NOT_FOR_PCB_VALUES: frozenset[str] = frozenset({"false", "no"})
+
+
+def declares_not_for_pcb(component: object) -> bool:
+    """这颗原理图器件是否**显式声明**了不进 PCB（任务 702）。
+
+    判定只有两条，都不猜：
+
+    * ``props["Convert to PCB"]`` 是布尔 ``False``（导出里有时是布尔，不是字符串）；
+    * 是字符串，``strip()`` 后 ``casefold()`` 等于 :data:`NOT_FOR_PCB_VALUES`
+      里的一员（``"False"`` / ``" false "`` / ``"NO"`` 都算）。
+
+    ``None``、空串、``True``、``"true"`` / ``"yes"`` 以及任何别的值**都不算**：
+    豁免会把一条真的「原理图有、PCB 没摆」从报告里抹掉，而抹掉的东西没人再看得见，
+    所以宁可少豁免一次（多报一条 ERROR 有人能核），不可多豁免一次。
+    """
+    props = getattr(component, "props", None) or {}
+    if not isinstance(props, dict):  # pragma: no cover — the model always uses a dict
+        return False
+    value = props.get(CONVERT_TO_PCB_KEY)
+    if value is False:
+        return True
+    if isinstance(value, str):
+        return value.strip().casefold() in NOT_FOR_PCB_VALUES
+    return False
+
 
 #: 库件 uuid 的样子：16 / 32 位十六进制，或用 ``_`` 接起来的两段（
 #: ``308cffdb9f930ec1_c4dc0f6ef1616584702a893414cd16c7`` 是实测的螺丝封装 id）。
@@ -458,6 +513,8 @@ class FootprintConsistency(PcbRule):
     封装族不符           ERROR    两边认得出的封装族不同（``SOIC-8`` vs ``TSSOP-16``）
     同名封装几何不一     WARN     同一个封装名在本工程库里对应两套以上实测焊盘几何
     器件缺失             ERROR    原理图这块板有、PCB 没放（或反之）——conn 类口径
+                                  （声明了「Convert to PCB」= False/No 的件不算
+                                  缺失，见模块文档的 702 一节）
     ===================  =======  ==============================================
 
     另有 INFO 两类：**无从比较**（UNKNOWN 纪律，逐条列出并原样写出两个名字）与
@@ -596,7 +653,20 @@ class FootprintConsistency(PcbRule):
         pcb_refs = {name for name in pcb_components if str(name or "").strip()}
 
         # --- 器件缺失：conn 类口径，对称漂移，两个方向都报 -----------------
-        for designator in sorted(sch_refs - pcb_refs):
+        # 702：先扣掉**显式声明不进 PCB** 的器件——它们是设计意图，不是同步缺失。
+        # 豁免只作用于本板（这块 PCB 文档配对的这块原理图板），且 unplaced 记的
+        # 仍是原始位号差（含声明件），被排除的另记 notForPcb，两个数在 summary
+        # 里各自说清。
+        missing = sorted(sch_refs - pcb_refs)
+        not_for_pcb = [
+            designator for designator in missing
+            if declares_not_for_pcb(sch_components[designator])
+        ]
+        declared_out = set(not_for_pcb)
+
+        for designator in missing:
+            if designator in declared_out:
+                continue
             component = sch_components[designator]
             findings.append(
                 Finding(
@@ -646,7 +716,8 @@ class FootprintConsistency(PcbRule):
         counters: dict[str, int] = {
             VERDICT_PAD_COUNT: 0, VERDICT_SIZE_CODE: 0, VERDICT_PACKAGE: 0,
             VERDICT_AGREE: 0, VERDICT_UNDECIDABLE: 0, "no-pcb-footprint": 0,
-            "unplaced": len(sch_refs - pcb_refs),
+            "unplaced": len(missing),
+            "notForPcb": len(not_for_pcb),
             "undeclared": len(pcb_refs - sch_refs),
         }
         for designator in sorted(sch_refs & pcb_refs):
@@ -660,7 +731,7 @@ class FootprintConsistency(PcbRule):
             if verdict.severity is not None:
                 findings.append(self._finding(ctx, verdict))
 
-        findings.append(self._summary(ctx, sch_board, counters))
+        findings.append(self._summary(ctx, sch_board, counters, not_for_pcb))
         return findings
 
     # -- one pair ---------------------------------------------------------
@@ -912,12 +983,34 @@ class FootprintConsistency(PcbRule):
 
     # -- summary ----------------------------------------------------------
 
-    def _summary(self, ctx, sch_board, counters: dict[str, int]) -> Finding:
+    def _summary(self, ctx, sch_board, counters: dict[str, int],
+                 not_for_pcb: list[str] | None = None) -> Finding:
         compared = sum(
             counters.get(state, 0)
             for state in (VERDICT_AGREE, VERDICT_PAD_COUNT, VERDICT_SIZE_CODE,
                           VERDICT_PACKAGE, VERDICT_UNDECIDABLE, "no-pcb-footprint")
         )
+        excluded = list(not_for_pcb or ())
+        evidence = [
+            "对账口径：原理图 Component.footprint（DEVICE 库件的 "
+            "Supplier Footprint，退化为实例 Footprint 属性；该属性存的是库件 "
+            "id 时由模型层按档内 FOOTPRINT 文档 META.title 反查成名字，见 "
+            "parsers/schematic.py 的 id 回退）vs PCB "
+            "FOOTPRINT 文档 META.title + 实例化焊盘几何",
+            "一致的件不逐个出 finding（122 个器件会刷屏），异常件各有自己的"
+            "finding，各条的数目在这条里对得上",
+            "两边不是一套词汇（原理图写立创商城/厂商的 Supplier Footprint，"
+            "PCB 写立创内部的 FOOTPRINT title），所以不比整串，只比尺寸码 / "
+            "封装族 / 尺寸数，比不出来的如实记成「无从比较」",
+            "「原理图有而 PCB 没摆」里，显式声明了「Convert to PCB」= False/No 的"
+            "器件不报 ERROR（按设计不进 PCB，不是同步缺失）；unplaced 是原始位号差"
+            f"（含这些件），notForPcb 是被排除的数目（本板 {len(excluded)} 个）",
+        ]
+        if excluded:
+            evidence.append(
+                f"声明不进 PCB、已从「没摆」ERROR 排除的器件（{len(excluded)} 个）："
+                + ", ".join(sorted(excluded))
+            )
         return Finding(
             rule_id=self.id,
             severity="INFO",
@@ -933,18 +1026,11 @@ class FootprintConsistency(PcbRule):
                 f"PCB 侧读不出封装 {counters.get('no-pcb-footprint', 0)}；"
                 f"另：原理图有而 PCB 没摆 "
                 f"{counters.get('unplaced', 0)} 个，PCB 摆而原理图没有 "
-                f"{counters.get('undeclared', 0)} 个"
+                f"{counters.get('undeclared', 0)} 个；"
+                f"没摆的里面有 {counters.get('notForPcb', 0)} 个声明了"
+                "「Convert to PCB」= False/No、按设计不进 PCB，"
+                "已从缺失 ERROR 排除（不是同步缺失；上列 unplaced 是原始位号差、"
+                "含这些件，两个数不是彼此的别名）"
             ),
-            evidence=[
-                "对账口径：原理图 Component.footprint（DEVICE 库件的 "
-                "Supplier Footprint，退化为实例 Footprint 属性；该属性存的是库件 "
-                "id 时由模型层按档内 FOOTPRINT 文档 META.title 反查成名字，见 "
-                "parsers/schematic.py 的 id 回退）vs PCB "
-                "FOOTPRINT 文档 META.title + 实例化焊盘几何",
-                "一致的件不逐个出 finding（122 个器件会刷屏），异常件各有自己的"
-                "finding，各条的数目在这条里对得上",
-                "两边不是一套词汇（原理图写立创商城/厂商的 Supplier Footprint，"
-                "PCB 写立创内部的 FOOTPRINT title），所以不比整串，只比尺寸码 / "
-                "封装族 / 尺寸数，比不出来的如实记成「无从比较」",
-            ],
+            evidence=evidence,
         )

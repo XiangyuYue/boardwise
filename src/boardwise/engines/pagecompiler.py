@@ -279,7 +279,26 @@ def wants_page(presentation_spec: PresentationSpec) -> bool:
     its own grammar, or a lock measured on the page. Any one of them routes the
     document to :func:`compile_page`; none of them keeps it on
     `drawcompiler.compile`, whose output is then byte-for-byte what it was.
+
+    700Q adds one exception, and only one shape: a **single-group** archipelago
+    (536 reading) with no flow and no page lock. Its islands are child pictures
+    *inside* one group, which is exactly what ``drawcompiler``'s single-group
+    island path draws; a module-level ``grammar_ref`` there is the grammar of
+    that group's drawing, not a request for a sheet of several groups. So the
+    grammar trigger does not apply and the drawing keeps the island path. Every
+    other archipelago statement — two or more modules, a flow, a page lock —
+    still answers ``True`` and is refused by :func:`compile_page` by name: those
+    are page-level constraints, and dropping them into one drawing would lose
+    them silently.
     """
+    single_group_island = (
+        presentation_spec.is_archipelago
+        and len(presentation_spec.modules) == 1
+        and not presentation_spec.flow
+        and not presentation_spec.page_locks()
+    )
+    if single_group_island:
+        return False
     return (
         len(presentation_spec.modules) >= 2
         or bool(presentation_spec.flow)

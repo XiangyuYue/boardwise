@@ -842,6 +842,59 @@ test('696B1: a reordered three-point polyline is still a mismatch', async (t) =>
   assert.equal(frame.error.detail.readback.maxDelta, 10);
 });
 
+test('700T4: a duplicate/reordered report with the same undirected edges lands', async (t) => {
+  // Real test V4 readback: the host reports the four requested vertices again
+  // around a pin. The three undirected drawn edges are exactly the requested path.
+  const h = host({
+    sch_PrimitiveWire: {
+      async create() {
+        return primitive('wire-4');
+      },
+      async get() {
+        return primitive({
+          PrimitiveId: 'wire-4',
+          Line: [170, 305, 170, 300, 380, 305, 170, 305, 380, 300, 380, 305],
+        });
+      },
+    },
+  });
+  withEda(t, h);
+  await connector.activate();
+
+  const frame = await call(h, 'sch.place_wire', {
+    points: [[170, 300], [170, 305], [380, 305], [380, 300]],
+    net: 'MID', pageUuid: 'page-1',
+  });
+  assert.equal(frame.ok, true, JSON.stringify(frame));
+  assert.equal(frame.data.landed, true);
+  assert.match(frame.data.readback.basis, /reported point set matches/);
+});
+
+test('700T4: an extra undirected edge is still a readback mismatch', async (t) => {
+  const h = host({
+    sch_PrimitiveWire: {
+      async create() {
+        return primitive('wire-4');
+      },
+      async get() {
+        return primitive({
+          PrimitiveId: 'wire-4',
+          Line: [170, 305, 170, 300, 380, 305, 170, 305, 380, 300, 380, 305, 400, 305],
+        });
+      },
+    },
+  });
+  withEda(t, h);
+  await connector.activate();
+
+  const frame = await call(h, 'sch.place_wire', {
+    points: [[170, 300], [170, 305], [380, 305], [380, 300]],
+    net: 'MID', pageUuid: 'page-1',
+  });
+  assert.equal(frame.ok, false, 'an added segment is not the requested drawing');
+  assert.equal(frame.error.detail.readbackMismatch, true);
+});
+
 test('696B1: a reversed polyline somewhere else is still a mismatch', async (t) => {
   // Reversed, then shifted +5 on x: reversal must not hide a translation.
   const h = host({

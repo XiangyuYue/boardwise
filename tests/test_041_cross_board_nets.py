@@ -742,18 +742,18 @@ def test_the_checkup_report_json_and_markdown_carry_the_section(tmp_path, foc):
     )
     summary = report["summary"]
     assert (summary["errorCount"], summary["warnCount"], summary["infoCount"]) == (
-        20, 20, 172,
+        20, 17, 175,
     ), (
         "frozen from the 038Y checkup run on this fixture: 529 left 50-20-169 "
         "(S1 read 50-21-170) and 038Y's `pcb-silk-on-foreign-pad` added one "
         "approximation-disclosure INFO per board — three boards, three INFOs, "
         "no ERROR and no WARN moved. 553/552 then took exactly 30 ERRORs out "
-        "(50 -> 20); the 20 that stay are `pcb-footprint-consistency` — 6 "
-        "parts unplaced on Board3 and 14 footprint size-code mismatches — "
-        "which is why checkup's exit code is still 1"
+        "(50 -> 20); 705 moved the three name-only heuristic diffpair rows from "
+        "WARN to INFO (20 -> 17 and 172 -> 175), leaving the 20 ERRORs and the "
+        "total 212 findings unchanged."
     )
     assert report["completion"]["verdict"] == "incomplete", (
-        "measured on this fixture: parts missing datasheets plus 20 untriaged "
+        "measured on this fixture: parts missing datasheets plus 17 untriaged "
         "WARNs, so the gate cannot claim complete — 041 must not move that word"
     )
     attributed = [

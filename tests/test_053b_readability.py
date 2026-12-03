@@ -269,8 +269,8 @@ def _kinds(result) -> list[str]:
 # ------------------------------------------------ the contract and its shape
 
 
-def test_the_hard_kinds_are_the_fifteen_the_contract_names():
-    """The vocabulary itself: fifteen constraints, one kind each, fixed order.
+def test_the_hard_kinds_are_the_sixteen_the_contract_names():
+    """The vocabulary itself: sixteen constraints, one kind each, fixed order.
 
     147 added `wire-on-pin-line` and `text-on-wire` — the two classes 岳 caught by
     eye on a page every gate called clean (`outputs/147/FINDINGS.md`): a wire
@@ -287,12 +287,16 @@ def test_the_hard_kinds_are_the_fifteen_the_contract_names():
     `native-label-off-carrier`: under `textPlacement: native-attr` the host prints
     a net's name at the label's box, so a box reserved 40–55 units off its own
     lead is a name printed on a neighbour's conductor — P27's `CTS`/`RI`
-    (`tests/test_534z_label_carriers.py`).
+    (`tests/test_534z_label_carriers.py`). 700S2A added `collinear-wire-overlap`
+    (a 180-degree run shared by two wires), placed right after
+    `undeclared-junction` because both judge how wires meet; it is an explicit
+    after-gate and `check()` does not call it (`tests/test_700s2_collinear.py`).
     """
     assert HARD_KINDS == (
         "netlist-partition-mismatch",
         "dangling-wire-end",
         "undeclared-junction",
+        "collinear-wire-overlap",
         "wire-through-body",
         "wire-on-pin-line",
         "flag-body-on-wire",

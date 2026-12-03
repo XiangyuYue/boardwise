@@ -78,8 +78,11 @@ __all__ = [
     "PageComponent",
     "PageLookup",
     "ATTACHMENT_KINDS",
+    "ATTACHMENT_OP_ACTIONS",
+    "ATTACHMENT_OP_KINDS",
     "PATCH_PIN_KIND",
     "PlanAttachment",
+    "PlanAttachmentOp",
     "PlanAttributeMove",
     "PlanChange",
     "PlanConnection",
@@ -379,6 +382,17 @@ class PlanMove:
     from_at: tuple[float, float] | None = None
     from_rotation: float = 0.0
     to_at: tuple[float, float] | None = None
+    #: 700V: the row's version. ``1`` (the default, and the only version a
+    #: 037 document states) translates without re-orienting; ``2`` is written
+    #: explicitly and adds ``to.rotation`` — a **LayoutPlan/file** angle, the
+    #: same convention ``core.geometry.transform_point`` and the compiler use,
+    #: never a host API angle. A v2 row is always a single unmirrored part
+    #: (the contract this build can honour), so ``len(moves) == 1``.
+    move_version: int = 1
+    #: 700V: the file angle the part ends at (0/90/180/270, modulo 360). Empty
+    #: means "no re-orientation claimed" — that is a v1 row, and a v1 row that
+    #: states it is refused rather than silently upgraded.
+    to_rotation: float | None = None
 
 
 @dataclass
@@ -399,6 +413,56 @@ class PlanWireOp:
     net: str = ""
     points_before: list[tuple[float, float]] = field(default_factory=list)
     points_after: list[tuple[float, float]] = field(default_factory=list)
+
+
+#: 700R: what a `move-block` may say about the attachments that sit on the wires
+#: it takes off. A closed vocabulary on purpose — a `netlabel`/`netflag` is the
+#: two things the 037 move measured as attachments (`moveblock.plan_wires` refuses
+#: a boundary wire that carries either), and the two actions are "leave it where
+#: it is" and "carry it with the group". A third kind or action would be a new
+#: execution claim this build cannot honour, so it is refused rather than carried
+#: as an unread hint (the closed-schema rule at the top of this file).
+ATTACHMENT_OP_KINDS: tuple[str, ...] = ("netlabel", "netflag")
+ATTACHMENT_OP_ACTIONS: tuple[str, ...] = ("keep", "move-with-group")
+
+
+@dataclass
+class PlanAttachmentOp:
+    """One attachment's fate in a `move-block` (700R), stated before any write.
+
+    `PlanAttachment` (035) is a different thing: what a `patch-pin` disconnect
+    **removes**. This row is what a group move **keeps or carries**, and it is
+    separate because reusing that class would put "delete this" and "move this"
+    in one field.
+
+    Every field is an identity or a decision the plan must not leave implicit:
+
+    * ``primitive_id`` — the netlabel/netflag's canvas id (one row per id);
+    * ``wire_id`` — the ``wireOps`` primitive the attachment sits on, so apply
+      can tell whether the wire it is about to redraw still carries it;
+    * ``kind`` / ``net`` — what it is and which net name it displays. The net is
+      part of the identity: a label with the wrong name is a different label;
+    * ``action`` — ``keep`` (from and to coincident) or ``move-with-group`` (the
+      displacement equals ``target.dx/dy``, and nothing re-orients);
+    * ``from_at`` / ``from_rotation`` — the pose the plan measured, which is the
+      stale judgement apply re-reads;
+    * ``to_at`` — where it must be afterwards (the only thing a postcondition can
+      compare against).
+
+    ``move_version`` defaults to 1 for a row built in code; the JSON row must
+    state ``moveVersion: 1`` explicitly, because a document is read by a build
+    that may not be this one.
+    """
+
+    primitive_id: str = ""
+    wire_id: str = ""
+    kind: str = ""
+    net: str = ""
+    action: str = "keep"
+    from_at: tuple[float, float] | None = None
+    from_rotation: float = 0.0
+    to_at: tuple[float, float] | None = None
+    move_version: int = 1
 
 
 @dataclass
@@ -707,6 +771,15 @@ class PlanChange:
     #: change: "which parts move where, which wires follow".
     moves: list[PlanMove] = field(default_factory=list)
     wire_ops: list[PlanWireOp] = field(default_factory=list)
+    #: 700R: `move-block` only — every netlabel/netflag that sits on a wire the
+    #: run takes off, and whether it stays put or travels with the group. Empty
+    #: is the ordinary 037 plan: no attachmentOp is written, no wire is asked to
+    #: carry anything, and the document is byte-identical to the one this build
+    #: wrote before the field existed. Non-empty is **readable but not
+    #: executable** here: `edit apply` refuses it before opening the bridge
+    #: (`cli._cmd_edit_apply`), because ignoring the rows would be worse than the
+    #: named 037 refusal they exist to supersede.
+    attachment_ops: list[PlanAttachmentOp] = field(default_factory=list)
     #: `move-block` only: for every pin of every moved part, the pins it shared a
     #: net with when the plan was built. This is the netlist-identity claim — a
     #: move must not change any connection (037 §一, the acceptance's main
@@ -828,7 +901,8 @@ _CHANGE_KEYS: dict[str, tuple[str, ...]] = {
         "baselineFindings",
     ),
     MOVE_BLOCK_KIND: (
-        "kind", "moves", "wireOps", "islands", "baselineFindings",
+        "kind", "moves", "wireOps", "attachmentOps", "islands",
+        "baselineFindings",
     ),
     DRAW_MODULE_KIND: (
         "kind", "candidate", "layoutSha256", "circuitSha256", "presentationSha256",
@@ -852,12 +926,137 @@ _ADD_PART_KEYS: tuple[str, ...] = ("lcsc", "value", "footprint")
 _INSERT_PART_KEYS: tuple[str, ...] = (
     "designator", "role", "lcsc", "value", "footprint", "x", "y", "rotation",
 )
-_MOVE_KEYS: tuple[str, ...] = ("designator", "primitiveId", "from", "to")
+_MOVE_KEYS: tuple[str, ...] = ("designator", "primitiveId", "from", "to", "moveVersion")
 _MOVE_FROM_KEYS: tuple[str, ...] = ("x", "y", "rotation")
 _MOVE_TO_KEYS: tuple[str, ...] = ("x", "y")
+#: 700V: the only re-orientations this build can honour, as file angles. A
+#: rotation of a part is a quarter-turn statement here: anything else is a pose
+#: the pin/text projection was not measured against.
+_MOVE_ANGLES: tuple[float, ...] = (0.0, 90.0, 180.0, 270.0)
+
+
+def _move_angle(value: Any, where: str) -> float:
+    """One file angle: a finite real that is a whole 90° step (700V).
+
+    The value is returned **normalised** into ``[0, 360)`` so 360 and -90 mean
+    the quarter turns they spell; the comparison that says "this re-orients"
+    is between normalised angles, never between the raw spellings.
+    """
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ChangePlanError(
+            f"{where} must be a finite number of degrees, got {value!r} — a bool is "
+            "not an angle and a string is not a pose"
+        )
+    number = float(value)
+    if not math.isfinite(number):
+        raise ChangePlanError(
+            f"{where} must be a finite number of degrees, got {value!r} — NaN/inf "
+            "cannot be held against the page's own reading"
+        )
+    normalised = number % 360.0
+    if abs(normalised - round(normalised / 90.0) * 90.0) > 1e-6 or normalised not in _MOVE_ANGLES:
+        raise ChangePlanError(
+            f"{where} is {number:g}°, which is not a multiple of 90° — this build "
+            "only re-orients a part by a quarter turn (0/90/180/270), and any other "
+            "angle has no measured pin/text projection behind it"
+        )
+    return normalised
+
+
+def _move_version_of(item: dict[str, Any], where: str) -> int:
+    """The row's explicit version (700V): 1 when absent, 2 only when stated."""
+    value = item.get("moveVersion")
+    if value is None:
+        return 1
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ChangePlanError(
+            f"{where}.moveVersion must be the integer 1 or 2, got {value!r} — a "
+            "document is read by a build that may not be this one, so a version "
+            "is never inferred from the keys that happen to be present"
+        )
+    if value not in (1, 2):
+        raise ChangePlanError(
+            f"{where}.moveVersion is {value}, which this build does not know — "
+            "only 1 (translate) and 2 (single unmirrored part re-orients) exist"
+        )
+    return value
+
+
+def _check_move_rows(moves: Sequence["PlanMove"], dx: float, dy: float) -> None:
+    """The v2 row contract, shared by the JSON reader and the builder (700V).
+
+    One implementation for both, for the reason 700R's attachment rows share
+    theirs: a plan built in code must not be able to state a row a loaded plan
+    is refused for. Every check is a shape that would look executable:
+
+    * the versions are stated, known, and never mixed in one plan;
+    * v2 is **one** part, states ``to_rotation``, and that angle is a quarter
+      turn that actually differs from ``from.rotation`` (both file angles);
+    * v2's displacement is the row's own ``to - from`` (a zero displacement is
+      allowed, but only because the rotation does the work);
+    * a v1 row claims no target angle at all.
+    """
+    versions = {item.move_version for item in moves}
+    if versions - {1, 2}:
+        raise ChangePlanError(
+            f"change.moves carries moveVersion {sorted(versions)}, which this build "
+            "does not know — only 1 and 2 exist"
+        )
+    if len(versions) > 1:
+        raise ChangePlanError(
+            "change.moves mixes moveVersion 1 and 2 rows — a plan whose rows are "
+            "read under two contracts is a plan with no single meaning"
+        )
+    for index, move in enumerate(moves):
+        where = f"change.moves[{index}]"
+        if move.move_version == 1:
+            if move.to_rotation is not None:
+                raise ChangePlanError(
+                    f"{where} is moveVersion 1 but states to.rotation — a target "
+                    "angle is the v2 contract and must be written with "
+                    "`moveVersion: 2`; v1 translates and never re-orients"
+                )
+            continue
+        if len(moves) != 1:
+            raise ChangePlanError(
+                f"{where} is a v2 rotation but the plan moves {len(moves)} parts — "
+                "this build only re-orients a single unmirrored part (one row, one "
+                "part); a multi-part repose is not supported and is refused rather "
+                "than half-applied"
+            )
+        if move.to_rotation is None:
+            raise ChangePlanError(
+                f"{where} is moveVersion 2 but states no to.rotation — a version 2 "
+                "row without a target angle is a translation pretending to be a "
+                "re-orientation"
+            )
+        target = _move_angle(move.to_rotation, f"{where}.to.rotation")
+        current = _move_angle(move.from_rotation, f"{where}.from.rotation")
+        if abs(target - current) < 1e-6:
+            raise ChangePlanError(
+                f"{where} is moveVersion 2 but wants {target:g}° from {current:g}° — "
+                "the pose does not change, so this is a translation with a version "
+                "number, not a re-orientation"
+            )
+        if abs(move.to_at[0] - move.from_at[0] - dx) > 1e-6 or abs(
+            move.to_at[1] - move.from_at[1] - dy
+        ) > 1e-6:
+            raise ChangePlanError(
+                f"{where} moves {move.designator} by "
+                f"({move.to_at[0] - move.from_at[0]:g}, {move.to_at[1] - move.from_at[1]:g}) "
+                f"but target.dx/target.dy ask for ({dx:g}, {dy:g})"
+            )
 _WIRE_OP_KEYS: tuple[str, ...] = (
     "primitiveId", "kind", "net", "pointsBefore", "pointsAfter",
 )
+#: 700R: one attachment row. Closed at both levels — the row and the two points
+#: it states — because every extra key would be a claim this build drops on the
+#: next dump (the same reason `_WIRE_OP_KEYS` is closed).
+_ATTACHMENT_OP_KEYS: tuple[str, ...] = (
+    "moveVersion", "primitiveId", "wireId", "kind", "net", "action", "from", "to",
+)
+_ATTACHMENT_FROM_KEYS: tuple[str, ...] = ("x", "y", "rotation")
+_ATTACHMENT_TO_KEYS: tuple[str, ...] = ("x", "y")
 _ISLAND_KEYS: tuple[str, ...] = ("pin", "mates")
 _PROFILE_KEYS: tuple[str, ...] = ("symbolRef", "geometryHash")
 _BASELINE_KEYS: tuple[str, ...] = (
@@ -1094,6 +1293,7 @@ class ChangePlan:
                 "kind": self.change.kind,
                 "moves": [
                     {
+                        **({"moveVersion": item.move_version} if item.move_version == 2 else {}),
                         "designator": item.designator,
                         "primitiveId": item.primitive_id,
                         "from": {
@@ -1104,6 +1304,14 @@ class ChangePlan:
                         "to": {
                             "x": (item.to_at or (0.0, 0.0))[0],
                             "y": (item.to_at or (0.0, 0.0))[1],
+                            # 700V: only a v2 row carries the target angle, and its
+                            # key order puts the pose first (x, y, rotation) — the
+                            # 037 row's `to` bytes must not gain anything.
+                            **(
+                                {"rotation": item.to_rotation}
+                                if item.move_version == 2 and item.to_rotation is not None
+                                else {}
+                            ),
                         },
                     }
                     for item in self.change.moves
@@ -1118,6 +1326,36 @@ class ChangePlan:
                     }
                     for item in self.change.wire_ops
                 ],
+                # 700R: written only when the plan accounts for at least one
+                # attachment, so a 037 plan keeps the exact document it had. The
+                # key order is the contract's own: moveVersion first because a
+                # reader decides how to read the row from it.
+                **(
+                    {
+                        "attachmentOps": [
+                            {
+                                "moveVersion": item.move_version,
+                                "primitiveId": item.primitive_id,
+                                "wireId": item.wire_id,
+                                "kind": item.kind,
+                                "net": item.net,
+                                "action": item.action,
+                                "from": {
+                                    "x": (item.from_at or (0.0, 0.0))[0],
+                                    "y": (item.from_at or (0.0, 0.0))[1],
+                                    "rotation": item.from_rotation,
+                                },
+                                "to": {
+                                    "x": (item.to_at or (0.0, 0.0))[0],
+                                    "y": (item.to_at or (0.0, 0.0))[1],
+                                },
+                            }
+                            for item in self.change.attachment_ops
+                        ]
+                    }
+                    if self.change.attachment_ops
+                    else {}
+                ),
                 "islands": [
                     {"pin": item.pin, "mates": list(item.mates)}
                     for item in self.change.islands
@@ -1793,6 +2031,210 @@ def _move_point(value: Any, where: str, allowed: tuple[str, ...]) -> tuple[float
     return (out[0], out[1])
 
 
+def _attachment_number(value: Any, where: str) -> float:
+    """One attachment coordinate: a real, finite number (700R)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ChangePlanError(
+            f"{where} must be a finite number in canvas units, got {value!r}"
+        )
+    number = float(value)
+    if not math.isfinite(number):
+        raise ChangePlanError(
+            f"{where} must be a finite number in canvas units, got {value!r} — "
+            "NaN/inf cannot be held against the page's own reading"
+        )
+    return number
+
+
+def _attachment_point(
+    value: Any, where: str, allowed: tuple[str, ...]
+) -> tuple[float, float]:
+    if not isinstance(value, dict):
+        raise ChangePlanError(f"{where} must be an object with x and y, got {value!r}")
+    _check_keys(value, allowed, where)
+    return (
+        _attachment_number(value.get("x"), f"{where}.x"),
+        _attachment_number(value.get("y"), f"{where}.y"),
+    )
+
+
+def _check_attachment_ops(
+    ops: Sequence[PlanAttachmentOp],
+    wire_ops: Sequence[PlanWireOp],
+    dx: float,
+    dy: float,
+    *,
+    where: str,
+) -> None:
+    """The invariants of a `move-block` attachment row (700R).
+
+    One implementation for the two readers that can meet these rows: the JSON
+    reader (`_attachment_ops_from`) and the plan builder (`move_block_plan`), so
+    a plan built in code cannot state something a plan loaded from disk is
+    refused for — or the other way round. Each check is a way the row could look
+    executable and not be:
+
+    * ``moveVersion`` is the integer 1 (a bool is an int in Python; a later
+      version is not read by guessing);
+    * the attachment and the wire are both named, the primitive id appears once,
+      and ``wireId`` is one of **this plan's** ``wireOps`` — an attachment on a
+      wire the plan does not touch has no change to travel with;
+    * ``kind`` and ``action`` are the closed vocabulary;
+    * ``from`` states x/y/rotation and ``to`` x/y, all finite (a keep row that
+      moves, or a move row that does not move by the group's delta, is a plan
+      whose two halves describe different attachments).
+    """
+    wire_ids = {item.primitive_id for item in wire_ops}
+    seen: set[str] = set()
+    for index, item in enumerate(ops):
+        at = f"{where}[{index}]"
+        if (
+            isinstance(item.move_version, bool)
+            or not isinstance(item.move_version, int)
+            or item.move_version != 1
+        ):
+            raise ChangePlanError(
+                f"{at}.moveVersion is {item.move_version!r}; expected the integer 1 "
+                "— a row states the contract version it was written against, and "
+                "a bool or a future version is not read by guessing"
+            )
+        if not isinstance(item.primitive_id, str) or not item.primitive_id.strip():
+            raise ChangePlanError(
+                f"{at}.primitiveId is empty — an attachment is named by its canvas "
+                "id, and a row that does not say which one cannot be reviewed or "
+                "re-checked"
+            )
+        primitive_id = item.primitive_id.strip()
+        if primitive_id in seen:
+            raise ChangePlanError(
+                f"{where} lists {primitive_id!r} twice — one attachment is one row "
+                "(two rows would fight over where it lands)"
+            )
+        seen.add(primitive_id)
+        if not isinstance(item.wire_id, str) or not item.wire_id.strip():
+            raise ChangePlanError(
+                f"{at}.wireId is empty — the attachment sits on a wire, and the "
+                "plan must name which wireOps row that is"
+            )
+        wire_id = item.wire_id.strip()
+        if wire_id not in wire_ids:
+            raise ChangePlanError(
+                f"{at}.wireId is {wire_id!r}, which is not one of the wires this "
+                "plan's change.wireOps names "
+                f"({', '.join(sorted(wire_ids)) or '(none)'}) — an attachment the "
+                "plan accounts for must be on a wire the same plan takes off"
+            )
+        if item.kind not in ATTACHMENT_OP_KINDS:
+            raise ChangePlanError(
+                f"{at}.kind is {item.kind!r}; this build reads "
+                f"{', '.join(ATTACHMENT_OP_KINDS)} only"
+            )
+        if not isinstance(item.net, str) or not item.net.strip():
+            raise ChangePlanError(
+                f"{at}.net is empty — the net name the attachment displays is part "
+                "of its identity, and an attachment with no name is not the one the "
+                "plan measured"
+            )
+        if item.action not in ATTACHMENT_OP_ACTIONS:
+            raise ChangePlanError(
+                f"{at}.action is {item.action!r}; this build reads "
+                f"{', '.join(ATTACHMENT_OP_ACTIONS)} only"
+            )
+        for side, point in (("from", item.from_at), ("to", item.to_at)):
+            if not isinstance(point, (tuple, list)) or len(point) != 2:
+                raise ChangePlanError(
+                    f"{at}.{side} must state x and y as a point, got {point!r}"
+                )
+        from_x = _attachment_number(item.from_at[0], f"{at}.from.x")
+        from_y = _attachment_number(item.from_at[1], f"{at}.from.y")
+        _attachment_number(item.from_rotation, f"{at}.from.rotation")
+        to_x = _attachment_number(item.to_at[0], f"{at}.to.x")
+        to_y = _attachment_number(item.to_at[1], f"{at}.to.y")
+        if item.action == "keep":
+            if abs(to_x - from_x) > 1e-6 or abs(to_y - from_y) > 1e-6:
+                raise ChangePlanError(
+                    f"{at}.action is 'keep' but its to point ({to_x:g}, {to_y:g}) "
+                    f"is not its from point ({from_x:g}, {from_y:g}) — keep means "
+                    "the attachment stays exactly where the plan measured it"
+                )
+        else:
+            moved_x = to_x - from_x
+            moved_y = to_y - from_y
+            if abs(moved_x - dx) > 1e-6 or abs(moved_y - dy) > 1e-6:
+                raise ChangePlanError(
+                    f"{at} moves its attachment by ({moved_x:g}, {moved_y:g}) but "
+                    f"target.dx/target.dy ask for ({dx:g}, {dy:g}) — "
+                    "move-with-group means the attachment travels exactly with the "
+                    "parts, and the row never re-orients"
+                )
+
+
+def _attachment_ops_from(
+    change: dict[str, Any],
+    wire_ops: Sequence[PlanWireOp],
+    dx: float,
+    dy: float,
+) -> list[PlanAttachmentOp]:
+    """Read `change.attachmentOps` — absent or empty is the old 037 plan.
+
+    Presence is decided by the key, not by its value: an **absent** key is the
+    037 document (no statement), and an empty list is the same nothing stated
+    explicitly. An explicit ``null`` is neither — it is a value, and accepting
+    it silently would drop the key on the next dump (the accept-then-drop shape
+    the closed schema exists to prevent), so it is refused by name.
+    """
+    if "attachmentOps" not in change:
+        return []
+    raw = change.get("attachmentOps")
+    if not isinstance(raw, list):
+        raise ChangePlanError(
+            f"change.attachmentOps must be a list, got {raw!r} — an absent key "
+            "means the plan accounts for no attachment, and an explicit null is "
+            "a value this reader does not silently drop"
+        )
+    ops: list[PlanAttachmentOp] = []
+    for index, item in enumerate(raw):
+        where = f"change.attachmentOps[{index}]"
+        if not isinstance(item, dict):
+            raise ChangePlanError(f"{where} must be an object, got {item!r}")
+        _check_keys(item, _ATTACHMENT_OP_KEYS, where)
+        # Required in JSON even though the dataclass defaults to 1: a document is
+        # read by a build that may not be this one, so it has to say which row
+        # contract it was written against (053U's rule for `attributeMoves`, same
+        # reason).
+        if "moveVersion" not in item:
+            raise ChangePlanError(
+                f"{where}.moveVersion is missing — every attachment row states "
+                "the contract version it was written against, and this build "
+                "reads only 1"
+            )
+        version = item["moveVersion"]
+        if isinstance(version, bool) or not isinstance(version, int) or version != 1:
+            raise ChangePlanError(
+                f"{where}.moveVersion is {version!r}; expected the integer 1 — a "
+                "version is a schema number, and True/2.0 only compare equal to 1 "
+                "by accident"
+            )
+        before = item.get("from")
+        after = item.get("to")
+        rotation = before.get("rotation") if isinstance(before, dict) else None
+        ops.append(PlanAttachmentOp(
+            primitive_id=_plan_text(
+                item.get("primitiveId"), f"{where}.primitiveId"
+            ).strip(),
+            wire_id=_plan_text(item.get("wireId"), f"{where}.wireId").strip(),
+            kind=_plan_text(item.get("kind"), f"{where}.kind").strip(),
+            net=_plan_text(item.get("net"), f"{where}.net").strip(),
+            action=_plan_text(item.get("action"), f"{where}.action").strip(),
+            from_at=_attachment_point(before, f"{where}.from", _ATTACHMENT_FROM_KEYS),
+            from_rotation=_attachment_number(rotation, f"{where}.from.rotation"),
+            to_at=_attachment_point(after, f"{where}.to", _ATTACHMENT_TO_KEYS),
+            move_version=version,
+        ))
+    _check_attachment_ops(ops, wire_ops, dx, dy, where="change.attachmentOps")
+    return ops
+
+
 def _move_change_from(
     change: dict[str, Any], target: PlanTarget, group: Sequence[str]
 ) -> PlanChange:
@@ -1826,6 +2268,7 @@ def _move_change_from(
         if not isinstance(item, dict):
             raise ChangePlanError(f"change.moves[{index}] must be an object, got {item!r}")
         _check_keys(item, _MOVE_KEYS, f"change.moves[{index}]")
+        version = _move_version_of(item, f"change.moves[{index}]")
         designator = str(item.get("designator") or "").strip()
         if not designator:
             raise ChangePlanError(
@@ -1860,28 +2303,49 @@ def _move_change_from(
                 f"change.moves[{index}].from.rotation must be a number, got {rotation!r} — "
                 "it is the pose the plan was built on, and apply re-reads it"
             )
+        target_angle: float | None = None
+        if version == 1:
+            if isinstance(after, dict) and "rotation" in after:
+                raise ChangePlanError(
+                    f"change.moves[{index}] is moveVersion 1 but states to.rotation — "
+                    "a target angle belongs to the v2 row and must be written with "
+                    "`moveVersion: 2`; a v1 row is a translation and is read as one"
+                )
+            to_keys = _MOVE_TO_KEYS
+        else:
+            if not isinstance(after, dict):
+                raise ChangePlanError(
+                    f"change.moves[{index}].to must be an object with x, y and rotation, "
+                    f"got {after!r}"
+                )
+            if "mirror" in after:
+                raise ChangePlanError(
+                    f"change.moves[{index}].to.mirror is not supported — this build "
+                    "re-orients a single unmirrored part and claims nothing about a "
+                    "mirrored pose"
+                )
+            if "rotation" not in after:
+                raise ChangePlanError(
+                    f"change.moves[{index}] is moveVersion 2 but its to block states no "
+                    "rotation — the target angle is the whole version 2 claim"
+                )
+            target_angle = _move_angle(
+                after.get("rotation"), f"change.moves[{index}].to.rotation"
+            )
+            to_keys = _MOVE_TO_KEYS + ("rotation",)
         moves.append(PlanMove(
             designator=designator, primitive_id=primitive_id,
             from_at=_move_point(before, "from", _MOVE_FROM_KEYS), from_rotation=float(rotation),
-            to_at=_move_point(after, "to", _MOVE_TO_KEYS),
+            to_at=_move_point(after, "to", to_keys),
+            move_version=version, to_rotation=target_angle,
         ))
-    # 634B-05: `_move_target_from`'s docstring has always said "the two must
-    # agree", and until now `_move_change_from` could not see the delta at all, so
-    # a plan could ask for 100 right and land its parts 5 right and be executed as
-    # written. The builder computes both from one `dx/dy` (`cli.py:26882-26890`),
-    # so this is an identity on every plan this build writes, and a refusal only
-    # on a document whose two halves were edited apart.
-    for index, move in enumerate(moves):
-        moved_x = move.to_at[0] - move.from_at[0]
-        moved_y = move.to_at[1] - move.from_at[1]
-        if abs(moved_x - target.x) > 1e-6 or abs(moved_y - target.y) > 1e-6:
-            raise ChangePlanError(
-                f"change.moves[{index}] moves {move.designator} by "
-                f"({moved_x:g}, {moved_y:g}) but target.dx/target.dy ask for "
-                f"({target.x:g}, {target.y:g}) — the delta and the poses are one "
-                "change stated twice, and a plan whose halves disagree would do "
-                "half of each (634B-05)"
-            )
+    _check_move_rows(moves, target.x, target.y)
+    if any(item.move_version == 2 for item in moves) and len(named) != 1:
+        raise ChangePlanError(
+            f"a moveVersion 2 rotation names the group {', '.join(sorted(named))} — "
+            "this build re-orients exactly one unmirrored part; a multi-part repose "
+            "has no measured contract and is refused"
+        )
     raw_ops = change.get("wireOps")
     if raw_ops is not None and not isinstance(raw_ops, list):
         raise ChangePlanError(
@@ -1922,6 +2386,18 @@ def _move_change_from(
             net=_plan_text(item.get("net"), f"change.wireOps[{index}].net"),
             points_before=before, points_after=after,
         ))
+    # 700R: read after the wire ops, because every row's `wireId` has to name
+    # one of them — the reader and the builder share the invariant check.
+    attachments = _attachment_ops_from(change, ops, target.x, target.y)
+    if any(item.move_version == 2 for item in moves):
+        carried = [item for item in attachments if item.action != "keep"]
+        if carried:
+            raise ChangePlanError(
+                "a moveVersion 2 rotation only carries attachments that `keep` — "
+                f"{', '.join(item.primitive_id for item in carried)} says "
+                "`move-with-group`, and an attachment travelling with a rotating "
+                "part is a pose this build has not measured (700V)"
+            )
     raw_islands = change.get("islands")
     if not isinstance(raw_islands, list) or not raw_islands:
         raise ChangePlanError(
@@ -1976,6 +2452,7 @@ def _move_change_from(
         kind=MOVE_BLOCK_KIND,
         moves=moves,
         wire_ops=ops,
+        attachment_ops=attachments,
         islands=islands,
         baseline_findings=[str(item) for item in baseline],
     )
@@ -3283,6 +3760,7 @@ def move_block_plan(
     dx: float,
     dy: float,
     baseline_findings: list[str] | None = None,
+    attachment_ops: list[PlanAttachmentOp] | None = None,
     route: str = "",
 ) -> ChangePlan:
     """The fifth plan shape: a group of parts moves by a delta (037).
@@ -3301,14 +3779,42 @@ def move_block_plan(
     The preconditions apply re-checks are the poses, the wires' presence and the
     two designator/geometry facts; the postconditions are the target poses, the
     islands, the redrawn wires' endpoints and "no new findings".
+
+    700R adds an optional fourth statement: ``attachment_ops`` names every
+    netlabel/netflag that sits on a wire the run takes off and says whether it
+    stays put (``keep``) or travels with the group (``move-with-group``). The
+    builder enforces the same invariants the JSON reader does
+    (:func:`_check_attachment_ops`), so a row refused on load cannot be built
+    here either. An empty list is the old plan: no key, no extra prose, and the
+    document keeps its exact bytes.
     """
     if not moves:
         raise ValueError("a move-block plan needs at least one move")
+    # 700V: the same row contract the JSON reader enforces, run first so a plan
+    # built in code cannot state a v2 shape a loaded plan is refused for.
+    _check_move_rows(list(moves), float(dx), float(dy))
+    for item in moves:
+        if item.move_version == 2 and item.to_rotation is not None:
+            item.to_rotation = _move_angle(item.to_rotation, "to_rotation")
     if route and route not in PLAN_ROUTES:
         raise ValueError(
             f"route must be one of {', '.join(PLAN_ROUTES)} when stated, "
             f"got {route!r}"
         )
+    attachments = list(attachment_ops or [])
+    if attachments:
+        _check_attachment_ops(
+            attachments, wire_ops, float(dx), float(dy), where="attachment_ops"
+        )
+        if any(item.move_version == 2 for item in moves):
+            carried = [item for item in attachments if item.action != "keep"]
+            if carried:
+                raise ChangePlanError(
+                    "a moveVersion 2 rotation only carries attachments that `keep` — "
+                    f"{', '.join(item.primitive_id for item in carried)} says "
+                    "`move-with-group`, and an attachment travelling with a rotating "
+                    "part is a pose this build has not measured (700V)"
+                )
     if source.page_uuid:
         page_line = f"pageUuid {source.page_uuid} is still the focused page"
     else:
@@ -3317,6 +3823,69 @@ def move_block_plan(
             "no pageUuid, so there is no page guard to enforce)"
         )
     names = ", ".join(item.designator for item in moves)
+    preconditions = [
+        page_line,
+        f"every part of the group ({names}) is still where the plan measured it",
+        "the wires the plan takes off are still on the page",
+        f"the landing area {dx:g} right / {dy:g} down of the group is still free",
+        "the recipes and designators are still the ones this plan was built from",
+    ]
+    postconditions = [
+        "every part of the group is at its planned point: "
+        + "; ".join(
+            f"{item.designator} → ({item.to_at[0]:g}, {item.to_at[1]:g})"
+            for item in moves
+        ),
+        f"the netlist is identical: {len(islands)} pin(s) keep exactly the mates they "
+        "had (no connection changes)",
+        (
+            f"the {len(wire_ops)} wire(s) the plan redraws end where the plan says, and "
+            "nothing else vanished"
+            if wire_ops
+            else "no wire changes: the host moved the parts without dragging them"
+        ),
+        "no rule reports a finding it did not report before",
+    ]
+    if attachments:
+        # Only a plan that accounts for attachments adds these two lines: an
+        # empty list must not change the 037 document's prose either.
+        preconditions.append(
+            f"the {len(attachments)} attachment(s) the plan accounts for are still "
+            "on the wires it takes off, at the poses it measured: "
+            + ", ".join(
+                f"{item.kind} {item.primitive_id} ({item.net!r}) on wire "
+                f"{item.wire_id} at ({item.from_at[0]:g}, {item.from_at[1]:g})"
+                for item in attachments
+            )
+        )
+        postconditions.append(
+            "every attachment is where the plan states: "
+            + "; ".join(
+                (
+                    f"{item.primitive_id} stays at "
+                    f"({item.to_at[0]:g}, {item.to_at[1]:g})"
+                    if item.action == "keep"
+                    else f"{item.primitive_id} moved with the group to "
+                    f"({item.to_at[0]:g}, {item.to_at[1]:g})"
+                )
+                for item in attachments
+            )
+        )
+    reorients = [item for item in moves if item.move_version == 2]
+    if reorients:
+        # 700V: only a v2 plan states a rotation, so a 037 document keeps every
+        # line it had. Both angles are file angles — the convention the compiler
+        # and `core.geometry.transform_point` use, not the host API's.
+        item = reorients[0]
+        preconditions.append(
+            f"{item.designator} is still at rotation {item.from_rotation:g}° (file angle)"
+            " and its pins are where the plan measured them"
+        )
+        postconditions.append(
+            f"{item.designator} is re-oriented to rotation {item.to_rotation:g}° "
+            "(file angle) about its own origin, and its pins and part-owned text "
+            "are projected by that quarter turn"
+        )
     return ChangePlan(
         source=source,
         target=PlanTarget(
@@ -3328,32 +3897,12 @@ def move_block_plan(
             kind=MOVE_BLOCK_KIND,
             moves=list(moves),
             wire_ops=list(wire_ops),
+            attachment_ops=attachments,
             islands=list(islands),
             baseline_findings=list(baseline_findings or []),
         ),
-        preconditions=[
-            page_line,
-            f"every part of the group ({names}) is still where the plan measured it",
-            "the wires the plan takes off are still on the page",
-            f"the landing area {dx:g} right / {dy:g} down of the group is still free",
-            "the recipes and designators are still the ones this plan was built from",
-        ],
-        expected_postcondition=[
-            "every part of the group is at its planned point: "
-            + "; ".join(
-                f"{item.designator} → ({item.to_at[0]:g}, {item.to_at[1]:g})"
-                for item in moves
-            ),
-            f"the netlist is identical: {len(islands)} pin(s) keep exactly the mates they "
-            "had (no connection changes)",
-            (
-                f"the {len(wire_ops)} wire(s) the plan redraws end where the plan says, and "
-                "nothing else vanished"
-                if wire_ops
-                else "no wire changes: the host moved the parts without dragging them"
-            ),
-            "no rule reports a finding it did not report before",
-        ],
+        preconditions=preconditions,
+        expected_postcondition=postconditions,
         route=route,
     )
 

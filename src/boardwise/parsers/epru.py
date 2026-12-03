@@ -1719,6 +1719,22 @@ def _layer_list(value: Any, where: str) -> list[Any]:
     return list(value)
 
 
+#: 706: the near-zero hole extents an SMD pad's ``hole`` block may carry — 1 µm,
+#: written ``0.03937`` mil — and the float tolerance allowed on each extent. The
+#: two numbers are one record shape (see the placeholder clause in
+#: :func:`_pad_hole`), not a size cutoff: a real micro-drill is read as a hole.
+_NEAR_ZERO_HOLE_MIL = 0.03937
+_NEAR_ZERO_HOLE_TOLERANCE_MIL = 1e-6
+
+
+def _is_near_zero_placeholder(width: float, height: float) -> bool:
+    """True when both hole extents are the 1 µm placeholder within tolerance."""
+    return (
+        abs(width - _NEAR_ZERO_HOLE_MIL) <= _NEAR_ZERO_HOLE_TOLERANCE_MIL
+        and abs(height - _NEAR_ZERO_HOLE_MIL) <= _NEAR_ZERO_HOLE_TOLERANCE_MIL
+    )
+
+
 def _pad_hole(pad: dict[str, Any]) -> tuple[float | None, float | None, float | None, str]:
     """Read a pad's ``hole`` block as ``(diameter, width, height, type)`` (162b).
 
@@ -1748,6 +1764,21 @@ def _pad_hole(pad: dict[str, Any]) -> tuple[float | None, float | None, float | 
       block's width is not positive, which is the same "SMD" answer the old
       ``... or None`` gave a zero-width hole.
     * **type** — ``holeType`` verbatim; ``""`` when the record did not say.
+
+    **706: a near-zero ``ROUND`` record is a placeholder, not a drill.** The
+    real sample's SMD footprints write ``holeType: "ROUND"`` with
+    ``width == height == 0.03937`` mil (1 µm) on pads whose ``defaultPad`` is an
+    ordinary land — the editor's 「no hole」 stub. Read as a hole, it made
+    :func:`pad_effective_layers` put every such SMD pad on every copper layer,
+    and both consumers followed: 8 false ``pcb-pad-overlap`` ERRORs (all
+    top × bottom) and 11 false ``pcb-component-spacing`` rows on a board whose
+    host DRC does not report these pad pairs. So **both** extents must be that value within
+    :data:`_NEAR_ZERO_HOLE_TOLERANCE_MIL` **and** the type word must say
+    ``ROUND``, and then the answer is the same 「no hole」 tuple an empty block
+    gets (``plated`` is read separately and is untouched). It is one
+    recognizable record shape, not a threshold on 「small holes」: ``0.03938``,
+    a real round hole, a ``SLOT`` and an untyped block all keep the readings
+    above.
     """
     hole = pad.get("hole")
     if not isinstance(hole, dict):
@@ -1757,8 +1788,12 @@ def _pad_hole(pad: dict[str, Any]) -> tuple[float | None, float | None, float | 
     if width <= 0.0:
         return None, None, None, ""
     hole_type = str(hole.get("holeType") or "")
+    if hole_type.upper() == "ROUND" and _is_near_zero_placeholder(width, height):
+        return None, None, None, ""
     diameter = None if hole_type.upper() == "SLOT" else width
     return diameter, width, height, hole_type
+
+
 
 
 def _plated_flag(pad: dict[str, Any]) -> bool | None:

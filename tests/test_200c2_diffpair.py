@@ -4,8 +4,9 @@ Two questions about **one differential pair**, both answered from the single
 :class:`~boardwise.core.highspeed.DiffPairReading`:
 
 * is the pair's two-sided **length** within the house tolerance, and do the two
-  sides run on the same set of layers (``WARN``, ``DIFFPAIR_SKEW_MIL = 5.0``,
-  strict);
+  sides run on the same set of layers (``WARN`` for a pair the host declared,
+  ``INFO`` for one only the net-name heuristic found — 705; ``DIFFPAIR_SKEW_MIL
+  = 5.0``, strict);
 * do the two sides use the same number of **vias** (``INFO``, a count, not a
   defect by itself).
 
@@ -122,8 +123,12 @@ def test_an_equal_pair_on_one_layer_with_no_vias_is_silent():
     assert _parity(board) == []
 
 
-def test_the_5_mil_boundary_is_silent_and_5_1_is_a_warn():
-    """The constant is the boundary of 「等长」: 5.0 has not crossed it."""
+def test_the_5_mil_boundary_is_silent_and_5_1_is_an_info():
+    """The constant is the boundary of 「等长」: 5.0 has not crossed it.
+
+    705: ``HS_P``/``HS_N`` is a pair the **name heuristic** found, so crossing
+    the boundary is an ``INFO`` — the reading crosses it, the severity does not.
+    """
     board = _board(
         tracks=[_track("p1", "HS_P", 1, 100.0), _track("n1", "HS_N", 1, 105.0, 10.0)]
     )
@@ -138,7 +143,7 @@ def test_the_5_mil_boundary_is_silent_and_5_1_is_a_warn():
     findings = _skew(board)
     assert len(findings) == 1
     row = findings[0]
-    assert row.rule_id == SKEW_ID and row.severity == "WARN"
+    assert row.rule_id == SKEW_ID and row.severity == "INFO"
     assert row.level == "L1-pcb-geometry"
     assert row.target.net_refs == ["HS_P", "HS_N"]
     assert "5.10 mil" in row.message
@@ -146,9 +151,15 @@ def test_the_5_mil_boundary_is_silent_and_5_1_is_a_warn():
     assert "超阈值" in row.message
     # The layer fact is stated even though it did not fire (§1.2).
     assert "层集合相同" in row.message
+    # 705: the row says the source is weak evidence, and its evidence line does
+    # not promise a WARN that this source will not produce.
+    assert "网名启发式" in row.message
+    text = " | ".join(row.evidence)
+    assert "超过才 WARN" not in text
+    assert "INFO（网名启发式" in text
 
 
-def test_a_six_mil_skew_is_one_warn_listing_both_lengths_and_layers():
+def test_a_six_mil_skew_is_one_row_listing_both_lengths_and_layers():
     board = _board(
         tracks=[
             _track("p1", "HS_P", 1, 100.0),
@@ -160,6 +171,7 @@ def test_a_six_mil_skew_is_one_warn_listing_both_lengths_and_layers():
 
     assert len(findings) == 1
     row = findings[0]
+    assert row.severity == "INFO", "heuristic source (705), same measurement"
     assert "6.00 mil" in row.message
     text = " | ".join(row.evidence)
     assert "100.000 mil" in text and "106.000 mil" in text
@@ -170,7 +182,7 @@ def test_a_six_mil_skew_is_one_warn_listing_both_lengths_and_layers():
     assert "过孔数：正 0 / 负 0" in text
 
 
-def test_different_layer_sets_warn_even_at_zero_skew():
+def test_different_layer_sets_file_a_row_even_at_zero_skew():
     board = _board(
         tracks=[
             _track("p1", "HS_P", 1, 100.0),
@@ -185,6 +197,7 @@ def test_different_layer_sets_warn_even_at_zero_skew():
 
     findings = _skew(board)
     assert len(findings) == 1
+    assert findings[0].severity == "INFO", "heuristic source (705)"
     assert "层集合不同" in findings[0].message
     assert "0.00 mil" in findings[0].message
     # A layer-only defect is still exactly one row, and the via counts agree.
@@ -287,7 +300,8 @@ def test_all_three_facts_can_fire_together_and_the_skew_row_lists_both():
     parity_rows = _parity(board)
 
     assert len(skew_rows) == 1 and len(parity_rows) == 1
-    assert skew_rows[0].severity == "WARN" and parity_rows[0].severity == "INFO"
+    assert skew_rows[0].severity == "INFO", "heuristic pair (705)"
+    assert parity_rows[0].severity == "INFO"
     message = skew_rows[0].message
     assert "6.00 mil" in message and "超阈值" in message
     assert "层集合不同" in message
@@ -345,8 +359,10 @@ def test_the_declared_source_is_kept_in_the_row():
     assert (reading.positive, reading.negative) == ("D-", "D+")
 
     row = _skew(board)[0]
+    assert row.severity == "WARN", "a declared pair keeps the 200C2 severity (705)"
     assert "DP1" in row.message and "编辑器声明" in row.message
     assert row.evidence[0] == "DP1: 正 D- / 负 D+（declared）"
+    assert "超过才 WARN（宿主声明）" in " | ".join(row.evidence)
     assert row.target.net_refs == ["D-", "D+"]
 
 

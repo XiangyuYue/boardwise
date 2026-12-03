@@ -88,7 +88,8 @@ def test_owner_manifest_covers_the_two_command_modules():
     # 621D7 adds `core/rulejson.py` (review) — 173.
     # 652 adds `commands/reviewnet.py` (review) and `commands/drawexplain.py`
     # (draw) — 175: one netlist-query ruling, two command front doors.
-    assert len(data["modules"]) == 175
+    # 700-era islandedit adds the offline island isolate/attach data API (draw) — 176.
+    assert len(data["modules"]) == 176
     assert test_owner_rules.LEGACY_EDGES == frozenset()
 
 

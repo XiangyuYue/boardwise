@@ -49,6 +49,15 @@
    和 `boardwise install-skill [claude]: installed C:\Users\<你>\.claude\skills\boardwise\SKILL.md (…)`；
    只装一侧加 `--harness kimi`（或 `claude`）。
    再跑一次会变成 `already current`（它不会重复写，也不会覆盖你改过的文件——会先备份成 `SKILL.md.bak-<年月日-时分秒>`；同一天装两次是两个备份文件，第二个不覆盖第一个）。
+   用 **DeepSeek Harness（dsh）**？dsh 读的是**工作区**的 `.agents/skills/boardwise/SKILL.md`，
+   不是用户级目录，所以上面那条默认命令**不会**替你写它（默认 `all` 只装 Kimi / Claude 两侧，
+   输出里会有一行 `[dsh]: nothing to install by default` 说明这件事）。到你要用的那个工作区目录下跑
+   `D:\boardwise\boardwise.exe install-skill --harness dsh`：它把本构建带的 SKILL.md 和 `references/`
+   装到 `当前目录\.agents\skills\boardwise\`，预期一行
+   `boardwise install-skill [dsh]: installed <那个目录>\SKILL.md (… bytes from …)`；
+   再跑一次变成 `already current`，工作区里原有异版会先备份成 `SKILL.md.bak-<年月日-时分秒>`。
+   装完 `doctor` 那一项 `skill-dsh` 就会是绿的——它判的就是这个路径；`--uninstall --harness dsh`
+   在同一目录里把这份收回去。
    用的不是这两个 agent（Codex / Hermes 之类）？跑 `D:\boardwise\boardwise.exe install-skill --agent`：
    它打印一段引导指令，整段粘给你在用的 AI，装进哪个目录由它自己定（它知道自己的约定）。
 7. 自检：`D:\boardwise\boardwise.exe doctor`。

@@ -11,7 +11,9 @@
 
 ---
 
-## 1. 当前在哪（2026-11-25）
+## 1. 当前在哪（2026-11-30）
+
+- **2026-11-30 现状（本轮收口）**：`0.6.4` 已在树内准备（`a9a13e0`，**未发布**；对外正式版仍 `v0.6.3`）。`64bd75b`（621A-E5）把 review 切片迁到 Rust 并让 `auto` 成为默认；Python 旧实现的逐切片退役（`tasks/621e_retirement_plan.md`）**待批、未执行**。**绘制线**：本线域洞已收口（`evidence/FIXLINE/README.md`），只剩 `628A-02`（母线需绕组分界）、`626A-03`（`ROLES` 词表）、`H639B-2` 的 `straight` 半条三条需扩模型；11-29/11-30 两条 HEAD 红已消（一条 PASSED、一条走 147 闸的既有 skip）。**审查线**：`654–659` 关闭 `643A-1…9` 与 `640A-N2`（空白 C-number 同桶、同板冲突丢失、Markdown 注入等），联合 **913 passed**、货架 `--check` 幂等；`#87②` 仍**未解决**、`#87⑤` **在线未复测**。**未验收**：干净树全量停在 `23 failed / 14706 passed`（691b 之后未复跑），不能写全仓全绿。
 
 - **620 hole570 修复集成（2026-11-25，最终验收，工作树）**：`outputs/hole570/TRIAGE.md` 的 **26 条 reproduced** 已由 602–619 及 620A–E 全部关闭（生产修复、既有修复或格式反证），suspect 与 29 条真机 pit 不关闭。首轮全量 11 failed/12953 passed/26 skipped/2 xfailed；最终第二轮 **9 failed / 12976 passed / 26 skipped / 2 xfailed in 1912.19s**，`newFailures=[]`，resolved 为 590 与 534z，剩余 9 条与既有基线逐名一致。620D 四候选过编译/逐脚/视觉三关（RXD stub=20、C3 gap=36），620E 在最终引擎重放 P43/WiFi 一致。Connector **900**、DSH **218/1**、Rust **177/4 ignored**；CLI 合同/卫生/diff check 通过。**未提交、未推送、未部署、未发布**；真机/V3/V4/容器/多板/CBB/crossView 未覆盖。汇总见 [`evidence/620/INTEGRATION.md`](../evidence/620/INTEGRATION.md)。
 - **568/569 第三批挖洞修复集成（2026-11-25，601 文档同步）**：`outputs/hole568/TRIAGE.md` 的 **32 条 reproduced** 已由 580–595 修复（页框 2 / 计划 schema 8 / CLI·config·HOME·parts 10 / 风格闸 3 / provenance·work-order·delivery 5 / lint 真值 1 / CLI 合同 2 / DSH 哨兵 1），580 另收 572-F 五项 SVG；597/597B、598、599 收口 R2 暴露的 7 项。**最终全量 `12 failed / 12743 passed / 26 skipped / 2 xfailed in 3100.49s`**，3 条 540 owner 计数由 600 单独修复（聚焦 50 passed），**剩 9 条已登记基线，未跑第三轮全量，12746 不是实测数**。Connector **900**、DSH **218/1**、Rust **177/4 ignored**；合同/卫生通过。**未提交、未推送、未部署、未发布**；真机/V3/V4/容器/多板/CBB 未覆盖，suspect 未修。汇总见 [`evidence/596/INTEGRATION.md`](../evidence/596/INTEGRATION.md)。
@@ -36,7 +38,7 @@
   PAD_NET 按一致性规则判优；非矩形焊盘间距、默认货架缺失披露、mid 去耦分类与跨视图几何
   说明已落地。041 S1/S2 提供显式跨板网络声明；541 R1/R2/R4 提供 opt-in manifest、重算和
   partial 披露闸；541R3/I/R4 已实现检查点、预算、公开接口 tool-gap 与 error-result 记账，
-  隔离真实 DSH 0.2.2-rc.3 已验，桌面 profile 未部署。#87②⑤ 已随 0.6.2 发布；
+  隔离真实 DSH 0.2.2-rc.3 已验，桌面 profile 未部署。`#87②`（PCB `export.render` 目视）**仍未解决**、`#87⑤`（readback value/mpn）**在线未复测**（离线归档替代已完成）；
   V3/生产非空板未覆盖，Issue 待提出人复验，不擅自关闭。
 - **真实 eprj3 多文件正路径已通过（4.1.100）**：3 个 `.epcb2` 与 7 个 `.esch2` 合流，
   三板字段和 60 条 findings 多重集一致；无库副本，三种 guard 的真实负例、真实 NC、缺省
@@ -84,6 +86,7 @@
 | **v0.6.1**（正式版，2026-11-10 发布，`targetCommitish=9ffeb3b`） | V4 多 PCB 与记录一致性 + 041 跨板声明 + 审查证据/几何/运行时闸 + CH343/CH340 两拓扑绘制 + CH343 关闭重开 | 已正式发布（`prerelease=false`、latest）；发布快照 Python 10628 passed / 39 skipped / 1 xfailed（另有两条已登记 115/116 的 098 基线差异）、Connector 608 passed + typecheck、DSH 137/1 + build、Rust 111/4 ignored；真实样本与未覆盖边界不关闭；CH340 重开验证仍开放 |
 | **v0.6.2**（正式版，2026-11-17 发布） | 离线铜路径、真实网络类、V4/PCB 证据、声明式服务支路与布局修复 | Python 11677 passed / 24 skipped / 2 xfailed；Connector 821；DSH 169/1；Rust 177/4 ignored；ARC 几何、非空网络类和任意自动整页不承诺 |
 | **v0.6.3**（正式版，2026-11-22 发布） | 在线 direct/多跳铜路径、多单元与跨板位号、手册链、保存候选与零候选恢复、页面/局部调整守卫 | 发布前挖洞修复 page lock 二次偏移和 path daemon 超时；Connector/DSH 893/218+1，Rust 177/4 ignored；完整验收与发布件哈希见 Release，未覆盖样本不关闭 |
+| **v0.6.4**（准备中，2026-11-30） | Rust review 切片迁移 + `auto` 默认（621A-E5）、审查线 `654–659`/652/653、绘制线本线域收口 | **未发布**：树内准备（`a9a13e0`）；干净树全量未跑（停在 `23 failed / 14706 passed`，691b 后未复跑），发布闸未过 |
 | **v0.6.x** | 041 跨板网络（DRAFT → 细化）+ **V4 适配** + **Rust strangler**：新工具/引擎默认 Rust，例外登记；旧工具垂直迁移 | 合同对齐 → Rust 默认 → 临时 Python fallback → 删除旧实现；迁移与算法不同批 |
 | **0.6.0 后（独立方向）** | **AI 电路语义编译层**：网表 → 类型化、类 C 的可读语言；AI 读编译后的电路语义，不再直接读原始网表 | **563A/B 首批完成聚焦验收**：统一读取、实例查询、原始事实回验与 two_pin/parallel/series 拓扑投影；合同见 [`docs/circuit-semantics.md`](circuit-semantics.md)。器件功能语义、真实 V3/V4 与真机未新验，后续分批 |
 | **v0.7.0** | Rust 接管全部受支持主流程；connector/DSH 薄适配可留 TS | 验收主流程，不追求逐行翻译全部 Python；无长期双业务实现 |

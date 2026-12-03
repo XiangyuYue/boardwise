@@ -48,9 +48,15 @@ S-05 / S-12 / S-15 / S-16 / S-20 / S-21 与 `docs/drawing-brief-v2.md` 的 FlagR
 - `group` 指向所属 module；`owner` 指向该群核心子岛内、这个子岛实际服务的器件。
   核心岛有多件时，owner 可以是不同于 `module.core` 的另一核心件；`module.core` 本身仍必须
   落在核心子岛。
-- `kind` 子岛类别，本批契约枚举 `core` / `decoupling` / `bulk` / `clock` / `programming`。
-  `decoupling` 服务供电脚高频去耦，`bulk` 服务局部储能；首版由工程师显式区分，不按容值猜。
-  最小例不实例化 `bulk`。
+- `kind` 子岛类别，本批契约枚举 `core` / `decoupling` / `bulk` / `clock` / `programming` /
+  `functional`。`decoupling` 服务供电脚高频去耦，`bulk` 服务局部储能；首版由工程师显式区分，
+  不按容值猜。最小例不实例化 `bulk`。
+  `functional`（700E 加）是**一般功能卫星岛**：它承载一个有独立功能名的功能块（主开关级、
+  辅助偏置、输出整流、反馈……），因此**可以**含 signal 网和多脚件；但它仍是卫星——`owner`
+  必须在群内唯一 `core` 岛内，且与 `owner` 至少共享一网；`decoupling` / `bulk` 的
+  “只含供电、不含 signal”限制不适用于它，也不因此放宽。它是 `kind` 而不是新 `role`：
+  `role` 继续表达 `primary` / `secondary` / `feedback` / `control` / `bridge`。分岛仍按语义
+  归属，不为编译位姿把功能拆成算法好摆的块。
 - `side` 可选 `left` / `right` / `top` / `bottom`，省略表示未声明岛级偏好；`role` 继续表达
   电气角色，与 `kind` 正交。既有 page → module 的 `sidePreferences` 覆盖规则不变，`side`
   只约束群内装配；`userLocks` 若存在仍是精确锁，不得被侧偏好静默移动。
@@ -103,6 +109,27 @@ archipelago 读（`PresentationSpec.is_archipelago`），此时**每个** entry 
 
 这段现在是合法的 archipelago island（536 的 schema 接受它）；它只是形状示例，能不能编译见
 §2.3 的两条拒绝与 §6 的分层。
+
+### 2.6 functional 子岛与 P5 单群五岛（700E 状态证据）
+
+单群内多个**功能**子岛不需要多 group、也不需要组装配器：`drawcompiler.compile` 在
+`len(modules) == 1` 时走既有 island-page（`islandlayout.island_page`），`page_box` 与
+title-block 禁地照常生效；只有**多 group** 才要求尚未实现的 assembler。700E 的 P5 规格
+（`evidence/700e/p5.single-group.functional.json`，只读输入 `.tmp_628a02_draw/p5.*`）：
+
+```json
+{ "id": "feedback", "parts": ["R7", "R8", "U4", "R9"], "role": "feedback", "name": "feedback", "group": "flyback", "owner": "U5", "kind": "functional" }
+```
+
+五岛为 `bridge`(T1,U5,kind=core,role=bridge,owner=T1) +
+`primary_switch`(Q1,R5,primary,owner=T1) / `aux_bias`(D7,C7,control,owner=T1) /
+`output_rectifier`(D3,C11,secondary,owner=T1) / `feedback`(R7,R8,U4,R9,feedback,owner=U5)，
+每岛 owner 共享网逐条成立（SW；A15/AUXSW；SEC_SW/SEC_GND；LED_A/LED_K）。
+
+700E 实测（机器读数，不含视觉签字）：`compile_islands` 五岛 `ok=True`/hard=[]；
+单 group 整图 compile（`page_box=0,0,1170,825`）出 1 张候选、0 failure round；逐脚审计
+32 脚 / 14 网 / 0 NC、分区与 CircuitSpec 逐脚相等、无短接/分裂。**只有主代理三关分别通过
+才可写 P5 完成**；本节记录的是合同与机器证据，不是视觉验收。
 
 ## 3. 编译流水线
 

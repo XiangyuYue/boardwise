@@ -27579,6 +27579,21 @@ def _move_work_order(path: str, names: list[str], dx: float, dy: float) -> dict[
                 "step, so an order that calls it automatic (or does not say) "
                 "cannot be consumed as an agent-adjusted proposal"
             )
+    # 700T1: the optional after-proof pair is judged here too, before any bridge
+    # opens. Absent on both sides is the old order; one-sided or malformed is a
+    # refusal, never a plan built from half a statement.
+    agentadjusted.attachment_input_of(work)
+    wire_routes = work.get("wireRoutes")
+    if wire_routes is not None:
+        if not isinstance(wire_routes, dict) or not wire_routes:
+            raise ValueError("wireRoutes must be a non-empty object {wirePrimitiveId: 'straight'}")
+        for primitive_id, strategy in wire_routes.items():
+            if not isinstance(primitive_id, str) or not primitive_id.strip():
+                raise ValueError("wireRoutes contains an empty wire primitiveId")
+            if strategy != "straight":
+                raise ValueError(
+                    f"wireRoutes[{primitive_id!r}] is {strategy!r}; only 'straight' is allowed"
+                )
     return work
 
 
@@ -27640,11 +27655,39 @@ def _cmd_edit_plan_move(args: argparse.Namespace) -> int:
     # cost a refusal, not a live read (and it is a declaration check: the group
     # and the delta still come from the command line).
     work_order_path = str(getattr(args, "work_order", "") or "").strip()
+    decisions: dict[str, str] | None = None
+    after_input = None
+    to_rotation: float | None = None
     if work_order_path:
+        from .engines import agentadjusted as _agentadjusted
+
         try:
-            _move_work_order(work_order_path, names, dx, dy)
+            work = _move_work_order(work_order_path, names, dx, dy)
+            # 700V3: the optional rotation is a **file** angle and is judged with
+            # the rest of the order, before the bridge opens.
+            to_rotation = _agentadjusted.rotation_of(work)
+            decisions, after_input_path = _agentadjusted.attachment_input_of(work)
+            wire_routes = work.get("wireRoutes")
+            if decisions is None and wire_routes is not None:
+                return fail("wireRoutes requires attachmentDecisions and afterInput")
         except ValueError as exc:
             return fail(str(exc))
+        if decisions is not None:
+            # 700T1: the proof is bound to the ChangePlan file's actual sha256, so
+            # a plan printed to stdout has nowhere to put its after proof. Refuse
+            # before the bridge rather than write a plan no proof can bind.
+            if not args.out_path:
+                return fail(
+                    "--move with attachmentDecisions needs -o <plan.json>: the after "
+                    "proof is bound to the plan file's actual sha256 and lives beside "
+                    "it as <stem>.after.json — a plan printed to stdout has no proof"
+                )
+            # Loaded before `_open_cli`: an unreadable after-input must cost a
+            # refusal, not a live read.
+            try:
+                after_input = _agentadjusted.load_after_input(after_input_path)
+            except ValueError as exc:
+                return fail(str(exc))
     route = "agent-adjusted" if work_order_path else ""
 
     BridgeClient, BridgeError, port, token = _open_cli(args)
@@ -27695,6 +27738,30 @@ def _cmd_edit_plan_move(args: argparse.Namespace) -> int:
                     f"read {name}'s own pin coordinates",
                 )
                 pins[name] = addcomponent.pin_points(payload)
+            # 700T1: a move-with-group stub is only proven "nothing else sits on
+            # the leg" when every ordinary part on the page has been read. Sheet
+            # symbols and net flags carry no designator, so `component_origins`
+            # names exactly the parts; an empty table still counts as uncovered
+            # (the attachment planner refuses it), never as "nothing there".
+            page_pins: dict[str, dict[str, tuple[float, float]]] | None = None
+            if decisions is not None and "move-with-group" in decisions.values():
+                page_pins = {
+                    designator.upper(): dict(table)
+                    for designator, table in pins.items()
+                }
+                for designator in sorted(addcomponent.component_origins(geometry)):
+                    key = designator.strip().upper()
+                    if not key or key in page_pins:
+                        continue
+                    primitive = addcomponent.primitive_id_of(geometry, designator)
+                    if not primitive:
+                        page_pins[key] = {}
+                        continue
+                    payload = await call(
+                        "sch.component_pins", {"primitiveId": primitive},
+                        f"read {designator}'s pins for the attachment coverage proof",
+                    )
+                    page_pins[key] = addcomponent.pin_points(payload)
             export = await _live_project_export(call, notes)
         finally:
             await client.close()
@@ -27716,11 +27783,52 @@ def _cmd_edit_plan_move(args: argparse.Namespace) -> int:
             )
             return 2
 
+        attachment_ops: list = []
+        reorients = to_rotation is not None
         try:
             group = moveblock.resolve_group(geometry, names, pins)
             moveblock.check_grid(group, dx, dy)
-            wires = moveblock.plan_wires(geometry, group, pins, dx, dy)
-            moveblock.check_target_free(geometry, group, dx, dy)
+            # 700V3: a plan row states **file** angles, while the page reports the
+            # host's raw angle. The conversion happens exactly once, here, through
+            # the measured `editor_pose` pair — the 700V2 planner then compares and
+            # projects file angles, and apply converts back the same way.
+            planned_group = group
+            if reorients:
+                from .engines.draw import editor_pose as _editor_pose
+
+                planned_group = [
+                    moveblock.Part(
+                        designator=item.designator,
+                        primitive_id=item.primitive_id,
+                        x=item.x, y=item.y,
+                        rotation=_editor_pose(item.rotation, False)[0],
+                        at=item.at,
+                    )
+                    for item in group
+                ]
+            # 700T1 only: with decisions the plan first states every attachment's
+            # fate, then the wires are planned with those rows (which `plan_wires`
+            # re-derives and compares), then the unchanged move-block plan carries
+            # them. Without decisions this is exactly the 037 sequence.
+            if decisions is not None:
+                attachment_ops = moveblock.plan_attachments(
+                    geometry, planned_group, pins, dx, dy, decisions,
+                    page_pins=page_pins,
+                    **({"to_rotation": to_rotation} if reorients else {}),
+                )
+                wires = moveblock.plan_wires(
+                    geometry, planned_group, pins, dx, dy,
+                    attachment_ops=attachment_ops, page_pins=page_pins,
+                    wire_routes=wire_routes,
+                    **({"to_rotation": to_rotation} if reorients else {}),
+                )
+            else:
+                wires = moveblock.plan_wires(geometry, planned_group, pins, dx, dy)
+            moveblock.check_target_free(
+                geometry, planned_group, dx, dy,
+                attachment_ops=attachment_ops, wire_ops=wires,
+                **({"to_rotation": to_rotation} if reorients else {}),
+            )
         except moveblock.MoveRefused as exc:
             print(f"boardwise edit plan: {exc}", file=sys.stderr)
             return 5
@@ -27741,8 +27849,12 @@ def _cmd_edit_plan_move(args: argparse.Namespace) -> int:
                 designator=item.designator, primitive_id=item.primitive_id,
                 from_at=item.at, from_rotation=item.rotation,
                 to_at=(item.x + dx, item.y + dy),
+                **(
+                    {"move_version": 2, "to_rotation": to_rotation}
+                    if reorients else {}
+                ),
             )
-            for item in group
+            for item in planned_group
         ]
         source = PlanSource(
             input_sha256=digest,
@@ -27776,6 +27888,7 @@ def _cmd_edit_plan_move(args: argparse.Namespace) -> int:
                 ),
             ),
             route=route,
+            **({"attachment_ops": attachment_ops} if decisions is not None else {}),
         )
 
         print(
@@ -27783,10 +27896,14 @@ def _cmd_edit_plan_move(args: argparse.Namespace) -> int:
             f"— {len(moves)} part(s), {len(wires)} wire(s) redrawn"
         )
         for item in moves:
+            repose = (
+                f" rot {item.from_rotation:g}° → {item.to_rotation:g}° (file angle)"
+                if item.move_version == 2 and item.to_rotation is not None else ""
+            )
             print(
                 f"  move    {item.designator} ({item.primitive_id}) "
                 f"({item.from_at[0]:g}, {item.from_at[1]:g}) rot {item.from_rotation:g}° → "
-                f"({item.to_at[0]:g}, {item.to_at[1]:g})"
+                f"({item.to_at[0]:g}, {item.to_at[1]:g}){repose}"
             )
         for item in wires:
             print(
@@ -27808,7 +27925,33 @@ def _cmd_edit_plan_move(args: argparse.Namespace) -> int:
             )
         for note in notes:
             print(f"note: {note}")
-        if args.out_path:
+        after_proof_path = ""
+        if decisions is not None:
+            plan.dump(args.out_path)
+            print(f"plan written to {args.out_path}")
+            try:
+                proof = _agentadjusted.build_after_proof(plan, after_input, args.out_path)
+            except (ValueError, moveblock.MoveRefused) as exc:
+                print(
+                    f"boardwise edit plan: the after proof cannot be built: {exc}",
+                    file=sys.stderr,
+                )
+                return 5
+            proof_file = Path(args.out_path).with_suffix(".after.json")
+            proof_file.write_text(
+                json.dumps(proof, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+            after_proof_path = str(proof_file)
+            print(f"after proof written to {after_proof_path}")
+            if not proof["review"]["ok"]:
+                print(
+                    "boardwise edit plan: the after review is not ok, so this plan "
+                    "is not an executable candidate — diagnostics: "
+                    f"{after_proof_path}",
+                    file=sys.stderr,
+                )
+                return 5
+        elif args.out_path:
             plan.dump(args.out_path)
             print(f"plan written to {args.out_path}")
         else:
@@ -27827,6 +27970,12 @@ def _cmd_edit_plan_move(args: argparse.Namespace) -> int:
                             if route
                             else {}
                         ),
+                        # 700T1: only the new path adds this key.
+                        **(
+                            {"afterProof": after_proof_path}
+                            if after_proof_path
+                            else {}
+                        ),
                         "designators": names,
                         "delta": {"dx": dx, "dy": dy},
                         "moves": [
@@ -27835,7 +27984,15 @@ def _cmd_edit_plan_move(args: argparse.Namespace) -> int:
                                 "primitiveId": item.primitive_id,
                                 "from": {"x": item.from_at[0], "y": item.from_at[1],
                                          "rotation": item.from_rotation},
-                                "to": {"x": item.to_at[0], "y": item.to_at[1]},
+                                "to": {
+                                    "x": item.to_at[0], "y": item.to_at[1],
+                                    **(
+                                        {"rotation": item.to_rotation}
+                                        if item.move_version == 2
+                                        and item.to_rotation is not None
+                                        else {}
+                                    ),
+                                },
                             }
                             for item in moves
                         ],
@@ -32580,6 +32737,16 @@ def _render_edit_apply_move(report: dict, args: argparse.Namespace) -> int:
     for item in report.get("wireOps") or []:
         print(f"  wire    {item['primitiveId']} net {item.get('net') or '(unnamed)'} redrawn"
               f"  [{'done' if item.get('ok') else 'not redrawn'}]")
+    # Attachment rows are only printed when the plan carried them (700T2): an old
+    # plan's summary stays byte-identical.
+    for item in report.get("attachmentOps") or []:
+        print(
+            f"  attach  {item['kind']} {item['primitiveId']} net "
+            f"{item.get('net') or '(unnamed)'} {item['action']} "
+            f"({item['from']['x']:g}, {item['from']['y']:g}) → "
+            f"({item['to']['x']:g}, {item['to']['y']:g})  "
+            f"[{'done' if item.get('ok') else 'not moved'}]"
+        )
     verification = report.get("verification") or {}
     if verification:
         live = verification.get("live") or []
@@ -32639,11 +32806,33 @@ async def _edit_apply_move_flow(
     """
     from .engines import addcomponent, moveblock, patchpin
 
+    def netflag_kind(geometry: Any, item: Any) -> str:
+        """Preserve the measured flag glyph before the rail vocabulary fallback."""
+        measured = moveblock.attachment_by_id(geometry, item.primitive_id)
+        return (
+            measured.power_kind if measured is not None else ""
+        ) or addcomponent.power_flag_kind(item.net)
+
     records: list[dict] = []
     notes: list[str] = []
     moves = list(plan.change.moves)
     ops = list(plan.change.wire_ops)
+    # 700T2: the attachment rows are optional (700R contract); an empty list must
+    # leave every report field, call and exit code of the old path untouched.
+    attachment_ops = list(plan.change.attachment_ops)
     names = [item.designator for item in moves]
+    # 700V3: a moveVersion 2 row states **file** angles, while the page reports
+    # and accepts the host's raw angle. The conversion is `editor_pose` — the one
+    # measured pair this build has — applied here once per row, and the result is
+    # what the stale check, the write, the pre-write postcondition and the
+    # read-back compare. A v1 row never enters this table.
+    from .engines.draw import editor_pose as _editor_pose
+
+    repose_host = {
+        item.designator: _editor_pose(float(item.to_rotation), False)[0]
+        for item in moves
+        if item.move_version == 2 and item.to_rotation is not None
+    }
     page = plan.source.page_uuid
     dx = float(plan.target.x or 0.0)
     dy = float(plan.target.y or 0.0)
@@ -32687,6 +32876,24 @@ async def _edit_apply_move_flow(
         "notes": notes,
         "final": "",
     }
+    # Only a plan that carries attachment rows gets the field: the old 037
+    # report's key set is a contract, so an absent feature may not add an empty
+    # row list.
+    if attachment_ops:
+        report["attachmentOps"] = [
+            {
+                "primitiveId": item.primitive_id,
+                "wireId": item.wire_id,
+                "kind": item.kind,
+                "net": item.net,
+                "action": item.action,
+                "from": {"x": item.from_at[0], "y": item.from_at[1],
+                         "rotation": item.from_rotation},
+                "to": {"x": item.to_at[0], "y": item.to_at[1]},
+                "ok": False,
+            }
+            for item in attachment_ops
+        ]
 
     def done(code: int, outcome: str, reason: str = "") -> int:
         report["exitCode"] = code
@@ -32742,7 +32949,10 @@ async def _edit_apply_move_flow(
     )
     before_export = await _live_project_export(call, notes)
     before_model = _model_from_export(before_export, notes) if before_export else None
-    state = moveblock.postcondition_problems(plan, geometry=geometry, live=netlist_before)
+    state = moveblock.postcondition_problems(
+        plan, geometry=geometry, live=netlist_before, before_geometry=geometry,
+        **({"to_host_rotation": repose_host} if repose_host else {}),
+    )
     report["idempotence"] = {
         "state": "satisfied" if moveblock.all_satisfied(state) else "not_satisfied",
         "satisfied": moveblock.all_satisfied(state),
@@ -32770,11 +32980,19 @@ async def _edit_apply_move_flow(
                 "(`the part is still where I measured it`) is broken; nothing was written"
             )
             return done(4, "refused", "part_missing")
-        if (part.x, part.y) != item.from_at or abs(part.rotation - item.from_rotation) > 1e-6:
+        # 700V3: a v2 row measured a **file** angle, so the page's raw angle is
+        # compared through the same conversion — a raw angle that merely differs
+        # from the file angle is not a stale pose, and one that matches the wrong
+        # way is not a fresh one.
+        expected_from = (
+            _editor_pose(float(item.from_rotation), False)[0]
+            if item.move_version == 2 else item.from_rotation
+        )
+        if (part.x, part.y) != item.from_at or abs(part.rotation - expected_from) > 1e-6:
             notes.append(
                 f"{item.designator} is at ({part.x:g}, {part.y:g}) rot {part.rotation:g}°, "
                 f"but the plan measured ({item.from_at[0]:g}, {item.from_at[1]:g}) rot "
-                f"{item.from_rotation:g}° — 快照已失效（也可能是上次只搬了一半：半成品不接着搬，"
+                f"{expected_from:g}° — 快照已失效（也可能是上次只搬了一半：半成品不接着搬，"
                 "人工确认后重新 plan）；没有写"
             )
             return done(4, "refused", "stale_pose")
@@ -32785,6 +33003,31 @@ async def _edit_apply_move_flow(
                 "more — the plan's precondition is broken; nothing was written"
             )
             return done(4, "refused", "wire_missing")
+    # ---- 3b. the attachments: the identity and pose the plan measured ------
+    # Re-read by canvas id, never from the after-proof: the proof describes an
+    # offline projection of the plan, the page is what the writes will touch.
+    if attachment_ops:
+        attachment_stale = moveblock.attachment_preconditions(plan, geometry=geometry)
+        if attachment_stale:
+            notes.append(
+                "附件前置条件不成立（按 primitiveId 复核 kind/net/from/rotation 与"
+                "所属导线报告点）：" + "；".join(attachment_stale)
+                + " —— 快照已失效，没有写"
+            )
+            return done(4, "refused", "stale_attachment")
+    # 700T4: the rail judgement is taken **before** the first write. A netflag
+    # move-with-group has to be deleted and placed again; if no flag kind exists
+    # for its net the run can never finish, and moving the group first would
+    # leave a half-done page. `keep` rows are not affected.
+    for item in attachment_ops:
+        if (item.action == "move-with-group" and item.kind == "netflag"
+                and not netflag_kind(geometry, item)):
+            notes.append(
+                f"the netflag {item.primitive_id} carries {item.net!r}, which the rail "
+                "judgement does not call a rail — its replacement cannot be placed; "
+                "nothing was written"
+            )
+            return done(2, "failed", "netflag_not_rail")
     target_problems: list[str] = []
     try:
         moveblock.check_target_free(geometry, [
@@ -32794,7 +33037,11 @@ async def _edit_apply_move_flow(
                 at=item.from_at,
             )
             for item in moves
-        ], dx, dy)
+        ], dx, dy, attachment_ops=attachment_ops, wire_ops=ops,
+            **(
+                {"to_rotation": plan.change.moves[0].to_rotation}
+                if repose_host else {}
+            ))
     except moveblock.MoveRefused as exc:
         target_problems.append(str(exc))
     if target_problems:
@@ -32811,6 +33058,11 @@ async def _edit_apply_move_flow(
             "x": item.to_at[0], "y": item.to_at[1],
             **({"pageUuid": page} if page else {}),
         }
+        if item.move_version == 2:
+            # 700V3: the row's angle is a file angle; the host is handed its
+            # `editor_pose` conversion and nothing else. A v1 row writes no
+            # rotation key at all — the old call is byte-identical.
+            params["rotation"] = repose_host[item.designator]
         answered = await call(
             "sch.modify_primitive", params,
             f"move {item.designator} to ({item.to_at[0]:g}, {item.to_at[1]:g})",
@@ -32825,6 +33077,12 @@ async def _edit_apply_move_flow(
             if isinstance(readback, dict):
                 pose = moveblock.poses(readback).get(item.designator)
                 at_target = bool(pose and (pose.x, pose.y) == item.to_at)
+                if at_target and item.move_version == 2:
+                    # A rotation that landed at the point but not at the angle is
+                    # not "there": the target is the pair.
+                    at_target = abs(
+                        pose.rotation - repose_host[item.designator]
+                    ) <= 1e-6
             report["moves"][index]["ok"] = at_target
             if at_target:
                 notes.append(
@@ -32904,6 +33162,143 @@ async def _edit_apply_move_flow(
                 )
                 return done(2, "failed", "delete_refused")
 
+    # ---- 4b. the attachments (700T2 / 700T4) -------------------------------
+    # `keep` writes nothing here: its row is the promise that the redrawn wire
+    # lands back on the anchor, which step 5 re-reads. `move-with-group` on a
+    # **netlabel** moves the primitive in place through the pose-only
+    # `sch.modify_primitive`. A **netflag** cannot: the host answers
+    # "仅当器件类型为元件时允许使用该函数进行修改", so it is deleted and placed
+    # again through `sch.place_power` (the supported action), and the new id is
+    # proven by moveblock.netflag_replacements rather than assumed.
+    for index, item in enumerate(attachment_ops):
+        if item.action != "move-with-group":
+            report["attachmentOps"][index]["ok"] = True
+            continue
+        if item.kind == "netflag":
+            entry = report["attachmentOps"][index]
+            flag_kind = netflag_kind(geometry, item)
+            if not flag_kind:
+                notes.append(
+                    f"the netflag {item.primitive_id} carries {item.net!r}, which the "
+                    "rail judgement does not call a rail — no flag kind exists for it; "
+                    "nothing was written"
+                )
+                return done(2, "failed", "netflag_not_rail")
+            reply = await call(
+                "sch.delete_primitives",
+                {"primitiveIds": [item.primitive_id],
+                 **({"pageUuid": page} if page else {})},
+                f"take off the netflag {item.primitive_id} (the host refuses modify on a "
+                "flag, so its replacement is placed fresh)",
+                writes=True,
+            )
+            report["write"]["calls"] += 1
+            deleted = (
+                [str(ident) for ident in reply.get("deleted") or []]
+                if isinstance(reply, dict) else []
+            )
+            if item.primitive_id not in deleted:
+                notes.append(
+                    f"the delete did not take the netflag {item.primitive_id} "
+                    f"(deleted={deleted}, notFound="
+                    f"{reply.get('notFound') if isinstance(reply, dict) else None}, "
+                    f"failed={reply.get('failed') if isinstance(reply, dict) else None}) "
+                    "— 没有保存"
+                )
+                return done(2, "failed", "netflag_delete_refused")
+            answered = await call(
+                "sch.place_power",
+                {"kind": flag_kind, "net": item.net,
+                 "x": item.to_at[0], "y": item.to_at[1],
+                 "rotation": item.from_rotation, "mirror": False,
+                 **({"pageUuid": page} if page else {})},
+                f"place the replacement {flag_kind} flag {item.net!r} at "
+                f"({item.to_at[0]:g}, {item.to_at[1]:g})",
+                writes=True,
+            )
+            report["write"]["calls"] += 1
+            if not isinstance(answered, dict):
+                notes.append(
+                    f"sch.place_power for {item.net!r} was refused — the flag is gone and "
+                    "its replacement is not on the page; 没有保存"
+                )
+                return done(2, "failed", "netflag_place_refused")
+            replacement_id = str(answered.get("uuid") or "")
+            entry["replacementId"] = replacement_id
+            entry["placement"] = answered
+            if not replacement_id:
+                notes.append(
+                    f"sch.place_power for {item.net!r} returned no primitive id — the "
+                    "replacement cannot be identified, so it is not counted as placed; "
+                    "没有保存"
+                )
+                return done(2, "failed", "netflag_place_no_uuid")
+            entry["ok"] = True
+            continue
+        params = {
+            "primitiveId": item.primitive_id,
+            "x": item.to_at[0], "y": item.to_at[1],
+            **({"pageUuid": page} if page else {}),
+        }
+        purpose = (
+            f"carry the {item.kind} {item.primitive_id} to "
+            f"({item.to_at[0]:g}, {item.to_at[1]:g}) with its group"
+        )
+        answered = await call("sch.modify_primitive", params, purpose, writes=True)
+        report["write"]["calls"] += 1
+        if answered is None:
+            last = records[-1]
+            readback = await call(
+                "sch.geometry", {},
+                f"read the page back after {item.primitive_id}'s carry went wrong",
+            )
+            at_target = False
+            if isinstance(readback, dict):
+                pose = moveblock.attachment_by_id(readback, item.primitive_id)
+                at_target = bool(pose and patchpin.same_point(pose.at, item.to_at))
+            report["attachmentOps"][index]["ok"] = at_target
+            if at_target:
+                notes.append(
+                    f"{item.primitive_id}'s carry reported a failure but the read-back "
+                    "shows it at its target — continuing, because the page is the authority"
+                )
+                continue
+            if last["unknown"]:
+                notes.append(
+                    f"{item.primitive_id}'s carry outcome is UNKNOWN ([{last['code']}] "
+                    f"{last['message']}) and the read-back does not show it at its target; "
+                    "nothing was retried"
+                )
+                return done(3, "unknown", "attachment_move_unknown")
+            if not isinstance(readback, dict):
+                notes.append(
+                    f"{item.primitive_id}'s carry failed and the page could not be read "
+                    "back, so whether it landed cannot be stated"
+                )
+                return done(3, "unknown", "readback_unavailable")
+            notes.append(
+                f"{item.primitive_id}'s carry was refused ([{last['code']}] "
+                f"{last['message']}); the read-back proves it did not land, so it is "
+                "tried once more (same rule as a part move, never a blind retry)"
+            )
+            answered = await call(
+                "sch.modify_primitive", params,
+                purpose + " (one retry, the first attempt provably did not land)",
+                writes=True,
+            )
+            report["write"]["calls"] += 1
+            if answered is None:
+                notes.append(
+                    f"{item.primitive_id} could not be carried after one verified retry — "
+                    "stopping (the group and its attachment are half-moved; re-plan after "
+                    "looking at the page); nothing was saved"
+                )
+                return done(2, "failed", "attachment_move_refused")
+        report["attachmentOps"][index]["ok"] = True
+        if isinstance(answered, dict) and answered.get("after"):
+            report["attachmentOps"][index]["answered"] = answered
+
+    placed_wire_ids: dict[str, str] = {}
     for index, item in enumerate(ops):
         points = [list(point) for point in item.points_after]
         route = addcomponent.wire_route(
@@ -32931,7 +33326,120 @@ async def _edit_apply_move_flow(
             )
             return done(2, "failed", "wire_refused")
         report["wireOps"][index]["ok"] = True
+        if isinstance(answered, dict) and answered.get("uuid"):
+            placed_wire_ids[item.primitive_id] = str(answered["uuid"])
         del route
+
+    # ---- 4c. wire-carried Name ATTRs: the redraw gives them a new id (700T3) --
+    # A V4 wire-attr is deleted with its wire; `sch.place_wire` with the net asks
+    # the host for a new one. Its id is allowed to change, but its text may not:
+    # find the **unique** visible Name=net ATTR under the wire just placed, and
+    # only when it is not already at the planned point hand it to
+    # `sch.move_attribute` with the parent/id/expectedKey/expectedValue pair.
+    # Zero/many candidates, a refused write or an `after` that disagrees stops
+    # before the save; nothing here invents a coordinate.
+    wire_attr_before = {
+        item.primitive_id: item for item in moveblock.attachments(geometry)
+        if item.carrier == "wire-attr"
+    }
+    attachment_index = {
+        item.primitive_id: index for index, item in enumerate(attachment_ops)
+    }
+    for op in attachment_ops:
+        planned_attr = wire_attr_before.get(op.primitive_id)
+        if planned_attr is None:
+            continue
+        index = attachment_index[op.primitive_id]
+        entry = report["attachmentOps"][index]
+        entry["carrier"] = "wire-attr"
+        parent = placed_wire_ids.get(op.wire_id, "")
+        if not parent:
+            notes.append(
+                f"the redrawn wire for {op.primitive_id}'s carrier {op.wire_id} returned "
+                "no primitive id — 新 ATTR 的父级无法定位，不猜；没有保存"
+            )
+            return done(2, "failed", "wire_attr_parent_missing")
+        listing = await call(
+            "sch.list_attributes",
+            {"pageUuid": page, "parentPrimitiveId": parent}
+            if page else {"parentPrimitiveId": parent},
+            f"find the new Name={op.net!r} ATTR under the redrawn wire {parent}",
+        )
+        rows = listing.get("attributes") if isinstance(listing, dict) else None
+        if not isinstance(rows, list):
+            notes.append(
+                f"the attributes of the redrawn wire {parent} could not be read — "
+                f"{op.primitive_id}'s replacement cannot be identified; 没有保存"
+            )
+            return done(2, "failed", "wire_attr_unreadable")
+        candidates = [
+            row for row in rows
+            if isinstance(row, dict)
+            and row.get("key") == "Name" and row.get("value") == op.net
+            and row.get("x") is not None and row.get("y") is not None
+            and row.get("valueVisible") is not False
+        ]
+        if not candidates:
+            notes.append(
+                f"the redrawn wire {parent} carries no visible Name={op.net!r} ATTR — "
+                f"{op.primitive_id} 的新宿主行找不到；没有保存"
+            )
+            return done(2, "failed", "wire_attr_not_found")
+        if len(candidates) > 1:
+            notes.append(
+                f"the redrawn wire {parent} carries {len(candidates)} visible "
+                f"Name={op.net!r} ATTRs — 多候选不挑第一枚；没有保存"
+            )
+            return done(2, "failed", "wire_attr_ambiguous")
+        replacement = candidates[0]
+        replacement_id = str(replacement.get("primitiveId") or "")
+        entry["replacementId"] = replacement_id
+        at_planned = (
+            abs(float(replacement["x"]) - float(op.to_at[0])) <= 1e-6
+            and abs(float(replacement["y"]) - float(op.to_at[1])) <= 1e-6
+        )
+        if at_planned:
+            entry["wireAttrMove"] = "already at target; zero move_attribute"
+            continue
+        params = {
+            "pageUuid": page,
+            "primitiveId": replacement_id,
+            "parentPrimitiveId": parent,
+            "expectedKey": "Name",
+            "expectedValue": op.net,
+            "x": op.to_at[0], "y": op.to_at[1],
+        }
+        answered = await call(
+            "sch.move_attribute", params,
+            f"restore the wire-carried Name {op.net!r} of {op.primitive_id} to "
+            f"({op.to_at[0]:g}, {op.to_at[1]:g}) on the redrawn wire",
+            writes=True,
+        )
+        report["write"]["calls"] += 1
+        if not isinstance(answered, dict):
+            notes.append(
+                f"sch.move_attribute for {replacement_id} ({op.net!r}) failed — "
+                "现场保留，没有保存"
+            )
+            return done(2, "failed", "wire_attr_move_refused")
+        entry["wireAttrMove"] = answered
+        if not answered.get("applied"):
+            notes.append(
+                f"sch.move_attribute for {replacement_id} ({op.net!r}) was not applied "
+                f"({answered.get('mismatched')}) — 没有保存"
+            )
+            return done(2, "failed", "wire_attr_move_refused")
+        after = answered.get("after") if isinstance(answered.get("after"), dict) else {}
+        if (
+            after.get("x") != op.to_at[0] or after.get("y") != op.to_at[1]
+            or after.get("key") not in (None, "Name")
+            or after.get("value") not in (None, op.net)
+        ):
+            notes.append(
+                f"sch.move_attribute reported applied for {replacement_id} but its "
+                f"`after` disagrees with the plan ({after!r}) — 没有保存"
+            )
+            return done(2, "failed", "wire_attr_move_refused")
 
     # ---- 5. the read-back: poses and endpoints, then the identity ----------
     verify = await call("sch.geometry", {}, "read the page back independently after the writes")
@@ -32951,7 +33459,10 @@ async def _edit_apply_move_flow(
         "pins": len(netlist_before),
         "differences": differences,
     }
-    state_after = moveblock.postcondition_problems(plan, geometry=verify, live=netlist_after)
+    state_after = moveblock.postcondition_problems(
+        plan, geometry=verify, live=netlist_after, before_geometry=geometry,
+        **({"to_host_rotation": repose_host} if repose_host else {}),
+    )
     report["verification"] = {
         "action": "sch.geometry (canvas) + sch.netlist (live, identity diff)",
         "canvas": state_after["canvas"],
@@ -33000,6 +33511,113 @@ async def _edit_apply_move_flow(
             f"{authorized!r} —— 事故报告；没有保存"
         )
         return done(2, "failed", "range_canvas_diff")
+    # 700T2: an in-place carry keeps its primitive id, so the page's attachment id
+    # set must be identical before and after. Any disappearance or appearance is an
+    # accident this plan did not authorise — the same "canvas is the judge" rule,
+    # applied to the attachments the plan named.
+    if attachment_ops:
+        before_rows = {
+            item.primitive_id: item for item in moveblock.attachments(geometry)
+        }
+        after_rows = {
+            item.primitive_id: item for item in moveblock.attachments(verify)
+        }
+        attachments_before = set(before_rows)
+        attachments_after = set(after_rows)
+        planned_ids = {item.primitive_id for item in attachment_ops}
+        # 700T3: only a **planned wire-attr keep** may change id, and only to the
+        # unique same-kind/net/point/rotation ATTR on a wire this plan redrew.
+        # Every other attachment id must be untouched.
+        wire_attr_planned = {
+            primitive_id for primitive_id in planned_ids
+            if before_rows.get(primitive_id) is not None
+            and before_rows[primitive_id].carrier == "wire-attr"
+        }
+        netflag_planned = {
+            item.primitive_id for item in attachment_ops
+            if item.action == "move-with-group"
+            and before_rows.get(item.primitive_id) is not None
+            and before_rows[item.primitive_id].kind == "netflag"
+            and before_rows[item.primitive_id].carrier != "wire-attr"
+        }
+        replacements: list[dict] = []
+        allowed_new_ids: set[str] = set()
+        replacement_problems: list[str] = []
+        for item in attachment_ops:
+            if item.primitive_id not in wire_attr_planned:
+                continue
+            candidates = moveblock.wire_attr_replacements(
+                verify, plan.change.wire_ops, item
+            )
+            if len(candidates) != 1:
+                replacement_problems.append(
+                    f"wire-attr {item.primitive_id} ({item.net!r}) has "
+                    f"{len(candidates)} replacement candidate(s) — 只允许唯一同 "
+                    "kind/net/to/rotation 的 ATTR"
+                )
+                continue
+            replacement = candidates[0]
+            allowed_new_ids.add(replacement.primitive_id)
+            replacements.append({
+                "from": item.primitive_id,
+                "to": replacement.primitive_id,
+                "kind": replacement.kind,
+                "net": replacement.net,
+                "at": {"x": replacement.at[0], "y": replacement.at[1]},
+                "action": item.action,
+            })
+        # 700T4: a planned netflag move-with-group is delete + `sch.place_power`,
+        # so its old id must be gone and exactly one proven replacement may take
+        # its place. Any other vanished/appeared flag is still an accident.
+        for item in attachment_ops:
+            if item.primitive_id not in netflag_planned:
+                continue
+            candidates = moveblock.netflag_replacements(
+                verify, plan.change.wire_ops, item,
+                power_kind=before_rows[item.primitive_id].power_kind,
+            )
+            if len(candidates) != 1:
+                replacement_problems.append(
+                    f"netflag {item.primitive_id} ({item.net!r}) has "
+                    f"{len(candidates)} replacement candidate(s) — 只允许唯一同 "
+                    "kind/net/to/rotation 且 to 为计划新线端点的旗"
+                )
+                continue
+            replacement = candidates[0]
+            allowed_new_ids.add(replacement.primitive_id)
+            replacements.append({
+                "from": item.primitive_id,
+                "to": replacement.primitive_id,
+                "kind": replacement.kind,
+                "net": replacement.net,
+                "at": {"x": replacement.at[0], "y": replacement.at[1]},
+                "action": item.action,
+            })
+        expected_after = (
+            attachments_before - wire_attr_planned - netflag_planned
+        ) | allowed_new_ids
+        unexpected_vanished = sorted(expected_after - attachments_after)
+        unexpected_appeared = sorted(attachments_after - expected_after)
+        report["range"]["attachmentsVanished"] = sorted(
+            attachments_before - attachments_after
+        )
+        report["range"]["attachmentsAppeared"] = sorted(
+            attachments_after - attachments_before
+        )
+        report["range"]["attachmentsPlanned"] = sorted(planned_ids)
+        if replacements or wire_attr_planned or netflag_planned:
+            report["range"]["attachmentsReplaced"] = replacements
+            report["range"]["attachmentsUnexpectedVanished"] = unexpected_vanished
+            report["range"]["attachmentsUnexpectedAppeared"] = unexpected_appeared
+        if replacement_problems or unexpected_vanished or unexpected_appeared:
+            notes.append(
+                "附件身份级范围差异不对："
+                + ("；".join(replacement_problems) if replacement_problems else "")
+                + (f" 非计划消失 {unexpected_vanished!r}" if unexpected_vanished else "")
+                + (f" 非计划新增 {unexpected_appeared!r}" if unexpected_appeared else "")
+                + " —— 换 id 只允许本计划 wire-attr 的唯一替换；事故报告；没有保存"
+            )
+            return done(2, "failed", "range_attachment_diff")
 
     # ---- 6b. no new findings (there is no rule of our own to re-review) -----
     after_export = await _live_project_export(call, notes)
@@ -33064,7 +33682,12 @@ async def _edit_apply_move_flow(
     )
     report["final"] = (
         f"{len(moves)} part(s) moved by ({dx:g}, {dy:g}), the netlist is identical "
-        f"({len(netlist_before)} pins compared), {len(ops)} wire(s) redrawn, saved"
+        f"({len(netlist_before)} pins compared), {len(ops)} wire(s) redrawn"
+        + (
+            f", {len(attachment_ops)} attachment(s) kept or replaced as planned"
+            if attachment_ops else ""
+        )
+        + ", saved"
     )
     return done(0, "applied")
 
@@ -33194,6 +33817,62 @@ def _cmd_edit_apply(args: argparse.Namespace) -> int:
     except ChangePlanError as exc:
         print(f"boardwise edit apply: {exc}", file=sys.stderr)
         return 5
+
+    # 700T2: a plan that carries `change.attachmentOps` may only execute when its
+    # recomputable after proof (`<plan>.with_suffix('.after.json')`) verifies. The
+    # engine rebuilds the whole proof document from the plan file and the proof's
+    # own input, so a missing sidecar, a broken JSON, a tampered document, a review
+    # that is not ok and a proof about another page are all refused here — before
+    # `_open_cli`, with the bridge never contacted. The wording keeps 700R's
+    # claims (cannot execute, nothing was opened, readable) because that is
+    # exactly what a proof-less attachment plan still is.
+    # 700V3: a moveVersion 2 re-orientation owes the same proof even when it
+    # carries **no** attachment row (an empty decision table is legal), so the
+    # gate opens on the row's version too. The v1 path is untouched.
+    reoriented = [row for row in plan.change.moves if row.move_version == 2]
+    if plan.change.attachment_ops or reoriented:
+        from .engines import agentadjusted
+
+        proof_path = Path(args.plan).with_suffix(".after.json")
+        refusal = ""
+        try:
+            proof = json.loads(proof_path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            refusal = f"there is no after proof at {proof_path}"
+        except OSError as exc:
+            refusal = f"the after proof {proof_path} cannot be read ({exc})"
+        except ValueError as exc:
+            refusal = f"the after proof {proof_path} is not JSON ({exc})"
+        if not refusal:
+            try:
+                agentadjusted.verify_after_proof(plan, proof, args.plan)
+            except ValueError as exc:
+                refusal = f"the after proof {proof_path} did not verify ({exc})"
+        if refusal:
+            if plan.change.attachment_ops:
+                print(
+                    "boardwise edit apply: this build reads change.attachmentOps but "
+                    "cannot execute attachment moves without a verified after proof "
+                    f"({len(plan.change.attachment_ops)} row(s): "
+                    + ", ".join(
+                        f"{item.kind} {item.primitive_id} ({item.action})"
+                        for item in plan.change.attachment_ops
+                    )
+                    + f"); nothing was opened, read from the editor or written — this plan "
+                    f"is readable, not executable: {refusal}",
+                    file=sys.stderr,
+                )
+            else:
+                print(
+                    "boardwise edit apply: this build reads a moveVersion 2 "
+                    "re-orientation but cannot execute it without a verified after "
+                    "proof (it carries no attachment row, so the proof is the only "
+                    "statement that the rotation landed); nothing was opened, read "
+                    "from the editor or written — this plan is readable, not "
+                    f"executable: {refusal}",
+                    file=sys.stderr,
+                )
+            return 5
 
     # Stamped before the first bridge call: step 7 compares the snapshot's
     # mtime against this, and a save that landed during the run must count.
@@ -33742,17 +34421,24 @@ def _skill_label(harness: str) -> str:
 
 
 def _dsh_skill_fix(status) -> str:
-    """The dsh fix: the workspace copy, never a Kimi/Claude install (537A).
+    """The dsh fix: the workspace copy, installed by the command that owns it (704).
 
     dsh loads its skill from the workspace it was opened on (``.agents/skills``),
-    so there is no user-level directory for it and no install command to run.
-    Sending a dsh user to `install-skill` was the measured complaint: the report
-    asked for two installations the session never reads.
+    so the destination is a **workspace** path, not a user-level directory.
+    Sending a dsh user to the two user-level installs was the measured complaint
+    (537A). Telling them there was no command at all was the next one (704: on a
+    real machine the user copied the file out of ``_MEI`` by hand while
+    `install-skill --harness dsh` printed "nothing to install"). The command
+    exists and writes exactly this path, with the same idempotence, the same
+    backup rule and the same ``references/`` sync as the user-level destinations —
+    so the fix line names the command instead of describing a manual copy.
     """
     return (
         "dsh 扫的是**工作区**的 .agents/skills/boardwise/SKILL.md，不是用户级 skill "
-        f"目录，所以这一项没有安装命令可跑：把本构建带的 SKILL.md 逐字节放到 {status.path} "
-        "（仓库里那份就是权威，和本构建带的那份由 tests/test_doc_claims.py 盯着同步）"
+        "目录：在要被 dsh 打开的那个工作区根目录下跑 "
+        "`boardwise install-skill --harness dsh`，它把这个文件装到 "
+        f"{status.path}（同目录的 references/ 一起同步；同一份再跑一次是 already "
+        "current、不重写；那里原有的异版先备份成 SKILL.md.bak-<年月日-时分秒> 再覆盖）"
     )
 
 
@@ -34491,6 +35177,15 @@ def _cmd_install_skill(args: argparse.Namespace) -> int:
     ``--agent`` is not a third destination but the way out of the list (062):
     :func:`_print_agent_install_prompt` writes nothing and is handled first, so
     the flag cannot pick up any of the filesystem work below by accident.
+
+    ``--harness dsh`` (704) is the one destination that is **not** user-level:
+    dsh loads its SOP from the workspace it was opened on, so that run writes
+    ``Path.cwd()/.agents/skills/boardwise/SKILL.md`` — the exact file
+    :func:`skill_install.doctor_skill_statuses` judges, which is why "doctor
+    says red" and "the installer has nowhere to put it" was a contradiction and
+    not a documentation problem. It stays out of the ``all`` default for the
+    same reason: "every harness" must never mean "whatever directory this
+    command was run from".
     """
     from . import resources, skill_install
 
@@ -34510,21 +35205,49 @@ def _cmd_install_skill(args: argparse.Namespace) -> int:
 
     # None is `--harness`'s default (see the parser): "every harness" is the
     # default, and writing the default out is still a refusal next to `--agent`.
+    # The advisory harnesses ride along **in the default list** so their sentence
+    # keeps being printed (704: it now says where the workspace install is instead
+    # of "there is nothing to install"), and are then filtered out of the
+    # filesystem work below — `all` must not write a workspace directory.
     harnesses = (
-        skill_install.HARNESSES if args.harness in (None, "all") else (args.harness,)
+        (*skill_install.HARNESSES, *skill_install.ADVISORY_HARNESSES)
+        if args.harness in (None, "all")
+        else (args.harness,)
     )
-    # Advisory harnesses read the **workspace's** AGENTS.md, so there is no
-    # user-level directory to write (or remove). They are answered out loud and
-    # then skipped: `--harness dsh` must be a sentence, never `unknown harness`,
-    # and it must not quietly write a path this build invented.
-    for harness in (h for h in harnesses if h in skill_install.ADVISORY_HARNESSES):
+    # Advisory harnesses read the **workspace's** copy of the SOP, so the default
+    # `all` has no destination for them: they are answered out loud and then
+    # skipped, because writing a user-level directory this build invented is the
+    # silent wrong-place write the module exists to prevent. `--harness dsh`
+    # (704) is the explicit opposite — that one *does* have a destination, the
+    # current workspace's `.agents/skills/boardwise`, and it goes through the
+    # same `install`/`uninstall` below rather than a second installer.
+    explicit_dsh = args.harness == skill_install.DSH_HARNESS
+
+    def destination(harness: str) -> Path | None:
+        """The directory to write for one harness; only dsh's is a workspace path.
+
+        Passed as ``home`` because :func:`skill_install.skill_dir` returns an
+        explicit home **before** it consults ``HARNESS_DIRS`` — dsh is
+        deliberately not in that map, and spelling the destination here keeps
+        both ends of the pair (install, uninstall) on one path.
+        """
+        if harness == skill_install.DSH_HARNESS:
+            return skill_install.workspace_skill_path().parent
+        return None
+
+    for harness in (
+        h for h in harnesses
+        if h in skill_install.ADVISORY_HARNESSES and not explicit_dsh
+    ):
         print(
             f"boardwise install-skill [{harness}]: nothing to "
-            f"{'remove' if args.uninstall else 'install'} — "
+            f"{'remove' if args.uninstall else 'install'} by default — "
             f"{skill_install.ADVISORY_HARNESSES[harness]}"
         )
     harnesses = tuple(
-        h for h in harnesses if h not in skill_install.ADVISORY_HARNESSES
+        h
+        for h in harnesses
+        if h not in skill_install.ADVISORY_HARNESSES or explicit_dsh
     )
     if not harnesses:
         return 0
@@ -34534,7 +35257,9 @@ def _cmd_install_skill(args: argparse.Namespace) -> int:
         for harness in harnesses:
             try:
                 outcome = skill_install.uninstall(
-                    harness=harness, references=resources.skill_reference_paths()
+                    destination(harness),
+                    harness=harness,
+                    references=resources.skill_reference_paths(),
                 )
             except skill_install.SkillInstallError as exc:
                 print(f"boardwise install-skill [{harness}]: {exc}", file=sys.stderr)
@@ -34555,8 +35280,12 @@ def _cmd_install_skill(args: argparse.Namespace) -> int:
         return 1
     for harness in harnesses:
         try:
-            outcome = skill_install.install(source, harness=harness,
-                                            references=references)
+            outcome = skill_install.install(
+                source,
+                destination(harness),
+                harness=harness,
+                references=references,
+            )
         except skill_install.SkillInstallError as exc:
             print(f"boardwise install-skill [{harness}]: {exc}", file=sys.stderr)
             failed = True

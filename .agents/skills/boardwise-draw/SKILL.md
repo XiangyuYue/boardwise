@@ -28,6 +28,87 @@ whenToUse: 提到原理图绘制、画图/落图、PresentationSpec、功能岛/
   约束不能猜语义，Agent 必须补显式规格，或派单修解释器的通用能力。
 - 一句话：**图读不懂，先查语义与约束，再查算法。**
 
+## 0A. agent 子岛工作台（700E–K 已实测的可操作路径）
+
+顺序就是合同，跳一步都不算完成：
+
+1. **事实查询**：先把件、脚、网事实摆上桌——owner 脚、共享网、中间网上的**全部**脚。
+   规格里每个归属、每条链、每个附件都要落回一个真实存在的件与脚；查不到就补事实或停下问，
+   **不改网表**。
+2. **modules / core / islands**：先按功能分组（`modules`），每组指定一个 `core` 岛，其余子岛
+   写 `group` / `owner` / `kind` / `role`。每个岛一句话说得清功能，三条理由照 §2 写。
+3. **阅读关系**：主信号链与第三脚取样用 `mainPaths`（可带 `attachments`）；页级版式只用
+   `islands[].side`。这三个键各管一件事，不要互相顶替。
+4. **编译**：先 `compile_islands`（逐岛 block/plan/gate，一岛失败只拒该岛），再
+   `boardwise draw compile` 出整页候选；`ok=True` 才允许 `boardwise draw plan` →
+   `boardwise draw apply`。
+5. **逐脚**：整页 pin audit 全表（pins / nets / nc / groups / partitionEqual / missing /
+   extra / unwired / 岛戳）——任一脚不通整张判废，没有"差不多"。
+6. **独立视觉**：另开上下文逐岛四问（§5）；实现者不给自己签字（§5B）。
+
+- **`functional` 何时用**：一个**有自己名字、但不是第二个 core** 的功能卫星岛（主开关、辅助
+  供电、整流、反馈这类）。`owner` 必须写在该组 `core` 岛里的件上，且它与卫星在电路上共享
+  至少一条网——`core/archipelago.py` 对所有非 core 岛统一校验，`functional` 自动继承，绕不过。
+  `role` 仍说它是 primary / secondary / feedback / control 哪一个；`functional` 允许信号网与
+  多脚件，`decoupling` / `bulk` 仍只限电源。
+- **`seriesBranches` 只给 private-middle 两件链**：五键封闭，读作
+  `from → parts[0] → middleNet → parts[1] → to`。中间网若还有第三个脚（典型：分压中点接取样脚，
+  P5 是 `FB_SENSE` + `U4.REF`），V4 会以 `circuit-invalid` 拒掉整页——**这不是放宽 V4 的理由**，
+  改用 `mainPaths` 的 `attachments` 声明"宿主站在链的哪一侧、哪个脚落在中间网"。不许把三脚
+  关系塞进 `seriesBranches`、删臂或拆名改网表。
+- **`attachments` 只表达宿主离轴侧接**：`mainPaths[]` 的可选 `attachments`，每项恰好
+  `part` / `pin` / `side` 三键，`side` ∈ `left` / `right` / `top` / `bottom`（宿主**本体**所在侧）。
+  解释器自己选合法姿态、把该脚坐到链的中间网；**禁写坐标、`offset`、`gap`、`rotation`、
+  `mirror` 一类姿态锁**。不写 `attachments` 时旧图逐字节不变（700H 钉住）。
+- **`side` 只管页级槽位**：`islands[].side` 只把该岛自己的槽位移一列或一行（一个 side 只动
+  一个轴），冲突交页级防重叠；它**不改**功能归属——`parts` / 网 / `owner` / `kind` 仍是归属的
+  唯一陈述。没写 side 的文档逐字节不变（700J 钉住）。
+- **记账**：`automatic` / `reference-replay` / `agent-adjusted` 三本账不混；缺省不写就是
+  automatic，受守卫接口的位姿/可见性微调记 `agent-adjusted`、留前后证据并重跑三关。一次微调
+  不关闭解释器的能力缺口。
+
+### 0A.1 拒因路由（先分诊，再动手）
+
+| 拒因 | 谁该动 | 动作 | 必须停下 |
+|---|---|---|---|
+| V4 `private-middle`（`circuit-invalid`：中间网还有第三脚） | agent 改语义表达 | 换成 `mainPaths` + `attachments` 声明第三脚宿主；不得拿 `serviceGroups` 冒充通用功能岛 | 不许放宽 V4、删臂、拆名改网表 |
+| **假** `no clear way out`（`_stub_cost` key[4] 把附着件自身 extent 当障碍） | 解释器通用能力 | 只过滤 key[4]（700C 变体 D，已落生产） | **禁变体 A**：key[4]+key[5] 同放宽把 SEC_SW 从 62 缩到 30、挤到脚名；禁为过图调阈值 |
+| **真** `no clear way out`（几何上确实无路） | agent 改显式座位关系，或派单 | 补显式座位合同或换符号；确需改岛必须按 §2 重写功能理由 | 不许旋转文字、缩桩、放大页框掩盖 |
+| U 形链（中点回线绕宿主本体；700H 画出 125 / 理想 70） | 解释器通用能力（中间网链序） | 修链序与路由（700I 已回到 70）并加回归 | 不许手改 segments、删中间网段 |
+| 包块超界（`layout-unsat`，岛块越出 `--page-box`） | agent 改页级槽位，或派单包装 | 先看 `islands[].side` 槽位与包块读数，再决定岛/页 | **禁放大页框**、禁改 keep-out 与底部空白凑过 |
+| 文字 / native 未校准（`min_text_gap=0`、没有已校准文字锚） | 不归画图代理 | 记未验收，等 profile 校准后重编 | **禁落图、禁端给用户**、禁删字或隐藏文字冒充通过 |
+
+### 0A.2 最小 P5 风格声明片段（只示范关系，不写坐标）
+
+```jsonc
+// 字段名与生产合同一致；省略 modules 与其余岛，且没有任何坐标/锁
+"islands": [
+  {"id": "bridge", "parts": ["T1", "U5"], "role": "bridge", "kind": "core",
+   "group": "flyback", "owner": "T1"},
+  {"id": "feedback", "parts": ["R7", "R8", "U4", "R9"], "role": "feedback",
+   "kind": "functional", "group": "flyback", "owner": "U5", "side": "bottom"}
+],
+"mainPaths": [
+  {"id": "feedback_divider",
+   "chain": ["net:VOUT", "part:R7", "net:FB_SENSE", "part:R8", "net:SEC_GND"],
+   "attachments": [{"part": "U4", "pin": "REF", "side": "right"}]}
+]
+```
+
+读法：`bridge` 是唯一的 core，`feedback` 是挂在它上面的 `functional` 卫星（owner `U5` 在
+core 岛里、与反馈件共享网）；`side: "bottom"` 只把反馈岛放到页级底行；三脚取样关系写在
+`mainPaths` 的 `attachments`，`FB_SENSE` 不进 `seriesBranches`。
+
+### 0A.3 当前边界（写死，别越界）
+
+- **多 group assembler 未做**：700E–J 的整页候选只验证过「单 group + 多子岛」；把**多个
+  group** 装进一页的装配没有实现、也没有证据，不要把多 group 需求写成"已有"，需要就派单。
+- **文字 / native profile 未校准不得落图**：`min_text_gap=0`、位号/值没有已校准文字锚、
+  空心 body 不是 native symbol art——这三样没解决，只算机器读数通过。
+- **机器 ok ≠ P5 视觉通过**：700E–J 的 32 脚 / 14 网 / 0 NC、`FB_SENSE`=70、包块合格只证明
+  电气与编译；主代理在 `evidence/700j/MAIN-REVIEW.md` 的裁决是"最终原生证据未过"。本工作台
+  不把 700E–J 写成最终交付；P5 完成必须有独立上下文的视觉签字（§5B）。
+
 ## 1. 语义归属优先
 
 功能岛按**电路功能与阅读关系**划分。**不许为了绕开编译器位姿、碰撞、布线或页框困难，

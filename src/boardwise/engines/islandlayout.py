@@ -105,7 +105,7 @@ from ..core.partkind import (
     PartDeclarations,
     classify_part,
 )
-from ..core.presentationspec import PresentationSpec
+from ..core.presentationspec import PresentationPath, PresentationSpec, SeriesBranch
 from ..core.symbolprofile import (
     Box,
     FLAG_GLYPH_KIND_GND,
@@ -425,6 +425,14 @@ class IslandSubgraph:
     #: legacy island list that states none.  Carried so `layout_island` can stamp
     #: the block without re-reading the presentation.
     group: str = ""
+    #: 700J: the island's stated ``side`` (left/right/top/bottom), verbatim, and
+    #: ``""`` when the document states none.  It is a **spatial/reading**
+    #: statement about where the island is drawn, never a functional one — the
+    #: parts and nets above are the whole of what the island *is* — so it travels
+    #: with the subgraph to `layout_island` (which stamps it on the block) and is
+    #: read by the page's slot table (`_page_slots`).  Nothing in the local placer
+    #: reads it: 700J consumes it at page level only.
+    side: str = ""
 
     @property
     def internal_nets(self) -> tuple[IslandNet, ...]:
@@ -653,6 +661,10 @@ def island_subgraph(
         # block (and then the page plan) can state which drawing this is a piece
         # of.  A legacy island states none and nothing is invented.
         group=getattr(island, "group", "") or "",
+        # 700J: the island's stated side travels the same way and is **not**
+        # defaulted to a direction — an unstated side is the empty word, because
+        # "no island-level preference" is not "the default" (536's own reading).
+        side=getattr(island, "side", "") or "",
     )
 
 
@@ -904,6 +916,443 @@ def _service_for(
     return None if best is None else best[1]
 
 
+#: 700H: the direction a host's attachment foot must point for each declared
+#: side. The side names where the **body** stands, so the foot points the other
+#: way — a host on the chain's right faces left.
+_ATTACHMENT_INWARD: dict[str, tuple[float, float]] = {
+    "left": (1.0, 0.0),
+    "right": (-1.0, 0.0),
+    "top": (0.0, -1.0),
+    "bottom": (0.0, 1.0),
+}
+
+
+def _attachment_arms(
+    main_paths: Sequence[PresentationPath], subgraph: IslandSubgraph
+) -> list[SeriesBranch]:
+    """The series arm each **attached** mainPaths entry already states (700H).
+
+    The chain ``net:from — part:a — net:middle — part:b — net:to`` is exactly
+    the five facts :class:`SeriesBranch` carries, so the seat is not re-invented:
+    an entry that wrote an attachment is read as that arm and handed to the same
+    700F consumer. A path without attachments, or one whose parts are not both
+    on this island, adds nothing.
+    """
+    arms: list[SeriesBranch] = []
+    for path in main_paths:
+        if not path.attachments:
+            continue
+        kinds = [step.partition(":")[0] for step in path.chain]
+        if kinds != ["net", "part", "net", "part", "net"]:
+            continue
+        names = [step.partition(":")[2] for step in path.chain]
+        parts = (names[1], names[3])
+        if any(part not in subgraph.parts for part in parts):
+            continue
+        arms.append(SeriesBranch(
+            id=path.id or "path", from_net=names[0], to_net=names[4],
+            parts=parts, middle_net=names[2],
+        ))
+    return arms
+
+
+def _attachment_chains(
+    main_paths: Sequence[PresentationPath], subgraph: IslandSubgraph
+) -> dict[str, tuple[IslandPin, ...]]:
+    """The wiring order an attached host states for its middle net (700I).
+
+    A chain that states an attachment is a **divider with a tap**: the host's foot
+    is slid onto the middle net's trunk, so that net's feet are not three points
+    around a hub but one line — ``first``'s foot, the host's foot, ``second``'s
+    foot.  Wiring them in the hub's angular order draws ``first``→``second``
+    *around* the host and then a tap back: 700H measured **125** units over a
+    **70**-unit trunk (a ``-50`` U plus the 35-unit tap), and the reader sees a
+    box, not a T.  So this returns, for that one net only, the order the document
+    states: ``R7.2 → U4.REF → R8.1`` — its exact reverse is the same picture, and
+    both read as two short links through the tap.
+
+    Nothing else is here: a path without attachments, and every other net of the
+    island, keeps :func:`_chain_order`.  A middle net that carries a foot this
+    chain does not model is **refused by name** — the trunk has no midpoint to
+    tap if a fourth pin sits on it, and a silently dropped pin is the one outcome
+    this must never produce (S-07).
+    """
+    chains: dict[str, tuple[IslandPin, ...]] = {}
+    for path in main_paths:
+        if not path.attachments:
+            continue
+        kinds = [step.partition(":")[0] for step in path.chain]
+        if kinds != ["net", "part", "net", "part", "net"]:
+            raise ValueError(
+                f"mainPaths entry {path.id!r} states attachments, but its chain "
+                f"reads {', '.join(kinds) or 'nothing'} — an attachment is seated "
+                "on a two-part chain net:part:net:part:net"
+            )
+        names = [step.partition(":")[2] for step in path.chain]
+        first, second, middle = names[1], names[3], names[2]
+        if first not in subgraph.parts or second not in subgraph.parts:
+            continue
+        here = next((net for net in subgraph.nets if net.net_id == middle), None)
+        if here is None or len(here.pins) < 2:
+            continue
+        # The same foot :func:`_seat_attachments` measured the trunk from, so the
+        # order and the seat are read off one pin each, not two guesses.
+        first_pin = next((pin for pin in here.pins if pin.part_id == first), None)
+        second_pin = next((pin for pin in here.pins if pin.part_id == second), None)
+        if first_pin is None or second_pin is None:
+            continue
+        taps: list[IslandPin] = []
+        for attachment in path.attachments:
+            tap = next(
+                (pin for pin in here.pins
+                 if pin.part_id == attachment.part
+                 and pin.pin == attachment.pin),
+                None,
+            )
+            if tap is not None and tap not in taps:
+                taps.append(tap)
+        chain = (first_pin, *taps, second_pin)
+        extras = [pin for pin in here.pins if pin not in chain]
+        if extras:
+            raise ValueError(
+                f"net {middle!r}: mainPaths entry {path.id!r} states the chain "
+                + " → ".join(str(pin) for pin in chain)
+                + ", but this island's segment of that net also carries "
+                + ", ".join(str(pin) for pin in extras)
+                + " — a trunk with an unmodelled foot has no midpoint for the "
+                "attachment to tap, so that member is named rather than dropped"
+            )
+        chains[middle] = chain
+    return chains
+
+
+def _box_hits_segment(
+    box: Box, a: tuple[float, float], b: tuple[float, float]
+) -> bool:
+    """Does the segment ``a``–``b`` touch the closed box? (Liang–Barsky.)"""
+    x0, y0, x1, y1 = box
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    low, high = 0.0, 1.0
+    for p, q in (
+        (-dx, a[0] - x0), (dx, x1 - a[0]),
+        (-dy, a[1] - y0), (dy, y1 - a[1]),
+    ):
+        if p == 0.0:
+            if q < 0.0:
+                return False
+            continue
+        r = q / p
+        if p < 0.0:
+            if r > high:
+                return False
+            low = max(low, r)
+        else:
+            if r < low:
+                return False
+            high = min(high, r)
+    return low <= high
+
+
+def _seat_attachments(
+    main_paths: Sequence[PresentationPath],
+    *,
+    facts: IslandFacts,
+    subgraph: IslandSubgraph,
+    book: Mapping[str, SymbolProfile],
+    circuit: CircuitSpec,
+    origins: dict[str, tuple[float, float]],
+    poses: dict[str, SymbolPose],
+    anchor: str,
+) -> bool:
+    """Turn each attached host to face its chain and put its foot on the trunk's T.
+
+    The chain is already seated by :func:`_series_services` /
+    :func:`_series_order`, so the trunk is the segment between the two feet on
+    the middle net and its midpoint is where a tap belongs. The host's **legal
+    poses** are the profile's own; the one whose attachment foot points into the
+    chain (and whose body does not cross the trunk) is taken, and the whole
+    island is shifted rigidly so that foot lands on that midpoint. Nothing is
+    guessed and nothing is hand-placed: the pose is a profile fact, the origin
+    is derived from the chain's feet, and the side is the document's statement.
+
+    A shape this cannot draw is refused by name instead of drawn half-way.
+    """
+    moved = False
+    for path in main_paths:
+        if not path.attachments:
+            continue
+        kinds = [step.partition(":")[0] for step in path.chain]
+        if kinds != ["net", "part", "net", "part", "net"]:
+            raise ValueError(
+                f"mainPaths entry {path.id!r} states attachments, but its chain "
+                f"reads {', '.join(kinds) or 'nothing'} — an attachment is seated "
+                "on a two-part chain net:part:net:part:net"
+            )
+        names = [step.partition(":")[2] for step in path.chain]
+        first, second, middle = names[1], names[3], names[2]
+        if first not in subgraph.parts and second not in subgraph.parts:
+            continue
+        if first not in subgraph.parts or second not in subgraph.parts:
+            outside = first if first not in subgraph.parts else second
+            raise ValueError(
+                f"mainPaths entry {path.id!r} names {first!r} and {second!r} as one "
+                f"chain, but {outside!r} is not on island {subgraph.island_id!r} — "
+                "an attached chain is seated by one island's placer"
+            )
+        here = facts.net_pins_here.get(middle, ())
+        for attachment in path.attachments:
+            if attachment.side not in _ATTACHMENT_INWARD:
+                raise ValueError(
+                    f"mainPaths entry {path.id!r} attaches {attachment.part!r} on "
+                    f"side {attachment.side!r}; the sides are "
+                    + ", ".join(sorted(_ATTACHMENT_INWARD))
+                )
+            if attachment.part not in subgraph.parts:
+                raise ValueError(
+                    f"mainPaths entry {path.id!r} attaches {attachment.part!r}, but "
+                    f"it is not on island {subgraph.island_id!r} — the host is "
+                    "seated beside the chain it serves, on that chain's island"
+                )
+            profile = book[circuit.part(attachment.part).symbol_ref]
+            pin = profile.pin(attachment.pin)
+            if pin is None:
+                raise ValueError(
+                    f"mainPaths entry {path.id!r} attaches "
+                    f"{attachment.part}.{attachment.pin}, but the symbol profile "
+                    f"{profile.symbol_ref!r} has no pin {attachment.pin!r}"
+                )
+            if not any(
+                item.part_id == attachment.part and item.pin == attachment.pin
+                for item in here
+            ):
+                members = ", ".join(f"{item.part_id}.{item.pin}" for item in here) or "nothing"
+                raise ValueError(
+                    f"mainPaths entry {path.id!r} attaches "
+                    f"{attachment.part}.{attachment.pin} to {middle!r}, but on island "
+                    f"{subgraph.island_id!r} that net carries {members} — the foot "
+                    "named by the attachment must be on the chain's middle node"
+                )
+            parent_pin = next(item for item in here if item.part_id == first)
+            child_pin = next(item for item in here if item.part_id == second)
+            trunk_start = _posed_point(
+                book[circuit.part(first).symbol_ref].pin(parent_pin.pin).tip,
+                poses[first], origins[first],
+            )
+            trunk_end = _posed_point(
+                book[circuit.part(second).symbol_ref].pin(child_pin.pin).tip,
+                poses[second], origins[second],
+            )
+            if trunk_start == trunk_end:
+                raise ValueError(
+                    f"mainPaths entry {path.id!r} seats {first!r} and {second!r} on "
+                    f"one point of {middle!r}; a chain with no trunk has no midpoint "
+                    "for the attachment foot to tap"
+                )
+            midpoint = (
+                (trunk_start[0] + trunk_end[0]) / 2.0,
+                (trunk_start[1] + trunk_end[1]) / 2.0,
+            )
+            inward = _ATTACHMENT_INWARD[attachment.side]
+            chosen: tuple[SymbolPose, tuple[float, float]] | None = None
+            for pose in profile.poses:
+                outward = _pin_outward(profile, attachment.pin, pose)
+                if outward[0] * inward[0] + outward[1] * inward[1] < 1.0 - 1e-9:
+                    continue
+                tip_offset = _posed_point(pin.tip, pose, (0.0, 0.0))
+                shift = (
+                    midpoint[0] - (origins[attachment.part][0] + tip_offset[0]),
+                    midpoint[1] - (origins[attachment.part][1] + tip_offset[1]),
+                )
+                host_origin = (
+                    origins[attachment.part][0] + shift[0],
+                    origins[attachment.part][1] + shift[1],
+                )
+                # The **body** only: `_part_box` also holds every pin tip, and
+                # the attachment foot is meant to touch the trunk — checking the
+                # tips would refuse every pose. The body is what must stay off it.
+                body_box = pose_box(
+                    profile.body, rotation=pose.rotation, mirror=pose.mirror,
+                    ox=host_origin[0], oy=host_origin[1],
+                )
+                if body_box is not None and _box_hits_segment(
+                    body_box, trunk_start, trunk_end,
+                ):
+                    continue
+                chosen = (pose, shift)
+                break
+            if chosen is None:
+                raise ValueError(
+                    f"mainPaths entry {path.id!r} attaches {attachment.part}."
+                    f"{attachment.pin} on side {attachment.side!r}, but no legal "
+                    f"pose of {profile.symbol_ref!r} points that foot at the chain "
+                    "with its body clear of the trunk — the side must be one the "
+                    "chain's own axis leaves free (left/right for a vertical chain)"
+                )
+            pose, shift = chosen
+            # Only the **host** moves: the chain keeps the seat 700F gave it, and
+            # the host is slid until its foot reaches the trunk. Shifting the
+            # whole island instead would move the trunk with it and change no
+            # relation — that is the cancellation this line exists to avoid.
+            origins[attachment.part] = (
+                origins[attachment.part][0] + shift[0],
+                origins[attachment.part][1] + shift[1],
+            )
+            poses[attachment.part] = pose
+            # The island's local frame is the anchor's: a rigid shift of the whole
+            # picture back onto the origin changes no relation, and keeps every
+            # island's frame comparable. It runs **after** the host's own move, so
+            # it re-bases the corrected picture instead of undoing the correction.
+            base = origins.get(anchor, (0.0, 0.0))
+            if base != (0.0, 0.0):
+                for part_id in origins:
+                    origins[part_id] = (
+                        origins[part_id][0] - base[0],
+                        origins[part_id][1] - base[1],
+                    )
+            moved = True
+    return moved
+
+
+def _series_services(
+    subgraph: IslandSubgraph,
+    facts: IslandFacts,
+    series: Sequence[SeriesBranch],
+    anchor: str,
+) -> tuple[dict[str, _Service], dict[str, str]]:
+    """The service each **declared** series arm's second part owns (700F).
+
+    ``seriesBranches`` states a reading relation the partition cannot carry:
+    ``parts[0]`` is the part against the host end, ``parts[1]`` the one against
+    the terminal end, and ``middle_net`` is the node the two meet at
+    (:class:`~boardwise.core.presentationspec.SeriesBranch`).  Until 700F the
+    local placer chose every part's parent from the nets alone (:func:`_service_for`:
+    power/gnd first, then the fewest pins, then the net id), so a declared arm's
+    second part could be handed to whichever nearer part the table preferred — on
+    P5's `feedback` island `R8` was given `U4`'s ground pin and drawn horizontally
+    to the left of the anchor while `R7` stood above it: the divider was stated by
+    the documents and not drawn.
+
+    So the declaration is *read* here, not re-derived: parent = ``parts[0]``,
+    net = ``middle_net``, and the two feet are the pins the island's own netlist
+    puts on that net (the same source `validate_series_branches` checks against).
+    The returned parent edges are what :func:`_series_order` orders the placement
+    by; pose and origin still come from the pin's outward direction, the lead and
+    the row pitch, exactly as for every other served part.
+
+    An arm this island cannot draw is **refused by name** rather than dropped:
+
+    * both parts must be here — a split arm has no frame that holds both islands,
+      and drawing one part as an unrelated satellite is the silent drop this
+      consumer exists to prevent;
+    * ``middle_net`` must carry both feet on this island, otherwise the entry is
+      not the node it claims to be;
+    * one part may not be ``parts[1]`` of two arms (one foot, two readings), and
+      an arm may not try to seat the island's own anchor (that part is the frame's
+      pole, not a satellite).
+
+    ``()`` — nothing declared — is the default of every caller, so an island
+    compiled without seriesBranches keeps the geometry it had byte for byte.
+    """
+    owned = set(subgraph.parts)
+    claimed: dict[str, str] = {}
+    parents: dict[str, str] = {}
+    parents_of: dict[str, tuple[SeriesBranch, IslandPin, IslandPin]] = {}
+    for branch in series:
+        inside = [part for part in branch.parts if part in owned]
+        if not inside:
+            # Another island's arm: not this picture's fact, so nothing to refuse.
+            continue
+        if len(inside) != len(branch.parts):
+            outside = [part for part in branch.parts if part not in owned]
+            raise ValueError(
+                f"seriesBranches entry {branch.id!r} names {', '.join(branch.parts)} "
+                f"as one chain, but {outside[0]!r} is not on island "
+                f"{subgraph.island_id!r} — an arm whose parts sit on two islands "
+                "cannot be drawn by either island's local placer, and drawing the "
+                "one part it holds as an unrelated satellite would drop the declared "
+                "reading; put both parts on one island, or drop the entry"
+            )
+        first, second = branch.parts
+        if second in claimed:
+            raise ValueError(
+                f"seriesBranches entry {branch.id!r} makes {second!r} its "
+                f"parts[1], but entry {claimed[second]!r} already does — one part "
+                "has exactly one series reading, and two arms ending on one foot "
+                "is not a chain"
+            )
+        if second == anchor:
+            raise ValueError(
+                f"seriesBranches entry {branch.id!r} makes the island's anchor "
+                f"{anchor!r} its parts[1]; the anchor is the local frame's pole and "
+                "is never seated as a satellite — declare the arm in the other "
+                "direction, or put the chain on a non-anchor part"
+            )
+        here = facts.net_pins_here.get(branch.middle_net, ())
+        parent_pins = [pin for pin in here if pin.part_id == first]
+        own_pins = [pin for pin in here if pin.part_id == second]
+        if not parent_pins or not own_pins:
+            members = ", ".join(f"{pin.part_id}.{pin.pin}" for pin in here) or "nothing"
+            raise ValueError(
+                f"seriesBranches entry {branch.id!r} names {branch.middle_net!r} as "
+                f"the node between {first!r} and {second!r}, but on island "
+                f"{subgraph.island_id!r} that net carries {members} — the entry "
+                "must name the net both feet really sit on, because that node is "
+                "where the second part is seated"
+            )
+        claimed[second] = branch.id
+        parents[second] = first
+        parents_of[second] = (branch, parent_pins[0], own_pins[0])
+    services = {
+        part_id: _Service(
+            net_id=branch.middle_net,
+            parent=branch.parts[0],
+            parent_pin=parent_pin,
+            own_pin=own_pin,
+        )
+        for part_id, (branch, parent_pin, own_pin) in parents_of.items()
+    }
+    return services, parents
+
+
+def _series_order(
+    order: Sequence[str], parents: Mapping[str, str]
+) -> list[str]:
+    """``order`` with every declared parent placed before its arm's child (700F).
+
+    Deterministic and derived from the documents alone: the frontier is walked in
+    the island's own breadth-first order and the first part whose declared parent
+    is already placed is taken.  Declared-before-derived is the point —
+    :func:`_service_for` can only hand a part to one *nearer* the anchor, and on
+    P5's `feedback` island the declaration is the other way round (`R8` is BFS
+    index 1, its declared parent `R7` index 2), so the parent has to be moved
+    forward rather than the arm dropped.  A parent that is not in ``order`` is the
+    anchor, which is already at the origin.
+
+    A cycle leaves nothing to take and is refused by name: a chain runs from a
+    host end to a terminal end and never back onto itself.
+    """
+    remaining = list(order)
+    placed: list[str] = []
+    while remaining:
+        for position, part_id in enumerate(remaining):
+            parent = parents.get(part_id)
+            if parent is None or parent in placed or parent not in order:
+                placed.append(part_id)
+                del remaining[position]
+                break
+        else:
+            raise ValueError(
+                "seriesBranches entries "
+                + ", ".join(
+                    f"{child!r} -> {parent!r}" for child, parent in sorted(parents.items())
+                )
+                + " form a cycle: every armed part is waiting for another one to be "
+                "placed, so no order of them draws one chain — a series arm runs "
+                "from a host end to a terminal end, never back onto itself"
+            )
+    return placed
+
+
 def row_group(service: _Service, part_id: str, *, book: Mapping[str, SymbolProfile], circuit: CircuitSpec) -> tuple[str, str, str]:
     """``(the library symbol, the part served, the served pin's direction word)``.
 
@@ -1129,6 +1578,9 @@ def place_service_tree(
     book: Mapping[str, SymbolProfile],
     circuit: CircuitSpec,
     budget: IslandBudget,
+    series: Sequence[SeriesBranch] = (),
+    main_paths: Sequence[PresentationPath] = (),
+    side_preferences: Mapping[str, str] | None = None,
 ) -> _Placement:
     """Every part beside the pin it serves — the replacement for the ring (`DESIGN` §1.3-§1.4).
 
@@ -1153,17 +1605,51 @@ def place_service_tree(
 
     The row pitch comes last and from the poses, because §3.2's span is measured
     on the **posed** part.  Nothing here is iterated: one pass, then the answer.
+
+    700Q adds one statement to step 2, and it is still a *pose*, not a search:
+    ``mainPaths`` may declare the anchor's own main chain
+    (``net — part(first) — net(middle) — part(second) — net(terminal)``), and
+    when the terminal net is a **gnd/power rail** the anchor's foot on the middle
+    net must point to the side the document's own ``sidePreferences`` states for
+    that rail.  :func:`_declared_anchor_pose` reads that; every document that
+    declares no such chain keeps ``_anchor_pose``'s first legal pose exactly.
     """
     order = subgraph.bfs_order(anchor)
+    # 700H: a mainPaths entry that attaches a host to its two-part chain *is* a
+    # series statement — the same five facts, read from the chain instead of
+    # written twice. It is derived here, only for entries that wrote an
+    # attachment, and handed to the 700F seat below; a path without attachments
+    # adds nothing, so every document that never wrote the key keeps its order,
+    # its services and its geometry.
+    attachment_arms = _attachment_arms(main_paths, subgraph)
+    if attachment_arms:
+        series = (*series, *attachment_arms)
+    # 700F: a declared series arm states which part the second one stands beside
+    # and which of its feet serves it — facts the net table alone gets wrong
+    # (`_service_for` prefers a rail, and it only ever looks at parts nearer the
+    # anchor).  ``series=()`` is the default, so an island compiled without
+    # seriesBranches keeps the order, the services and the geometry it had.
+    declared: dict[str, _Service] = {}
+    if series:
+        declared, armed = _series_services(subgraph, facts, series, anchor)
+        if armed:
+            order = _series_order(order, armed)
     index = {part_id: position for position, part_id in enumerate((anchor, *order))}
     decaps = _decaps(facts, book, circuit)
     services = {
         part_id: _service_for(part_id, facts=facts, index=index, decaps=decaps)
         for part_id in order
     }
+    # The declaration wins over the table for the parts it names, and for nothing
+    # else: every other part keeps the parent its own nets gave it.
+    services.update(declared)
     origins: dict[str, tuple[float, float]] = {anchor: (0.0, 0.0)}
     poses: dict[str, SymbolPose] = {
-        anchor: _anchor_pose(book[circuit.part(anchor).symbol_ref]),
+        anchor: _declared_anchor_pose(
+            main_paths, subgraph, facts, anchor,
+            book[circuit.part(anchor).symbol_ref],
+            side_preferences or {},
+        ),
     }
     notes: list[str] = []
 
@@ -1521,6 +2007,24 @@ def place_service_tree(
         # module is allowed to make.
         origins[part_id] = candidate
         placed_boxes[part_id] = box
+
+    # -- 3b. the declared chain attachments (700H).  After the chain is seated
+    # (its two feet and the middle node are 700F's), the host is turned to face
+    # the chain and slid sideways until its attachment foot lands on the trunk's
+    # midpoint — a T, not a link through its body.  This runs **before** §4's
+    # text rows, so the rows, the flags and the routing all see the host where it
+    # is drawn instead of being fitted around a later hand-edit.  Nothing here
+    # picks a coordinate: the pose comes from the profile, the origin from the
+    # chain's own feet, and the whole move is one rigid shift of the island.
+    if _seat_attachments(
+        main_paths, facts=facts, subgraph=subgraph, book=book, circuit=circuit,
+        origins=origins, poses=poses, anchor=anchor,
+    ):
+        placed_boxes = {
+            part_id: _part_box(book[circuit.part(part_id).symbol_ref],
+                               poses[part_id], origins[part_id])
+            for part_id in (anchor, *order)
+        }
 
     # -- 4. the host's own text rows, which the placement just packed parts onto.
     # 530B spaced the parts for their **pins**; the host prints a row of text 8-30
@@ -2364,6 +2868,13 @@ class IslandBlock:
     #: this block with ``group`` and ``island``; an empty group stamps nothing,
     #: which is why an old island page keeps its parts' bytes and its digest.
     group: str = ""
+    #: 700J: the island's stated ``side``, carried verbatim from the subgraph
+    #: (empty when the document states none).  It is a **page-level** statement —
+    #: `_page_slots` reads it to choose the column/row — and it deliberately does
+    #: not enter :meth:`bbox`, :meth:`plan` or any local geometry: a block moved
+    #: whole keeps it (:meth:`translated`), so the slot table can still answer
+    #: after the packing has already run once.
+    side: str = ""
 
     def translated(self, dx: float, dy: float) -> IslandBlock:
         """This block moved whole — every part, wire, junction, name and text box.
@@ -2451,6 +2962,9 @@ class IslandBlock:
             order=list(self.order),
             # 536: the block's group moves with the block.
             group=self.group,
+            # 700J: so does the side — it is a statement about the block, and a
+            # page that re-packs a moved block must not lose it.
+            side=self.side,
         )
 
     def bbox(self) -> Box:
@@ -2513,12 +3027,31 @@ class IslandBlock:
         )
 
 
+def side_preferences_for(
+    presentation: PresentationSpec, group: str
+) -> dict[str, str]:
+    """The side words one island's group draws with (700Q).
+
+    An island carries a ``group`` id, not a module object, so the merge
+    :meth:`PresentationSpec.sides_for_module` states is reached through the id
+    here — one definition, so the page path (:func:`island_blocks`) and the
+    independent island compile (:mod:`boardwise.engines.islandcompile`) cannot
+    read two different side tables for the same document.  A legacy island list
+    that states no group reads the document's own map.
+    """
+    module = presentation.module(group) if group else None
+    if module is None:
+        return dict(presentation.side_preferences)
+    return presentation.sides_for_module(module)
+
+
 def island_blocks(
     circuit: CircuitSpec,
     presentation: PresentationSpec,
     profiles: Mapping[str, SymbolProfile],
     *,
     budget: IslandBudget | None = None,
+    series: Sequence[SeriesBranch] = (),
 ) -> list[IslandBlock]:
     """Every island of a presentation, each in its own local frame.
 
@@ -2537,7 +3070,11 @@ def island_blocks(
     }
     blocks: list[IslandBlock] = []
     for subgraph in island_subgraphs(circuit, presentation):
-        block = layout_island(circuit, subgraph, book, budget=budget)
+        block = layout_island(
+            circuit, subgraph, book, budget=budget, series=series,
+            main_paths=presentation.main_paths,
+            side_preferences=side_preferences_for(presentation, subgraph.group),
+        )
         name = names.get(subgraph.island_id)
         if name:
             block.notes.insert(0, island_name_note(subgraph.island_id, name))
@@ -3140,6 +3677,27 @@ def _page_floor(
     return floor, ceiling, account
 
 
+#: 700J: the one thing a stated island `side` does to the page's slot table.
+#: ``left``/``right`` move the **column** by one (clamped at the leftmost), and
+#: ``top``/``bottom`` pick the **row**; a side never changes the other axis, so
+#: "the feedback island sits under the bridge" cannot silently turn into "the
+#: feedback island sits beside it".  A word outside the closed vocabulary (the
+#: parser's `ARCHIPELAGO_SIDES`; a hand-built block can still carry one) is a
+#: no-op: the role's own slot stands.
+_SIDE_COLUMN_SHIFT: dict[str, int] = {"left": -1, "right": 1}
+_SIDE_ROW: dict[str, int] = {"top": 0, "bottom": 1}
+
+
+def _side_slot(slot: tuple[int, int], side: str) -> tuple[int, int]:
+    """The role's slot after applying one stated ``side`` (700J)."""
+    column, row = slot
+    if side in _SIDE_COLUMN_SHIFT:
+        return (max(0, column + _SIDE_COLUMN_SHIFT[side]), row)
+    if side in _SIDE_ROW:
+        return (column, _SIDE_ROW[side])
+    return slot
+
+
 def _page_slots(
     blocks: Sequence[IslandBlock],
 ) -> dict[str, tuple[int, int]]:
@@ -3152,6 +3710,15 @@ def _page_slots(
     wrong in a way 520j's parser already refuses (one part, one island), but a
     spec with two islands of one *role* is not, and this must not silently
     overlap them.
+
+    700J: a block that states a ``side`` has its **role's own slot** adjusted by
+    :func:`_side_slot` before that rule runs, so the side is a preference about
+    the page and not a second slot table.  `feedback`'s role slot is ``(1, 0)``
+    and `side: "bottom"` therefore asks for ``(1, 1)`` — the bridge's own default
+    slot — which is **taken**, so the existing rule moves it to a column of its
+    own in the bottom row.  Nothing about the conflict rule changed: the side
+    only decides which slot is *asked for*, and a slot two blocks want is still
+    one block's.
     """
     known = {role: (column, row) for role, column, row in ISLAND_SLOTS}
     out: dict[str, tuple[int, int]] = {}
@@ -3162,9 +3729,17 @@ def _page_slots(
         next_column = max(next_column, column + 1)
     for block in blocks:
         slot = known.get(block.role)
-        if slot is not None and slot not in taken:
+        if slot is None:
+            continue
+        slot = _side_slot(slot, block.side)
+        if slot not in taken:
             out[block.island_id] = slot
             taken.add(slot)
+    # 700J: a side that reached past the named columns (``right`` on the last
+    # one) owns that column, so the unnamed-role columns start beyond it — the
+    # fallback must never be handed a slot a block already sits in.
+    for column, _row in out.values():
+        next_column = max(next_column, column + 1)
     for block in blocks:
         if block.island_id in out:
             continue
@@ -3197,6 +3772,9 @@ def layout_island(
     profiles: Mapping[str, SymbolProfile],
     *,
     budget: IslandBudget | None = None,
+    series: Sequence[SeriesBranch] = (),
+    main_paths: Sequence[PresentationPath] = (),
+    side_preferences: Mapping[str, str] | None = None,
 ) -> IslandBlock:
     """One island's local picture: every part beside the pin it serves, then wired.
 
@@ -3219,6 +3797,8 @@ def layout_island(
     anchor = anchor_of(facts, subgraph)
     placement = place_service_tree(
         facts, subgraph, anchor, book=book, circuit=circuit, budget=budget,
+        series=series, main_paths=main_paths,
+        side_preferences=side_preferences,
     )
     origins = placement.origins
     poses = placement.poses
@@ -3251,6 +3831,9 @@ def layout_island(
         # 536: which group's drawing this island is a piece of (empty for a
         # legacy island list that states none).
         group=subgraph.group,
+        # 700J: the stated side, stamped once here so the page's slot table reads
+        # it off the block (the local picture above never looked at it).
+        side=subgraph.side,
     )
     block.notes.extend(placement.notes)
     # 530E, `DESIGN` §5.6 L3: an island the clustering derived is **drawn** (a
@@ -3302,8 +3885,13 @@ def layout_island(
         rows=[box for rows in part_rows.values() for _k, _t, box in rows],
     )
     drawn: list[tuple[str, list[tuple[float, float]]]] = []
+    # 700I: the one order an attached host re-states for its middle net, built
+    # once here so `_wire_net` cannot invent one per link and every other net
+    # keeps the angular walk.
+    attachment_chains = _attachment_chains(main_paths, subgraph)
     for index, net in enumerate(subgraph.wired_nets):
-        _wire_net(net, tips, field, radius, budget, block, index, drawn)
+        _wire_net(net, tips, field, radius, budget, block, index, drawn,
+                  order=attachment_chains.get(net.net_id))
 
     # The parts' own rows take their side first, and the boundary names dodge
     # them.  The other order was measured and it does not fit: on the flyback's
@@ -3419,6 +4007,103 @@ def _anchor_pose(profile: SymbolProfile) -> SymbolPose:
     return profile.poses[0] if profile.poses else SymbolPose()
 
 
+#: 700Q: the outward direction a side word names for the **anchor's own foot**.
+#: This is the reader's side, not the body's: ``sidePreferences.gnd == "bottom"``
+#: says the ground rail is read at the bottom of the picture, so the foot that
+#: feeds it points that way.  (``_ATTACHMENT_INWARD`` is the opposite statement —
+#: where an attached *host body* stands, its foot pointing back at the chain.)
+_SIDE_OUTWARD: dict[str, tuple[float, float]] = {
+    "left": (-1.0, 0.0),
+    "right": (1.0, 0.0),
+    "top": (0.0, 1.0),
+    "bottom": (0.0, -1.0),
+}
+
+
+def _declared_anchor_pose(
+    main_paths: Sequence[PresentationPath],
+    subgraph: IslandSubgraph,
+    facts: IslandFacts,
+    anchor: str,
+    profile: SymbolProfile,
+    sides: Mapping[str, str],
+) -> SymbolPose:
+    """The pose a declared main chain gives the anchor — exactly, or not at all.
+
+    The chain ``net:from — part:first — net:middle — part:second — net:terminal``
+    is a statement about the anchor when ``first`` **is** this island's anchor and
+    ``second`` is on the same island: the anchor's foot on ``middle`` is the one
+    the reader follows into its own current return.  When ``terminal``'s net class
+    is a rail (``gnd`` / ``power``) and the document's merged ``sidePreferences``
+    states a side for that class, the anchor must be posed so that foot points to
+    that side — the *same* side word the rest of the drawing already reads, so
+    this is a consumer of an existing statement, not a new placement rule.
+
+    It is a selection, not a search: the wanted direction is one of four, and
+    :func:`_facing_pose` picks the profile pose that points the named pin at it.
+    The answer must be **exact** (dot 1); a profile with no such pose, an anchor
+    whose middle net has zero or several of its own feet, or two declarations that
+    would pose the anchor differently are all named refusals.  Zero guessing is
+    the point: a nearest-but-wrong pose turns the part away from the rail it
+    serves and is worse than the old first-legal-pose answer it replaced.
+
+    Everything else — no such path, a signal terminal, a first part that is not
+    the anchor, a second part on another island, no side preference for the
+    terminal class — returns :func:`_anchor_pose` unchanged, so a document that
+    declares none of this keeps its historical geometry byte for byte.
+    """
+    turns: list[tuple[str, str, str, str]] = []
+    for path in main_paths:
+        kinds = [step.partition(":")[0] for step in path.chain]
+        if kinds != ["net", "part", "net", "part", "net"]:
+            continue
+        names = [step.partition(":")[2] for step in path.chain]
+        if names[1] != anchor or names[3] not in subgraph.parts:
+            continue
+        cls = facts.cls_of.get(names[4], "")
+        side = sides.get(cls, "") if cls in ("gnd", "power") else ""
+        if side not in _SIDE_OUTWARD:
+            continue
+        pins = [
+            pin for pin in facts.net_pins_here.get(names[2], ())
+            if pin.part_id == anchor
+        ]
+        if len(pins) != 1:
+            raise ValueError(
+                f"mainPaths entry {path.id or 'mainPath'!r} states {anchor} as the "
+                f"chain's first part with {names[2]!r} as its middle net, but "
+                f"{anchor} has {len(pins)} pin(s) on that net — an anchor turn "
+                "needs exactly one foot on the net the chain passes through"
+            )
+        turns.append((path.id or "mainPath", cls, pins[0].pin, side))
+    if not turns:
+        return _anchor_pose(profile)
+    chosen: tuple[SymbolPose, str] | None = None
+    for path_id, cls, pin, side in turns:
+        wanted = _SIDE_OUTWARD[side]
+        pose = _facing_pose(profile, pin, wanted)
+        outward = _pin_outward(profile, pin, pose)
+        dot = outward[0] * wanted[0] + outward[1] * wanted[1]
+        if dot < 1.0 - 1e-9:
+            raise ValueError(
+                f"mainPaths entry {path_id!r} asks {anchor} to point pin {pin!r} "
+                f"towards the {side!r} side its {cls} rail is declared on, and no "
+                f"legal pose of symbol {profile.symbol_ref!r} does: the nearest "
+                f"points ({outward[0]:g}, {outward[1]:g}) (dot {dot:.3f}). A "
+                "nearest-but-wrong pose would turn the part away from the rail "
+                "it feeds"
+            )
+        if chosen is None:
+            chosen = (pose, path_id)
+        elif pose != chosen[0]:
+            raise ValueError(
+                f"mainPaths entries {chosen[1]!r} and {path_id!r} both turn "
+                f"{anchor} and disagree: {chosen[0].label()} vs {pose.label()} — "
+                "two declared chains cannot give one anchor two poses"
+            )
+    return chosen[0]
+
+
 # -------------------------------------------------------------------- geometry
 
 
@@ -3528,6 +4213,16 @@ def _field(
         pose = poses[part_id]
         for pin in profile.pins:
             tip = tips[IslandPin(part_id=part_id, pin=pin.number)]
+            key = f"{part_id}.{pin.number}"
+            # The **tip** is a fact the profile always states, and it is what a
+            # run over it joins (700B): P5's profiles give every pin
+            # ``length = null``, and this loop used to drop such a pin *before*
+            # appending, so ``field.pins`` was empty, `_name_one_net`'s
+            # ``foreign_tips`` guard had nothing to test and T1's `SEC_SW` stub
+            # left `S1` straight through the same part's `S2`.  Only the *lead*
+            # below needs a direction and a length — the segment a pin draws
+            # inward is not stated for a pin whose length is unknown.
+            pins.append((key, tip))
             axis = _PIN_AXIS.get(pin.direction)
             if axis is None or not pin.length:
                 continue
@@ -3536,8 +4231,6 @@ def _field(
                  pin.tip[1] - axis[1] * pin.length),
                 pose, origin,
             )
-            key = f"{part_id}.{pin.number}"
-            pins.append((key, tip))
             leads.append((key, (tip, inner)))
     return _Field(
         extents=tuple((part_id, extents[part_id]) for part_id in origins),
@@ -3775,6 +4468,7 @@ def _wire_net(
     block: IslandBlock,
     index: int,
     drawn: list[tuple[str, list[tuple[float, float]]]],
+    order: Sequence[IslandPin] | None = None,
 ) -> None:
     """Draw one island's segment of a net: its pins, chained in ring order.
 
@@ -3783,6 +4477,13 @@ def _wire_net(
     Each link is routed by :func:`_route`, and each pin whose chain does not end
     there keeps a junction — a pin the net enters and leaves is a node, and a
     reader has to be able to see that.
+
+    ``order`` is the exception 700I makes for exactly one shape: a net whose chain
+    states an attachment foot on it. There the trunk *is* the chain, and the
+    document's order (foot → tap → foot) is the reading, so that order is used
+    instead of the angular walk — see :func:`_attachment_chains`. It is honoured
+    only after this island's own pins are proven to be the stated ones; a
+    mismatch is refused by name rather than wired short.
 
     ``index`` is this net's position among the island's wired nets, and it is what
     keeps two nets off one another's channel (:func:`_detours`).  ``drawn`` is
@@ -3794,7 +4495,10 @@ def _wire_net(
     pinned = [pin for pin in net.pins if pin in tips]
     if len(pinned) < 2:
         return
-    pinned = _chain_order(pinned, tips)
+    pinned = (
+        _chain_order(pinned, tips) if order is None
+        else _attachment_order(net, pinned, order)
+    )
     detours = _detours(radius, budget, index, field.bodies, field.rows)
     links: list[list[tuple[float, float]]] = []
     for position in range(len(pinned) - 1):
@@ -3821,7 +4525,8 @@ def _wire_net(
         if tier > 1:
             block.notes.append(
                 f"net {net.net_id}: the link {first} → {second} is a **tier {tier} "
-                "route** — it could not be kept out of every foreign object ("
+                "route** — it could not be kept clear of every object it shares "
+                "the page with ("
                 + "; ".join(complaints)
                 + ").  A tier-3 route in particular can *look* like a short to a "
                 "reader, which is why it is named here: T3 exists so a failure can "
@@ -3941,13 +4646,19 @@ def _route(
     **The tiers** (each one relaxes one electrical promise, and each relaxation is
     refused unless there is nothing better):
 
-    * **T1** — no body crossed, no foreign pin tip inside a run, and no vertex of
-      this path landing on another net's conductor.  This is the target.
+    * **T1** — no body crossed, no foreign pin tip inside a run, no vertex of
+      this path landing on another net's conductor, and **no run of it lying
+      along a pin's lead** (700O: `wire-on-pin-line` is one of 530F's nine
+      electrical kinds, and a run that rides the lead the pin leaves by cannot
+      be told from the pin being unconnected).  This is the target.
     * **T2** — the third promise relaxed: a vertex may land on a foreign
-      conductor.  That is the editor's "the dot joins the nets", so T2 is
-      already a *short* the drawing is choosing to draw; it is kept because a
-      local picture with a wire in it says more than one with a gap, and it is
-      named in the island's notes rather than hidden.
+      conductor, **or** the run may ride a lead when no candidate avoids it.
+      The landing is the editor's "the dot joins the nets", so that half of T2
+      is already a *short* the drawing is choosing to draw; it is kept because
+      a local picture with a wire in it says more than one with a gap, and it
+      is named in the island's notes rather than hidden.  The lead half (700O)
+      is the same degradation one object over: the closest route is retained and
+      the pin is named, never silently counted as clean.
     * **T3** — the pin-tip promise relaxed too, and a body crossing allowed.
       T3 is the failure that must be **diagnosable**: it is reported, never
       silently drawn, and a page that lands one is refused by the readability
@@ -4127,6 +4838,15 @@ def _route(
             for _key, lead in field.leads
             for run in runs
         )
+        # 700O: the same measurement, kept **per lead**, so a route that has to
+        # be retained can name the pin whose line it rides.  Computed only when
+        # there is an overlap to explain, so a clean candidate pays nothing.
+        lead_names: list[str] = []
+        if lead_overlap:
+            lead_names = [
+                lead_key for lead_key, lead in field.leads
+                if any(_run_overlap(*run, lead[0], lead[1]) for run in runs)
+            ]
         doubled = sum(
             _run_overlap(*run, other[index], other[index + 1])
             for other in prior
@@ -4251,7 +4971,23 @@ def _route(
                 + ", ".join(landed)
                 + " (the editor draws the dot and the two nets become one)"
             )
-        tier = 1 if not (crossings or pin_hits or landing) else (
+        if lead_names:
+            complaints.append(
+                f"it runs {lead_overlap:g} unit(s) along the lead line of "
+                + ", ".join(lead_names)
+                + " — `wire-on-pin-line` on the landed page, which the "
+                "readability gate refuses"
+            )
+        # 700O: `lead_overlap` decides the **filter**, not just a fine.  A run
+        # along a lead is an electrical finding, so a candidate that needs one
+        # is not T1; it joins the landing level of the ladder and only
+        # `crossings`/`pin_hits` can push it lower.  The expression is monotone
+        # in the old one — a candidate's tier is its old tier, or 2 when it
+        # would have been 1 and rides a lead — so no existing promise is
+        # outranked, and a lead may never *improve* a candidate.  The measured
+        # case is 700N's `C11.1`: the straight `VOUT` run was T1 by this line
+        # and won on `length`, riding the lead for 17 units.
+        tier = 1 if not (crossings or pin_hits or landing or lead_overlap) else (
             2 if not (crossings or pin_hits) else 3
         )
         held = best.get(tier)
@@ -4571,6 +5307,36 @@ def _chain_order(
     )
 
 
+def _attachment_order(
+    net: IslandNet,
+    pinned: Sequence[IslandPin],
+    stated: Sequence[IslandPin],
+) -> list[IslandPin]:
+    """The stated order for one attached net, after proving it *is* this segment.
+
+    :func:`_chain_order` derives an order from geometry; this one is the
+    document's, and an order handed in from outside is exactly the kind of input
+    that turns a wrong chain into a short. So the pins are checked first: the
+    stated chain must name every pin this island's segment of the net carries and
+    nothing else. A pin left out would be **cut off** (its stub never drawn) and a
+    pin invented would be wired to nothing — both are refused by name here, never
+    drawn around.
+    """
+    have, wanted = set(pinned), set(stated)
+    if have != wanted:
+        left_out = sorted(str(pin) for pin in have - wanted)
+        unknown = sorted(str(pin) for pin in wanted - have)
+        raise ValueError(
+            f"net {net.net_id}: the attachment states the chain "
+            + " → ".join(str(pin) for pin in stated)
+            + ", but this island's segment of that net carries "
+            + (", ".join(sorted(str(pin) for pin in pinned)) or "nothing")
+            + (f"; {', '.join(unknown)} is not on it" if unknown else "")
+            + (f"; {', '.join(left_out)} would be cut off" if left_out else "")
+        )
+    return list(stated)
+
+
 def _boundary_pin(
     net: IslandNet,
     pinned: Sequence[IslandPin],
@@ -4758,6 +5524,18 @@ def _add_boundary_names(
         )
         for pins, points in _net_components(net, tips, block.segments)
     ]
+    #: **S-21 (this batch): the statements this function has placed so far.**
+    #: ``occupied`` already lists every box for the strict-overlap key, but a
+    #: flag's glyph and a label's row are *statements*: the style spec keeps two
+    #: **different** statements at >= :data:`readability.SOFT_FLOOR_TEXT_GAP`
+    #: units, and the gate's own :func:`readability._interpart_text_gap` also
+    #: skips two rows with the **same text** (one statement printed twice).
+    #: ``(net, box)`` keeps the identity the gap key needs; the rollback below
+    #: truncates it with the other seven lists so a refused attempt cannot make
+    #: the next anchor look blocked by a name that was never placed.
+    from .readability import SOFT_FLOOR_TEXT_GAP
+
+    statement_boxes: list[tuple[str, Box]] = []
     for net, single_pin, pins, points in blobs:
         if _component_is_named(block, net.net_id, points):
             continue  # 一坨里已有旗标/标签的不再重复挂一个
@@ -4773,7 +5551,8 @@ def _add_boundary_names(
         # it had to settle for and why.
         mark = (len(block.segments), len(block.labels), len(block.power_symbols),
                 len(block.power_boxes), len(block.notes), len(occupied),
-                len(own_runs), len(hard_boxes), len(foreign_runs))
+                len(own_runs), len(hard_boxes), len(foreign_runs),
+                len(statement_boxes))
         clear = False
         for attach in _boundary_ends(net, pins, tips):
             clear = _name_one_net(
@@ -4782,6 +5561,8 @@ def _add_boundary_names(
                 occupied=occupied, own_runs=own_runs, hard_boxes=hard_boxes,
                 foreign_runs=foreign_runs, ground_domains=ground_domains,
                 single_pin=single_pin, attach_hint=attach,
+                statement_boxes=statement_boxes,
+                statement_gap=SOFT_FLOOR_TEXT_GAP,
             )
             if clear:
                 break
@@ -4801,6 +5582,7 @@ def _add_boundary_names(
             del own_runs[mark[6]:]
             del hard_boxes[mark[7]:]
             del foreign_runs[mark[8]:]
+            del statement_boxes[mark[9]:]
         if not clear:
             # No end had a clear way out: put the outward end's own least-damaging
             # answer back, which is the one the module's note is about.
@@ -4810,6 +5592,8 @@ def _add_boundary_names(
                 occupied=occupied, own_runs=own_runs, hard_boxes=hard_boxes,
                 foreign_runs=foreign_runs, ground_domains=ground_domains,
                 single_pin=single_pin,
+                statement_boxes=statement_boxes,
+                statement_gap=SOFT_FLOOR_TEXT_GAP,
             )
 
 def _stub_leg_hits(
@@ -4822,11 +5606,30 @@ def _stub_leg_hits(
     hard_boxes: Sequence[Box],
     others: Sequence[tuple[str, Box]],
     texts: Sequence[object],
+    lead_lines: Sequence[
+        tuple[str, tuple[tuple[float, float], tuple[float, float]]]
+    ] = (),
 ) -> tuple[bool, ...]:
     """The **electrical and clearance** refusals a stub path trips, one flag each.
 
     Six rules, applied to every leg of the path and to the point it ends on (see
     :func:`_name_one_net` for what each one is and why it ranks where it does).
+
+    **700P: ``lead_lines`` is the pin-line half of rule 2.**  A leg lying *along a pin's
+    lead line* is `readability`'s `wire-on-pin-line` — the same defect `_route`
+    measures as key 9 — and it is the same sentence as the collinear refusal this
+    tuple's third flag already states about the island's own runs (「a run lying on
+    a run the drawing already owns」): the drawing owns the lead too, and a
+    conductor on it is indistinguishable from the pin being unconnected.  So it is
+    folded into that flag rather than added as a seventh one — the six flags and
+    their order are what `_stub_cost`'s nine keys and every existing caller are
+    written against.  Measured on 700N's rejected page: the boundary stub left
+    `C11.1` at ``(1045,240)`` along +x to ``(1075,240)``, i.e. 17 units on that
+    pin's own lead ``(1045,240) → (1062,240)``, and no flag fired, so the stub was
+    *clear* and won; 700O could not remove it because it is not `_route`'s answer.
+
+    ``lead_lines`` defaults to empty, so every call made outside :func:`_name_one_net`
+    (and the shape every earlier test pins) is unchanged.
     Pulled out of that function as a module-level name for two reasons:
 
     * a **bent** carrier (S-20's repair, below) has to be judged leg by leg — the
@@ -4845,6 +5648,11 @@ def _stub_leg_hits(
         any(_on_run(a, b, point) for a, b in legs for _name, point in foreign_tips),
         any(
             _run_overlap(a, b, s, t) > 0.0 for a, b in legs for s, t in own_runs
+        )
+        or any(
+            _run_overlap(a, b, lead[0], lead[1]) > 0.0
+            for a, b in legs
+            for _key, lead in lead_lines
         ),
         any(_crosses(a, b, body) for a, b in legs for body in hard_boxes),
         any(
@@ -4914,6 +5722,8 @@ def _name_one_net(
     ground_domains: frozenset[str],
     single_pin: bool,
     attach_hint: IslandPin | None = None,
+    statement_boxes: list[tuple[str, Box]] | None = None,
+    statement_gap: float = 0.0,
 ) -> bool:
     """One net's name at this island's own end of it — a flag or a label.
 
@@ -4934,6 +5744,15 @@ def _name_one_net(
     ``occupied`` and ``own_runs`` are the island's running book of what is already
     drawn; this function appends to both, so the next net sees this one.
 
+    ``statement_boxes`` and ``statement_gap`` are the S-21 half of the same book:
+    every boundary name already placed, tagged with its net.  When a caller passes
+    a positive ``statement_gap``, the name's static box is **not clear** if a
+    *different* net's statement is closer than that floor (edge-to-edge, so a
+    shared edge counts as 0) — the gate's own measurement, not the strict overlap
+    `occupied` counts.  The default ``None``/``0.0`` is the historical answer
+    byte for byte: direct callers and the tests that pin the old nine keys do not
+    opt in.
+
     Returns **whether it found a clear way out**: the caller tries the segment's
     ends one at a time (532, :func:`_boundary_ends`) and rolls this call back when
     the answer is no, which is only possible if the answer is stated rather than
@@ -4943,6 +5762,20 @@ def _name_one_net(
     if not pinned:
         return True
     attach = attach_hint if attach_hint is not None else _boundary_pin(net, pinned, tips)
+    #: 700D: a stub leg **starts on the attached part's own pin tip**, so key[4]
+    #: ("the leg crosses another part's drawn extent") must not read the attached
+    #: part's own extent as an obstacle to the very wire it pays for: on P5 every
+    #: pin's extent contains its own tip, so every direction was refused and a
+    #: false `no clear way out` note shipped on `SEC_SW` although the answer was
+    #: the accepted 62-long one.  The extent is not ignored for the *name*: key[5]
+    #: still uses the full ``others``, because a name box printed inside its own
+    #: part's footprint is a real legibility finding — relaxing that too is 700C's
+    #: variant A, visually rejected (the stub fell to 30 and pushed into the pin
+    #: names).  The body stays guarded by key[3] and sibling pins by key[1].
+    leg_others = [
+        (part_id, extent) for part_id, extent in others
+        if part_id != attach.part_id
+    ]
     tip = tips[attach]
     profile = book[circuit.part(attach.part_id).symbol_ref]
     own = _pin_outward(profile, attach.pin, poses[attach.part_id])
@@ -5058,8 +5891,8 @@ def _name_one_net(
         leg_hits = _stub_leg_hits(
             legs, far,
             foreign_runs=foreign_runs, foreign_tips=foreign_tips,
-            own_runs=own_runs, hard_boxes=hard_boxes, others=others,
-            texts=block.texts,
+            own_runs=own_runs, hard_boxes=hard_boxes, others=leg_others,
+            texts=block.texts, lead_lines=field.leads,
         )
         return (
             1.0 if leg_hits[0] else 0.0,
@@ -5069,7 +5902,21 @@ def _name_one_net(
             1.0 if leg_hits[4] else 0.0,
             1.0 if any(_overlaps(box, extent) for _id, extent in others) else 0.0,
             1.0 if leg_hits[5] else 0.0,
-            float(sum(1 for other in occupied if _overlaps(box, other))),
+            float(
+                sum(1 for other in occupied if _overlaps(box, other))
+                # S-21: a *different* statement closer than the style spec's
+                # floor is not clear.  `occupied` alone counts strict overlap,
+                # which calls boxes that merely **touch** (gap 0) clear — the
+                # measured `LED_A` row and `SEC_GND` flag share an edge and the
+                # page still printed S-21.  Same-net names are one statement
+                # (`readability._interpart_text_gap`'s text-identity skip), so
+                # two blobs of one net may still touch.
+                + sum(
+                    1 for other_net, other_box in (statement_boxes or ())
+                    if other_net != net.net_id
+                    and box_gap(box, other_box) < statement_gap
+                )
+            ),
             float(
                 sum(1 for _id, extent in others if _overlaps(row, extent))
                 + sum(1 for other in occupied if _overlaps(row, other))
@@ -5129,6 +5976,12 @@ def _name_one_net(
                 # direction at the first rung is clear.
                 clear.append((key, (direction, end, box, rotation), index))
     repaired: list[tuple[float, float]] | None = None
+    #: 700Q: whether the answer this call hands back is a **clear way out**.  A
+    #: bend found out of the fallback is one too — the path is judged by the same
+    #: nine keys, so nothing is waved through — and the caller's rollback
+    #: (`_add_boundary_names`, one end at a time) must keep it instead of undoing
+    #: it and asking the other end.
+    clear_way_out = bool(clear)
     if clear:
         # Pass 0 is the answer this search has always given (the full key — the
         # host's row first, the stub's own length last), so an upright candidate
@@ -5136,6 +5989,21 @@ def _name_one_net(
         chosen = min(
             (item for item in clear if item[2] == 0), key=lambda item: item[0],
         )[1]
+    elif best is not None:
+        # 700Q: no straight way out was clear.  This used to end the search here
+        # and take the least-damaging straight answer (the `chosen is None`
+        # fallback below).  Measured on P5's `LED_A` at `U5.1`: the pin's outward
+        # escape is walled in by `SEC_GND`'s flag, its inward side is the pin's own
+        # lead, `U5.2` is above it, and every straight downward rung crosses
+        # `SEC_SW`'s name row — so the fallback was a 94-long upright stub through
+        # that row, i.e. the `text-on-wire` **and** the `name-row-vertical` hard
+        # findings.  A **bend before the wall** is not one of those: at 15 out the
+        # corner is still above that row, and the flat leg clears both.  So the
+        # fallback becomes the *starting point* of the bend search below, and a
+        # bend is only kept when the whole two-leg path is clear on every key and
+        # ranks strictly better than the fallback it replaces.
+        chosen = best[1]
+    if chosen is not None:
         if flag is None and abs(chosen[0][1]) > 1e-9:
             # That answer is a **vertical** stub, which the host prints as rotated
             # text.  A **straight** horizontal way out is tried first and, when one
@@ -5154,11 +6022,16 @@ def _name_one_net(
                 #
                 # Three rules keep this a repair and not a way around the search:
                 #
-                # 1. **Only on an answer the search already called clear.**  This
-                #    block sits under `if clear:` on purpose: an island whose every
-                #    straight way out is a fault keeps the least-damaging fallback
-                #    it always had, cannot be rescued by bending out of a refused
-                #    stub, and still says so in the note below.
+                # 1. **The path is judged whole.**  The first leg is refused when a
+                #    straight answer of that length was refused, and the two-leg
+                #    path must be clear on every key before it is kept.  Since 700Q
+                #    the search may start from the least-damaging **fallback** when
+                #    no straight answer was clear, but then the bend must rank
+                #    strictly better than that fallback (`bent[0] < best[0]`): a
+                #    bend is never a way to launder a finding the search could not
+                #    clear, only a way to draw a clean one that a straight rung
+                #    missed.  An island whose every leg is a fault keeps the
+                #    least-damaging straight answer and still says so below.
                 # 2. **The first leg is judged too** (:func:`_stub_leg_hits`), so a
                 #    corner whose own leg is not clean is skipped — the longer
                 #    corners are still tried, because a fault inside a shorter leg
@@ -5179,7 +6052,21 @@ def _name_one_net(
                     list[tuple[float, float]],
                     float,
                 ] | None = None
-                for corner_reach in reaches:
+                #: 700Q: a clear answer may only bend at the search's own rungs (the
+                #: 542 rule, unchanged).  With **no** clear straight answer the bend
+                #: has to happen *before* the obstacle that refuses the leg — past
+                #: it, every longer corner still crosses that obstacle — so the
+                #: ladder is the grid, up to the longest rung the straight search
+                #: was allowed.  `LED_A` at `U5.1` is the measured case: the wall is
+                #: `SEC_SW`'s name row 25 out, and the corner that clears it is at
+                #: 15, which the 30/62/94 rung ladder never visits.
+                corner_rungs = reaches if clear else tuple(
+                    budget.grid * step
+                    for step in range(
+                        1, int(max(reaches) // budget.grid) + 1,
+                    )
+                )
+                for corner_reach in corner_rungs:
                     corner = (
                         tip[0] + upright[0] * corner_reach,
                         tip[1] + upright[1] * corner_reach,
@@ -5188,8 +6075,9 @@ def _name_one_net(
                     if any(_stub_leg_hits(
                         [(tip, corner)], corner,
                         foreign_runs=foreign_runs, foreign_tips=foreign_tips,
-                        own_runs=own_runs, hard_boxes=hard_boxes, others=others,
-                        texts=block.texts,
+                        own_runs=own_runs, hard_boxes=hard_boxes,
+                        others=leg_others,
+                        texts=block.texts, lead_lines=field.leads,
                     )):
                         continue
                     for flat_dir in (
@@ -5222,11 +6110,13 @@ def _name_one_net(
                                     key2, (flat_dir, far, box2, 0.0), path2,
                                     corner_span + extra,
                                 )
-                if bent is not None:
+                if bent is not None and (clear or bent[0] < best[0]):
                     chosen = bent[1]
                     repaired = bent[2]
-    if chosen is None:
-        chosen = best[1] if best is not None else (candidates[0], tip, (0.0, 0.0, 0.0, 0.0), 0.0)
+                    clear_way_out = True
+    if chosen is None or not clear_way_out:
+        if chosen is None:
+            chosen = best[1] if best is not None else (candidates[0], tip, (0.0, 0.0, 0.0, 0.0), 0.0)
         block.notes.append(
             f"net {net.net_id}: no clear way out of {attach} for its boundary "
             "name, so it takes the least-damaging way out instead — ranked "
@@ -5259,11 +6149,14 @@ def _name_one_net(
     else:
         _place_flag(block, net.net_id, flag, end, rotation, box)
     occupied.append(box)
+    if statement_boxes is not None:
+        # S-21: this name is now a statement the next anchor must keep clear of.
+        statement_boxes.append((net.net_id, box))
     legs = list(zip(path, path[1:]))
     own_runs.extend(legs)
     hard_boxes.append(box)
     foreign_runs.extend(legs)
-    return bool(clear)
+    return clear_way_out
 
 
 # ------------------------------------------------------------- rail flags

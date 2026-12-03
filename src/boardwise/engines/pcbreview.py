@@ -207,8 +207,9 @@ from ..rules.base import SEVERITY_ORDER, Finding
 #:
 #: **200C2 appends two more**, both readers of one
 #: :class:`~boardwise.core.highspeed.DiffPairReading` and neither of the other's
-#: output: ``pcb-hs-diffpair-skew`` (one ``WARN`` per pair that is out of
-#: tolerance in length or whose two sides use different layer sets) and
+#: output: ``pcb-hs-diffpair-skew`` (declared pairs get one ``WARN`` per pair
+#: that is out of tolerance in length or whose two sides use different layer sets;
+#: name-only heuristic pairs keep the same measurements as ``INFO``, 705) and
 #: ``pcb-hs-diffpair-via-parity`` (one ``INFO`` per pair whose two sides use
 #: different via counts). They come after 200C1 because they ask about a
 #: **pair** as a unit, which is 182's object, and not about one track or one

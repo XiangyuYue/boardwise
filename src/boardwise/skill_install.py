@@ -15,6 +15,14 @@ harness is therefore a *parameter* of every call here, never a hardcoded path:
 :data:`HARNESSES` is the list, and which of them a run touches is the caller's
 business (the CLI defaults to all of them).
 
+A third harness, **dsh**, reads the SOP from a *workspace* (``.agents/skills``
+under the directory it was opened on, 704) rather than from a home directory. It
+is not in :data:`HARNESSES` — there is no user-level path to guess at — but it is
+not outside this module either: the CLI passes the workspace directory as
+``home``, so :func:`install` / :func:`uninstall` own the idempotence, the backup
+rule and the ``references`` sync for it too, and doctor's dsh path and the
+installer's dsh path are one string.
+
 Three rules, and the second one is the point of the whole module:
 
 1. **Idempotent.** Running it twice with the same SKILL.md says "already
@@ -50,28 +58,33 @@ from pathlib import Path
 #: never wrote to, and the fix has to make the set of them visible, not implicit.
 HARNESSES: tuple[str, ...] = ("kimi", "claude")
 
-#: Harnesses that read the **workspace's** ``AGENTS.md`` instead of a user-level
-#: SKILL.md directory, keyed to the sentence a caller should be told.
+#: Harnesses that read the **workspace's** copy of the SOP instead of a
+#: user-level SKILL.md directory, keyed to the sentence a caller should be told
+#: about the *default* run.
 #:
 #: Adding a name here is deliberately **not** adding it to :data:`HARNESSES`:
-#: there is no destination to write, and inventing a path for a harness that has
-#: none is exactly the silent wrong-place write this module was written against.
-#: The CLI turns this into an exit-0 answer (with the reason) instead of
-#: ``unknown harness`` — someone about to switch harnesses deserves the sentence.
+#: there is no user-level destination to write, and inventing a path for a
+#: harness that has none is exactly the silent wrong-place write this module was
+#: written against. The CLI turns this into an exit-0 answer (with the reason)
+#: instead of ``unknown harness`` — someone about to switch harnesses deserves
+#: the sentence.
 #:
-#: dsh (DeepSeek Harness, 2026-08 developer preview) reads the repository's own
-#: AGENTS.md and walks it into the project's own docs; a boardwise checkout
-#: already carries both. Its plugin contract (``dsh-plugin/``) is a *product*
-#: surface — boardwise's review tools for dsh users — and is unrelated to where
-#: the development harness reads its instructions.
+#: dsh (DeepSeek Harness, 2026-08 developer preview) reads the SOP from the
+#: workspace it was opened on: ``.agents/skills/boardwise/SKILL.md`` under the
+#: workspace root, the same path :func:`workspace_skill_path` gives doctor. A
+#: boardwise checkout already carries that file, which is *not* the same thing as
+#: "no dsh workspace ever needs an install" (704): the sentence below is what the
+#: ``all`` default says, and ``--harness dsh`` is a real install into
+#: ``Path.cwd()``'s ``.agents`` through the same :func:`install` / :func:`uninstall`.
 ADVISORY_HARNESSES: dict[str, str] = {
     "dsh": (
-        "DeepSeek Harness (dsh) reads AGENTS.md from the workspace, not a "
-        "user-level skill directory, so there is nothing to install: open this "
-        "repository as a dsh workspace and the agent follows AGENTS.md → "
-        "docs/roadmap.md → docs/product-boundary.md → tasks/TASKMAP.md on its "
-        "own. `boardwise install-skill --agent` still prints the generic "
-        "hand-off for a harness whose conventions differ"
+        "DeepSeek Harness (dsh) reads the SOP from the workspace it was opened on "
+        "(<workspace>/.agents/skills/boardwise/SKILL.md), not from a user-level "
+        "skill directory, so the default `--harness all` writes nothing for it: "
+        "run `boardwise install-skill --harness dsh` there to put this build's "
+        "copy at that path. A boardwise checkout already carries it. "
+        "`boardwise install-skill --agent` still prints the generic hand-off for "
+        "a harness whose conventions differ"
     ),
 }
 
@@ -98,9 +111,12 @@ SKILL_HOME_ENVS: dict[str, str] = {
 SKILL_NAME = "SKILL.md"
 
 #: The harness name a **DeepSeek Harness (dsh)** session's skill is reported under
-#: (537A). Deliberately not in :data:`HARNESSES`: dsh has no user-level skill
-#: directory to write to, so `install-skill` must never treat it as a destination
-#: (see :data:`ADVISORY_HARNESSES`). It is a *doctor* subject, not an install one.
+#: (537A), and the one harness whose destination is a **workspace** path rather
+#: than a user-level directory. Deliberately not in :data:`HARNESSES` (that tuple
+#: is the user-level list, and everything in it resolves through
+#: :data:`HARNESS_DIRS`): `install-skill` reaches dsh's copy by passing
+#: :func:`workspace_skill_path`'s directory as ``home``, and only when the caller
+#: named ``--harness dsh`` (704) — never from the ``all`` default.
 DSH_HARNESS = "dsh"
 
 #: The markers a dsh session exports into the processes it runs. Either one is
@@ -230,7 +246,10 @@ def skill_dir(home: Path | None = None, *, harness: str = "kimi") -> Path:
 
     Precedence is explicit argument → environment override → the harness's own
     default location. ``home`` is how the tests and the CLI drive one exact
-    directory; the override is how a user with an unusual layout does.
+    directory; the override is how a user with an unusual layout does. An
+    explicit ``home`` short-circuits before :data:`HARNESS_DIRS` is consulted,
+    which is what lets the CLI hand dsh its *workspace* directory (704): dsh has
+    no user-level entry there by design.
     """
     if home is not None:
         return Path(home)
@@ -540,6 +559,12 @@ def install(
     points at: each is copied to ``references/<name>`` next to SKILL.md, under
     the same backup discipline — a pointer that resolves only inside a checkout
     is a pointer at air for an installed user.
+
+    ``home`` is the whole skill directory (``home/SKILL.md``), which is also how
+    the **dsh** workspace copy is installed: the CLI passes
+    ``<workspace>/.agents/skills/boardwise`` (704), so idempotence, the backup
+    rule and the ``references`` sync are the same code for a home directory and
+    for a workspace.
     """
     source = Path(source)
     destination = skill_path(home, harness=harness)

@@ -317,15 +317,26 @@ class GroundViaCompanion(PcbRule):
 
 #: The rule ids 200C2 lands, in the order they are registered. Both read the
 #: same :class:`~boardwise.core.highspeed.DiffPairReading`, and neither reads
-#: the other's output: :data:`DIFFPAIR_SKEW_RULE_ID` is a ``WARN`` (a length
-#: budget is something a reviewer must act on), :data:`DIFFPAIR_VIA_PARITY_RULE_ID`
-#: an ``INFO`` (a via count is a fact about the routing, not a defect by itself).
+#: the other's output: :data:`DIFFPAIR_SKEW_RULE_ID` is a ``WARN`` for a pair
+#: the host **declared** (a length budget is something a reviewer must act on)
+#: and an ``INFO`` for a pair only the **name heuristic** found (705: a suffix
+#: is weak evidence, not a declaration), :data:`DIFFPAIR_VIA_PARITY_RULE_ID`
+#: an ``INFO`` for both (a via count is a fact about the routing, not a defect
+#: by itself).
 DIFFPAIR_SKEW_RULE_ID = "pcb-hs-diffpair-skew"
 DIFFPAIR_VIA_PARITY_RULE_ID = "pcb-hs-diffpair-via-parity"
 
 
 class DiffPairSkew(PcbRule):
-    """One ``WARN`` per differential pair that is out of tolerance (200C2 A3).
+    """One row per differential pair that is out of tolerance (200C2 A3).
+
+    The row's **severity follows the reading's source** (705). A pair the host
+    declared is a ``WARN``; a pair only :func:`~boardwise.core.highspeed.identify_diff_pairs`'
+    **name heuristic** found is an ``INFO`` — the same measurement, the same
+    row, the same evidence, but the finding says out loud that a net-name
+    suffix is weak evidence and does not ask for the pair to be equalised.
+    Neither the pairing nor the measurements differ between the two cases, and
+    705 keeps no list of the net names that made the mistake.
 
     Two facts per pair, and the row lists **both** whichever one fired (§1.2):
 
@@ -349,8 +360,9 @@ class DiffPairSkew(PcbRule):
     layer sets cannot be compared (a track the file gave no layer to, on either
     side) is a **narrower** silence: only the layer judgement is withheld —
     that case is **未测**, never 「same layers」 — while the length reading keeps
-    working, so a >5.0 mil skew on such a pair still files its ``WARN`` (the
-    row says the layer set is 未测 instead of claiming it matches). Nothing here
+    working, so a >5.0 mil skew on such a pair still files its row (``WARN``
+    for a declared pair, ``INFO`` for a heuristic one — the row says the layer
+    set is 未测 instead of claiming it matches). Nothing here
     reads impedance, Tpd, equal-length groups, 3W, stub or A1/A2 (§1.5).
     """
 
@@ -402,6 +414,7 @@ class DiffPairSkew(PcbRule):
         self, board: BoardGeometry, reading: DiffPairReading, skew_hit: bool
     ) -> Finding:
         label = SOURCE_LABELS.get(reading.source, reading.source)
+        declared = reading.source == "declared"
         if skew_hit:
             skew_text = (
                 f"超阈值（长度差 {reading.skew_mil:.2f} mil > "
@@ -412,22 +425,42 @@ class DiffPairSkew(PcbRule):
                 f"长度差 {reading.skew_mil:.2f} mil ≤ 阈值 {DIFFPAIR_SKEW_MIL:.1f} mil"
             )
         layer_text = self._layer_set_text(board, reading)
-        message = (
-            f"差分对 {reading.group}（{label}）对内不一致："
+        readings = (
             f"{reading.positive} {reading.positive_length_mil:.2f} mil / "
             f"{reading.negative} {reading.negative_length_mil:.2f} mil，"
             f"{skew_text}；{layer_text}。"
-            "判据为屋规（200C2，可迭代）：总长差 > 5.0 mil 或两侧有效层 id 集合不同；"
-            "不判阻抗、Tpd、等长组、3W 或 stub。"
         )
+        if declared:
+            message = (
+                f"差分对 {reading.group}（{label}）对内不一致：{readings}"
+                "判据为屋规（200C2，可迭代）：总长差 > 5.0 mil 或两侧有效层 id 集合不同；"
+                "不判阻抗、Tpd、等长组、3W 或 stub。"
+            )
+            threshold = f"阈值 {DIFFPAIR_SKEW_MIL:.1f} mil，超过才 WARN（宿主声明）"
+        else:
+            message = (
+                f"网名启发式配对的 {reading.group}（{label}）对内读数不一致：{readings}"
+                "来源只是网名后缀启发式（弱证据，宿主未声明这两条网是差分对）："
+                "本条只报长度/层读数，不足以认定差分缺陷，也不据此要求按等长整改。"
+                "判据为屋规（200C2，可迭代）：总长差 > 5.0 mil 或两侧有效层 id 集合不同，"
+                "仅供参考；不判阻抗、Tpd、等长组、3W 或 stub。"
+            )
+            threshold = (
+                f"阈值 {DIFFPAIR_SKEW_MIL:.1f} mil，超过只出 INFO"
+                "（网名启发式，弱证据，不升 WARN）"
+            )
         evidence = [
             f"{reading.group}: 正 {reading.positive} / 负 {reading.negative}"
             f"（{reading.source}）",
             f"总 track 长度：正 {reading.positive_length_mil:.3f} mil / "
             f"负 {reading.negative_length_mil:.3f} mil，绝对差 "
-            f"{reading.skew_mil:.3f} mil（阈值 {DIFFPAIR_SKEW_MIL:.1f} mil，"
-            "超过才 WARN）",
+            f"{reading.skew_mil:.3f} mil（{threshold}）",
         ]
+        if not declared:
+            evidence.append(
+                "来源：网名启发式（按网名后缀成对，弱证据；宿主未声明为差分对，"
+                "本条不据此要求等长）"
+            )
         for name, table, unlayered in (
             (reading.positive, reading.positive_per_layer, reading.positive_unlayered_tracks),
             (reading.negative, reading.negative_per_layer, reading.negative_unlayered_tracks),
@@ -445,7 +478,7 @@ class DiffPairSkew(PcbRule):
         )
         return Finding(
             rule_id=self.id,
-            severity="WARN",
+            severity="WARN" if declared else "INFO",
             level=self.level,
             message=message,
             evidence=evidence,
@@ -461,7 +494,7 @@ class DiffPairViaParity(PcbRule):
     which is a stub / return-path question the *count* raises and does not
     answer. It is an ``INFO`` because the count alone is not a defect — plenty
     of pairs legitimately differ — and because the row exists to be read beside
-    :class:`DiffPairSkew`'s ``WARN``, not instead of it: **both may fire for the
+    :class:`DiffPairSkew`'s row, not instead of it: **both may fire for the
     same pair**, since they answer different questions.
 
     **The boundaries are the skew rule's** (§1.4): no pair, or a pair with no

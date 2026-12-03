@@ -367,7 +367,14 @@ _ATTACH_KEYS = ("to", "side", "gap")
 #: an intent nobody honours. The side preferences are the ones a *group's
 #: symbols* decide; `userLocks` and the label policy are page-wide facts.
 MODULE_PRESENTATION_KEYS = ("sidePreferences",)
-_PATH_KEYS = ("id", "chain", "note")
+_PATH_KEYS = ("id", "chain", "note", "attachments")
+#: 700H: the sides a chain attachment may name. The vocabulary is the reading
+#: one (the four sides of the host's body), and it is *only* a side: an
+#: attachment states on which side of the chain the host stands, never a
+#: coordinate, an angle, a mirror or a gap. Absolute geometry stays the floor
+#: plan's business; this key is a reading relation the partition cannot carry.
+PATH_ATTACHMENT_SIDES: tuple[str, ...] = ("left", "right", "top", "bottom")
+_ATTACHMENT_KEYS = ("part", "pin", "side")
 _FLOW_EDGE_KEYS = ("from", "to", "mainPath")
 _OBLIGATION_KEYS = ("nets", "note")
 _LABEL_POLICY_KEYS = (
@@ -544,6 +551,30 @@ class FlowEdge:
     main_path: bool = False
 
 
+@dataclass(frozen=True)
+class PathAttachment:
+    """One part the chain serves, and the side of the chain its body stands on (700H).
+
+    ``part`` is the sampling host, ``pin`` the foot that lands on the chain's
+    middle node, and ``side`` the side of the reading chain the host's **body**
+    occupies — ``left``/``right``/``top``/``bottom`` in the chain's own reading
+    frame. The foot is the one that must reach the chain; the body stays on the
+    declared side, so a three-foot part is read as a tap beside the divider
+    instead of a link *through* it.
+
+    This is a reading relation, not a pose: there is deliberately no x, y,
+    rotation, mirror, offset or gap here. The compiler derives the legal pose
+    from the profile, the origin from the chain's own feet, and the wire, text
+    and flags from that — a coordinate entry would be a second floor plan that
+    nothing in this document checks (`userLocks` is that entry, and stays the
+    only one).
+    """
+
+    part: str
+    pin: str
+    side: str
+
+
 @dataclass
 class PresentationPath:
     """A chain the drawing must keep recognisable (main or feedback path).
@@ -557,6 +588,11 @@ class PresentationPath:
     id: str = ""
     chain: list[str] = field(default_factory=list)
     note: str = ""
+    #: 700H: the parts this chain serves. Default empty, and an empty list is
+    #: the same statement as no key at all — an old document keeps its bytes,
+    #: its digest and its drawing, and only a document that writes an entry
+    #: turns the attachment consumer on.
+    attachments: list[PathAttachment] = field(default_factory=list)
 
 
 @dataclass
@@ -1468,7 +1504,16 @@ def main_path_wire(
 
 
 def _path_json(path: PresentationPath) -> dict[str, Any]:
-    return {"id": path.id, "chain": list(path.chain), "note": path.note}
+    out: dict[str, Any] = {"id": path.id, "chain": list(path.chain), "note": path.note}
+    # 700H: written only when stated, like every opt-in above — a document that
+    # names no attachment keeps its bytes and digest, and `[]` is the same
+    # statement as no key at all.
+    if path.attachments:
+        out["attachments"] = [
+            {"part": item.part, "pin": item.pin, "side": item.side}
+            for item in path.attachments
+        ]
+    return out
 
 
 def _series_branch_json(branch: SeriesBranch) -> dict[str, Any]:
@@ -2424,7 +2469,57 @@ def _paths_from(root: dict[str, Any], key: str) -> list[PresentationPath]:
             id=_text(body.get("id"), f"{spot}.id"),
             chain=chain,
             note=_text(body.get("note"), f"{spot}.note"),
+            attachments=_attachments_from(body.get("attachments"), spot),
         ))
+    return out
+
+
+def _attachments_from(value: Any, spot: str) -> list[PathAttachment]:
+    """The optional ``attachments`` list of one path (700H).
+
+    Closed and side-only on purpose. Each entry is exactly ``part``/``pin``/
+    ``side``: a key this build does not read (a coordinate, an angle, an
+    offset) is refused rather than carried, because an intent nobody honours
+    is worse than a refused document. Two entries for one host are refused
+    too — a part stands on one side of a chain, and a second entry would be
+    two readings of one body.
+    """
+    if value is None:
+        return []
+    out: list[PathAttachment] = []
+    seen: dict[str, int] = {}
+    for index, item in enumerate(_list(value, f"{spot}.attachments")):
+        where = f"{spot}.attachments[{index}]"
+        body = _object(item, where)
+        _check_keys(body, _ATTACHMENT_KEYS, where)
+        part = _text(body.get("part"), f"{where}.part")
+        pin = _text(body.get("pin"), f"{where}.pin")
+        side = _text(body.get("side"), f"{where}.side")
+        if not part:
+            raise PresentationSpecError(
+                f"{where}.part is empty — an attachment names the host it "
+                "attaches to the chain"
+            )
+        if not pin:
+            raise PresentationSpecError(
+                f"{where}.pin is empty — an attachment names the foot that "
+                "lands on the chain"
+            )
+        if side not in PATH_ATTACHMENT_SIDES:
+            raise PresentationSpecError(
+                f"{where}.side is {side!r}; the sides are "
+                + ", ".join(PATH_ATTACHMENT_SIDES)
+                + " — an attachment states which side of the chain the host's "
+                "body stands on, never a coordinate or an angle"
+            )
+        if part in seen:
+            raise PresentationSpecError(
+                f"{where}.part is {part!r}, but {spot}.attachments"
+                f"[{seen[part]}] already attaches it — one host has one side of "
+                "one chain, so a second entry is two readings of one body"
+            )
+        seen[part] = index
+        out.append(PathAttachment(part=part, pin=pin, side=side))
     return out
 
 

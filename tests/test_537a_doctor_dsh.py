@@ -203,8 +203,10 @@ def test_a_missing_workspace_copy_is_red_and_says_where_dsh_reads_it(
     assert str(path) in entry.detail
     assert ".agents/skills/boardwise" in entry.fix
     assert "dsh" in entry.fix
-    # The whole complaint: a dsh user is not told to install a Kimi/Claude skill.
-    assert "install-skill" not in entry.fix
+    # 704: the fix names the **workspace** command (`--harness dsh`) and still not a
+    # Kimi/Claude install. The earlier wording ("there is no install command at
+    # all") was itself the contradiction the user hit: doctor red, installer silent.
+    assert "install-skill --harness dsh" in entry.fix
     assert "kimi" not in entry.fix.lower() and "claude" not in entry.fix.lower()
     assert [name for name in skill_lines(checks)] == ["skill-dsh"]
 
@@ -220,10 +222,10 @@ def test_a_stale_workspace_copy_is_red_and_says_which_copy_wins(dsh_session, tmp
     assert entry.ok is False
     assert "旧版/异版" in entry.detail and "权威" in entry.detail
     assert ".agents/skills/boardwise" in entry.fix
-    assert "install-skill" not in entry.fix
+    assert "install-skill --harness dsh" in entry.fix
 
 
-def test_an_unreadable_workspace_copy_is_red_with_the_os_reason_and_no_install_fix(
+def test_an_unreadable_workspace_copy_is_red_with_the_os_reason_and_the_workspace_install_fix(
     dsh_session, tmp_path
 ):
     source = resources.skill_md()
@@ -236,7 +238,7 @@ def test_an_unreadable_workspace_copy_is_red_with_the_os_reason_and_no_install_f
     assert entry.ok is False
     assert "读不出来" in entry.detail and status.reason in entry.detail
     assert ".agents/skills/boardwise" in entry.fix
-    assert "install-skill" not in entry.fix
+    assert "install-skill --harness dsh" in entry.fix
 
 
 def test_a_build_that_cannot_read_its_own_skill_md_still_skips_under_dsh(
@@ -353,15 +355,15 @@ def test_the_cli_in_a_dsh_session_calls_out_a_missing_workspace_skill(tmp_path):
     entry = [item for item in payload["checks"] if item["name"] == "skill-dsh"][0]
     assert entry["ok"] is False and entry["skipped"] is False
     assert ".agents/skills/boardwise" in entry["fix"]
-    assert "install-skill" not in entry["fix"]
-    # The printed block for this line (mark, detail, fix) must not send a dsh user
-    # to an install command either. Only that block: the report's closing sentence
-    # names the command for *other* harnesses and is not a verdict about this one.
+    assert "install-skill --harness dsh" in entry["fix"]
+    # The printed block for this line (mark, detail, fix) names that same
+    # workspace command. Only that block: the report's closing sentence names the
+    # command for *other* harnesses and is not a verdict about this one.
     out_lines = result.stdout.splitlines()
     [label_line] = [
         line for line in out_lines
         if line.lstrip().startswith("FAIL") and "审查 SOP" in line
     ]
     block = "\n".join(out_lines[out_lines.index(label_line):out_lines.index(label_line) + 3])
-    assert "install-skill" not in block, block
+    assert "install-skill --harness dsh" in block, block
     assert "1/9" in result.stdout, result.stdout

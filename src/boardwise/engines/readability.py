@@ -213,6 +213,7 @@ __all__ = [
     "DEFAULT_GRID",
     "FLAG_BODY_CLEARANCE",
     "HARD_KINDS",
+    "KIND_COLLINEAR_WIRE_OVERLAP",
     "KIND_DANGLING_WIRE_END",
     "KIND_GEOMETRY_OUTSIDE_FRAMES",
     "KIND_MAIN_PATH_EDGE_NOT_WIRED",
@@ -247,6 +248,7 @@ __all__ = [
     "ReadabilityScope",
     "check",
     "check_page",
+    "collinear_wire_overlaps",
     "derive_netlist",
 ]
 
@@ -277,6 +279,18 @@ UNMEASURED = -1.0
 KIND_NETLIST_PARTITION = "netlist-partition-mismatch"
 KIND_DANGLING_WIRE_END = "dangling-wire-end"
 KIND_UNDECLARED_JUNCTION = "undeclared-junction"
+#: 700S2A: an **explicit after-gate** for the one conductor geometry the older
+#: rules deliberately do not judge — two drawn wires sharing a positive-length
+#: **collinear** run (180 degrees). A plain crossing at 90 degrees is readable
+#: (the editor does not even connect it) and is not this sentence; a 180-degree
+#: overlap is two wires printed on one another, so the reader cannot tell which
+#: net each belongs to. It is its own kind rather than an extension of
+#: ``wire-through-body`` (that check answers "a wire through a *symbol*") and
+#: :func:`check` deliberately does **not** call :func:`collinear_wire_overlaps`:
+#: a move-after stage calls it explicitly, so an old compile keeps every byte and
+#: every finding it had (700S2B owns the integration; 700S2A only ships the
+#: checker).
+KIND_COLLINEAR_WIRE_OVERLAP = "collinear-wire-overlap"
 KIND_WIRE_THROUGH_BODY = "wire-through-body"
 KIND_WIRE_ON_PIN_LINE = "wire-on-pin-line"
 KIND_TEXT_OVERLAP = "text-overlap"
@@ -355,6 +369,7 @@ HARD_KINDS: tuple[str, ...] = (
     KIND_NETLIST_PARTITION,
     KIND_DANGLING_WIRE_END,
     KIND_UNDECLARED_JUNCTION,
+    KIND_COLLINEAR_WIRE_OVERLAP,
     KIND_WIRE_THROUGH_BODY,
     KIND_WIRE_ON_PIN_LINE,
     KIND_FLAG_BODY_ON_WIRE,
@@ -1390,6 +1405,87 @@ def _check_junctions(layout_plan: LayoutPlan) -> list[HardViolation]:
                     "other wire's end",
                 ))
     return out
+
+
+# --------------------------------------------------- 3b. collinear wire overlap
+
+
+def collinear_wire_overlaps(layout_plan: LayoutPlan) -> list[HardViolation]:
+    """Every **positive-length collinear overlap** between two drawn sub-edges.
+
+    700S2A's explicit after-gate, and the one hard question the older
+    constraints leave open: two wires drawn along the same line share a run, and
+    the page cannot say which net each one carries. 岳's ruling is the
+    boundary — a 90-degree crossing with no junction is acceptable (the editor
+    does not connect it and the reader can follow both wires through the
+    crossing), while a 180-degree collinear overlap is not.
+
+    The ruler is the existing :func:`_collinear_overlap` with :data:`TOL`, reused
+    rather than copied: it already answers "how many units do these two
+    collinear pieces share", returns 0 for a crossing (not collinear), 0 for two
+    pieces meeting end to end, and 0 for a zero-length piece.  So the whole rule
+    is one comparison, and a caller that later changes the tolerance changes
+    both the pin-line check and this one together.
+
+    What is reported, in the order the plan draws it:
+
+    * different segments, same net or different net, any direction — a
+      **reversed** overlap and a **complete duplicate** are the same sentence;
+    * one segment's own sub-edges when a folded polyline doubles back over a
+      run it already drew (non-adjacent or folded-back pieces alike).
+
+    What is **not** reported, because it is not this defect:
+
+    * two pieces sharing exactly one endpoint (overlap 0) — the normal
+      end-to-end join, and a shared endpoint with a corner;
+    * parallel pieces, collinear but disjoint pieces, a 90-degree crossing with
+      no junction, and an ordinary T where one wire merely *touches* another at
+      a point.  The T is :func:`_check_junctions`' question (``undeclared-
+      junction``), not this one.
+
+    This function is **not** called by :func:`check`: an old compile's findings
+    and bytes stay exactly as they were.  A move-after stage calls it directly,
+    which is why it takes the plan alone and reads nothing else.
+
+    Findings name both ``segments[i].edges[k]`` objects, both nets and the
+    measured length, and are sorted by ``(segment, sub-edge)`` pairs so two runs
+    over one plan agree line for line.
+    """
+    if not isinstance(layout_plan, LayoutPlan):
+        raise ReadabilityError(
+            f"LayoutPlan expected, got {type(layout_plan).__name__}"
+        )
+    edges = [
+        (index, position, segment.net, start, end)
+        for index, segment in enumerate(layout_plan.segments)
+        for position, (start, end) in enumerate(_edges(list(segment.points)))
+    ]
+    found: list[tuple[tuple[int, int, int, int], HardViolation]] = []
+    for left in range(len(edges)):
+        a_index, a_position, a_net, a_start, a_end = edges[left]
+        for right in range(left + 1, len(edges)):
+            b_index, b_position, b_net, b_start, b_end = edges[right]
+            overlap = _collinear_overlap(a_start, a_end, b_start, b_end)
+            if overlap <= TOL:
+                continue
+            found.append((
+                (a_index, a_position, b_index, b_position),
+                HardViolation(
+                    KIND_COLLINEAR_WIRE_OVERLAP,
+                    (
+                        f"segments[{a_index}].edges[{a_position}]",
+                        f"segments[{b_index}].edges[{b_position}]",
+                    ),
+                    f"segments[{a_index}].edges[{a_position}] ({a_net or 'unnamed'}) "
+                    f"and segments[{b_index}].edges[{b_position}] "
+                    f"({b_net or 'unnamed'}) run collinear over the same "
+                    f"{overlap:g} units — a 180-degree overlap prints two wires "
+                    "on one line, so the reader cannot tell which net each one "
+                    "carries; a plain crossing at 90 degrees is not this finding",
+                ),
+            ))
+    found.sort(key=lambda item: item[0])
+    return [item[1] for item in found]
 
 
 # ----------------------------------------------------------------- 4. bodies

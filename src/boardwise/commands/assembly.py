@@ -19,8 +19,10 @@ def register_install_skill_parser(sub: Any) -> None:
         "install-skill",
         help=(
             "Copy the bundled SKILL.md into the user-level skill directory of each "
-            "agent harness (Kimi Code, Claude Code), or — with --agent — print the "
-            "prompt that has any other harness's AI install it itself."
+            "agent harness (Kimi Code, Claude Code) — or into the current "
+            "workspace's .agents/skills/boardwise with --harness dsh — or, with "
+            "--agent, print the prompt that has any other harness's AI install it "
+            "itself."
         ),
         description=(
             "Writes the SKILL.md this build carries where the agent reads it: "
@@ -35,7 +37,13 @@ def register_install_skill_parser(sub: Any) -> None:
             "SKILL.md.bak-<YYYYMMDD-HHMMSS> first — never silently overwritten, and "
             "never overwritten by a second install on the same day either. --uninstall "
             "removes the installed copy from the selected harnesses, and each "
-            "directory when it empties. --agent writes nothing: it prints the "
+            "directory when it empties. --harness dsh (704) is the one destination "
+            "that is not user-level: dsh loads the SOP from the workspace it was "
+            "opened on, so that run writes <cwd>/.agents/skills/boardwise/SKILL.md "
+            "and its references/ — the same path `doctor` judges for a dsh session "
+            "— while the default `all` writes nothing for dsh, because 'every "
+            "harness' must not mean 'whatever directory this ran from'. --agent "
+            "writes nothing: it prints the "
             "absolute path of the bundled SKILL.md and a paragraph to hand to an "
             "agent this build knows nothing about (Codex, Hermes, ...), whose skill "
             "directory *it* knows and we would only be guessing at (062)."
@@ -65,7 +73,10 @@ def register_install_skill_parser(sub: Any) -> None:
     )
     install_skill.add_argument(
         "--harness", choices=(*skill_install.HARNESSES, *skill_install.ADVISORY_HARNESSES, "all"), default=None,
-        help="Which agent harness to act on (default: all of them).",
+        help=(
+            "Which agent harness to act on (default: all of them; `dsh` = this "
+            "workspace's .agents/skills/boardwise)."
+        ),
     )
 
 

@@ -102,6 +102,15 @@ ARCHIPELAGO_KEYS: tuple[str, ...] = ("group", "owner", "kind", "side")
 #: placement nobody can keep.
 ARCHIPELAGO_KINDS: tuple[str, ...] = (
     "core", "decoupling", "bulk", "clock", "programming",
+    # 700E: an ordinary functional satellite — a block with a name of its own
+    # (primary switch, aux bias, output rectifier, feedback) that a single-group
+    # drawing needs. It is a **satellite**, not a second core: `owner` must sit
+    # in the group's one `core` island and (in `core.archipelago`, which reads
+    # the circuit) it must share a net with that owner. Unlike `decoupling` /
+    # `bulk` it may hold signal nets and multi-pin parts; those two rail kinds
+    # keep their supply-only rule. `role` still says what it is (primary /
+    # secondary / feedback / control / bridge) — the word is a kind, not a role.
+    "functional",
 )
 
 #: The sides a child island may be stated on (§2.2).  Same four the spec's

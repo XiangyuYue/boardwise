@@ -1742,7 +1742,18 @@ def test_the_rulebody_digest_covers_the_pcb_subpackage():
     # 底座）不在本配方射程内。指纹算法未改，两值取自当前工作树，未重生成 621A golden。
     # 676b1/679b 同一批也让 recursive a06da9f7 -> **637a7631**；
     # 配方算法未改，两个新值都由发布全量时的当前工作树实测。
-    assert recursive == "637a7631", (
+    # **705（2026-12 实测，本批终点字节）**：recursive 637a7631 -> **3f4c8dbe**。
+    # 本轮重钉（不是放宽）的因果有**两项**，都落在 `rules/pcb/` 内：
+    # ① 705 本批改 `rules/pcb/highspeed.py` 的 `DiffPairSkew`——severity 改按
+    #    读数来源（`declared` 仍 WARN、`heuristic` 降 INFO），文案与 docstring 同步，
+    #    测量/清单/5.0 mil 阈值/配对一律未动；② 同一棵树里 702/703/704 已改的
+    #    `rules/pcb/footprint.py`（库件 id→封装名回退那一笔的 owner 是 702–704 批，
+    #    见 `tasks/703_cross_split_antipad.md` §交卷：该批已实测本钉红在
+    #    `recursive 7f8b7da9 != 637a7631`）。本批按任务书 §④「最终字节统一重钉」
+    #    一次落定，两个因果都已在本注释写明；直接口径 direct 仍 3761b19d 未动。
+    # 702B2 再补库级声明回退并澄清 unplaced 文案，705 再同步 pcbreview 的来源分档
+    # 注释，最终 recursive 3f4c8dbe -> **29972a3b**；只重钉已审查字节，规则语义不变。
+    assert recursive == "29972a3b", (
         "the measured value of the widened recipe over this tree; if a rule body "
         "changed since, update this together with the note in test_017"
     )

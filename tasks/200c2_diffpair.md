@@ -7,12 +7,13 @@
 
 1. **读数**：每个 182 差分对记录正/负网总 track 长度、绝对长度差、逐层长度、
    未分层 track 数及各自过孔数。长度用 `track_width_stats`，不新写第二份长度算法。
-2. **`pcb-hs-diffpair-skew`（WARN）**：
+2. **`pcb-hs-diffpair-skew`（按来源分档）**：
    - 长度差 **> 5.0 mil**（常量 `DIFFPAIR_SKEW_MIL = 5.0`，含 5.0 边界静默）；
    - 或两侧有效层 id 集合不同。
-   每对至多一条 WARN，同时列出两种事实；阈值注明 house rule，可调。
+   每对至多一条，同时列出两种事实；阈值注明 house rule，可调。**宿主声明的差分对仍出 WARN；
+   仅由网名后缀启发式配对的弱证据出 INFO（705），不据此要求按等长整改。**
 3. **`pcb-hs-diffpair-via-parity`（INFO）**：两侧过孔数不等时每对至多一条 INFO；
-   与 skew WARN 可以并存，因为回答的是另一个几何事实。
+   与 skew 行可以并存，因为回答的是另一个几何事实。
 4. **不可测边界**：任一网没有 track，整对不产 finding；任一侧有未分层 track 时，
    长度和过孔读数仍可给，但不得判层集合不一致。无差分对静默。
 5. message/evidence 给 group、正/负网、声明/启发式来源、长度差、逐层长度、过孔数；
@@ -45,9 +46,9 @@
 
 ## 4. 验证与交卷
 
-1. 测试至少含：等长同层同孔静默；5.0 边界静默；5.1/6 mil WARN；不同层段 WARN；
-   过孔 2:1 INFO；三类事实可组合；缺一侧 track 整对静默；未分层 track 不伪造层差异；
-   声明/启发式来源保留及注册顺序。
+1. 测试至少含：等长同层同孔静默；5.0 边界静默；声明差分 5.1/6 mil WARN、启发式同形状 INFO；
+   不同层段按来源分档；过孔 2:1 INFO；三类事实可组合；缺一侧 track 整对静默；
+   未分层 track 不伪造层差异；声明/启发式来源保留及注册顺序。
 2. 聚焦跑新测试、182、200B、200C1、上述锚、`tests/test_540_cli_review.py`、
    `tests/test_owner_rules.py`、`tests/test_doc_claims.py`；rulebody 实算重钉并保留账本，
    官方生成器同步 differential。

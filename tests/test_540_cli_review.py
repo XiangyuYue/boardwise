@@ -87,7 +87,8 @@ def test_owner_manifest_covers_review_commands():
     # 621D7 adds `core/rulejson.py` (review) — 173.
     # 652 adds `commands/reviewnet.py` (review) and `commands/drawexplain.py`
     # (draw) — 175: one netlist-query ruling, two command front doors.
-    assert len(data["modules"]) == 175
+    # 707 adds `engines/islandedit.py` (draw, the island-level局部编辑 engine) — 176.
+    assert len(data["modules"]) == 176
     assert test_owner_rules.LEGACY_EDGES == frozenset()
 
 

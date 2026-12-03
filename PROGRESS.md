@@ -2447,6 +2447,38 @@ point. Full measurement history: `tasks/010c-coordinate-convention.md`
 - 建议顺序（按绘图收益）：标题栏一条线 → 值进文法 → 位号/值行 → 页装不下（637A-01）→ 岛打包安全区（636A-01）→ 母线归属（628A-02）→ 在线回验（639）→ 规格收割（643）。
 - 证据：`outputs/hole646/INVENTORY.md`、`outputs/hole646/{a,b,c}/STATUS.md`+`UNDUG.md`+`summary.json`；派单 `tasks/646_reconcile_wave30.md`。
 
+## 2026-11-29 · hole648 复验 11-29 修复轮
+
+- 基线 `bd5df14`；`7183955..HEAD` 共 **19 笔**（9 支修复 + 621 Rust/auto 迁移 + 0.6.4 发版）；`src`/`tests` **首次全干净**。
+- **25 条声称里 24 条真 FIXED**（我亲验 14 条读数）：标题栏全链（`_page_keepouts` 派生、`title_block_keepouts` 裁到纸内、`title_block_from_sheet_attrs` 4 处生产调用、落图 `recorded_rect` 首次进 `if`）、`10**400` 四字段具名拒、padding note 说真话、`MINIMUM=(710,190)` 与 `fits` 一致、`shared_parts` 移到 index 26（`test_548j` 转绿）、省略 role 不写回、`imput` 具名拒、反向 keep-out 拒、位号值行全藏、不可达旗不共享、幻影块消除。另顺带修好 `638A-04/05/06/07`、`645-A-01`、`645-B-03`、`633A-04`。
+- **两条只修一半**：`642A-02`（`position='1'` 返回角 1，但 note 仍写 assumed `'3'`）、`634A-02` 入口（`title_block_fits` 只在 `pageframe` 内用，`pagecompiler` 不调用）。
+- **1 条只改文档**：`633B-06`（`{}`/`{"modules":[]}` 仍 ACCEPT）。
+- **HEAD 留 1 条红**：`tests/test_631b_disclosure.py::test_b03_a_page_with_no_stated_keepout_says_s01_was_not_checked`——派生保护上线后 S-01 note 合理消失，用例仍钉旧文案，归 `c3af99e`。我复跑：1 failed / 4 passed。
+- **仍开约 69 条**（63 STILL + 5 CHANGED + 1 未验）。完全没动：**值进文法 14 条**（`voltage_divider.py`/`flyback.py` 的 `.value` 仍 0，12 V→5 V 与 1:1 同图）、`633B-05`、`637A-01…04`（页装不下先付 17–19 s）、`639`（10）、`640`（4）、`643`（14）、`636A-03/04`、`636B-01…03`、`633A-03/632A-04`、`634A-09`。
+- 回归：子代理 6 批 **226 passed / 1 failed**（即上面那条红）；我另跑 `test_620a` 2 passed、`test_648+658` 31 passed、`test_649+652+657` 23 passed、`test_548j+633b` 全绿。
+- 证据：`outputs/hole648/REPORT.md`、`outputs/hole648/LEAD-CHECK.md`；派单 `tasks/648_verify_round31.md`。
+
+## 2026-11-29 · hole649 复验 11-29 晚修复轮（值进文法）
+
+- 基线 `26f08b9`；`bd5df14..HEAD` **18 笔**，主攻 648 列的「仍开 69 条」里最大一块。
+- **33 条 FIXED**：值进文法（`voltage_divider.py` `.value` 引用 0→5、`flyback.py` 0→11、`power_entry.py` 0→5；630A-02/03/04、631A-01/02/05/06、628A-02/03、630A-06/07）、`637A-01`（页过小在编译前拒，`ok=False pages=0`）、`637B-01`、`638A-04…07`、`645-B-04`（`stated_side_preferences` 披露）、`633A-03/632A-04/634A-09`、`626A-01/03`、`624B-03/04`、`625B-06`、`623A-07/08`；上轮那条 `test_631b_disclosure` 红已由 `fa09d20` 重钉转绿（6 passed）。
+- **负控全过**：12V→5V 合法分压 `ok=True`、无容差 12V→6V「computed, not judged」、反激无合同 `ok=True`、保险丝 2A/2A 与 3A/2A 均 `ok=True`、正常页仍 8 页；`blocklib/specs` 24 份文档 **0 误拒**；710×190 过、709×190 拒且 `module_compiles=0`。
+- **我亲跑出两条 HEAD 红**（不在修复线的既存红名单里，也不是旧红）：
+  1. `test_098_ic_periphery::test_scene_9_a_main_path_edge_draws_the_pairing_nets_as_whole_wires` —— 归 **`c3af99e`**（上一轮派生标题栏）：派生块 `[459,10,1159,190]` 与 `serial` 模块框 `[7,187,688,610]` 在 y=187–190 重叠 3 单位，8 变体全拒。
+  2. `test_548d_page_arrangement::test_a_three_module_page_the_grid_cannot_hold_but_a_ragged_fill_can` —— 归 **`b551bbd`**（本轮快拒）：用例自述「synthetic 606×566 小纸」，新规则要求任意页 ≥710×190，编译前即拒。
+  两条都是「动了几何规则、没重钉合成场景」，不是产品逻辑错。
+- **仍开约 38 条**：`642A-02`（只传 `position='1'` 时 note 仍写 assumed `'3'`）、`633B-05`（两答案）、`637A-02/03/04`（无墙钟上界）、`637B-02`、`636A-03/04`、`636B-01…03`、`639`（10）、`640`（4）、`643`（14）、`631A-07`、`676b1`（`103→103 Ω`、`4702→4702 Ω`，按字面而非 EIA 倍率）。
+- 证据：`outputs/hole649/REPORT.md`；派单 `tasks/649_verify_round32.md`。
+
+## 2026-11-30 · hole649 续验（夜间修复轮，HEAD `6c5d87a`）
+
+- 基线 `26f08b9..6c5d87a` 共 **26 笔**；`src`/`tests` 11 个脏文件（别人的 652/653 在途）。
+- **两条红**：`test_548d…ragged_fill` **PASSED**（合成页可声明无标题栏）；`test_098…scene_9` **SKIPPED**（不再因块重叠拒，改为 `layout-unsat [wire-through-body]`，走 `gate_skip` 的既有 147 闸豁免——不再是失败，但也不再断言）。
+- 我亲验：`find_resistance_ohms('103')→10000`、`('4702')→47000`、`('0603')→None`（676b1 已套 EIA 倍率）；`title_block_keepouts(position='1')` 的 note 现写「corner is the declared '1'」（642A-02）；显式 `sharedParts: []` 而两模块都声明 R1 → 具名拒（633B-05 声明方向闭合）；`position=None` 不再报「not a position this build reads」；`test_620a`+`test_618` **7 passed**。
+- 关掉（本轮）：`639A-01…05`、`H639B-1…5`、`643B-1…5`、`640A-01/02/N1`、`636A-03/04`（action 表 + 时间预算）、`637A-02/03/04`（`time_budget_s` + 绝对 liveness 180 s）、`636B-02`（零读者推导已删）、`637B-02`、`631A-07` 半（RCD RC 会算但不判）。
+- **仍开**：`643A-1…9`（`harvest`，4 高；修复线按 SOP 归审查线）、`640A-N2`（`checkup` 注入，审查线）、`633A-06`/`632A-05`（低，未逐条复验）、全目录闸 `23 failed/14706 passed/4 errors`（修复线换源对照称他线/环境，**未二次全量，未验收**）。
+- 清单：桌面 `boardwise-绘制线-洞清单_2026-11-30.md`；仓库副本 `outputs/hole649/INVENTORY-2026-11-30.md`。
+
 ## 2026-11-28 · 630–635 修洞推送（`7183955`）与交接更新
 
 - 推送：`a539358..7183955` 共 **38 个提交**（本线 18 笔 + 前几轮积压 20 笔）落到 `origin/main`；

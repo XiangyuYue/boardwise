@@ -522,7 +522,20 @@ def _compile_one(
     #    `KeyError` of a missing lookup); a `TypeError` is a bug and escapes.
     try:
         block = islandlayout.layout_island(
-            circuit, subgraph, book, budget=budget
+            circuit, subgraph, book, budget=budget,
+            # 700F: the declaration is passed through, not re-derived here — the
+            # local placer is the one consumer of `seriesBranches` that seats a
+            # part, and a page-level arm it cannot draw is its own named refusal.
+            series=presentation.series_branches,
+            # 700H: the chain declarations are passed through on the same terms —
+            # the placer seats an attached host, the compiler does not re-derive
+            # which host belongs to which chain.
+            main_paths=presentation.main_paths,
+            # 700Q: the same side table the page path reads, so an independent
+            # island compile turns a declared main-chain anchor the same way.
+            side_preferences=islandlayout.side_preferences_for(
+                presentation, subgraph.group,
+            ),
         )
     except (ValueError, KeyError) as exc:
         return _stage_refusal(island_id, _STAGE_LAYOUT, exc, request)

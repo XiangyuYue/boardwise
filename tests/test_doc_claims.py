@@ -2076,3 +2076,76 @@ def test_the_620_final_round_is_recomputed_from_the_junit():
 
     text = _INTEGRATION_620.read_text(encoding="utf-8")
     assert "最终验收" in text and "（在途）" not in text
+
+
+# ==================== 绘制线资产盘点：agent 主链必须可复用、可定位
+
+
+def test_draw_agent_assets_inventory_is_routed_and_covers_agent_workflow():
+    """护 `docs/draw-agent-assets.md` 的入口和复用主链。
+
+    失效时的样子：文档只写自动编译器，忘记 `draw move-propose` 与
+    `edit plan --move` 这条 agent-adjusted 工作单链，或根 AGENTS 不再要求开工前
+    先查资产，下一批又会绕开已有工具扩自动布局算法。
+    """
+    agents = (REPO / "AGENTS.md").read_text(encoding="utf-8")
+    assert "docs/draw-agent-assets.md" in agents
+    assert "绘制线资产盘点（动手前必查）" in agents
+
+    text = (REPO / "docs" / "draw-agent-assets.md").read_text(encoding="utf-8")
+    required = (
+        "draw move-propose", "edit plan --move", "isolate_part", "attach_part",
+        "sch.modify_primitive", "sch.move_attribute", "draw explain", "export.render", "NativeSymbolArt",
+        "agent-adjusted", "LayoutPlan", "ChangePlan", "attachmentOps", "90°", "180°",
+        "合同本身不是移动能力", "apply 仍零写拒绝",
+        "plan_attachments", "只有两种简单形状的离线规划", "page_pins 空表也算未覆盖",
+        "layout_after_move", "review_move_after", "collinear_wire_overlaps",
+        "受影响线附件必须全覆盖", "只有离线 after，不是视觉通过或执行能力",
+        "after-proof", "wireRoutes: straight", "replacement 必须同 net/to/rotation/glyph 且唯一",
+        "没有通用 `isolate` / `attach` 命令", "多 group archipelago assembler 未实现",
+        "编译器不替 agent 决定最终布局", "复用优先于新造",
+    )
+    for claim in required:
+        assert claim in text, f"draw-agent-assets lost the required asset/boundary: {claim}"
+
+
+def test_draw_agent_assets_inventory_links_and_implementation_anchors_exist():
+    """护资产表的可复算性：链接必须落地，关键实现符号必须真实存在。
+
+    失效时的样子：盘点写成一份愿望清单，点名了不存在的 isolate/attach 工具、
+    工作单、native-art 或检查器；本钉只验证实现锚与文档边界，不替代行为测试。
+    """
+    text = (REPO / "docs" / "draw-agent-assets.md").read_text(encoding="utf-8")
+    links = re.findall(r"\[[^\]]+\]\(([^)]+)\)", text)
+    assert len(links) >= 15, "the asset inventory lost its source/test/evidence links"
+    for target in links:
+        if target.startswith(("https://", "http://", "#")):
+            continue
+        relative = target.split("#", 1)[0]
+        resolved = (REPO / "docs" / relative).resolve()
+        assert resolved.is_file(), f"draw-agent-assets points at a missing file: {target}"
+
+    anchors = (
+        ("src/boardwise/engines/agentadjusted.py", "def propose_agent_adjusted_move"),
+        ("src/boardwise/engines/islandedit.py", "def isolate_part"),
+        ("src/boardwise/engines/islandedit.py", "def attach_part"),
+        ("src/boardwise/engines/moveblock.py", "def postcondition_problems"),
+        ("src/boardwise/engines/moveblock.py", "def plan_attachments"),
+        ("src/boardwise/engines/moveblock.py", "def _verify_attachment_ops"),
+        ("src/boardwise/engines/moveblock.py", "def layout_after_move"),
+        ("src/boardwise/engines/moveblock.py", "def review_move_after"),
+        ("src/boardwise/engines/readability.py", "def collinear_wire_overlaps"),
+        ("src/boardwise/engines/agentadjusted.py", "def build_after_proof"),
+        ("src/boardwise/engines/agentadjusted.py", "def verify_after_proof"),
+        ("src/boardwise/engines/moveblock.py", "def netflag_replacements"),
+        ("src/boardwise/engines/moveblock.py", "def wire_attr_replacements"),
+        ("src/boardwise/engines/svgpreview.py", "class NativeSymbolArt"),
+        ("src/boardwise/commands/drawexplain.py", "def register_explain_parser"),
+        ("src/boardwise/core/changeplan.py", "class PlanAttributeMove"),
+        ("src/boardwise/core/changeplan.py", "class PlanAttachmentOp"),
+        ("src/boardwise/cli.py", "if plan.change.attachment_ops:"),
+        ("src/boardwise/engines/readability.py", "def derive_netlist"),
+    )
+    for relative, marker in anchors:
+        source = (REPO / relative).read_text(encoding="utf-8")
+        assert marker in source, f"draw-agent-assets names an anchor missing in code: {relative} {marker}"

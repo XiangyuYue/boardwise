@@ -895,6 +895,34 @@ not close forced topology: without placed poses the topology request still uses
 the legacy first-host-token reader, so host-seat unification remains a separate
 batch.
 
+### The island placer consumes the declaration (700F)
+
+`islandlayout.place_service_tree` — the local placer every single-island drawing goes through —
+takes an optional, default-empty `series` argument, and `layout_island`, `island_blocks` and
+`islandcompile.compile_island(s)` pass `presentation.series_branches` into it unchanged. With no
+declaration (`()` / absent / `[]`) the placer, the order and the geometry are exactly what they
+were, byte for byte.
+
+With a declaration, an arm **wholly inside one island** is read rather than re-derived: the arm's
+`parts[1]` takes `parts[0]` as its serving parent, `middleNet` as the net it serves, and the two
+feet the island's own netlist puts on that net as its pins. Pose and origin still come from the
+pin's outward direction, the lead and the row pitch — the declaration decides *whose pin* a part
+stands beside, never a coordinate. The placement order becomes the island's breadth-first order
+with every declared parent moved before its child (a deterministic walk of that order, nothing
+sorted by size or id), because the net table can only hand a part to one nearer the anchor and on
+P5's `feedback` island the declaration runs the other way (`R8` is BFS index 1, `R7` index 2).
+
+An arm the island cannot draw is a **named refusal**, never a silent drop: a cross-island arm (the
+local placer has no frame holding both islands), a `middleNet` that does not carry both feet, one
+part as `parts[1]` of two arms, a declared cycle, or an arm that tries to seat the island's anchor.
+`compile_island` reports these as its `layout`-stage refusal, so the reason survives to the caller.
+
+The claim stops there: the consumer makes the declared part follow its parent's declared pin. It
+does not move the anchor, rotate a symbol to make room, or shorten the route the node still has to
+take around a body that stands between the two parts; whether the resulting picture reads as a
+divider is the visual gate's judgement, not this key's. Tests are in
+`tests/test_700f_island_series.py`; evidence under `evidence/700f/`.
+
 ### Two-part series declarations (548B1–B3)
 
 `seriesBranches` is an optional top-level PresentationSpec array. It is absent when unstated;
@@ -1957,3 +1985,66 @@ JSON、digest、draft、LayoutPlan 的 source hash 与几何逐字不变，`spec
 响亮拒绝）。flyback 的三个读取点（bus、次级冷端、aux）对**已声明**的变压器只读声明：声明的绕组
 配对不足以给出所求那一项时，该项为空/既有具名失败，不回退 id 序或"变压器上任意 power 网"；
 完全未声明时逐行为旧版（含 `_bus_ownership_note` 的原文），声明后该 note 改说声明配对。
+
+## 700H：mainPaths 的 `attachments`（宿主位于链的哪一侧）
+
+`mainPaths[]` 新增可选 `attachments`，默认空数组；**只有写出来才启用**新的局部座位，
+缺省或 `[]` 与旧文档逐字节、逐 digest、逐几何相同（不序列化该键）。
+
+```json
+{"id": "feedback_divider",
+ "chain": ["net:VOUT", "part:R7", "net:FB_SENSE", "part:R8", "net:SEC_GND"],
+ "attachments": [{"part": "U4", "pin": "REF", "side": "right"}]}
+```
+
+- 每项恰好三键 `part` / `pin` / `side`，封闭：`x`、`y`、`rotation`、`mirror`、`offset`、
+  `gap` 等一律拒绝；`side` ∈ `left` / `right` / `top` / `bottom`（宿主**本体**所在侧）。
+  它是阅读关系，不是姿态锁；绝对坐标仍只来自 `userLocks`。
+- 链的形状固定为 `net:part:net:part:net`（恰好两件、一个中间节点），两件与宿主必须在
+  同一岛；宿主必须有一个脚（`pin`）落在**中间节点**上，且是该脚唯一的链上附着点。
+  未知 part/pin、链件自附、跨岛、重复宿主、链形不符、多/无候选均具名拒绝。
+- 消费者复用 700F 的 series 座位（`_series_services`/`_series_order`）：两件先按
+  `from → parts[0] → middle → parts[1] → to` 摆成一条链；随后在**文字、旗标、布线之前**
+  把宿主转到面向链的合法姿态（姿态取自 profile 的 `poses`），并只平移宿主，使其附着脚
+  落在链中点 T 上，本体留在声明侧且不穿 trunk；最后把整岛刚体重定到 anchor 原点。
+- 侧与链轴必须垂直：链在宿主默认姿态下沿其附着脚方向展开，因此左右侧对应的链是竖向、
+  上下侧对应的链是横向；几何上不可能的侧具名拒绝，不猜。
+
+## 700I：attachments 的中间网按链序布线（脚 → 中点 → 脚）
+
+700H 只摆了宿主，中间网的三个脚仍按 `_chain_order` 的**角度**排链，于是
+`R8.1 → R7.2 → U4.REF`：主干被画成绕开宿主的一个 `-50` U，再接 35 的中点引线，
+**125** 单位铜箔盖在 **70** 单位的主干上。分压中点是一个 T，不是三脚绕环。
+
+- 只有**该中间网**用文档的链序 `first.pin → host.pin → second.pin`（`R7.2 → U4.REF →
+  R8.1`；完全反向是同一张图）。链序由 `_attachment_chains` 从同一个 mainPaths 项求出，
+  仍然逐段走既有 `_route` 与 `_junction_dots`，不新建路由器。
+- 其它网、以及不写 `attachments` 的文档继续用 `_chain_order` 的角度链；无附件的 plan
+  几何 sha 逐字节不变（700I 有回归钉）。
+- 该中间网若还挂着这条链没建模的脚（第四脚），**具名拒绝**并列出该脚：主干没有中点可
+  供附着，静默丢脚是唯一不能出现的结果。链序与实际脚集不符同样具名拒绝（`cut off` /
+  `not on it`），绝不把错链画成短接。
+
+## 700J：`islands[].side` 的**页级**消费（只决定槽位，不碰岛内几何）
+
+536 把 `side`（`left`/`right`/`top`/`bottom`）写进了文档，700E–700I 画 P5 时它到不了页：
+`IslandSubgraph`、`IslandBlock`、`_page_slots` 都只认 `role`，于是声明了
+`feedback.side: "bottom"` 的岛仍被固定在 bridge 的顶行，整页包块
+`(20.484,190.5)-(773.187,835)` 高出 10。
+
+- **传递**：`IslandSubgraph.side` ← `LayoutIsland.side`（逐字，未写就是 `""`，**不**填默认
+  方向——「没有岛级偏好」不等于「默认」）；`IslandBlock.side` ← 同一值，
+  `IslandBlock.translated()` 刚体平移时原样带走。岛内摆位、`bbox()`、`plan()`、页框、
+  包块算法与阈值一律不读它。
+- **消费**（`_page_slots`）：`side` 只调整该岛 **role 自己那个槽**——`left`/`right` 把列
+  ±1（左端钳到 0），`top`/`bottom` 选行；**一个 side 只动一个轴**，所以「在 bridge 下方」
+  不会悄悄变成「在 bridge 旁边」。未知 side 词是空操作（词表在 `core.islands` 的
+  `ARCHIPELAGO_SIDES`，那里才是判据）。
+- **冲突不叠图**：调整后的槽若已被别的岛占着，继续走 520m 既有规则——给它一个**新的底行
+  列**，绝不两块同槽。P5 的 `feedback` 因此从 `(1,0)` 落到 `(3,1)`：bottom 行、
+  `output_rectifier` 右边，整页包块降到 `(20.484,190.5)-(995.646,690)`，1 候选 / 0 拒绝。
+- **没写 side 的页逐字节不变**：同一份 700H 文档（无 side）包块仍是
+  `(20.484,190.5)-(773.187,835)`、五岛 geometry sha 与 700I 逐个相同；`side` 只在文档
+  真写了它时才改变任何一个数。
+- 语义边界：`side` 只表达空间/阅读关系，**不改功能归属**（parts/nets 与 `owner`/`kind`
+  仍是归属的唯一陈述）。回归：`tests/test_700j_island_side.py`，证据 `evidence/700j/`。

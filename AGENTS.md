@@ -18,6 +18,9 @@
   撞车区/独有区、威胁雷达。判断「这算不算我们的活」看它。
 - [`tasks/TASKMAP.md`](tasks/TASKMAP.md)——**任务全图**：001–516+ 的编号/主题/状态（已落/工作树/
   搁置/在途/规划）/证据路径。按编号查，不按时间查。
+- [`docs/draw-agent-assets.md`](docs/draw-agent-assets.md)——**绘制线资产盘点（动手前必查）**：
+  agent 工作单、局部操作、数据合同、检查器、证据与缺口。新增或修改绘制工具前先查复用面并
+  同步更新；不得绕开盘点另起第三套模型、布局器或真机执行器。
 
 `tasks/SCHEDULE.md` 是**滚动排期**（最近几个版本的具体任务与依赖）；
 `PROGRESS.md` 是按时间的**流水账**，**不要从头读**——只在需要查历史细节时 grep 它。
@@ -81,7 +84,7 @@
 `grep -c` 防双执行、不碰 `outputs/011e*` / `014_*` / `015b_*` / `016_*` 与 `tests/fixtures/`
 既有夹具——见 SKILL.md §7。
 
-## 测试成本与全量闸（岳 2026-11-15 定）
+## 测试成本与全量闸
 
 不得用减少必要审查、测试或验收来省时间；要消除的是**把全量当侦察、影响面漏算和无效复跑**。
 
@@ -100,7 +103,7 @@
    同树同参数跨轮 diff，先区分测试本体、调度长尾和机器环境再优化；不得擅自加 worker、
    改 `--dist`、skip/xfail，或为了补计时额外跑一轮全量。
 
-## 绘图交付红线（岳 2026-10-20 定，520o 被拒候选落画布被骂后的裁决）
+## 绘图交付红线
 
 任何画出来的原理图，端给用户之前三关全过，缺一关不许端（分岛/成对支路的裁决细则与
 逐条检查清单见 `boardwise-draw` skill）：
@@ -119,7 +122,7 @@
 「什么叫读得懂」的对照规格在 [`docs/schematic-style-spec.md`](docs/schematic-style-spec.md)
 （521/522 黄金板解剖提炼，S-01…S-21），视觉自审逐条对照它核。
 
-## 子代理纪律（193 立；**已由机器兜底**）
+## 子代理纪律
 
 并行子代理是这台机器上最大的 CPU 来源：三个子代理各开 4 个 xdist worker 再叠加探针/变异
 重跑，旗舰机直接被铺满。四条规矩，**机器侧已经拦住了**（`tests/conftest.py` →
@@ -137,7 +140,7 @@
 OMP/MKL/OpenBLAS/NumExpr 线程数封顶 1；`BOARDWISE_NO_TEST_GUARDS=1` 一次全关。
 保密是另外四道闸（暂存区正文 / 提交说明 / 发布件 / 推出前 diff+message），见同一份地图。
 
-## DSH 低成本小批执行（岳 2026-10-26 定）
+## 开发运行边界
 
 不得以减少必要审查、测试或验收来省额度；只减少重复上下文、无效调用和范围漂移。
 以下预算是停止线，不是目标值；平台硬限制优先于本节。AGENTS.md 只能要求代理自停与汇报，
@@ -218,8 +221,11 @@ OMP/MKL/OpenBLAS/NumExpr 线程数封顶 1；`BOARDWISE_NO_TEST_GUARDS=1` 一次
   `SKILL.md.bak-<年月日-时分秒>` 再覆盖，别覆盖已经存在的同名备份），复制完用你自己发现 skill 的方式确认它在场。
 - 手上只有 exe、没有仓库：`boardwise install-skill`（Kimi Code / Claude Code 两处）或
   `boardwise install-skill --agent`——后者打印一段引导指令，粘给你在用的 AI，它自己装。
-- **DeepSeek Harness（dsh）不用装 skill**：它读**工作区**的 `AGENTS.md`，本仓库自带一份
-  并已指向 `docs/roadmap.md` / `docs/product-boundary.md` / `tasks/TASKMAP.md`，把仓库当工作区
-  打开即可。SOP 本身也随仓库走——dsh 扫 `.agents/skills`，那里有一份与 kimi 路径逐字节相同的
-  `boardwise/SKILL.md`（`tests/test_doc_claims.py` 盯着同步）。`boardwise install-skill
-  --harness dsh` 把这句原因打印出来（exit 0，不写任何文件）。
+- **DeepSeek Harness（dsh）读工作区里的 SOP**：它扫 `<工作区>/.agents/skills`，所以把本仓库当
+  工作区打开是**零安装**的——仓库自带 `.agents/skills/boardwise/SKILL.md`（与 kimi 路径那份逐字节
+  相同，`tests/test_doc_claims.py` 盯着同步），`AGENTS.md` 也已指向 `docs/roadmap.md` /
+  `docs/product-boundary.md` / `tasks/TASKMAP.md`。**别的工作区要显式装**：在目标工作区根目录跑
+  `boardwise install-skill --harness dsh`，它把 SKILL.md 和 `references/` 写到
+  `.agents/skills/boardwise/`——同一份再说一次是 `already current`（不重写），原有的异版先备份成
+  `SKILL.md.bak-<年月日-时分秒>` 再覆盖。默认 `--harness all` 只装 Kimi Code / Claude Code 两处
+  用户级目录，**不写任何工作区**。

@@ -8238,6 +8238,30 @@ async function wirePointsOf(obj: any): Promise<number[] | null> {
  * third reading exists: the points are not sorted, not partially reordered, not
  * translated, padded or trimmed, and a length difference is still `null`.
  */
+/** Unique coordinates of a flat point report; this is a set, never a path. */
+function uniqueCoordinates(points: number[]): Set<string> {
+  const out = new Set<string>();
+  for (let i = 0; i + 1 < points.length; i += 2) out.add(`${points[i]},${points[i + 1]}`);
+  return out;
+}
+
+/**
+ * Do two reports carry exactly the same unique coordinates?
+ *
+ * The host may merge a new wire into a pin and report the same vertices again in
+ * a different order. Only that duplicate-heavy shape gets this reading; a plain
+ * permutation with no extra points stays with maxCoordinateDelta's strict path
+ * comparison, so 696B1's three-point swap remains a mismatch. This deliberately
+ * does not claim to reconstruct edges from a host point set.
+ */
+function sameUniqueCoordinates(wanted: number[], read: number[]): boolean {
+  const a = uniqueCoordinates(wanted);
+  const b = uniqueCoordinates(read);
+  if (a.size !== b.size) return false;
+  for (const point of a) if (!b.has(point)) return false;
+  return true;
+}
+
 function maxCoordinateDelta(wanted: number[], read: number[]): number | null {
   if (wanted.length !== read.length) return null;
   const n = wanted.length;
@@ -8337,18 +8361,22 @@ export const schPlaceWire: ActionHandler = async (params, eda) => {
       };
     } else {
       const delta = maxCoordinateDelta(flat, readPoints);
+      const pointSetMatch = readPoints.length > flat.length && sameUniqueCoordinates(flat, readPoints);
       readback = {
-        landed: delta !== null && delta <= READBACK_TOLERANCE,
+        landed: pointSetMatch || (delta !== null && delta <= READBACK_TOLERANCE),
         points: readPoints,
         maxDelta: delta,
-        basis: delta === null
-          ? `the read-back polyline has ${readPoints.length / 2} point(s) but `
-            + `${points.length} were requested`
-          : delta <= READBACK_TOLERANCE
-            ? `read back by id; every coordinate is within ${delta} of the request, compared in `
-              + 'request order and end-for-end (a wire is an undirected segment)'
-            : `read back by id; the coordinates disagree by ${delta} even end-for-end, which is `
-              + 'the smaller of the two readings of an undirected segment',
+        basis: pointSetMatch
+          ? 'read back by id; the reported point set matches — the host repeated or '
+            + 'reordered vertices without adding or removing a unique coordinate'
+          : delta === null
+            ? `the read-back polyline has ${readPoints.length / 2} point(s) but `
+              + `${points.length} were requested, and its unique coordinates differ`
+            : delta <= READBACK_TOLERANCE
+              ? `read back by id; every coordinate is within ${delta} of the request, compared in `
+                + 'request order and end-for-end (a wire is an undirected segment)'
+              : `read back by id; the coordinates disagree by ${delta} even end-for-end, which is `
+                + 'the smaller of the two readings of an undirected segment',
       };
     }
   }

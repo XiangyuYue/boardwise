@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -1067,214 +1068,121 @@ def test_the_feedback_chain_is_stated_by_order_and_hug_not_by_a_row():
     assert "same-row(U5, U4)" not in joined
 
 
-def test_the_flyback_page_is_refused_and_says_which_relations_are_left():
-    """**520A2 更新**：又换了一次口径，这条再跟着换一次——**形状**仍然不变。
+#: 707：这一页交付时披露的关系，`(kind, subject, object)`，编译器自己的顺序。
+#: 写成值而不是从探针 JSON 里读——探针重跑不能把一页坏掉的关系变成绿。
+DELIVERED_RELATION_DISCLOSURES: tuple[tuple[str, str, str], ...] = (
+    ("below", "Q1", "T1"),
+    ("same-column", "Q1", "R5"),
+    ("near", "R3", "T1"),
+    ("below", "C11", "D3"),
+    ("near", "D3", "T1"),
+    ("near", "C11", "T1"),
+    ("near", "C13", "T1"),
+    ("left-of", "R8", "U4"),
+    ("right-of", "C10", "U5"),
+    ("below", "C10", "U5"),
+    ("near", "C10", "U5"),
+)
 
-    **120 的现实**：岳选了 WE 749118105（`C17189451`，六脚两绕组，pin 2/5 是 NC），
-    辅助链整条拆掉。118 的「五脚装不下三绕组」**前提没了**（两绕组要的端数 4 <
-    脚数 6），整页**仍然编译不出来**——120 拦着的是两条新病（孤岛落子、走廊压线），
-    都不是位姿。
-
-    **520A2 的现实**：链件不再一律钉死，可沿**横跨链**的方向 walk。于是序关系闸
-    上活下来 2 档（`spacing=1/1.5 pose-variant=0`），整页往前走到**布线**层，
-    死在 `net 'HVDC' … direct-wire obligation`；而 119 的加宽轮**不再点火**
-    （它的前提「六个基础档同因」正是本次修掉的东西——现在六档各有各的去处，
-    4 档各点名一条关系、2 档过关系闸）。
-
-    **520E 的现实**：布线层也过去了。岳裁定「什么时候打网络标签不是纯算法决定的，
-    应该由算法反馈模型决定」之后，连不上的直连义务**per net 降级成名字**并记账
-    （`label_fallbacks` = `HVDC`、`SEC_12V`），于是这一页往前走到**可读性闸**：
-    基阶梯第一档 `spacing=1 pose-variant=0` 被闸拒 13 条
-    （`netlist-partition-mismatch · FB_SENSE` 等），拓扑轮拒 24 条。**`ok`/
-    `candidates` 没变**（`False`/`0`），变的还是「谁拒的」——而拒绝里现在带着
-    降级那一句（「长线和名字都没有出路」）。本页用**手搓 loader**
-    （`_library_from`，丢掉 `$.texts` 与引脚 `length`），真尺子的读数短一截，
-    见 `tests/test_551a_failure_rounds.py`。
+_RELATION_IN_DETAIL = re.compile(
+    r"the relation (\S+) between (\S+) and (\S+) is not kept"
+)
 
 
-    118 的版本写的是「反激整页被五脚变压器拦着」。岳 2026-10-04 深夜换了料：
-    T1 变成 `C49118510`（`XREE16-050624`，118b 只读探针实测**七脚**），辅助绕组
-    的冷端第一次有了真脚（`T1.2` 归 `PGND`），**六端终于有六端的地方**——
-    118 那条「五脚装不下三绕组」的结论就此不再是当前现实（它作为 118 的**发现**
-    留在 `tests/test_118_measured_profiles.py` 里重跑，仍然可复算）。
+def _disclosed_relations(findings) -> tuple[tuple[str, str, str], ...]:
+    """`check_grammar` 把关系写进 detail（finding 自己的 kind 一律是分类名）。"""
+    out: list[tuple[str, str, str]] = []
+    for item in findings:
+        match = _RELATION_IN_DETAIL.search(item.detail)
+        assert match, item.detail[:300]
+        out.append(match.groups())
+    return tuple(out)
 
-    整页**仍然编译不出来**，但**拦着它的换了人**，而且换了两拨：
 
-    * **第一拨（位姿阶梯，119 治的那一处）**：六档基阶梯**全部**被**同一条**
-      `same-column(Q1, R5)` 拒掉。118 实测 `R5` 转 90° 就把它的 `SRC` pad 放回
-      `Q1` 的列——而那个位姿**不在** `_variants` 只探索的 0/1 两档里。119 给
-      `_variants` 加了一条**只在 candidates=0 时点火**的加宽：这六档既然都被同
-      一关系拒掉，就把阶梯往它自己的接受位姿集**试完**。加宽之后 `same-column`
-      **确实**被清掉了（见 `tests/test_119_pose_ladder_widening.py` 的合成单测）。
-      **520A2 之后这一拨换了位置**：序关系闸不再把六档全拒（2 档过闸、4 档各拒
-      一条关系），加宽的前提「六档同因」消失，于是它不点火——真正把
-      `same-column` 清掉的是 520A2 让链件沿横跨方向 walk。加宽这个机制本身
-      一个字没改，仍由 119 的合成单测钉着。
-    * **第二拨（120 量到的两条，都不是位姿）**：
-      - **孤岛落子**：`_place` 给每个 (owner, 方向) 组的第 `i` 颗支路
-        `lane*scale*(1+i)`，在 `spacing=2.2` 上是 `132*(1+2) = 396`——**在加 anchor
-        偏移之前**就超了 `near_limit=300`。治的是**落子**，尺子一个字没动。
-      - **走廊**：`net 'HVDC' / 'SEC_12V' / 'SW' has a direct-wire obligation …`。
-        **120 量清了它不是走廊窄**：`SEARCH_MARGIN=160` 不是瓶颈，病是钳位串四颗
-        被 116 的松弛趟拉到**同一条 y**（`above(X, Q1)` 四条共用一个参照），于是同串
-        两颗之间的横线**正好压过旁边那颗的脚**；`readability._derive` 按坐标并结，
-        一根外网线压住别网脚就把两个网并成一个（`netlist-partition-mismatch`）。
-        120 逐脚量到 **4 处**这样的压线。
+def test_the_flyback_page_is_delivered_as_five_islands_and_discloses_what_is_not_kept():
+    """**707 重钉**：这一页现在**交付了**——旧断言「整页被拒」已是过期现实。
 
-    断言写成真形状：编译不过、**每一个**拒绝都被点名、点名的**不是一句含糊的
-    「排不出来」**、**加宽没有点火**（520A2 之后它的前提不成立），而 notes 里
-    说清了基础阶梯建了几档、第一档拒在哪条关系上。
+    **为什么换口径（707 实测，不是猜）**：同一份三件套、同一支手搓 loader
+    （`_library_from`，丢掉 `$.texts` 与引脚 `length`）上，`dc.compile` 返回
+    `ok=True` / **1 个候选** / 0 条 `failures` / 0 条 `rejected`；过闸的是
+    `boardwise-readability/1` 的**硬闸**，且 `hard_violations == []`。113 原来
+    钉的是 531/542 那一轮的拒因（`netlist-partition-mismatch` +
+    `undeclared-junction`），那两条在这份页上**不再出现**——只把 `not placed.ok`
+    翻成 `placed.ok` 收工，等于把「谁让它过、它没守住什么」整段丢掉。所以这里
+    改钉**交付时的五笔账**：
 
-    **530F 重钉**：这份文档在 520m 之后走**岛路**，上面那一段里属于单模块路径的
-    读数（哪个阶梯、哪条关系、两网被降级）全部搬去了跑在那条路上的测试
-    （`test_119_pose_ladder_widening.py` 的
-    `test_the_single_module_flyback_still_shows_the_widening_reading`、
-    `test_551a_failure_rounds.py`）。**不剥岛**：113 的题材是「反激这一份文档
-    编译出来是什么」，那是产品行为（`DESIGN` §9.3：「账簿该改就改，病历不该
-    伪造」）。下面断言群里 530F 那一段逐条写了岛路的实际形态。
+    1. **交付状态**：`ok`、恰好 1 个候选、`failures`/`rejected` 都空。
+    2. **过闸的是哪一层**：可读性**硬闸**，且它一条硬违规都不报——不是靠吞违规
+       过的。它**容忍了 1 行宿主打印的 text-overlap**（`segments[26]` 的 `LED_K`
+       压到 `R7` 体框），闸的措辞把这行算成编辑器打印、不是编译器摆的；本测试
+       把这行一起记在账上，免得下次把「有容忍」读成「干净」。
+    3. **交付时没守住什么**：岛页把每个岛当刚体整体搬，**跨岛的关系守不住**。
+       11 条 `grammar-relation-broken` 逐条点名（下面那张 `DELIVERED_*` 表），
+       并与 `check_grammar` 的独立重绑逐字一致。这是**披露**，不是「关系满足」。
+    4. **连通这一层能说什么**：岛内连、岛间用名字——`notes` 明写「no wire joins
+       two islands」，`junctions` 为 0，12 个网络标签 + 10 个电源/地旗标承载跨岛
+       网，`label_fallbacks` 为空（没有把直连义务降级掉）。**这不是逐脚连通回验**：
+       那一关要在真机落图后对着 `sch.geometry` 核。
+    5. **真库不是同一笔账**：`SymbolProfile.from_dict`（带 `$.texts` 与引脚
+       `length`）同一份文档是 **13** 条披露、`hard_violations == []`，由
+       `tests/test_543h_201g_islands.py` 逐条钉着。这份手搓 loader 上只有 11 条，
+       差的两条是 `near(R15, T1)` 与 `near(C5, T1)`——它们在这份没有文字锚点的
+       书上**守住了**，所以下面两侧都钉：那两条不在表里，`same-column(Q1, R5)`
+       仍在表里。
+
+    **没有做到的，本测试一个字都不编**：`draw lint --snapshot`（吃编辑器的
+    `sch.geometry`）与视觉自审都还没做，离线只能出 `svgpreview.render_svg` 的
+    SVG 文档、不是那份快照；下一条 skip 保留，理由已按 707 的读数改过。
     """
     circuit = CircuitSpec.load(SPECS / "flyback_uc3845.circuit.json")
     presentation = PresentationSpec.load(SPECS / "flyback_uc3845.presentation.json")
     book = _library_from(SPECS / "flyback_uc3845.library.json")
     placed = dc.compile(circuit, presentation, book, dc.CompileBudget(
         max_candidates=64))
-    assert not placed.ok, (
-        "the flyback now compiles under the measured library: if that is because "
-        "the routing was solved, say how in this test's docstring rather than "
-        "leaving the old text"
+
+    # 1 交付状态：过，且只有一个候选——多出来的候选意味着排队/排序变了。
+    assert placed.ok, [item.detail[:400] for item in placed.failures]
+    assert len(placed.candidates) == 1, len(placed.candidates)
+    assert placed.failures == []
+    assert placed.rejected == []
+
+    # 2 过闸的那一层：可读性硬闸，且一条硬违规都没被吞。
+    plan = placed.candidates[0]
+    assert plan.evidence.checker == "boardwise-readability/1", plan.evidence.checker
+    assert plan.evidence.hard_violations == [], [
+        str(item) for item in plan.evidence.hard_violations]
+
+    # 3 披露：11 条关系没守住，逐条点名，且与独立重绑同一份清单。
+    findings = dc.check_grammar(plan, circuit, presentation, book)
+    assert [item.render() for item in findings] == plan.evidence.grammar_findings
+    assert all(item.kind == dc.KIND_RELATION_BROKEN for item in findings), [
+        item.kind for item in findings]
+    assert _disclosed_relations(findings) == DELIVERED_RELATION_DISCLOSURES, (
+        "the delivered disclosure moved: a relation silently kept or newly broken "
+        "is a contract change, not a layout tweak"
     )
-    assert not placed.candidates
-    joined = " ".join(item.detail for item in placed.failures)
-    assert joined, "a refusal with no reason is not a refusal"
+    disclosed = set(DELIVERED_RELATION_DISCLOSURES)
+    # 201G 那条关系仍在这份披露里：707 换的是「整页被拒」这句，不是它。
+    assert ("same-column", "Q1", "R5") in disclosed
+    # 而钳位串三件里有两条在这份 loader 上**守住了**（真库上没守住，见 543h）。
+    assert ("near", "R15", "T1") not in disclosed
+    assert ("near", "C5", "T1") not in disclosed
+
+    # 4 岛页：5 个岛、岛间不拉线，跨岛网由名字与旗标承载。
     notes = " ".join(placed.notes)
-    # **530F 重钉（改账簿，按任务书工作项 2）**：这份文档在 520m 之后声明了
-    # `islands`，于是它编译走的是**岛路**——`drawcompiler.compile` 的
-    # `multi_island` 那一边。113 是**语法与文档的端到端**测试，它钉的正是
-    # 「反激这一份文档编译出来是什么」，那是**产品行为**，所以这里**不剥岛**
-    # （`DESIGN` §9.3 的原话：「账簿该改就改，病历不该伪造」）。剥岛之后的那几条
-    # 读数（加宽不点火 / 6 档基阶梯 / 它点名哪条关系 / 两网被降级记账）没有丢——
-    # 它们由 `test_119_pose_ladder_widening.py` 的
-    # `test_the_single_module_flyback_still_shows_the_widening_reading` 与
-    # `test_551a_failure_rounds.py` 钉着，两条都跑在**阶梯真的会跑的那条路**上。
-    #
-    # 这一页在岛路上的实际形态，逐条：
-    #   * 判决没变（`ok=False`、0 候选），换的是**谁拒的**：岛页的可读性闸。
-    #   * notes 说的是岛页自己的话（几个岛、各自落在哪、岛间不拉线），
-    #     **没有**阶梯的痕迹——岛路上根本没有阶梯。
-    #   * 拒绝里点名**对象**（哪两个东西撞了），这是 053 §4「拒绝必须说出理由」
-    #     在岛路上的措辞。
-    assert "pose ladder was widened" not in notes, (
-        "the widening fired again — and it has no executor on the island path at "
-        "all, so a note about it here means the document left the island path. "
-        f"notes: {notes[-400:]}"
-    )
-    assert "constructive variant" not in notes, (
-        "the island page builds no constructive ladder; a rung count here means "
-        f"the single-module path ran. notes: {notes[-400:]}"
-    )
-    assert "boardwise-island-page" in notes, (
-        "the notes must say what the page **is** — a page of islands packed as "
-        f"rigid blocks: {notes[-400:]}"
-    )
-    assert "island 'primary'" in notes and "island 'bridge'" in notes, (
-        "every island's own placement must be on the record, so 'which island "
-        f"moved' is answerable: {notes[-600:]}"
-    )
-    # **542 重钉（账簿改、病历不改）**：542 让 `FB_SENSE` 离开 `U4` 的框内通道，
-    # 这个手搓库的页也照做——feedback 岛的交叉 **2 → 1**（45 条边：4.44% → 2.2%），
-    # 而 S-11 在地板上的允许值就是 `max(1, ceil(0.02 * 45)) = 1`，于是 534 R5 的
-    # **软底线第一次放行**，两层串联里下面那层硬闸
-    # （`drawcompiler.py:7242`）第一次开口。
-    #
-    # 它报的**不是新病**：`[netlist-partition-mismatch]` 与 `[undeclared-junction]`
-    # 在 542 之前就在。旁证是绕过软底线、直接拿 `readability.check` 量同一页
-    # （`.tmp_542_v1_113/probe.py`）：两侧的硬违规 **3 条逐字相同**，而这段
-    # loader 的页在两侧都是 `ok=False` / 0 候选——判决与交付状态一个字没变，
-    # 变的只是「谁拒的」，且换成了**更重**的一层（软底线 → 硬闸）。软底线从 534
-    # 起一直先拒、硬闸从没跑到，所以这两条电学账在 113 的账簿里被遮住了。
-    #
-    # 那条短接是**真的**，而且**不在 542 动的那个岛上**：它属于 **bridge** 岛。
-    # 542-B1 之前该岛 8 段与更早逐段相同；542-B1 之后**仍是 8 段，但变了一段**，
-    # 变的正是本批的题材：`LED_A` 的载体从一根竖段变成**带一弯的两段**
-    # `(520,90) → (520,28) → (453,28)`（它 `U5.1` 那一脚的脚下两侧都被别的件封住，
-    # 平名要靠这个弯），`LED_K` 仍是一根直横段 `(520,70) → (550,70)`。
-    #
-    # 于是这个手搓库上的合流点从 `(460,50)` 移到 **`(520,70)`**：`LED_K` 直横段的
-    # **起点顶点**正落在 `LED_A` 那段竖腿的中段里（该竖腿现在长 62，贯穿 `U5.1`/
-    # `U5.2` 两脚之间），编辑器就在此把两个网并成一个。所以病因一个字没变——
-    # `netlist-partition-mismatch`（四个脚并成一个节点）与 `undeclared-junction`
-    # （顶点切进另一根线的中段且没声明）仍是**同一个点**的两种说法，不是两条独立
-    # 缺陷；变的是这个点被 B1 的弯**推到了哪里**（x 460 → 520，y 50 → 70）。
-    #
-    # 它仍是这个 loader 的产物：`_library_from` 丢引脚 `length`、无 declared poses，
-    # `U5.1`/`U5.2` 于是被排在同一条 `x = 520` 上（bridge 岛整体也随本批页包从
-    # `(505,60)` 移到 `(565,80)`，所以两个坐标都动了）；真库同页
-    # `readability.check` 是 `ok=True` / `hard=0`，bridge 岛的 `LED_A`/`LED_K`
-    # 走完全不同的两段。
-    #
-    # 所以这里钉的仍是本条的本意「拒绝点名：哪一层、哪两个对象、为什么」。
-    # 软底线那一层的措辞与上限不是丢了，而是搬回了它自己的测试
-    # （`tests/test_534_soft_floor.py` 用 ch340 页 6/27 = 22% 真的越过地板）；
-    # 硬闸的对象级措辞另由 `tests/test_530f_gate_tolerance.py:284` 钉着。
-    assert "the island page was refused by the readability checker" in joined, (
-        "the refusal must name the layer that refuses the page: 542 dropped this "
-        "page's crossings onto S-11's own allowance (1 in 45), so the soft floor "
-        f"passes and the hard gate speaks — got: {joined[:400]}"
-    )
-    assert "netlist-partition-mismatch" in joined and "undeclared-junction" in joined, (
-        "the hard gate must name the *kinds* it refuses for, and on this loader they "
-        f"are the two electrical ones — got: {joined[:400]}"
-    )
-    assert all(token in joined for token in (
-        "pins[R9.2]", "pins[U4.2]", "pins[U5.1]", "pins[U5.2]",
-        "segments[34]", "segments[33]", "(520, 70)",
-    )), (
-        "a refusal owes the *objects* it merged, not only a category: the four pins "
-        "on `LED_A`/`LED_K`, the two bridge segments, and the point where the editor "
-        f"would draw the joining dot — got: {joined[:600]}"
-    )
-    # **531 重钉**: the kinds this asserts moved, and both the reason and the
-    # consequence are this batch's subject. `_library_from` — this test's own
-    # hand-made loader — builds profiles with **no text anchors and no declared
-    # poses** (it reads `body`/`pins` and stops). Until 531 the island path *invented*
-    # a position for every row, so this variant still produced `[text-overlap]`
-    # findings; now a profile with no anchors is a part whose rows nobody can state,
-    # so the text kinds cannot appear at all and the refusal the page does carry is
-    # its **electrical** one — `[netlist-partition-mismatch]` / `[undeclared-junction]`,
-    # which the default-pose layout of this loader produces.
-    #
-    # 两条 531 留下的线索，532 **证清了一条、保留一条**，证据在
-    # `evidence/532/raw/test113_head_probe.txt`（探针
-    # `evidence/532/probes/20_test113_head_probe.py`，用 `git archive HEAD src` 把
-    # 提交态解开到临时目录，**不碰工作树**）：
-    #
-    # (a) **仍然成立**：这个 loader 丢掉 `poses` 与 `$.texts`，所以它量出来的**不是**
-    #     产品的布局——真库（`_flyback()` 那条路）编译同一份文档是 `ok=True`。
-    #
-    # (b) **已证清：这一变体上的电学拒因不是 531 引进的。** 两条读数：
-    #     * 这个 loader 造出来的书里 `declaredTextRows = 0`、
-    #       `declaredPinTextTables = 0` —— 531/532 新加的那两个文字读者
-    #       （`textmetrics.symbol_rows` / `pin_rows`）在这份书上**一句话都没有**，
-    #       路由与摆放根本没有行可避，所以拒因不可能出自文字模型；
-    #     * HEAD 对照跑不动岛路：`islands` 这个键是**未提交的工作**，HEAD 的
-    #       `PresentationSpec` 直接拒收（`unknown key(s) islands`），所以在 HEAD 上
-    #       这一页只有单模块路径可跑，它的拒因是**关系闸**
-    #       （`same-column(Q1, R5)`），一条可读性都没有；工作树上同一条单模块路径的
-    #       拒因才是可读性（11 条 `text-overlap`，**没有一条是电学的**）。电学拒因
-    #       只在**岛路**上出现，而岛路在 HEAD 上不存在——它属于 520m 以来的岛路
-    #       本身，不属于 531 的文字量尺。
-    # **542 收尾（替换 534 的「上限」那半条账）**：这里原来还钉着软底线的另一半
-    # 要求——「拒绝必须给出它被量的上限」，即 `the style spec allows 2%`。542 之后
-    # 这一页不再走到软底线（它的交叉正落在允许值上，见上），那句话在这条路径上
-    # **不存在了**，留着就是要求一句本页不再产生的文本。要求本身没有丢：软底线的
-    # 上限措辞由 `tests/test_534_soft_floor.py` 钉着，它用的是一条真的越过地板的页
-    # （ch340：6 交叉 / 27 段 = 22%），断言 `S-11:` 前缀、允许值那句与两层顺序。
-    assert placed.label_fallbacks == [], (
-        "the island path names no net by downgrading a wire obligation: the "
-        "crossing nets are expressed by their own name in each island at "
-        f"construction (岳裁定 A), so there is nothing left to fall back to — got "
-        f"{[f.net for f in placed.label_fallbacks]}"
-    )
+    assert "boardwise-island-page" in notes
+    assert "5 island block(s)" in notes, notes[:400]
+    for name in ("primary", "secondary", "feedback", "bridge", "control"):
+        assert f"island '{name}'" in notes, name
+    assert "no wire joins two islands" in notes
+    assert plan.junctions == [], plan.junctions
+    assert len(plan.labels) == 12, len(plan.labels)
+    assert len(plan.power_symbols) == 10, len(plan.power_symbols)
+    assert placed.label_fallbacks == [], [f.net for f in placed.label_fallbacks]
+
+    # 5 交付闸容忍的那一行必须被点名：容忍 1 行 ≠ 零违规。
+    assert "tolerated 1 host-printed row(s)" in notes, notes[-600:]
+    assert "tolerated: [text-overlap] segments[26] + parts[R7]" in notes, notes[-600:]
 
 
 def test_the_grammar_still_binds_the_measured_circuit():
@@ -1311,45 +1219,34 @@ def test_the_grammar_still_binds_the_measured_circuit():
 def test_the_offline_lint_gate_cannot_run_yet_and_says_why():
     """**如实申报**：第二层验收（`draw lint` 离线闸 0 ERROR）仍然**未达成**。
 
-    **119 更新**：117 那一版写的「第一层已经通了、只剩 lint」**已经过期**。118
-    换掉十三颗手写 profile 之后整页编译不出来，118 挖出的是**料**（五脚变压器）；
-    岳 2026-10-04 换料之后料不再是那个问题，但**又来了一条新的**：118b 探针量到
-    的 T1 体框是 **101 × 136**（旧那颗 40 × 40），把 `D3` 顶到 `HVDC` 的直连
-    路径上，走线挤不过走廊。所以**第一层又变红了**，而且是在换料之后。
+    **707 更新**：119 那一版写的「第一层又变红了」**已经过期**——这一层在本树上
+    是**绿的**：同一份三件套上 `dc.compile(flyback)` 返回 `ok=True` / 1 个候选 /
+    0 条 failure，可读性硬闸一条硬违规都不报。它**没**证明的东西（11 条跨岛关系
+    没守住、1 行宿主打印的 text-overlap 被容忍、跨岛网靠名字而不是线）逐条钉在
+    上一条 `test_the_flyback_page_is_delivered_as_five_islands_and_discloses_what_is_not_kept`
+    里；那条钉的是**交付状态与披露**，不是「整页通过」。
 
-    这一条**整条保留 skip**，理由文本随之更新：
-
-    * 第一层（`dc.compile(flyback)` 出 plan）—— 119 加宽了位姿阶梯并救回了
-      `same-column(Q1, R5)`，但整页**仍**编不出来，卡在 `HVDC` 的直连走线上。
-      编译这一半的**真断言**现在在
-      `test_the_flyback_page_is_refused_and_says_which_relations_are_left`
-      （它断言的是「编译不过、且说清是谁拦的」，这是那一层现在真实的形状）。
-    * 第二层（`draw lint --snapshot` 离线闸）—— **仍然缺**，而且理由没变：它吃
-      的是编辑器 `sch.geometry` 的形状（`components` / `wires` / `pins` /
-      `netlabels` / `bboxes`），那只有**真机落图**后才有；本棒任务书明写不画真机。
-      离线能出的只有 `svgpreview.render_svg(plan)`——一个 SVG 文档，不是那份快照。
+    这一条**整条保留 skip**，理由只剩第二层，而且理由没变：`draw lint --snapshot`
+    吃的是编辑器 `sch.geometry` 的形状（`components` / `wires` / `pins` /
+    `netlabels` / `bboxes`），那只有**真机落图**后才有；本棒任务书明写不画真机。
+    离线能出的只有 `svgpreview.render_svg(plan)`——一个 SVG 文档，不是那份快照。
 
     写成 `skip` 而不是删掉，是为了让缺口在测试输出里**看得见**。`pytest -rs`
     会打印它的原因。
     """
     pytest.skip(
-        "119: layer 1 (a compiling plan) went red again and for a NEW reason, and "
-        "layer 2 (the draw lint offline gate) is still missing. On the measured "
-        "library the page is refused; 119 widened the pose ladder (it fires only "
-        "when the base ladder produced no candidate at all and every rung named "
-        "the SAME relation, which is what makes it the identity on every input "
-        "that compiles) and that DID rescue same-column(Q1, R5) -- R5 at rotation "
-        "90 puts its SRC pad back in Q1's column, a pose rung 0/1 never drew. "
-        "What is left is ROUTING: the 118b probe measured the swapped-in "
-        "transformer's body at 101x136 (the old five-pin part was 40x40), which "
-        "pushes D3 -- a chain part with a single accepted pose -- onto the direct "
-        "path between HVDC's three pads, so net 'HVDC' has a direct-wire "
-        "obligation its pins could not be joined inside the searched corridor. "
-        "The compile half is pinned by a real assertion above, which now asserts "
-        "the honest refusal and names the blocker rather than asserting ok=True. "
-        "What is still missing on top of that is only `draw lint --snapshot`, "
-        "which needs an editor sch.geometry that a LIVE page produces -- drawing "
-        "on the machine is 岳's call, not this batch's. See outputs/119/SUMMARY.md."
+        "707: layer 1 (a compiling plan) is GREEN on this tree -- the page comes "
+        "back ok=True with exactly one candidate and the readability hard gate "
+        "reports no hard violation. What that does NOT prove (11 cross-island "
+        "grammar relations not kept, one tolerated host-printed text-overlap row, "
+        "and crossing nets carried by NAMES rather than wires) is asserted item by "
+        "item in the test above; it is a delivery contract, not a page that passed. "
+        "Layer 2 (`draw lint --snapshot`) is still missing, for the same reason as "
+        "before: it reads the shape the EDITOR's sch.geometry has (components / "
+        "wires / pins / netlabels / bboxes), which only exists after a LIVE page is "
+        "drawn, and drawing on the machine is 岳's call, not this batch's. Offline "
+        "the only output is svgpreview.render_svg(plan) -- an SVG document, not "
+        "that snapshot."
 
     )
 

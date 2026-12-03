@@ -2602,6 +2602,170 @@ def declared_shared_part(
     return part_id in presentation_spec.shared_parts
 
 
+def _attachment_failures(
+    circuit_spec: CircuitSpec,
+    presentation_spec: PresentationSpec,
+    path: PresentationPath,
+    attached_hosts: dict[str, str],
+) -> list[GrammarFailure]:
+    """700H: a chain attachment is a claim about **two** documents, checked here.
+
+    The presentation states which host stands on which side of which reading
+    chain; only the circuit can say whether that host exists, whether the named
+    foot belongs to it, and whether the host touches the chain on **one** net.
+    A host that touches two of the chain's nets has no unique attachment node
+    (which foot would land on the trunk?), and a host that touches none is not
+    attached to the chain at all — both are named refusals rather than a guess.
+
+    The chain shape is fixed for the same reason: the local placer seats exactly
+    two parts around one middle node (700F's seat), so a longer chain has no
+    frame that would put the foot at a T.
+    """
+    if not path.attachments:
+        return []
+    out: list[GrammarFailure] = []
+    subject = path.id or "path"
+    kinds = [step.partition(":")[0] for step in path.chain]
+    if kinds != ["net", "part", "net", "part", "net"]:
+        out.append(GrammarFailure(
+            category=FAILURE_PRESENTATION_POOR,
+            subject=subject,
+            detail=(
+                f"PresentationSpec path {subject} states attachments, but its chain "
+                f"reads {', '.join(kinds) or 'nothing'} — an attachment is drawn on "
+                "a two-part chain net:part:net:part:net, whose middle net is the "
+                "node the host's foot lands on"
+            ),
+            action=(
+                "state the chain as net:part:net:part:net, or drop the attachment "
+                "— a longer chain has no frame that puts the foot at a T"
+            ),
+        ))
+        return out
+    names = [step.partition(":")[2] for step in path.chain]
+    from_net, first, mid_net, second, to_net = names
+    chain_parts = (first, second)
+    chain_nets = {from_net, mid_net, to_net}
+    wires: dict[str, dict[str, list[str]]] = {}
+    for net in circuit_spec.nets:
+        for member in net.members:
+            part_id, _, pin = member.partition(".")
+            wires.setdefault(part_id, {}).setdefault(net.id, []).append(pin)
+    islands = list(presentation_spec.effective_islands())
+    holders = [
+        island for island in islands
+        if all(part in island.parts for part in chain_parts)
+    ]
+    if len(holders) != 1:
+        where = (
+            "no island holds both" if not holders
+            else ", ".join(repr(island.id) for island in holders)
+        )
+        out.append(GrammarFailure(
+            category=FAILURE_PRESENTATION_POOR,
+            subject=subject,
+            detail=(
+                f"PresentationSpec path {subject} names {first!r} and {second!r} as "
+                f"one chain, but {where} — an attachment is seated by the chain's "
+                "island's own placer, so both parts (and the host) must sit on one "
+                "island"
+            ),
+            action=(
+                "put both chain parts on one island, or drop the attachment — a "
+                "host attached across islands has no common frame"
+            ),
+        ))
+        return out
+    island = holders[0]
+    for attachment in path.attachments:
+        host, pin, side = attachment.part, attachment.pin, attachment.side
+        if host not in wires:
+            out.append(GrammarFailure(
+                category=FAILURE_FACTS_MISSING,
+                subject=subject,
+                detail=(
+                    f"PresentationSpec path {subject} attaches {host!r}, but the "
+                    "circuit declares no such part"
+                ),
+                action=f"fix the attachment's part id, or declare {host!r}",
+            ))
+            continue
+        if host in attached_hosts:
+            out.append(GrammarFailure(
+                category=FAILURE_PRESENTATION_POOR,
+                subject=subject,
+                detail=(
+                    f"PresentationSpec path {subject} attaches {host!r}, but path "
+                    f"{attached_hosts[host]!r} already does — one host has one side "
+                    "of one chain"
+                ),
+                action="drop one of the two attachments",
+            ))
+            continue
+        attached_hosts[host] = subject
+        if pin not in {foot for pins in wires[host].values() for foot in pins}:
+            out.append(GrammarFailure(
+                category=FAILURE_FACTS_MISSING,
+                subject=subject,
+                detail=(
+                    f"PresentationSpec path {subject} attaches {host}.{pin}, but the "
+                    f"circuit gives {host!r} no pin {pin!r}"
+                ),
+                action=f"name a foot {host!r} really has, or fix the pin id",
+            ))
+            continue
+        if host not in island.parts:
+            out.append(GrammarFailure(
+                category=FAILURE_PRESENTATION_POOR,
+                subject=subject,
+                detail=(
+                    f"PresentationSpec path {subject} attaches {host!r}, but it is "
+                    f"not on the chain's island {island.id!r} — the island's own "
+                    "placer seats the host beside the chain it serves"
+                ),
+                action=f"put {host!r} on island {island.id!r}, or drop the attachment",
+            ))
+            continue
+        if host in chain_parts:
+            out.append(GrammarFailure(
+                category=FAILURE_PRESENTATION_POOR,
+                subject=subject,
+                detail=(
+                    f"PresentationSpec path {subject} attaches {host!r}, but {host!r} "
+                    "is one of the chain's own parts — an attachment is a host the "
+                    "chain serves, not a member of the chain"
+                ),
+                action="name the sampling host beside the chain, or drop the attachment",
+            ))
+            continue
+        shared = [pin for pin in wires[host].get(mid_net, ())]
+        pin_net = next((net for net, pins in wires[host].items() if pin in pins), None)
+        if pin_net != mid_net or len(set(shared)) != 1:
+            where = (
+                f"its {pin!r} foot sits on {pin_net!r}" if pin_net is not None
+                else f"{host!r} has no pin {pin!r}"
+            )
+            out.append(GrammarFailure(
+                category=FAILURE_PRESENTATION_POOR,
+                subject=subject,
+                detail=(
+                    f"PresentationSpec path {subject} attaches {host}.{pin} to the "
+                    f"chain at {mid_net!r}, but {where}"
+                    + (
+                        f" and {host!r} has {len(set(shared))} feet on {mid_net!r}"
+                        if pin_net == mid_net else ""
+                    )
+                    + " — the attachment foot must be the host's one foot on the "
+                    "chain's middle node, the point a tap lands on"
+                ),
+                action=(
+                    f"attach the foot {host!r} really puts on {mid_net!r}, or state "
+                    "the chain so that node is the middle net"
+                ),
+            ))
+    return out
+
+
 def declaration_reference_failures(
     circuit_spec: CircuitSpec, presentation_spec: PresentationSpec
 ) -> list[GrammarFailure]:
@@ -2614,6 +2778,7 @@ def declaration_reference_failures(
     out: list[GrammarFailure] = []
     parts = set(circuit_spec.part_ids())
     nets = set(circuit_spec.net_ids())
+    attached_hosts: dict[str, str] = {}
     for path in (*presentation_spec.main_paths, *presentation_spec.feedback_paths):
         for step in path.chain:
             kind, _, name = step.partition(":")
@@ -2632,6 +2797,9 @@ def declaration_reference_failures(
                     "a path is a claim about the drawing the reader will follow"
                 ),
             ))
+        out.extend(
+            _attachment_failures(circuit_spec, presentation_spec, path, attached_hosts)
+        )
     for net_id in sorted(presentation_spec.port_roles):
         if net_id in nets:
             continue

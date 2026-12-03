@@ -56,6 +56,24 @@ owner=审查线；绘制线独立开发、互不改文件，主仓及绘制线�
 
 ## 5. 当前任务入口（2026-11-05）
 
+- **706 近零占位孔跨层误报修复（工作树，聚焦与真实归档验收完成）**：`_pad_hole()` 只把
+  `ROUND + width=height=0.03937 mil`（1e-6 容差）归一化为无孔，真实 ROUND/SLOT/其它正孔径不变；
+  不改规则、严重度、CLI 或报告 schema。主代理两项变异分别 9/6 failed 后 cp+SHA 恢复，最终影响面
+  **380 passed / 1 skipped**。真实只读 PCB-A 独立重跑与派单结果逐条一致：8 条焊盘重叠 ERROR、
+  11 条跨层器件间距 WARN、另 8 条跨层丝印 WARN 消失，新增 0；现为 0 ERROR/59 WARN/21 INFO，
+  verdict 仍 incomplete/exit 3，不是 GREEN。其余 finding 未逐条定性，未跑全量、未提交；
+  `.eprj2/.eprj3`、CBB、多板、新真机与 Rust 未覆盖。任务书 `tasks/706_near_zero_hole_placeholder.md`。
+
+- **702–705 外部审查误报与安装链修复（工作树，聚焦验收完成）**：702 在 shared parser 保留
+  `Convert to PCB` 实例声明（实例优先、库级回退），显式 False/No 不再当 PCB 缺件，未知值不豁免；
+  703 新增 anti-pad clearance 分类，区间必须整体落在含异网 via/pad 的同一 void，且对象覆盖参考层、
+  void 属于两侧 pour 才豁免，普通 void/跨层对象/第三 pour/长分割仍 WARN；
+  704 显式 `install-skill --harness dsh` 复用既有备份/幂等安装链到当前工作区，doctor/AGENTS/
+  两份 SKILL 同步；705 declared 差分仍 WARN、网名启发式降 INFO，不写项目黑名单。主代理两处变异
+  共 12 failed 后 cp+SHA 恢复；最终联合回归 **645 passed / 1 skipped**，DSH **279 passed / 1 skipped**。
+  外部原始归档未提供，层映射与 GND 孤岛未宣称修复；本机 frozen 0.6.5 PDF 实测 extracted=1，
+  外部 17 份 parse-failed 需其 hunt-report 错误明细/样本。未跑全量 Python、未做真机、未提交/发布。
+
 - **701 器件资料硬流程（工作树，主代理聚焦验收完成）**：`parts hunt --apply-attempts` 记录
   `search-unresolved` / `read-unresolved`（`agent-declared`，不写 facts/货架、不清 needs、不动
   verdict）；DSH `datasheet-flow.ts` 在 needs 非空时拦住无 stage 的最终 finalize，要求同 Session、

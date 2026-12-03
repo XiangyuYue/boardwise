@@ -512,6 +512,15 @@ DEVICE_ATTR_FIELDS: tuple[tuple[str, str], ...] = (
 #: a rule cannot see one vocabulary on one view and another on the other.
 DECLARED_TYPE_KEY = "declared_type"
 
+#: Where the **library** DEVICE's own 「投不投板」 flag travels in a
+#: ``device_meta`` entry (702B2). A separate key from the props key because this
+#: is the *library* half: the placement repeats it only sometimes — measured
+#: archives carry ``Convert to PCB`` in the DEVICE ``META.attributes`` while the
+#: page's own ATTR list omits it — so a reader that only looks at the instance
+#: sees "no declaration" where the library declared one. The props key stays the
+#: editor's spelling (``"Convert to PCB"``), because that is what a rule looks up.
+LIBRARY_CONVERT_KEY = "convert_to_pcb"
+
 
 def _collect_device_meta(
     records: list[Any], parse_stats: ParseStats | None = None
@@ -557,8 +566,10 @@ def _collect_device_meta(
     ``parse_stats.conflicting_library_documents`` counts the later copies whose
     *model-visible* meta differs from the first (title, the
     :data:`DEVICE_ATTR_FIELDS` values, the library ``Symbol``, the declared type
-    keys, ``is_part``). ``editVersion``, ``zIndex``/record order and raw text are
-    deliberately outside the comparison — they differ without changing a
+    keys, ``is_part``, and since 702B2 the library's own ``Convert to PCB`` flag
+    — it is compared because it is model-visible now: it decides whether a PCB
+    rule exempts the part). ``editVersion``, ``zIndex``/record order and raw text
+    are deliberately outside the comparison — they differ without changing a
     reading, so counting them would be a false alarm.
 
     A ``DEVICE`` document that carries more than one ``META`` is read the way it
@@ -620,6 +631,16 @@ def _collect_device_meta(
             # its title has no hyphen and both its ``Global Net Name`` and
             # ``Name`` attributes are empty strings.
             meta["is_part"] = "yes" if str(attributes.get("Designator") or "").strip() else "no"
+            # 702B2: the library's own 「投不投板」 flag, **verbatim** — one key,
+            # never the attribute bag. The page's ATTR list is a partial copy of
+            # the device (see this function's docstring), so a placement that
+            # never repeated the flag is still a part the library declared, and
+            # `_fill_board_model` falls back to this when the instance is silent.
+            # Absent stays absent: no default, so a library that never declared
+            # it cannot make a part look exempt.
+            library_convert = attributes.get("Convert to PCB")
+            if library_convert is not None:
+                meta[LIBRARY_CONVERT_KEY] = str(library_convert)
         first = out.get(uuid)
         if first is None:
             out[uuid] = meta
@@ -2440,6 +2461,23 @@ def _fill_board_model(
         component.props["device_uuid"] = (inst.attrs.get("Device") or "").strip()
         if meta.get("symbol"):
             component.props["library_symbol_uuid"] = meta["symbol"]
+        # 702B: the placed part's 「投不投板」 declaration, **verbatim** — the PCB
+        # footprint rule (`rules/pcb/footprint.py`) reads it to tell 「按设计不进
+        # PCB」 from 「同步缺失」, and without it that rule has no input on a real
+        # `.epro2` (the props above are the only keys a Component gets).
+        # Deliberately one key, not the whole `inst.attrs` bag: a wholesale copy
+        # would turn a rule lookup into a second identity source and would make
+        # every unlisted attribute suddenly look like a model fact. **The
+        # instance wins**: a page that repeated the flag is the placement's own
+        # statement and outranks the library's. Only when the instance has no
+        # such ATTR does the DEVICE's meta (702B2) answer — archives routinely
+        # keep it in the library and not on the page. A part declared nowhere
+        # gets **no key and no default**, so its props shape is exactly what it
+        # was before this line existed.
+        if "Convert to PCB" in inst.attrs:
+            component.props["Convert to PCB"] = inst.attrs["Convert to PCB"]
+        elif LIBRARY_CONVERT_KEY in meta:
+            component.props["Convert to PCB"] = meta[LIBRARY_CONVERT_KEY]
         # Count placements per page for the repeat classification below. The
         # first placement starts as the designator's root component; 552 later
         # proves same-physical-part units and adds their pins/nets to that root.

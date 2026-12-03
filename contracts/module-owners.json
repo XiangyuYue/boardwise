@@ -104,6 +104,7 @@
     "engines/hunt.py": "review",
     "engines/intentproposer.py": "draw",
     "engines/islandcompile.py": "draw",
+    "engines/islandedit.py": "draw",
     "engines/islandlayout.py": "draw",
     "engines/islandproposal.py": "draw",
     "engines/layout.py": "draw",

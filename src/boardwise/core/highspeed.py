@@ -45,6 +45,7 @@ from dataclasses import dataclass, field
 from .geometry import BoardGeometry, Point, PourShape, TrackSegment, ViaGeometry
 from .measure import (
     WidthStats,
+    _element_layers,
     _poured_supersedes,
     point_in_polygon,
     reference_layer_for,
@@ -314,6 +315,10 @@ STATUS_ZERO_LENGTH = "zero-length"
 #: Break kinds in :attr:`TrackCoverage.breaks`.
 BREAK_GAP = "gap"
 BREAK_BOUNDARY = "boundary"
+#: Audit kind in :attr:`TrackCoverage.clearances` — **not** a break (703).
+#: An uncovered stretch that is an anti-pad: one foreign-net via's or pad's
+#: clearance void in the pour, not a split the return current has to jump.
+BREAK_CLEARANCE = "clearance"
 
 #: Parametric tolerance for 「two split points are the same point」.
 _PARAM_EPS = 1e-12
@@ -373,6 +378,12 @@ class TrackCoverage:
     status: str = STATUS_MEASURED
     runs: list[CoverageRun] = field(default_factory=list)
     breaks: list[SplitBreak] = field(default_factory=list)
+    #: Uncovered stretches **excluded** from :attr:`breaks` because they are
+    #: anti-pads (703): the return current leaves the pour through one
+    #: foreign-net via/pad clearance and comes back into the same continuous
+    #: copper. Audit only — a row here never raises ``pcb-hs-cross-split``, and
+    #: the count in :attr:`breaks` is the count of real splits.
+    clearances: list[SplitBreak] = field(default_factory=list)
 
 
 def _ground_pour_shapes(
@@ -453,6 +464,88 @@ def _at(a: Point, b: Point, t: float) -> Point:
     return Point(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
 
 
+def _anti_pad_voids(
+    board: BoardGeometry,
+    pours: list[tuple[int, PourShape, list[list[Point]]]],
+    reference_layer_id: int,
+) -> list[tuple[int, list[Point]]]:
+    """``(pour ordinal, void ring)`` pairs that are anti-pads on the reference layer.
+
+    A void qualifies only when a via or pad **centre** lies inside it and that
+    object's net differs from the pour's own: the pour engine cut this hole
+    *for another net's copper*, which is why the reference plane is locally
+    absent. Three things are deliberately not enough to qualify:
+
+    * a void with **no** object centre in it — a keepout, a thermal spoke, a
+      hand-drawn slot. The return current leaves the pour for a reason we
+      cannot name, so it stays a :data:`BREAK_GAP`.
+    * a void whose only centres are the **pour's own net** (a same-net via is
+      embedded in the copper, not cut out of it).
+    * an object with **no net name** — 「not known to be foreign」 is not
+      「foreign」.
+
+    **The object must physically reach the reference layer** (703 review fix).
+    A via's barrel and a pad's copper are read through
+    :func:`boardwise.core.measure._element_layers` — ``via=True`` for a via,
+    the pad's own path for a pad (``effective_layer_ids`` when the parser
+    resolved it, the pre-127b fallback when nobody has) — and the void is an
+    anti-pad only when that reading **contains** ``reference_layer_id``. A
+    top-side SMD pad cut into a *bottom-of-stackup* reference plane's copper is
+    not what removed that copper: its own footprint layer says 「top」 and the
+    pour on layer 16 never had to clear it, so the stretch stays a split.
+
+    Nothing here looks at the void's size: a long anti-pad is still an
+    anti-pad, and a short bare-laminate slot is still a split. Anti-pad vs gap
+    is a question about *what the hole is for*, never about how wide it is.
+    """
+    out: list[tuple[int, list[Point]]] = []
+    # Each object's copper is read **once**; the per-pour pass only asks which
+    # of those objects reach the reference layer and carry a foreign net.
+    vias = [
+        (via.center, via.net, _element_layers(board, via, via=True))
+        for via in board.vias
+        if via.net
+    ]
+    pads = [
+        (pad.center, pad.net, _element_layers(board, pad)) for pad in board.pads if pad.net
+    ]
+    for ordinal, pour, rings in pours:
+        if len(rings) < 2:
+            continue
+        holders = [
+            centre
+            for centre, net, layers in (*vias, *pads)
+            if net != pour.net and reference_layer_id in layers
+        ]
+        if not holders:
+            continue
+        for void in rings[1:]:
+            if any(point_in_polygon(centre, void) for centre in holders):
+                out.append((ordinal, void))
+    return out
+
+
+def _is_clearance(
+    a: Point, b: Point, low: float, high: float, voids: list[list[Point]]
+) -> bool:
+    """Is the uncovered stretch ``low→high`` one anti-pad's clearance void (703)?
+
+    All **three** of the stretch's sample points — start, mid, end — must lie in
+    the *same* void of the *same* pour, with the void's edge counting as inside
+    (:func:`boardwise.core.measure.point_in_polygon`). One point outside means
+    the stretch is not a single anti-pad: it leaves the hole, so it is either a
+    real split or a stretch spanning several voids, and both stay
+    :data:`BREAK_GAP`. Sampling the interior as well as the two ends is what
+    keeps a ``U``-shaped or two-void stretch honest — its ends can both sit in
+    one void while its middle is bare laminate.
+    """
+    samples = (low, (low + high) / 2.0, high)
+    points = [_at(a, b, t) for t in samples]
+    return any(
+        all(point_in_polygon(point, void) for point in points) for void in voids
+    )
+
+
 def measure_track_coverage(board: BoardGeometry, track: TrackSegment) -> TrackCoverage:
     """Measure one track's copper coverage on its adjacent reference layer.
 
@@ -482,6 +575,19 @@ def measure_track_coverage(board: BoardGeometry, track: TrackSegment) -> TrackCo
     ordinal — the copper changes from one pour (or net) to another, so the
     return current must jump. Two covered intervals sharing a pour are one
     piece of copper seen through a void and are **not** a break.
+
+    **One uncovered interval is not automatically a gap (703).** If it is a
+    single foreign-net via's or pad's clearance void — all three of its sample
+    points inside one void of one pour, that void holding a via/pad centre of a
+    different net **whose copper reaches this reference layer**, and the void
+    belonging to one of the pours on **both sides** of the stretch — it is
+    filed in :attr:`TrackCoverage.clearances` instead:
+    an anti-pad is where the pour engine kept another net's copper clear, and
+    the return path is the same continuous pour on both sides of it. That list
+    is **audit only**; the rule raises nothing for it, and a track that has a
+    real gap next to an anti-pad reports exactly one break. No width threshold
+    is used either way — the distinction is what the hole is *for*, never how
+    wide it is.
 
     The four-corner :func:`boardwise.core.measure.return_path_projection` is
     deliberately **not** reused: its corner mask answers 「how much of the
@@ -576,21 +682,42 @@ def measure_track_coverage(board: BoardGeometry, track: TrackSegment) -> TrackCo
     # Gaps: every uncovered stretch inside the covered extent (before the
     # first run and after the last are 「the pour ends here」, not a split
     # through the return path — the segment's own ends are its pads).
+    # A stretch that is a single anti-pad void (§ :func:`_anti_pad_voids`) is
+    # filed as a clearance instead: the copper is locally absent **for another
+    # net's via/pad**, so the current did not lose its reference layer, and
+    # that is 703's category, not a split. Only the pours that actually bound
+    # the stretch are consulted — a void belonging to some third pour that
+    # happens to lie under the line is not what keeps the copper off both
+    # sides of it.
+    anti_pads: list[tuple[int, list[Point]]] | None = None
+    gaps: list[SplitBreak] = []
+    clearances: list[SplitBreak] = []
     for previous, following in zip(runs, runs[1:]):
         if following.start - previous.end > _PARAM_EPS:
-            breaks.append(
-                SplitBreak(
-                    kind=BREAK_GAP,
-                    start=previous.end,
-                    end=following.start,
-                    at=_at(a, b, (previous.end + following.start) / 2.0),
-                    before=tuple(sorted(previous.pours)),
-                    after=tuple(sorted(following.pours)),
-                )
+            if anti_pads is None:
+                anti_pads = _anti_pad_voids(board, pours, reference)
+            sides = previous.pours | following.pours
+            voids = [void for ordinal, void in anti_pads if ordinal in sides]
+            kind = (
+                BREAK_CLEARANCE
+                if _is_clearance(a, b, previous.end, following.start, voids)
+                else BREAK_GAP
             )
+            row = SplitBreak(
+                kind=kind,
+                start=previous.end,
+                end=following.start,
+                at=_at(a, b, (previous.end + following.start) / 2.0),
+                before=tuple(sorted(previous.pours)),
+                after=tuple(sorted(following.pours)),
+            )
+            (clearances if kind == BREAK_CLEARANCE else gaps).append(row)
 
+    breaks.extend(gaps)
     breaks.sort(key=lambda item: item.start)
     coverage.breaks = breaks
+    clearances.sort(key=lambda item: item.start)
+    coverage.clearances = clearances
     coverage.status = STATUS_MEASURED
     return coverage
 
