@@ -196,6 +196,58 @@ bash .tmp_540/rust-buildtools/cargo-local.sh test -p boardwise-core \
 `tests/test_540c_workspace.py`，覆盖 CLI 漂移与跨语言进程边界、真实/合成 JSON 正例、
 schema 负例、来源哈希、golden 失败路径与 workspace/文档边界。
 
+### 3.5.1 `--golden`：拿案例书当唯一金标（621E6）
+
+旧链是 **Python 报告 vs Rust 报告**：两侧各自对 case book 金标，再比较两份报告；
+它仍要求 Python runner 在场。621E6 增加第二条链 **golden vs Rust**——直接把一个真实 Rust
+`boardwise.differential-report/1` 对着 `contracts/differential/cases.json` 的
+`expected` 复核，因此 Python 差分/IPC 实现被删除（R1）之后它仍然可导入、可运行：
+`tools/differential_compare.py` 不 import `tools.differential`，也不 import 任何
+`boardwise` 生产投影。新链不改生产行为，也不替代旧链。
+
+```bash
+# 旧链（两个位置参数）原样保留
+.venv/Scripts/python.exe -m tools.differential_compare \
+  .tmp_621e6/python-differential.json .tmp_621e6/rust-differential.json \
+  --output .tmp_621e6/cross-language.json
+
+# 新链：--golden 恰收一个 Rust 报告；--cases 缺省是仓库案例书
+.venv/Scripts/python.exe -m tools.differential_compare \
+  --golden .tmp_621e6/rust-differential.json \
+  --cases contracts/differential/cases.json \
+  --output .tmp_621e6/golden-comparison.json
+```
+
+复核语义（与旧链共用同一套归一化，故两条链的 Rust 规范化 SHA-256 必须相等，可对拍）：
+
+1. case 数、逐行 `id`、`runner == "rust"`、report/row `ok` 是 JSON bool；
+2. 每行 `expected` 的 canonical bytes 必须**等于案例书**的 `expected`——金标是案例书，
+   报告自带另一份就拒绝，而不是判成 mismatch；
+3. 只有 `review-math-sample` 行可以带 `kind`（且必须带），只有它能用 `math_case_ok`
+   的 1e-9 宽度容差；其他 kind 带 `kind` 直接拒绝，`displayMil`、间距、id、顺序、
+   schema 一律按 canonical bytes；
+4. 每行 `ok` 必须是用 `actual` 对**案例书 expected** 重算出来的结果，report 顶层
+   `ok` 必须是全部行重算结果的合取——不信 runner 自报；
+5. 报告/案例书身份不符、缺字段、布尔类型错、自报 verdict 与实际不符，都算**无效输入**
+   （golden 模式退出 2、stderr 一行 `error:`、不写 `--output`），不得伪装成一次正常
+   mismatch；诚实的“值不一致”才是 mismatch（退出 1，`ok=false`）。
+6. golden 模式的 `--output` 是 **create-new-only**（699A）：目标路径**已存在**就在加载任何输入
+   **之前**退出 2，stderr 一行含 `choose a new path`、stdout 空，旧文件**不删、不改名、不覆盖**
+   ——上一轮的 `ok=true` 文档若留在原处，唯一诚实做法是拒绝写，归档由用户自己做。写盘本身用
+   独占 `x` 模式（`write_new_text_lf`），把“检查之后、open 之前”的竞态窗口也关上；旧的
+   `write_text_lf` 与其调用方语义不变。
+7. 两种模式的**最终写失败**（例如 `--output` 父目录不存在）统一 **退出 2**：stderr 一行
+   `error: cannot write <path>: …`、stdout 空、**无 traceback**，且**不自动创建父目录**。
+   “算出了结论但交付不了”既不是 match 也不是 mismatch，退出 1 加 traceback 会被读成后者，
+   所以写盘在 print 之前、失败即返回。
+
+旧链继续输出 `boardwise.differential-comparison/1`（字段不变），新链输出
+`boardwise.golden-comparison/1`：`ok`、`caseCount`、`rustRunner`、
+`rustNormalizedSha256` 与归一化说明，没有 Python 侧字段。两位置参数形式下传 `--cases`
+是 usage error（退出 2），不静默忽略。聚焦闸：
+`tests/test_621e6_golden_direct.py`，加上 §3.5 列的 540C 组与
+`tests/test_621a_review_math_differential.py`。
+
 ## 3.6 `module-import`（038Q2）
 
 第三个 CLI 子命令，也是 Rust 侧第一处**带业务输入结构**的纯转换：把固定上游

@@ -104,6 +104,37 @@ def duplicate_designator_view() -> NetlistView:
     )
 
 
+def endpoint_identity_view() -> NetlistView:
+    """`U15` twice, with `p1`'s pin 1 and `p2`'s pin 8 on the one net `SHARED`.
+
+    The two instances state different nets on the same pin numbers, so a pin
+    reference alone cannot say which instance's net is meant — which is exactly
+    the gap 697 closes. `R1` has a single instance, so a per-end id that names
+    one end of a pair can be read against an unambiguous other end.
+    """
+    def entry(designator: str, nets: tuple[str, str]) -> dict:
+        return {
+            "props": {"Designator": designator},
+            "pinInfoMap": {
+                "1": {"name": "OUT", "number": "1", "net": nets[0]},
+                "8": {"name": "V+", "number": "8", "net": nets[1]},
+            },
+        }
+
+    return NetlistView.from_netlist(
+        read_netlist_document(
+            {
+                "version": "2.0.0",
+                "components": {
+                    "p1": entry("U15", ("SHARED", "VCC")),
+                    "p2": entry("U15", ("GND", "SHARED")),
+                    "r1": entry("R1", ("SHARED", "GND")),
+                },
+            }
+        )
+    )
+
+
 def answer(view: NetlistView, **question: object) -> tuple[dict, int]:
     return reviewnet.answer_query(view, **question)  # type: ignore[arg-type]
 
@@ -249,6 +280,105 @@ def test_an_ambiguous_designator_is_refused_as_a_pin_too():
     assert payload["refusal"] == "ambiguous-pin"
 
 
+# ------------------------------------------------- the per-end instance ids (697)
+
+
+def test_the_legacy_source_id_still_constrains_both_ends():
+    """697 keeps the old reading: one id, both ends, `p2.8` unreachable."""
+    payload, code = answer(
+        endpoint_identity_view(),
+        kind=reviewnet.KIND_CONNECTION,
+        from_pin="U15.1",
+        to_pin="U15.8",
+        source_id="p1",
+    )
+    assert code == 0
+    # Both ends resolved inside `p1`, so the question asked about `p1.8` (VCC),
+    # not about `p2.8` (SHARED) — a name-only reading cannot tell them apart.
+    assert (payload["from"]["source_id"], payload["to"]["source_id"]) == ("p1", "p1")
+    assert (payload["from"]["net"], payload["to"]["net"]) == ("SHARED", "VCC")
+    assert payload["relation"] != "same-net"
+
+
+def test_two_source_ids_address_one_end_each():
+    """The positive anchor: `U15@p1.1` and `U15@p2.8` are one net."""
+    payload, code = answer(
+        endpoint_identity_view(),
+        kind=reviewnet.KIND_CONNECTION,
+        from_pin="U15.1",
+        to_pin="U15.8",
+        from_source_id="p1",
+        to_source_id="p2",
+    )
+    assert (code, payload["ok"], payload["relation"]) == (0, True, "same-net")
+    assert payload["from"] == {"ref": "U15.1", "source_id": "p1", "net": "SHARED"}
+    assert payload["to"] == {"ref": "U15.8", "source_id": "p2", "net": "SHARED"}
+    assert payload["evidence"]["net"] == "SHARED"
+
+
+@pytest.mark.parametrize(
+    ("from_pin", "to_pin", "question", "ends"),
+    [
+        # Only `from` is named: the other end keeps its own (unambiguous) reading.
+        ("U15.1", "R1.1", {"from_source_id": "p1"}, ("p1", "r1")),
+        # ...and only `to`.
+        ("R1.1", "U15.8", {"to_source_id": "p2"}, ("r1", "p2")),
+    ],
+)
+def test_one_new_source_id_filters_only_its_own_end(
+    from_pin: str, to_pin: str, question: dict, ends: tuple[str, str]
+):
+    payload, code = answer(
+        endpoint_identity_view(),
+        kind=reviewnet.KIND_CONNECTION,
+        from_pin=from_pin,
+        to_pin=to_pin,
+        **question,
+    )
+    assert (code, payload["relation"]) == (0, "same-net")
+    assert (payload["from"]["source_id"], payload["to"]["source_id"]) == ends
+
+
+def test_none_falls_back_to_the_legacy_id_and_an_explicit_value_overrides_one_end():
+    view = endpoint_identity_view()
+    fallback, _code = answer(
+        view,
+        kind=reviewnet.KIND_CONNECTION,
+        from_pin="U15.1",
+        to_pin="U15.8",
+        source_id="p2",
+        from_source_id=None,
+        to_source_id=None,
+    )
+    assert (fallback["from"]["source_id"], fallback["to"]["source_id"]) == ("p2", "p2")
+    # An explicit per-end id overrides only its own end of that fallback.
+    mixed, _code = answer(
+        view,
+        kind=reviewnet.KIND_CONNECTION,
+        from_pin="U15.1",
+        to_pin="U15.8",
+        source_id="p1",
+        to_source_id="p2",
+    )
+    assert (mixed["from"]["source_id"], mixed["to"]["source_id"]) == ("p1", "p2")
+    assert mixed["relation"] == "same-net"
+
+
+@pytest.mark.parametrize(
+    "kind",
+    [reviewnet.KIND_SUMMARY, reviewnet.KIND_NET, reviewnet.KIND_PART],
+)
+def test_a_per_end_id_outside_from_to_is_a_parameter_error_not_a_silent_drop(kind: str):
+    with pytest.raises(ValueError, match="no end to name"):
+        answer(
+            endpoint_identity_view(),
+            kind=kind,
+            net="SHARED",
+            part="U15",
+            from_source_id="p1",
+        )
+
+
 # ------------------------------------------------------------------ the command
 
 
@@ -330,6 +460,81 @@ def test_part_on_the_robot_fixture(capsys):
     assert {"VCC", "GND", "VBUS"} <= {net["name"] for net in payload["nets"]}
 
 
+#: The two robot-fixture instances the compiled program names between GND and
+#: VBUS. Each designator has exactly one instance, so a per-end id can be named
+#: for a real file too (697).
+C11_ID = "857ace24b23cf2e4"
+R7_ID = "9a7bae9bddff3421"
+
+#: A path that does not exist: any refusal raised before the read must not
+#: mention it, which is how "exit 2 and did not read the model" is proved.
+MISSING = "tests/fixtures/NO_SUCH_697_MODEL.epro2"
+
+
+def test_the_two_per_end_ids_on_the_robot_fixture(capsys):
+    code, out, err = run(
+        capsys,
+        "review-net",
+        ROBOT,
+        "--from",
+        "C11.1",
+        "--to",
+        "R7.2",
+        "--from-source-id",
+        C11_ID,
+        "--to-source-id",
+        R7_ID,
+    )
+    assert code == 0
+    payload = json.loads(out)
+    assert payload["relation"] == "parallel"
+    assert (
+        payload["from"]["source_id"],
+        payload["to"]["source_id"],
+    ) == (C11_ID, R7_ID)
+    assert err == ""
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        # two identity sources for the same pair — even spelling the same id
+        ["--from", "U15.1", "--to", "U15.8", "--source-id", "p1",
+         "--from-source-id", "p1"],
+        ["--from", "U15.1", "--to", "U15.8", "--source-id", "p1",
+         "--to-source-id", "p2"],
+        # a blank id names nothing
+        ["--from", "U15.1", "--to", "U15.8", "--from-source-id", ""],
+        ["--from", "U15.1", "--to", "U15.8", "--to-source-id", "   "],
+        # one end each is a from/to question only
+        ["--summary", "--from-source-id", "p1"],
+        ["--net", "GND", "--to-source-id", "p2"],
+        ["--part", "U15", "--from-source-id", "p1"],
+        # ...and the half-given pair those flags belong to is still refused
+        ["--from", "U15.1", "--from-source-id", "p1"],
+    ],
+)
+def test_a_malformed_or_mixed_per_end_id_is_exit_two_before_the_read(argv, capsys):
+    code, out, err = run(capsys, "review-net", MISSING, *argv)
+    assert (code, out) == (2, "")
+    # The refusal is the parameters', not the file's: nothing was read.
+    assert "cannot read" not in err and "review-net:" in err
+
+
+def test_the_legacy_source_id_still_answers_the_robot_fixture(capsys):
+    code, out, _err = run(
+        capsys, "review-net", ROBOT, "--from", "C11.1", "--to", "R7.2",
+        "--source-id", C11_ID,
+    )
+    # `--source-id` constrains both ends: R7.2 is not on C11's instance, so the
+    # old form cannot answer this pair — the gap 697 closes, refused as before.
+    assert code == 2
+    payload = json.loads(out)
+    assert payload["relation"] == "unknown"
+    assert payload["refusal"] == "unknown-pin"
+    assert payload["ok"] is False
+
+
 def test_an_unknown_net_is_refused_with_the_reason_and_exit_two(capsys):
     code, out, err = run(capsys, "review-net", ROBOT, "--net", "NO_SUCH_NET")
     assert code == 2
@@ -359,3 +564,43 @@ def test_an_empty_model_exits_three_and_is_never_a_clean_board(capsys):
     payload = json.loads(captured.out)
     assert payload["ok"] is False and payload["refusal"]["kind"] == "empty-model"
     assert "empty" in captured.err
+
+
+# --------------------------------------------- 563C: the part-kind evidence
+
+
+def test_part_description_carries_the_part_kind_evidence():
+    """563C: `partDescription` states what the part **is**, and which signal said so."""
+    from boardwise.core.circuitsemantics import part_kind_for
+
+    view = view_of()
+    payload, code = answer(view, kind=reviewnet.KIND_PART, part="U1")
+    assert code == 0
+    assert payload["partKind"] == part_kind_for(view, "U1", "u-U1")
+    assert payload["partKind"] == {
+        "designator": "U1",
+        "source_id": "u-U1",
+        "pin_count": 3,
+        "kind": "ic",
+        "basis": "prefix",
+        "reason": payload["partKind"]["reason"],
+    }
+    # A two-pin part is read from its designator family, not asked to be an IC.
+    r2, r2_code = answer(view, kind=reviewnet.KIND_PART, part="R2")
+    assert r2_code == 0
+    assert (r2["partKind"]["kind"], r2["partKind"]["basis"]) == (
+        "resistor",
+        "prefix",
+    )
+    # The other three answers stay as they were: no part reading rides along.
+    for question in (
+        {"kind": reviewnet.KIND_SUMMARY},
+        {"kind": reviewnet.KIND_NET, "net": "A"},
+        {
+            "kind": reviewnet.KIND_CONNECTION,
+            "from_pin": "R1.1",
+            "to_pin": "C1.1",
+        },
+    ):
+        other, other_code = answer(view, **question)
+        assert other_code == 0 and "partKind" not in other

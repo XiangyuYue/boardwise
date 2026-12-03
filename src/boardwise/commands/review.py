@@ -1095,8 +1095,13 @@ def register_parts_parser(sub: Any) -> None:
             "read as the whole board). --file and --live are exclusive, --project/--instance "
             "only go with --live, and --live --offline is refused (reading the editor and "
             "'no outbound call' are two different claims). Exit 0 report written / "
-            "2 the input, an answers file or a --from-report file cannot be read or does not "
-            "match this board / 3 the live state cannot be stated for this question."
+            "2 the input, an answers file, a --from-report file or a --apply-attempts "
+            "file cannot be read or does not match this board / 3 the live state cannot "
+            "be stated for this question. "
+            "701A adds a fourth stage without a second gate: `--apply-attempts` records "
+            "what an agent already tried (`search-unresolved` / `read-unresolved`) as "
+            "`attempt.trust: agent-declared` — effort evidence for a human, never a "
+            "datasheet, never a cleared gate."
         ),
     )
     parts_hunt.add_argument(
@@ -1192,6 +1197,24 @@ def register_parts_parser(sub: Any) -> None:
             "machine_verified: the evidence chain is checked, not the reading, so they drive "
             "calculations only and still need human confirmation. Needs no network — the dump "
             "is already on disk."
+        ),
+    )
+    parts_hunt.add_argument(
+        "--apply-attempts", default=None, metavar="PATH", dest="apply_attempts",
+        help=(
+            "Stage four (701A): a closed JSON list of {designator|lcsc|mpn, stage, "
+            "reason, evidence} — what an agent already TRIED and could not resolve. "
+            "stage=search (only on needs-search/service-unknown/pdf-unavailable/"
+            "no-pdf-url/download-failed) writes `search-unresolved`; stage=read (only "
+            "on no-facts/parse-failed/facts-rejected, and only when a page dump is "
+            "already cached) writes `read-unresolved`. Both carry "
+            "`attempt.trust: agent-declared`: they record effort, they do not write "
+            "facts, a shelf entry or an audit line, and they never clear "
+            "`needs_datasheet` or change a verdict. Applied after --apply and "
+            "--apply-facts; a record that does not apply, is a duplicate, or "
+            "contradicts an answered row is refused by name and its row is left "
+            "untouched. Unknown keys, an empty reason/evidence or a wrong type are "
+            "exit 2 with no report written."
         ),
     )
     parts_classify = parts_sub.add_parser(

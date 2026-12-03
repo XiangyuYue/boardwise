@@ -159,6 +159,23 @@ describe('boardwise_pcb_connection: refusals before the spawn', () => {
     }
     expect(spawnCount()).toBe(0)
   })
+
+  it('refuses a from/to/project/instance that starts with "-", never spawning', async () => {
+    installSpawn(child => child.finish(0))
+
+    // 699B: the same gate as `boardwise_pcb_path`. argparse reads a leading `-`
+    // as an option and exits 2 — the code this tool reports as NOT_PROVEN — so
+    // an input mistake is refused unspawned rather than forwarded as a verdict.
+    for (const value of ['-', '-1', '--from', ' -1 ']) {
+      await expect(call({ from: value, to: 'CN3.1' })).rejects.toThrow(/from must not begin with "-"/)
+      await expect(call({ from: 'U9.2', to: value })).rejects.toThrow(/to must not begin with "-"/)
+      await expect(call({ from: 'U9.2', to: 'CN3.1', project: value }))
+        .rejects.toThrow(/project must not begin with "-"/)
+      await expect(call({ from: 'U9.2', to: 'CN3.1', instance: value }))
+        .rejects.toThrow(/instance must not begin with "-"/)
+    }
+    expect(spawnCount()).toBe(0)
+  })
 })
 
 describe('boardwise_pcb_connection: every exit code is an answer', () => {

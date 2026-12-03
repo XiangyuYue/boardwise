@@ -52,6 +52,16 @@ per-pin/per-net facts, with the same strictness, and is what a consumer
 re-reads the base with. Neither accepts a program it did not compile from this
 view, and this batch deliberately ships **no** C parser: the text is a
 projection an outside tool may read, not a second input format.
+
+**A second document, not a wider first one.** 563C compiles what each part
+**is** into ``boardwise.partKindProjection/1`` (:func:`compile_part_kinds`) and
+renders it as ``part_kind(...)`` lines. Every kind comes from
+:func:`boardwise.core.partkind.classify_part`, so the vocabulary, the read order
+and the pin floor stay that module's — this projection only states the answer
+next to its ``basis`` and ``reason``. It is a separate ``/1`` document: nothing
+is added to the topology program above, ``relations`` gains no ``part_kind``,
+and no net name is read for meaning. A kind is the part's declared *type*, not
+its circuit function: no ``decap``/``filter``/``driver`` is derived here.
 """
 
 from __future__ import annotations
@@ -61,14 +71,21 @@ import json
 from dataclasses import dataclass, field
 from typing import Any
 
-from .netlist import NetlistView, PinRef
+from .netlist import Netlist, NetlistPart, NetlistView, PinRef
+from .partkind import PartDeclarations, classify_part, declarations_of
 
 __all__ = [
+    "PART_KIND_HEADER",
+    "PART_KIND_SCHEMA",
     "SCHEMA",
     "SCHEMA_HEADER",
     "SemanticProgram",
+    "compile_part_kinds",
     "compile_semantics",
+    "part_kind_for",
+    "part_kinds_to_c",
     "roundtrip_members",
+    "verify_part_kinds",
     "verify_semantics",
 ]
 
@@ -567,6 +584,234 @@ def roundtrip_members(
         return False
     facts = _facts(view).as_dict()
     return all(_strict_equal(payload.get(name), facts[name]) for name in facts)
+
+
+# ------------------------------------------------------- the part-kind reading
+
+
+#: The second document this module compiles (563C): what each part **is**,
+#: with the signal that said so. A separate ``/1`` on purpose — the topology
+#: program above is not re-versioned by a reading it never made, and no
+#: ``part_kind`` is pushed into its ``relations``.
+PART_KIND_SCHEMA = "boardwise.partKindProjection/1"
+#: The C-like header of :func:`part_kinds_to_c`.
+PART_KIND_HEADER = f"// {PART_KIND_SCHEMA}"
+
+
+@dataclass(frozen=True)
+class _DeclaredPart:
+    """A raw netlist part in the shape :func:`declarations_of` reads.
+
+    The adapter exists because a :class:`NetlistPart` carries the host's
+    ``props`` mapping while ``partkind.declarations_of`` reads a *component*.
+    The four fields are mapped exactly as
+    ``core.candidate.candidate_from_netlist`` maps them — value = ``Value``,
+    footprint = ``Supplier Footprint`` then ``Footprint``, MPN =
+    ``Manufacturer Part``, device name = ``DeviceName`` — so the reading has
+    one口径 for a netlist and none of its own.
+    """
+
+    designator: str
+    value: str = ""
+    footprint: str = ""
+    mpn: str = ""
+    props: dict[str, Any] = field(default_factory=dict)
+    pins: tuple[Any, ...] | None = None
+
+
+def _raw_component(part: NetlistPart) -> _DeclaredPart:
+    """A raw netlist entry as the component ``partkind`` reads *and* resolves.
+
+    ``pins``/``props`` are carried too, because the shim is handed to
+    :func:`classify_part` as the ``component``: the declarations are read off it
+    by the same reader a model component goes through, and an explicitly given
+    ``library=`` resolves against its identity chain (MPN → device name) instead
+    of being dropped on the floor.
+    """
+    props = part.props or {}
+    device_name = str(props.get("DeviceName") or "").strip()
+    return _DeclaredPart(
+        designator=part.designator,
+        value=str(props.get("Value") or "").strip(),
+        footprint=str(
+            props.get("Supplier Footprint") or props.get("Footprint") or ""
+        ).strip(),
+        mpn=str(props.get("Manufacturer Part") or "").strip(),
+        props={"device_name": device_name} if device_name else {},
+        pins=tuple(part.pins),
+    )
+
+
+def _declaration_source(
+    source_object: Any,
+) -> tuple[Any, PartDeclarations]:
+    """One instance's own source object, and the declarations read off it.
+
+    The pair is returned together because :func:`classify_part` needs *both*: the
+    component is what a caller-supplied shelf is resolved against, the
+    declarations are the part's own words. A raw :class:`NetlistPart` is adapted
+    (:func:`_raw_component`); a :class:`DesignModel` component is used as is; a
+    source that states no object for the instance declares nothing — a narrow
+    reading, not a verdict about the part.
+    """
+    if source_object is None:
+        return None, PartDeclarations()
+    component = (
+        _raw_component(source_object)
+        if isinstance(source_object, NetlistPart)
+        else source_object
+    )
+    return component, declarations_of(component)
+
+
+def _instance_sources(view: NetlistView) -> list[Any]:
+    """Each inventory row's **own** source object, aligned and proven.
+
+    The view builds its inventory from the source it was handed, in that
+    source's order, so row ``i`` is object ``i`` — and the alignment is checked
+    against the row's ``(designator, source_id)`` before any object is used.
+    Reading by name instead is what let two entries sharing both fields share
+    the first one's declarations; a row whose alignment cannot be proven gets
+    ``None`` (declares nothing) rather than someone else's part.
+    """
+    source = view.source
+    if isinstance(source, Netlist):
+        objects: list[Any] = list(source.parts)
+        pairs = [(part.designator, part.source_id) for part in source.parts]
+    else:
+        items = list((getattr(source, "components", None) or {}).items())
+        objects = [component for _key, component in items]
+        pairs = [
+            (str(designator), str(getattr(component, "uid", "") or ""))
+            for designator, component in items
+        ]
+    inventory = [
+        (designator, source_id)
+        for designator, source_id, _pins in view.part_inventory()
+    ]
+    if pairs != inventory:
+        return [None] * len(inventory)
+    return objects
+
+
+def _part_kind_record(
+    inventory_row: tuple[str, str, int],
+    source_object: Any,
+    library: Any,
+) -> dict[str, Any]:
+    """One instance's kind plus the evidence ``classify_part`` returned.
+
+    The instance's **own** source object is the ``component`` argument, so an
+    explicit ``library=`` is consulted through ``partkind``'s own identity chain;
+    the declarations read off that same object are passed beside it so the
+    reading stays exactly the one :func:`_declaration_source` states.
+    """
+    designator, source_id, pin_count = inventory_row
+    component, declarations = _declaration_source(source_object)
+    answer = classify_part(component, declarations, library)
+    return {
+        "designator": designator,
+        "source_id": source_id,
+        "pin_count": pin_count,
+        "kind": answer.kind,
+        "basis": answer.basis,
+        "reason": answer.reason,
+    }
+
+
+def compile_part_kinds(
+    view: NetlistView, *, library: Any = None
+) -> dict[str, Any]:
+    """Compile one view into ``boardwise.partKindProjection/1``. Pure.
+
+    One record per **instance** the source states, in source order: a designator
+    two entries answer to is two rows, two entries that share both designator and
+    ``source_id`` are still two rows read from their **own** source objects, and
+    neither is merged nor picked between. Every field but the identity and the
+    pin count is :func:`boardwise.core.partkind.classify_part`'s own answer — an
+    ``unknown`` with an empty basis stays exactly that, and no reason is composed
+    here.
+
+    ``library`` is the shelf to consult, **only** when the caller hands one over;
+    it then reaches :func:`partkind.classify_part` as the ``component`` argument,
+    which is what makes the explicit shelf actually consulted (the 039 tier gate
+    included). The CLI paths hand none over, so nothing reads a default shelf, a
+    file or a network.
+    """
+    if not isinstance(view, NetlistView):
+        raise TypeError(
+            f"compile_part_kinds reads a NetlistView, not {type(view).__name__}"
+        )
+    sources = _instance_sources(view)
+    parts = [
+        _part_kind_record(row, sources[index], library)
+        for index, row in enumerate(view.part_inventory())
+    ]
+    return {"schema": PART_KIND_SCHEMA, "parts": parts}
+
+
+def part_kind_for(
+    view: NetlistView, designator: str, source_id: str
+) -> dict[str, Any] | None:
+    """The projection record of one **already resolved** instance.
+
+    The two exits resolve a designator to one instance before asking (an
+    ambiguous one is refused there), so this reads the pair as given and never
+    re-resolves a name or picks between repeats: a pair the source states more
+    than once answers ``None``. ``None`` also means the view states no such
+    instance.
+    """
+    if not isinstance(view, NetlistView):
+        raise TypeError(
+            f"part_kind_for reads a NetlistView, not {type(view).__name__}"
+        )
+    wanted, wanted_id = str(designator), str(source_id or "")
+    inventory = list(view.part_inventory())
+    matches = [
+        index
+        for index, (name, sid, _pins) in enumerate(inventory)
+        if name == wanted and sid == wanted_id
+    ]
+    if len(matches) != 1:
+        return None
+    index = matches[0]
+    return _part_kind_record(
+        inventory[index], _instance_sources(view)[index], None
+    )
+
+
+def part_kinds_to_c(projection: dict[str, Any]) -> str:
+    """Render the projection as deterministic ``part_kind(...)`` text.
+
+    The instance token and every string literal are the ones the topology text
+    already uses (:func:`_part_token`, :func:`_q`), so a name carrying a quote,
+    a backslash or a non-ASCII character cannot forge a statement here either.
+    """
+    if not isinstance(projection, dict):
+        raise TypeError(
+            f"part_kinds_to_c reads a projection dict, not {type(projection).__name__}"
+        )
+    lines = [PART_KIND_HEADER]
+    for part in projection.get("parts", []):
+        lines.append(
+            f"part_kind({_q(_part_token(part))}, {_q(part['kind'])}, "
+            f"{_q(part['basis'])});"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def verify_part_kinds(
+    view: NetlistView, projection: dict[str, Any], *, library: Any = None
+) -> bool:
+    """Recompile and compare the **whole** projection, strictly.
+
+    An edited kind, basis, reason, pin count or identity — a dropped or
+    reordered record included — answers ``False``, with the same type-aware
+    equality :func:`verify_semantics` uses.
+    """
+    if not isinstance(projection, dict):
+        return False
+    return _strict_equal(projection, compile_part_kinds(view, library=library))
 
 
 # ------------------------------------------------------------- the C-like text

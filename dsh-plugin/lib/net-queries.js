@@ -8,9 +8,13 @@
  * parameter set, one envelope (`schema` = `boardwise.netQuery/1`, `kind` naming
  * the question that was asked). Everything about the answers is the CLI's: the
  * four questions (`--summary` / `--net NET` / `--part REF` / `--from A.PIN
- * --to B.PIN`), `--source-id` for an instance a repeated designator hides, the
- * relation ladder (`same-net` / `series` / `parallel` / `none` / `unknown`) and
- * the exit codes (0 answered, 2 refused, 3 the model states no part at all).
+ * --to B.PIN`), `--source-id` for an instance a repeated designator hides, its
+ * per-end form `--from-source-id` / `--to-source-id` (697) for two pins of one
+ * designator on two host instances, `--board UUID` for which board of a
+ * multi-board project is read (698 — matched verbatim against the BOARD id, never
+ * a title, a page uuid or a position), the relation ladder (`same-net` / `series` /
+ * `parallel` / `none` / `unknown`) and the exit codes (0 answered, 2 refused,
+ * 3 the model states no part at all).
  * Nothing here re-reads a netlist, re-derives a relation or re-words a refusal.
  *
  * Two mechanical things are this module's own, both of them argv-shape only:
@@ -21,9 +25,16 @@
  *   own refusal of a *named* question;
  * - exactly one of the four questions must be named, `--from` and `--to` are
  *   one question, and `--source-id` is only meaningful beside `--part` or
- *   `--from`/`--to` — the same three rules `_selected_query` / `_asked` apply
- *   after the parse, checked here so a malformed call is a tool error and never
- *   an `ok: false` document the model could read as a fact about the board.
+ *   `--from`/`--to` — the same rules `_selected_query` / `_asked` apply after
+ *   the parse, checked here so a malformed call is a tool error and never an
+ *   `ok: false` document the model could read as a fact about the board. The
+ *   per-end form (`fromSourceId` / `toSourceId`, 697) is checked the same way:
+ *   beside a from/to pair only, never blank, never together with `sourceId`.
+ *   `board` (698) is one more unnamed-but-checked value: a blank one names no
+ *   board and is refused here, and one carrying surrounding whitespace is
+ *   refused too — the uuid is an identity and is forwarded **verbatim**, never
+ *   trimmed, so this door cannot mint a uuid the CLI would have refused. Which
+ *   board a value addresses stays the CLI's verbatim match.
  *
  * No `--json` file transport: neither command has one, and their answers are
  * stdout JSON. Long answers therefore ride the shared text transport, whose
@@ -47,7 +58,9 @@ function given(value) {
  * in one place: the drift guard (`tests/test_dsh_plugin_sync.py`) reads the
  * flags out of these `argv.push` calls and checks them against the CLI parser
  * for `review-net` and `draw explain` alike. The order is fixed — question
- * first, `--source-id` last — so a given call always spawns the same command.
+ * first, then the instance ids (`--source-id`, `--from-source-id`,
+ * `--to-source-id`), then the board (`--board`, 698) — so a given call always
+ * spawns the same command.
  */
 function appendQuestion(argv, tool, args) {
     const summary = args.summary === true;
@@ -72,6 +85,50 @@ function appendQuestion(argv, tool, args) {
         throw new Error(`${tool}: sourceId names one instance of a repeated designator, which only a part or a ` +
             'from/to pair can be asked about; it is not forwarded beside summary or net.');
     }
+    // 697: a per-end instance id. Shape only — that a pair is a pair, that a named
+    // end is not blank, and that the two identity forms never travel together; what
+    // an id means (and which net its pin sits on) stays the CLI's reading.
+    const fromSourceId = text(args.fromSourceId);
+    const toSourceId = text(args.toSourceId);
+    const perEnd = [
+        ['--from-source-id', args.fromSourceId, fromSourceId],
+        ['--to-source-id', args.toSourceId, toSourceId],
+    ];
+    for (const [flag, raw, value] of perEnd) {
+        if (given(raw) && value === '') {
+            throw new Error(`${tool}: ${flag} names one instance of a repeated designator; a blank value names ` +
+                'nothing and is not forwarded.');
+        }
+    }
+    if (fromSourceId !== '' || toSourceId !== '') {
+        if (!(fromPin !== '' && toPin !== '')) {
+            throw new Error(`${tool}: fromSourceId and toSourceId name one end of a from/to pair each — give both ` +
+                'ends as REF.PIN, or neither; they are not forwarded beside summary, net or part.');
+        }
+        if (sourceId !== '') {
+            throw new Error(`${tool}: sourceId constrains both ends while fromSourceId/toSourceId name one end each — ` +
+                'give one identity source, not two.');
+        }
+    }
+    // 698: which board of a multi-board project. The BOARD uuid is an *identity*,
+    // not prose: the CLI matches it verbatim, so it is forwarded exactly as given
+    // and **never trimmed** — trimming here would turn `" d4e2…"` into a legal
+    // uuid the CLI would have refused, i.e. mint an identity the caller did not
+    // give. Absent means "not given"; a non-string, a blank value or one carrying
+    // surrounding whitespace is malformed and refused before the spawn. What a
+    // given uuid addresses (a title, a page or an ordinal is not one) stays the
+    // CLI's reading.
+    const rawBoard = args.board;
+    if (given(rawBoard)) {
+        if (typeof rawBoard !== 'string' || rawBoard.trim() === '') {
+            throw new Error(`${tool}: board names one board of a multi-board project by its BOARD uuid; a blank value ` +
+                'names nothing and is not forwarded.');
+        }
+        if (rawBoard !== rawBoard.trim()) {
+            throw new Error(`${tool}: board is a BOARD uuid and is matched verbatim — give it exactly, without ` +
+                'surrounding whitespace; it is not trimmed.');
+        }
+    }
     if (summary)
         argv.push('--summary');
     if (net)
@@ -82,6 +139,12 @@ function appendQuestion(argv, tool, args) {
         argv.push('--from', fromPin, '--to', toPin);
     if (sourceId !== '')
         argv.push('--source-id', sourceId);
+    if (fromSourceId !== '')
+        argv.push('--from-source-id', fromSourceId);
+    if (toSourceId !== '')
+        argv.push('--to-source-id', toSourceId);
+    if (given(rawBoard))
+        argv.push('--board', rawBoard);
 }
 /** The question surface, declared once because both tools take exactly it. */
 const QUESTION_PARAMETERS = {
@@ -115,7 +178,27 @@ const QUESTION_PARAMETERS = {
     sourceId: {
         type: 'string',
         description: 'Which instance a repeated designator means (the host components key). Only meaningful beside ' +
-            'part or a from/to pair; an unnamed ambiguous designator is refused by the CLI, never picked.',
+            'part or a from/to pair; an unnamed ambiguous designator is refused by the CLI, never picked. ' +
+            'It constrains both ends of from/to — use fromSourceId/toSourceId for one end each, never both.',
+    },
+    fromSourceId: {
+        type: 'string',
+        description: 'The instance the from pin belongs to (the host components key). Constrains that end only, so ' +
+            'two pins of one repeated designator on two instances can be compared. Needs from and to, and ' +
+            'cannot be combined with sourceId.',
+    },
+    toSourceId: {
+        type: 'string',
+        description: 'The instance the to pin belongs to (the host components key). Constrains that end only. Needs ' +
+            'from and to, and cannot be combined with sourceId.',
+    },
+    board: {
+        type: 'string',
+        description: 'Which board of a multi-board project to read, by its BOARD uuid (the container\'s board id — ' +
+            'not a title, a page uuid or a position). A single-board project needs no board; without it a ' +
+            'multi-board project is refused by name. Only the named board answers, so same-named nets on ' +
+            'two boards stay two nets. The uuid is forwarded verbatim and never trimmed: surrounding ' +
+            'whitespace is refused rather than stripped.',
     },
 };
 /** The contract both tools promise, in one string each half of which is pinned. */
@@ -123,6 +206,8 @@ const QUESTION_PROMISE = 'Exactly one of the four questions per call. The answer
     '(schema boardwise.netQuery/1) whose kind names the question; ok:false plus refusal is a name the ' +
     'model does not hold. Exit 0 = answered, 2 = the parameters or the queried name were refused, ' +
     '3 = the model states no part at all (never quoted as a clean board). ' +
+    'A multi-board project needs board (its BOARD uuid, matched verbatim): only the named board ' +
+    'answers, and its answer adds one board block. ' +
     'Judgement — whether a name resolves, which net a pin sits on, and whether two pins are same-net / ' +
     'series / parallel / none / unknown — stays in the CLI: this tool only builds the command and hands ' +
     'back its exit code, stdout and stderr. ';

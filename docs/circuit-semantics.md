@@ -13,6 +13,24 @@
 > `NetlistView`/`compile_semantics`，输出 `boardwise.netQuery/1`，退出码 0/2/3；
 > DSH 薄工具 `boardwise_review_net` / `boardwise_draw_explain` 同步注册。
 > 验收见 [`tasks/652_netlist_query_layer.md`](../tasks/652_netlist_query_layer.md) §5。
+>
+> **697 双端实例身份**：`--source-id` 仍是「一个 id 约束 from 与 to 两端」；新增
+> `--from-source-id` / `--to-source-id` 各约束一端，因此同一 host 内重复位号的两个实例
+> 可以互问（`U15@p1.1` 对 `U15@p2.8`）。两者是同一个身份来源，不得同用；新 flag 只服务
+> `--from/--to`，空白值 exit 2 且不读模型。JSON 形状与 relation 阶梯不变，from/to 的
+> `source_id` 是各自实际解析到的实例。任务书：
+> [`tasks/697_net_query_endpoint_identity.md`](../tasks/697_net_query_endpoint_identity.md)。
+>
+> **698 多板显式选板**：一个网表就是一块板，所以多板工程**必须点名**——
+> `review-net`/`draw explain` 新增 `--board UUID`，只按容器 BOARD 的 `uuid` 逐字匹配
+> （title、页 uuid、序号、位置都不是地址，空白值也不当"第 0 块"），命中多块按名拒绝
+> （`ambiguous-board-uuid`，不取第一块）；未给 flag 时单板输出与 698 前逐字节相同、多板沿用
+> 既有 `multi-board-project` 拒绝。选中成功才在顶层加 `board:{uuid,title,pageUuids}`，
+> `schema`/四组 query/relation/成员字段一律不变；选中的板若 0 器件 0 网仍退 3 并在消息里点名
+> uuid。选板在 CLI 层做一次（`core.netlist.project_netlist_view` 是唯一实现），
+> `answer_query`/`answer` 仍只收一个 view。**不做**：CBB 块内部展开、`--interconnect`、
+> 跨板同名相连、声明边投影。任务书：
+> [`tasks/698_board_net_query.md`](../tasks/698_board_net_query.md)。
 
 ## 1. 入口
 
@@ -148,3 +166,85 @@ unproven 不派生、重复位号原样保留但不派生、单脚命名网 ≠ 
 删 unknown/relation/NC 即验证失败、`to_c` 字节一致且带关键关系。
 每条 `series` 都断言 `len(nets) == len(parts) + 1` 且端网完整（含 `""` 端网），
 链与并联并存时两条关系各自出现一次，`two_pin` 文本里同号不同 `pin_key` 两脚都在。
+
+## 8. 器件 kind 投影（`boardwise.partKindProjection/1`，563C）
+
+563B 只做拓扑，一种器件与另一种在文档里没有区别。563C 补的是**器件判型的证据**
+——不是电路功能：`kind` 是这颗器件**被声明成什么**（`resistor`/`capacitor`/`ic`/
+`unknown`…），`basis` 是哪个信号说的（`shelf`/`metadata`/`prefix`/`pin-floor`/空），
+`reason` 是 `core.partkind.classify_part` 给出的那一句原话。
+
+```python
+from boardwise.core.circuitsemantics import (
+    PART_KIND_SCHEMA, compile_part_kinds, part_kind_for,
+    part_kinds_to_c, verify_part_kinds,
+)
+```
+
+| 名字 | 语义 |
+|---|---|
+| `compile_part_kinds(view, *, library=None) -> dict` | 纯函数：`{"schema": "boardwise.partKindProjection/1", "parts": [...]}`，按源顺序**每实例一条** |
+| `part_kind_for(view, designator, source_id)` | 两个出口按**已解析实例**取同一记录；不重新解析歧义位号，取不到返回 `None` |
+| `part_kinds_to_c(projection) -> str` | 首行 `// boardwise.partKindProjection/1`，每条 `part_kind("REF@source", "kind", "basis");` |
+| `verify_part_kinds(view, projection, *, library=None) -> bool` | 重算并**整体**对拍（同一套 `_strict_equal`）；改 kind/basis/reason/pin_count/身份、删或乱序一条都 `False` |
+
+记录形状：
+
+```text
+parts[]      {designator, source_id, pin_count, kind, basis, reason}  —— 每个实例一条
+```
+
+```text
+// boardwise.partKindProjection/1
+part_kind("U3@u3", "ic", "metadata");
+part_kind("U4@u4", "resistor", "metadata");
+part_kind("Z9@z9", "unknown", "");
+```
+
+**判型只有一个来源**：词表、读取顺序（货架 → 立创元数据 → 器件自身文字 → 位号前缀）、
+三脚 IC 下限全部是 `core.partkind` 的，本投影只把答案、`basis` 和 `reason` 并排放好；
+`unknown` 与空 `basis` 照实保留，不编理由。
+
+**两条源的适配**：
+
+- raw `Netlist`：只按 `core.candidate.candidate_from_netlist` 的既有口径取
+  `Value` / `Supplier Footprint`（缺则 `Footprint`）/ `Manufacturer Part` /
+  `DeviceName`，经 `partkind.declarations_of` 读成 `PartDeclarations`；不复制词表。
+- `DesignModel`：直接读其 `Component`（`declarations_of`）。
+
+**不读货架**：`library` 只能由调用方显式传入；两个 CLI 本批都不传，因此没有默认货架、
+没有文件/网络 I/O。显式传入时，这一条会作为 `classify_part` 的 `component` 参数真正进入货架
+解析（含 039 层级闸），不是空承诺；raw 源用同一份字段适配出的 shim 承担这个身份。
+`kind` 是「声明说它是什么」，不是 `decap`/`filter`/`driver`/`opamp`/`power_path`，
+不从网名或形状推断，也不给信号方向、地电源功能、跨板同名相连。
+
+**逐实例读自己的源对象**：`compile_part_kinds` 按 inventory 位置取每个实例**自己的**
+`NetlistPart`/`Component`（位置与 `(designator, source_id)` 对得上才用），不按名字反查；
+因此两个实例即使 **designator 与 source_id 都相同**、声明不同，也各读各的，不抄第一份。
+`part_kind_for(view, designator, source_id)` 对同一对出现多次的实例返回 `None`（那不是
+「一个实例」），不挑第一份。
+
+**两线出口**：`review-net --part REF` 与 `draw explain --part REF` 的 `partDescription`
+增加 `partKind` 对象（就是 `part_kind_for` 那一条）；`summary`/`net`/`connection`、
+`boardwise.netQuery/1` 与退出码全部不变，两个出口同一 view/实例的记录必须逐字段相同。
+
+**`circuitSemantics/1` 不变**：`parts`/`pins`/`nets`/`relations`/`unknowns`、digest、
+`to_c()`、`verify_semantics` 一个字段都没动，新投影是独立的 `/1`，不往旧 `relations`
+里塞 `part_kind`。
+
+自检：
+
+```bash
+PYTHONIOENCODING=utf-8 .venv/Scripts/python.exe -m pytest \
+  tests/test_563c_part_kind_semantics.py tests/test_563_circuit_semantics.py \
+  tests/test_563_netlist_view.py tests/test_652_review_net.py \
+  tests/test_652_draw_explain.py tests/test_owner_rules.py tests/test_layer_rules.py \
+  tests/test_540_cli_review.py tests/test_540_cli_draw.py tests/test_doc_claims.py \
+  -q -n 4 --dist loadfile --basetemp=.tmp_pt_563c_full
+```
+
+覆盖：raw 与模型两条源各覆盖 R/C/IC、同名两实例、`unknown`；`U` 位号 + `330kΩ 厚膜电阻`
+必须是 `resistor`（基 `metadata`）而不是 IC；不传 `library` 时不碰货架（把
+`core.parts.resolve_component_facts` / `load_libraries` 打成必炸仍在跑）；C 文本转义
+（引号、反斜杠、非 ASCII → `\uXXXX`）与同名实例各一行；改任一字段/删一条/乱序 →
+`verify_part_kinds` 为 `False`；两出口 `partKind` 逐字段相同且另三种答案不带该字段。

@@ -38,6 +38,11 @@ export function registerReviewCheckup(ctx) {
             'project=/instance= — or the report\'s completion.verdict is `incomplete`, i.e. the review did not see the ' +
             'whole board: an empty model, parts with no datasheet, no architecture skeleton, missing coverage). ' +
             'Exit 3 is never a pass; read completion.verdict for which of the two it is. ' +
+            'HARD FLOW (701B): when the report\'s `needs_datasheet` is not empty, this review still depends on ' +
+            'datasheets — before the final delivery (`boardwise_review_finalize` without a stage) you must run ' +
+            '`boardwise_parts_hunt` with fromReport=<out>/report.json, and its latest hunt-report.json must ' +
+            'either close every part or carry a declared attempt (search-unresolved / read-unresolved) for it. ' +
+            'Staged checkpoints (stage=initial|partial) are never blocked. ' +
             'A timeout longer than 10 minutes means the plugin gave up on it.',
         parameters: {
             file: {

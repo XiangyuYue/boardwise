@@ -150,7 +150,7 @@ describe('boardwise_parts_hunt: optional flags are passed only when given', () =
 
     await call({ file, out })
     const bare = spawnedCommand(mock)
-    for (const flag of ['--offline', '--limit', '--cache', '--no-cache', '--shelf', '--apply', '--apply-facts']) {
+    for (const flag of ['--offline', '--limit', '--cache', '--no-cache', '--shelf', '--apply', '--apply-facts', '--apply-attempts']) {
       expect(bare).not.toContain(flag)
     }
 
@@ -207,6 +207,29 @@ describe('boardwise_parts_hunt: optional flags are passed only when given', () =
     await call({ file, out, claims })
 
     expect(JSON.parse(body)).toEqual(claims)
+  })
+
+  it('writes attempts to its own transport file and passes it as --apply-attempts', async () => {
+    const file = fixture()
+    const out = join(tempDir(), 'hunt')
+    const attempts = [{
+      designator: 'U3',
+      stage: 'search',
+      reason: 'the vendor publishes no datasheet',
+      evidence: ['"ACME1 datasheet" on the search engine: 0 hits'],
+    }]
+    let body = ''
+    const mock = installSpawn((child, _command, args) => {
+      const path = flagValue(args, '--apply-attempts') as string
+      expect(flagValue(args, '--apply')).toBeUndefined()
+      expect(flagValue(args, '--apply-facts')).toBeUndefined()
+      body = readFileSync(path, 'utf8')
+      child.finish(0)
+    })
+
+    await call({ file, out, attempts })
+
+    expect(JSON.parse(body)).toEqual(attempts)
   })
 
   it('passes --shelf only when an explicit path is given', async () => {

@@ -55,42 +55,76 @@ review_read/finalize/doctor 始终可收尾，已派发命令不被取消。541R
 | `boardwise_review_evidence` | `review-evidence --out D [--project P] [--page U ...] [--pcb U ...]` | `out` 必填，`page`/`pcb` 可重复 | 600 000 |
 | `boardwise_triage_batch` | `triage-batch --out D --input BATCH --json RESULT` | `out` / `entries` 必填，整批原子应用 | 120 000 |
 | `boardwise_review_finalize` | `review finalize --out D [--strict-partial]` | `out` 必填；可选 `stage=initial/partial` | 120 000 |
-| `boardwise_parts_hunt` | `parts hunt --file F \| --live [--project P \| --instance I] --out D [--from-report R] [--offline] [--limit N] [--cache C \| --no-cache] [--shelf S] [--apply A] [--apply-facts F]` | `file`/`project`/`instance` 三选一，`out` 必填；`answers`/`claims` 数组写插件自己的 transport 临时文件 | 1 800 000 |
+| `boardwise_parts_hunt` | `parts hunt --file F \| --live [--project P \| --instance I] --out D [--from-report R] [--offline] [--limit N] [--cache C \| --no-cache] [--shelf S] [--apply A] [--apply-facts F] [--apply-attempts A]` | `file`/`project`/`instance` 三选一，`out` 必填；`answers`/`claims`/`attempts` 数组写插件自己的 transport 临时文件 | 1 800 000 |
 | `boardwise_pcb_connection` | `pcb connection --from REF.PAD --to REF.PAD [--project P] [--instance I] [--port N]` | `from`/`to` 必填；无 file/board/live/json，焦点 PCB 即板身份，不切文档 | 120 000 |
+| `boardwise_pcb_path` | `pcb path --from REF.PAD --to REF.PAD [--project P] [--instance I] [--port N]` | `from`/`to` 必填；多跳逐跳证据，无 file/board/live/json（也不给 `--json`），焦点 PCB 即板身份，不切页不选板 | 240 000 |
 | `boardwise_draw_compile` | `draw compile --circuit C --presentation P --profiles S --out D --json J` | 三个输入必填，`pageBox`/`intent`/`out` 可选；整份 JSON 返回：单模块 `candidates`，页级 `pages`（见下） | 600 000 |
 | `boardwise_draw_lint` | `draw lint --snapshot S --render R [--bodies B] [--netlist N] --json J` | `snapshot`/`render` 必填，`netlist` 可选；未给时电气谓词明确未运行；仅离线回放，完整 JSON 返回 | 120 000 |
 | `boardwise_draw_plan` | `draw plan --layout L --circuit C --presentation P --profiles S --out D/plan.json --json J` | 四个现有文件必填，仅离线预检保存的PageLayoutPlan；`out`目录可选，默认独立持久临时目录；完整CLI JSON返回 | 120 000 |
-| `boardwise_review_net` | `review-net --summary \| --net NET \| --part REF \| --from A.PIN --to B.PIN [--source-id ID] <file>` | `file` 必填，四组查询互斥；输出 `boardwise.netQuery/1`，退出码 0/2/3 | 120 000 |
-| `boardwise_draw_explain` | `draw explain --summary \| --net NET \| --part REF \| --from A.PIN --to B.PIN [--source-id ID] <file>` | 同 `review-net` 的参数契约；同一 NetlistView/compile_semantics 回答，接口各自独立 | 120 000 |
+| `boardwise_review_net` | `review-net --summary \| --net NET \| --part REF \| --from A.PIN --to B.PIN [--source-id ID \| --from-source-id ID --to-source-id ID] [--board UUID] <file>` | `file` 必填，四组查询互斥；`--source-id` 约束两端、两个新 flag 各约束一端且不得与旧 flag 同用；698 起多板工程必须 `board`（容器 BOARD uuid，逐字匹配，title/页/序号不认，重复 uuid 按名拒绝、不取第一块），**原样转发不裁剪**（空白或前后留白在 spawn 前按 malformed 拒绝，绝不把留白裁成另一个合法 uuid）；输出 `boardwise.netQuery/1`，退出码 0/2/3 | 120 000 |
+| `boardwise_draw_explain` | `draw explain --summary \| --net NET \| --part REF \| --from A.PIN --to B.PIN [--source-id ID \| --from-source-id ID --to-source-id ID] [--board UUID] <file>` | 同 `review-net` 的参数契约（含 697 的双端身份与 698 的选板）；同一 NetlistView/compile_semantics 回答，接口各自独立 | 120 000 |
 
 统一约定：
 
 - **参数原样透传**，插件不解释。唯一的前置校验：`file` 路径必须存在（不存在 → 执行前拒绝，
   不 spawn）；`bridge` 的 `params` 必须是合法 JSON 对象字面量；`checkup` 必须恰好指定
-  一个目标（`file` 或 `project`/`instance`），不替模型猜窗口。
-- **`boardwise_parts_hunt`（555）是 checkup 的批量手册入口**，只做 argv 与文件传输，判断全留
-  Python：三阶段 = ① 现状分类（C 号问 C 号、MPN 只出工单）→ ② `answers` 回灌手找 URL
-  （写 transport 临时文件后传 `--apply`）→ ③ `claims` 回灌 AI/人读到的事实与引文
-  （传 `--apply-facts`，逐字引文闸与三档 trust 都在 CLI）。`fromReport` 只处理报告
-  `needs_datasheet` 选中的位号；`offline` 零外呼。只回文本摘要 + 四个产物路径
-  （`hunt-report.json` / `hunt-plan.json` / `hunt-report.md` / `hunt-audit.jsonl`），
-  **几十份 PDF 正文不进模型上下文**。`shelf` 只有显式给路径才传——**从不默认写架**，
-  更不隐式改全局 `parts.json`；正则提取是 candidate，过引文闸是 `machine_verified`
-  （仅计算，仍待人工确认），**插件不代签 verified**（喂 PDF ≠ 清闸）。`cache` 与 `noCache`
-  同时给 → 执行前拒绝，不 spawn。
+  一个目标（`file` 或 `project`/`instance`），不替模型猜窗口。两个 PCB 工具另有 699B 的
+  前导 `-` 拒绝（见下）。
+- **`boardwise_parts_hunt`（555 / 701）是 checkup 的批量手册入口**，只做 argv 与文件传输，
+  判断全留 Python：**四阶段** = ① 现状分类（C 号问 C 号、MPN 只出工单）→ ② `answers` 回灌手找
+  URL（写 transport 临时文件后传 `--apply`）→ ③ `claims` 回灌 AI/人读到的事实与引文
+  （传 `--apply-facts`，逐字引文闸与三档 trust 都在 CLI）→ ④ `attempts` 声明「真搜过/真读过
+  仍没结果」（传 `--apply-attempts`，写 `search-unresolved` / `read-unresolved` 与
+  `attempt.trust=agent-declared`——努力证据，不写 facts、不写货架、不清 `needs_datasheet`、
+  不动 verdict）。`fromReport` 只处理报告 `needs_datasheet` 选中的位号；`offline` 零外呼。
+  只回文本摘要 + 四个产物路径（`hunt-report.json` / `hunt-plan.json` / `hunt-report.md` /
+  `hunt-audit.jsonl`），**几十份 PDF 正文不进模型上下文**。`shelf` 只有显式给路径才传——
+  **从不默认写架**，更不隐式改全局 `parts.json`；正则提取是 candidate，过引文闸是
+  `machine_verified`（仅计算，仍待人工确认），**插件不代签 verified**（喂 PDF ≠ 清闸）。
+  `cache` 与 `noCache` 同时给 → 执行前拒绝，不 spawn。
+  **最终硬闸（701B）**：`report.json` 的 `needs_datasheet` 非空时，`tools/pre-execute` 会拒绝
+  **没有 `stage`** 的 `boardwise_review_finalize`——必须同 Session 内跑过
+  `fromReport=<review out>/report.json`、exit 0、且产物在场的 hunt，并由插件重读最新
+  `hunt-report.json`：`board.fromReport` 记录绝对路径、完整清单与 `sourceMatched=true`，逐字段
+  对拍后 `parts[]` 还要覆盖每块板的 `(位号, MPN/C号)`（空身份也算独立需求；同位号不同料、
+  `--limit` 截断、空 `parts`、旧清单、缺来源证明、别目录/别 Session 全拒），缺 `report.json` 也拒，
+  且没有还能推进的 outcome（未搜索 / 已下载未读 / 无效声明 / 非离线的 `deferred-online`），拒因
+  逐类点名下一步该给 `answers` / `claims` / `attempts`。`search-unresolved` /
+  `read-unresolved` / `no-identity` 允许最终 **incomplete** 交付（不是板级通过、不是找到手册）；
+  `stage: initial|partial` 检查点不受影响；显式 `offline` 只豁免网络搜索那一组，不豁免已有缓存
+  文档的 read。判据全在插件自己的模块（`datasheet-flow.ts`）里，不重新判任何一颗器件。
 - **`boardwise_pcb_connection`（561，559/559B 的 DSH 适配）是在线 direct-only 连通证据**，
   只回答"焦点 PCB 上这两个 REF.PAD 在 direct 范围内是否共享铜"。复用 `TEXT_OUTPUT +
   executeCli`（CLI 的答案是 stdout JSON，没有 `--json` 文件，插件不伪造结构化传输）：
   exit 0 `CONNECTED`、**exit 2 `NOT_PROVEN`、exit 3 `INDETERMINATE` 或 refusal 都是 CLI 结果**，
   原样返回、不转成 TS 异常；只有启动失败（ENOENT）与超时/取消才抛。判据全在 Python：
   插件只把 `from`/`to` 的空白当输入错误（REF.PAD 语法与连通判断交给 CLI），`port` 必须是
-  有限正整数（否则执行前拒绝，不 spawn）。`CONNECTED` 只认两端 direct 报同一有类型
+  有限正整数（否则执行前拒绝，不 spawn）；699B 起 `from`/`to`/`project`/`instance` trim 后以 `-`
+  开头（含 `-`、`-1`）同样执行前拒绝、不 spawn（argparse 会把它当选项并 exit 2，而 2 是本工具的
+  NOT_PROVEN 码，不许把参数错误读成测量）。`CONNECTED` 只认两端 direct 报同一有类型
   Line/Arc（`direct-shared-track`）或一端 direct 明确是对方焊盘（`direct-other-pad`）；
   **`NOT_PROVEN` 只表示 direct 范围内没有共享图元，不是开路**（多跳/铺铜/过孔邻接在
   `unknown`/`scope` 里）。不读 `getEntireTrack`，不在 TS 重写 verdict，没有 `--file` /
   `--board` / `--live` / `--json`，不自动切页；旧 daemon 或 connector bundle 没有
   `pcb.connection_probe` 时是 exit 3 + stderr 一行 + 空 stdout 的 refusal。
   部署与发版另批；工具出现在这里不等于用户环境已安装或激活。
+- **`boardwise_pcb_path`（562E，562A–D 的 DSH 薄适配）是在线多跳铜路径证据**，回答"焦点 PCB 上
+  这两个 REF.PAD 之间有没有一条逐跳有据的铜路径"。与 `boardwise_pcb_connection` 并存、不互相
+  替代：后者只回答 direct 范围，前者走 562 的多跳图。同样复用 `TEXT_OUTPUT + executeCli`，
+  argv 固定 `['pcb','path','--from',F,'--to',T]` 只追加实给可选项，`timeoutMs=240 000`
+  （699B 改：CLI 一次串行可花两次 `BridgeClient.open` 各 10 s + `sys.probe` 30 s +
+  `pcb.path_probe` 150 s ≈ 200 s，再算进程与 autostart，180 s 不够留量；不低于 daemon path 的
+  150 s 预算，direct 工具仍是 120 s）；exit 0 `CONNECTED`、**exit 2 `NOT_PROVEN`、exit 3
+  `INDETERMINATE` 或 refusal 都是 CLI 结果**，原样返回、不转成 TS 异常。判据全在 Python：
+  TS 只 trim `from`/`to` 并在空白时执行前拒绝，`port` 必须是有限正整数；699B 起四类字符串
+  （`from`/`to`/`project`/`instance`）trim 后以 `-` 开头（含 `-`、`-1`）一律 spawn 前拒绝，
+  合法 argv 一字不变。`CONNECTED` 的每一跳
+  都要有宿主往返证据（焊盘 `getConnectedPrimitives(false)`，或两端 `getAdjacentPrimitives()`
+  互认；单向邻接不算、网名不算）；**绝不用 `getEntireTrack` 当 proof**（ID 集合不是连通分量）；
+  **`NOT_PROVEN` 只表示"这张已证图上没找到路径"，不是开路**——Arc、pad↔via 接触、铺铜与一切
+  未裁定类型都在 `unknown`/`ignored`/`scope` 里。不暴露 `--file`/`--board`/`--live`/`--json`，
+  不切页、不自动选板、不写设计；旧 daemon 或 connector 没有 `pcb.path_probe` 时是 exit 3 +
+  stderr 一行 + 空 stdout 的 refusal，refusal 不打印任何三态。部署与发版另批。
 - **只读优先**：所有工具都不修改设计。`boardwise_bridge` 强制 `--read-only`；CLI 目录闸拒绝
   非 read/未知动作时，结果前附 `tool-gap`，原文与 exit 保留。分诊与 finalize 只更新审查报告和
   交付收据，真实工程的设计写仍走 CLI 的身份与权限闸。
@@ -431,6 +465,10 @@ dsh SKILL 加载机制与本仓库 SKILL.md 的衔接是后续任务，本插件
   受管 Session 没给 `--out` 时由 R3 在执行前拒绝；只有未挂 R3 的部分挂载才由
   `boardwise_checkup` 自己建系统临时目录（`os.tmpdir()` 下 `boardwise-dsh-*`，每次一份）。
   临时目录不在当前目录，也不会在结束时清理（报告要留给模型读）。
-- **网络**：仅经本机 loopback 访问 boardwise daemon（127.0.0.1:61190，经 CLI）；**不访问任何外部服务**。
+- **网络**：**插件自己**只经本机 loopback 访问 boardwise daemon（127.0.0.1:61190，经 CLI），不另开连接；
+  但**子进程会外呼**——非 `offline` 的 `parts hunt` 经 CLI 访问立创器件目录与已找到的下载地址
+  （`hunt-audit.jsonl` 逐行记录，`request` 只许 C 号或 MPN 逐字，绝不带设计名/网名），`parts fetch` 同理。
+  因此「插件不直连外网」不等于「所有工具零访问外部服务」：**只有 `parts hunt --offline` 是零外呼**，
+  它仍会读本机缓存（离线豁免网络，不豁免磁盘）。
 - **失败边界**：CLI 非零 exit 原样作为结果返回（不伪装成功）；stdout 超 32KB 截断并标注；token 形状的值一律打码。
 - **依赖**：运行时零依赖（node 内置模块）；`@deepseek-ai/cordis`、`@deepseek-ai/dsh-tools` 为 peerDependencies，由 dsh profile 提供。

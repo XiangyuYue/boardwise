@@ -53,6 +53,7 @@ const TEXT_TOOLS = [
   'boardwise_bridge',
   'boardwise_parts_hunt',
   'boardwise_pcb_connection',
+  'boardwise_pcb_path',
   'boardwise_review_net',
   'boardwise_draw_explain',
 ] as const
@@ -80,7 +81,7 @@ describe('boardwise-dsh: plugin registration contract', () => {
     expect(typeof apply).toBe('function')
   })
 
-  it('keeps the eight old tools in order, then parts hunt and the PCB probe, then the offline draw tools, then the two netlist query doors', () => {
+  it('keeps the eight old tools in order, then parts hunt and the two PCB probes, then the offline draw tools, then the two netlist query doors', () => {
     expect([...registered().keys()]).toEqual([
       'boardwise_checkup',
       'boardwise_arch',
@@ -92,6 +93,7 @@ describe('boardwise-dsh: plugin registration contract', () => {
       'boardwise_review_finalize',
       'boardwise_parts_hunt',
       'boardwise_pcb_connection',
+      'boardwise_pcb_path',
       'boardwise_draw_compile',
       'boardwise_draw_lint',
       'boardwise_draw_v4_facts',
@@ -220,7 +222,7 @@ describe('boardwise-dsh: plugin registration contract', () => {
     const tool = registered().get('boardwise_parts_hunt') as CapturedTool
     expect(Object.keys(tool.parameters)).toEqual([
       'file', 'project', 'instance', 'out',
-      'fromReport', 'offline', 'limit', 'cache', 'noCache', 'shelf', 'answers', 'claims',
+      'fromReport', 'offline', 'limit', 'cache', 'noCache', 'shelf', 'answers', 'claims', 'attempts',
     ])
     // The CLI refuses a missing `out`; it is required here so the refusal is
     // before the spawn rather than after a half-written hunt.
@@ -232,12 +234,23 @@ describe('boardwise-dsh: plugin registration contract', () => {
     // file, and Python owns every verdict about them.
     expect(tool.parameters['answers']?.type).toBe('array')
     expect(tool.parameters['claims']?.type).toBe('array')
+    // 701B: the fifth array is the declaration list. It is an array like the
+    // other two, and still not a JSON string the plugin would have to parse.
+    expect(tool.parameters['attempts']?.type).toBe('array')
+    expect(tool.parameters['attempts']?.required).toBeUndefined()
     // Batches run long, but thirty minutes is the ceiling the contract allows.
     expect(tool.timeoutMs).toBe(1_800_000)
     // No default shelf write and no automatic verified: both promises are in
     // the description the model reads, not just in the argv.
     expect(tool.description).toMatch(/never writes a shelf by default|no shelf by default/)
     expect(tool.description).toMatch(/facts_verified: false/)
+    // The hard flow is a promise the model reads, not a hidden gate.
+    expect(tool.description).toMatch(/needs_datasheet/)
+    expect(tool.description).toMatch(/boardwise_review_finalize/)
+    expect(tool.description).toMatch(/Stage checkpoints are unaffected/)
+    // … and the checkup says the same thing from its own side of the flow.
+    expect((registered().get('boardwise_checkup') as CapturedTool).description)
+      .toMatch(/stage=initial\|partial/)
   })
 
   it('declares only offline draw compile/lint, with no live-page or apply surface', () => {

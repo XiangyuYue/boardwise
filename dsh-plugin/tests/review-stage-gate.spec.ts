@@ -19,7 +19,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@deepseek-ai/dsh-tools', () => ({ defineTool: (options: unknown) => options }))
 vi.mock('node:child_process', () => ({ spawn: vi.fn() }))
 
-import { mkdtempSync, statSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
@@ -108,8 +108,9 @@ function chainOf(listeners: Map<string, Listener[]>, event: string): Listener | 
 
 /**
  * A real directory-inspecting `ctx.fs`: enough for 537D3b's `present` gate to
- * recognize a review directory (so the composed waterfall really reaches it),
- * and never able to hash a file — the stage gate itself reads nothing.
+ * recognize a review directory (so the composed waterfall really reaches it).
+ * The stage gate itself reads nothing, but 701B's datasheet hard flow reads two
+ * reports through the same slot, so `readByteRange` is a real bounded read.
  */
 function inspectingFileSystem(): DeliveryFileSystem {
   const target = (path: string): DeliveryTarget => {
@@ -127,7 +128,10 @@ function inspectingFileSystem(): DeliveryFileSystem {
       }),
     contains: (parent, child) =>
       child.targetKey === parent.targetKey || child.targetKey.startsWith(`${parent.targetKey}${sep}`),
-    readByteRange: () => Promise.reject(new Error('the stage gate must not read files')),
+    readByteRange: (targetValue, range) =>
+      Promise.resolve().then(() =>
+        new Uint8Array(readFileSync(targetValue.targetKey).subarray(range.offset, range.offset + range.length)),
+      ),
   }
 }
 
@@ -373,6 +377,7 @@ describe('541R3 registration: both gates on one waterfall', () => {
       'boardwise_review_finalize',
       'boardwise_parts_hunt',
       'boardwise_pcb_connection',
+      'boardwise_pcb_path',
       'boardwise_draw_compile',
       'boardwise_draw_lint',
       'boardwise_draw_v4_facts',
@@ -423,6 +428,10 @@ describe('541R3 first dive and the finishing tools', () => {
     const h = await harness()
     const session = h.session('session-stage-finish')
     const out = tempDir()
+    // A real checkup leaves a report behind; 701B's datasheet hard flow refuses
+    // a final delivery with no `report.json`, and this case is about the stage
+    // *budget* gate, not about that flow — so the directory owes nothing.
+    writeFileSync(join(out, 'report.json'), JSON.stringify({ needs_datasheet: [] }), 'utf8')
     dive(session, out, { callId: 'call-dive-1', step: 1 })
     // The batch has one dive and no checkpoint, yet the way out stays open.
     for (const name of ['boardwise_review_read', 'boardwise_review_finalize', 'boardwise_doctor']) {

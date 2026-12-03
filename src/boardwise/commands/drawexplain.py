@@ -24,7 +24,13 @@ The four questions, the JSON envelope (`schema` = ``boardwise.netQuery/1`` +
 ``kind``), the exit codes (0 answered / 2 refused / 3 empty model) and the
 relation ladder (``same-net`` / ``series`` / ``parallel`` / ``none`` /
 ``unknown``) are the same contract the review line serves — one document, two
-front doors, as the ruling requires.
+front doors, as the ruling requires. Instance identity is that contract too
+(697): `--source-id` constrains both ends of the `--from`/`--to` question,
+`--from-source-id` / `--to-source-id` one end each, and the two forms are never
+mixed. Board identity is that contract too (698): `--board UUID` names the one
+board a multi-board project's question is about, matched verbatim against the
+container's BOARD id, and only a named board adds the `board` block — a plan
+drawn against "some board" is the failure this line must not produce.
 """
 
 from __future__ import annotations
@@ -36,8 +42,15 @@ from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-from ..core.circuitsemantics import compile_semantics
-from ..core.netlist import AmbiguousPinError, NetlistView, PinRef, UnknownPinError
+from ..core.circuitsemantics import compile_semantics, part_kind_for
+from ..core.netlist import (
+    AmbiguousPinError,
+    BoardSelectionError,
+    NetlistView,
+    PinRef,
+    UnknownPinError,
+    project_netlist_view,
+)
 
 __all__ = [
     "KINDS",
@@ -67,29 +80,6 @@ class _Refused(Exception):
         super().__init__(message)
         self.kind = kind
         self.message = message
-
-
-def _view_of(model: Any) -> NetlistView:
-    """One project → its one netlist view.
-
-    ``_load_model(view="schematic")`` answers with a :class:`ProjectModel` — a
-    project's boards, each a :class:`DesignModel` (040b). One board is one
-    netlist: a single-board project answers through its board, a multi-board
-    project is refused by name rather than answered with board 0 (the silent
-    loss 040b removed one level up), because a plan drawn against the wrong
-    board is exactly the failure this line must not produce.
-    """
-    boards = getattr(model, "boards", None)
-    if boards is not None:
-        if len(boards) != 1:
-            titles = ", ".join(str(board.board.title) for board in boards)
-            raise _Refused(
-                "multi-board-project",
-                f"this project states {len(boards)} boards ({titles}) — one "
-                "netlist is one board, and this command will not pick one",
-            )
-        model = boards[0]
-    return NetlistView.from_model(model)
 
 
 # ------------------------------------------------------------------ the facts
@@ -284,6 +274,7 @@ def _part(
             for name, sid, pins in instances
         ],
         "pins": [{**_pin_fact(ref, names), "net": view.net_of(ref)} for ref in refs],
+        "partKind": part_kind_for(view, wanted, resolved),
         "nets": [
             {
                 "name": name,
@@ -307,11 +298,13 @@ def _connection(
     program: Mapping[str, Any],
     from_pin: str,
     to_pin: str,
-    source_id: str,
+    from_source_id: str,
+    to_source_id: str,
 ) -> dict[str, Any]:
+    """Each end resolved with its own instance id (697): a pin is an instance pin."""
     try:
-        from_ref, from_net = _resolve(view, from_pin, source_id)
-        to_ref, to_net = _resolve(view, to_pin, source_id)
+        from_ref, from_net = _resolve(view, from_pin, from_source_id)
+        to_ref, to_net = _resolve(view, to_pin, to_source_id)
     except _Refused as refused:
         return {"relation": "unknown", "refusal": refused.kind, "reason": refused.message}
     ends = {
@@ -395,8 +388,23 @@ def answer(
     from_pin: str | None = None,
     to_pin: str | None = None,
     source_id: str = "",
+    from_source_id: str | None = None,
+    to_source_id: str | None = None,
 ) -> tuple[dict[str, Any], int]:
-    """One question against one view. Pure: no file, no host, no write."""
+    """One question against one view. Pure: no file, no host, no write.
+
+    ``from_source_id`` / ``to_source_id`` are the per-end instance ids (697):
+    ``None`` falls back to ``source_id``, an explicit value overrides only its own
+    end, and any kind but ``--from``/``--to`` refuses them instead of ignoring one
+    identity source.
+    """
+    if kind != KIND_CONNECTION and (
+        from_source_id is not None or to_source_id is not None
+    ):
+        raise ValueError(
+            "from_source_id/to_source_id name one end of a from/to question each; "
+            f"{kind!r} has no end to name"
+        )
     program = compile_semantics(view).as_dict()
     try:
         if kind == KIND_SUMMARY:
@@ -407,7 +415,12 @@ def answer(
             return _part(view, program, str(part or ""), source_id), EXIT_OK
         if kind == KIND_CONNECTION:
             body = _connection(
-                view, program, str(from_pin or ""), str(to_pin or ""), source_id
+                view,
+                program,
+                str(from_pin or ""),
+                str(to_pin or ""),
+                source_id if from_source_id is None else from_source_id,
+                source_id if to_source_id is None else to_source_id,
             )
             payload = {
                 "schema": SCHEMA,
@@ -452,6 +465,30 @@ def _asked(args: argparse.Namespace) -> str | Exception:
             "--source-id names one instance, which only --part and --from/--to "
             "can be asked about"
         )
+    # 697: one identity source only. A blank per-end id names nothing (malformed
+    # call, not an unnamed end), and the two forms are never mixed.
+    for flag, value in (
+        ("--from-source-id", getattr(args, "from_source_id", None)),
+        ("--to-source-id", getattr(args, "to_source_id", None)),
+    ):
+        if value is not None and not str(value).strip():
+            return ValueError(
+                f"{flag} names one instance of a repeated designator; a blank "
+                "value names nothing"
+            )
+    if getattr(args, "from_source_id", None) is not None or (
+        getattr(args, "to_source_id", None) is not None
+    ):
+        if kind != KIND_CONNECTION:
+            return ValueError(
+                "--from-source-id/--to-source-id name one end of --from/--to each, "
+                f"which {kind!r} cannot be asked about"
+            )
+        if getattr(args, "source_id", ""):
+            return ValueError(
+                "--source-id constrains both ends and --from-source-id/"
+                "--to-source-id one end each: give one identity source, not two"
+            )
     return kind
 
 
@@ -471,14 +508,16 @@ def run_cli_draw_explain(
         print(f"boardwise draw explain: cannot read {path}: {exc}", file=sys.stderr)
         return EXIT_REFUSED
     try:
-        view = _view_of(model)
-    except _Refused as refused:
-        print(f"boardwise draw explain: {refused.message}", file=sys.stderr)
+        view, board = project_netlist_view(model, getattr(args, "board", None))
+    except BoardSelectionError as failed:
+        print(f"boardwise draw explain: {failed.message}", file=sys.stderr)
         return EXIT_REFUSED
     if not view.part_inventory() and not view.net_names():
+        where = f" (board {board['uuid']})" if board else ""
         print(
-            f"boardwise draw explain: {path} states no part and no net — an empty "
-            "model is not a drawable design and must not be quoted as a clean one",
+            f"boardwise draw explain: {path} states no part and no net{where} — "
+            "an empty model is not a drawable design and must not be quoted as a "
+            "clean one",
             file=sys.stderr,
         )
         print(
@@ -488,6 +527,7 @@ def run_cli_draw_explain(
                     "kind": kind,
                     "ok": False,
                     "refusal": {"kind": "empty-model", "message": str(path)},
+                    **({"board": board} if board else {}),
                 },
                 ensure_ascii=False,
                 indent=2,
@@ -503,7 +543,11 @@ def run_cli_draw_explain(
         from_pin=getattr(args, "from_pin", None),
         to_pin=getattr(args, "to_pin", None),
         source_id=getattr(args, "source_id", "") or "",
+        from_source_id=getattr(args, "from_source_id", None),
+        to_source_id=getattr(args, "to_source_id", None),
     )
+    if board:
+        payload = {**payload, "board": board}
     print(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True))
     return code
 
@@ -556,7 +600,43 @@ def add_query_arguments(parser: Any) -> None:
             "Which instance a repeated designator means (the host components "
             "key). Only --part and --from/--to can be asked about; an unnamed "
             "ambiguous name is refused rather than picked, because the plan "
-            "would then be planned against the wrong part."
+            "would then be planned against the wrong part. It constrains both "
+            "ends of --from/--to; use --from-source-id/--to-source-id for one "
+            "end each, never both forms at once."
+        ),
+    )
+    parser.add_argument(
+        "--from-source-id",
+        dest="from_source_id",
+        default=None,
+        metavar="ID",
+        help=(
+            "The instance the --from pin belongs to. Constrains that end only, "
+            "so a redraw can compare two instances of one designator; cannot be "
+            "combined with --source-id."
+        ),
+    )
+    parser.add_argument(
+        "--to-source-id",
+        dest="to_source_id",
+        default=None,
+        metavar="ID",
+        help=(
+            "The instance the --to pin belongs to. Constrains that end only; "
+            "cannot be combined with --source-id."
+        ),
+    )
+
+    parser.add_argument(
+        "--board",
+        default=None,
+        metavar="UUID",
+        help=(
+            "Which board of a multi-board project to read, by its BOARD uuid "
+            "(the container's board id — not a title, a page uuid or a "
+            "position), so a plan is never drawn against board 0. A "
+            "single-board project needs no flag; only the named board is read, "
+            "and same-named nets on two boards stay two nets (698)."
         ),
     )
 

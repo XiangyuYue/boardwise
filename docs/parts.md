@@ -195,6 +195,11 @@ boardwise parts hunt --file board.epro2 --out .tmp_hunt --apply answers.json
 boardwise parts hunt --file board.epro2 --out .tmp_hunt \
     --offline --cache ~/.boardwise/datasheets --apply-facts facts.json
 
+# stage four: declare a part you really searched (or really read) and still could
+# not solve. Effort evidence only — no facts, no shelf, no verdict change.
+boardwise parts hunt --file board.epro2 --from-report .tmp_checkup/report.json \
+    --out .tmp_hunt --apply-attempts tries.json
+
 # land the extracted candidates on a shelf (never the default: a batch run must
 # not quietly edit a curated file)
 boardwise parts hunt --file board.epro2 --out .tmp_hunt --shelf ~/.boardwise/parts.json
@@ -234,6 +239,22 @@ designator this board does not have (report and project disagree — the cost of
 guessing is forty outbound calls nobody asked for). `--limit` applies **after**
 the filter, so `--limit 1` answers about the first *missing* part, not the first
 part on the board.
+
+**The worklist and source are recorded, not only consumed (701).** A `--from-report`
+run writes `board.fromReport = {"path": <absolute report.json>, "needsDatasheet":
+<the exact rows>, "sourceMatched": true}` into `hunt-report.json`. Before any
+catalog/download call, the CLI checks the real checkup `source`: offline requires the
+same resolved file path; live requires the same tier and `projectUuid` (legacy/fake
+data without a uuid uses its project label). A mismatch is exit 2 with no hunt
+artifacts. A minimal old report without `source` stays CLI-compatible but gets no
+`sourceMatched`; the DSH final gate refuses it rather than upgrading absence to proof.
+
+The recorded list is compared field by field with the report being delivered, and
+`parts[]` must cover every `(designator, mpn/lcsc)` placement in `boards[]` — an
+empty identity is a distinct requirement too. A different directory, an older
+session, a truncated `--limit` window, only the first identity of a shared
+designator, or a re-run report with a new worklist does not match. A hunt report
+without these keys is a pre-701 run and proves nothing about the current worklist.
 
 **A designator is a placement, not a part** (555 follow-up; measured on a real
 two-board project: a report folded 23 unreviewed placements into 15 designators,
@@ -354,7 +375,13 @@ named as the engineer's own job.
 | `deferred-online` | the tool can obtain this one itself — this run was `--offline`; not a work-order row |
 | `needs-search` | an MPN and no PDF, and no address the tool can get: a row in `hunt-plan.json` |
 | `no-identity` | neither a valid C-number nor an MPN: only an engineer can supply one |
-| `unknown-designator` | an `--apply` record named a designator this board does not have |
+| `unknown-designator` | an `--apply` / `--apply-attempts` record named a designator this board does not have |
+| `search-unresolved` | 701A: an Agent **declared** it searched and found no downloadable PDF — `attempt.trust: agent-declared`, effort evidence, not material |
+| `read-unresolved` | 701A: an Agent **declared** it read the cached document and still had nothing usable — same trust, facts untouched |
+
+(`facts-accepted` / `facts-rejected` are stage three's pair and live in that
+section's table, because they answer a different question: not "is the document
+there" but "does this claim survive the quote gate".)
 
 `no-facts` and `parse-failed` are split because they answer two different
 questions and send a reader two different places. Measured on
@@ -543,6 +570,71 @@ machine can settle, "VDDA supplies driver A" is not. So an accepted claim lands 
 A refused claim writes no `candidates/<designator>.candidate.json` — the sidecar is
 the artefact someone hands to `parts add --facts`, and a file that exists for a
 refused claim would walk past the gate it just failed.
+
+
+### Stage four: the attempt is declared, `--apply-attempts` (701A)
+
+Stages one to three ask the tool or the reader to *produce* something. A part
+that is genuinely not published needs a fourth answer — **"somebody tried, here
+is what they tried, and it is still open"**. Without it a review cannot tell
+"nobody has looked yet" from "the vendor publishes nothing", and the only way to
+close a board is to pretend.
+
+`--apply-attempts <file>` takes a closed list:
+
+```jsonc
+[
+  {
+    "designator": "U1",        // at least one of designator / lcsc / mpn
+    "lcsc": "C12345",          // optional, and the precise locator when the name is shared
+    "mpn": "UCC21520DWR",      // optional
+    "stage": "search",         // search = 找过没找到；read = 读过没读出来
+    "reason": "为什么仍未解决",
+    "evidence": ["实际查询词 / 查过的来源，或读过的缓存文档与页码"]  // 至少一条非空
+  }
+]
+```
+
+* A malformed record is a **file** error (exit 2, no report written): an unknown
+  key, a missing/blank `reason`, an empty list or a blank entry in `evidence`, a
+  `stage` that is not `search` / `read`, or no locator at all. Closed on
+  purpose — a misspelt `evidences` would turn an attempt that really happened
+  into one that did not.
+* Matching is `--apply`'s identity match, unchanged: a designator that answers to
+  two parts on different boards is refused by name (address the part with
+  `lcsc`/`mpn`), never resolved to the first row. An unmatched record adds one
+  `unknown-designator` row carrying the reason; the other rows are untouched.
+* **A declaration may only replace a sentence the tool itself wrote**, and never
+  one that already carries an answer:
+  - `stage: search` → only `needs-search`, `service-unknown`, `pdf-unavailable`,
+    `no-pdf-url`, `download-failed` → outcome becomes **`search-unresolved`**;
+  - `stage: read` → only `no-facts`, `parse-failed`, `facts-rejected` → outcome
+    becomes **`read-unresolved`**, and only when the document is already in the
+    cache; a read with nothing to read is refused as `no-document`;
+  - `extracted` / `cached` / `facts-accepted` are `answer-conflict`; anything
+    else is `attempt-not-applicable`; the same part declared twice in one file is
+    `duplicate-attempt`. **Every refusal keeps the old row and appends its
+    reason** — nothing is silently overwritten, and nothing silently succeeds.
+* What lands is `parts[].attempt = {stage, reason, evidence, trust:
+  "agent-declared"}` on those rows only. The row is a **copy**: the declaration
+  does not carry the old row's `facts` / `quotes` / `refusals`, but keeps `url`
+  and the cached `pdf`, because that is where the attempt was made and what a
+  reviewer re-checks. No other row gains the key.
+* `agent-declared` is the third tier after `candidate` and `machine_verified`:
+  **effort evidence, not material.** It writes no facts, no shelf entry, no
+  `candidates/` sidecar and no audit line (nothing left the machine), and it
+  clears neither `needs_datasheet` nor `completion.verdict`. `search-unresolved`
+  rows also drop out of `hunt-plan.json` — re-running the same search will not
+  conjure a document — and are named in the report's `notes` instead, so "the
+  plan is silent" cannot be read as "nobody looked".
+* Both outcomes join `OUTCOMES` and `counts`, so the four artefacts keep their
+  names and a reader diffs the vocabulary in one place.
+
+**Not a pass and not a promise.** The review-side hard flow built on this allows
+an **incomplete** delivery over `search-unresolved` / `read-unresolved` /
+`no-identity`; it does not make the part reviewed, does not demand facts, and
+cannot be satisfied by anything but a real hunt run. See
+[`review-sop.md`](review-sop.md) §3.1②.
 
 
 ### The uuid pair, in the same command: `parts add --resolve` (187c)

@@ -22012,6 +22012,180 @@ def _hunt_parts(model: object) -> tuple[list[tuple[str, object]], list[str]]:
     return rows, notes
 
 
+def _hunt_report_worklist(
+    path: str,
+) -> tuple[list[str], list[dict], str, str, dict | None]:
+    """``(designators, needs rows, absolute path, problem, report source)``.
+
+    One read of the checkup report, three outputs, because they answer three
+    different questions and must come from **one** parse: the designators are
+    whose rows this run addresses (deduplicated, in report order), the rows are
+    the report's own `needs_datasheet` list **verbatim**, and the source is which
+    board/report the worklist belongs to — the thing a hunt over *another* export
+    of the same designators must not be allowed to satisfy (F2: a report for
+    board A's `U1` would otherwise be unlocked by a hunt of board B's `U1`).
+
+    Why the rows and the absolute path travel into `hunt-report.json` at all
+    (701): "the tool was called" is not evidence that the parts the *current*
+    report asks about were addressed. A hunt that ran against an older report, or
+    one whose `--limit` cut the worklist short, or one that addressed nothing
+    because the worklist was empty, would otherwise look identical to a complete
+    run. The stored list is not filtered, not sorted and not trimmed: anything
+    this function decided would be this function's opinion of the worklist, and
+    the comparison downstream is against what the report said.
+
+    Everything that is *not* a worklist is a refusal, never a fallback — see
+    :func:`_hunt_report_designators`, whose messages are unchanged and which is
+    now a view of this function.
+
+    ``source`` is ``None`` for a report that carries none (a minimal old report)
+    and the report's own object otherwise; the two are different statements and
+    :func:`_hunt_source_mismatch` treats them differently.
+    """
+    import json
+
+    def refuse(message: str) -> tuple[list[str], list[dict], str, str, dict | None]:
+        return [], [], "", message, None
+
+    try:
+        document = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return refuse(f"读不了 --from-report {path}（{exc}）")
+    if not isinstance(document, dict):
+        return refuse(
+            f"--from-report {path}: 顶层不是对象（{type(document).__name__}），"
+            "读不出 needs_datasheet"
+        )
+    if "needs_datasheet" not in document:
+        return refuse(
+            f"--from-report {path}: 报告里没有 needs_datasheet 一节 —— 这不是一份 "
+            "checkup（/6 及以上）报告，或它被裁掉了；不拿整板代替它"
+        )
+    section = document["needs_datasheet"]
+    if not isinstance(section, list):
+        return refuse(
+            f"--from-report {path}: needs_datasheet 不是数组"
+            f"（{type(section).__name__}），形状不支持"
+        )
+    wanted: list[str] = []
+    for row in section:
+        if not isinstance(row, dict):
+            return refuse(
+                f"--from-report {path}: needs_datasheet 里有一行不是对象（{row!r}）"
+            )
+        name = str(row.get("designator") or row.get("part") or "").strip()
+        if not name:
+            return refuse(
+                f"--from-report {path}: needs_datasheet 里有一行既没有 designator 也没有 "
+                "part，认不出是哪颗器件"
+            )
+        if name not in wanted:
+            wanted.append(name)
+    source = document.get("source")
+    if not isinstance(source, dict) or not source:
+        source = None
+    return wanted, section, str(Path(path).resolve()), "", source
+
+
+#: The two live tiers whose identity a report can be compared against. `netlist`
+#: is deliberately absent: it carries no MPN and no C-number, so a hunt refuses it
+#: before any report is read (`--live` exits 3 on that tier).
+HUNT_SOURCE_LIVE_TIERS: tuple[str, ...] = ("project-file", "per-page")
+
+
+def _hunt_source_mismatch(
+    report_source: dict | None,
+    *,
+    tier: str,
+    file_arg: str,
+    project_meta: dict,
+) -> str:
+    """``""`` when the hunt's own input is the report's source, else the refusal.
+
+    F2 measured the hole this closes: a checkup report says *which* board it
+    judged, and `parts hunt --from-report` addressed only the designators on that
+    list. Two different exports of one project can carry the same designators
+    (`U1` is an MCU on 控制板 and a gate driver on 驱动板), so a hunt over the
+    *other* export produced a report that looked like work done on this one. The
+    worklist's field-by-field record (:func:`_hunt_report_worklist`) makes the
+    difference visible; this function is what refuses the run that would make it.
+
+    - offline (`tier == "file"`): the report's `source.file` and `--file` must
+      resolve to the same path. A relative path recorded months ago and an
+      absolute one given now are the same file, so both are resolved first.
+    - live: the report's tier must equal the ladder tier this run actually read
+      (project-file vs per-page is a different read of the board), and the
+      `projectUuid` must agree **when both sides have one**. Fakes and old data
+      have no uuid, so there the labels (`friendlyName`/`name`) are compared
+      instead — that is compatibility, not proof: a project name is not a unique
+      identity across windows, and a downstream gate may still refuse it.
+
+    ``report_source is None`` means the report carried no source at all: this
+    returns ``""`` (a minimal old report stays runnable) and the caller writes no
+    `sourceMatched`, so the absence of proof stays visible instead of being
+    upgraded to a proof.
+    """
+    if not report_source:
+        return ""
+    reported = str(report_source.get("tier") or "")
+    if reported == "file":
+        if tier != "file" or not file_arg:
+            return (
+                f"报告的来源是离线文件（`source.tier=file`），这次 hunt 读的是 {tier!r} —— "
+                "来源不同，报告不能由它解锁；用报告那份文件跑 `--file`"
+            )
+        recorded = str(report_source.get("file") or "").strip()
+        if not recorded:
+            return (
+                "报告声明 `source.tier=file` 却没记 `source.file` —— 来源不可核，"
+                "不拿同一套位号顶替"
+            )
+        if Path(recorded).resolve() != Path(file_arg).resolve():
+            return (
+                f"报告针对的是 {recorded}，这次 hunt 读的是 {file_arg} —— "
+                "同一套位号、两个不同来源，不算覆盖；换报告那份文件重跑"
+            )
+        return ""
+    if reported in HUNT_SOURCE_LIVE_TIERS:
+        if tier != reported:
+            return (
+                f"报告的来源是 {reported!r} 档，这次 hunt 读到的是 {tier!r} 档 —— "
+                "档不同（整包 vs 单页导出），身份也不同，不能互相解锁"
+            )
+        reported_project = report_source.get("project")
+        if not isinstance(reported_project, dict):
+            reported_project = {}
+        want_uuid = str(reported_project.get("projectUuid") or "")
+        mine = project_meta or {}
+        got_uuid = str(mine.get("projectUuid") or "")
+        if want_uuid and got_uuid:
+            if want_uuid != got_uuid:
+                return (
+                    f"报告的 projectUuid 是 {want_uuid}，这次 hunt 读到的窗口是 "
+                    f"{got_uuid} —— 不是同一块板"
+                )
+            return ""
+        want_label = str(
+            reported_project.get("friendlyName") or reported_project.get("name") or ""
+        )
+        got_label = str(mine.get("friendlyName") or mine.get("name") or "")
+        if want_label and got_label:
+            if want_label != got_label:
+                return (
+                    f"报告的项目是 {want_label!r}，这次 hunt 读到的窗口是 {got_label!r} —— "
+                    "名字对不上，不是同一块板"
+                )
+            return ""
+        return (
+            "报告和这次读到的窗口都没有 projectUuid、也没有可比的项目名 —— "
+            "来源不可核，不猜"
+        )
+    return (
+        f"报告的来源档 {reported!r} 不在 hunt 能核对的范围内"
+        "（file / project-file / per-page）—— 不按位号猜它是同一块板"
+    )
+
+
 def _hunt_report_designators(path: str) -> tuple[list[str], str]:
     """``(designators, problem)`` — the worklist a checkup report left behind.
 
@@ -22030,44 +22204,13 @@ def _hunt_report_designators(path: str) -> tuple[list[str], str]:
     four parts I could not judge" into "hunt the whole board" — the one
     misreading this flag exists to prevent, and the expensive one (a batch of
     outbound calls nobody asked for).
-    """
-    import json
 
-    try:
-        document = json.loads(Path(path).read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        return [], f"读不了 --from-report {path}（{exc}）"
-    if not isinstance(document, dict):
-        return [], (
-            f"--from-report {path}: 顶层不是对象（{type(document).__name__}），"
-            "读不出 needs_datasheet"
-        )
-    if "needs_datasheet" not in document:
-        return [], (
-            f"--from-report {path}: 报告里没有 needs_datasheet 一节 —— 这不是一份 "
-            "checkup（/6 及以上）报告，或它被裁掉了；不拿整板代替它"
-        )
-    section = document["needs_datasheet"]
-    if not isinstance(section, list):
-        return [], (
-            f"--from-report {path}: needs_datasheet 不是数组"
-            f"（{type(section).__name__}），形状不支持"
-        )
-    wanted: list[str] = []
-    for row in section:
-        if not isinstance(row, dict):
-            return [], (
-                f"--from-report {path}: needs_datasheet 里有一行不是对象（{row!r}）"
-            )
-        name = str(row.get("designator") or row.get("part") or "").strip()
-        if not name:
-            return [], (
-                f"--from-report {path}: needs_datasheet 里有一行既没有 designator 也没有 "
-                "part，认不出是哪颗器件"
-            )
-        if name not in wanted:
-            wanted.append(name)
-    return wanted, ""
+    Kept as the same signature because it is a published helper (555's tests call
+    it directly); the parse itself lives in :func:`_hunt_report_worklist`, which
+    also hands the command the rows and absolute path 701 needs.
+    """
+    wanted, _rows, _resolved, problem, _source = _hunt_report_worklist(path)
+    return wanted, problem
 
 
 def _hunt_answers(path: str) -> tuple[list[dict], str]:
@@ -22197,6 +22340,125 @@ def _hunt_claims(path: str) -> tuple[list[dict], str]:
             }
         )
     return claims, ""
+
+
+def _hunt_attempts(path: str) -> tuple[list[dict], str]:
+    """``(attempts, error)`` — the `--apply-attempts` file (701A), at the door.
+
+    A closed list of ``{designator|lcsc|mpn, stage, reason, evidence}`` records:
+    "this part was tried, this way, with this evidence, and is still unresolved".
+    The shape checks live here rather than in the engine for 521's reason — a key
+    nobody reads (`"evidences"`, `"Stage"`) would turn a real attempt into a
+    refused one for a reason its writer cannot see — and all of them are **file**
+    errors (exit 2, no report written), because nothing in the file can be acted
+    on until the shape is right.
+
+    ``stage`` is checked against the engine's two words and not at the use site:
+    a third spelling would otherwise reach the report as an outcome nobody
+    defined. Whether the declaration *applies* to a row is a different question,
+    asked per record once the row is in hand
+    (:func:`boardwise.engines.hunt.attempt_refusal`).
+    """
+    import json
+
+    from boardwise.engines import hunt
+
+    try:
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    except OSError as exc:
+        return [], f"读不了 {path}: {exc}"
+    except ValueError as exc:
+        return [], f"{path} 不是合法 JSON: {exc}"
+    if not isinstance(raw, list):
+        return [], (
+            f"{path}: 期望一个列表（[{{designator, stage, reason, evidence}}, …]），"
+            f"拿到 {type(raw).__name__}"
+        )
+    attempts: list[dict] = []
+    for index, item in enumerate(raw):
+        where = f"{path}[{index}]"
+        if not isinstance(item, dict):
+            return [], f"{where}: 期望一个对象"
+        stray = sorted(
+            set(item) - {"designator", "lcsc", "mpn", "stage", "reason", "evidence"}
+        )
+        if stray:
+            return [], (
+                f"{where}: 不认识的键 {', '.join(stray)} —— 尝试记录是闭合的"
+                "（只收 designator/lcsc/mpn/stage/reason/evidence）；拼错的键会让一条"
+                "真做过的尝试变成没做过的"
+            )
+        locators = {
+            key: str(item.get(key) or "").strip()
+            for key in ("designator", "lcsc", "mpn")
+            if str(item.get(key) or "").strip()
+        }
+        if not locators:
+            return [], f"{where}: 没有 designator/lcsc/mpn，点不到板上任何一颗"
+        stage = item.get("stage")
+        if not isinstance(stage, str) or stage not in hunt.ATTEMPT_STAGES:
+            return [], (
+                f"{where}.stage: 要是 {' / '.join(hunt.ATTEMPT_STAGES)} 之一，"
+                f"拿到 {stage!r} —— search 是「找过没找到」，read 是「读过没读出来」"
+            )
+        reason = item.get("reason")
+        if not isinstance(reason, str) or not reason.strip():
+            return [], (
+                f"{where}.reason: 要是非空字符串（为什么仍未解决），拿到 {reason!r}"
+            )
+        raw_evidence = item.get("evidence")
+        if not isinstance(raw_evidence, list) or not raw_evidence:
+            return [], (
+                f"{where}.evidence: 要是至少一条的列表（实际查询词/检查过的来源，"
+                f"或读过的缓存文档与页码），拿到 {raw_evidence!r} —— 没有证据的声明"
+                "只是一句话"
+            )
+        evidence: list[str] = []
+        for position, entry in enumerate(raw_evidence):
+            if not isinstance(entry, str) or not entry.strip():
+                return [], (
+                    f"{where}.evidence[{position}]: 要是非空字符串，"
+                    f"拿到 {entry!r}"
+                )
+            evidence.append(entry.strip())
+        attempts.append(
+            {
+                "locators": locators,
+                "stage": stage,
+                "reason": reason.strip(),
+                "evidence": evidence,
+                "index": index,
+            }
+        )
+    return attempts, ""
+
+
+def _hunt_ambiguity(rows: list[tuple[str, object]], locators: dict[str, str]) -> str:
+    """Why a designator-only locator could not pick one row, as a sentence.
+
+    `_hunt_match` answers ``None`` both for "no such part" and for "several parts
+    answer to this name"; the two need different fixes, so the report says which.
+    Only named when the designator really is ambiguous: a locator carrying a
+    C-number or an MPN was precise, and if *that* missed, the part is absent.
+    """
+    from boardwise.engines.hunt import identity_of
+
+    name = locators.get("designator")
+    if not name:
+        return ""
+    hits = [index for index, row in enumerate(rows) if row[0] == name]
+    if len(hits) < 2:
+        return ""
+    described = "、".join(
+        identity_of(rows[index][1])["lcsc"]
+        or identity_of(rows[index][1])["mpn"]
+        or "无身份"
+        for index in hits
+    )
+    return (
+        f"位号 {name} 在多块板上是不同器件（{described}）—— 只给 designator 说不清是"
+        "哪一颗，不拿第一颗顶替；补上 lcsc 或 mpn 再交"
+    )
 
 
 def _hunt_match(
@@ -22329,6 +22591,11 @@ def _cmd_parts_hunt(args: argparse.Namespace) -> int:
         return 2
 
     live_source: dict = {}
+    # What this run actually read, as the pair the report's own `source` is
+    # compared against (701 F2). Set on both branches: `file` for an offline
+    # archive, the ladder's tier (plus `project_meta`) for a live read.
+    run_tier = "file"
+    project_meta: dict = {}
     if live:
         live_notes: list[str] = []
         live_attempts: list[dict] = []
@@ -22359,6 +22626,7 @@ def _cmd_parts_hunt(args: argparse.Namespace) -> int:
                 print(f"  note: {note}", file=sys.stderr)
             return 3
         project_meta = source_meta.get("project") or {}
+        run_tier = tier
         project_label = (
             project_meta.get("friendlyName") or project_meta.get("name") or ""
         )
@@ -22397,10 +22665,26 @@ def _cmd_parts_hunt(args: argparse.Namespace) -> int:
     # lookups, and `--limit 1` must answer about the first *missing* one rather
     # than the first part on the board.
     report_arg = str(getattr(args, "from_report", "") or "")
+    from_report_source: dict = {}
     if report_arg:
-        wanted, problem = _hunt_report_designators(report_arg)
+        wanted, needs_rows, resolved, problem, report_source = _hunt_report_worklist(
+            report_arg
+        )
         if problem:
             print(f"boardwise parts hunt: {problem}", file=sys.stderr)
+            return 2
+        # F2 (701): before a single directory is created or a call is made, the
+        # report's own source must be the board this run read. Same designators on
+        # a different export is the whole hole: one board's `U1` unlocked another
+        # board's `U1`, and nothing in the old report shape said so.
+        mismatch = _hunt_source_mismatch(
+            report_source,
+            tier=run_tier,
+            file_arg=file_arg,
+            project_meta=project_meta,
+        )
+        if mismatch:
+            print(f"boardwise parts hunt: {mismatch}", file=sys.stderr)
             return 2
         known = [designator for designator, _component in rows]
         missing = [name for name in wanted if name not in known]
@@ -22418,6 +22702,21 @@ def _cmd_parts_hunt(args: argparse.Namespace) -> int:
             f"--from-report: 只处理 {report_arg} 的 needs_datasheet 点名的 "
             f"{len(wanted)} 颗器件（清单为空 = 一颗都不寻）"
         )
+        # 701: which report this run was bound to, and what it asked for — the
+        # pair a later `review finalize` diffs against the report on disk. The
+        # absolute path (not the argument) because the same relative `--out` can
+        # be re-read from another directory, and the rows **as written** because
+        # anything this run normalised would be this run's opinion of the
+        # worklist rather than the worklist. Recorded even when the list is empty
+        # or `--limit` cut it short: "0 parts addressed" then says on its face
+        # that it was bound to an empty worklist, instead of being
+        # indistinguishable from a hunt nobody ran.
+        from_report_source = {"path": resolved, "needsDatasheet": needs_rows}
+        if report_source:
+            # Only when the report actually carried a source and the check above
+            # agreed. A minimal old report writes no key at all, so "we could not
+            # check" never reads as "we checked and it matched".
+            from_report_source["sourceMatched"] = True
 
     if args.limit and args.limit > 0:
         rows = rows[: args.limit]
@@ -22473,6 +22772,13 @@ def _cmd_parts_hunt(args: argparse.Namespace) -> int:
     claims: list[dict] = []
     if getattr(args, "apply_facts", None):
         claims, error = _hunt_claims(args.apply_facts)
+        if error:
+            print(f"boardwise parts hunt: {error}", file=sys.stderr)
+            return 2
+
+    attempts: list[dict] = []
+    if getattr(args, "apply_attempts", None):
+        attempts, error = _hunt_attempts(args.apply_attempts)
         if error:
             print(f"boardwise parts hunt: {error}", file=sys.stderr)
             return 2
@@ -22620,6 +22926,108 @@ def _cmd_parts_hunt(args: argparse.Namespace) -> int:
         else:
             outcomes.append(outcome)
 
+    # --- stage four (701A): what an agent declares it already tried ---------
+    #
+    # Runs **after** answers and claims, and that order is the whole discipline:
+    # "I searched and found nothing" is only meaningful once every avenue that
+    # *would* have landed a document has had its turn — otherwise a declaration
+    # would pre-empt an `--apply` URL in the same invocation and the report would
+    # say "unresolved" about a part it had just downloaded.
+    #
+    # Nothing here can make a part pass: the two outcomes it writes carry
+    # `attempt.trust: agent-declared`, no facts, no shelf entry, and no audit
+    # line (no call was made). A declaration is evidence of effort, handed to a
+    # human; the tool does not take it on faith about anything else.
+    def _outcome_slot(designator: str, identity: dict) -> int | None:
+        """The position of one part's row, matched on **designator + identity**.
+
+        Identity as well as the name because two boards can share a designator:
+        a slot found by name alone would hand one part's row the other part's
+        declaration, which is the same错 `_hunt_match` refuses to make.
+        """
+        for position, existing in enumerate(outcomes):
+            if existing.designator == designator and dict(existing.identity) == dict(
+                identity
+            ):
+                return position
+        return None
+
+    declared: dict[int, str] = {}
+    attempt_refused = 0
+    for attempt in attempts:
+        locator = "; ".join(f"{key}={value}" for key, value in attempt["locators"].items())
+        hit = _hunt_match(rows, attempt["locators"])
+        if hit is None:
+            attempt_refused += 1
+            outcomes.append(
+                hunt.Outcome(
+                    designator=str(attempt["locators"].get("designator", "")),
+                    channel="",
+                    identity={
+                        "lcsc": str(attempt["locators"].get("lcsc", "")),
+                        "mpn": str(attempt["locators"].get("mpn", "")),
+                    },
+                    outcome=hunt.UNKNOWN_DESIGNATOR,
+                    notes=[
+                        _hunt_ambiguity(rows, attempt["locators"])
+                        or (
+                            f"尝试记录里的这一条点不到板上任何器件（{locator}），"
+                            "其余照常处理"
+                        )
+                    ],
+                )
+            )
+            continue
+        index, how = hit
+        target = located[index]
+        slot = _outcome_slot(target.designator, target.identity)
+        if slot is None:  # pragma: no cover - a row stage one always wrote
+            attempt_refused += 1
+            board_notes.append(
+                f"尝试记录 {locator} 对上了行，但报告里没有这一行的结果 —— 不收，也不新建"
+            )
+            continue
+        current = outcomes[slot]
+        if index in declared:
+            # Same part twice. The first declaration is the record; the second is
+            # refused rather than merged, because "which of the two searches is
+            # the one that happened" is not a question a report can answer.
+            attempt_refused += 1
+            current.notes.append(
+                f"{hunt.DUPLICATE_ATTEMPT}: {target.designator}（按 {how} 对上）已经有 "
+                f"stage={declared[index]!r} 的声明 —— 后一条不收，原行保留"
+            )
+            continue
+        refusal = hunt.attempt_refusal(attempt["stage"], current.outcome)
+        if refusal is not None:
+            attempt_refused += 1
+            current.notes.append(f"{refusal[0]}: {refusal[1]}")
+            continue
+        pdf_file = ""
+        if attempt["stage"] == hunt.ATTEMPT_STAGE_READ:
+            # A read attempt is only checkable if there was something to read:
+            # the page dump/cached PDF this or an earlier run obtained. Without
+            # it "I read it and got nothing" is a sentence about nothing, and the
+            # report would carry an effort claim its author cannot re-check.
+            identity = dict(target.identity)
+            pages = (
+                hunt.read_document(cache, identity)
+                if (identity.get("lcsc") or identity.get("mpn"))
+                else None
+            )
+            if pages is None:
+                attempt_refused += 1
+                current.notes.append(
+                    f"{hunt.NO_DOCUMENT}: {target.designator} 在缓存里还没有可读的文档"
+                    f"（{cache.directory(identity)}）—— read 只适用于已经落到盘上的 PDF；"
+                    "先跑一遍不带 --apply-attempts 的 hunt 把资料取回来"
+                )
+                continue
+            pdf_path = cache.path_for(identity)
+            pdf_file = str(pdf_path) if pdf_path.is_file() else ""
+        outcomes[slot] = hunt.declare_attempt(current, attempt, pdf_file=pdf_file)
+        declared[index] = attempt["stage"]
+
     counts = hunt.counts_of(outcomes)
     plan, plan_notes = hunt.plan_rows(outcomes)
 
@@ -22637,6 +23045,12 @@ def _cmd_parts_hunt(args: argparse.Namespace) -> int:
         # reader can tell a whole-project read from a per-page merge without
         # asking the terminal that produced it. Offline reports gain nothing.
         board["source"] = live_source
+    if from_report_source:
+        # 701: written **only** when `--from-report` was given — a whole-board
+        # hunt has no worklist to be bound to, and an empty object would read as
+        # one that does. The key is what lets a downstream gate refuse a stale or
+        # truncated hunt instead of trusting "hunt was called".
+        board["fromReport"] = from_report_source
 
     report = {
         "board": board,
@@ -22756,6 +23170,15 @@ def _cmd_parts_hunt(args: argparse.Namespace) -> int:
         print(
             f"  --apply-facts: {len(claims)} 条 claim，"
             f"收 {accepted} 条（引文逐字对上），{landed}"
+        )
+    if attempts:
+        # A settled count per declaration, because "6 declared, 1 landed" is a
+        # file to fix and "6 declared, 6 landed" is a board to sign off — the
+        # terminal is where that difference is read, not the JSON.
+        print(
+            f"  --apply-attempts: {len(attempts)} 条声明，落 {len(declared)} 条"
+            f"（search-unresolved/read-unresolved，trust=agent-declared），"
+            f"拒 {attempt_refused} 条（原行都保留）"
         )
     print(f"report: {out_dir / 'hunt-report.json'}")
     print(f"plan:   {out_dir / 'hunt-plan.json'}（{len(plan)} 条要搜）")

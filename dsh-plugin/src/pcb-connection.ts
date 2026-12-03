@@ -5,8 +5,9 @@
  * Tasks 559 / 559B put the whole question in the Python CLI: whether the
  * running editor handed back proof that two named pads share copper, and which
  * of the three verdicts that amounts to. This module owns two mechanical
- * things and nothing else: the two endpoints (which must be given) and the
- * three optional selectors of *which* editor window answers. It never rewrites
+ * things and nothing else: the two endpoints (which must be given, and which may
+ * not begin with `-`) and the three optional selectors of *which* editor window
+ * answers. It never rewrites
  * a verdict, never asks for `getEntireTrack`, and never adds a `--file`,
  * `--board`, `--live` or `--json`: the focused PCB **is** the board identity,
  * the JSON answer is stdout, and nothing here writes a design.
@@ -20,12 +21,36 @@ import { TEXT_OUTPUT, executeCli, text } from './transport.ts'
 const PCB_CONNECTION_TIMEOUT_MS = 120_000
 
 /**
- * One end of the question, refused before anything is spawned when it is blank.
+ * 699B: a value beginning with `-` is an option, not a name.
  *
- * Only emptiness is this plugin's business: whether `U9.2` is a well-formed
- * REF.PAD, whether it resolves to exactly one pad, whether the two ends share a
- * net and whether they share copper are all Python's judgement. Trimming is the
- * transport's (`text`), so a padded name is the same question, not a new one.
+ * All four of these strings end up in the CLI argv, where argparse reads a
+ * leading `-` as an option of its own and exits 2 — the very code this tool
+ * reports as NOT_PROVEN. An input mistake must never arrive dressed as a
+ * verdict, so the four end/route strings are refused here, before anything is
+ * spawned, instead of being forwarded. Only the first character after trimming
+ * is judged: a pad's `U9.2` and a window key's `win-1` pass untouched, and
+ * whether a value is a well-formed REF.PAD is still the CLI's judgement.
+ */
+function refuseOptionLike(tool: string, name: string, value: string): string {
+  if (value.startsWith('-')) {
+    throw new Error(
+      `${tool}: ${name} must not begin with "-" (got ${JSON.stringify(value)}); ` +
+        'argparse would read it as an option and its exit 2 is this tool\'s NOT_PROVEN code, ' +
+        'so it is refused before the spawn instead of being forwarded.',
+    )
+  }
+  return value
+}
+
+/**
+ * One end of the question, refused before anything is spawned when it is blank
+ * or option-like.
+ *
+ * Only emptiness and a leading `-` are this plugin's business: whether `U9.2`
+ * is a well-formed REF.PAD, whether it resolves to exactly one pad, whether the
+ * two ends share a net and whether they share copper are all Python's judgement.
+ * Trimming is the transport's (`text`), so a padded name is the same question,
+ * not a new one.
  */
 function requireEndpoint(tool: string, name: string, value: unknown, example: string): string {
   const endpoint = text(value)
@@ -35,7 +60,7 @@ function requireEndpoint(tool: string, name: string, value: unknown, example: st
         'the pad reference and the verdict are the CLI\'s, so a blank end is not forwarded.',
     )
   }
-  return endpoint
+  return refuseOptionLike(tool, name, endpoint)
 }
 
 /**
@@ -119,9 +144,11 @@ export function registerPcbConnection(ctx: Context): void {
       // an optional flag; only what was actually given is appended.
       const argv = ['pcb', 'connection', '--from', from, '--to', to]
 
-      const project = text(args.project)
+      // A given selector is trimmed and rejected unspawned when it is a name
+      // argparse would read as an option; an empty one is simply not given.
+      const project = refuseOptionLike(tool, 'project', text(args.project))
       if (project !== '') argv.push('--project', project)
-      const instance = text(args.instance)
+      const instance = refuseOptionLike(tool, 'instance', text(args.instance))
       if (instance !== '') argv.push('--instance', instance)
       const port = optionalPort(tool, args.port)
       if (port !== undefined) argv.push('--port', String(port))

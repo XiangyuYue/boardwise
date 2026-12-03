@@ -5,8 +5,9 @@
  * Tasks 559 / 559B put the whole question in the Python CLI: whether the
  * running editor handed back proof that two named pads share copper, and which
  * of the three verdicts that amounts to. This module owns two mechanical
- * things and nothing else: the two endpoints (which must be given) and the
- * three optional selectors of *which* editor window answers. It never rewrites
+ * things and nothing else: the two endpoints (which must be given, and which may
+ * not begin with `-`) and the three optional selectors of *which* editor window
+ * answers. It never rewrites
  * a verdict, never asks for `getEntireTrack`, and never adds a `--file`,
  * `--board`, `--live` or `--json`: the focused PCB **is** the board identity,
  * the JSON answer is stdout, and nothing here writes a design.

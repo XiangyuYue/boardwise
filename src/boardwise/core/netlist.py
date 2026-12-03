@@ -33,12 +33,14 @@ from .model import DesignModel
 
 __all__ = [
     "AmbiguousPinError",
+    "BoardSelectionError",
     "Netlist",
     "NetlistPart",
     "NetlistPin",
     "NetlistView",
     "PinRef",
     "UnknownPinError",
+    "project_netlist_view",
     "read_netlist_document",
 ]
 
@@ -597,3 +599,150 @@ class NetlistView:
         connection. A name here means membership was welded by name, not read.
         """
         return dict(self._unproven)
+
+
+# ------------------------------------------- one project's one board, named (698)
+
+
+class BoardSelectionError(ValueError):
+    """A board the caller asked for and cannot be given, by name.
+
+    ``kind`` is the closed vocabulary the two net query commands print, so a
+    machine reader can tell the five apart without reading English:
+
+    ``multi-board-project``
+        several boards and no board named — the refusal 652 already printed,
+        kept word for word as the kind; the message now says how to name one.
+    ``empty-board-flag``
+        the ``--board`` value is blank: one whitespace run names no board, and
+        an empty value is never read as board 0.
+    ``unknown-board``
+        no board carries that uuid. The value is matched **verbatim**; a title,
+        a page uuid, an ordinal or a position is not the address.
+    ``ambiguous-board-uuid``
+        more than one board carries it: the uuid does not name one board, and
+        this refuses instead of taking the first (the same law
+        :class:`AmbiguousPinError` applies to a designator).
+    ``non-addressable-board``
+        the model states no BOARD uuid at all (one implicit board, or an empty
+        project): there is nothing for any value to address. The missing uuid is
+        never minted from a title, a page or a hash (041 §1).
+
+    A ``ValueError`` subclass on purpose, like
+    :class:`boardwise.core.model.BoardIdentityError`: every existing
+    ``except ValueError`` keeps holding, and a caller gains the ability to catch
+    only this refusal.
+    """
+
+    def __init__(self, kind: str, message: str) -> None:
+        super().__init__(message)
+        self.kind = kind
+        self.message = message
+
+
+def _board_ref(board: Any) -> Any:
+    """The ``BoardRef`` a board model carries, or ``None`` for a bare model."""
+    return getattr(board, "board", None)
+
+
+def _board_uuid(board: Any) -> str:
+    """One board's BOARD uuid as the document states it (``""`` if implicit)."""
+    return str(getattr(_board_ref(board), "uuid", "") or "")
+
+
+def _board_address(ref: Any) -> dict[str, Any]:
+    """The ``board`` block both commands print, built once here.
+
+    The four keys are the envelope's spelling, not Python's, because this is the
+    one place the two front doors can share it — a second builder in a command
+    module is exactly the duplication this helper exists to remove.
+    """
+    return {
+        "uuid": str(getattr(ref, "uuid", "") or ""),
+        "title": str(getattr(ref, "title", "") or ""),
+        "pageUuids": [str(page) for page in getattr(ref, "page_uuids", ()) or ()],
+    }
+
+
+def project_netlist_view(
+    model: Any, board_uuid: str | None = None
+) -> tuple[NetlistView, dict[str, Any] | None]:
+    """One named board's netlist view, and the board it turned out to be (698).
+
+    ``model`` is a :class:`boardwise.core.model.DesignModel` (one board already
+    handed over) or a :class:`boardwise.core.model.ProjectModel` (a ``boards``
+    list of board models, 040b). The one netlist is the one board's; this is the
+    only place that picks it, so ``review-net`` and ``draw explain`` cannot
+    drift apart on *which* board a question was asked of.
+
+    - No ``board_uuid``: a single board answers through it and reports no board
+      block (``(view, None)``), so a single-board invocation prints exactly what
+      it printed before 698; a project of several boards is refused by name
+      (``multi-board-project``) instead of answered with board 0.
+    - ``board_uuid`` given: it must name **one** board by its BOARD ``uuid``,
+      matched verbatim. A title, a page uuid, an ordinal or a position is not an
+      address (041 §1 vetoes exactly that guess), a blank value names nothing,
+      and a uuid two boards carry is refused rather than first-won. The board
+      block is ``{"uuid", "title", "pageUuids"}`` — the identity that was
+      matched plus what the document says about it, nothing derived.
+
+    A matched board with no part and no net is *not* refused here: the commands'
+    existing empty-model exit (3) covers it, and its message names the uuid this
+    returns. Nothing is merged across boards: each board is its own netlist, so
+    two boards' same-named nets stay two instances (041 §2).
+    """
+    boards = getattr(model, "boards", None)
+    if boards is None:
+        # One board already handed over. Its own BOARD uuid is then the only
+        # address it has — a bare DesignModel states none at all, so a named
+        # board finds nothing and is refused below (never answered with itself).
+        if board_uuid is None:
+            return NetlistView.from_model(model), None
+        boards = [model] if _board_ref(model) is not None else []
+    elif board_uuid is None:
+        if len(boards) != 1:
+            titles = ", ".join(str(_board_ref(board).title) for board in boards)
+            raise BoardSelectionError(
+                "multi-board-project",
+                f"this project states {len(boards)} boards ({titles}) — one "
+                "netlist is one board, and this command will not pick one; name "
+                "the board with --board UUID",
+            )
+        return NetlistView.from_model(boards[0]), None
+
+    wanted = str(board_uuid)
+    if not wanted.strip():
+        raise BoardSelectionError(
+            "empty-board-flag",
+            "--board names one board by its BOARD uuid; a blank value names "
+            "nothing and is not read as the first board",
+        )
+    matched = [board for board in boards if _board_uuid(board) == wanted]
+    if not matched:
+        if not any(_board_uuid(board) for board in boards):
+            raise BoardSelectionError(
+                "non-addressable-board",
+                f"this project states no BOARD uuid ({len(boards)} board(s), "
+                "titled "
+                + (", ".join(str(_board_ref(board).title) for board in boards) or "none")
+                + f") — no board can be named by uuid {wanted!r}, and a title, a "
+                "page or a position is not the address",
+            )
+        stated = ", ".join(
+            f"{_board_uuid(board)} ({str(_board_ref(board).title)})" for board in boards
+        )
+        raise BoardSelectionError(
+            "unknown-board",
+            f"this project states no board with uuid {wanted!r} — it states "
+            f"{stated}; the uuid is matched verbatim, never by title or page",
+        )
+    if len(matched) > 1:
+        titles = ", ".join(str(_board_ref(board).title) for board in matched)
+        raise BoardSelectionError(
+            "ambiguous-board-uuid",
+            f"{len(matched)} boards carry uuid {wanted!r} ({titles}) — the uuid "
+            "does not name one board, and this command will not take the first "
+            "of them",
+        )
+    board = matched[0]
+    return NetlistView.from_model(board), _board_address(_board_ref(board))

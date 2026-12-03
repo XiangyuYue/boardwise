@@ -889,6 +889,94 @@ def test_the_two_sop_copies_stay_byte_identical():
         )
 
 
+# ===================== 宿主支持口径（0.6.5 正式口径：V3 停、V4 唯一、legacy 容器照留）
+#: 岳 2026-12-01 定：0.6.5 起**不再支持立创 EDA 3.2.x 宿主**，不排适配、不修缺陷、不真机验收；
+#: **V4 是唯一宿主目标**。`.epro2` / `.eprj2` 是**容器格式、不是宿主版本**，legacy 离线读取、
+#: 解析器、夹具与历史证据全部保留。
+#:
+#: 这两件事必须分开钉：停的是**宿主支持**，保的是**容器与离线链路**。合成一句「V3 不再支持」
+#: 会被读成「`.epro2`/`.eprj2` 也不要了」（岳当天的原话就是先否掉这一误读）；而整段原文快照
+#: 又会把「改措辞」判成「改口径」。所以逐词钉一句话，断的是事实不是排版。
+HOST_SCOPE_STOP_TOKENS: tuple[str, ...] = (
+    "V3宿主（3.2.x）停止支持",
+    "V4是唯一宿主目标",
+)
+HOST_SCOPE_CONTAINER_TOKENS: tuple[str, ...] = (
+    "`.epro2`/`.eprj2`是**容器格式、不是宿主版本**",
+    "legacy离线读取",
+)
+#: 宿主口径在 v3/v4 边界文档里是同一句话（去空白后与 SOP 共用同一组词）。
+V3_V4_BOUNDARY = "docs/v3-v4-boundary.md"
+
+
+def _tight(relative: str) -> str:
+    """去空白后的正文：口径钉按整句找，换行是排版不是语义。"""
+    return re.sub(r"\s+", "", (REPO / relative).read_text(encoding="utf-8"))
+
+
+def test_both_sop_copies_stop_v3_host_support_and_name_v4_as_the_only_target():
+    """护 0.6.5 宿主口径：V3 宿主停止支持、V4 唯一目标，**两份 SOP 都要写**。
+
+    失效时的样子：口径只加在一份副本里（另一份 dsh 会话照旧按 V3 可支持干活），或者被下一次
+    「顺手更新发布信息」的编辑抹掉。读者从 SOP 里读不到「3.2.x 不再修」，就会把历史坑当现行
+    缺陷去复现、把 V3 真机验收重新排进批次——这正好是 0.6.5 要停掉的动作。
+    """
+    texts: dict[str, str] = {}
+    for relative in SOP_COPIES:
+        path = REPO / relative
+        assert path.is_file(), f"the SOP copy at {relative} is missing"
+        texts[relative] = _tight(relative)
+    assert (REPO / SOP_COPIES[1]).read_bytes() == (REPO / SOP_COPIES[0]).read_bytes(), (
+        "the two SOP copies drifted while carrying the host-scope declaration — "
+        "they are one file in two places; copy with `cp`, never re-edit one side"
+    )
+    for relative, text in texts.items():
+        for token in HOST_SCOPE_STOP_TOKENS:
+            assert token in text, (
+                f"{relative} lost the host-scope declaration {token!r} — 0.6.5 stopped "
+                "supporting the V3 host; a SOP that does not say so re-opens V3 work"
+            )
+
+
+def test_the_sop_and_the_boundary_keep_both_legacy_containers_out_of_the_host_stop():
+    """护同一条口径的另一半：**宿主停 ≠ 容器砍**。`.epro2` / `.eprj2` 仍是 legacy 离线链路。
+
+    失效时的样子：把「V3 宿主停止支持」读成「`.epro2`/`.eprj2` 不要了」，连带删掉离线读取
+    或历史夹具——那会砍掉 V4 也还在用的容器（V4 仍能打开 `.eprj2`），并让历史证据失去依据。
+    三份文件（两份 SOP + 边界文档）必须说同一句话。
+    """
+    for relative in (*SOP_COPIES, V3_V4_BOUNDARY):
+        text = _tight(relative)
+        for token in HOST_SCOPE_CONTAINER_TOKENS:
+            assert token in text, (
+                f"{relative} lost {token!r} — the host stop must not be read as "
+                "dropping the `.epro2` / `.eprj2` legacy offline containers"
+            )
+
+
+def test_the_boundary_doc_marks_its_v3_columns_as_history_not_as_support():
+    """护边界文档：V3 列留着是**历史能力记录**，不是现行支持承诺；3.2.186 标历史校准。
+
+    失效时的样子：矩阵还按「V3 = 现行、V4 = 部分」排版，读者就会照 V3 列排验收、把 V3 判成
+    生产主路径；或者反过来把历史矩阵整段删掉，`if V3 / if V4` 的适配差异就没有依据了。
+    两条都要：历史要留、要标历史。
+    """
+    boundary = _tight(V3_V4_BOUNDARY)
+    for token in HOST_SCOPE_STOP_TOKENS:
+        assert token in boundary, (
+            f"{V3_V4_BOUNDARY} lost {token!r} — it is the唯一口径 for both lines"
+        )
+    for token in ("V3（历史，宿主停止支持）", "V4（唯一宿主目标）", "历史校准", "不再刷新"):
+        assert token in boundary, (
+            f"{V3_V4_BOUNDARY} lost {token!r} — the V3 columns must stay readable as "
+            "history without being read as a live support promise"
+        )
+    assert boundary.count("V3（历史") >= 2, (
+        f"{V3_V4_BOUNDARY} labels fewer than two V3 columns as history — the 版本矩阵 "
+        "and 在线能力矩阵 both carry a V3 column"
+    )
+
+
 # ============================================ 537E：收尾顺序与交付边界（dsh 审查闭环）
 #: 收尾小节从 `⓹ 收尾死一步` 起，到下一个 `### ` 标题为止。只解析**这一小节**：
 #: 拿全文做等值比较，正文别处改一个字就红，钉住的是排版不是语义。

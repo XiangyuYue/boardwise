@@ -95,6 +95,10 @@ export function registerPartsHunt(ctx) {
             'C-number or an MPN left the machine). `fromReport` points at a checkup report.json and restricts ' +
             'the hunt to its `needs_datasheet` designators; `offline` makes it classification and work order ' +
             'only, with not a single outbound call. ' +
+            'HARD FLOW (701B): when a checkup report\'s `needs_datasheet` is not empty, the final delivery — ' +
+            '`boardwise_review_finalize` **without** a stage — is refused until a completed hunt bound to that ' +
+            'report (`fromReport` = <review out>/report.json) has run, and its latest hunt-report.json either ' +
+            'closes every part or carries a usable declared attempt. Stage checkpoints are unaffected. ' +
             'Nothing here verifies a datasheet: landed facts stay `facts_verified: false` (喂 PDF ≠ 清闸), the ' +
             'shell never writes a shelf by default — only when `shelf` names an explicit path, and never a write ' +
             'to the user\'s global one. Long PDF text never comes back through this tool; read the ' +
@@ -153,6 +157,12 @@ export function registerPartsHunt(ctx) {
                 description: 'Stage three: [{designator|lcsc|mpn, facts, quotes}]. Written to a transport file and passed as ' +
                     '--apply-facts; the verbatim-quote gate and every trust tier stay in Python.',
             },
+            attempts: {
+                type: 'array',
+                description: 'Stage four: [{designator|lcsc|mpn, stage: search|read, reason, evidence[]}]. Written to a ' +
+                    'transport file and passed as --apply-attempts: `search-unresolved` / `read-unresolved` record ' +
+                    'what was really tried, with trust=agent-declared. Not a found datasheet.',
+            },
         },
         output: TEXT_OUTPUT,
         execute: async (args, exec) => {
@@ -195,6 +205,9 @@ export function registerPartsHunt(ctx) {
             const claims = await writeTransportList(tool, 'claims', 'hunt-claims.json', args.claims, 'one {designator|lcsc|mpn, facts, quotes} per part');
             if (claims !== '')
                 argv.push('--apply-facts', claims);
+            const attempts = await writeTransportList(tool, 'attempts', 'hunt-attempts.json', args.attempts, 'one {designator|lcsc|mpn, stage, reason, evidence} per part');
+            if (attempts !== '')
+                argv.push('--apply-attempts', attempts);
             await ensureDirectory(tool, out);
             argv.push('--out', out);
             const artifacts = HUNT_ARTIFACTS.map(name => ({ label: name, path: join(out, name) }));

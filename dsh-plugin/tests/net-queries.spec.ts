@@ -24,6 +24,9 @@ const exec = { signal: new AbortController().signal }
 const made: string[] = []
 const saved = { BOARDWISE_EXE: process.env['BOARDWISE_EXE'] }
 
+/** A real BOARD uuid of the MOTOR fixture (698): an identity, never prose. */
+const VALID_BOARD = 'd4e25055678bdfd7'
+
 /** Both doors of 652, and the command path each one spawns. */
 const DOORS = [
   { tool: 'boardwise_review_net', head: ['review-net'] },
@@ -80,21 +83,26 @@ afterEach(() => {
 })
 
 describe('the two netlist query doors: the registered surface', () => {
-  it('declares the same six parameters on both, with the file required and no project/instance', () => {
+  it('declares the same nine parameters on both, with the file required and no project/instance', () => {
     for (const { tool } of DOORS) {
       const declared = toolNamed(tool)
       expect(Object.keys(declared.parameters)).toEqual([
-        'file', 'summary', 'net', 'part', 'from', 'to', 'sourceId',
+        'file', 'summary', 'net', 'part', 'from', 'to', 'sourceId', 'fromSourceId', 'toSourceId',
+        'board',
       ])
       // The CLI takes its project as a positional; a missing one is refused here
       // so argparse's "required argument" exit 2 never reads as a refusal of a
       // question that was actually asked.
       expect(declared.parameters['file']?.required).toBe(true)
-      for (const field of ['summary', 'net', 'part', 'from', 'to', 'sourceId']) {
+      for (const field of [
+        'summary', 'net', 'part', 'from', 'to', 'sourceId', 'fromSourceId', 'toSourceId', 'board',
+      ]) {
         expect(declared.parameters[field]?.required).toBeUndefined()
       }
       expect(declared.parameters['summary']?.type).toBe('boolean')
-      for (const field of ['net', 'part', 'from', 'to', 'sourceId']) {
+      for (const field of [
+        'net', 'part', 'from', 'to', 'sourceId', 'fromSourceId', 'toSourceId', 'board',
+      ]) {
         expect(declared.parameters[field]?.type).toBe('string')
       }
       // Neither command reaches the live editor, so there is nothing to route
@@ -131,7 +139,8 @@ describe('the two netlist query doors: argv', () => {
 
     expect(spawnedCommand(mock).slice(1)).toEqual(['review-net', project, '--summary'])
     // The answers are stdout JSON: there is no --json file to read instead.
-    for (const flag of ['--json', '--out', '--project', '--instance', '--board']) {
+    // (`--board` is a real flag since 698 and is pinned by its own cases below.)
+    for (const flag of ['--json', '--out', '--project', '--instance']) {
       expect(spawnedCommand(mock)).not.toContain(flag)
     }
   })
@@ -153,6 +162,36 @@ describe('the two netlist query doors: argv', () => {
       {
         args: { from: 'R1.2', to: 'C7.1', sourceId: 'gge123' },
         tail: ['--from', 'R1.2', '--to', 'C7.1', '--source-id', 'gge123'],
+      },
+      // 697: one instance id per end, and only the ends that were named.
+      {
+        args: { from: 'U15.1', to: 'U15.8', fromSourceId: 'p1', toSourceId: 'p2' },
+        tail: ['--from', 'U15.1', '--to', 'U15.8', '--from-source-id', 'p1', '--to-source-id', 'p2'],
+      },
+      {
+        args: { from: 'U15.1', to: 'U15.8', fromSourceId: 'p1' },
+        tail: ['--from', 'U15.1', '--to', 'U15.8', '--from-source-id', 'p1'],
+      },
+      {
+        args: { from: 'U15.1', to: 'U15.8', toSourceId: 'p2' },
+        tail: ['--from', 'U15.1', '--to', 'U15.8', '--to-source-id', 'p2'],
+      },
+      // Trimmed like every other value, and never invented.
+      {
+        args: { from: 'U15.1', to: 'U15.8', fromSourceId: '  p1  ', toSourceId: 'p2' },
+        tail: ['--from', 'U15.1', '--to', 'U15.8', '--from-source-id', 'p1', '--to-source-id', 'p2'],
+      },
+      // 698: which board of a multi-board project — forwarded trimmed, last.
+      { args: { summary: true, board: 'd4e25055678bdfd7' }, tail: ['--summary', '--board', 'd4e25055678bdfd7'] },
+      // The uuid is an identity: forwarded byte for byte, never trimmed.
+      { args: { net: 'GND', board: VALID_BOARD }, tail: ['--net', 'GND', '--board', VALID_BOARD] },
+      {
+        args: { part: 'U1', sourceId: 'gge123', board: 'b1' },
+        tail: ['--part', 'U1', '--source-id', 'gge123', '--board', 'b1'],
+      },
+      {
+        args: { from: 'U15.1', to: 'U15.8', fromSourceId: 'p1', board: 'b1' },
+        tail: ['--from', 'U15.1', '--to', 'U15.8', '--from-source-id', 'p1', '--board', 'b1'],
       },
     ]
     for (const { tool, head } of DOORS) {
@@ -215,6 +254,59 @@ describe('the two netlist query doors: refusals before the spawn', () => {
       why: 'sourceId beside net',
       args: { net: 'VCC', sourceId: 'gge123' },
       message: /sourceId names one instance/,
+    },
+    // 697: one identity source, one pair, no blank end.
+    {
+      why: 'sourceId beside a per-end id',
+      args: { from: 'U15.1', to: 'U15.8', sourceId: 'p1', fromSourceId: 'p1' },
+      message: /give one identity source, not two/,
+    },
+    {
+      why: 'a per-end id beside summary',
+      args: { summary: true, fromSourceId: 'p1' },
+      message: /one end of a from\/to pair each/,
+    },
+    {
+      why: 'a per-end id beside part',
+      args: { part: 'U15', toSourceId: 'p2' },
+      message: /one end of a from\/to pair each/,
+    },
+    {
+      why: 'a per-end id without a pair',
+      args: { from: 'U15.1', fromSourceId: 'p1' },
+      message: /from and to are one question/,
+    },
+    {
+      why: 'a blank per-end id',
+      args: { from: 'U15.1', to: 'U15.8', fromSourceId: '   ' },
+      message: /a blank value names nothing/,
+    },
+    // 698: a blank board names no board. An empty one is not "board 0" and is
+    // never forwarded; the uuid's meaning stays the CLI's verbatim match.
+    { why: 'a blank board', args: { summary: true, board: '   ' }, message: /board names one board/ },
+    { why: 'an empty board', args: { net: 'GND', board: '' }, message: /board names one board/ },
+    // 698: the BOARD uuid is an identity, so the door does not trim it. A padded
+    // value would otherwise be "repaired" into a uuid the CLI refuses — a
+    // different identity than the caller gave.
+    {
+      why: 'a leading space on the board uuid',
+      args: { summary: true, board: ' ' + VALID_BOARD },
+      message: /matched verbatim.*not trimmed/s,
+    },
+    {
+      why: 'a trailing space on the board uuid',
+      args: { net: 'GND', board: VALID_BOARD + ' ' },
+      message: /matched verbatim.*not trimmed/s,
+    },
+    {
+      why: 'a tab around the board uuid',
+      args: { part: 'U1', board: '	' + VALID_BOARD + '	' },
+      message: /matched verbatim.*not trimmed/s,
+    },
+    {
+      why: 'a board that is not a string',
+      args: { summary: true, board: 42 },
+      message: /board names one board/,
     },
   ]
 

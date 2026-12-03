@@ -6,11 +6,11 @@ whenToUse: 用户提到立创 EDA / EasyEDA / 原理图审查 / 网表 / boardwi
 
 # boardwise（立创 EDA Pro 的 AI harness）
 
-> **本文件是该项目通用 SOP 的唯一权威 skill**（绘制线专项裁决另见 `boardwise-draw` skill，见 §3）。用户级目录里那份 `easyeda-agent` skill
-> （`~/.claude/skills/easyeda-agent/`，作者 zhoushoujianwork，v1.4.8）属于**另一个项目**：
+> **本文件是该项目通用 SOP 的唯一权威 skill**（绘制线专项裁决另见 `boardwise-draw` skill，见 §3）。用户级目录里那份 `easyeda-agent` skill（`~/.claude/skills/easyeda-agent/`，作者 zhoushoujianwork，v1.4.8）属于**另一个项目**：
 > 它的 CLI 叫 `easyeda`、门禁叫 `easyeda update --check`、connector 版本号体系也不同。
 > 本仓库一律只用 `boardwise` CLI；通用纪律有分歧时以本文件为准，绘制裁决以加载的 `boardwise-draw` skill 为准。
-> 事实来源：本仓库 `docs/`、`tasks/`、`outputs/`（真机校准宿主：立创 EDA Pro **3.2.186**）。
+> **宿主支持口径（0.6.5 正式口径起）**：立创 EDA Pro **V3 宿主（3.2.x）停止支持**——不再安排适配、不再修缺陷、不再真机验收；本文件与 `docs/pits.md` 里涉及 3.2.x 的坑、实测读数与证据**一概只作历史**，**V4 是唯一宿主目标**。`.epro2` / `.eprj2` 是**容器格式、不是宿主版本**，legacy 离线读取、解析器、测试夹具与历史证据**全部保留**（V4 也仍能打开 `.eprj2`）。
+> 事实来源：本仓库 `docs/`、`tasks/`、`outputs/`；真机校准锚「立创 EDA Pro **3.2.186**」属**历史校准**（V3 宿主时代，不再刷新，不是现行支持承诺），当前宿主目标是 V4。
 
 ## 1. 何时加载 · 先做什么
 
@@ -100,7 +100,7 @@ boardwise CLI（`boardwise bridge call …`，短命进程）
   板上**只有器件名没有 MPN** 的器件，条目按器件名也能被认出来（报告标「按器件名匹配」）。
   口径见 `docs/review-sop.md` §3.1②。
   货架两架合读（用户架+内置架）：`parts list` 每行标来源；`parts add` 撞内置已核验件要 `--force`。
-- **整板缺几十份手册 → 批量 hunt（555）**：checkup 后 DSH 调 `boardwise_parts_hunt`（`file` 或 `project`/`instance` 三选一，`out` 必填，`fromReport` 指向该报告），只处理 `needs_datasheet` 点名的器件；CLI 对应 `parts hunt --file <归档> --from-report <报告> --out <目录>` 或 `--live`。三阶段：C 号下载/缓存 → MPN-only 搜索后以 `answers` 回灌 URL → AI 每批 3–5 颗读相关章节，以 `claims` 回灌 facts+quotes 过逐字引文闸。四产物 hunt-report.json / hunt-plan.json / hunt-report.md / hunt-audit.jsonl；PDF 正文留缓存。`shelf` 仅显式路径才写；过闸为 `machine_verified`（仅计算、仍待签核），不得写成 `verified`/`complete`。
+- **整板缺几十份手册 → 批量 hunt（555 / 701 硬流程）**：checkup 后 DSH 调 `boardwise_parts_hunt`（`file` 或 `project`/`instance` 三选一，`out` 必填，`fromReport` 指向该报告），只处理 `needs_datasheet` 点名的器件；CLI 对应 `parts hunt --file <归档> --from-report <报告> --out <目录>` 或 `--live`。四阶段：① C 号下载/缓存 → ② MPN-only 搜索后以 `answers` 回灌 URL → ③ AI 每批 3–5 颗读相关章节，以 `claims` 回灌 facts+quotes 过逐字引文闸 → ④ 真搜过/真读过仍没结果的以 `attempts`（CLI `--apply-attempts`）声明 `search-unresolved`/`read-unresolved`，`trust=agent-declared` 只记努力证据（不写 facts/货架、不清 `needs_datasheet`、不动 verdict）。**最终硬闸（701）**：`needs_datasheet` 非空时，**无 `stage`** 的 `boardwise_review_finalize` 必须同 Session、跑在该 `report.json` 上且 exit 0 的 hunt 打底——`board.fromReport` 的绝对路径与该报告完整清单逐行相等、`parts[]` 覆盖每个位号（缺 hunt/别目录/别 Session/`--limit` 截断/空 parts/没有该字段的旧 hunt 全拒）；最新 hunt 还有能推进的 outcome（未搜索/已下载未读/无效 claim/非离线 `deferred-online`）也拒；`search-unresolved`/`read-unresolved`/`no-identity` 只允许 **incomplete** 交付，不要求 facts accepted；`stage=initial|partial` 检查点不受影响。显式 `offline` 只豁免网络搜索那一组，**不豁免**已有缓存文档的 read。四产物 hunt-report.json / hunt-plan.json / hunt-report.md / hunt-audit.jsonl；PDF 正文留缓存。`shelf` 仅显式路径才写；过闸为 `machine_verified`（仅计算、仍待签核），不得写成 `verified`/`complete`。
 - **工程师接受未审**（191A）：`parts accept-unknown <MPN|位号> --reason "<原话>" --file <工程>`；**不是审过**，verdict 最多 `complete-with-open-items`，结论原样讲「另有 N 颗工程师接受未审」；**AI 不许替工程师接受**。
 - **无电压电源网**（`VCC`/`VCCA`/`VREF` 这类名字不带电压的轨）：`boardwise intent audit --file <导出.epro2>` 列待问清单（已答的列 settled 并点名出处）→ 逐条问工程师 →
   `boardwise intent set-rail <网名> --voltage <值> --file <合同>` 落设计意图合同，
@@ -161,7 +161,7 @@ boardwise CLI（`boardwise bridge call …`，短命进程）
 调用形态：`boardwise bridge call --action <名字> --params '<JSON>'`；
 `create` 类动作（新建文档）需 `--yes`，否则 daemon 回 `CONFIRMATION_REQUIRED`。
 开了多个编辑器窗口时加 `--project <工程名或uuid>` 或 `--instance <windowKey>`（023）：
-见 §2 多窗口那条。**多窗口验证基线是 3.2.186**——3.2.149 上第二个窗口的 connector 不上线
+见 §2 多窗口那条。**多窗口验证基线是 3.2.186（V3 宿主，历史校准，见文件头宿主支持口径）**——3.2.149 上第二个窗口的 connector 不上线
 （页面重载后才上线；issue #4，见 §6 坑 18）。
 
 | 动作 | 用途 / 关键参数 | 要点 |
@@ -195,7 +195,7 @@ boardwise CLI（`boardwise bridge call …`，短命进程）
 ## 6. 真机事实坑表（每条都真机踩过，出处可查）
 
 > **124 减重**：全表外置到 `docs/pits.md`（53 条全文 + 用法 + 出处）；这里只留索引
-> ——命中关键词就去 `docs/pits.md` 读全行。**加新坑两边一起加**（这里一行 + 全表一行）。
+> ——命中关键词就去 `docs/pits.md` 读全行。**加新坑两边一起加**（这里一行 + 全表一行）；标 3.2.x 的坑来自 **V3 宿主（已停止支持）**，只作历史，不据此承诺现行行为、不再复验。
 > 仓库里读 `docs/pits.md`；install-skill 装的读 SKILL.md 旁边的 `references/pits.md`。
 
 | # | 一句话 |

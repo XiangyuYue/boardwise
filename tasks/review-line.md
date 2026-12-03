@@ -56,6 +56,18 @@ owner=审查线；绘制线独立开发、互不改文件，主仓及绘制线�
 
 ## 5. 当前任务入口（2026-11-05）
 
+- **701 器件资料硬流程（工作树，主代理聚焦验收完成）**：`parts hunt --apply-attempts` 记录
+  `search-unresolved` / `read-unresolved`（`agent-declared`，不写 facts/货架、不清 needs、不动
+  verdict）；DSH `datasheet-flow.ts` 在 needs 非空时拦住无 stage 的最终 finalize，要求同 Session、
+  exit 0、`sourceMatched=true`、完整 needs 逐字段相等，并按每块板的 `(位号, MPN/C号)` 覆盖。
+  同位号不同料、`--limit`、空 parts、旧清单、错来源、缺报告均拒；offline 只豁免网络搜索，
+  不豁免本地 read；initial/partial 不拦，放行仅允许 incomplete 交付。文档见
+  `tasks/701_datasheet_hunt_hard_flow.md` 与 `docs/review-sop.md` §3.1②。独立挖洞五类旁路已修，
+  父级两处变异均先红并 cp+SHA 恢复。**实测**：Python 影响面 **310 passed**；DSH
+  **279 passed / 1 skipped**（datasheet-flow 33），typecheck/build 通过；真实 CH340 夹具
+  checkup 2 needs + offline hunt 0 外呼，来源与 needs 对拍一致。不是全量 Python，未做真机；
+  未提交、未部署、未发版，全量 Python/connector/发布闸留集成。
+
 - **038U1/U2 记录一致性**：已完成并提交 `d0275ae`，合同与验收记录见
   `tasks/038u_record_consistency.md` 和 `tasks/038u2_document_tombstones.md`。
 - **038V 焊盘形状间距修正（实现与验收完成，已随 `683a526` 提交）**：任务书为
@@ -141,7 +153,9 @@ owner=审查线；绘制线独立开发、互不改文件，主仓及绘制线�
 - **天然 GREEN 与 V3 环境裁定（岳，2026-11-16）**：没有满足当前严格审查规则的天然
   GREEN PCB，成熟产品也可能存在若干问题；天然 GREEN 不再列为本机必做，不为凑通过放宽规则。
   GREEN 正向编排继续由既有 fake/合成测试支撑，真实 RED/INCOMPLETE 如实保留。身边设备均为
-  V4，V3 宿主验收转为等待其他用户反馈，仍不宣称 V3 已验证。
+  V4。自 2026-12-01 的 0.6.5 正式口径起，V3（3.2.x）宿主停止支持，不再等待外部验收、
+  不再安排适配或缺陷修复；`.epro2` / `.eprj2` 是容器格式而非宿主版本，legacy 离线读取、
+  解析器与既有夹具继续保留，历史“未验”记录不改写。
 
 
 - **550 离线 PCB 铜路径（已实现并完成本批验收）**：`boardwise pcb net-path FILE --from REF.PAD --to REF.PAD [--board]` 只读 `.epro2/.eprj3`，输出 `boardwise.pcbNetPath/1`，三态 CONNECTED/NOT_PROVEN/INDETERMINATE；只用 pad/直线 track/via，pour/PLANE 排除，ARC、未知几何、netless 铜与 via-in-pad 不制造证据，多板必须选板。核心与 CLI 最终聚焦 **371 passed**、卫生 **4 passed**，真实归档三种判定和两组主代理变异均核过；未跑全量。任务书 `tasks/550_pcb_net_path.md`，公开说明 `docs/review-sop.md` §3.2。在线、ARC 建模、through/layer、真实非空多板与 via-in-pad 宿主语义仍未覆盖。550A P1 已完成原始 ARC 数据与同网降级，最终组合 **726 passed / 1 skipped**；角度单位仍未证实，P3 几何禁止，ROBOT 不转绿。P2 与静态在线探针已做，test/ROBOT 均 active=null，未强行切页。551 `pcb.net_class.list` 已完成 connector/protocol/docs 离线实现：Connector **821 passed**、Python 邻域 **339 passed**，读不到为 null 不伪造空类，非 PCB 焦点拒绝；ROBOT 真实调用已完成：classes=[] 且 netRules=49，双 reads 成功、规则集前后逐字不变，Start Page 已恢复，daemon/connector 0.6.2 保留；非空网络类仍未覆盖。ARC 宿主角度已证实为度，但几何 bbox 不能判定扫向，P3 继续禁止。任务书 `tasks/551_pcb_net_class_list.md`。sch replace/rebind 与 PCB 同步各自独立成批，不在本批夹带。
@@ -175,3 +189,53 @@ owner=审查线；绘制线独立开发、互不改文件，主仓及绘制线�
 
 
 - **563 共享网表与可回验电路语义（2026-11-24，聚焦验收完成）**：绘制线薄 Netlist 读取器已下移 `core/netlist.py`，candidate 与 drawlint 共用；`PinRef` 以 source_id+pin_key 保留同名实例与同号脚，不带身份的查询拒绝歧义。`core/circuitsemantics.py` 输出 `boardwise.circuitSemantics/1`、类 C 文本与整体回验；只派生 two_pin/parallel/series，series 包含端网，闭环、重复位号和 unproven 不猜连接。最终聚焦 **246 passed**；主代理四项变异分别 **5/1/5/1 failed** 后 cp+SHA 恢复。`f508328` 已含主体，最终闭环修复、563 测试与文档仍在工作树，未提交、未推送。任务书 `tasks/563_netlist_semantics.md`，公开合同 `docs/circuit-semantics.md`。无新 CLI/DSH/真机/全量，器件功能语义、CBB 内部与跨板不在本批。
+
+
+- **2026-12-01 审查线续批（工作树，未提交未推送）**：
+  - **V3 宿主停止支持声明**：两份同步 SKILL 与 `docs/v3-v4-boundary.md` 已明确 0.6.5 正式口径起
+    V3（3.2.x）宿主停止支持，V4 为唯一宿主目标；`.epro2` / `.eprj2` legacy 离线读取不砍。
+    文档钉 **60 passed**；父级两处变异（容器保留句、V4 目标表头）均先红后 cp+SHA 恢复。
+    connector 范围、parser、CLI 与历史夹具未改。
+  - **621E6 golden 直读**：`tools.differential_compare --golden` 可直接以 case book 复核 Rust
+    17 case，旧 Python↔Rust 链不变，两侧 Rust 规范化 SHA-256 相同。父级聚焦 **289 passed**、
+    真实 17 case 两链 `ok=true`，两项变异恢复。任务书 `tasks/621e6_golden_direct.md`。
+    这只是 R1 前置，**未批准、未执行任何 Python 删除**。
+  - **562E DSH 多跳路径**：新增 `boardwise_pcb_path`，只构造 `pcb path` argv，180 s 初版预算、
+    text transport、exit 0/2/3 原样；DSH **243 passed / 1 skipped** + typecheck/build，Python 同步/文档
+    **65 passed**，父级预算与 argv 变异恢复。任务书 `tasks/562e_dsh_pcb_path.md`。
+  - **697 双端实例寻址**：`review-net` / `draw explain` 新增 `--from-source-id` / `--to-source-id`，
+    旧 `--source-id` 不变，新旧不混用；DSH 同步薄参数。父级 Python **166 passed**、恢复后 652 **65 passed**，
+    DSH **243 passed / 1 skipped** + build；两项变异恢复。任务书 `tasks/697_net_query_endpoint_identity.md`。
+  - 后续 563C 器件 kind、698 显式选板、699A/B 挖洞修复另按各自任务书串行验收；此处不提前记完成。
+
+
+- **563C/699A/699B 已验收（2026-12-01，工作树）**：563C 增加独立 `boardwise.partKindProjection/1`
+  与两 CLI `--part` 的 `partKind`，复用 partkind，不改 circuitSemantics/1；同 designator+source_id
+  重复实例与显式货架失效两项已返修，父级聚焦 **218 passed**、恢复后 **81 passed**，两项变异恢复。
+  699A 让 golden `--output` create-new-only，最终写失败两模式均 exit 2 且无 stdout/traceback；
+  聚焦 **295 passed**、恢复后 **49 passed**，独占写与 OSError 变异恢复。699B 给两个 DSH PCB 工具补
+  前导 `-` 输入拒绝，多跳预算升 **240 s**；DSH **245 passed / 1 skipped** + typecheck/build，
+  恢复后两 spec **26 passed**，direct 闸与预算变异恢复。三者均未提交、未部署、未做新真机。
+  任务书 `tasks/563c_part_kind_semantics.md`、`699a_differential_output_honesty.md`、
+  `699b_pcb_tool_input_guards.md`。698 选板查询仍按自身任务书验收，不提前记完成。
+
+
+- **698 多板显式选板查询已验收（2026-12-01，工作树）**：`core.netlist.project_netlist_view`
+  统一两命令的选板逻辑，只按 BOARD uuid 逐字匹配；未给 flag 的单板输出不变，多板仍拒绝。
+  真实 MOTOR 的 `d4e25055678bdfd7`（控制板）与 `6e067d9e017e2d90`（驱动板）分别查询，
+  GND/MOTA 成员不串板；两 CLI JSON 一致，DSH `board` 参数对空白/前后留白执行前拒绝，不裁剪身份。
+  Python **488 passed**、恢复后 698 **30 passed**；DSH **245 passed / 1 skipped** + typecheck/build，
+  net-queries **12 passed**。title 代 uuid、重复 uuid first-wins、DSH 留白三项父级变异均先红后恢复。
+  任务书 `tasks/698_board_net_query.md`。未做 CBB 内部、`--interconnect` 或跨板声明边第二派生。
+
+
+- **本轮集成复核（2026-12-01）**：在 698 与全部返修恢复后，connector **936 passed** + typecheck，
+  DSH **245 passed / 1 skipped** + typecheck/build，Rust **392 passed / 4 ignored**（fmt、Clippy 通过）。
+  `test_565f_cli_contract + dsh_plugin_sync + repo_hygiene` **28 passed**，文档与卫生另 **64 passed**。
+  本轮按小批纪律未重复跑 Python 全量；0.6.5 预览版既有全量读数不冒充本轮 mixed-tree 全量。
+
+
+- **函数层对抗挖洞结论（2026-12-01）**：697/563C/698 只读复核与 4 个临时探针，**未发现可复现
+  行为缺陷**。同 designator+source_id 歧义、raw/model 差异、显式货架信任闸、选板身份、flag 组合、
+  DSH/CLI 一致性、exit/board 字段与 partKind 误导面均已对抗。空工程的 non-addressable 文案与非法
+  `DesignModel` 塞入 `ProjectModel.boards` 的健壮性样本按现有合同判为非本批缺陷，不扩修。

@@ -30,8 +30,12 @@ from boardwise.core.model import DesignModel
 
 import test_owner_rules
 from test_652_review_net import (
+    C11_ID,
+    MISSING,
+    R7_ID,
     ROBOT,
     duplicate_designator_view,
+    endpoint_identity_view,
     view_of,
 )
 
@@ -155,6 +159,44 @@ def test_a_duplicated_designator_is_refused_by_name():
     assert ok == 0 and answered["part"]["source_id"] == "p2"
 
 
+@pytest.mark.parametrize(
+    "question",
+    [
+        # The positive anchor of 697: one end per instance, one net.
+        {"kind": "connectionExplanation", "from_pin": "U15.1", "to_pin": "U15.8",
+         "from_source_id": "p1", "to_source_id": "p2"},
+        # One end named only, and the old both-ends form still answers.
+        {"kind": "connectionExplanation", "from_pin": "U15.1", "to_pin": "R1.1",
+         "from_source_id": "p1"},
+        {"kind": "connectionExplanation", "from_pin": "U15.1", "to_pin": "U15.8",
+         "source_id": "p1"},
+    ],
+)
+def test_both_front_doors_serve_the_per_end_identity_the_same_way(question: dict):
+    """697: same view, same question, same document — on both lines."""
+    view = endpoint_identity_view()
+    review_payload, review_code = reviewnet.answer_query(view, **question)
+    draw_payload, draw_code = drawexplain.answer(view, **question)
+    assert (draw_code, draw_payload) == (review_code, review_payload)
+    assert json.dumps(draw_payload, sort_keys=True) == json.dumps(
+        review_payload, sort_keys=True
+    )
+    assert draw_payload["schema"] == SCHEMA
+
+
+def test_the_draw_side_reads_one_end_per_instance_too():
+    payload, code = answer(
+        endpoint_identity_view(),
+        kind=drawexplain.KIND_CONNECTION,
+        from_pin="U15.1",
+        to_pin="U15.8",
+        from_source_id="p1",
+        to_source_id="p2",
+    )
+    assert (code, payload["relation"]) == (0, "same-net")
+    assert (payload["from"]["source_id"], payload["to"]["source_id"]) == ("p1", "p2")
+
+
 # ----------------------------------------------------------------- the command
 
 
@@ -188,6 +230,36 @@ def test_explain_with_no_question_is_refused(capsys):
     assert "exactly one question" in err
 
 
+def test_explain_answers_the_two_per_end_ids_like_review_net(capsys):
+    """697: the same argv on both doors prints the same document, byte for byte."""
+    argv = ("--from", "C11.1", "--to", "R7.2",
+            "--from-source-id", C11_ID, "--to-source-id", R7_ID)
+    draw_code, draw_out, _err = _run(capsys, "draw", "explain", ROBOT, *argv)
+    review_code, review_out, _err = _run(capsys, "review-net", ROBOT, *argv)
+    assert (draw_code, review_code) == (0, 0)
+    assert draw_out == review_out
+    payload = json.loads(draw_out)
+    assert payload["relation"] == "parallel"
+    assert (payload["from"]["source_id"], payload["to"]["source_id"]) == (
+        C11_ID, R7_ID
+    )
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["--from", "U15.1", "--to", "U15.8", "--source-id", "p1",
+         "--from-source-id", "p1"],
+        ["--from", "U15.1", "--to", "U15.8", "--to-source-id", "  "],
+        ["--part", "U15", "--to-source-id", "p2"],
+    ],
+)
+def test_explain_refuses_a_mixed_or_blank_per_end_id_before_the_read(argv, capsys):
+    code, out, err = _run(capsys, "draw", "explain", MISSING, *argv)
+    assert (code, out) == (2, "")
+    assert "cannot read" not in err and "draw explain:" in err
+
+
 def test_explain_empty_model_exits_three(capsys):
     args = argparse.Namespace(
         file="empty.epro2",
@@ -204,3 +276,31 @@ def test_explain_empty_model_exits_three(capsys):
     captured = capsys.readouterr()
     assert code == 3
     assert json.loads(captured.out)["refusal"]["kind"] == "empty-model"
+
+
+# --------------------------------------------- 563C: the part-kind evidence
+
+
+def test_the_part_answer_carries_the_same_part_kind_the_review_line_states():
+    """563C: one projection behind both exits, so the records must be identical."""
+    from boardwise.core.circuitsemantics import part_kind_for
+
+    view = view_of()
+    explained, code = answer(view, kind=drawexplain.KIND_PART, part="C1")
+    reviewed, review_code = reviewnet.answer_query(
+        view, kind=reviewnet.KIND_PART, part="C1"
+    )
+    assert (code, review_code) == (0, 0)
+    assert explained["partKind"] == reviewed["partKind"]
+    assert explained["partKind"] == part_kind_for(view, "C1", "u-C1")
+    assert (explained["partKind"]["kind"], explained["partKind"]["basis"]) == (
+        "capacitor",
+        "prefix",
+    )
+    # `each part instance is stated once`, and the other answers stay untouched.
+    for question in (
+        {"kind": drawexplain.KIND_SUMMARY},
+        {"kind": drawexplain.KIND_NET, "net": "A"},
+    ):
+        other, other_code = answer(view, **question)
+        assert other_code == 0 and "partKind" not in other

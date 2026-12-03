@@ -37,6 +37,7 @@ import {
   REVIEW_STAGE_PROJECTION_KEY,
   REVIEW_STAGE_STATE_VERSION,
 } from '../src/review-stage-gate.ts'
+import { DATASHEET_FLOW_PROJECTION_KEY, DATASHEET_FLOW_STATE_VERSION } from '../src/datasheet-flow.ts'
 import { installSpawn } from './fake-child.ts'
 
 /** One registered tool, as `defineTool` would pass it to the registry. */
@@ -52,7 +53,7 @@ interface Tool {
 type Decision = { kind: 'allow' } | { kind: 'deny'; reason: string }
 type Listener = (exec: unknown, next: () => Promise<Decision>) => Promise<Decision>
 
-/** The original eight tools, the four drawing tools, and the two netlist query doors. */
+/** The original eight tools, the two PCB probes, the four drawing tools, and the two netlist query doors. */
 const TOOL_ORDER = [
   'boardwise_checkup',
   'boardwise_arch',
@@ -64,6 +65,7 @@ const TOOL_ORDER = [
   'boardwise_review_finalize',
   'boardwise_parts_hunt',
   'boardwise_pcb_connection',
+  'boardwise_pcb_path',
   'boardwise_draw_compile',
   'boardwise_draw_lint',
   'boardwise_draw_v4_facts',
@@ -291,16 +293,21 @@ describe('session projections: the awaitable 0.2.2 registration', () => {
     expect(awaitable.registryStateOf).not.toHaveBeenCalled()
 
     // The definitions still went through with their frozen versions: 537D3a's
-    // receipts and, from 541R3, the host-only stage fold on the same event bus.
-    expect(awaitable.keys).toEqual([REVIEW_FINALIZED_KEY, REVIEW_STAGE_PROJECTION_KEY])
+    // receipts, 541R3's host-only stage fold and 701B's datasheet-flow fold.
+    expect(awaitable.keys).toEqual([
+      REVIEW_FINALIZED_KEY,
+      REVIEW_STAGE_PROJECTION_KEY,
+      DATASHEET_FLOW_PROJECTION_KEY,
+    ])
     expect(REVIEW_FINALIZED_STATE_VERSION).toBe(1)
     expect(REVIEW_STAGE_STATE_VERSION).toBe(1)
+    expect(DATASHEET_FLOW_STATE_VERSION).toBe(1)
     // Both gates read the ready handles, so `tools/pre-execute` carries two
-    // listeners — `present` delivery plus the managed deep-dive stage gate.
+    // listeners — `present` delivery plus the composed stage/datasheet gate.
     expect(fake.listeners.get(REVIEW_DELIVERY_EVENT)?.length).toBe(2)
   })
 
-  it('publishes nothing while the second projection is still registering, then publishes once', async () => {
+  it('publishes nothing while a later projection is still registering, then publishes once', async () => {
     const sequenced = sequencedRegistry()
     const fake = fakeContext(sequenced.registry, { fs: fakeFileSystem() })
 
@@ -309,17 +316,24 @@ describe('session projections: the awaitable 0.2.2 registration', () => {
     expect(fake.names).toEqual([...BEFORE_FINALIZE])
 
     // The finalize handle is ready and the stage projection is still in flight:
-    // every reader of *either* projection stays unpublished, so no draw tool and
+    // every reader of *any* projection stays unpublished, so no draw tool and
     // no gate appears half-wired.
     sequenced.settle(0)
     await new Promise(resolve => setTimeout(resolve, 0))
     // The finalize tool itself is published by 537D3a's own ready branch; the
-    // draw tools and **both** gates still wait for the stage handle.
+    // draw tools and the gates still wait for the stage handle.
     expect(fake.names).toEqual([...BEFORE_FINALIZE, REVIEW_FINALIZE_TOOL])
     expect(fake.listeners.has(REVIEW_DELIVERY_EVENT)).toBe(false)
 
-    // The stage handle arrives: one publish, tools then both gates.
+    // 701B: the stage handle arrives but the datasheet-flow fold is still in
+    // flight — still one publish for everything that reads a projection.
     sequenced.settle(1)
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(fake.names).toEqual([...BEFORE_FINALIZE, REVIEW_FINALIZE_TOOL])
+    expect(fake.listeners.has(REVIEW_DELIVERY_EVENT)).toBe(false)
+
+    // The third handle arrives: one publish, tools then the gates.
+    sequenced.settle(2)
     await pending
     expect(fake.names).toEqual([...TOOL_ORDER])
     expect(fake.listeners.get(REVIEW_DELIVERY_EVENT)?.length).toBe(2)

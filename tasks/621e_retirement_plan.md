@@ -85,8 +85,9 @@ auto 回退分支**——该切片的 auto 从此等同 require 语义（Rust �
 
 ## 6. 当前可预置的工作（不需等默认切换）
 
-- golden 直读模式（§3）可以先行立项——它不改变任何生产行为，只改 differential 的
-  参照来源，属 shared 工具批。
+- **golden 直读已完成（621E6 + 699A，2026-12-01）**：`tools.differential_compare --golden`
+  已能以 case book 独立复核 Rust 17 case，旧 Python↔Rust 链不变；输出 create-new-only 与写失败
+  exit 2 的诚实性也已验收。未改生产行为，未执行 R1–R4 删除。
 - R1 的消费者矩阵可以先行核对成文（本文件 §4 已列初稿，需逐点 grep 复核为最终版）。
 
 **本批（621E4）只交付本方案；R1–R4 均未启动。**

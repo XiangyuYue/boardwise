@@ -137,6 +137,19 @@ FACTS_ACCEPTED = "facts-accepted"
 #: about the *answer file*, and a reader sorting a report by outcome wants to
 #: know at a glance how many claims were turned away.
 FACTS_REJECTED = "facts-rejected"
+#: 701A, stage four: a **declaration** that someone already searched and did not
+#: find a datasheet. It is the answer to a question the tool cannot ask itself —
+#: "have the remaining parts actually been tried?" — and it is deliberately not a
+#: success: no PDF was obtained, so it says ``agent-declared`` in
+#: ``parts[].attempt.trust`` and nothing else in the report moves. Without it, a
+#: review cannot tell "nobody has looked yet" from "somebody looked and the part
+#: is not published", and the only way to close a board is to pretend.
+SEARCH_UNRESOLVED = "search-unresolved"
+#: The other half of the same declaration: the PDF *was* read (it is in the
+#: cache — a read attempt without a document is refused, ``no-document``) and the
+#: reader still has nothing usable. Split from `search-unresolved` because the
+#: next step differs: one is another search, the other is another reading.
+READ_UNRESOLVED = "read-unresolved"
 
 #: Every outcome this module can produce, in report order. A value outside this
 #: tuple is a bug, and :func:`counts_of` says so rather than quietly grouping it.
@@ -155,6 +168,8 @@ OUTCOMES: tuple[str, ...] = (
     UNKNOWN_DESIGNATOR,
     FACTS_ACCEPTED,
     FACTS_REJECTED,
+    SEARCH_UNRESOLVED,
+    READ_UNRESOLVED,
 )
 
 # --- the two channels (plus the one that is not a channel) ------------------
@@ -421,6 +436,11 @@ class Outcome:
     #: is what a reader acts on, and the same sentences in ``notes`` are prose.
     quotes: list[dict[str, Any]] = field(default_factory=list)
     refusals: list[dict[str, str]] = field(default_factory=list)
+    #: Stage four (701A): the declaration behind a `search-unresolved` /
+    #: `read-unresolved` row — ``{stage, reason, evidence, trust}``. Written for
+    #: those two rows and **no others**, so a 520/521/522-shaped row keeps every
+    #: byte it had.
+    attempt: dict[str, Any] = field(default_factory=dict)
 
     @property
     def read_by_someone(self) -> bool:
@@ -448,6 +468,8 @@ class Outcome:
             body["quotes"] = list(self.quotes)
         if self.refusals:
             body["refusals"] = list(self.refusals)
+        if self.attempt:
+            body["attempt"] = dict(self.attempt)
         return body
 
 
@@ -1388,6 +1410,133 @@ def read_document(cache: "Cache", identity: dict[str, str]) -> list[str] | None:
     return pages or None
 
 
+# --- stage four (701A): what an agent declares it already tried ------------
+#
+# The vocabulary above answers "what did the tool obtain". This stage answers a
+# different question, and it exists because the two were being conflated: a
+# review cannot tell "nobody has looked at this part yet" from "somebody looked
+# and the vendor publishes nothing", so a board full of `needs-search` looks
+# identical whether the work was never done or was done and failed. Declaring the
+# attempt is the smallest honest record: **who tried, how, and with what query**
+# — for a human to pick up, not for the tool to believe.
+#
+# Three things it may never do, each one a way to turn an unverified declaration
+# into a fact:
+#
+# * **land on a row the tool already answered** (`extracted`, `cached`,
+#   `facts-accepted`) — that is not "not applicable", it contradicts the report.
+# * **change an outcome it does not apply to** (`deferred-online` is "the tool
+#   could fetch this and did not", not "somebody searched and failed").
+# * **carry facts**. A declaration with facts would be a claim nobody checked
+#   walking past 521's gate and onto the shelf.
+
+#: The two stages, spelled exactly as the answer file spells them.
+ATTEMPT_STAGE_SEARCH = "search"
+ATTEMPT_STAGE_READ = "read"
+ATTEMPT_STAGES: tuple[str, ...] = (ATTEMPT_STAGE_SEARCH, ATTEMPT_STAGE_READ)
+
+#: The tier every attempt lands as. Not `machine_verified` (521) and not
+#: `verified` (an engineer's signature): nothing here was checked by this tool.
+ATTEMPT_TRUST = "agent-declared"
+
+#: What each stage may be declared **against**, and nothing else. The right-hand
+#: side is the tool's own finding — "there is no PDF URL", "the PDF was read and
+#: the extractor found nothing" — so a declaration can only replace a sentence
+#: the tool itself wrote with a fuller one, never a sentence about a document it
+#: has.
+ATTEMPT_APPLIES: dict[str, frozenset[str]] = {
+    ATTEMPT_STAGE_SEARCH: frozenset(
+        {NEEDS_SEARCH, SERVICE_UNKNOWN, PDF_UNAVAILABLE, NO_PDF_URL, DOWNLOAD_FAILED}
+    ),
+    ATTEMPT_STAGE_READ: frozenset({NO_FACTS, PARSE_FAILED, FACTS_REJECTED}),
+}
+
+ATTEMPT_OUTCOME: dict[str, str] = {
+    ATTEMPT_STAGE_SEARCH: SEARCH_UNRESOLVED,
+    ATTEMPT_STAGE_READ: READ_UNRESOLVED,
+}
+
+#: Outcomes that already say something about the *document*. An attempt against
+#: one of them is a contradiction, not an inapplicability, and the two are
+#: separate gates because the reader's next step differs.
+ANSWERED_OUTCOMES: frozenset[str] = frozenset({EXTRACTED, CACHED, FACTS_ACCEPTED})
+
+#: The gates a declaration can fail. Named, because the refusal travels into the
+#: report and a reader sorts on it.
+NOT_APPLICABLE = "attempt-not-applicable"
+ANSWER_CONFLICT = "answer-conflict"
+DUPLICATE_ATTEMPT = "duplicate-attempt"
+
+
+def attempt_applies(stage: str, outcome: str) -> bool:
+    """Whether a declaration of ``stage`` may replace this row's outcome."""
+    return outcome in ATTEMPT_APPLIES.get(stage, frozenset())
+
+
+def attempt_refusal(stage: str, outcome: str) -> tuple[str, str] | None:
+    """``(gate, detail)`` for a declaration that may not land, else ``None``.
+
+    Pure and about the *row*, not the file: whether the record is well formed is
+    the loader's question (unknown keys, an empty reason, a stage that is not one
+    of :data:`ATTEMPT_STAGES` are exit 2 and no report at all), while "may this
+    sentence replace this outcome" is a question about the report.
+    """
+    if outcome in ANSWERED_OUTCOMES:
+        return ANSWER_CONFLICT, (
+            f"这一行已经有答案（`{outcome}`）—— 声明「仍未解决」不能盖掉已经拿到的"
+            "资料；资料不对就改答案文件重跑，别把拿到的作废"
+        )
+    if not attempt_applies(stage, outcome):
+        allowed = "、".join(sorted(ATTEMPT_APPLIES.get(stage, frozenset())))
+        return NOT_APPLICABLE, (
+            f"stage={stage!r} 不适用于这一行的 `{outcome}`（只收 {allowed}）—— "
+            "原行原样保留，不改成未解决"
+        )
+    return None
+
+
+def declare_attempt(
+    outcome: "Outcome", attempt: dict[str, Any], *, pdf_file: str = ""
+) -> "Outcome":
+    """Copy an applicable row into its `search-unresolved` / `read-unresolved` form.
+
+    A **copy** rather than an in-place edit, for the same reason
+    :func:`claim_outcome` rebuilds a row: what lands is the declaration, so the
+    ``facts`` / ``quotes`` / ``refusals`` the old row may have carried are
+    deliberately not copied — a declaration is not allowed to hand the shelf
+    writer a fact on its way past. ``url`` and the cached ``pdf`` are kept
+    because they are where the attempt was made, which is the part a reviewer
+    re-checks.
+    """
+    stage = str(attempt.get("stage") or "")
+    evidence = [str(item) for item in (attempt.get("evidence") or [])]
+    reason = str(attempt.get("reason") or "")
+    pdf = dict(outcome.pdf)
+    if pdf_file:
+        pdf = {"file": pdf_file}
+    return Outcome(
+        designator=outcome.designator,
+        channel=outcome.channel,
+        identity=dict(outcome.identity),
+        outcome=ATTEMPT_OUTCOME[stage],
+        url=outcome.url,
+        notes=[
+            *outcome.notes,
+            f"声明 stage={stage}：已经试过仍未解决（trust={ATTEMPT_TRUST}）—— 原因：{reason}",
+            *[f"证据：{item}" for item in evidence],
+            "这一行只记「努力证据」：没拿到 PDF/facts，不清 needs_datasheet、不改 verdict，"
+            "也不驱动任何规则；仍需人工给资料或签核",
+        ],
+        pdf=pdf,
+        attempt={
+            "stage": stage,
+            "reason": reason,
+            "evidence": evidence,
+            "trust": ATTEMPT_TRUST,
+        },
+    )
+
+
 # --- the report shapes -----------------------------------------------------
 
 
@@ -1428,7 +1577,15 @@ def plan_rows(outcomes: Iterable[Outcome]) -> tuple[list[dict[str, str]], list[s
     """
     rows: list[dict[str, str]] = []
     notes: list[str] = []
+    declared: list[str] = []
     for item in outcomes:
+        if item.outcome == SEARCH_UNRESOLVED:
+            # 701A: this part **was** searched and did not come back. The plan is
+            # a work order for searches nobody has done, so putting it here would
+            # ask for the same search twice; naming it in the notes keeps the
+            # reader out of "the plan is silent, so nobody looked".
+            declared.append(item.designator)
+            continue
         if item.outcome != NEEDS_SEARCH:
             continue
         mpn = item.identity.get("mpn", "")
@@ -1439,6 +1596,12 @@ def plan_rows(outcomes: Iterable[Outcome]) -> tuple[list[dict[str, str]], list[s
             )
             continue
         rows.append({"designator": item.designator, "mpn": mpn, "query": search_query(mpn)})
+    if declared:
+        notes.append(
+            f"{len(declared)} 颗（{'、'.join(declared)}）已由 Agent 声明搜过仍未解决"
+            "（`search-unresolved`），**不在这份工单里** —— 再搜一遍不会变出资料，"
+            "要人决定换渠道或按无资料签核"
+        )
     return rows, notes
 
 
@@ -1461,6 +1624,10 @@ OUTCOME_MEANING: dict[str, str] = {
     "（收的是**证据**，不是结论：记 machine_verified，只驱动计算、标注未人工确认）",
     FACTS_REJECTED: "读回的 facts 有一道闸没过（引文对不上/页码越界/pin 没出现过/schema），"
     "**一条都没落架、没写 candidate**",
+    SEARCH_UNRESOLVED: "Agent 声明**搜过**、仍未找到可下载的 PDF（`attempt.trust: agent-declared`）"
+    "—— 记的是努力证据，不是找到；仍然要人决定换渠道，或按无资料签核",
+    READ_UNRESOLVED: "Agent 声明**读过**缓存里的文档、仍提不出可用 facts"
+    "（`attempt.trust: agent-declared`）—— 记的是努力证据，facts/verdict 都没动",
 }
 
 
@@ -1584,6 +1751,25 @@ def markdown_report(
             f"- **{len(deferred)} 颗还没取，但工具自己能取**"
             f"（其中 {len(fetchable)} 颗有合法 C 号，其余是回灌文件给了地址）："
             "去掉 `--offline` 重跑就会去取，**不用搜**"
+        )
+    # 701A: the rows an agent declared it already tried. They are not "done" and
+    # must not read as done — no PDF, no facts — but they are also not "nobody
+    # looked", which is what every other todo line would imply.
+    unresolved = [
+        o for o in outcomes if o.outcome in (SEARCH_UNRESOLVED, READ_UNRESOLVED)
+    ]
+    if unresolved:
+        searched = [o for o in unresolved if o.outcome == SEARCH_UNRESOLVED]
+        read = [o for o in unresolved if o.outcome == READ_UNRESOLVED]
+        parts_note = "、".join(
+            f"{item.designator}({item.attempt.get('stage', '')})"
+            for item in unresolved[:12]
+        )
+        todo.append(
+            f"- **{len(unresolved)} 颗已声明试过但未解决**（{parts_note}"
+            f"{'…' if len(unresolved) > 12 else ''}；搜 {len(searched)} / 读 {len(read)}）："
+            "`attempt.trust: agent-declared` —— 这是努力证据，不是资料，"
+            "也不清 `needs_datasheet`；换渠道（供应商/代理/实物）或由工程师签核「无资料」"
         )
     if not todo:
         todo.append(

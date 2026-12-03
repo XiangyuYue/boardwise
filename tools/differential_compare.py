@@ -14,6 +14,26 @@ only as honest as its normalization:
 Every other kind, and every other field — a spacing ``value``, ``displayMil``, the
 ids, the row order, the schema, ``null``, ``true`` vs ``1``, ``1`` vs ``1.0`` —
 stays byte-exact: canonical bytes decide it, with no epsilon anywhere.
+
+``--golden REPORT`` is the second comparison, and it takes **one** report against
+``contracts/differential/cases.json`` instead of two reports against each other
+(621E6). The case book's ``expected`` is the only golden there: each row's
+``expected`` must equal it in canonical bytes, so a report cannot bring its own
+golden and then agree with itself; each row's ``ok``, and the report's top-level
+``ok``, must be the verdict recomputed from ``actual`` against **that** expected,
+so a runner's self-report is never trusted. Nothing here imports
+``tools.differential`` or a production projection: this review survives the
+retirement of the Python IPC implementation. ``rustNormalizedSha256`` is the same
+number :func:`compare_reports` publishes for the same report, so the old and the
+new chain can be cross-checked.
+
+Golden mode's ``--output`` is **create-new-only**: an existing path is refused
+before any input is loaded, and the document is then written exclusively, so a
+comparison can never inherit an earlier run's ``ok`` verdict — and never deletes,
+overwrites or renames what is already there. Both forms also end on the same
+contract when the write itself fails: one ``error:`` line, empty stdout, exit 2.
+A comparison that computed a verdict it could not deliver is neither a match nor
+a mismatch, and a traceback would read like the latter.
 """
 
 from __future__ import annotations
@@ -22,6 +42,7 @@ import argparse
 import hashlib
 import json
 import math
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +50,15 @@ from tools.contract_validate import ensure_finite, load_path
 
 REPORT_SCHEMA = "boardwise.differential-report/1"
 COMPARISON_SCHEMA = "boardwise.differential-comparison/1"
+#: The golden-mode output schema. A new document rather than a new field on
+#: :data:`COMPARISON_SCHEMA`: the old one answers "are these two reports the same",
+#: the new one answers "does this report still agree with the case book", and a
+#: consumer of the old schema must not have to guess which question it holds.
+GOLDEN_COMPARISON_SCHEMA = "boardwise.golden-comparison/1"
+CASES_SCHEMA = "boardwise.differential-cases/1"
+#: The repository case book, resolved next to this file rather than against the
+#: cwd — the same rule ``--cases`` follows in ``tools.differential``.
+DEFAULT_CASES = Path(__file__).resolve().parents[1] / "contracts" / "differential" / "cases.json"
 #: The one case kind (621A) whose rows carry a report-level ``kind`` and whose
 #: arithmetic is compared with a tolerance. Every other kind keeps the exact
 #: canonical-byte comparison it always had.
@@ -69,6 +99,19 @@ def write_text_lf(path: Path, text: str) -> None:
     single writer every contract-producing tool uses for that reason.
     """
     with path.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
+
+
+def write_new_text_lf(path: Path, text: str) -> None:
+    """Write ``text`` with ``\\n`` endings, but only to a path that does not exist.
+
+    ``"x"`` rather than a ``w`` after an existence check: the check alone leaves a
+    window in which another writer could create the file, and this document is a
+    verdict someone may act on. The exclusive mode makes the refusal atomic, and it
+    keeps the rule that nothing here ever deletes, overwrites or renames an
+    earlier comparison — an old one is the user's to archive.
+    """
+    with path.open("x", encoding="utf-8", newline="\n") as handle:
         handle.write(text)
 
 
@@ -257,23 +300,242 @@ def compare_reports(
     }
 
 
+def _case_book_cases(cases_document: Any) -> list[dict[str, Any]]:
+    """The case book's 17 rows, refused unless every row can serve as a golden.
+
+    A row without an ``id`` cannot be matched to a report row, a row without a
+    ``kind`` cannot decide whether the math tolerance applies, and a row without
+    ``expected`` has no golden at all — all three are refused here so that the
+    comparison below never has to skip a case quietly.
+    """
+    if not isinstance(cases_document, dict):
+        raise ValueError("a case book must be an object")
+    if cases_document.get("schema") != CASES_SCHEMA:
+        raise ValueError(
+            f"unexpected case book schema: {cases_document.get('schema')!r}"
+        )
+    cases = cases_document.get("cases")
+    if not isinstance(cases, list) or not cases:
+        raise ValueError("a case book must state a non-empty cases array")
+    seen: set[str] = set()
+    for index, case in enumerate(cases):
+        if not isinstance(case, dict):
+            raise ValueError(f"case book cases[{index}] must be an object")
+        identifier = case.get("id")
+        if not isinstance(identifier, str) or not identifier:
+            raise ValueError(f"case book cases[{index}].id must be a non-empty string")
+        if identifier in seen:
+            raise ValueError(f"case book repeats the case id {identifier!r}")
+        seen.add(identifier)
+        if not isinstance(case.get("kind"), str) or not case["kind"]:
+            raise ValueError(f"case book case {identifier!r} must state its kind")
+        if "expected" not in case:
+            raise ValueError(f"case book case {identifier!r} states no expected")
+    return cases
+
+
+def compare_report_to_cases(
+    rust_report: dict[str, Any], cases_document: Any
+) -> dict[str, Any]:
+    """One Rust report against the case book's ``expected`` — nothing else.
+
+    The report's own ``expected`` is checked for *identity* with the case book's
+    (canonical bytes, no tolerance even on a review-math width: a golden is a
+    golden, so a report that rewrote it is refused as invalid input rather than
+    reported as a mismatch), and every verdict is then recomputed from ``actual``
+    against the case book:
+
+    * ``review-math-sample`` rows must state that ``kind`` — the tolerance belongs
+      to the kind, never to a row that omits it or borrows another name — and are
+      decided by :func:`math_case_ok`, the one 1e-9 width normalization the old
+      comparison also uses;
+    * every other row must state no ``kind`` at all and is decided by canonical
+      bytes.
+
+    A row whose ``ok`` is not the recomputed verdict, or a report whose top-level
+    ``ok`` is not the conjunction of them, is invalid input: a comparison that
+    silently turned a self-report into a mismatch would be describing a report as
+    "different" when the real problem is that it cannot be believed.
+    """
+    book = _case_book_cases(cases_document)
+    if not isinstance(rust_report, dict):
+        raise ValueError("a differential report must be an object")
+    if rust_report.get("schema") != REPORT_SCHEMA:
+        raise ValueError(f"unexpected report schema: {rust_report.get('schema')!r}")
+    if rust_report.get("runner") != "rust":
+        raise ValueError(
+            f"expected runner 'rust', got {rust_report.get('runner')!r}"
+        )
+    if not isinstance(rust_report.get("ok"), bool):
+        raise ValueError(
+            "differential report ok must be a JSON boolean, got "
+            f"{rust_report.get('ok')!r}"
+        )
+    rows = rust_report.get("cases")
+    if not isinstance(rows, list):
+        raise ValueError("differential report cases must be an array")
+    if len(rows) != len(book):
+        raise ValueError(
+            f"the report ran a different case count than the golden: {len(book)} "
+            f"golden vs {len(rows)} report"
+        )
+    conjunction = True
+    for index, (row, case) in enumerate(zip(rows, book)):
+        if not isinstance(row, dict):
+            raise ValueError(f"differential report cases[{index}] must be an object")
+        expected = case["expected"]
+        if row.get("id") != case["id"]:
+            raise ValueError(
+                f"differential report cases[{index}].id = {row.get('id')!r} but the "
+                f"golden is {case['id']!r} — the two are not the same book in order"
+            )
+        if not isinstance(row.get("ok"), bool):
+            raise ValueError(
+                f"differential report cases[{index}].ok must be a JSON boolean, "
+                f"got {row.get('ok')!r}"
+            )
+        if canonical_bytes(row.get("expected")) != canonical_bytes(expected):
+            raise ValueError(
+                f"differential report cases[{index}] ({case['id']!r}) carries an "
+                "expected that is not the case book's — the golden is the case "
+                "book, so a report may not bring its own"
+            )
+        if case["kind"] == MATH_KIND:
+            if row.get("kind") != MATH_KIND:
+                raise ValueError(
+                    f"differential report cases[{index}] ({case['id']!r}) must state "
+                    f"kind = {MATH_KIND!r}, got {row.get('kind')!r} — the width "
+                    "tolerance belongs to that kind and to nothing else"
+                )
+            supported = math_case_ok(row.get("actual"), expected)
+        else:
+            if "kind" in row:
+                raise ValueError(
+                    f"differential report cases[{index}] ({case['id']!r}) states "
+                    f"kind = {row['kind']!r} — only a {MATH_KIND!r} row states its "
+                    "kind, and no other kind may borrow that tolerance"
+                )
+            supported = canonical_bytes(row.get("actual")) == canonical_bytes(expected)
+        if supported is not row["ok"]:
+            raise ValueError(
+                f"differential report cases[{index}] ({case['id']!r}) states "
+                f"ok={row['ok']!r} but the case book comparison says {supported!r} — "
+                "a runner may not report a verdict its own values do not support"
+            )
+        conjunction = conjunction and supported
+    if conjunction is not rust_report["ok"]:
+        raise ValueError(
+            f"differential report states ok={rust_report['ok']!r} but its rows "
+            f"recompute to {conjunction!r} against the case book — a report's "
+            "top-level verdict may not disagree with its own rows"
+        )
+    # The hash is deliberately the old chain's: same report, same normalization
+    # (the report's expected is byte-identical to the case book's by now), so a
+    # comparison published by either chain can be checked against the other.
+    rust_encoded = canonical_bytes(_normalized(rust_report, "rust"))
+    return {
+        "schema": GOLDEN_COMPARISON_SCHEMA,
+        "ok": conjunction,
+        "caseCount": len(book),
+        "rustRunner": rust_report["runner"],
+        "rustNormalizedSha256": hashlib.sha256(rust_encoded).hexdigest(),
+        "normalization": (
+            "Compare one rust report against the case book's expected, which is "
+            "the only golden here: a row's expected must equal the case book's in "
+            "canonical JSON bytes, and its ok — and the report's top-level ok — "
+            "must be the verdict recomputed from actual against that expected. A "
+            "review-math-sample row (and only such a row, which must state its "
+            "kind) may differ in a required_width_mil value by at most 1e-9 when "
+            "both sides are JSON floats, with that row's ok re-derived by the same "
+            "rule; an integer, a boolean, a non-finite number, a spacing value, "
+            "displayMil, the ids, the order and the schema are never normalized. "
+            "rustNormalizedSha256 is the hash the differential comparison applies "
+            "to the same report, so the two chains can be cross-checked."
+        ),
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("python_report", type=Path)
-    parser.add_argument("rust_report", type=Path)
+    # The two positionals stay optional in argparse only so ``--golden`` can be
+    # the alternative to them; which form was asked for is decided below, and
+    # anything that mixes the two is a usage error, never a silent default.
+    parser.add_argument("python_report", nargs="?", type=Path)
+    parser.add_argument("rust_report", nargs="?", type=Path)
+    parser.add_argument(
+        "--golden",
+        type=Path,
+        help="Compare this one rust report against the case book (golden mode).",
+    )
+    parser.add_argument(
+        "--cases",
+        type=Path,
+        help=f"The golden case book; golden mode only (default: {DEFAULT_CASES}).",
+    )
     parser.add_argument("--output", type=Path, help="Also write the comparison as JSON.")
     args = parser.parse_args()
-    # Same strict loader as the runner: a report carrying a NaN token is refused
-    # here instead of being compared (and hashed) as if it were JSON.
-    python_report = load_path(args.python_report)
-    rust_report = load_path(args.rust_report)
-    result = compare_reports(python_report, rust_report)
+    if args.golden is not None:
+        if args.python_report is not None or args.rust_report is not None:
+            parser.error(
+                "--golden takes one report and is exclusive with the two positional "
+                "reports"
+            )
+        cases_path = args.cases if args.cases is not None else DEFAULT_CASES
+        # Before any input is loaded: an --output path that already exists is
+        # refused outright. Leaving it in place while an invalid input exits 2
+        # would leave the previous run's ``ok: true`` document readable as if it
+        # described this run, and this mode may not delete or rename it either.
+        if args.output is not None and args.output.exists():
+            print(
+                f"error: {args.output} already exists; this mode writes a new "
+                "comparison document and never overwrites one — choose a new path",
+                file=sys.stderr,
+            )
+            return 2
+        try:
+            result = compare_report_to_cases(
+                load_path(args.golden), load_path(cases_path)
+            )
+        except (ValueError, OSError) as error:
+            # Invalid input is not a mismatch: it exits 2 on stderr and answers
+            # no comparison document, so nothing downstream can read a refusal
+            # as "the report disagrees with the golden".
+            print(f"error: {error}", file=sys.stderr)
+            return 2
+    else:
+        if args.cases is not None:
+            parser.error("--cases is only meaningful with --golden")
+        if args.python_report is None or args.rust_report is None:
+            parser.error(
+                "two report paths (python, rust) or --golden GOLDEN are required"
+            )
+        # Same strict loader as the runner: a report carrying a NaN token is refused
+        # here instead of being compared (and hashed) as if it were JSON.
+        python_report = load_path(args.python_report)
+        rust_report = load_path(args.rust_report)
+        result = compare_reports(python_report, rust_report)
     text = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
     if args.output:
         # A text-mode write would turn these LF into CRLF on Windows and make the
         # same comparison hash differently per checkout, so it goes through the
-        # one LF writer rather than Path.write_text.
-        write_text_lf(args.output, text)
+        # one LF writer rather than Path.write_text. Golden mode writes a document
+        # that did not exist a moment ago (exclusively, which also closes the
+        # window its preflight check leaves open); the old form keeps overwriting.
+        try:
+            if args.golden is not None:
+                write_new_text_lf(args.output, text)
+            else:
+                write_text_lf(args.output, text)
+        except OSError as error:
+            # A comparison that cannot be delivered is not a mismatch: exit 1 with
+            # a traceback would read like one, and printing the document first
+            # would announce a file that is not there. One line, empty stdout.
+            print(
+                f"error: cannot write {args.output}: "
+                + " ".join(str(error).split()),
+                file=sys.stderr,
+            )
+            return 2
     print(text, end="")
     return 0 if result["ok"] else 1
 

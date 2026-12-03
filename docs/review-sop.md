@@ -341,17 +341,34 @@ PCB DRC 叶子和自有规则 WARN 是带文本的。
 去耦/上下拉/限流/耐压，顺手确认可用型号）。拿到手册当场核完继续审，**三通道全灭**
 才让它留在未审器件里。
 
-**整板批量入口（555）**：几十颗未知不要逐颗重复找。首轮 checkup 后，用
+**整板批量入口（555 / 701 硬流程）**：几十颗未知不要逐颗重复找。首轮 checkup 后，用
 `boardwise parts hunt --file <归档> --from-report <checkup/report.json> --out <hunt目录>`，
 live 则把 `--file <归档>` 换成 `--live [--project/--instance]`；`--from-report` 只处理
 `needs_datasheet` 点名的器件，空清单零外呼，坏报告/报告与工程对不上为 2，不退回全板扫描。
 DSH 对应 `boardwise_parts_hunt`（`file` 或 `project`/`instance` 三选一，`out` 必填，
-`fromReport` 同一路径）。三阶段仍是同一条既有链：C 号自动下载/缓存 → MPN-only 搜索后以
-`answers` 回灌 URL → AI 每批 3–5 颗只读引脚/供电/推荐外围/额定值等相关章节，以
-`claims` 回灌 facts+quotes 过逐字引文闸。四个产物是 hunt-report.json / hunt-plan.json /
+`fromReport` 同一路径）。**四阶段**是同一条既有链：① C 号自动下载/缓存 ② MPN-only 搜索后以
+`answers` 回灌 URL ③ AI 每批 3–5 颗只读引脚/供电/推荐外围/额定值等相关章节，以 `claims`
+回灌 facts+quotes 过逐字引文闸 ④ 真搜过/真读过仍没结果的，以 `attempts`（CLI
+`--apply-attempts`）声明 `search-unresolved` / `read-unresolved`，
+`attempt.trust=agent-declared`——**努力证据，不是资料**：不写 facts、不写货架、不清
+`needs_datasheet`、不动 verdict。四个产物是 hunt-report.json / hunt-plan.json /
 hunt-report.md / hunt-audit.jsonl；PDF 正文留缓存，不把几十份全文塞进上下文。
 `shelf` 只有显式给路径才写，默认不改用户架；机器档只驱动计算且仍待人工签核，
 不得把机器核验写成 `verified` 或 `complete`。
+
+**最终硬闸（701）**：`needs_datasheet` 非空时，**没有 `stage`** 的
+`boardwise_review_finalize` 必须有同 Session、跑在该 `report.json` 上且 exit 0 的 hunt 证据。
+`board.fromReport` 记录报告绝对路径、完整 `needs_datasheet` 和 `sourceMatched=true`：CLI 已核对
+离线文件绝对路径或 live tier/projectUuid，不同来源 exit 2；没有该证明的旧 hunt 一律拒。完整清单
+逐字段相等后，`parts[]` 还必须覆盖每块 `boards[]` 的 `(位号, MPN/C号)`（空身份也是独立需求）；
+同位号不同料、`--limit` 截断、空 `parts`、同目录重跑后的旧清单、别目录/别 Session 全拒。
+缺 `report.json` 或不可读同样拒，避免相对 out 在 Session 与 CLI 的不同 cwd 下静默放行。
+最新 hunt 里仍有 Agent 能推进的 outcome（未搜索、已下载未读、无效 claim、非离线的
+`deferred-online`）也拒，拒因逐类点名 `answers` / `claims` / `attempts` 的下一步。
+`search-unresolved` / `read-unresolved` / `no-identity` 允许最终交付成 **incomplete**，不要求
+facts accepted——**incomplete 是可交付，不是通过**。`stage: initial|partial` 的检查点不受影响。
+显式 `offline` hunt 是零外呼出口，豁免网络搜索那一组，但**不豁免**已有缓存文档的 read；
+报告仍按原 verdict，不得描述成「已联网搜寻」。
 
 **在线连通证据（559 / 559B，direct-only）**：要回答"这两个焊盘在 direct 范围内是否共享
 铜"，在焦点就是目标 PCB 时用 `boardwise pcb connection --from U9.2 --to CN3.1`
@@ -670,6 +687,16 @@ checkup 每次都会在 `--out` 里写**一对文件**，规则从 053 §2.2 起
   （title 或 board uuid，逐字匹配；缺省、重名、错名一律拒绝，**绝不取第一块**）。首版**没有**
   `--through`/`--layer`/`--json`/`--project`，传了就是 argparse 用法错误（退 `2`），不会静默忽略。
   DSH 工具面本批不跟：离线单点证据先由 CLI 验证，确有必要再立适配。
+- **一块板一个网表：只读网表查询要点名是哪块**（652 起，698 加选板）：
+  `boardwise review-net FILE --summary|--net NET|--part REF|--from A.PIN --to B.PIN`
+  （绘制线同一个文档：`boardwise draw explain …`）。输出 stdout 一份 JSON
+  （`schema` = `boardwise.netQuery/1`，`kind` 说明问了哪一组），退出码 0 回答 / 2 参数或问到的名字
+  被具名拒绝 / 3 模型里一个器件都没有（**空模型不是干净板**）。多板工程必须
+  `--board BOARD_UUID`：**只按容器 BOARD 的 uuid 逐字匹配**，title、页 uuid、序号一律不认
+  （与 `pcb net-path` 的 `--board` 收 title 不同，这里刻意只收 uuid）；缺省、未知、空白、重复
+  uuid 都具名拒绝（重复不取第一块），未给 flag 的多板沿用 `multi-board-project` 拒绝。
+  选中的板才加 `board:{uuid,title,pageUuids}`，两块板同名网**不焊接**（`GND` 是谁的就是谁的）。
+  一次只问一组，`--source-id`/`--from-source-id`/`--to-source-id` 是实例身份（697）。
 - **两个焊盘在宿主里是不是同一块铜**（559 起，在线只读，不写报告文件）：`boardwise pcb connection
   --from REF.PAD --to REF.PAD [--project 工程名|uuid] [--instance 窗口] [--port N]`。没有 `FILE`、
   没有 `--live`、没有 `--board`——**焦点 PCB 就是板身份**，它绝不自动选另一块板或第一块板。
@@ -723,7 +750,14 @@ checkup 每次都会在 `--out` 里写**一对文件**，规则从 053 §2.2 起
   结论的证据缺口）。前置拒绝（没 connector、旧 connector 没这个 action、REF.PAD 不合法、焦点不是只读
   PCB 页）→ stderr 一行、**stdout 为空**、退 `3`，不会给你一份带三态的 JSON 让你以为问过了。
   `coverage.complete` 只是 connector 自己的单字段摘要、**不是**否定结论的依据，Python 侧逐项重算。
-  DSH 工具面本批不跟。
+  DSH 对应 `boardwise_pcb_path`，由 562E 接入同一 CLI（`from`/`to` 必填，`project`/`instance`/`port`
+  可选；复用 `TEXT_OUTPUT + executeCli`，**240 s 预算**——699B 改：CLI 一次串行可花两次
+  `BridgeClient.open` 各 10 s + `sys.probe` 30 s + `pcb.path_probe` 150 s ≈ 200 s，180 s 不够留量，
+  direct 的 `boardwise_pcb_connection` 仍是 120 s——不暴露 `--json`，argv 只传 argv 与文本结果，
+  多跳判据全留 Python）；它与 561 的 `boardwise_pcb_connection` 并存、不互相替代，部署与发版另批。
+  两个 PCB 工具（699B）对 `from`/`to`/`project`/`instance` 同一拒绝：trim 后以 `-` 开头（含 `-`、
+  `-1`）在 spawn 前抛出，不转发——否则 argparse 当成选项 exit 2，而 2 是 NOT_PROVEN 的码，
+  参数错误就会被读成测量结果；合法 argv 不变，REF.PAD 语法仍归 CLI。
 - **`sch.readback` 的 value/mpn 是 087E 起的可选键，缺键才走归档**（pits #3）：**新 connector** 的每行
   可选带 `value` / `mpn` / `valueSource` / `mpnSource`（`value` ← `OtherProperty['Value']`，`mpn` 先
   `ManufacturerId`、空则回退 `OtherProperty` 的料号键，空白是 `null` 不是空串）——这两项能对上，

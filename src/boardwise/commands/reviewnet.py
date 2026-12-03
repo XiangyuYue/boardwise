@@ -17,6 +17,21 @@ Four questions, one machine document (``schema`` = ``boardwise.netQuery/1``,
 ``--from A.P`` ``--to B.P``
                  ``connectionExplanation`` how two pins stand to each other
 
+Instance identity, one end at a time (697): ``--source-id`` still constrains both
+ends of the ``--from``/``--to`` question (and names the one instance a ``--part``
+designator means); ``--from-source-id`` / ``--to-source-id`` constrain one end
+each, so two pins of one repeated designator on two host instances can be asked
+about. The two forms are one identity source and are never mixed.
+
+Board identity (698): one netlist is **one board**, so ``--board UUID`` names
+which board of a multi-board project is read — matched verbatim against the
+container's BOARD id, never by title, page uuid or position, and a uuid two
+boards carry is refused rather than first-won. Without the flag a single-board
+project answers exactly as it did before (no extra key), and a multi-board
+project keeps its ``multi-board-project`` refusal. Only a named board adds the
+top-level ``board: {uuid, title, pageUuids}`` block; two boards' same-named nets
+are never merged.
+
 Exit codes: 0 the question was answered; 2 the parameters do not name exactly
 one question, or the model does not hold the name that was asked for (the
 refusal is printed as JSON with ``ok: false`` so a machine reader gets the
@@ -42,8 +57,15 @@ from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-from ..core.circuitsemantics import compile_semantics
-from ..core.netlist import AmbiguousPinError, NetlistView, PinRef, UnknownPinError
+from ..core.circuitsemantics import compile_semantics, part_kind_for
+from ..core.netlist import (
+    AmbiguousPinError,
+    BoardSelectionError,
+    NetlistView,
+    PinRef,
+    UnknownPinError,
+    project_netlist_view,
+)
 
 __all__ = [
     "KINDS",
@@ -75,29 +97,6 @@ class _Refused(Exception):
         super().__init__(message)
         self.kind = kind
         self.message = message
-
-
-def _view_of(model: Any) -> NetlistView:
-    """The one netlist view of one project.
-
-    ``_load_model(view="schematic")`` hands back a :class:`ProjectModel` — a
-    project's boards, each a :class:`DesignModel` (040b). One board is one
-    netlist, so a single-board project answers through its board and a
-    multi-board project is refused by name instead of answered with board 0
-    (the silent loss 040b removed one level up).
-    """
-    boards = getattr(model, "boards", None)
-    if boards is not None:
-        if len(boards) != 1:
-            titles = ", ".join(str(board.board.title) for board in boards)
-            raise _Refused(
-                "multi-board-project",
-                f"this project states {len(boards)} boards ({titles}) — one "
-                "netlist is one board, and this command will not pick one; "
-                "export or split the project instead",
-            )
-        model = boards[0]
-    return NetlistView.from_model(model)
 
 
 # ------------------------------------------------------------------- the pins
@@ -322,6 +321,7 @@ def _describe_part(
         "pins": [
             {**_pin(ref, names), "net": view.net_of(ref)} for ref in refs
         ],
+        "partKind": part_kind_for(view, requested, resolved_id),
         "nets": [
             {
                 "name": name,
@@ -345,12 +345,19 @@ def _explain_connection(
     program: Mapping[str, Any],
     from_pin: str,
     to_pin: str,
-    source_id: str,
+    from_source_id: str,
+    to_source_id: str,
 ) -> dict[str, Any]:
-    """How two pins stand to each other — from the facts, in a fixed order."""
+    """How two pins stand to each other — from the facts, in a fixed order.
+
+    Each end is resolved with its own instance id (697): the same designator may
+    stand for two host instances, and the pin asked about is an instance pin, not
+    a name. One id per end is what makes ``U15.1`` of one instance comparable to
+    ``U15.8`` of another.
+    """
     try:
-        from_ref, from_net = _resolve(view, from_pin, source_id)
-        to_ref, to_net = _resolve(view, to_pin, source_id)
+        from_ref, from_net = _resolve(view, from_pin, from_source_id)
+        to_ref, to_net = _resolve(view, to_pin, to_source_id)
     except _Refused as refused:
         return {"relation": "unknown", "refusal": refused.kind, "reason": refused.message}
     ends = {
@@ -436,8 +443,23 @@ def answer_query(
     from_pin: str | None = None,
     to_pin: str | None = None,
     source_id: str = "",
+    from_source_id: str | None = None,
+    to_source_id: str | None = None,
 ) -> tuple[dict[str, Any], int]:
-    """One question against one view. Pure: no file, no host, no write."""
+    """One question against one view. Pure: no file, no host, no write.
+
+    ``from_source_id`` / ``to_source_id`` are per-end instance ids (697): ``None``
+    means "not given" and falls back to ``source_id``, an explicit value overrides
+    only its own end. They name ends of a ``--from``/``--to`` question, so any
+    other kind refuses them rather than quietly ignoring one identity source.
+    """
+    if kind != KIND_CONNECTION and (
+        from_source_id is not None or to_source_id is not None
+    ):
+        raise ValueError(
+            "from_source_id/to_source_id name one end of a from/to question each; "
+            f"{kind!r} has no end to name"
+        )
     program = compile_semantics(view).as_dict()
     if kind == KIND_SUMMARY:
         return _describe_summary(view, program), EXIT_OK
@@ -448,7 +470,12 @@ def answer_query(
             return _describe_part(view, program, str(part or ""), source_id), EXIT_OK
         if kind == KIND_CONNECTION:
             body = _explain_connection(
-                view, program, str(from_pin or ""), str(to_pin or ""), source_id
+                view,
+                program,
+                str(from_pin or ""),
+                str(to_pin or ""),
+                source_id if from_source_id is None else from_source_id,
+                source_id if to_source_id is None else to_source_id,
             )
             payload = {
                 "schema": SCHEMA,
@@ -473,7 +500,7 @@ def answer_query(
 
 
 def _selected_query(args: argparse.Namespace) -> str | Exception:
-    """Exactly one group, and `--source-id` only where it can name one instance."""
+    """Exactly one group, and instance ids only where they can name an instance."""
     wanted = []
     if getattr(args, "summary", False):
         wanted.append(KIND_SUMMARY)
@@ -498,6 +525,31 @@ def _selected_query(args: argparse.Namespace) -> str | Exception:
             "--source-id names one instance, which only --part and --from/--to "
             "can be asked about"
         )
+    # 697: the per-end ids. A blank one names nothing, so it is a malformed call
+    # rather than an unnamed end; and they are one identity source with
+    # `--source-id`, never a second one beside it.
+    for flag, value in (
+        ("--from-source-id", getattr(args, "from_source_id", None)),
+        ("--to-source-id", getattr(args, "to_source_id", None)),
+    ):
+        if value is not None and not str(value).strip():
+            return ValueError(
+                f"{flag} names one instance of a repeated designator; a blank "
+                "value names nothing"
+            )
+    if getattr(args, "from_source_id", None) is not None or (
+        getattr(args, "to_source_id", None) is not None
+    ):
+        if kind != KIND_CONNECTION:
+            return ValueError(
+                "--from-source-id/--to-source-id name one end of --from/--to each, "
+                f"which {kind!r} cannot be asked about"
+            )
+        if getattr(args, "source_id", ""):
+            return ValueError(
+                "--source-id constrains both ends and --from-source-id/"
+                "--to-source-id one end each: give one identity source, not two"
+            )
     return kind
 
 
@@ -517,14 +569,16 @@ def run_cli_review_net(
         print(f"boardwise review-net: cannot read {path}: {exc}", file=sys.stderr)
         return EXIT_REFUSED
     try:
-        view = _view_of(model)
-    except _Refused as refused:
-        print(f"boardwise review-net: {refused.message}", file=sys.stderr)
+        view, board = project_netlist_view(model, getattr(args, "board", None))
+    except BoardSelectionError as failed:
+        print(f"boardwise review-net: {failed.message}", file=sys.stderr)
         return EXIT_REFUSED
     if not view.part_inventory() and not view.net_names():
+        where = f" (board {board['uuid']})" if board else ""
         print(
-            f"boardwise review-net: {path} states no part and no net — an empty "
-            "model answers nothing (and must not be quoted as a clean board)",
+            f"boardwise review-net: {path} states no part and no net{where} — an "
+            "empty model answers nothing (and must not be quoted as a clean "
+            "board)",
             file=sys.stderr,
         )
         print(
@@ -534,6 +588,7 @@ def run_cli_review_net(
                     "kind": kind,
                     "ok": False,
                     "refusal": {"kind": "empty-model", "message": str(path)},
+                    **({"board": board} if board else {}),
                 },
                 ensure_ascii=False,
                 indent=2,
@@ -549,7 +604,11 @@ def run_cli_review_net(
         from_pin=getattr(args, "from_pin", None),
         to_pin=getattr(args, "to_pin", None),
         source_id=getattr(args, "source_id", "") or "",
+        from_source_id=getattr(args, "from_source_id", None),
+        to_source_id=getattr(args, "to_source_id", None),
     )
+    if board:
+        payload = {**payload, "board": board}
     print(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True))
     return code
 
@@ -604,7 +663,43 @@ def add_query_arguments(parser: Any) -> None:
         help=(
             "Which instance a repeated designator means (the host components "
             "key). Only --part and --from/--to can be asked about; an unnamed "
-            "ambiguous name is refused rather than guessed."
+            "ambiguous name is refused rather than guessed. It constrains both "
+            "ends of --from/--to; use --from-source-id/--to-source-id for one "
+            "end each, never both forms at once."
+        ),
+    )
+    parser.add_argument(
+        "--from-source-id",
+        dest="from_source_id",
+        default=None,
+        metavar="ID",
+        help=(
+            "The instance the --from pin belongs to, for example the host "
+            "components key of one of two same-designator instances. Constrains "
+            "that end only; cannot be combined with --source-id."
+        ),
+    )
+    parser.add_argument(
+        "--to-source-id",
+        dest="to_source_id",
+        default=None,
+        metavar="ID",
+        help=(
+            "The instance the --to pin belongs to. Constrains that end only; "
+            "cannot be combined with --source-id."
+        ),
+    )
+
+    parser.add_argument(
+        "--board",
+        default=None,
+        metavar="UUID",
+        help=(
+            "Which board of a multi-board project to read, by its BOARD uuid "
+            "(the container's board id, not its title, a page uuid or a "
+            "position). A single-board project needs no flag; a project of "
+            "several boards is refused by name without one. Only the named "
+            "board is read: same-named nets on two boards are two nets (698)."
         ),
     )
 
