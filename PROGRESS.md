@@ -22,7 +22,7 @@ collects the current truth and the pointers.
 
 ### Commit
 - Branch: `main`
-- Commit: `9e40237` (owner count correction; PROGRESS entry follows)
+- Commits: `9e40237` (owner count correction); `ffad92a` (this progress entry)
 - Status: mixed working tree changes from other lines retained; no other files staged
 - Files:
   - `tests/test_owner_rules.py`
