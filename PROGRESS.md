@@ -4,6 +4,30 @@ Living index. Details live in `tasks/*.md` (one book per task) and
 `docs/implementation-log.md` (the connector debugging arc). This file only
 collects the current truth and the pointers.
 
+## [2026-12-05] 审查线未提交资产盘点与 owner 计数补账
+
+### Problem / Task
+- 用户要求把审查线已经完成但尚未提交/推送的内容统一落账；当前 `main` 工作树同时包含绘制线、shared 和环境产物，不能整树提交。
+
+### Resolution
+- 对照 `tasks/review-line.md`、`tasks/TASKMAP.md`、提交图和专用旧 worktree 逐项核验；审查线历史实现已在当前 `main`/`origin/main`，`review_view_scope.md` 仍是隔离候选，706/702–705/701 等工作树文字不能直接当作可提交生产改动。
+- 发现上一批 LCEDA 适配已登记 `lceda_cli.py` owner，但 `tests/test_owner_rules.py` 仍期待 176 个模块；将期望值补为 177，未触碰绘制线/shared 其余混合改动。
+
+### Prevention / Follow-up
+- 后续审查线提交前继续以当前 `main` 的祖先关系和实际 diff 为准，不按历史台账里的“未推送”字样重复搬运；候选补丁须等 shared CLI 空闲后按集成锁单独落地。
+
+### Verification
+- `.venv/Scripts/python.exe -m pytest tests/test_owner_rules.py tests/test_lceda_cli_adapter.py -q --basetemp=.tmp_pt_review_commit_audit` → **35 passed, 1 warning**。
+- `git diff --cached --check` 通过；仅 `tests/test_owner_rules.py` 暂存并提交。
+
+### Commit
+- Branch: `main`
+- Commit: `9e40237` (owner count correction; PROGRESS entry follows)
+- Status: mixed working tree changes from other lines retained; no other files staged
+- Files:
+  - `tests/test_owner_rules.py`
+  - `PROGRESS.md`
+
 ## [2026-12-05] V4 test v4 原理图/PCB DRC 只读复跑：能定位原因，但不能直接当板级结论
 
 ### Problem / Task
