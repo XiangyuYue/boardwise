@@ -4,6 +4,163 @@ Living index. Details live in `tasks/*.md` (one book per task) and
 `docs/implementation-log.md` (the connector debugging arc). This file only
 collects the current truth and the pointers.
 
+## [2026-12-05] V4 test v4 原理图/PCB DRC 只读复跑：能定位原因，但不能直接当板级结论
+
+### Problem / Task
+- 用户要求确认当前 DRC 是否能看到错误/警告的具体原因，并评估宿主接口边界对后续开发的影响。
+
+### Resolution
+- 通过现有 boardwise bridge 只读复核 `test v4`：原理图焦点恢复为 `P11`（uuid `9b9977fd64c61434`），调用 `sch.drc_check(strict=true,userInterface=false,includeVerboseError=true)` 返回 V4 逐条对象，当前复跑为 1 条 `warn/ATTRMATCHCODE`，携带 6 个 primitive（含 `primitiveId`、`sheet`、器件名）；这能定位涉及对象和规则，但宿主没有直接给出面向工程师的自然语言原因。
+- 临时打开 `PCB2`（uuid `260f9f1388330f3c`）调用 `pcb.drc_check(strict=true,userInterface=false,includeVerboseError=true,maxChars=400000)`，随后恢复 `P11`。返回 1 个 `Netlist Error / Import Changes` 叶子，原文 explanation 为“PCB and schematic netlist does not match…”，并带 `obj1/obj2/globalIndex/parentId`；可定位为网表不同步，但仍需 Boardwise 规则/报告层解释修复动作。
+- 上轮同一 `test v4` 原理图读取曾留有 3 条 warning（`SHOWDANDLING` 2、`ATTRMATCHCODE` 1 组），本次复跑为 1 条；因此不能把一次宿主读数硬编码成稳定板级结论，必须保存运行身份、焦点、参数、原始 payload 和时间，披露结果差异。
+
+### Prevention / Follow-up
+- DRC 证据分三层：宿主 raw payload → Boardwise 归一化/规则解释 → review/checkup verdict；不要用 `passed=false` 或空数组替代原因，也不要把宿主规则名未经核验翻译成自然语言。
+- 原理图结果要保留 V4 per-item 与 V3 aggregate 两种形状，标注 `entryShape`、`unparsed` 和 `hostWide`；跨页调用不得求和，primitive 的 `sheet` 才是归属线索。
+- PCB 结果要保留 groups/leaf/explanation，披露 `maxChars` 截断与无 severity 字段；多 PCB 工程逐板读取，不能只取第一块。
+- 官方 LCEDA CLI 仍没有可用 session；它作为可选事实提供器推进，不阻塞当前 bridge/离线主链，也不替换 Boardwise verdict。
+
+### Verification
+- `C:\Python314\python.exe -m boardwise.cli bridge status`：2 个窗口在线（`高速电机控制器`、`test v4`）。
+- `bridge call --project 'test v4' --action doc.list --params '{}'`：工程身份及 `P11`/`PCB2` UUID 与操作前后记录一致。
+- `bridge call --project 'test v4' --action sch.drc_check --params '{"strict":true,"userInterface":false,"includeVerboseError":true}'`：逐条 `ATTRMATCHCODE` 读数如上。
+- `bridge call --project 'test v4' --action pcb.drc_check --params '{"strict":true,"userInterface":false,"includeVerboseError":true,"maxChars":400000}'`：`Import Changes` 网表不一致读数如上。
+- 全程未保存、未修改设计；未调用官方 CLI `invoke`。bridge daemon 曾短暂未启动，前台恢复后复核成功。
+
+### Commit
+- Branch: `main`
+- Commit: `18c8979` (LCEDA DRC adapter code commit; this progress correction follows it)
+- Status: working tree changes not committed yet (pre-existing mixed changes retained)
+- Files:
+  - `PROGRESS.md`
+
+## [2026-12-04] LCEDA CLI 原理图 DRC 只读适配（静态合同，官方 CLI 未验收）
+
+### Problem / Task
+- 用户明确指出立创 EDA 同时提供原理图 DRC 与 PCB DRC，Boardwise 的可选 LCEDA CLI 适配不能只覆盖 PCB；原理图必须调用 `SCH_Drc.check`。
+
+### Resolution
+- 在 `src/boardwise/lceda_cli.py` 增加封闭操作 `schematic-fresh`，固定构造 `await eda.sch_Drc.check(true, false, true)`；原理图没有 cached-result 接口，不复用 PCB 的 `IPCB_DrcResult` 状态机。
+- 原理图身份要求当前文档为 schematic，payload 必须是原样 `ISCH_DrcError[]`；数组长度进入 coverage，空数组可作为完整的原生事实，但不生成 boardwise verdict。PCB `cached` / `get-fresh` 语义保持不变。
+- 同步 `tests/test_lceda_cli_adapter.py`、`tasks/lceda_cli_readonly_adapter.md` 与 `evidence/lceda-cli-inventory/README.md`；记录 bridge V4 `test v4` 的只读原理图 DRC 事实为 3 条 warning（`SHOWDANDLING` 2、`ATTRMATCHCODE` 1 组）。该结果来自 boardwise bridge，不冒充官方 CLI session 证据。
+
+### Prevention / Follow-up
+- 官方 CLI `doctor`/`session list` 当前仍未绑定编辑器 session，因此本批只能交“静态合同/未验收”；后续须在 `test`/`test2` R1 身份满足且官方 session 可用时，分别记录 schematic 与 PCB 的 CLI envelope、页 UUID、session 和 payload SHA，不自动 `open` 或切页。
+- 只读 evidence 尚未消费到 `engines/drc.py` 或顶层 review/checkup；需另立 shared/assembly 集成锁批。
+
+### Verification
+- 聚焦命令：`.venv\Scripts\python.exe -m pytest tests/test_lceda_cli_adapter.py tests/test_owner_rules.py -q --basetemp=.tmp_pt_schematic_adapter_final3` → **35 passed, 1 warning in 8.48s**；另修正非法 operation 的失败 envelope，使其 `capability=null`，避免把未执行的请求误报成某项宿主能力。
+- 变异：原理图非数组 payload 守卫 → **1 failed, 19 passed**；焦点页守卫 → **1 failed, 19 passed**；顶层 `ok` 守卫 → **1 failed, 19 passed**；每次均用 `.tmp_lceda_cli_adapter` 备份恢复并核 SHA-256，恢复后 35 条聚焦测试通过。
+- 未跑全量 pytest、connector、DSH、Rust；未调用官方 CLI `invoke`，未写工程、保存或切页。
+
+### Commit
+- Branch: `main`
+- Commit: `18c8979`
+- Status: working tree changes not committed yet (pre-existing mixed changes retained)
+- Files:
+  - `src/boardwise/lceda_cli.py`
+  - `tests/test_lceda_cli_adapter.py`
+  - `tasks/lceda_cli_readonly_adapter.md`
+  - `evidence/lceda-cli-inventory/README.md` (ignored evidence path)
+  - `PROGRESS.md`
+
+## [2026-12-04] LCEDA CLI 真实 DRC 探针被 R1 身份闸阻断
+
+### Problem / Task
+- 继续验证第一批官方 LCEDA CLI 只读 DRC 适配（`PCB_Drc.getDrcResult` / `checkDetailed`）。
+- 真机范围只允许任务书逐字点名的 `test` / `test2`，未满足身份前不得调用 DRC。
+
+### Resolution
+- `.venv` 使用 Python 3.14，但其 `_ssl` DLL 加载失败；未修改虚拟环境，改用系统
+  `C:\Python314\python.exe` 只读运行同一条 bridge 命令，SSL 与 `websockets` 均可用。
+- `boardwise bridge status` 成功连接 1 个窗口，但焦点工程为“高速电机控制器”，工程 UUID
+  为 `c81347e784893381adeabded507a2a17cae8efa18aa27006119485900eab7f10`，不属于本批白名单。
+- 只读 `boardwise bridge call --action doc.list` 复核：活动页为原理图 `P1`（UUID
+  `4bf0bbc744593a2a`），该工程有两个 PCB 页 `PCB1`/`PCB2`，但项目名仍为“高速电机控制器”，
+  不能用内容相似度或 PCB 存在来替代 `test`/`test2` 身份。
+- 因 R1 未满足，未调用官方 CLI `invoke`、`getDrcResult` 或 `checkDetailed`，
+  未打开/切换/保存工程，未终止任何 LCEDA 进程。
+
+### Prevention / Follow-up
+- 请先在 LCEDA Pro 中打开并聚焦任务书点名的 `test` 或 `test2`，并确认工程名逐字一致；
+  下一步仍先复核 `boardwise bridge status`/身份，再做只读 DRC probe。当前不把生产工程当替代目标。
+
+### Verification
+- `C:\Python314\python.exe -c "import ssl; ..."`：SSL `OpenSSL 3.0.19` 可导入。
+- `C:\Python314\python.exe -m boardwise.cli bridge status`：连接 1 个非白名单窗口。
+- `C:\Python314\python.exe -m boardwise.cli bridge call --action doc.list`：活动原理图 P1，
+  同工程 PCB1/PCB2，R1 仍不满足。
+- `.venv\Scripts\python.exe -m pytest tests/test_lceda_cli_adapter.py tests/test_owner_rules.py -q
+  --basetemp=.tmp_pt_lceda_cli_probe_final`：**30 passed, 1 warning in 15.51s**；系统 Python
+  可跑桥但未安装 pytest，未改动 `.venv`。
+
+### Commit
+- Branch: `main`
+- Commit: `4fc3eeb2cb28a5b5474e197d5645c2ffa2106da6`
+- Status: working tree changes not committed yet (pre-existing mixed changes retained)
+- Files:
+  - `PROGRESS.md`
+
+## [2026-12-04] LCEDA CLI 适配定位确认（仅分析，未改代码）
+
+- 按 `boardwise` skill、产品边界、roadmap、bridge/审查任务书核对：官方 `easyeda-client-cli`（V4.1.60+）属于宿主通道层，boardwise 的护城河仍是离线解析、语义审查、诚实 verdict 和受守卫写入。当前结论是「做可选的 V4 兼容适配，不把官方 CLI 变成核心依赖，也不与其争通道层」。
+- 候选优先级：只读 capability/版本探测与结构化 envelope → 按一次运行批量取得活动工程身份、几何/网表、原生 render/export 证据 → 与现有 bridge 输出做语义对拍。保留离线 `.epro2`/`.eprj3` 主路径、R1 身份/多窗口寻址、bridge 白名单/审计、Python 规则与 verdict；不做任意 JS 透传、写操作直通、第二套模型或 TS 重算结论。
+- 仅作讨论，没有真机、联网、CLI 集成、测试或 Git 操作；V3 宿主已停止支持，后续若立项只按 V4 能力探测和 `test`/`test2` 授权范围设计。
+- HEAD: `4fc3eeb2cb28a5b5474e197d5645c2ffa2106da6`; 分支 `main`；工作树本来就是混合未提交状态，本轮未新增代码文件。
+
+## [2026-12-04] LCEDA CLI 官方能力盘点与第一批任务书（静态证据）
+
+- 读取官方随包 `D:\lceda-pro\docs\cli-for-ai.md` / `easyeda-cli.md`，并用 `resources/app/cli-node.js` 的 `--help`、`doc api` 查询确认官方安装树：`version=v41.2.1-jlc-sa-win-x64.6`、包 `4.1.123.e61f456f`、Windows 文件版本 `4.1.123`。PATH 中的 `easyeda-agent v1.4.8` 明确排除，未把两个 CLI 混用。
+- `PCB_Drc.checkDetailed({includeGroups?}) → IPCB_DrcResult`、`PCB_Drc.getDrcResult() → IPCB_DrcResult` 的精确签名已记录；`state=notChecked/checking/passed/failed/incomplete`、`failedItems>0`、`INCOMPLETE_RESULT` 和 `minDistance/clearance` 的 10-mil 单位均写入证据。当前没有官方 CLI 真机 capability 结果。
+- 新增[官方 CLI 盘点报告](evidence/lceda-cli-inventory/README.md)和[只读 DRC 适配任务书](tasks/lceda_cli_readonly_adapter.md)。任务书把首批限制为封闭的 `getDrcResult`/`checkDetailed` evidence adapter，禁止任意 `invoke`、自动 `open`、写设计和替换 boardwise verdict；真实 probe 只允许逐字点名的 `test`/`test2`。
+- 实际探针还记录了 `session list=[]`、`doctor.connected=false`，以及 `mode query` 的 WMIC `ENOENT`；这些只作为环境事实，未被写成 API 不支持。未运行生产测试、未接入代码、未做真机/bridge/connector/DSH、未执行 Git 写操作。
+- HEAD：`4fc3eeb2cb28a5b5474e197d5645c2ffa2106da6`；分支 `main`；工作树继续保留他人未提交改动。
+
+## [2026-12-04] LCEDA CLI 第一批只读 DRC 合同适配（未真机）
+
+- 新增 assembly-owned `src/boardwise/lceda_cli.py`：只构造官方 CLI 的固定
+  `PCB_Drc.getDrcResult` / `PCB_Drc.checkDetailed` source，读取工程/页身份和编辑器版本，输出
+  `boardwise.lceda-cli-evidence/1` envelope；不自动 `open`、不执行任意 JS、不写设计、不生成
+  boardwise verdict。模块 owner 已登记，未接顶层 CLI、bridge、connector、DSH 或 review 报告。
+- 新增 `tests/test_lceda_cli_adapter.py`，覆盖 envelope/身份/PCB 守卫、状态完整性、failed 事实、
+  payload hash、10-mil 单位、超时/异常和不折叠空 DRC。聚焦回归命令带独立 basetemp，实际为
+  **30 passed, 1 warning in 15.56s**；warning 是现有 `_ctypes`/pytest cache 环境提示。
+- 主代理变异复验：删除顶层 `ok` 守卫 → **2 failed / 13 passed**；把 `notChecked/checking/incomplete`
+  放行成 complete → **3 failed / 12 passed**；均 cp 备份恢复并复绿。adapter 恢复 SHA-256 为
+  `84D652FB014D486D93EC07BF189866C3891C37E1AD168697B867382EF0E03700`。
+- 本批只证明 fake/合同层，未调用 `D:\lceda-pro` 真实 session、未碰 bridge/EDA、未跑全量或
+  四线；真实 capability probe 仍需另立任务书，目标只允许 `test`/`test2`。工作树混合未提交，
+  未执行任何 Git 写操作。
+
+## [2026-12-04] 审查线：原理图空、PCB 有独立检查时的报告措辞（隔离验收）
+
+- `main@4fc3eeb2cb28a5b5474e197d5645c2ffa2106da6` 混合工作树，未提交。为避开共享 CLI 的绘制开发，只在隔离副本改审查首报、旧报告重判与覆盖行；**主树源码未改，候选未集成**。任务和补丁入口在[审查任务书](tasks/review_view_scope.md)。
+- 匿名 `.epro2` 首报与从旧 JSON 重判的回归：新用例 **17 passed**；独立关闭披露/误认空板两项变异分别 **4 failed** / **2 failed**，复制恢复后 SHA-256 一致。最终聚焦 **165 passed, 1 deselected**，未跑全量或真机。
+- 706 留档副本回放：原理图 0 器件/0 网，PCB 168 器件/35 项检查；修复后三处结论不再称「整次审查没有输入」。原 80 条发现、宿主 PCB DRC 未跑、`incomplete` / 3 全部不变。下一步仅在共享 CLI 交接后串行集成；[验收记录](evidence/review-view-scope/verification.md)。
+
+## [2026-12-04] 已删除本地审查分支 review-v4，旧工作树留存
+
+- 经岳单独确认，删除前 `git rev-list --left-right --count review-v4...main` 为 `0 / 227`，无工作树占用；`git branch -d -- review-v4` 返回 `Deleted branch review-v4 (was 7d62a58).`。删除后 `git show-ref --verify --quiet refs/heads/review-v4` 退出 1。原提交仍在 `main` 历史中，可由 `7d62a58` 重建分支名。
+- `git worktree list --porcelain` 复核：主仓仍在 `main` / `4fc3eeb2cb28a5b5474e197d5645c2ffa2106da6`，`.tmp_review_line` 保持 `detached` 于 `7d62a58`；上批记录的 41 个证据文件汇总 SHA-256 不变。未改源码、未动远端或绘制线、未提交；未跑测试。`AGENTS.md`、`tasks/review-line.md`、`tasks/shared-platform.md` 的旧分支指引待同步。
+
+## [2026-12-04] 旧审查工作树已解绑（保留本地分支）
+
+- 经岳确认，仅在 `.tmp_review_line` 执行 `git switch --no-recurse-submodules --detach 7d62a58249922188d9af761be5b569f9d93fcbd8`。`git worktree list --porcelain` 确认旧目录仍注册在原提交，状态为 `detached`；`git for-each-ref` 确认 `review-v4` 仍在同一提交，已无工作树占用。主仓仍是 `main` / `4fc3eeb2cb28a5b5474e197d5645c2ffa2106da6`，未动绘制线改动。
+- `.tmp_038g`、`.tmp_038i`、`.tmp_v4_online_038g` 三个目录的 41 个顶层文件前后汇总 SHA-256 同为 `6a1dff4004f6d1b73385d251d5147bef02c2c720ede654fe573b191dab0ede54`。本次未删目录、未删分支、未提交、未推送；未改代码，未跑测试。删除本地 `review-v4` 单独待确认。
+
+## [2026-12-04] 审查与绘制共用 main 的可行性（待裁）
+
+- 本地 `main` 为 `4fc3eeb2cb28a5b5474e197d5645c2ffa2106da6`，有未提交改动。`git rev-list --left-right --count review-v4...main` 为 `0 / 227`，`git merge-base --is-ancestor review-v4 main` 退出 0。旧分支没有独有提交，但仍由 `.tmp_review_line` 检出：三个 ignored 目录的顶层分别有 28、6、7 个文件，另有一处拒绝访问，不能判为可回收。
+- 建议共用 `main` 时先列两线写入清单；706 离线分诊可先独立做。绘制在改 `cli.py`、`core/changeplan.py`、`tests/test_doc_claims.py` 等，审查不得混改。共享改动、全量、真机及同一暂存区的提交须错开。若停用旧分支，可把旧工作树停在原提交 `7d62a58` 后仅删除本地分支名，两步 git 写分别确认；目录和证据留原位，再同步派单入口。本次未改分支、工作树注册或源码，未跑测试。
+
+## [2026-12-04] 审查线资产与待办盘点（讨论基线）
+
+- 以本地 `main` / `origin/main` 的 `4fc3eeb2cb28a5b5474e197d5645c2ffa2106da6` 为盘点基线。`git rev-list --left-right --count review-v4...main` 为 `0 / 227`；专用工作树不是最新实现，未同步分支、未动主仓既有混合改动。
+- [审查派单入口](tasks/review-line.md)中的 701 已进 `4509eb8`；702–706 已进 `4fc3eeb`，均晚于本地 `v0.6.5` 预览标签。规则注册、资料货架和评测器是独立资产；[审查 SOP](docs/review-sop.md)区分交付收据与板级结论。#87②⑤ 有 [test V4 验收记录](tasks/087f3_pcb_visual_docs_live.md)，不代替提出人复验。
+- 对照 [706 任务书](tasks/706_near_zero_hole_placeholder.md)、本地差分和保存的 `report.json`：107→80，删除 27、新增 0；0 ERROR / 59 WARN / 21 INFO，`report.conclusion.verdict=incomplete`、exit 3。40 条 WARN 属器件间距。建议下一批仅抽至多 3 条逐项分诊；外部层映射、地铜孤岛与 17 份手册解析失败另等对应样本，不视为已修。
+- 同一报告还有一项可独立验收的措辞问题：`model.view=schematic` 为 0 器件/0 网，但 `pcb_review.boards[0]` 读到 168 个器件、执行 35 项检查、产生 80 条发现；`conclusion.oneLiner` 却写「整次审查没有输入」。候选任务是分开披露两种视图，保留宿主 PCB DRC 未跑、`incomplete` 与真正全空输入的拒绝，不更改电气判据。
+- 本轮只做本地 Git、代码、台账和既有产物的静态核对；未执行测试、checkup 或真机、未改实现，未提交。以上建议未派单。
+
 ## [2026-11-30] 654–660 审查线实板反馈漏洞闭环
 
 - 修复 harvest 九条身份/收录/证据洞（643A-1…9）与跨板 Markdown 注入（640A-N2）：

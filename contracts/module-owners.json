@@ -143,6 +143,7 @@
     "parsers/kicad.py": "shared",
     "parsers/schematic.py": "shared",
     "pcb_connection.py": "assembly",
+    "lceda_cli.py": "assembly",
     "pcb_path.py": "assembly",
     "pcb_gate.py": "assembly",
     "pcb_netpath.py": "assembly",
