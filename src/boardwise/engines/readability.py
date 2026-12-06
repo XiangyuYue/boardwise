@@ -87,8 +87,12 @@ kind                                what it refuses
 ``shared-net-expression-split``     one shared net stated a wire in one place and
                                     a name in another, or a label in one module
                                     and a flag in the other
-``main-path-edge-not-wired``        a flow edge the presentation marks
-                                    `mainPath` whose connection is not a wire
+``cross-island-main-path``          a flow edge the presentation marks `mainPath`
+                                    between two modules: a cross-island edge is
+                                    joined by labels/flags, never by a conductor
+``cross-module-wire``               the drawing itself carries a conductor whose
+                                    outer ends land in two module frames, whether
+                                    or not any `mainPath` mark says so
 ``page-keepout-conflict``           a stated keep-out lands on a module frame
 ==================================  ==========================================
 
@@ -100,8 +104,18 @@ between a port and its own frame's edge. And ``shared-net-expression-split`` is
 the page's version of ``uniform-gnd``: two modules that name the same net must
 name it the same way, because the join happens **by name**, and a net that is a
 wire in one module and a label in the other is a drawing whose reader cannot tell
-whether the two are one connection (the exception is a whole ``mainPath`` edge,
-which is one wire and no name at either end).
+whether the two are one connection.
+
+**700AN — the cross-island rule has no exception.** The two kinds above replace
+the old ``main-path-edge-not-wired`` (which *required* a `mainPath` edge to be
+drawn as one wire and refused only when that wire was missing). The handbook is
+the other way round: 跨岛 0 导线，只凭标签/旗标，没有例外
+(`docs/schematic-style-spec.md` S-15, `docs/multi-island-design.md` sec.7). So a
+page-level `mainPath` mark is refused as an input (`cross-island-main-path`), and
+any conductor the geometry actually runs between two frames is refused on its own
+(`cross-module-wire`) — even with no mark at all, so a hand-built or stale
+`LayoutPlan` cannot slip past the compiler's early refusal. A legal boundary is
+still a label at each end or a flag at each end on the same net, and it passes.
 
 What this domain deliberately does **not** do: it does not require the frames to
 be *exactly* the module's bounding box. A frame is a stated page fact, and what
@@ -186,7 +200,6 @@ from boardwise.core.pagelayoutplan import PageLayoutPlan
 from boardwise.core.presentationspec import (
     TEXT_PLACEMENT_NATIVE,
     PresentationSpec,
-    main_path_wire,
 )
 from boardwise.core.symbolprofile import (
     FLAG_GLYPH_KIND_GND,
@@ -215,8 +228,9 @@ __all__ = [
     "HARD_KINDS",
     "KIND_COLLINEAR_WIRE_OVERLAP",
     "KIND_DANGLING_WIRE_END",
+    "KIND_CROSS_ISLAND_MAIN_PATH",
+    "KIND_CROSS_MODULE_WIRE",
     "KIND_GEOMETRY_OUTSIDE_FRAMES",
-    "KIND_MAIN_PATH_EDGE_NOT_WIRED",
     "KIND_MODULE_FRAME_OVERFLOW",
     "KIND_NAME_ROW_VERTICAL",
     "KIND_NATIVE_LABEL_OFF_CARRIER",
@@ -433,10 +447,23 @@ KIND_GEOMETRY_OUTSIDE_FRAMES = "geometry-outside-module-frames"
 KIND_MODULE_PART_UNASSIGNED = "module-part-unassigned"
 KIND_WIRE_THROUGH_MODULE_FRAME = "wire-through-module-frame"
 KIND_SHARED_NET_EXPRESSION_SPLIT = "shared-net-expression-split"
-KIND_MAIN_PATH_EDGE_NOT_WIRED = "main-path-edge-not-wired"
+#: 700AN: a page-level ``flow[].mainPath`` edge is refused as a declaration, not
+#: only when its wire fails. The drawing rules keep cross-island connections to
+#: labels and flags — "跨岛 0 导线，没有例外" (`docs/schematic-style-spec.md` S-15,
+#: `docs/multi-island-design.md` sec.7) — so a mainPath mark on a page of two
+#: islands is an input that asks for a conductor the page may not draw.  Refused
+#: even when the page carries a legal label/flag boundary: the mark itself is the
+#: defect, and the fix is to merge the two modules (real copper) or to drop it.
+KIND_CROSS_ISLAND_MAIN_PATH = "cross-island-main-path"
+#: 700AN: the same rule read from the **geometry**, so a hand-built or old
+#: ``LayoutPlan`` cannot bypass the compiler's own refusal: any conductor whose
+#: two outer ends land in two module frames is a cross-island wire, whether or not
+#: the presentation still says ``mainPath``.  A name (label / flag) at each end is
+#: the only legal expression; the mark is not required for this to be a defect.
+KIND_CROSS_MODULE_WIRE = "cross-module-wire"
 KIND_PAGE_KEEPOUT_CONFLICT = "page-keepout-conflict"
 
-#: The eight page kinds, in the order :func:`check_page` reports them.
+#: The page kinds, in the order :func:`check_page` reports them.
 PAGE_KINDS: tuple[str, ...] = (
     KIND_MODULE_FRAME_OVERFLOW,
     KIND_MODULE_FRAME_OVERLAP,
@@ -444,7 +471,8 @@ PAGE_KINDS: tuple[str, ...] = (
     KIND_MODULE_PART_UNASSIGNED,
     KIND_WIRE_THROUGH_MODULE_FRAME,
     KIND_SHARED_NET_EXPRESSION_SPLIT,
-    KIND_MAIN_PATH_EDGE_NOT_WIRED,
+    KIND_CROSS_ISLAND_MAIN_PATH,
+    KIND_CROSS_MODULE_WIRE,
     KIND_PAGE_KEEPOUT_CONFLICT,
 )
 
@@ -3440,10 +3468,11 @@ def check_page(
     passes the values it compiled with; the defaults are this module's own
     statement of the same rules. There is deliberately **no member-count
     parameter**: 069 sec.7 retired the count at this scale ("a rail is a bus at
-    any fan-out") and the one crossing net a page draws as a wire is the
-    `mainPath` one (:func:`~boardwise.core.presentationspec.main_path_wire`,
-    096), so a parameter nothing consults is not stated at all (097 removed the
-    one that was accepted and validated but never read). The lattice grid is
+    any fan-out"), and since 700AN a page draws **no** crossing net as a wire —
+    a cross-island boundary is a label or a flag at each end, refused by
+    ``cross-island-main-path`` when declared and by ``cross-module-wire`` when
+    drawn — so a parameter for it is not stated at all (097 removed the one that
+    was accepted and validated but never read). The lattice grid is
     deliberately *not* a parameter either: the page domain measures frames and
     wires, not lattice alignment.
     """
@@ -3494,15 +3523,24 @@ def check_page(
     violations.extend(_check_shared_expressions(
         plan, circuit_spec, presentation_spec, frames, cross,
     ))
-    violations.extend(_check_main_paths(
-        presentation_spec, circuit_spec, frames, cross,
-    ))
+    violations.extend(_check_main_paths(presentation_spec, frames))
+    violations.extend(_check_cross_module_wires(cross))
     violations.extend(_check_page_keepouts(frames, reserved))
+    # One enumeration of what the page draws, shared by the keep-out rule and the
+    # spatial audit (700AK) instead of two: the audited objects must be exactly the
+    # objects the page gate tests, or the audit describes a page nobody checks.
+    drawn = _page_drawn_objects(
+        plan, placed, profile_map, frames, membership, nets_by_module,
+    )
     violations.extend(_check_page_keepouts_on_objects(
         plan, placed, profile_map, frames, membership, nets_by_module, reserved,
+        drawn=drawn,
     ))
 
-    metrics, reasons = _page_metrics(plan, presentation_spec, frames, cross)
+    metrics, reasons = _page_metrics(
+        plan, presentation_spec, frames, cross,
+        page_box=page_layout.page_box, drawn=drawn,
+    )
     return CheckResult(
         hard_violations=violations, soft_metrics=metrics, soft_reasons=reasons,
     )
@@ -4192,8 +4230,11 @@ def _check_shared_expressions(
     The join between two modules happens **by name** in the editor (054 C7: the
     netlist is project-level), so the page may not leave a shared net half-wired
     and half-named, and may not name it with a flag in one module and a label in
-    the other. The one exception is the whole `mainPath` edge: there the
-    connection is a wire end to end, so no name is required at either end.
+    the other. There is **no** wire exception here any more (700AN): a conductor
+    between two frames is refused on its own evidence by
+    :func:`_check_cross_module_wires`, so "joined" below can only describe a
+    drawing that is already a violation of S-15 — this rule reports the naming
+    disagreement it also carries.
 
     "the other" is load-bearing: the rule is about two **different** modules
     disagreeing about how to name one net. A single module that states a net both
@@ -4273,79 +4314,75 @@ def _shared_nets(
 
 def _check_main_paths(
     presentation_spec: PresentationSpec,
-    circuit_spec: CircuitSpec,
     frames: Mapping[str, Box],
-    cross: Sequence[tuple[int, str, str, str]],
 ) -> list[HardViolation]:
-    """A `mainPath` edge the reader is meant to follow is a wire, or it says so.
+    """A page-level `mainPath` edge is refused as an **input** (700AN).
 
-    056 sec.3: a main-path edge that ended up named instead of wired is reported
-    and *named* — never silently downgraded. The rule here is the checkable half
-    of that: the edge must be joined by a cross-module wire, and which shared net
-    may *be* that wire is not this module's judgement — it is
-    :func:`~boardwise.core.presentationspec.main_path_wire`, the same function the
-    page compiler picks each port's style with (096). A second copy of the rule
-    here (the member-count threshold 069 sec.7 retired: `power` with more than
-    `high_fanout` members is a bus) is what made a four-member rail a wire to the
-    compiler and a bus to the checker, so a page the compiler had just drawn was
-    refused by the checker on the same pass.
+    The rule this replaces (`main-path-edge-not-wired`, retired here) required the
+    edge to be drawn as one wire and reported the edge only when that wire was
+    missing. The handbook is the other way round: 跨岛 0 导线，只凭标签/旗标，没有例外
+    (`docs/schematic-style-spec.md` S-15, `docs/multi-island-design.md` sec.7), so
+    the mark itself is the defect — there is no geometry in which a `mainPath`
+    between two modules is legal, and no shared net that could make it so.
+
+    Both ends must be placed on this page before the edge is judged (an edge that
+    names a module this page does not place is the compiler's reference problem,
+    not a page finding). The fix is written into the evidence: merge the two
+    modules when they are one copper connection, or drop the mark — the existing
+    labels/flags already express a real cross-island boundary.
     """
-    nets_by_module = _nets_by_module(circuit_spec, presentation_spec)
     out: list[HardViolation] = []
     for edge in presentation_spec.main_path_edges():
-        pair = {edge.from_module, edge.to_module}
-        if not pair <= set(frames):
-            continue  # a page that does not place both modules: the compiler refuses
-        shared = _shared_nets(nets_by_module, edge.from_module, edge.to_module)
-        eligible: list[str] = []
-        for net_id in shared:
-            net = circuit_spec.net(net_id)
-            if main_path_wire(
-                presentation_spec,
-                net.cls if net is not None else None,
-                (edge.from_module, edge.to_module),
-            ):
-                eligible.append(net_id)
-        wired = [
-            net_id for _index, net_id, left, right in cross
-            if {left, right} == pair and net_id in eligible
-        ]
-        if wired:
-            continue
+        if not {edge.from_module, edge.to_module} <= set(frames):
+            continue  # a page that does not place both modules: nothing to judge
         out.append(HardViolation(
-            kind=KIND_MAIN_PATH_EDGE_NOT_WIRED,
+            kind=KIND_CROSS_ISLAND_MAIN_PATH,
             objects=(
                 f"presentationSpec.flow[{edge.from_module}->{edge.to_module}]",
             ),
             evidence=(
-                "the presentation marks this edge main-path, but no wire joins the "
-                f"two modules ({_main_path_reason(shared, eligible)}) — the edge is "
-                "wired end to end or the mark is dropped; a main-path edge is not "
-                "downgraded to a name quietly"
+                "the presentation marks this page-level flow edge mainPath, and two "
+                "modules are two islands: a cross-island connection is stated by a "
+                "label or a flag at each end, never by a conductor (S-15 / "
+                "multi-island sec.7 — '跨岛 0 导线，没有例外'). If the two sides are "
+                "one copper connection, merge them into one module/island; if they "
+                "really are separate islands, drop the mainPath mark and let the "
+                "labels/flags state the boundary"
             ),
         ))
     return out
 
 
-def _main_path_reason(shared: Sequence[str], eligible: Sequence[str]) -> str:
-    """Why a main-path edge has no wire: which of its shared nets it could use."""
-    if not shared:
-        return "the two modules share no net at all"
-    buses = [net_id for net_id in shared if net_id not in set(eligible)]
-    if not eligible:
-        return (
-            "the nets they share are all buses, which are always expressed by "
-            f"name ({', '.join(buses)})"
-        )
-    return (
-        "the nets they share that could be wired are "
-        + ", ".join(eligible)
-        + (
-            ", and " + ", ".join(buses) + " is a bus"
-            if buses
-            else ""
-        )
-    )
+def _check_cross_module_wires(
+    cross: Sequence[tuple[int, str, str, str]],
+) -> list[HardViolation]:
+    """The same rule read from the **drawing** — a mark is not required (700AN).
+
+    ``cross`` is :func:`_cross_module_wires`' answer: one entry per conductor whose
+    outer ends land in two module frames. Such a conductor is exactly the
+    cross-island wire S-15 forbids, so it is refused on its own evidence even when
+    the presentation carries no ``mainPath`` mark at all — a hand-built or stale
+    ``LayoutPlan`` cannot bypass the compiler's early refusal this way, and a page
+    whose spec is silent about the two modules is not thereby allowed to draw one.
+    """
+    out: list[HardViolation] = []
+    for index, net, left, right in cross:
+        out.append(HardViolation(
+            kind=KIND_CROSS_MODULE_WIRE,
+            objects=(
+                f"segments[{index}]",
+                f"pageLayout.modules[{left}]",
+                f"pageLayout.modules[{right}]",
+            ),
+            evidence=(
+                f"a conductor of net {net!r} runs from module {left!r} into module "
+                f"{right!r} — the page does not draw a wire between two islands "
+                "(S-15 / multi-island sec.7: 跨岛 0 导线，只凭标签/旗标). A boundary "
+                "is a label or a flag at each end; a connection that must be copper "
+                "makes the two modules one module, so the split is what to change"
+            ),
+        ))
+    return out
 
 
 def _check_page_keepouts(
@@ -4469,6 +4506,13 @@ def _check_page_keepouts_on_objects(
     membership: Mapping[str, tuple[str, ...]],
     nets_by_module: Mapping[str, tuple[str, ...]],
     keepouts: Sequence[Box],
+    *,
+    drawn: tuple[
+        list[tuple[str, Box, frozenset[str]]],
+        list[tuple[str, list[tuple[float, float]], frozenset[str]]],
+        list[tuple[str, tuple[float, float], frozenset[str]]],
+    ]
+    | None = None,
 ) -> list[HardViolation]:
     """A page-level keep-out may not land on **any object the page draws**.
 
@@ -4490,9 +4534,11 @@ def _check_page_keepouts_on_objects(
     """
     if not frames or not keepouts:
         return []
-    boxed, wired, tipped = _page_drawn_objects(
-        plan, placed, profile_map, frames, membership, nets_by_module,
-    )
+    if drawn is None:  # a caller checking one keep-out outside `check_page`
+        drawn = _page_drawn_objects(
+            plan, placed, profile_map, frames, membership, nets_by_module,
+        )
+    boxed, wired, tipped = drawn
     out: list[HardViolation] = []
     for index, keep in enumerate(keepouts):
         clear = {
@@ -4547,6 +4593,14 @@ def _page_metrics(
     presentation_spec: PresentationSpec,
     frames: Mapping[str, Box],
     cross: Sequence[tuple[int, str, str, str]],
+    *,
+    page_box: Box | None = None,
+    drawn: tuple[
+        list[tuple[str, Box, frozenset[str]]],
+        list[tuple[str, list[tuple[float, float]], frozenset[str]]],
+        list[tuple[str, tuple[float, float], frozenset[str]]],
+    ]
+    | None = None,
 ) -> tuple[dict[str, float], dict[str, list[str]]]:
     """The page's raw optimization values, one reason per value (052 sec.6).
 
@@ -4555,6 +4609,14 @@ def _page_metrics(
     — never a total, and never mixed with the drawing's own metrics: this is what
     the page layer ranks on, and a single number would let a shorter wire buy back
     a backwards reading order.
+
+    ``page_min_module_gap`` measures the **stated frames**, and a frame is what the
+    document claims, not what the page draws. 700AK adds six keys below it that
+    measure the objects actually drawn (:func:`_page_spatial_metrics`):
+    ``page_spatial_audit``, ``page_min_drawing_gap``, ``page_min_frame_margin``,
+    ``page_min_drawing_margin``, ``page_frame_utilization`` and
+    ``page_drawing_utilization``. Every key above keeps its name, its value and its
+    meaning, and none of the new ones ranks, passes or fails anything.
     """
     metrics: dict[str, float] = {}
     reasons: dict[str, list[str]] = {}
@@ -4645,6 +4707,13 @@ def _page_metrics(
     else:
         metrics["page_area"] = UNMEASURED
         reasons["page_area"] = ["no module on the page, so it occupies nothing"]
+
+    if drawn is not None:
+        spatial, spatial_reasons = _page_spatial_metrics(
+            page_box, presentation_spec, frames, drawn,
+        )
+        metrics.update(spatial)
+        reasons.update(spatial_reasons)
     return metrics, reasons
 
 
@@ -4665,6 +4734,461 @@ def _frame_bounds(frames: Iterable[Box]) -> Box:
         min(box[0] for box in boxes), min(box[1] for box in boxes),
         max(box[2] for box in boxes), max(box[3] for box in boxes),
     )
+
+
+# ------------------------------------- page: the island spatial audit (700AK)
+#
+# The numbers above measure the *stated frames*. A frame is what the document
+# claims a module occupies, and what a reader sees is the objects the page
+# actually draws: bodies, pin tips, designator and value rows, pin rows, net
+# names, flag glyphs and flag names, and wire polylines. Any of them may reach
+# past its frame, stand in no frame at all, or ride a wire that leaves one module
+# and enters another — and "the frames are 100 units apart" says nothing about a
+# tip of one island being 12 units from a value row of the other.
+#
+# These six keys are that second reading. They are **additive**: every key and
+# every hard gate above keeps its name, value and meaning, and no number here
+# ranks, passes or fails a page (a soft metric that could pass a page would be a
+# gate nobody declared). The frames still decide legality; this decides what an
+# engineer can be told about one island at a time.
+
+#: The four page sides, in the order their margins are reported.
+_PAGE_SIDES = ("left", "bottom", "right", "top")
+
+#: Why an object stands outside every island's local drawing, in two sentences
+#: a reason line can use verbatim. A wire that leaves one frame and enters
+#: another is *not* ambiguous: it is held whole by no single frame, which is the
+#: first bucket, and it must never be pushed into one island's bounds.
+_UNASSIGNED_NO_WHOLE = "that no single module frame holds whole"
+_UNASSIGNED_AMBIGUOUS = "that more than one module frame holds whole"
+
+
+@dataclass(frozen=True)
+class _DrawnObject:
+    """One final drawn object, in the one shape the spatial audit measures.
+
+    :func:`_page_drawn_objects` returns three shapes because a body is a
+    rectangle, a pin tip is a point and a conductor is a polyline; this keeps all
+    three, with their kind, so the distance between two of them is the **exact**
+    metric their geometry calls for (box-to-box, point-to-box, run-to-box,
+    point-to-run, run-to-run) and never a bounding-box approximation. The box is
+    a *pruning* device only — :func:`_drawn_gap` never returns it.
+    """
+
+    name: str
+    kind: str  # "box" | "point" | "wire"
+    box: Box | None
+    points: tuple[tuple[float, float], ...]
+
+    @property
+    def bounds(self) -> Box:
+        """The object's own extent — what the audit's bounds and pruning read."""
+        if self.box is not None:
+            return self.box
+        return _bounds(self.points)
+
+
+@dataclass(frozen=True)
+class _SpatialAudit:
+    """What the page draws, split into the islands that hold it whole.
+
+    ``local`` is ``module id -> objects held wholly by exactly that frame``,
+    ``bounds`` is the same modules' measured drawing extents (absent when a
+    module holds nothing whole), and ``unassigned`` groups the leftovers by the
+    reason they are leftovers — named, never dropped: an object the audit cannot
+    place is the interesting one, and a metric that quietly left it out would
+    report a cleaner page than exists.
+    """
+
+    objects: tuple[_DrawnObject, ...]
+    local: dict[str, tuple[_DrawnObject, ...]]
+    bounds: dict[str, Box]
+    unassigned: dict[str, tuple[str, ...]]
+
+
+def _segment_segment_gap(
+    start: tuple[float, float],
+    end: tuple[float, float],
+    other_start: tuple[float, float],
+    other_end: tuple[float, float],
+) -> float:
+    """Distance between two straight runs, 0 when they cross or touch.
+
+    The one geometry this module did not already have: a box-to-run and a
+    point-to-run gap exist (:func:`_box_run_gap`, :func:`_point_run_gap`), but two
+    conductors need their own answer, and the bounding box of a polyline is not
+    the polyline — two runs 5 units apart can have overlapping boxes. Two
+    segments that cross or share a point are at distance 0; otherwise the closest
+    pair of the two segments is attained at an endpoint of one of them (the
+    distance function of two disjoint segments is convex on each and its minimum
+    is on the boundary), so the four endpoint-to-other-run distances are the
+    whole answer.
+    """
+    if _proper_crossing(start, end, other_start, other_end) is not None:
+        return 0.0
+    if (
+        _on_segment(start, other_start, other_end)
+        or _on_segment(end, other_start, other_end)
+        or _on_segment(other_start, start, end)
+        or _on_segment(other_end, start, end)
+    ):
+        return 0.0
+    return min(
+        _point_run_gap(start, other_start, other_end),
+        _point_run_gap(end, other_start, other_end),
+        _point_run_gap(other_start, start, end),
+        _point_run_gap(other_end, start, end),
+    )
+
+
+def _run_run_gap(
+    left: Sequence[tuple[float, float]],
+    right: Sequence[tuple[float, float]],
+) -> float:
+    """Distance between two polylines: the worst of their straight sub-runs."""
+    left_edges, right_edges = _edges(left), _edges(right)
+    if not left_edges or not right_edges:
+        first, other = left[0], (right[0] if right else left[0])
+        return _point_run_gap(first, other, other)
+    return min(
+        _segment_segment_gap(a, b, c, d)
+        for a, b in left_edges
+        for c, d in right_edges
+    )
+
+
+def _point_object_gap(point: tuple[float, float], other: _DrawnObject) -> float:
+    """Exact distance from a point to a box or a run (0 when it stands on it)."""
+    if other.kind == "box":
+        return _point_box_gap(point, other.box)
+    edges = _edges(other.points)
+    if not edges:
+        return _point_run_gap(point, other.points[0], other.points[0])
+    return min(_point_run_gap(point, start, end) for start, end in edges)
+
+
+def _drawn_gap(left: _DrawnObject, right: _DrawnObject) -> float:
+    """The **exact** distance between two drawn objects, 0 when they meet.
+
+    The pair's kinds decide the metric, because each kind has its own closed form
+    and a single box approximation is wrong in both directions: a text row's box
+    can stand 40 units from a wire that passes 3 units from its glyph, and two
+    conductors can have overlapping boxes while staying 5 units apart. This is
+    the number the reason lines print.
+    """
+    if left.kind == "point" and right.kind != "point":
+        return _point_object_gap(left.points[0], right)
+    if right.kind == "point" and left.kind != "point":
+        return _point_object_gap(right.points[0], left)
+    if left.kind == "point":  # both ends are tips
+        return _point_run_gap(left.points[0], right.points[0], right.points[0])
+    if left.kind == "box" and right.kind == "box":
+        return _box_gap(left.box, right.box)
+    if left.kind == "box":
+        return _polyline_box_gap(right.points, left.box)
+    if right.kind == "box":
+        return _polyline_box_gap(left.points, right.box)
+    return _run_run_gap(left.points, right.points)
+
+
+def _object_frames(obj: _DrawnObject, frames: Mapping[str, Box]) -> tuple[str, ...]:
+    """Every module frame that holds the **whole** object, in module-id order.
+
+    "Holds whole" is the local-attribution rule, and it is geometric on purpose:
+    a box counts when its rectangle is inside the frame, a tip when the point is,
+    a run when *every* vertex is (a rectangle is convex, so "all vertices inside"
+    is "the whole polyline inside" — no clipping needed). Owners computed from
+    nets or from frame *overlap* are deliberately not used here: a wire stated by
+    two modules' nets would then enter both islands' bounds and manufacture an
+    "the islands' drawings overlap" reading that nothing on the page shows.
+    """
+    if obj.kind == "box":
+        return tuple(
+            name for name, frame in sorted(frames.items())
+            if _box_inside(obj.box, frame)
+        )
+    if obj.kind == "point":
+        return _frames_of(obj.points[0], frames)
+    return tuple(
+        name for name, frame in sorted(frames.items())
+        if all(_inside(point, frame) for point in obj.points)
+    )
+
+
+def _spatial_audit(
+    drawn: tuple[
+        Sequence[tuple[str, Box, frozenset[str]]],
+        Sequence[tuple[str, list[tuple[float, float]], frozenset[str]]],
+        Sequence[tuple[str, tuple[float, float], frozenset[str]]],
+    ],
+    frames: Mapping[str, Box],
+) -> _SpatialAudit:
+    """Split the page's final objects into per-island locals and the leftovers."""
+    boxed, wired, tipped = drawn
+    objects: list[_DrawnObject] = [
+        _DrawnObject(name, "box", box, ()) for name, box, _owners in boxed
+    ]
+    objects.extend(
+        _DrawnObject(name, "point", None, (tuple(point),))
+        for name, point, _owners in tipped
+    )
+    objects.extend(
+        _DrawnObject(name, "wire", None, tuple(tuple(point) for point in points))
+        for name, points, _owners in wired
+    )
+
+    local: dict[str, list[_DrawnObject]] = {name: [] for name in frames}
+    unassigned: dict[str, list[str]] = {}
+    for obj in objects:
+        holders = _object_frames(obj, frames)
+        if len(holders) == 1:
+            local[holders[0]].append(obj)
+        else:
+            reason = _UNASSIGNED_AMBIGUOUS if holders else _UNASSIGNED_NO_WHOLE
+            unassigned.setdefault(reason, []).append(obj.name)
+
+    return _SpatialAudit(
+        objects=tuple(objects),
+        local={name: tuple(held) for name, held in local.items()},
+        bounds={
+            name: _frame_bounds(item.bounds for item in held)
+            for name, held in local.items()
+            if held
+        },
+        unassigned={reason: tuple(names) for reason, names in unassigned.items()},
+    )
+
+
+def _page_margins(box: Box, page: Box) -> dict[str, float]:
+    """The four clear margins of a box inside a page (negative when it leaves)."""
+    return {
+        "left": box[0] - page[0],
+        "bottom": box[1] - page[1],
+        "right": page[2] - box[2],
+        "top": page[3] - box[3],
+    }
+
+
+def _extent_area(box: Box) -> float:
+    """The area of an axis-aligned extent (a bounding box, never an object)."""
+    return (box[2] - box[0]) * (box[3] - box[1])
+
+
+def _nearest_object_gap(
+    left: Sequence[_DrawnObject], right: Sequence[_DrawnObject]
+) -> tuple[float, str, str] | None:
+    """The exact closest two objects of two islands, ties broken by name.
+
+    Both lists are read in object-name order, and every pair whose bounding boxes
+    are already further apart than the best exact distance found so far is
+    skipped — a bounding-box gap is a **lower bound** of the exact distance, so a
+    skipped pair can never hold the answer, and this is what keeps the audit from
+    an all-pairs distance sweep on a page with many text rows. Ties are broken by
+    ``(object, object)`` names so the same page always names the same pair.
+    """
+    best: tuple[float, str, str] | None = None
+    for one in sorted(left, key=lambda item: item.name):
+        for other in sorted(right, key=lambda item: item.name):
+            if best is not None and _box_gap(one.bounds, other.bounds) > best[0] + TOL:
+                continue
+            row = (_drawn_gap(one, other), one.name, other.name)
+            if best is None or row < best:
+                best = row
+    return best
+
+
+def _nearest_island_pair(
+    audit: _SpatialAudit, module_ids: Sequence[str]
+) -> tuple[float, str, str, str, str] | None:
+    """``(distance, left, right, left object, right object)`` for the closest pair.
+
+    ``module_ids`` are the islands with a measurable local drawing, in module-id
+    order. The pair is chosen on the **exact** object distance: two frames can be
+    100 units apart while a tip of one and a value row of the other are 12 apart,
+    so the frame gaps (:func:`_page_metrics`' ``page_min_module_gap``) are not
+    consulted at all. Each island pair's local-drawing box gap is only a lower
+    bound used to skip pairs that cannot beat the running best.
+    """
+    best: tuple[float, str, str, str, str] | None = None
+    for index, left in enumerate(module_ids):
+        for right in module_ids[index + 1:]:
+            if (
+                best is not None
+                and _box_gap(audit.bounds[left], audit.bounds[right]) > best[0] + TOL
+            ):
+                continue
+            found = _nearest_object_gap(audit.local[left], audit.local[right])
+            if found is None:
+                continue
+            row = (found[0], left, right, found[1], found[2])
+            if best is None or row < best:
+                best = row
+    return best
+
+
+def _page_spatial_metrics(
+    page_box: Box | None,
+    presentation_spec: PresentationSpec,
+    frames: Mapping[str, Box],
+    drawn: tuple[
+        Sequence[tuple[str, Box, frozenset[str]]],
+        Sequence[tuple[str, list[tuple[float, float]], frozenset[str]]],
+        Sequence[tuple[str, tuple[float, float], frozenset[str]]],
+    ],
+) -> tuple[dict[str, float], dict[str, list[str]]]:
+    """The six 700AK island-audit values, each with its own reasons.
+
+    They answer, island by island, the question the frame metrics cannot: *what
+    function, which parts, which declared frame, which final drawing extent,
+    which neighbour, how far, how much page margin, how much of the sheet*. Every
+    value is raw and additive — ``check_page.ok`` still reads the hard violations
+    only, and a measured extent is never a statement that the picture is good.
+    """
+    audit = _spatial_audit(drawn, frames)
+    modules = {module.id: module for module in presentation_spec.modules}
+    metrics: dict[str, float] = {}
+    reasons: dict[str, list[str]] = {}
+
+    # -- page_spatial_audit: one line per island, then the page-level leftovers.
+    measured = [name for name in sorted(frames) if audit.local.get(name)]
+    metrics["page_spatial_audit"] = float(len(measured))
+    lines: list[str] = []
+    for name in sorted(frames):
+        module = modules.get(name)
+        role = module.role if module is not None and module.role else "(unstated)"
+        parts = ", ".join(sorted(module.parts)) if module is not None else ""
+        held = audit.local.get(name, ())
+        extent = audit.bounds.get(name)
+        lines.append(
+            f"module {name!r}: role={role}, parts=[{parts}], stated frame "
+            f"{_box_text(frames[name])}, final drawing bounds "
+            + (_box_text(extent) if extent is not None else "UNMEASURED")
+            + f", {len(held)} local object(s)"
+        )
+    if not frames:
+        lines.append(
+            "no module frame on the page, so there is no island to audit"
+        )
+    for reason, names in sorted(audit.unassigned.items()):
+        ordered = sorted(names)
+        lines.append(
+            f"page-level: {len(ordered)} object(s) {reason}: "
+            + ", ".join(ordered)
+        )
+    reasons["page_spatial_audit"] = lines
+
+    # -- page_min_drawing_gap: the closest two islands' local drawings.
+    nearest = _nearest_island_pair(audit, measured)
+    if nearest is None:
+        metrics["page_min_drawing_gap"] = UNMEASURED
+        empty = [name for name in sorted(frames) if not audit.local.get(name)]
+        note = (
+            "no pair of islands has a measurable local drawing, so the value is "
+            f"UNMEASURED (not 0): {len(measured)} of {len(frames)} module(s) hold at "
+            "least one object whole"
+        )
+        if empty:
+            note += (
+                "; the module(s) holding nothing whole: " + ", ".join(empty)
+            )
+        reasons["page_min_drawing_gap"] = [note]
+    else:
+        distance, left, right, left_object, right_object = nearest
+        metrics["page_min_drawing_gap"] = distance
+        reasons["page_min_drawing_gap"] = [
+            f"nearest island pair: {left} to {right}; nearest local objects "
+            f"{left_object} and {right_object}; {distance:g} units apart — the exact "
+            "object-to-object distance, which is not the frame gap "
+            "page_min_module_gap reports"
+        ]
+
+    # -- page_min_frame_margin: the stated frames against the sheet.
+    if page_box is None or not frames:
+        metrics["page_min_frame_margin"] = UNMEASURED
+        reasons["page_min_frame_margin"] = [
+            "no page box on the document, so no frame margin can be measured"
+            if page_box is None
+            else "no module frame on the page, so there is no frame margin to measure"
+        ]
+    else:
+        extent = _frame_bounds(frames.values())
+        margins = _page_margins(extent, page_box)
+        limiting = min(_PAGE_SIDES, key=lambda side: margins[side])
+        metrics["page_min_frame_margin"] = margins[limiting]
+        reasons["page_min_frame_margin"] = [
+            f"frame bounds {_box_text(extent)} on page {_box_text(page_box)}: "
+            + ", ".join(f"{side} {margins[side]:g}" for side in _PAGE_SIDES)
+            + f" — the {limiting} side is the smallest at {margins[limiting]:g} units"
+            + (" (negative: the frames leave the page)" if margins[limiting] < 0.0 else "")
+        ]
+
+    # -- page_min_drawing_margin: every final object against the sheet.
+    if page_box is None or not audit.objects:
+        metrics["page_min_drawing_margin"] = UNMEASURED
+        reasons["page_min_drawing_margin"] = [
+            "no page box on the document, so no drawing margin can be measured"
+            if page_box is None
+            else "the page draws no object, so there is no drawing margin to measure"
+        ]
+    else:
+        extent = _frame_bounds(item.bounds for item in audit.objects)
+        margins = _page_margins(extent, page_box)
+        limiting = min(_PAGE_SIDES, key=lambda side: margins[side])
+        metrics["page_min_drawing_margin"] = margins[limiting]
+        reasons["page_min_drawing_margin"] = [
+            f"all {len(audit.objects)} drawn object(s) — bodies, pin tips, every text "
+            f"and flag row, wire vertices — lie in {_box_text(extent)}: "
+            + ", ".join(f"{side} {margins[side]:g}" for side in _PAGE_SIDES)
+            + f" — the {limiting} side is the smallest at {margins[limiting]:g} units"
+            + (" (negative: an object leaves the page)" if margins[limiting] < 0.0 else "")
+        ]
+
+    # -- the two utilizations: bounding extents over the sheet, never ink coverage.
+    page_area = None if page_box is None else _extent_area(page_box)
+    frame_extent = _frame_bounds(frames.values()) if frames else None
+    drawing_extent = (
+        _frame_bounds(item.bounds for item in audit.objects) if audit.objects else None
+    )
+    usable = page_area is not None and page_area > 0.0
+
+    frame_area = None if frame_extent is None else _extent_area(frame_extent)
+    if frame_area is None or not usable:
+        metrics["page_frame_utilization"] = UNMEASURED
+        reasons["page_frame_utilization"] = [
+            "no page box, so the frame extent has nothing to be a share of"
+            if not usable
+            else "no module frame on the page, so no frame extent can be measured"
+        ]
+    else:
+        metrics["page_frame_utilization"] = frame_area / page_area
+        reasons["page_frame_utilization"] = [
+            f"frame bounds {frame_extent[2] - frame_extent[0]:g} x "
+            f"{frame_extent[3] - frame_extent[1]:g} = {frame_area:g} units^2 / page "
+            f"{page_box[2] - page_box[0]:g} x {page_box[3] - page_box[1]:g} = "
+            f"{page_area:g} units^2 = {metrics['page_frame_utilization']:g} — "
+            "frame-bounds utilization, NOT true occupied area or ink coverage: the "
+            "bounding rectangle includes gaps between modules; no gate reads this value"
+        ]
+
+    drawing_area = None if drawing_extent is None else _extent_area(drawing_extent)
+    if drawing_area is None or not usable:
+        metrics["page_drawing_utilization"] = UNMEASURED
+        reasons["page_drawing_utilization"] = [
+            "no page box, so the drawing extent has nothing to be a share of"
+            if not usable
+            else "the page draws no object, so no drawing extent can be measured"
+        ]
+    else:
+        metrics["page_drawing_utilization"] = drawing_area / page_area
+        reasons["page_drawing_utilization"] = [
+            f"drawing bounds {drawing_extent[2] - drawing_extent[0]:g} x "
+            f"{drawing_extent[3] - drawing_extent[1]:g} = {drawing_area:g} units^2 / "
+            f"page {page_box[2] - page_box[0]:g} x {page_box[3] - page_box[1]:g} = "
+            f"{page_area:g} units^2 = {metrics['page_drawing_utilization']:g} — "
+            "bounding-extent utilization, NOT ink coverage: a page that scatters a "
+            "few objects across the sheet scores the same as one packed with them"
+        ]
+    return metrics, reasons
 
 
 # ------------------------------------------------- 4c. a wire through a flag

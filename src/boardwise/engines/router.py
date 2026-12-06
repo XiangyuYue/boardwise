@@ -208,6 +208,7 @@ class _Router:
         self.bounds = bounds
         self.blocked: set[tuple[float, float]] = set()
         self.edges: list[tuple[tuple[float, float], tuple[float, float]]] = []
+        self.parallel_clearance = 0.0
         #: The net each edge belongs to, in step with ``edges`` (074): a refusal
         #: that says *which* foreign wire a lead ran through has to be able to name
         #: it, and "another net's run" is not a name. Both writers of ``edges`` in
@@ -301,6 +302,25 @@ class _Router:
             # ``edge_nets`` stays the same length as ``edges`` (see the attribute's
             # own note): a run added here is not being drawn by any one net.
             self.edge_nets.append("")
+
+    def close_parallel_length(
+        self, start: tuple[float, float], end: tuple[float, float],
+    ) -> float:
+        """Length spent alongside foreign ink within the preferred clearance."""
+        if not self.parallel_clearance:
+            return 0.0
+        axis = 0 if start[1] == end[1] else 1
+        normal = 1 - axis
+        lo, hi = sorted((start[axis], end[axis]))
+        length = 0.0
+        for a, b in self.edges:
+            if a[normal] != b[normal]:
+                continue
+            gap = abs(start[normal] - a[normal])
+            if 0 < gap < self.parallel_clearance:
+                edge_lo, edge_hi = sorted((a[axis], b[axis]))
+                length += max(0.0, min(hi, edge_hi) - max(lo, edge_lo))
+        return length
 
     def _in_bounds(self, node: tuple[int, int]) -> bool:
         point = self.point(node)
@@ -482,6 +502,7 @@ class _Router:
         # of its neighbours, once as ``node`` on the way out).
         crossings: dict[tuple[int, int], tuple[int, int] | None] = {}
         walls: dict[tuple[int, int], bool] = {}
+        parallel_costs: dict[tuple[tuple[int, int], tuple[int, int]], float] = {}
 
         def crossing_at_node(node: tuple[int, int]) -> tuple[int, int] | None:
             if node not in crossings:
@@ -526,6 +547,13 @@ class _Router:
                 if there is not None and there == moving:
                     continue  # entering a foreign wire lengthwise
                 total = cost + 1.0
+                if self.parallel_clearance:
+                    leg = (node, other) if node < other else (other, node)
+                    if leg not in parallel_costs:
+                        parallel_costs[leg] = self.close_parallel_length(
+                            self.point(node), self.point(other),
+                        ) / self.grid
+                    total += parallel_costs[leg]
                 if arrived < 4 and arrived != direction:
                     total += TURN_COST
                 if there is not None:

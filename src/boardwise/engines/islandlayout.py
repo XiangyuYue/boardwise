@@ -1053,6 +1053,10 @@ def _box_hits_segment(
     return low <= high
 
 
+class IslandAttachmentError(ValueError):
+    """A declared attachment cannot be seated or wired on its stated side."""
+
+
 def _seat_attachments(
     main_paths: Sequence[PresentationPath],
     *,
@@ -1063,20 +1067,23 @@ def _seat_attachments(
     origins: dict[str, tuple[float, float]],
     poses: dict[str, SymbolPose],
     anchor: str,
+    budget: IslandBudget,
 ) -> bool:
     """Turn each attached host to face its chain and put its foot on the trunk's T.
 
     The chain is already seated by :func:`_series_services` /
     :func:`_series_order`, so the trunk is the segment between the two feet on
     the middle net and its midpoint is where a tap belongs. The host's **legal
-    poses** are the profile's own; the one whose attachment foot points into the
-    chain (and whose body does not cross the trunk) is taken, and the whole
-    island is shifted rigidly so that foot lands on that midpoint. Nothing is
-    guessed and nothing is hand-placed: the pose is a profile fact, the origin
-    is derived from the chain's feet, and the side is the document's statement.
+    poses** are the profile's own. Select a pose with the foot pointing into the
+    chain and the body clear. If another foot would coincide with a chain
+    foot, the host stands one pin gap out and a straight branch joins that
+    same midpoint. The host moves first, then the island is re-based.
 
     A shape this cannot draw is refused by name instead of drawn half-way.
     """
+    from .readability import TOL
+
+    pending_hosts = {item.part for path in main_paths for item in path.attachments}
     moved = False
     for path in main_paths:
         if not path.attachments:
@@ -1143,7 +1150,7 @@ def _seat_attachments(
                 poses[second], origins[second],
             )
             if trunk_start == trunk_end:
-                raise ValueError(
+                raise IslandAttachmentError(
                     f"mainPaths entry {path.id!r} seats {first!r} and {second!r} on "
                     f"one point of {middle!r}; a chain with no trunk has no midpoint "
                     "for the attachment foot to tap"
@@ -1153,7 +1160,16 @@ def _seat_attachments(
                 (trunk_start[1] + trunk_end[1]) / 2.0,
             )
             inward = _ATTACHMENT_INWARD[attachment.side]
+            foreign = [foot for foot in profile.pins
+                       if IslandPin(attachment.part, foot.number) not in here]
+            fixed_origins = {part: origin for part, origin in origins.items()
+                             if part not in pending_hosts}
+            fixed_tips = _tips(book, circuit, poses, fixed_origins)
+            required_tips = {foot: fixed_tips[foot] for pins in facts.net_pins_here.values()
+                             for foot in pins if foot in fixed_tips}
             chosen: tuple[SymbolPose, tuple[float, float]] | None = None
+            blocked = ""
+            covered_pin = None
             for pose in profile.poses:
                 outward = _pin_outward(profile, attachment.pin, pose)
                 if outward[0] * inward[0] + outward[1] * inward[1] < 1.0 - 1e-9:
@@ -1178,10 +1194,59 @@ def _seat_attachments(
                     body_box, trunk_start, trunk_end,
                 ):
                     continue
+                foreign_tips = {
+                    foot.number: _posed_point(foot.tip, pose, host_origin)
+                    for foot in foreign
+                }
+                # The router can go around an intermediate foreign foot. At an
+                # endpoint the two pin tips are already short before routing.
+                ends = (trunk_start, midpoint, trunk_end)
+                if any(_same(point, end) for point in foreign_tips.values() for end in ends):
+                    # Preserve the trunk's midpoint. Give this host one normal
+                    # pin gap, along the declared side, to clear its other feet.
+                    gap = _snap_up(max(budget.pin_gap, budget.grid), budget.grid)
+                    offset = (-inward[0] * gap, -inward[1] * gap)
+                    tap = (midpoint[0] + offset[0], midpoint[1] + offset[1])
+                    blocked = next((
+                        number for number, (x, y) in foreign_tips.items()
+                        if any(_on_run(start, end, (x + offset[0], y + offset[1]))
+                               for start, end in ((trunk_start, trunk_end), (midpoint, tap)))
+                    ), "")
+                    if blocked:
+                        continue
+                    if len(path.attachments) != 1:
+                        raise IslandAttachmentError(
+                            f"mainPaths entry {path.id!r}: a side branch on "
+                            f"{middle!r} requires one declared tapping foot"
+                        )
+                    shift = (shift[0] + offset[0], shift[1] + offset[1])
+                    body_box = pose_box(
+                        profile.body, rotation=pose.rotation, mirror=pose.mirror,
+                        ox=host_origin[0] + offset[0], oy=host_origin[1] + offset[1],
+                    )
+                if body_box is not None:
+                    xmin, ymin, xmax, ymax = body_box
+                    covered_pin = next((
+                        foot for foot, (x, y) in required_tips.items()
+                        if xmin + TOL < x < xmax - TOL and ymin + TOL < y < ymax - TOL
+                    ), None)
+                    if covered_pin is not None:
+                        continue
                 chosen = (pose, shift)
                 break
             if chosen is None:
-                raise ValueError(
+                if covered_pin is not None:
+                    raise IslandAttachmentError(
+                        f"mainPaths entry {path.id!r}: seating {attachment.part}.{attachment.pin} "
+                        f"on side {attachment.side!r} covers required pin {covered_pin} "
+                        "with the host body; no clear pose was found on this side"
+                    )
+                if blocked:
+                    raise IslandAttachmentError(
+                        f"mainPaths entry {path.id!r}: foreign pin {attachment.part}.{blocked} "
+                        f"meets the {middle} trunk or its branch on side {attachment.side!r}"
+                    )
+                raise IslandAttachmentError(
                     f"mainPaths entry {path.id!r} attaches {attachment.part}."
                     f"{attachment.pin} on side {attachment.side!r}, but no legal "
                     f"pose of {profile.symbol_ref!r} points that foot at the chain "
@@ -1189,15 +1254,13 @@ def _seat_attachments(
                     "chain's own axis leaves free (left/right for a vertical chain)"
                 )
             pose, shift = chosen
-            # Only the **host** moves: the chain keeps the seat 700F gave it, and
-            # the host is slid until its foot reaches the trunk. Shifting the
-            # whole island instead would move the trunk with it and change no
-            # relation — that is the cancellation this line exists to avoid.
+            # Only the host moves relative to the already seated chain.
             origins[attachment.part] = (
                 origins[attachment.part][0] + shift[0],
                 origins[attachment.part][1] + shift[1],
             )
             poses[attachment.part] = pose
+            pending_hosts.discard(attachment.part)
             # The island's local frame is the anchor's: a rigid shift of the whole
             # picture back onto the origin changes no relation, and keeps every
             # island's frame comparable. It runs **after** the host's own move, so
@@ -2015,10 +2078,10 @@ def place_service_tree(
     # text rows, so the rows, the flags and the routing all see the host where it
     # is drawn instead of being fitted around a later hand-edit.  Nothing here
     # picks a coordinate: the pose comes from the profile, the origin from the
-    # chain's own feet, and the whole move is one rigid shift of the island.
+    # chain's own feet, with a normal pin gap if a sibling foot would short.
     if _seat_attachments(
         main_paths, facts=facts, subgraph=subgraph, book=book, circuit=circuit,
-        origins=origins, poses=poses, anchor=anchor,
+        origins=origins, poses=poses, anchor=anchor, budget=budget,
     ):
         placed_boxes = {
             part_id: _part_box(book[circuit.part(part_id).symbol_ref],
@@ -4483,7 +4546,8 @@ def _wire_net(
     document's order (foot → tap → foot) is the reading, so that order is used
     instead of the angular walk — see :func:`_attachment_chains`. It is honoured
     only after this island's own pins are proven to be the stated ones; a
-    mismatch is refused by name rather than wired short.
+    mismatch is refused by name rather than wired short. If the tap is seated
+    off the trunk, each of the three feet goes straight to the same midpoint.
 
     ``index`` is this net's position among the island's wired nets, and it is what
     keeps two nets off one another's channel (:func:`_detours`).  ``drawn`` is
@@ -4501,15 +4565,35 @@ def _wire_net(
     )
     detours = _detours(radius, budget, index, field.bodies, field.rows)
     links: list[list[tuple[float, float]]] = []
-    for position in range(len(pinned) - 1):
-        first, second = pinned[position], pinned[position + 1]
+    routes: list[tuple[IslandPin, tuple[float, float], IslandPin | None]] = [
+        (a, tips[b], b) for a, b in zip(pinned, pinned[1:])
+    ]
+    if order is not None and len(pinned) == 3:
+        first, tap, last = pinned
+        a, b = tips[first], tips[last]
+        midpoint = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+        if not _same(tips[tap], midpoint):
+            axis = 1 if abs(a[0] - b[0]) < 1e-6 else 0
+            if not _on_run(a, b, midpoint) or abs(tips[tap][axis] - midpoint[axis]) > 1e-6:
+                raise IslandAttachmentError(
+                    f"net {net.net_id}: {tap} cannot reach the midpoint "
+                    f"between {first} and {last} by a perpendicular branch"
+                )
+            routes = [(foot, midpoint, None) for foot in pinned]
+    for first, end, second in routes:
         routed = _route(
-            tips[first], tips[second], field, detours,
+            tips[first], end, field, () if second is None else detours,
             prior=links,
             foreign=[(name, item) for name, item in drawn if name != net.net_id],
-            own=(str(first), str(second)),
+            own=(str(first),) if second is None else (str(first), str(second)),
             net_id=net.net_id,
         )
+        if second is None and (routed is None or routed[1] != 1):
+            detail = "; ".join(routed[2]) if routed else "no straight route"
+            raise IslandAttachmentError(
+                f"net {net.net_id}: {first} cannot reach the declared "
+                f"midpoint {end} with a clear straight wire: {detail}"
+            )
         if routed is None:
             block.notes.append(
                 f"net {net.net_id}: no Manhattan route between {first} and "

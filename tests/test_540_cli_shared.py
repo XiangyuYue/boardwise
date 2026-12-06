@@ -1,8 +1,9 @@
 """540B6: shared/assembly CLI extraction and the top-level route surface.
 
 038Y5 added the 25th top-level command (`pcb gate`), assembly-owned (`pcb_gate.py`).
-652 added the 26th (`review-net`) plus the `draw explain` subcommand registration:
-27 `register_` calls in `build_parser`, 26 top-level `main` branches.
+652 added the 26th (`review-net`) plus the `draw explain` subcommand registration.
+700AI adds draw preflight and LCEDA-CLI adds the 27th top-level command:
+29 `register_` calls in `build_parser`, 27 top-level `main` branches.
 """
 
 from __future__ import annotations
@@ -29,12 +30,12 @@ SHARED_DIRECT = {
 }
 
 
-def test_entry_is_only_parser_assembly_and_26_routes():
+def test_entry_is_only_parser_assembly_and_27_routes():
     parser_body = inspect.getsource(cli.build_parser)
-    assert parser_body.count("register_") == 27
+    assert parser_body.count("register_") == 29
     assert ".add_parser(" not in parser_body
     main_body = inspect.getsource(cli.main)
-    assert main_body.count("if args.command ==") == 26
+    assert main_body.count("if args.command ==") == 27
     assert "return _cmd" not in main_body
     assert main_body.count("shared_commands.dispatch_shared(") == len(SHARED_DIRECT)
     for command, handler in SHARED_DIRECT.items():
@@ -120,7 +121,9 @@ def test_owner_manifest_covers_the_final_command_modules():
     #: 652 adds `commands/reviewnet.py` (review) and `commands/drawexplain.py`
     #: (draw) — 175: one netlist-query ruling, two command front doors.
     #: 707 adds `engines/islandedit.py` (draw) — 176 rows.
-    assert len(data["modules"]) == 176
+    #: LCEDA-CLI adds `lceda_cli.py` (assembly) — 177.
+    #: Offline move adds `engines/layoutgeometry.py` (draw) — 178.
+    assert len(data["modules"]) == 178
     assert test_owner_rules.LEGACY_EDGES == frozenset()
 
 

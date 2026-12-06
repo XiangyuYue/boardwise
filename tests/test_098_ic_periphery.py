@@ -1609,65 +1609,28 @@ def test_scene_9_cross_module_signals_are_named_at_both_ends_and_the_ground_flag
     )
 
 
-def test_scene_9_a_main_path_edge_draws_the_pairing_nets_as_whole_wires():
-    """同一条边上标了 mainPath：电源轨走整条线（069 v3 的例外），地仍是旗。
+def test_scene_9_a_main_path_edge_is_refused_before_any_geometry():
+    """同一条边标了 mainPath，under 700AN: 页面级 mainPath 是具名拒绝（零候选）。
 
-    实测：`main_path_wire` 的例外是**边**级的——这条边上跨过去的每个网（这里还有
-    D+/D−）都画成整条线，不是只有电源轨。069 v3 的例外没有被本批改动。
+    旧场景把这条边画成整条线（电源轨与 D+/D− 都是导体）。S-15 / multi-island
+    §7 不允许跨岛导线，所以同一场景现在钉住等强度的新合同：几何之前就拒绝，
+    一条被标记的边一个 `presentation-poor`，不建任何变体（`rejected == []`）。
     """
     result = pc.compile_page(
         page_circuit(), page_presentation(main_path=True), library(),
         pc.PageCompileBudget(page_box=PAGE_BOX),
     )
 
-    # 680: the page is taller for one reason and this pins it — the derived block
-    # and a module may not share the canvas. It is asserted **before** the gate
-    # skip on purpose: whether the merged drawing is readable is 147c's question,
-    # while "did the table get carved out of the drawing" is 648's, and a skip
-    # must not swallow the second. At 826 the serial frame [7, 187, 688, 610] met
-    # the block [459, 10, 1159, 190] in y=187..190 and two variants were refused
-    # with `page-keepout-conflict`; at 860 that conflict is gone.
-    from boardwise.core import pageframe
-
-    def _overlaps(one, other):
-        return not (
-            one[2] <= other[0] or other[2] <= one[0]
-            or one[3] <= other[1] or other[3] <= one[1]
-        )
-
-    blocks = pageframe.title_block_keepouts(PAGE_BOX)
-    assert blocks, "the delivery page still states a sheet and must reserve its block"
-    conflicts = [
-        item for item in result.rejected if item.kind == "page-keepout-conflict"
-    ]
-    assert not conflicts, (
-        "the derived block must not share the canvas with a module: "
-        + "\n".join(f"{item.variant}: {item.reason}" for item in conflicts)
-    )
-    for candidate in result.pages:
-        for module in candidate.modules:
-            for block in blocks:
-                assert not _overlaps(module.frame, block), (
-                    f"module {module.id!r} frame {module.frame} stands in the "
-                    f"title block {block}"
-                )
-    skip_if_the_147_gate_refused(result, "098 scene 9, main-path page")
-    assert result.ok, result.render_failures()
-    page = result.pages[0]
-    kinds = page.port_kinds()
-    assert kinds[RAIL] == {pc.PAGE_PORT_WIRE}
-    assert kinds["D+"] == {pc.PAGE_PORT_WIRE}
-    assert kinds["D-"] == {pc.PAGE_PORT_WIRE}
-    assert kinds[GND] == {pc.PAGE_PORT_FLAG}, "例外只对电源轨迹开，地永远不例外"
-    rail_wires = wire_for(page.plan, RAIL)
-    assert rail_wires, "rail 是画出来的导体，不是一个名字"
-    rail_ports = [
-        item for module in page.modules for item in module.ports if item.net == RAIL
-    ]
-    assert len(rail_ports) == 2 and all(
-        touches(rail_wires, (item.x, item.y)) for item in rail_ports
-    ), "rail 从一端的 port 通到另一端的 port"
-    assert page.verdict != "fail"
+    assert not result.ok, result.render_failures()
+    assert result.pages == [] and result.rejected == []
+    assert [item.subject for item in result.failures] == [
+        "presentationSpec.flow[usb->serial]"
+    ], result.render_failures()
+    detail = result.failures[0].detail
+    assert "跨岛 0 导线" in detail
+    action = result.failures[0].action
+    assert "merge them into one module/island" in action
+    assert "drop the mainPath mark" in action
 
 
 def test_scene_9_the_page_slice_carries_the_declared_core():

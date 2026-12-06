@@ -16,7 +16,10 @@
 
 ---
 
-## §0 当前在做（资产整理基线 2026-11-17；流水历史截至 2026-11-14）
+## §0 当前在做（2026-12-05 增量已核；早期资产整理基线 2026-11-17，流水历史截至 2026-11-14）
+
+> **2026-12-05 增量**：700AN/700AO/700AP 与 LCEDA-CLI 见本文件末行；下方早期资产整理与
+> 发布流水保留为历史，不用旧「当前工作集」覆盖这些新状态。
 
 - **提交状态（0.6.3 发布基线）**：550B=`9f73ede`、552–555=`14e8f39`、556–560=`0ac8973`、561=`0b21342`、562=`bd5e8a7`，以及绘制线 `1344464`、`c6d7b25`、`0d989da`、`0364fbc`、`d665034`、`319a76e`、`28b9345` 均已推送；087E/F=`3d4a0d5`。本版另修 page lock 坐标二次偏移与 `pcb.path_probe` daemon 提前超时，三件套统一 0.6.3。
 - **562A–D 已随 `bd5e8a7` 推送**：Connector `pcb.path_probe` 仅图证据；Python `core/livepath.py` 双向邻接+BFS；`pcb path`、`--json` 原子写入与真机对拍已完成。发布集成将 daemon path 预算改为 150 s，使 Connector 的 120 s 走查能交回自身证据；Arc、Pad↔Via、V3 与多跳 DSH 仍不开放。
@@ -719,3 +722,9 @@
 > `515B`（`337f742`）与 `516`（`6ef9ded`）已随 v0.5.15 落账。**2026-11-06 新增 `工作树` 行的有
 > 038W/038X、189A2d（527C2）、529 与 541 的 R1/R2/R4 strict——均未提交，最终全量在途**；
 > 表内其他仍标 `工作树` 的老行按各自证据列自述，未逐条复核提交状态。
+
+| 700AM | **多器件旋转及关联导线重建**：多件未镜像普通器件同角旋转 + delta，内部/边界线、附件、共享T与逐脚身份；复用moveblock/ChangePlan/after-proof/edit apply，不另造执行器；先完成当前合格图片交付再开工 | 规划（用户2026-12-04记入待办，未开工） | tasks/700am_multipart_repose.md |
+| 700AN | **跨岛零铜**：废止 page-level `flow.mainPath` 整线例外；编译前声明拒 + after-proof 实际导体拒；文档/skill 同步与 RC 单岛重做 | 工作树（规则修复已验；RC 视觉判废转700AO） | tasks/700an_cross_island_wires.md；evidence/700an/REPORT.md |
+| 700AO | **单模块内部网误发 port 标签**：RC cand1/cand2 机器绿但独立视觉判废；修 FILT 断头标签与 C1 引脚直出后再谈真机 | 规划（挖洞已登记，未开工） | tasks/700ao_rc_internal_port_labels.md；evidence/700an/VISUAL-REVIEW.md |
+| 700AP | **本地 DSH beta（`boardwise-dsh 0.6.5-beta.700an.2`）**：desktop profile 安装并固定独立后端（CLI 0.6.5 + connector 0.6.4，不读 PATH 旧 0.6.3）、工作区临时传输、真 DSH compile/plan 与旧坏 RC 拒因、RC 后端 compile 计时 | **工作树 / 本机安装，未发布**：`application=applied`、bundle `enabled/installed`；typecheck/build 通过、15 files **279 passed / 1 skipped**；真 DSH `draw compile` `ok=true / 2 候选`、`draw plan` `ok=true / outcome=planned`、旧坏 RC `ok=false`；同一 RC 后端 compile 0.418/0.442/0.425 s（均值 0.428 s，几何一致）。**未 apply、未视觉通过、不是可迁移包；性能只限 4 器件单岛 RC 的后端 compile 墙钟** | tasks/700ap_dsh_beta.md；outputs/beta/700an-20261205/INSTALL.md；outputs/beta/700an-20261205/performance.json |
+| LCEDA-CLI | **官方 LCEDA CLI 封闭只读 DRC adapter（可选事实提供器）**：`src/boardwise/lceda_cli.py`（assembly 层；PCB cached/fresh + schematic fresh，expected UUID 回验、invocation/transport 留痕，不暴露任意 JS `invoke`，不产出 verdict）；session 发现与 identity-only 执行前 R1 为下一批 | **adapter 工作树 + session preflight 规划**：`tests/test_lceda_cli_adapter.py` 聚焦 42 passed 是 **fake runner 读数，不是真 session 验收**；**官方真实 session 未验证**、顶层 CLI/DSH 未接、netlist/render 未接；不替换 bridge/离线模型/verdict | tasks/lceda_cli_readonly_adapter.md；tasks/lceda_cli_target_contract.md；tasks/lceda_cli_session_preflight.md；evidence/lceda-cli-inventory/README.md |

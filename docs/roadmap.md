@@ -11,7 +11,28 @@
 
 ---
 
-## 1. 当前在哪（2026-11-30）
+## 1. 当前在哪（2026-12-05；含历史读数）
+
+- **绘制线当前验收对象是 Test V4 的反激功率级。** 目标是读者从绕组、开关、整流方向和反馈实线一眼认出反激。五岛候选能编译，盲读仍需从网名推断拓扑。四岛试验接通了输出取样实线，整页仍被拒绝。工作树修复、现场图及后续四轮各自的状态见[绘制线计划](../tasks/draw-line.md)和[同一电路的两种布局](../evidence/draw-sample-review/REPORT.md)。
+
+- **2026-12-05 现状摘要（三层分开读：工作树 / 本机 beta / 规划，别把一层读成另一层）**：
+  **工作树**——700AN 跨岛零铜已落规则：页级 `flow.mainPath` 的模块间边由
+  `engines/pagecompiler.py` 在**编译前具名拒绝**，`engines/readability.py` 对**声明与实际
+  跨模块导体**双硬拒；原始坏 RC 输入 `ok=False / 0 候选`。同批单岛 RC 两候选机器
+  `ok=True`、8 脚连通，但**独立视觉复核全部判废**（FILT 断头标签、C1 引脚不直出等），
+  转 700AO，**未 apply、未写真机、RC 未过视觉**。**本机 beta**——`boardwise-dsh
+  0.6.5-beta.700an.2` 已装进 desktop profile（`application=applied`，bundle
+  `enabled/installed`），固定调用独立后端 `outputs/beta/700an-20261205/backend`
+  （CLI 0.6.5 + connector 0.6.4，**不读 PATH 上的旧 0.6.3**）；真实 DSH `draw compile`
+  返 `ok=true / 2 候选`、`draw plan` 返 `ok=true / outcome=planned`，旧坏 RC 仍 `ok=false`；
+  同一 RC 后端 compile 三次 **0.418 / 0.442 / 0.425 s（均值 0.428 s）**，几何一致。
+  **这是本机安装，不是发布、不是可迁移包，也没有视觉通过**；性能只覆盖 4 器件单岛 RC 的
+  `draw compile` 墙钟。**规划**——官方 LCEDA CLI 只做**可选事实提供器**：现有
+  `src/boardwise/lceda_cli.py` 是 assembly 层的**封闭只读** DRC adapter（PCB cached /
+  PCB fresh / schematic fresh），**官方真实 session 未验证**、顶层 CLI/DSH 未接、
+  netlist/render 未接；下一批只做 doctor/session 发现 + identity-only 执行前 R1
+  （`tasks/lceda_cli_session_preflight.md`）。记录见 `tasks/700ap_dsh_beta.md` 与
+  `outputs/beta/700an-20261205/INSTALL.md`。
 
 - **2026-11-30 现状（本轮收口）**：`0.6.4` 已在树内准备（`a9a13e0`，**未发布**；对外正式版仍 `v0.6.3`）。`64bd75b`（621A-E5）把 review 切片迁到 Rust 并让 `auto` 成为默认；Python 旧实现的逐切片退役（`tasks/621e_retirement_plan.md`）**待批、未执行**。**绘制线**：本线域洞已收口（`evidence/FIXLINE/README.md`），只剩 `628A-02`（母线需绕组分界）、`626A-03`（`ROLES` 词表）、`H639B-2` 的 `straight` 半条三条需扩模型；11-29/11-30 两条 HEAD 红已消（一条 PASSED、一条走 147 闸的既有 skip）。**审查线**：`654–659` 关闭 `643A-1…9` 与 `640A-N2`（空白 C-number 同桶、同板冲突丢失、Markdown 注入等），联合 **913 passed**、货架 `--check` 幂等；`#87②` 仍**未解决**、`#87⑤` **在线未复测**。**未验收**：干净树全量停在 `23 failed / 14706 passed`（691b 之后未复跑），不能写全仓全绿。
 
@@ -126,6 +147,8 @@
 | 564 | **绘制验收链与 P1 闭环**：生产链旁路根因、电气硬闸、saved-page 标题栏双闸、空属性身份、量化回读与预览文字模型；原生逐脚/完整 lint/独立视觉/关闭重开 | **已完成并本地提交 `f508328`，未推送**：47 件/52 旗，171 连接+18 NC=189/189，lint 0E/1W/7I，独立视觉 ACCEPT，saved_verified。仅证明本页与当前输入，不宣称任意自动布局 |
 | 547 | SmartMedicineBox 固件约束逻辑原理图实测：30 件 / 31 网 / 8 岛，检验复杂 MCU 与多支路 | **自动整页仍未通过；547S 已通过**：共享网按 signal→非GND→GND 统一，87 passed / 1 strict xfailed + 独立变异通过。547D 暂停于 auto 标签走廊，547E 二件串联与自动整页真机串跑未开。**547F 命名脚/编号同脚修复已验收未提交**（仅聚焦 197 passed / 1 strict xfailed + 变异，不冒充自动整页），证据 `evidence/547/` |
 | 547G | **自动 / agent-adjusted 双轨**：自动线继续补通用几何；辅助线复用现有 LayoutPlan/ChangePlan，从 WiFi 单岛扩到整页，不互记成果 | **G1–G3 完成、G4 部分完成、当前暂停**：30件/31网/5NC/8岛辅助页过离线双层闸+独立逐脚/NC+逐岛视觉，主代理 lint 0E/0W/13I、宿主网表 30/30+31/31+5/5；DRC 0 error/200 warn `passed=false`，不得称通过；持久化仅 `saved_unverified`，待岳手动关闭重开。未跑完整四线；辅助成果不关闭 547D/E。详见 `tasks/547_smart_medicine_box.md` §547G |
+| 700AN | **跨岛零铜**：废止页级 `flow.mainPath` 整线例外；编译前声明拒 + after-proof 实际跨模块导体拒；文档/skill 同步与 RC 单岛重做 | **工作树已验，未提交/未发布**：原始坏 RC `ok=False / 0 候选`；同批单岛 RC 两候选机器绿但**独立视觉判废**，转 700AO；未 apply、未写真机。证据 `evidence/700an/REPORT.md` |
+| 700AO | **单模块内部网误发 port 标签**：RC cand1/cand2 的 FILT 断头标签与 C1 引脚不直出 | **规划（挖洞已登记，未开工）**：修完再谈 compile→plan→apply；700AN 的 `ok=True` 不是视觉通过 |
 
 **验收锚已达成**：反激 `draw compile` 出 `ok=True` 候选，且岳亲眼看 SVG 确认
 「一眼认出反激」。542 的三关与持久化结果见 `tasks/542_schematic_3_0_nov01.md`。
@@ -522,3 +545,27 @@ review 与 draw 可以独立派小批，shared parser/model/bridge/core/CLI 的�
 `tasks/shared-platform.md` 的集成锁。迁移与算法变化不得同批；shared、全量测试与真机串行。
 540B 的行为证据见 `evidence/540/b-behavior-equivalence.md`，540C 的完成定义见
 `tasks/540c_rust_platform.md`。任何发布、真实工程写、git 写或 worktree 操作仍需岳逐次批准。
+
+### C. 本机 DSH beta 与官方 LCEDA CLI（2026-12-05，均为未发布/规划）
+
+**本机 beta 实测（部署适配，不是发版）**：`boardwise-dsh 0.6.5-beta.700an.2` 经
+`plugin_manager install_bundle` 装进本机 desktop profile（`application=applied`、bundle
+`enabled/installed`），并**固定调用独立后端 venv** `outputs/beta/700an-20261205/backend`
+（`boardwise 0.6.5` + connector bundle `0.6.4`），不读取 PATH 上冻结的旧 `boardwise 0.6.3`；
+安装版的 JSON 传输与默认 plan/out 落在工作区 `E:/boardwise/.tmp_boardwise_dsh`（沙箱写不了
+系统 `%TEMP%`）。这三项都是**部署适配**：工具面仍原样返回 CLI 写出的完整 `--json` 文件，
+TypeScript 不做候选/发现/严重级/结论判断，也没有第二套实现；仓库 `dsh-plugin/package.json`
+与根 shim 未改。读数：typecheck/build 通过、`npm test` 15 files **279 passed / 1 skipped**；
+真实 DSH `boardwise_draw_compile` `ok=true / 2 候选`、`boardwise_draw_plan`
+`ok=true / outcome=planned`、旧坏 RC `ok=false`（700AN 硬闸在插件内生效）。**边界**：未 apply、
+未视觉通过、未正式发布，**不是可迁移包**；性能只限 4 器件单岛 RC 的 `draw compile` 后端墙钟
+（0.418 / 0.442 / 0.425 s，均值 0.428 s），不含模型推理与 DSH 工具调度。
+
+**官方 LCEDA CLI：可选事实提供器（规划）**：`src/boardwise/lceda_cli.py` 已是 assembly 层的
+封闭只读 DRC adapter（operation 只有 PCB cached / PCB fresh / schematic fresh，不暴露官方
+客户端的任意 JS `invoke`，缺答案不当"无发现"，证据带 invocation/transport），**官方真实
+session 未验证**，顶层 CLI 与 DSH 都未接。后续顺序是：**只做 doctor/session 发现 +
+identity-only 执行前 R1**（`tasks/lceda_cli_session_preflight.md`）→ **netlist / native render**
+→ **DSH 薄适配** → **独立授权的写**。它的定位是**可选官方事实提供器**，不替换 bridge、
+离线模型与审查 verdict；多 session 必须显式选择，不自动 open/stop/close/abort/mode switch
+或切页，只碰任务书逐字点名的 `test V4`。

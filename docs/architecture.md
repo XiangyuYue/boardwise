@@ -33,6 +33,28 @@ render (narrow scope): report illustrations + CI/headless snapshots,
         benchmarked against native editor screenshots — never a replacement viewer
 ```
 
+### The official LCEDA CLI is an optional evidence provider (2026-12-05)
+
+`lceda_cli.py` is a sixth input, and a deliberately narrow one. It is
+**assembly-owned** (it shells out to a foreign process and shapes the answer into
+provenance, importing no rule and writing no verdict) and it is *not* a second
+bridge: the bridge talks to the live editor over the daemon, this adapter talks
+to the official command-line client, and their sources never mix — every finding
+from this path is labelled `source: lceda-cli` and replaces neither the live
+bridge, the offline model, nor the board verdict.
+
+Its surface is closed. The operation set is exactly `cached` / `get-fresh` /
+`schematic-fresh` (PCB `getDrcResult`, PCB `checkDetailed`, schematic
+`SCH_Drc.check`), selected from a fixed map, so the client's arbitrary-JavaScript
+`invoke` capability is never reachable through this package. Each result is
+checked against the expected document UUID after it returns, and the invocation
+and transport are kept as evidence; an absent or incomplete host answer is never
+read as an empty DRC, which is why a caller must name the executable and an
+existing session id. The adapter does not open, stop, close, switch or focus a
+window. As of 2026-12-05 the official real session is **unverified**, the public
+CLI and DSH surfaces are not wired to it, and netlist/render reads do not exist
+yet — those are separate batches, not features of this module.
+
 ## Module rules (v0.3, 2026-09-16)
 
 The layer diagram above is a picture; these are the rules. **A violation is a
@@ -166,6 +188,22 @@ is not enough on its own — compile accepts 0 and 5, lint accepts 0 and 1, but 
 transport returns only when the CLI actually wrote the JSON file; an accepted
 exit with no file is an error. Neither tool exposes a live page or apply, and
 TypeScript performs no candidate, finding, severity or verdict judgement.
+
+**The local beta is a deployment adaptation, not a release (2026-12-05).**
+`boardwise-dsh 0.6.5-beta.700an.2` is installed in this machine's `desktop`
+profile and pinned to a private backend venv
+(`outputs/beta/700an-20261205/backend`: CLI 0.6.5 + connector bundle 0.6.4)
+instead of whichever `boardwise` sits first on `PATH` (a frozen 0.6.3). Both
+choices are adaptations of *where* the existing CLI is invoked from: the tools
+still return the CLI's own complete `--json` file, TypeScript still recomputes
+nothing, and the pinned backend is a local test target rather than a second
+implementation. Installed mode moves the JSON transport and default plan/output
+directories under a workspace temp path (`E:/boardwise/.tmp_boardwise_dsh`)
+because the sandbox cannot write the system `%TEMP%`; source tests keep using
+the system temp directory. The repository's `dsh-plugin/package.json`, root shim
+and `pyproject.toml` are untouched, nothing is published, and `draw compile`
+`ok=true` on the 4-part RC input is neither a visual pass nor a whole-board
+performance claim.
 
 One owner is decided here rather than inherited from the layer table:
 **`engines/assemble.py` is shared.** It turns a `BoardSpec` into the public model
@@ -310,13 +348,17 @@ on purpose, because the compiler is the part that must work with no editor:
   and the canvas — which includes the values read back) → the range, the
   findings' one-way rule, the save and the render.
 * **the page compiler** (`engines/pagecompiler.py`, 056) composes several
-  modules into one page document (`core/pagelayoutplan.py`): modules keep their
-  own compiled interiors, inter-module nets are named at each end (G4; the one
-  exception is the flow edge the presentation marks `mainPath` — that edge is one
-  wire from port to port, and 096 made the page compiler and the page checker ask
-  the same function for it, `core.presentationspec.main_path_wire`), page
-  locks pin a part to an absolute page point, and everything already on the
-  page becomes a named keep-out. `draw compile` takes the page path whenever
+  modules into one page document (`core/pagelayoutplan.py`): page-level modules
+  are physical islands and **no conductor may join two of them** — inter-module
+  nets are named at each end (G4), a rail by a flag, and a chain that needs
+  direct copper has to live in one module (`docs/multi-island-design.md` §7,
+  S-15; the page-level reading of `core.presentationspec.main_path_wire` is a
+  retired historical contract). A page-level `flow` edge marked `mainPath` is
+  refused by name **before** compilation — merge the islands, or drop `mainPath`
+  from that edge; `flow` still states reading order, and an island's own
+  `mainPaths[]` still routes inside it. Page locks pin a part to an absolute
+  page point, and everything already on the page becomes a named keep-out.
+  `draw compile` takes the page path whenever
   the presentation carries `modules[]`; `draw apply` digests the page
   document's embedded plan — no new commands, no new flags (057).
 * **the grammars** (`engines/grammar/`, 053 stage B) are where "a divider looks

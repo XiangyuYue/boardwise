@@ -787,8 +787,13 @@ def test_a_legal_saved_page_plan_enters_the_s01_guard(monkeypatch, tmp_path, cap
     saved = _saved_page(tmp_path)
     plan_path = tmp_path / "plan.json"
     plan_report = tmp_path / "plan-report.json"
+    # 700AJ: the plan is built **offline** on purpose.  Its page is 1169x826 while
+    # the editor reports 1170x825, and a live page plan now refuses that
+    # (`page-size-mismatch`) before building anything — so an offline plan is the
+    # only way this test can still exercise its subject: the landing's S-01 guard
+    # entering on a page plan whose recorded sheet is not the live one.
     code = cli.main(_plan_args(
-        circuit, presentation, "--layout", str(saved), "--page", editor.page,
+        circuit, presentation, "--layout", str(saved),
         "--out", str(plan_path), "--json", str(plan_report),
     ))
     assert code == 0, capsys.readouterr().out

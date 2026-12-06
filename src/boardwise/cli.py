@@ -114,6 +114,7 @@ from .engines.evidence import (
 )
 from .engines.generate import DEFAULT_NAMING_STRATEGY, NAMING_STRATEGIES
 from .commands import assembly as assembly_commands
+from .commands import draw as draw_commands
 from .commands import drawexplain as drawexplain_commands
 from .commands import review as review_commands
 from .commands import reviewnet as reviewnet_commands
@@ -539,6 +540,9 @@ def build_parser() -> argparse.ArgumentParser:
     # the drawing line's read-only front door to the shared netlist view. The
     # legacy `draw --spec …` argv is untouched (the group stays optional).
     drawexplain_commands.register_explain_parser(_draw_subparsers(sub))
+    # 700AI: registered after `explain`, so the frozen draw command order grows
+    # only at its tail. The option definitions stay in the draw command module.
+    draw_commands.register_preflight_parser(_draw_subparsers(sub))
 
     shared_commands.register_persistence_parser(sub)
 
@@ -566,6 +570,8 @@ def build_parser() -> argparse.ArgumentParser:
     # every historical top-level command keeps its position in the surface the
     # contract snapshot and the frozen-order tests pin.
     reviewnet_commands.register_review_net_parser(sub)
+    # Append the new assembly surface; historical command order stays frozen.
+    assembly_commands.register_lceda_parser(sub)
 
     return parser
 
@@ -11859,6 +11865,190 @@ def _draw_same_box(left, right, *, tolerance: float = 1e-6) -> bool:
     return all(abs(a - b) <= tolerance for a, b in zip(left, right))
 
 
+#: 700AJ: the only preflight payload compile/plan will read.  The sheet a
+#: `draw preflight` proved travels to them as **evidence**, and evidence is
+#: versioned: a document of another shape is refused by name instead of being
+#: read optimistically, because a sheet nobody proved is exactly the A4 default
+#: this chain exists to remove.
+DRAW_PREFLIGHT_SCHEMA = "boardwise.draw-preflight/1"
+
+
+def _draw_preflight_evidence(args: argparse.Namespace) -> dict | None:
+    """``--preflight PATH`` -> the sheet that report proved, or :class:`_DrawInputError`.
+
+    The report is the one `boardwise draw preflight` writes with ``--json``
+    (700AI, ``schema = boardwise.draw-preflight/1``).  It is read as **evidence**
+    and nothing else: a run that names one may use the sheet it proved, and every
+    way the report can fail to prove one is a refusal here, not a fallback.
+
+    **No default.**  A missing file, a document of another schema, ``ok`` that is
+    not ``true`` (a refused preflight), no ``pageUuid``, a ``pageBox`` that is not
+    four finite ordered numbers — each is a named :class:`_DrawInputError`, never
+    "assume A4" (the 530F deviation 4 / 532 shape was inventing a sheet by
+    omission).  ``sheetAttrs`` is returned as the page's own statement when the
+    report carries it, so the existing title-block/budget derivation
+    (`_draw_title_block_keepout`, `drawcompiler`'s ``budget.sheet_attrs``) reads
+    the real corner instead of the box-only assumption.
+    """
+    import hashlib
+    from math import isfinite
+
+    raw = str(getattr(args, "preflight", "") or "").strip()
+    if not raw:
+        return None
+    path = Path(raw)
+    try:
+        blob = path.read_bytes()
+    except OSError as exc:
+        raise _DrawInputError(f"--preflight {path}: cannot be read ({exc})") from exc
+    try:
+        payload = json.loads(blob.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise _DrawInputError(
+            f"--preflight {path}: is not UTF-8 JSON ({exc})"
+        ) from exc
+    if not isinstance(payload, dict):
+        raise _DrawInputError(
+            f"--preflight {path}: is a {type(payload).__name__}, not the object "
+            "`boardwise draw preflight --json` writes"
+        )
+    schema = payload.get("schema")
+    if schema != DRAW_PREFLIGHT_SCHEMA:
+        raise _DrawInputError(
+            f"--preflight {path}: schema {schema!r} is not "
+            f"{DRAW_PREFLIGHT_SCHEMA!r} — this file is not a `draw preflight` report"
+        )
+    if payload.get("ok") is not True:
+        codes = ", ".join(
+            str(item.get("code"))
+            for item in payload.get("problems") or []
+            if isinstance(item, dict)
+        ) or "none"
+        raise _DrawInputError(
+            f"--preflight {path}: the preflight did not pass (`ok` is "
+            f"{payload.get('ok')!r}; problems: {codes}). A refused report proves no "
+            "sheet, so this run will not compile or plan against one — it never "
+            "falls back to a default page"
+        )
+    page_uuid = str(payload.get("pageUuid") or "").strip()
+    if not page_uuid:
+        raise _DrawInputError(
+            f"--preflight {path}: states no `pageUuid`, so the sheet it names "
+            "belongs to no page"
+        )
+    raw_box = payload.get("pageBox")
+    if not isinstance(raw_box, (list, tuple)) or len(raw_box) != 4:
+        raise _DrawInputError(
+            f"--preflight {path}: `pageBox` is {raw_box!r}, not four numbers — a "
+            "report that read no sheet cannot become a page box"
+        )
+    try:
+        box = tuple(float(value) for value in raw_box)
+    except (TypeError, ValueError) as exc:
+        raise _DrawInputError(
+            f"--preflight {path}: `pageBox` {raw_box!r} is not four numbers ({exc})"
+        ) from exc
+    if not all(isfinite(value) for value in box) or box[0] >= box[2] or box[1] >= box[3]:
+        raise _DrawInputError(
+            f"--preflight {path}: `pageBox` {box} is not a page — four finite "
+            "coordinates with x0 < x1 and y0 < y1 are required"
+        )
+    attrs = payload.get("sheetAttrs")
+    return {
+        "path": path,
+        "sha256": hashlib.sha256(blob).hexdigest(),
+        "pageUuid": page_uuid,
+        "projectUuid": str(payload.get("projectUuid") or ""),
+        "box": box,
+        "sheetAttrs": (
+            {str(key): str(value) for key, value in attrs.items()}
+            if isinstance(attrs, dict) else {}
+        ),
+    }
+
+
+def _draw_sheet_evidence(
+    args: argparse.Namespace, *, command: str
+) -> tuple[tuple[float, float, float, float] | None, dict[str, str], dict | None]:
+    """``(page_box, sheet_attrs, evidence)`` from ``--preflight`` and ``--page-box``.
+
+    One resolver for both compile paths, so the two cannot disagree about which
+    sheet they were given.  ``--page-box`` alone is still the pure-offline route
+    (unchanged); ``--preflight`` is the evidence route; **both** is a second
+    statement of the same sheet, so agreeing is required and disagreeing is a
+    refusal that names the file — a manual box never overrides a proved one.
+    """
+    stated = _draw_page_box(getattr(args, "page_box", None))
+    evidence = _draw_preflight_evidence(args)
+    if evidence is None:
+        return stated, {}, None
+    if stated is not None and not _draw_same_box(stated, evidence["box"]):
+        raise _DrawInputError(
+            f"--page-box {','.join(f'{value:g}' for value in stated)} and "
+            f"--preflight {evidence['path']} disagree: that report proved the sheet "
+            f"{','.join(f'{value:g}' for value in evidence['box'])} on page "
+            f"{evidence['pageUuid']}. `{command} --page-box` is a second statement "
+            "of the same sheet, not an override — drop it, state the proved box, or "
+            "re-run preflight on the page you mean"
+        )
+    return evidence["box"], dict(evidence["sheetAttrs"]), evidence
+
+
+def _draw_evidence_note(evidence: dict) -> str:
+    """One line: the sheet came from a preflight report, and which one."""
+    attrs = evidence["sheetAttrs"]
+    size = (
+        f"Width {attrs.get('Width')} x Height {attrs.get('Height')}"
+        if attrs else "no sheet attributes carried"
+    )
+    origin = (
+        f", report {evidence['path']} (sha256 {evidence['sha256'][:12]}…)"
+    )
+    return (
+        "S-01: the sheet is the one `draw preflight` proved — "
+        f"{size} = box {','.join(f'{value:g}' for value in evidence['box'])}, "
+        f"page {evidence['pageUuid']}"
+        + (f" (project {evidence['projectUuid']})" if evidence["projectUuid"] else "")
+        + origin
+    )
+
+
+def _draw_page_title_block_unsupported(page_box, sheet_attrs) -> dict | None:
+    """The declared block the **page compiler** cannot consume, or ``None``.
+
+    `pagecompiler._page_keepouts` derives the sheet's block from ``budget.page_box``
+    alone and compares whatever the caller reserved against that derivation.  A
+    page whose own attributes put the block somewhere else (another
+    ``Title Block Position``, or a different ``Blade Width``) therefore gets the
+    truthful rectangle reserved *and* a 「the sheet's own block was not reserved /
+    S-01 NOT protected」 disclosure computed from the box-only assumption — a false
+    alarm about a page that is protected.
+
+    Rather than filtering the engine's notes (which would hide the limitation) or
+    teaching the page compiler a new field (not this batch's file domain), the CLI
+    refuses by name **before** the compiler runs, whenever the real, non-empty
+    block is not the box-derived one.  Default corner 3 therefore keeps working
+    unchanged, and ``Title Block = 0`` never reaches here: it packs conservatively
+    against the box and records the no-block fact (662), which is true either way.
+    """
+    from .core import pageframe
+
+    if not sheet_attrs:
+        return None
+    if str(sheet_attrs.get("Title Block", "") or "").strip() == pageframe.NO_TITLE_BLOCK:
+        return None
+    declared = pageframe.title_block_from_sheet_attrs(dict(sheet_attrs))
+    if declared is None:
+        return None
+    derived = tuple(pageframe.title_block_keepouts(page_box))
+    if any(_draw_same_box(declared, box) for box in derived):
+        return None
+    return {
+        "declared": tuple(float(value) for value in declared),
+        "derived": tuple(float(value) for value in derived[0]) if derived else None,
+    }
+
+
 def _draw_landing_title_block(
     live_attrs: dict[str, str],
     live_box,
@@ -11905,7 +12095,7 @@ def _draw_landing_title_block(
 
 
 def _draw_live_page_box(
-    args: argparse.Namespace,
+    args: argparse.Namespace, *, seen: dict | None = None,
 ) -> tuple[
     tuple[float, float, float, float] | None, dict[str, str], str, int
 ]:
@@ -11936,9 +12126,6 @@ def _draw_live_page_box(
     """
     import asyncio
 
-    from .core import pageframe
-    from .parsers import schematic
-
     BridgeClient, BridgeError, port, token = _open_cli(args)
 
     async def run():
@@ -11952,48 +12139,72 @@ def _draw_live_page_box(
             async def call(action: str, params: dict):
                 return await client.call(action, params, **_edit_target_kwargs(args))
 
-            listing = await call("doc.list", {})
-            active = _active_document_uuid(listing if isinstance(listing, dict) else {})
-            page = getattr(args, "page", None) or active
-            if not page:
-                return (
-                    None, {},
-                    "no page is focused and --page was not given, so there is no sheet "
-                    "whose title block could be reserved",
-                    5,
-                )
-            if active != page:
-                # `getDocumentSource` reads the **active** document and takes no
-                # uuid (measured arity 0), so the page has to be in front.
-                await call("doc.focus", {"pageUuid": page})
-                listing = await call("doc.list", {})
-                active = _active_document_uuid(listing if isinstance(listing, dict) else {})
-                if active != page:
-                    return (
-                        None, {},
-                        f"the editor would not focus page {page} (it is at "
-                        f"{active or 'nothing'}), so its own source cannot be read",
-                        3,
-                    )
-            payload = await call("sys.get_document_source", {"maxChars": 4_000_000})
-            text = payload.get("data", "") if isinstance(payload, dict) else ""
-            attrs = schematic.sheet_attrs_from_text(text)
-            box = pageframe.page_box_from_sheet_attrs(attrs)
-            if box is None:
-                return (
-                    None, attrs,
-                    f"page {page} states no usable Width/Height (the source read back "
-                    f"{len(text)} char(s) and {len(attrs)} sheet attribute(s): "
-                    f"{', '.join(sorted(attrs)) or 'none'})",
-                    5,
-                )
-            return box, attrs, "", 0
-        except BridgeError as exc:
-            return None, {}, f"the page's own source could not be read ({exc})", 3
+            return await _draw_live_page_box_read(call, args, BridgeError, seen=seen)
         finally:
             await client.close()
 
     return asyncio.run(run())
+
+
+async def _draw_live_page_box_read(call, args, bridge_error, *, seen: dict | None = None):
+    """`_draw_live_page_box`'s read, over a caller's own `call` (700AJ).
+
+    The plan needs the same read as the landing, and it is already connected:
+    opening a second connection inside `draw plan` would be two readers of one
+    fact.  So the read lives here, once, and both callers hand it their own
+    `call` — the landing's standalone connection and the plan's live context.
+    `bridge_error` is the harness's own exception class (each caller's fake
+    supplies its own), so an unreachable statement keeps answering ``3`` while a
+    page that states no size keeps answering ``5``.
+    """
+    from .core import pageframe
+    from .parsers import schematic
+
+    try:
+        listing = await call("doc.list", {})
+        active = _active_document_uuid(listing if isinstance(listing, dict) else {})
+        page = getattr(args, "page", None) or active
+        if seen is not None:
+            # 700AJ: the page this read actually measured, for the caller that has
+            # to compare it against a preflight report's `pageUuid`.  Returned
+            # through this out-parameter so the 4-tuple every existing caller
+            # unpacks keeps its exact shape.
+            seen["pageUuid"] = page or ""
+        if not page:
+            return (
+                None, {},
+                "no page is focused and --page was not given, so there is no sheet "
+                "whose title block could be reserved",
+                5,
+            )
+        if active != page:
+            # `getDocumentSource` reads the **active** document and takes no
+            # uuid (measured arity 0), so the page has to be in front.
+            await call("doc.focus", {"pageUuid": page})
+            listing = await call("doc.list", {})
+            active = _active_document_uuid(listing if isinstance(listing, dict) else {})
+            if active != page:
+                return (
+                    None, {},
+                    f"the editor would not focus page {page} (it is at "
+                    f"{active or 'nothing'}), so its own source cannot be read",
+                    3,
+                )
+        payload = await call("sys.get_document_source", {"maxChars": 4_000_000})
+        text = payload.get("data", "") if isinstance(payload, dict) else ""
+        attrs = schematic.sheet_attrs_from_text(text)
+        box = pageframe.page_box_from_sheet_attrs(attrs)
+        if box is None:
+            return (
+                None, attrs,
+                f"page {page} states no usable Width/Height (the source read back "
+                f"{len(text)} char(s) and {len(attrs)} sheet attribute(s): "
+                f"{', '.join(sorted(attrs)) or 'none'})",
+                5,
+            )
+        return box, attrs, "", 0
+    except bridge_error as exc:
+        return None, {}, f"the page's own source could not be read ({exc})", 3
 
 
 def _draw_inputs(args: argparse.Namespace):
@@ -12868,13 +13079,20 @@ def _cmd_draw_compile(args: argparse.Namespace) -> int:
         return _cmd_draw_compile_page(args)
     intent_notes: list[str] = []
     try:
-        page_box = _draw_page_box(args.page_box)
+        # 700AJ: the sheet may be the one `draw preflight` proved. One resolver for
+        # both compile paths (`_draw_sheet_evidence`); `--page-box` alone stays the
+        # offline route, and the two disagreeing is a refusal, never a merge.
+        page_box, sheet_attrs, evidence = _draw_sheet_evidence(
+            args, command="draw compile"
+        )
         result, _circuit, _presentation, profiles = _draw_compile(
-            args, page_box=page_box, notes=intent_notes
+            args, page_box=page_box, notes=intent_notes, sheet_attrs=sheet_attrs,
         )
     except _DrawInputError as exc:
         print(f"boardwise draw compile: {exc}", file=sys.stderr)
         return 5
+    if evidence is not None:
+        intent_notes.append(_draw_evidence_note(evidence))
     print(
         f"boardwise draw compile: {len(result.candidates)} candidate(s), "
         f"{len(result.failures)} failure(s), {len(result.rejected)} variant(s) rejected"
@@ -13164,30 +13382,73 @@ def _cmd_draw_plan(args: argparse.Namespace) -> int:
         return _cmd_draw_plan_page(args)
     notes: list[str] = []
     try:
-        page_box = _draw_page_box(args.page_box)
+        # 700AJ: exactly the resolvers `draw compile` uses — a preflight report's
+        # sheet (and its attributes), an explicit `--page-box`, or both agreeing.
+        page_box, sheet_attrs, evidence = _draw_sheet_evidence(
+            args, command="draw plan"
+        )
     except _DrawInputError as exc:
         print(f"boardwise draw plan: {exc}", file=sys.stderr)
         return 5
     bound_live = bool(args.page or args.project or args.instance)
-    sheet_attrs: dict[str, str] = {}
-    if _draw_island_count(args) > 1 and page_box is None and bound_live:
+    island_page = _draw_island_count(args) > 1
+    if island_page and bound_live:
         # 533: an island page bound to a live page is packed for a sheet whose
         # title block has to be kept out of — S-01 — and the sheet is right
         # there.  Read it, rather than packing a page whose frame nobody stated
         # and landing it (530F deviation 4 and 532 both did exactly that, and
         # content came to rest inside the title block).
-        box, attrs, why, code = _draw_live_page_box(args)
+        #
+        # 700AJ: the read is **not** skipped when the sheet was already stated by
+        # `--page-box` or proved by a preflight report.  Both are statements about
+        # the page; the page is in front of us; a run that packed for one sheet
+        # and landed on another is the bug this chain exists to stop.  So the live
+        # sheet is re-read every time and a disagreement is refused.
+        seen: dict = {}
+        box, attrs, why, code = _draw_live_page_box(args, seen=seen)
         if box is None:
             print(
                 "boardwise draw plan: this presentation declares several islands and "
                 f"the run is bound to a live page, but the page's own sheet could not "
                 f"be read: {why}. S-01 makes the title block a keep-out, so a landing "
                 "packed without it would put the drawing inside the title block — "
-                "which is what 530F and 532 measured. Give `--page-box x0,y0,x1,y1` "
-                "to state the sheet, or fix the read above",
+                "which is what 530F and 532 measured. A stated --page-box, or a "
+                "preflight report's box, is a statement about this page and not a "
+                "substitute for reading it: set the page's sheet in the editor, or "
+                "drop the live binding to compile offline",
                 file=sys.stderr,
             )
             return code
+        if (
+            evidence is not None
+            and seen.get("pageUuid")
+            and str(seen["pageUuid"]) != evidence["pageUuid"]
+        ):
+            print(
+                "boardwise draw plan: --preflight "
+                f"{evidence['path']} proves the sheet of page "
+                f"{evidence['pageUuid']}, but this run is bound to page "
+                f"{seen['pageUuid']} — a report about another page is not evidence "
+                "about this one, even when the two sheets measure the same. Nothing "
+                "was compiled or written; re-run preflight on the page this plan "
+                "lands on",
+                file=sys.stderr,
+            )
+            return 5
+        if page_box is not None and not _draw_same_box(page_box, box):
+            print(
+                "boardwise draw plan: the sheet this run was given "
+                f"({','.join(f'{value:g}' for value in page_box)}) is not the sheet "
+                "the bound page is "
+                f"({','.join(f'{value:g}' for value in box)}"
+                f", read off its own document source). S-01 makes the title block a "
+                "keep-out, so this plan would be packed for a page that is not the "
+                "one it lands on — nothing was compiled or written. Re-run without "
+                "--page-box to pack for the live sheet, or bind the page the stated "
+                "box belongs to",
+                file=sys.stderr,
+            )
+            return 5
         page_box = box
         sheet_attrs = attrs
         notes.append(
@@ -13198,7 +13459,7 @@ def _cmd_draw_plan(args: argparse.Namespace) -> int:
             "(parsers.schematic.sheet_attrs_from_text over "
             "sys.get_document_source's record stream)"
         )
-    elif _draw_island_count(args) > 1 and page_box is None:
+    elif island_page and page_box is None:
         notes.append(
             "S-01: this island page is compiled **offline** and no --page-box was "
             "given, so no sheet's title block is reserved (530G §4's stated limit — "
@@ -13206,6 +13467,8 @@ def _cmd_draw_plan(args: argparse.Namespace) -> int:
             "`draw apply` refuses to land it on a live page until it is re-planned "
             "against one"
         )
+    if evidence is not None:
+        notes.append(_draw_evidence_note(evidence))
     try:
         result, circuit, presentation, profiles = _draw_compile(
             args, page_box=page_box, notes=notes, sheet_attrs=sheet_attrs
@@ -14540,7 +14803,14 @@ async def _draw_apply_flow(
         source_text = payload.get("data", "") if isinstance(payload, dict) else ""
         live_attrs = schematic.sheet_attrs_from_text(source_text)
         live_box = pageframe.page_box_from_sheet_attrs(live_attrs)
-        sheet = live_box or stated
+        # 700AJ: the live read is the **only** source of `sheet`.  A stated
+        # `--page-box` is a declaration *about* the page, not a substitute for
+        # reading it: `live_box or stated` used to accept a manual box whenever the
+        # page answered nothing, which is exactly the "assume the sheet" shape this
+        # chain exists to remove (an A3 drawing landing on an A4 page because
+        # nobody could read the page).  A declaration that disagrees with a
+        # readable page is refused too — it may not be silently outvoted.
+        sheet = live_box
         report["titleBlock"] = {
             "planRecordedPageBox": list(recorded_box),
             "planRecordedTitleBlock": (
@@ -14552,7 +14822,10 @@ async def _draw_apply_flow(
             "statedPageBox": list(stated) if stated else None,
             "source": (
                 "the live page's own record stream (sys.get_document_source)"
-                if live_box else ("--page-box" if stated else "none")
+                if live_box else (
+                    "--page-box (a declaration only: the page could not be read)"
+                    if stated else "none"
+                )
             ),
         }
         if sheet is None:
@@ -14561,11 +14834,29 @@ async def _draw_apply_flow(
                 "landing on could not be established: the live page's own source "
                 f"answered no usable Width/Height ({len(source_text)} char(s) read, "
                 f"{len(live_attrs)} sheet attribute(s): "
-                f"{', '.join(sorted(live_attrs)) or 'none'}) and no --page-box was "
-                "given. S-01 makes the title block a keep-out, and a landing that "
-                "cannot say where it is must not guess — nothing was written"
+                f"{', '.join(sorted(live_attrs)) or 'none'}). S-01 makes the title "
+                "block a keep-out, and a landing that cannot say where it is must not "
+                "guess"
+                + (
+                    f" — --page-box {','.join(f'{value:g}' for value in stated)} is a "
+                    "declaration about this page, not a reading of it, so it cannot "
+                    "stand in for the read"
+                    if stated else " (and no --page-box was given)"
+                )
+                + "; nothing was written"
             )
             return done(5, "refused", "landing_sheet_unreadable")
+        if stated is not None and not _draw_same_box(stated, live_box):
+            notes.append(
+                f"--page-box states this page is "
+                f"{','.join(f'{value:g}' for value in stated)}, but the page reads back "
+                f"as {','.join(f'{value:g}' for value in live_box)} — a manual sheet is "
+                "a second statement of the same page, not an override, and the two "
+                "disagreeing means the landing was measured against a page that is not "
+                "there. S-01's keep-out is the block on the page that **is** there; "
+                "nothing was written"
+            )
+            return done(5, "refused", "landing_sheet_declaration_mismatch")
         if not _draw_same_box(sheet, recorded_box):
             notes.append(
                 f"the plan was packed for the sheet {recorded_box}, but it is landing "
@@ -16384,7 +16675,12 @@ def _cmd_draw_compile_page(args: argparse.Namespace) -> int:
     from .engines import pagecompiler
 
     try:
-        page_box = _draw_page_box(args.page_box)
+        # 700AJ: the sheet may be the one `draw preflight` proved; the report's
+        # `sheetAttrs` are the page's own record, so the block below is asked of
+        # the reader the landing compares against instead of the box-only guess.
+        page_box, sheet_attrs, evidence = _draw_sheet_evidence(
+            args, command="draw compile"
+        )
         circuit, presentation, profiles = _draw_inputs(args)
     except _DrawInputError as exc:
         print(f"boardwise draw compile: {exc}", file=sys.stderr)
@@ -16393,8 +16689,9 @@ def _cmd_draw_compile_page(args: argparse.Namespace) -> int:
         print(
             "boardwise draw compile: this presentation describes a page "
             f"({len(presentation.modules)} module(s)) and a page is compiled onto a "
-            "sheet — give --page-box x0,y0,x1,y1 (the frames, the gaps and the "
-            "keep-outs are all absolute)",
+            "sheet — give --preflight <report.json> (the sheet `draw preflight` "
+            "proved on the target page) or --page-box x0,y0,x1,y1 (the frames, the "
+            "gaps and the keep-outs are all absolute)",
             file=sys.stderr,
         )
         return 5
@@ -16405,7 +16702,34 @@ def _cmd_draw_compile_page(args: argparse.Namespace) -> int:
     # on — otherwise an ``ok=True`` page packs the bottom row into the table
     # (H-567F-1: 5 and 16 drawn boxes inside it at 1170x600).
     page_notes: list[str] = []
-    title_keepouts = pageframe.title_block_keepouts(page_box, notes=page_notes)
+    if evidence is not None:
+        page_notes.append(_draw_evidence_note(evidence))
+    # 700AJ: with a preflight report the page's own attributes decide the block,
+    # through `_draw_title_block_keepout` — the island path's one reader, so a
+    # declared corner moves the keep-out and `Title Block = 0` removes it. Without
+    # one, the box-only derivation stands exactly as before.
+    title_keepouts = _draw_title_block_keepout(page_box, sheet_attrs, page_notes)
+    unsupported = _draw_page_title_block_unsupported(page_box, sheet_attrs)
+    if unsupported is not None:
+        # 700AJ: refused here, not filtered afterwards — the page compiler can only
+        # consume the box-derived block, so a page that declares a different one
+        # would be packed against a rectangle the engine then declares unprotected.
+        # Saying so is the honest answer; nothing is compiled and no candidate is
+        # written.
+        print(
+            "boardwise draw compile: this page declares its title block at "
+            f"{unsupported['declared']} "
+            f"({sheet_attrs.get('Title Block Position') or 'default corner'} / "
+            f"Blade Width {sheet_attrs.get('Blade Width') or 'unstated'}), but the "
+            "page compiler only consumes the default box-derived block "
+            f"{unsupported['derived']} — packing for the declared rectangle and "
+            "reporting the compiler's own comparison would claim this page is "
+            "unprotected when it is not. Nothing was compiled or written; compile "
+            "against a page whose block is the box-derived one, or drop --preflight "
+            "and state the sheet with --page-box",
+            file=sys.stderr,
+        )
+        return 5
     result = pagecompiler.compile_page(
         circuit, presentation, profiles,
         _draw_page_budget(page_box, title_keepouts, relocate=bool(title_keepouts)),
@@ -16421,15 +16745,34 @@ def _cmd_draw_compile_page(args: argparse.Namespace) -> int:
     # reader of the JSON could not tell this page from one packed without a sheet.
     # The parseable spelling travels too: a later landing reads it, exactly as it
     # reads the island leg's.
+    from_sheet_attrs = bool(sheet_attrs)
     if title_keepouts:
         result.notes.append(
             "S-01: reserving the sheet's title block "
             f"{tuple(round(float(value), 1) for value in title_keepouts[0])} as a "
-            "keep-out for the page (derived from the stated sheet box by "
-            "core.pageframe; the block is the sheet symbol's own table, anchored "
-            "to the sheet corner)"
+            "keep-out for the page ("
+            + (
+                "read off the page's own sheet attributes by core.pageframe"
+                if from_sheet_attrs
+                else "derived from the stated sheet box by core.pageframe"
+            )
+            + "; the block is the sheet symbol's own table, anchored to the sheet "
+            "corner)"
         )
-        result.notes.append(pageframe.keep_out_note(page_box, title_keepouts))
+        result.notes.append(pageframe.keep_out_note(
+            page_box, title_keepouts,
+            **(dict(zip(("position", "assumed"),
+                        pageframe.corner_from_sheet_attrs(sheet_attrs)))
+               if from_sheet_attrs else {}),
+        ))
+    elif from_sheet_attrs and str(
+        sheet_attrs.get("Title Block", "") or ""
+    ).strip() == pageframe.NO_TITLE_BLOCK:
+        # 662's other legal page: `Title Block = 0` reserves nothing, and the plan
+        # must say **that** — `draw apply` answers 「reserved nothing」 by name for
+        # a page with no record at all (530F/532's shape) and it may not confuse
+        # the two.
+        result.notes.append(pageframe.keep_out_note(page_box, None))
     print(
         f"boardwise draw compile: page of {len(presentation.modules)} module(s) — "
         f"{len(result.pages)} page candidate(s), {len(result.failures)} failure(s), "
@@ -16739,7 +17082,11 @@ def _cmd_draw_plan_page(args: argparse.Namespace) -> int:
     layout_path = getattr(args, "layout", None)
     saved_page = None
     try:
-        page_box = _draw_page_box(args.page_box)
+        # 700AJ: the same resolver `draw compile` uses — the preflight report's
+        # sheet, a stated `--page-box`, or both agreeing.
+        page_box, sheet_attrs, evidence = _draw_sheet_evidence(
+            args, command="draw plan"
+        )
         circuit, presentation, profiles = _draw_inputs(args)
         lcsc = _draw_pairs(args.lcsc, "--lcsc")
         values = _draw_pairs(args.value, "--value")
@@ -16762,17 +17109,13 @@ def _cmd_draw_plan_page(args: argparse.Namespace) -> int:
             if args.candidate != 0:
                 raise _DrawInputError("--layout selects its own candidate; --candidate must be 0")
             if page_box is not None and page_box != saved_page.page_box:
-                raise _DrawInputError("--page-box differs from the saved page; no geometry was changed")
+                raise _DrawInputError(
+                    "--page-box/--preflight differs from the saved page; no geometry "
+                    "was changed"
+                )
             page_box = saved_page.page_box
     except (_DrawInputError, PageLayoutPlanError, OSError) as exc:
         print(f"boardwise draw plan: {exc}", file=sys.stderr)
-        return 5
-    if page_box is None:
-        print(
-            "boardwise draw plan: this presentation describes a page and a page is "
-            "compiled onto a sheet — give --page-box x0,y0,x1,y1",
-            file=sys.stderr,
-        )
         return 5
     report: dict = {
         "command": "plan",
@@ -16805,6 +17148,18 @@ def _cmd_draw_plan_page(args: argparse.Namespace) -> int:
         notes.extend(lines)
         return _render_draw_plan(report, args)
 
+    # ---- 700AJ: the real sheet, before anything is compiled or built --------
+    #
+    # A page plan is a statement about a sheet: the frames, the gaps and the
+    # keep-outs are absolute, and the title block the plan reserves is the one on
+    # the page it lands on.  So a run bound to a live page **re-reads** that page's
+    # own sheet here — before `pagecompiler.compile_page` and before the plan is
+    # built — and refuses when the sheet it was given is not the sheet the page is
+    # (a saved `--layout` page packed for A3 is the easy way to get this wrong: it
+    # used to become a plan against an A4 target without a word).  The read is the
+    # landing's own reader (`_draw_live_page_box`), never a second parser.  It runs
+    # **after** the file-level stale check below: a run whose saved sources are
+    # stale must still refuse without opening a bridge.
     if saved_page is not None:
         report["layoutSource"] = str(layout_path)
         stale = [
@@ -16818,6 +17173,71 @@ def _cmd_draw_plan_page(args: argparse.Namespace) -> int:
         ]
         if stale:
             return refuse("stale_layout", "saved page sources changed; compile the current specs", stale)
+
+    if args.page or args.project or args.instance:
+        seen: dict = {}
+        box, attrs, why, code = _draw_live_page_box(args, seen=seen)
+        if box is None:
+            report["exitCode"] = code
+            report["outcome"] = "unknown" if code == 3 else "refused"
+            report["reason"] = "page-size-unreadable"
+            notes.append(
+                "this page plan is bound to a live page, and that page's own sheet "
+                f"could not be read: {why}. A plan without the real sheet would be "
+                "packed against a page nobody measured — nothing was compiled, "
+                "planned or written"
+            )
+            return _render_draw_plan(report, args)
+        if (
+            evidence is not None
+            and seen.get("pageUuid")
+            and str(seen["pageUuid"]) != evidence["pageUuid"]
+        ):
+            return refuse(
+                "page-size-evidence-page-mismatch",
+                f"--preflight {evidence['path']} proves the sheet of page "
+                f"{evidence['pageUuid']}, but this run is bound to page "
+                f"{seen['pageUuid']} — a report about another page is not evidence "
+                "about this one, even when the two sheets measure the same. Nothing "
+                "was compiled, planned or written",
+                ["re-run preflight on the page this plan lands on, or bind the page "
+                 "the report proves"],
+            )
+        if page_box is not None and not _draw_same_box(page_box, box):
+            declared = "the saved page" if saved_page is not None else "this run"
+            return refuse(
+                "page-size-mismatch",
+                f"{declared} is packed for the sheet "
+                f"{','.join(f'{value:g}' for value in page_box)}, but the bound page "
+                f"{args.page or '(focused page)'} is "
+                f"{','.join(f'{value:g}' for value in box)} "
+                "— a plan packed for one sheet cannot be landed on another (the "
+                "title block moves with the sheet's width, S-01). Nothing was "
+                "compiled, planned or written",
+                [
+                    "recompile the page for the sheet the target page really is, or "
+                    "bind the page the drawing was compiled for",
+                ],
+            )
+        page_box = box
+        sheet_attrs = attrs or sheet_attrs
+        notes.append(
+            "S-01: the sheet was read off the live page, not stated by hand — "
+            f"Width {attrs.get('Width')} x Height {attrs.get('Height')}, Blade Width "
+            f"{attrs.get('Blade Width') or 'unstated'}, Title Block Position "
+            f"{attrs.get('Title Block Position') or 'unstated'} "
+            "(parsers.schematic.sheet_attrs_from_text over "
+            "sys.get_document_source's record stream)"
+        )
+    if page_box is None:
+        return refuse(
+            "no_page_box",
+            "this presentation describes a page and a page is compiled onto a "
+            "sheet — give --preflight <report.json> (the sheet `draw preflight` "
+            "proved on the target page) or --page-box x0,y0,x1,y1",
+        )
+    if evidence is not None:
+        notes.append(_draw_evidence_note(evidence))
 
     def build(context: dict | None) -> int:
         keep_boxes: list = []
@@ -16847,7 +17267,12 @@ def _cmd_draw_plan_page(args: argparse.Namespace) -> int:
         # back off the plan.  So it is derived for both routes here, added to the
         # census keep-outs the compiler is handed (never in place of them), and
         # recorded in the plan's notes by both routes below.
-        title_keepouts: tuple = pageframe.title_block_keepouts(page_box, notes=notes)
+        # 700AJ: the block is asked of `_draw_title_block_keepout`, the island
+        # path's one reader: with the page's own attributes (a preflight report, or
+        # the live read above) the declared corner is what is reserved and
+        # `Title Block = 0` reserves nothing; without them the box-only derivation
+        # stands exactly as it did.
+        title_keepouts: tuple = _draw_title_block_keepout(page_box, sheet_attrs, notes)
         preflight_boxes = list(keep_boxes)
         preflight_labels = list(keep_labels)
         for box in title_keepouts:
@@ -16856,6 +17281,17 @@ def _cmd_draw_plan_page(args: argparse.Namespace) -> int:
                 preflight_labels.append("the sheet's title block (S-01)")
         result = None
         if saved_page is None:
+            unsupported = _draw_page_title_block_unsupported(page_box, sheet_attrs)
+            if unsupported is not None:
+                return refuse(
+                    "page-title-block-unsupported",
+                    "this page declares its title block at "
+                    f"{unsupported['declared']}, but the page compiler only consumes "
+                    f"the default box-derived block {unsupported['derived']} — "
+                    "packing for the declared rectangle and letting the compiler "
+                    "call this page unprotected would be a false alarm. Nothing was "
+                    "compiled or planned",
+                )
             result = pagecompiler.compile_page(
                 circuit, presentation, profiles,
                 _draw_page_budget(
@@ -16894,8 +17330,22 @@ def _cmd_draw_plan_page(args: argparse.Namespace) -> int:
             # was skipped whole (565-S3-1).  Both routes are page plans; both say
             # so, and both carry the sheet they were packed for.
             page_notes: list[str] = [islandlayout.ISLAND_PAGE_KIND]
+            if evidence is not None:
+                page_notes.append(_draw_evidence_note(evidence))
             if title_keepouts:
-                page_notes.append(pageframe.keep_out_note(page_box, title_keepouts))
+                page_notes.append(pageframe.keep_out_note(
+                    page_box, title_keepouts,
+                    **(dict(zip(("position", "assumed"),
+                                pageframe.corner_from_sheet_attrs(sheet_attrs)))
+                       if sheet_attrs else {}),
+                ))
+            elif sheet_attrs and str(
+                sheet_attrs.get("Title Block", "") or ""
+            ).strip() == pageframe.NO_TITLE_BLOCK:
+                # 662 in the page plan's own record: a page that declares no block
+                # is a legal page with nothing to clear, and `draw apply` must be
+                # able to tell that from 「reserved nothing」.
+                page_notes.append(pageframe.keep_out_note(page_box, None))
             plan = _draw_plan_from_page(
                 page, circuit, presentation, profiles,
                 candidate=args.candidate, lcsc=lcsc, values=values,
@@ -18668,6 +19118,8 @@ def _cmd_draw_v4_facts(args: argparse.Namespace) -> int:
 
 def _cmd_draw_move_propose(args: argparse.Namespace) -> int:
     """`draw move-propose`: semantic input -> an agent-adjusted work order."""
+    if str(getattr(args, "layout", "") or ""):
+        return _cmd_draw_move_propose_offline(args)
     from .core.presentationspec import PresentationSpec
     from .engines import agentadjusted
 
@@ -18729,6 +19181,103 @@ def _cmd_draw_move_propose(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_draw_move_propose_offline(args: argparse.Namespace) -> int:
+    """``draw move-propose --layout``: the v2 order from a saved LayoutPlan.
+
+    Two ways in, one command: ``--evidence`` keeps writing exactly the v1 document
+    it always wrote, and ``--layout`` writes the versioned offline order. The
+    order binds the **bytes** of the four inputs plus the canonical page-box text,
+    states no host identity and discloses its coverage gaps.
+
+    Exit codes: 0 written; 2 an input path or the page box cannot be read (the
+    order cannot bind what it was not given); 5 a semantic refusal from the
+    engine (a designator the layout does not resolve to one part, an off-grid or
+    zero delta, an empty reason, a CBB part).
+    """
+    from .engines import agentadjusted
+
+    def unreadable(message: str) -> int:
+        print(f"draw move-propose: {message}", file=sys.stderr)
+        return 2
+
+    missing = [
+        flag
+        for flag, value in (
+            ("--circuit", getattr(args, "circuit", "")),
+            ("--presentation", getattr(args, "presentation", "")),
+            ("--profiles", getattr(args, "profiles", "")),
+            ("--page-box", getattr(args, "page_box", "")),
+        )
+        if not str(value or "").strip()
+    ]
+    if missing:
+        return unreadable(
+            "--layout writes a v2 order bound to every input it was written from, "
+            "so " + ", ".join(missing) + " is required — an unbound offline order "
+            "proves nothing and cannot be planned from later"
+        )
+    terms = [item.strip() for item in str(args.page_box).split(",")]
+    if len(terms) != 4:
+        return unreadable(
+            f"--page-box {args.page_box!r} is not four comma-separated numbers "
+            "(X0,Y0,X1,Y1); a LayoutPlan stores no page box, so this is the only "
+            "statement of the sheet"
+        )
+    try:
+        box = tuple(float(item) for item in terms)
+    except ValueError:
+        return unreadable(
+            f"--page-box {args.page_box!r} is not four numbers "
+            "(X0,Y0,X1,Y1), so the after input has no sheet"
+        )
+    try:
+        inputs = agentadjusted.load_layout_move_input(
+            layout=args.layout,
+            circuit=args.circuit,
+            presentation=args.presentation,
+            profiles=args.profiles,
+            page_box=box,
+        )
+    except (TypeError, ValueError) as exc:
+        return unreadable(str(exc))
+    try:
+        work = agentadjusted.propose_layout_move(
+            inputs,
+            [item.strip() for item in str(args.designators).split(",") if item.strip()],
+            float(args.dx), float(args.dy), args.reason,
+        )
+    except (AttributeError, TypeError, ValueError) as exc:
+        print(f"draw move-propose: {exc}", file=sys.stderr)
+        return 5
+    if args.out_path:
+        # The order names the command that consumes it, spelled with the same
+        # argv this run was given: the offline plan takes its semantics from the
+        # order, so every path has to be there for the reader to re-check.
+        work["nextCommand"].extend([
+            "boardwise", "edit", "plan", "--move",
+            "--layout", str(args.layout),
+            "--work-order", str(args.out_path),
+            "--circuit", str(args.circuit),
+            "--presentation", str(args.presentation),
+            "--profiles", str(args.profiles),
+            "--page-box", str(args.page_box),
+        ])
+    payload = json.dumps(work, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    if args.out_path:
+        try:
+            Path(args.out_path).write_text(payload, encoding="utf-8")
+        except OSError as exc:
+            return unreadable(f"the work order {args.out_path} cannot be written ({exc})")
+    else:
+        print(payload, end="")
+    print(
+        f"draw move-propose: {len(work['designators'])} part(s), agent-adjusted "
+        f"proposal from the layout {args.layout}; live guards remain unproven",
+        file=sys.stderr,
+    )
+    return 0
+
+
 def _cmd_draw_explain(args: argparse.Namespace) -> int:
     """652: `draw explain` — the draw line's read-only netlist queries.
 
@@ -18737,6 +19286,935 @@ def _cmd_draw_explain(args: argparse.Namespace) -> int:
     draw-owned module reaching for it would be a draw -> assembly edge).
     """
     return drawexplain_commands.run_cli_draw_explain(args, load_model=_load_model)
+
+
+# --------------------------------------------------------------------------
+# 700AI: `draw preflight` — the read-only front door the landing flow lacked.
+#
+# It exists because the same six facts were each discovered *after* a compile
+# (or after a run took 35+ minutes): which page, how big its sheet really is,
+# whether the project-level designator pool was read, whether this process may
+# write that project, which page a "new" drawing should reuse, and whether a
+# saved layout is the kind the next command can consume.  Every check here is a
+# read; nothing is compiled, planned, applied or written.  The reusable readers
+# are the ones the landing already uses — `_draw_live_context`'s pieces,
+# `addcomponent.designator_pool`, `drawapply.canvas_census`, `pageframe` and
+# `sys.get_document_source` + `parsers.schematic.sheet_attrs_from_text` — so
+# this command cannot drift into a second preflight implementation.
+# --------------------------------------------------------------------------
+
+
+def _draw_preflight_problem(
+    code: str, message: str, action: str, *, unreadable: bool = False
+) -> dict:
+    """One refusal: a stable `code`, what was seen, and what to do about it."""
+    return {
+        "code": code,
+        "message": message,
+        "action": action,
+        "kind": "unreadable" if unreadable else "refused",
+    }
+
+
+def _draw_preflight_check(check_id: str, ok: bool, detail: str, **extra) -> dict:
+    row = {"id": check_id, "ok": bool(ok), "detail": detail}
+    row.update(extra)
+    return row
+
+
+def _draw_preflight_next_command(page_box) -> str:
+    """The compile command this preflight authorises, with its evidence and box.
+
+    The three spec paths are the *caller's* inputs — this command intentionally
+    does not read them, so they are spelled as placeholders rather than guessed.
+    ``--preflight`` carries the versioned evidence into compilation; the measured
+    ``--page-box`` remains as a second, agreeing declaration for older callers.
+    """
+    box = ",".join(f"{float(value):g}" for value in page_box)
+    return (
+        "boardwise draw compile --circuit <CIRCUIT.json> "
+        "--presentation <PRESENTATION.json> --profiles <PROFILES.json> "
+        "--preflight <PREFLIGHT.json> "
+        f"--page-box {box}"
+    )
+
+
+def _draw_preflight_layout(args: argparse.Namespace, notes: list[str]):
+    """``(layout info, declared page box, parts)`` or ``(None, None, [])``.
+
+    A page document and a single-module LayoutPlan are both accepted — they are
+    the two schemas the plan/apply chain consumes — but the file's ``kind`` is
+    judged **before** either loader runs, so a file of the wrong schema is named
+    as such instead of surfacing as a JSON/loader traceback (the LayoutPlan vs
+    PageLayoutPlan entry-point mix-up this command exists to stop).
+    """
+    from .core.layoutplan import LAYOUT_PLAN_KIND
+    from .core.pagelayoutplan import PAGE_LAYOUT_PLAN_KIND
+
+    kind = _draw_document_kind(args.layout)
+    if kind not in (LAYOUT_PLAN_KIND, PAGE_LAYOUT_PLAN_KIND):
+        notes.append(
+            f"--layout {args.layout}: the document states kind {kind!r}; this "
+            f"command consumes {LAYOUT_PLAN_KIND!r} or {PAGE_LAYOUT_PLAN_KIND!r}"
+        )
+        return None, None, []
+    try:
+        digest, page = _draw_layout_digest(args.layout)
+    except Exception as exc:  # noqa: BLE001 — the CLI must not traceback
+        notes.append(f"--layout {args.layout} could not be read ({exc})")
+        return None, None, []
+    if page is not None:
+        return (
+            {
+                "path": args.layout,
+                "kind": kind,
+                "geometrySha256": digest,
+                "pageBox": list(page.page_box) if page.page_box else None,
+            },
+            tuple(page.page_box) if page.page_box else None,
+            list(page.plan.parts),
+        )
+    from .core.layoutplan import LayoutPlan
+
+    plan = LayoutPlan.load(args.layout)
+    return (
+        {"path": args.layout, "kind": kind, "geometrySha256": digest, "pageBox": None},
+        None,
+        list(plan.parts),
+    )
+
+
+def _draw_preflight_designators(
+    parts, pool: list[str], *, keep_names: bool
+) -> tuple[list[dict], list[dict]]:
+    """The allocation preview, from the pool this run actually read (036b).
+
+    ``keep_names`` is checked the way `drawapply.assign_designators` checks it
+    (the allocator's own ``is_designator`` and ``_pool_match``), not by string
+    equality; otherwise rows are numbered lowest-free per prefix, adding each
+    allocation to the working pool so two resistors never share a number.
+    """
+    from .engines import addcomponent, drawapply
+
+    used = list(pool)
+    preview: list[dict] = []
+    problems: list[dict] = []
+    for part in parts:
+        profile_ref = str(getattr(part, "symbol_ref", "") or "")
+        part_id = str(getattr(part, "part_id", "") or "")
+        lead = drawapply._LEADING_LETTERS.match(part_id or "")
+        if lead is None:
+            lead = drawapply._LEADING_LETTERS.match(profile_ref or "")
+        prefix = lead.group(0).upper() if lead else ""
+        if keep_names:
+            designator = part_id
+            if not drawapply.is_designator(designator):
+                problems.append(_draw_preflight_problem(
+                    "designator-not-a-designator",
+                    f"part {part_id!r} cannot keep its spec id: {designator!r} is "
+                    "not <letters><number>",
+                    "give the part a designator-shaped id (for example R7), or "
+                    "drop --keep-names",
+                ))
+                continue
+            taken = drawapply._pool_match(used, designator)
+            if taken:
+                problems.append(_draw_preflight_problem(
+                    "designator-collision",
+                    f"part {part_id!r} would keep {designator!r}, but {taken} is "
+                    "already on the page or in the project export — the host "
+                    "renames a collision mid-run (036b)",
+                    "free the name in the editor, choose another spec id, or drop "
+                    "--keep-names so the allocator picks the next free number",
+                ))
+                continue
+            used.append(designator)
+            preview.append({
+                "partId": part_id, "prefix": prefix,
+                "designator": designator, "kept": True,
+            })
+            continue
+        if not prefix:
+            problems.append(_draw_preflight_problem(
+                "designator-prefix-missing",
+                f"part {part_id!r} (symbol {profile_ref!r}) carries no designator "
+                "prefix, so it cannot be numbered",
+                "give the spec part a prefix-bearing id or symbol ref",
+            ))
+            continue
+        designator = addcomponent.allocate_designator(used, prefix)
+        used.append(designator)
+        preview.append({
+            "partId": part_id, "prefix": prefix,
+            "designator": designator, "kept": False,
+        })
+    return preview, problems
+
+
+def _cmd_draw_preflight(args: argparse.Namespace) -> int:
+    """Read-only: prove the landing preconditions before compile or apply.
+
+    Exit 0 = every check read and passed; 2 = the live environment or an input
+    could not be read (daemon, connector, window, page source, project export,
+    layout); 4 = the checks ran and the landing is refused (identity, write
+    authorisation, page identity, sheet size, blank-page choice, designators).
+    `nextCommand` is present only at exit 0 — a refused run never hands the
+    operator a command that would apply anything.
+    """
+    import asyncio
+    import os
+
+    from .core import pageframe
+    from .engines import addcomponent, drawapply
+    from .parsers import schematic
+
+    payload: dict = {
+        "schema": DRAW_PREFLIGHT_SCHEMA,
+        "command": "preflight",
+        "ok": False,
+        "checks": [],
+        "problems": [],
+        "pageUuid": None,
+        "projectUuid": "",
+        "projectName": "",
+        "pageBox": None,
+        "keepouts": [],
+        "sheetAttrs": {},
+        "pool": [],
+        "poolSource": "",
+        "designators": [],
+        "layout": None,
+        "writeAuthorization": None,
+        "identity": None,
+        "versions": {},
+        "nextCommand": None,
+        "notes": [],
+    }
+    checks: list[dict] = payload["checks"]
+    problems: list[dict] = payload["problems"]
+    notes: list[str] = payload["notes"]
+
+    if args.page and args.new_page:
+        problems.append(_draw_preflight_problem(
+            "page-and-new-page",
+            f"--page {args.page} and --new-page were both given: a run cannot "
+            "both bind to a settled page and create one",
+            "drop --new-page to land on that page, or drop --page to scan for a "
+            "blank page to create/reuse",
+        ))
+
+    layout_info = None
+    declared_box = None
+    layout_parts: list = []
+    if args.layout:
+        layout_info, declared_box, layout_parts = _draw_preflight_layout(args, notes)
+        if layout_info is None:
+            problems.append(_draw_preflight_problem(
+                "layout-unreadable",
+                f"--layout {args.layout} is not a readable LayoutPlan or "
+                "PageLayoutPlan",
+                "pass a file whose `kind` is boardwise-layout-plan or "
+                "boardwise-page-layout-plan; do not pass a ChangePlan or a "
+                "presentation here",
+                unreadable=True,
+            ))
+        else:
+            checks.append(_draw_preflight_check(
+                "layout", True,
+                f"{layout_info['kind']} read; geometry {layout_info['geometrySha256'][:12]}…",
+                **{"type": layout_info["kind"]},
+            ))
+    payload["layout"] = layout_info
+
+    if problems:
+        return _draw_preflight_emit(args, payload, checks, problems, notes, 2)
+
+    BridgeClient, BridgeError, port, token = _open_cli(args)
+
+    original_page = ""
+    moved = False
+    restore_problem: list[dict] = []
+
+    async def run() -> int:
+        nonlocal original_page, moved
+        try:
+            client = await BridgeClient.open(
+                _bridge_uri(port), token, "cli", client="boardwise-cli"
+            )
+        except (OSError, BridgeError) as exc:
+            problems.append(_draw_preflight_problem(
+                "daemon-unreachable",
+                f"daemon not reachable on 127.0.0.1:{port} ({exc})",
+                "start the editor with the boardwise extension connected; the "
+                "daemon is pulled up on demand, so re-run after a few seconds",
+                unreadable=True,
+            ))
+            return _draw_preflight_emit(args, payload, checks, problems, notes, 2)
+        code = 2
+        try:
+            async def call(action: str, params: dict, purpose: str = ""):
+                # Same three-argument shape `_draw_live_context` hands to
+                # `_live_project_export`, which calls
+                # `call("sys.get_project_file", {...}, "…")`.  The purpose is
+                # the bridge's audit-facing sentence; a caller that omits it
+                # gets the action's own name rather than an empty string.
+                if not purpose:
+                    purpose = f"preflight: {action}"
+                return await client.call(
+                    action, params, **_edit_target_kwargs(args)
+                )
+
+            # ---- 1. daemon, window, identity and versions ------------------
+            try:
+                ping = await call("ping", {})
+            except BridgeError as exc:
+                problems.append(_draw_preflight_problem(
+                    "daemon-unreadable",
+                    f"the daemon did not answer ping ([{exc.code}] {exc.message})",
+                    "restart the daemon and the editor extension, then re-run",
+                    unreadable=True,
+                ))
+                return _draw_preflight_emit(args, payload, checks, problems, notes, 2)
+            windows = ping.get("windows") if isinstance(ping, dict) else None
+            windows = [row for row in windows or [] if isinstance(row, dict)]
+            want_project = str(args.project or "")
+            want_instance = str(args.instance or "")
+
+            def window_matches(row: dict) -> bool:
+                if want_instance:
+                    return want_instance in (
+                        str(row.get("windowKey") or ""),
+                        str(row.get("instanceId") or ""),
+                    )
+                return want_project in (
+                    str(row.get("projectName") or ""),
+                    str(row.get("projectUuid") or ""),
+                )
+
+            if not windows:
+                problems.append(_draw_preflight_problem(
+                    "connector-not-connected",
+                    "the daemon answers, but no editor window is connected",
+                    "open EasyEDA Pro with the boardwise extension loaded, then "
+                    "re-run; `boardwise bridge status` names the connected windows",
+                    unreadable=True,
+                ))
+                return _draw_preflight_emit(args, payload, checks, problems, notes, 2)
+
+            matching = [row for row in windows if window_matches(row)]
+            if (want_project or want_instance) and not matching:
+                problems.append(_draw_preflight_problem(
+                    "window-not-found",
+                    f"no connected window matches "
+                    f"{'--instance ' + want_instance if want_instance else '--project ' + want_project}; "
+                    f"connected: {', '.join(str(row.get('projectName') or row.get('windowKey') or '?') for row in windows)}",
+                    "name one of the connected windows with --project or "
+                    "--instance (or `boardwise bridge status` to list them)",
+                    unreadable=True,
+                ))
+                return _draw_preflight_emit(args, payload, checks, problems, notes, 2)
+            if not want_project and not want_instance and len(windows) > 1:
+                problems.append(_draw_preflight_problem(
+                    "window-ambiguous",
+                    f"{len(windows)} editor windows are connected and neither "
+                    "--project nor --instance was given — the daemon will not guess",
+                    "re-run with --project <name-or-uuid> or --instance <key>; "
+                    "`boardwise bridge status` prints both",
+                    unreadable=True,
+                ))
+                return _draw_preflight_emit(args, payload, checks, problems, notes, 2)
+            if len(matching) > 1:
+                problems.append(_draw_preflight_problem(
+                    "window-ambiguous",
+                    f"{len(matching)} connected windows match "
+                    f"{want_instance or want_project}",
+                    "use --instance with the exact window key",
+                    unreadable=True,
+                ))
+                return _draw_preflight_emit(args, payload, checks, problems, notes, 2)
+
+            window = matching[0] if matching else windows[0]
+            connector_version = str(window.get("connectorVersion") or "")
+            daemon_version = str(
+                ping.get("version") if isinstance(ping, dict) else ""
+            )
+            payload["versions"] = {
+                "daemon": daemon_version or None,
+                "connector": connector_version or None,
+                "window": window.get("windowKey") or window.get("instanceId"),
+            }
+            if not daemon_version or not connector_version:
+                problems.append(_draw_preflight_problem(
+                    "version-unreadable",
+                    "the daemon/connector version pair could not be read "
+                    f"(daemon={daemon_version or 'missing'!r}, "
+                    f"connector={connector_version or 'missing'!r})",
+                    "update the boardwise connector bundle and restart the daemon "
+                    "so both sides report a version",
+                    unreadable=True,
+                ))
+                return _draw_preflight_emit(args, payload, checks, problems, notes, 2)
+            checks.append(_draw_preflight_check(
+                "versions", True,
+                f"daemon {daemon_version}, connector {connector_version}",
+            ))
+
+            try:
+                listing = await call("doc.list", {})
+            except BridgeError as exc:
+                problems.append(_draw_preflight_problem(
+                    "project-unreadable",
+                    f"doc.list failed ([{exc.code}] {exc.message})",
+                    "confirm the editor has a project focused, and pass --project/"
+                    "--instance when several windows are open",
+                    unreadable=True,
+                ))
+                return _draw_preflight_emit(args, payload, checks, problems, notes, 2)
+            if not isinstance(listing, dict):
+                problems.append(_draw_preflight_problem(
+                    "project-unreadable",
+                    "doc.list answered no listing",
+                    "focus a project in the editor and re-run",
+                    unreadable=True,
+                ))
+                return _draw_preflight_emit(args, payload, checks, problems, notes, 2)
+
+            active = _active_document_uuid(listing)
+            original_page = active
+            project_uuid = _focused_project_uuid(listing)
+            project_name = ""
+            for row in listing.get("projects") or []:
+                if isinstance(row, dict) and row.get("focused"):
+                    project_name = str(
+                        row.get("name") or row.get("friendlyName") or ""
+                    )
+                    project_uuid = str(row.get("projectUuid") or project_uuid)
+            payload["projectUuid"] = project_uuid
+            payload["projectName"] = project_name
+            if want_project and want_project not in (project_name, project_uuid):
+                problems.append(_draw_preflight_problem(
+                    "project-mismatch",
+                    f"--project {want_project!r} routed the call, but doc.list "
+                    f"reports the focused project as {project_name or '(unnamed)'} "
+                    f"({project_uuid or 'no uuid'})",
+                    "switch the editor to the intended project, or re-check the "
+                    "--project value against `boardwise bridge status`",
+                ))
+                return _draw_preflight_emit(args, payload, checks, problems, notes, 2)
+            checks.append(_draw_preflight_check(
+                "project", True,
+                f"{project_name or '(unnamed)'} ({project_uuid or 'no uuid'})",
+            ))
+
+            try:
+                identity = await call("sys.identity", {})
+            except BridgeError as exc:
+                problems.append(_draw_preflight_problem(
+                    "identity-unreadable",
+                    f"sys.identity failed ([{exc.code}] {exc.message})",
+                    "the connector is too old to prove focus consistency; update "
+                    "the connector bundle before landing a drawing",
+                    unreadable=True,
+                ))
+                return _draw_preflight_emit(args, payload, checks, problems, notes, 2)
+            consistent = identity.get("consistent") if isinstance(identity, dict) else None
+            payload["identity"] = {
+                "consistent": consistent if isinstance(consistent, bool) else None,
+                "consistentBasis": (
+                    identity.get("consistentBasis") if isinstance(identity, dict) else None
+                ),
+                "focusedProject": (
+                    identity.get("focusedProject") if isinstance(identity, dict) else None
+                ),
+                "activeDocument": (
+                    identity.get("activeDocument") if isinstance(identity, dict) else None
+                ),
+            }
+            if consistent is False:
+                problems.append(_draw_preflight_problem(
+                    "focus-inconsistent",
+                    "the editor's two layers of focus disagree: "
+                    f"{_identity_project_text(identity.get('focusedProject'))} vs "
+                    f"{_identity_document_text(identity.get('activeDocument'))}",
+                    "switch the editor to the intended project/page, then re-run; "
+                    "the landing's first precondition is exactly this agreement",
+                ))
+                return _draw_preflight_emit(args, payload, checks, problems, notes, 4)
+            if consistent is not True:
+                problems.append(_draw_preflight_problem(
+                    "identity-undecided",
+                    "sys.identity could not decide whether the editor's focus "
+                    f"layers agree (consistent={consistent!r})",
+                    "re-run after switching to the project; if it persists, update "
+                    "the connector bundle",
+                    unreadable=True,
+                ))
+                return _draw_preflight_emit(args, payload, checks, problems, notes, 2)
+            checks.append(_draw_preflight_check(
+                "identity", True, "the editor's focus layers agree",
+            ))
+
+            # ---- 2. the write authorisation this process can state ----------
+            #
+            # This is the **CLI process's** policy, not proof of the daemon's:
+            # the daemon reads BOARDWISE_WRITE_PROJECTS once at construction and
+            # no read action exposes it.  The report says so, and `draw apply`
+            # remains the final write guard.
+            from .bridge import daemon as bridge_daemon
+
+            raw = os.environ.get("BOARDWISE_WRITE_PROJECTS")
+            allowed = (
+                bridge_daemon._normalise_write_projects(raw)
+                if raw is not None
+                else bridge_daemon.DEFAULT_WRITE_PROJECTS
+            )
+            def authorised(value: str) -> bool:
+                folded = bridge_daemon._normalise_write_projects({value})
+                return bool(folded & allowed) or "*" in allowed
+
+            payload["writeAuthorization"] = {
+                "variable": "BOARDWISE_WRITE_PROJECTS",
+                "raw": raw,
+                "source": "process-env" if raw is not None else "daemon-default",
+                "effective": sorted(allowed),
+                "projectName": project_name,
+                "projectUuid": project_uuid,
+                "provenForDaemon": False,
+                "note": (
+                    "this is the policy of the current CLI process; the daemon "
+                    "reads the variable once at startup and no read action "
+                    "exposes its own copy, so `draw apply` re-checks the write "
+                    "guard at the first write"
+                ),
+            }
+            if not (authorised(project_name) or authorised(project_uuid)):
+                wanted = project_name or project_uuid or "<PROJECT>"
+                exact = (
+                    f"{raw},{wanted}" if raw
+                    else f"test,test2,{wanted}"
+                )
+                problems.append(_draw_preflight_problem(
+                    "write-project-not-authorized",
+                    f"this process's write policy {sorted(allowed)} does not "
+                    f"contain {project_name or '(unnamed)'} ({project_uuid or 'no uuid'})",
+                    f"start the daemon with BOARDWISE_WRITE_PROJECTS={exact} in "
+                    "the daemon's own environment (setting it only in this shell "
+                    "does not change a daemon that is already running), then "
+                    "re-run preflight; this run did not write anything",
+                ))
+                return _draw_preflight_emit(args, payload, checks, problems, notes, 4)
+            checks.append(_draw_preflight_check(
+                "write-authorization", True,
+                f"{project_name or project_uuid} is in the CLI process policy "
+                f"({payload['writeAuthorization']['source']}); daemon policy is "
+                "re-checked by apply",
+            ))
+
+            # ---- 3. the page identity (or the blank-page scan) --------------
+            pages = [
+                row for row in listing.get("documents") or []
+                if isinstance(row, dict)
+            ]
+            by_uuid = {str(row.get("uuid") or ""): row for row in pages}
+            page_uuid = str(args.page or "")
+            geometry = None
+
+            async def read_page(page: str) -> tuple[dict | None, str]:
+                """Focus ``page`` (only if needed), read its geometry, restore later."""
+                nonlocal moved
+                if _active_document_uuid(listing) != page:
+                    await call("doc.focus", {"pageUuid": page})
+                    moved = True
+                    refreshed = await call("doc.list", {})
+                    if (
+                        not isinstance(refreshed, dict)
+                        or _active_document_uuid(refreshed) != page
+                    ):
+                        return None, "the editor would not focus the page"
+                dumped = await call("sch.geometry", {})
+                if not isinstance(dumped, dict):
+                    return None, "sch.geometry answered no page"
+                return dumped, ""
+
+            async def read_sheet(page: str) -> tuple[dict, dict, str]:
+                try:
+                    payload_src = await call(
+                        "sys.get_document_source",
+                        {"uuid": page, "maxChars": 4_000_000},
+                    )
+                except BridgeError as exc:
+                    return {}, {}, f"sys.get_document_source failed ({exc})"
+                if not isinstance(payload_src, dict):
+                    return {}, {}, "sys.get_document_source answered nothing"
+                if str(payload_src.get("uuid") or "") != page:
+                    return {}, {}, (
+                        "the source answer names "
+                        f"{payload_src.get('uuid')!r}, not the page {page!r}"
+                    )
+                if payload_src.get("type") != "page":
+                    return {}, {}, (
+                        f"the source answer is a {payload_src.get('type')!r}, "
+                        "not a page"
+                    )
+                if payload_src.get("truncated") is not False:
+                    return {}, {}, (
+                        "the source answer does not say truncated: false "
+                        f"(truncated={payload_src.get('truncated')!r})"
+                    )
+                text = payload_src.get("data")
+                if not isinstance(text, str):
+                    return {}, {}, "the source answer carries no text"
+                attrs = schematic.sheet_attrs_from_text(text)
+                box = pageframe.page_box_from_sheet_attrs(attrs)
+                if box is None:
+                    return attrs, {}, (
+                        f"page {page} states no usable Width/Height "
+                        f"({len(text)} character(s), keys: "
+                        f"{', '.join(sorted(attrs)) or 'none'})"
+                    )
+                return attrs, {"box": box}, ""
+
+            if not page_uuid:
+                _schematic_uuid, candidates = _draw_candidate_pages(listing)
+                empty: list[dict] = []
+                empty_geometry: dict[str, dict] = {}
+                unreadable: list[dict] = []
+                for row in candidates:
+                    candidate = str(row.get("uuid") or "")
+                    if not candidate:
+                        continue
+                    try:
+                        dumped, why = await read_page(candidate)
+                    except BridgeError as exc:
+                        unreadable.append(row)
+                        notes.append(
+                            f"page {_draw_page_label(row)} could not be read "
+                            f"([{exc.code}] {exc.message})"
+                        )
+                        continue
+                    if dumped is None or not _draw_geometry_readable(dumped):
+                        unreadable.append(row)
+                        notes.append(
+                            f"page {_draw_page_label(row)} could not be proven "
+                            f"empty ({why or 'geometry incomplete'})"
+                        )
+                        continue
+                    census = drawapply.canvas_census(dumped)
+                    if not _census_is_not_empty(census, dumped):
+                        empty.append(row)
+                        empty_geometry[candidate] = dumped
+                blank_detail = (
+                    f"{len(empty)} provably empty page(s)"
+                    + (f"; {len(unreadable)} unreadable" if unreadable else "")
+                )
+                if len(empty) > 1:
+                    names = "; ".join(_draw_page_label(row) for row in empty)
+                    problems.append(_draw_preflight_problem(
+                        "page-ambiguous",
+                        f"the focused schematic holds {len(empty)} provably empty "
+                        f"pages: {names}",
+                        "choose the intended page and re-run with "
+                        f"--page <uuid> (one of: "
+                        f"{', '.join(str(row.get('uuid') or '') for row in empty)}); "
+                        "which page the drawing belongs on is the engineer's choice",
+                    ))
+                    checks.append(_draw_preflight_check("blank-pages", False, blank_detail))
+                    return _draw_preflight_emit(args, payload, checks, problems, notes, 4)
+                if len(empty) == 1 and args.new_page:
+                    row = empty[0]
+                    reuse = (
+                        f"boardwise draw preflight --page {row.get('uuid')}"
+                        + (f" --project {args.project}" if args.project else "")
+                    )
+                    problems.append(_draw_preflight_problem(
+                        "empty-page-available",
+                        f"--new-page was given, but {_draw_page_label(row)} is "
+                        "provably empty — creating a second page leaves the one "
+                        "this run could have used behind",
+                        f"reuse it instead: {reuse}; nothing was created and "
+                        "nothing was written",
+                    ))
+                    checks.append(_draw_preflight_check("blank-pages", False, blank_detail))
+                    return _draw_preflight_emit(args, payload, checks, problems, notes, 4)
+                if len(empty) == 0:
+                    checks.append(_draw_preflight_check("blank-pages", True, blank_detail))
+                    problems.append(_draw_preflight_problem(
+                        "page-required",
+                        "no page is bound and the focused schematic holds no "
+                        "provably empty page, so the real sheet size cannot be "
+                        "read — and this command never defaults to A4",
+                        "create a page in the editor (or open the intended one), "
+                        "set its sheet size, then re-run with --page <uuid>; a "
+                        "compile before that would pack against a guessed sheet",
+                    ))
+                    return _draw_preflight_emit(args, payload, checks, problems, notes, 4)
+                if unreadable and len(empty) == 1:
+                    notes.append(
+                        "one blank page was found, but "
+                        f"{len(unreadable)} page(s) could not be read; the chosen "
+                        "page is the only one this run can prove empty"
+                    )
+                page_uuid = str(empty[0].get("uuid") or "")
+                payload["pageUuid"] = page_uuid
+                checks.append(_draw_preflight_check(
+                    "blank-pages", True,
+                    f"reusing the only provably empty page: "
+                    f"{_draw_page_label(empty[0])}",
+                ))
+                # The scan already read this page's geometry while it was focused;
+                # re-reading would read whatever page the scan left in front.
+                geometry = empty_geometry.get(page_uuid)
+                if isinstance(geometry, dict) and _draw_geometry_readable(geometry):
+                    pass
+                else:
+                    problems.append(_draw_preflight_problem(
+                        "page-unreadable",
+                        f"the reused page {page_uuid} could not be read back after "
+                        "the scan",
+                        "re-run; if it persists, read the page in the editor to "
+                        "confirm its geometry is available",
+                        unreadable=True,
+                    ))
+                    return _draw_preflight_emit(args, payload, checks, problems, notes, 2)
+            else:
+                if page_uuid not in by_uuid:
+                    problems.append(_draw_preflight_problem(
+                        "page-not-found",
+                        f"page {page_uuid} is not among the focused project's "
+                        f"documents ({len(by_uuid)} listed) — it was deleted or "
+                        "the editor is on another project",
+                        "re-check the uuid with `boardwise bridge status` and "
+                        "re-run with the intended --page",
+                    ))
+                    return _draw_preflight_emit(args, payload, checks, problems, notes, 4)
+                row = by_uuid[page_uuid]
+                if str(row.get("type") or "") != "page":
+                    problems.append(_draw_preflight_problem(
+                        "page-not-a-page",
+                        f"document {page_uuid} is a {row.get('type')!r}, not a page",
+                        "pass the uuid of a schematic page, not of a project/schematic",
+                    ))
+                    return _draw_preflight_emit(args, payload, checks, problems, notes, 4)
+                payload["pageUuid"] = page_uuid
+                try:
+                    geometry, why = await read_page(page_uuid)
+                except BridgeError as exc:
+                    geometry, why = None, f"[{exc.code}] {exc.message}"
+                if geometry is None:
+                    problems.append(_draw_preflight_problem(
+                        "page-unreadable",
+                        f"page {page_uuid} could not be read ({why})",
+                        "focus the page in the editor and re-run; nothing was "
+                        "written",
+                        unreadable=True,
+                    ))
+                    return _draw_preflight_emit(args, payload, checks, problems, notes, 2)
+                checks.append(_draw_preflight_check(
+                    "page-identity", True, _draw_page_label(row),
+                ))
+
+            # ---- 4. the real sheet (never an A4 default) --------------------
+            # `sys.get_document_source` reads the active document, so the page
+            # whose sheet is about to be trusted must be the one in front. The
+            # blank-page scan leaves whichever page it read last; bring the
+            # chosen page forward (restored in the finally) before reading.
+            refreshed = await call("doc.list", {})
+            if (
+                not isinstance(refreshed, dict)
+                or _active_document_uuid(refreshed) != page_uuid
+            ):
+                await call("doc.focus", {"pageUuid": page_uuid})
+                moved = True
+            attrs, box_info, why = await read_sheet(page_uuid)
+            payload["sheetAttrs"] = attrs
+            if why:
+                problems.append(_draw_preflight_problem(
+                    "page-size-unreadable",
+                    why,
+                    "the sheet size must be read before compile; set the page's "
+                    "sheet (Width/Height) in the editor, or open the page whose "
+                    "size is intended — this command will not assume A4",
+                    unreadable=False,
+                ))
+                return _draw_preflight_emit(args, payload, checks, problems, notes, 4)
+            page_box = box_info["box"]
+            payload["pageBox"] = list(page_box)
+            keep_notes: list[str] = []
+            landing = pageframe.title_block_from_sheet_attrs(attrs, notes=keep_notes)
+            keepouts = [tuple(float(value) for value in landing)] if landing else []
+            payload["keepouts"] = [list(box) for box in keepouts]
+            notes.extend(keep_notes)
+            checks.append(_draw_preflight_check(
+                "page-size", True,
+                f"Width x Height = {page_box[2]:g} x {page_box[3]:g} "
+                f"(box {','.join(f'{v:g}' for v in page_box)}); "
+                f"{len(keepouts)} title-block keep-out(s)",
+            ))
+
+            if declared_box is not None:
+                if not _draw_same_box(tuple(declared_box), tuple(page_box)):
+                    problems.append(_draw_preflight_problem(
+                        "page-size-mismatch",
+                        f"--layout declares page box "
+                        f"{','.join(f'{float(v):g}' for v in declared_box)}, but the "
+                        f"live page is {','.join(f'{float(v):g}' for v in page_box)} "
+                        "(the drawing was compiled for a different sheet)",
+                        "recompile the drawing against the live page box, or bind "
+                        "the preflight to the page the layout was compiled for",
+                    ))
+                    return _draw_preflight_emit(args, payload, checks, problems, notes, 4)
+                checks.append(_draw_preflight_check(
+                    "layout-page-box", True,
+                    "the layout's declared page box matches the live sheet",
+                ))
+
+            # ---- 5. the project-level designator pool ----------------------
+            export = await _live_project_export(call, notes)
+            model = _model_from_export(export, notes) if export else None
+            if model is None:
+                problems.append(_draw_preflight_problem(
+                    "project-pool-unreadable",
+                    "the project export could not be read, so the designator pool "
+                    "would be the page's alone — the host renames a number another "
+                    "page already uses (036b)",
+                    "make the project export answer (`sys.get_project_file`); do "
+                    "not compile against a page-only pool",
+                    unreadable=True,
+                ))
+                return _draw_preflight_emit(args, payload, checks, problems, notes, 2)
+            pool = addcomponent.designator_pool(geometry, model)
+            on_page = sorted(addcomponent.component_origins(geometry or {}))
+            payload["pool"] = pool
+            payload["poolSource"] = (
+                f"the page ({len(on_page)} designator(s)) ∪ the project export "
+                f"({len(pool) - len(on_page)} more)"
+            )
+            checks.append(_draw_preflight_check(
+                "project-pool", True,
+                f"{len(pool)} designator(s): {payload['poolSource']}",
+            ))
+
+            # ---- 6. the optional layout's designator preview ---------------
+            if layout_parts:
+                preview, layout_problems = _draw_preflight_designators(
+                    layout_parts, pool, keep_names=bool(args.keep_names)
+                )
+                payload["designators"] = preview
+                problems.extend(layout_problems)
+                checks.append(_draw_preflight_check(
+                    "designators", not layout_problems,
+                    f"{len(preview)} part(s) previewed "
+                    f"({'keep-names' if args.keep_names else 'allocated'})",
+                ))
+                if layout_problems:
+                    return _draw_preflight_emit(args, payload, checks, problems, notes, 4)
+
+            # ---- 7. one command, only when everything above passed ---------
+            payload["nextCommand"] = _draw_preflight_next_command(page_box)
+            checks.append(_draw_preflight_check(
+                "next-command", True,
+                "compile is the next step; its --page-box is the live sheet above",
+            ))
+            return _draw_preflight_emit(args, payload, checks, problems, notes, 0)
+        except BridgeError as exc:
+            problems.append(_draw_preflight_problem(
+                f"bridge-{exc.code.lower()}",
+                f"a read failed ([{exc.code}] {exc.message})",
+                "re-run after confirming the editor is connected; nothing was "
+                "compiled, applied or written",
+                unreadable=True,
+            ))
+            return _draw_preflight_emit(args, payload, checks, problems, notes, 2)
+        finally:
+            if moved and original_page:
+                try:
+                    await client.call(
+                        "doc.focus", {"pageUuid": original_page},
+                        **_edit_target_kwargs(args),
+                    )
+                    refreshed = await client.call(
+                        "doc.list", {}, **_edit_target_kwargs(args)
+                    )
+                    if (
+                        not isinstance(refreshed, dict)
+                        or _active_document_uuid(refreshed) != original_page
+                    ):
+                        restore_problem.append(_draw_preflight_problem(
+                            "focus-not-restored",
+                            f"the editor could not be put back on page "
+                            f"{original_page} after the read-only scan",
+                            f"focus {original_page} in the editor; no design "
+                            "content was written",
+                            unreadable=True,
+                        ))
+                except BridgeError as exc:
+                    restore_problem.append(_draw_preflight_problem(
+                        "focus-not-restored",
+                        f"the editor could not be put back on page {original_page} "
+                        f"({exc})",
+                        f"focus {original_page} in the editor; no design content "
+                        "was written",
+                        unreadable=True,
+                    ))
+            await client.close()
+
+    code = asyncio.run(run())
+    if restore_problem:
+        problems.extend(restore_problem)
+        return _draw_preflight_emit(args, payload, checks, problems, notes, 2)
+    return code
+
+
+def _draw_preflight_emit(
+    args: argparse.Namespace,
+    payload: dict,
+    checks: list[dict],
+    problems: list[dict],
+    notes: list[str],
+    code: int,
+) -> int:
+    """Write/print one complete preflight answer; ``ok`` is problems == [].
+
+    A refused answer never carries a `nextCommand`: the landing chain's next
+    command would either compile against an unproven sheet or apply without the
+    write guard, which is exactly what this command exists to prevent.
+    """
+    import json as _json
+
+    payload["checks"] = checks
+    payload["problems"] = problems
+    payload["notes"] = notes
+    payload["ok"] = not problems
+    if not payload["ok"]:
+        payload["nextCommand"] = None
+    if args.json_path:
+        Path(args.json_path).write_text(
+            _json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+    if payload["ok"]:
+        print(
+            "boardwise draw preflight: ok — "
+            f"page {payload.get('pageUuid') or '(none)'} "
+            f"box {','.join(f'{float(v):g}' for v in payload.get('pageBox') or [])}"
+        )
+        print(f"  next: {payload['nextCommand']}")
+    else:
+        print(
+            f"boardwise draw preflight: refused ({len(problems)} problem(s)); "
+            "nothing was compiled, applied or written",
+            file=sys.stderr,
+        )
+        for item in problems:
+            print(f"  [{item['code']}] {item['message']}", file=sys.stderr)
+            print(f"    action: {item['action']}", file=sys.stderr)
+    for note in notes:
+        print(f"  note: {note}")
+    for check in checks:
+        if not check["ok"]:
+            print(f"  check failed: {check['id']}: {check['detail']}")
+    if args.json_path:
+        print(f"  wrote {args.json_path}")
+    return 0 if payload["ok"] else code
 
 
 DRAW_COMMANDS = {
@@ -18750,6 +20228,8 @@ DRAW_COMMANDS = {
     "v4-facts": _cmd_draw_v4_facts,
     "move-propose": _cmd_draw_move_propose,
     "explain": _cmd_draw_explain,
+    # 700AI: registered last, so no earlier command moved.
+    "preflight": _cmd_draw_preflight,
 }
 
 
@@ -27594,7 +29074,202 @@ def _move_work_order(path: str, names: list[str], dx: float, dy: float) -> dict[
                 raise ValueError(
                     f"wireRoutes[{primitive_id!r}] is {strategy!r}; only 'straight' is allowed"
                 )
+    # 700Z: the optional agent-declared paths are judged with the rest of the
+    # order, before any bridge opens.
+    agentadjusted.wire_paths_of(work)
     return work
+
+
+def _cmd_edit_plan_move_offline(args: argparse.Namespace) -> int:
+    """``edit plan --move --layout``: a saved LayoutPlan -> a plan and its after.
+
+    The same planner as the live branch, without a bridge: the order says what to
+    move, the four inputs say what the drawing is, and ``plan_layout_move`` runs
+    the existing ``plan_wires`` / ``check_target_free`` / ``plan_islands`` /
+    ``wire_op_from`` sequence over the projected layout. Everything — reading, hashing,
+    order validation, planning — happens **before** ``_open_cli``, so a bad order
+    or a stale hash costs a refusal, not a daemon.
+
+    Exit codes: 0 the plan and its ``.after.json`` are written and the review is
+    ok; 2 an input or the work order cannot be read; 5 the order is not this
+    version's (v1, another layout, a tampered hash), the semantics are missing,
+    the plan is refused, there is no ``-o`` for the proof to bind, or the after
+    review is not ok.
+    """
+    import hashlib
+
+    from .engines import agentadjusted
+
+    def fail(message: str) -> int:
+        print(f"boardwise edit plan: {message}", file=sys.stderr)
+        return 5
+
+    def unreadable(message: str) -> int:
+        print(f"boardwise edit plan: {message}", file=sys.stderr)
+        return 2
+
+    for flag, value in (
+        ("--file", args.file),
+        ("--report", args.report),
+        ("--insert", args.insert),
+    ):
+        if value:
+            return fail(
+                f"--layout plans from a saved layout, so it takes no {flag}: the live "
+                "ways in and the offline way in are different inputs, and mixing them "
+                "would leave one silently ignored"
+            )
+    if args.designators or args.dx is not None or args.dy is not None:
+        return fail(
+            "--layout takes --designators/--dx/--dy from the work order alone: the "
+            "semantic decision was written into the order and a delta stated twice is "
+            "a second planner"
+        )
+    work_order_path = str(getattr(args, "work_order", "") or "").strip()
+    if not work_order_path:
+        return fail(
+            "--layout needs --work-order <work.json>: the designators, the delta and "
+            "the semantic reason are the order's statement, and the plan cannot be "
+            "planned from a layout plus an argument list"
+        )
+    missing = [
+        flag
+        for flag, value in (
+            ("--circuit", args.circuit),
+            ("--presentation", args.presentation),
+            ("--profiles", args.profiles),
+            ("--page-box", args.page_box),
+        )
+        if not str(value or "").strip()
+    ]
+    if missing:
+        return unreadable(
+            "--layout re-checks the work order against every input it binds, so "
+            + ", ".join(missing) + " is required"
+        )
+    if not args.out_path:
+        return fail(
+            "--layout needs -o <plan.json>: the after proof is bound to the plan "
+            "file's actual sha256 and lives beside it as <stem>.after.json — a plan "
+            "printed to stdout has nowhere to put its proof"
+        )
+    terms = [item.strip() for item in str(args.page_box).split(",")]
+    try:
+        if len(terms) != 4:
+            raise ValueError
+        box = tuple(float(item) for item in terms)
+    except ValueError:
+        return unreadable(
+            f"--page-box {args.page_box!r} is not four numbers (X0,Y0,X1,Y1); a "
+            "LayoutPlan stores no page box, so the after input would have no sheet"
+        )
+    try:
+        work = json.loads(Path(work_order_path).read_text(encoding="utf-8"))
+    except OSError as exc:
+        return unreadable(f"the work order {work_order_path} cannot be read ({exc})")
+    except ValueError as exc:
+        return unreadable(f"the work order {work_order_path} is not JSON ({exc})")
+    try:
+        inputs = agentadjusted.load_layout_move_input(
+            layout=args.layout,
+            circuit=args.circuit,
+            presentation=args.presentation,
+            profiles=args.profiles,
+            page_box=box,
+        )
+    except (TypeError, ValueError) as exc:
+        return unreadable(str(exc))
+    try:
+        move = agentadjusted.plan_layout_move(inputs, work, args.out_path)
+    except (TypeError, ValueError) as exc:
+        return fail(str(exc))
+
+    proof_file = Path(args.out_path).with_suffix(".after.json")
+    try:
+        proof_file.write_text(
+            json.dumps(move.after_proof, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        written = json.loads(proof_file.read_text(encoding="utf-8"))
+        agentadjusted.verify_after_proof(move.plan, written, args.out_path)
+    except OSError as exc:
+        return fail(f"the after proof {proof_file} cannot be written ({exc})")
+    except ValueError as exc:
+        return fail(f"the after proof {proof_file} does not verify as written ({exc})")
+
+    try:
+        plan_sha256 = hashlib.sha256(Path(args.out_path).read_bytes()).hexdigest()
+    except OSError as exc:
+        return fail(f"the plan {args.out_path} cannot be read back ({exc})")
+    changes = move.plan.change
+    for item in changes.moves:
+        print(
+            f"  move    {item.designator} ({item.primitive_id}) "
+            f"({item.from_at[0]:g}, {item.from_at[1]:g}) → "
+            f"({item.to_at[0]:g}, {item.to_at[1]:g})"
+        )
+    for item in changes.wire_ops:
+        print(f"  wire    {item.primitive_id} net {item.net or '(unnamed)'} ({item.kind})")
+    print(
+        f"route: {move.plan.route} (work order {work_order_path}) — the proposal's own "
+        "label; the after proof below is the reader that judged this shape"
+    )
+    print(
+        f"source: offline-layout from {args.layout} (layout sha256 "
+        f"{inputs.hashes['layout']}) — no host page was read, so the identity guards "
+        "stay unproven"
+    )
+    print(
+        "coverage: complete=false — missing "
+        + ", ".join(agentadjusted.OFFLINE_COVERAGE_MISSING)
+    )
+    print(f"plan written to {args.out_path} (sha256 {plan_sha256})")
+    print(f"after proof written to {proof_file}")
+    if args.json_path:
+        Path(args.json_path).write_text(
+            json.dumps(
+                {
+                    "command": "plan",
+                    "ok": True,
+                    "kind": MOVE_BLOCK_KIND,
+                    "route": "agent-adjusted",
+                    "workOrder": work_order_path,
+                    "afterProof": str(proof_file),
+                    "planPath": args.out_path,
+                    "planSha256": plan_sha256,
+                    "source": {"mode": "offline-layout", "layout": args.layout,
+                               "layoutSha256": inputs.hashes["layout"]},
+                    "designators": [item.designator for item in changes.moves],
+                    "delta": {
+                        "dx": changes.moves[0].to_at[0] - changes.moves[0].from_at[0],
+                        "dy": changes.moves[0].to_at[1] - changes.moves[0].from_at[1],
+                    },
+                    "coverage": {"complete": False,
+                                 "missing": list(agentadjusted.OFFLINE_COVERAGE_MISSING)},
+                    "moves": [
+                        {
+                            "designator": item.designator,
+                            "primitiveId": item.primitive_id,
+                            "from": {"x": item.from_at[0], "y": item.from_at[1],
+                                     "rotation": item.from_rotation},
+                            "to": {"x": item.to_at[0], "y": item.to_at[1]},
+                        }
+                        for item in changes.moves
+                    ],
+                    "wireOps": [
+                        {"primitiveId": item.primitive_id, "kind": item.kind,
+                         "net": item.net,
+                         "pointsBefore": [list(p) for p in item.points_before],
+                         "pointsAfter": [list(p) for p in item.points_after]}
+                        for item in changes.wire_ops
+                    ],
+                    "plan": move.plan.to_jsonable(),
+                },
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+    return 0
 
 
 def _cmd_edit_plan_move(args: argparse.Namespace) -> int:
@@ -27615,6 +29290,8 @@ def _cmd_edit_plan_move(args: argparse.Namespace) -> int:
     Exit codes: 0 plan built; 2 the page or the export cannot be read; 5 the move
     cannot be planned from what was asked.
     """
+    if str(getattr(args, "layout", "") or ""):
+        return _cmd_edit_plan_move_offline(args)
     import asyncio
 
     from .engines import addcomponent, moveblock
@@ -27658,6 +29335,9 @@ def _cmd_edit_plan_move(args: argparse.Namespace) -> int:
     decisions: dict[str, str] | None = None
     after_input = None
     to_rotation: float | None = None
+    wire_routes = None
+    wire_paths = None
+    attachment_targets = None
     if work_order_path:
         from .engines import agentadjusted as _agentadjusted
 
@@ -27668,6 +29348,12 @@ def _cmd_edit_plan_move(args: argparse.Namespace) -> int:
             to_rotation = _agentadjusted.rotation_of(work)
             decisions, after_input_path = _agentadjusted.attachment_input_of(work)
             wire_routes = work.get("wireRoutes")
+            # 700Z: re-read through the same reader the engine re-checks, so the
+            # planner receives the normalized point lists the order stated.
+            wire_paths = _agentadjusted.wire_paths_of(work)
+            # 700AB: the move-to targets are read through the same reader
+            # the planner re-checks, before the bridge opens.
+            attachment_targets = _agentadjusted.attachment_targets_of(work)
             if decisions is None and wire_routes is not None:
                 return fail("wireRoutes requires attachmentDecisions and afterInput")
         except ValueError as exc:
@@ -27815,11 +29501,14 @@ def _cmd_edit_plan_move(args: argparse.Namespace) -> int:
                     geometry, planned_group, pins, dx, dy, decisions,
                     page_pins=page_pins,
                     **({"to_rotation": to_rotation} if reorients else {}),
+                    **({"targets": attachment_targets}
+                       if attachment_targets else {}),
                 )
                 wires = moveblock.plan_wires(
                     geometry, planned_group, pins, dx, dy,
                     attachment_ops=attachment_ops, page_pins=page_pins,
                     wire_routes=wire_routes,
+                    wire_paths=wire_paths,
                     **({"to_rotation": to_rotation} if reorients else {}),
                 )
             else:
@@ -33171,7 +34860,11 @@ async def _edit_apply_move_flow(
     # again through `sch.place_power` (the supported action), and the new id is
     # proven by moveblock.netflag_replacements rather than assumed.
     for index, item in enumerate(attachment_ops):
-        if item.action != "move-with-group":
+        # 700AB: a `move-to` is a netlabel written in place through
+        # `sch.modify_primitive` exactly like a carry — it is the one action
+        # whose target the plan states itself, so it must not fall through
+        # the "nothing to write" door.
+        if item.action not in ("move-with-group", "move-to"):
             report["attachmentOps"][index]["ok"] = True
             continue
         if item.kind == "netflag":
@@ -33241,6 +34934,9 @@ async def _edit_apply_move_flow(
             **({"pageUuid": page} if page else {}),
         }
         purpose = (
+            f"move the {item.kind} {item.primitive_id} to its declared "
+            f"target ({item.to_at[0]:g}, {item.to_at[1]:g})"
+            if item.action == "move-to" else
             f"carry the {item.kind} {item.primitive_id} to "
             f"({item.to_at[0]:g}, {item.to_at[1]:g}) with its group"
         )
@@ -33255,7 +34951,12 @@ async def _edit_apply_move_flow(
             at_target = False
             if isinstance(readback, dict):
                 pose = moveblock.attachment_by_id(readback, item.primitive_id)
-                at_target = bool(pose and patchpin.same_point(pose.at, item.to_at))
+                at_target = bool(
+                    pose and patchpin.same_point(pose.at, item.to_at)
+                    and pose.net == item.net
+                    and abs(float(pose.rotation)
+                            - float(item.from_rotation)) <= 1e-6
+                )
             report["attachmentOps"][index]["ok"] = at_target
             if at_target:
                 notes.append(
@@ -33796,6 +35497,71 @@ def _render_edit_apply_add(report: dict, args: argparse.Namespace) -> int:
     return code
 
 
+def _offline_plan_statement(plan) -> str:
+    """The offline statements a plan makes, as one comma-joined list (empty = none).
+
+    Three keys each say "this was planned from a layout, not from a page", and
+    **any one of them alone** refuses `edit apply`: they are checked as an OR, so
+    a plan that lost `mode` (a hand edit, an older writer) cannot slip past on the
+    two keys it kept. Requiring all three would make deleting one key the way
+    around the refusal, which is exactly what the contract forbids.
+
+    Deleting **all three** is not a way around it either: a layout-projected row
+    names its target with a ``layout:part:`` / ``layout:seg:`` (or
+    ``layout:label:`` / ``layout:flag:``) id, and that structural id *is* the
+    offline fact. The same statement list therefore also carries every such id
+    found in the plan's structured id fields — ``moves`` / ``wire_ops`` /
+    ``attachment_ops`` / ``draw_wires`` / ``draw_flags`` and the single
+    ``target`` / ``attachment`` rows. Only those id fields are read; a reason, a
+    value or any other text that merely contains the prefix is never scanned, so
+    a host plan (whose primitiveIds have no such prefix) is not touched.
+
+    ``PlanSource`` writes these keys **only** offline and only the projection
+    invents ``layout:`` ids, so a host-measured plan answers the empty string and
+    the gate below does not touch it.
+    """
+    from .core.changeplan import (
+        OFFLINE_EVIDENCE_SCHEMA,
+        OFFLINE_ID_KIND,
+        OFFLINE_SOURCE_MODE,
+    )
+    from .engines.layoutgeometry import (
+        FLAG_PREFIX,
+        LABEL_PREFIX,
+        PART_PREFIX,
+        SEGMENT_PREFIX,
+    )
+
+    source = getattr(plan, "source", None)
+    statements = []
+    if getattr(source, "mode", "") == OFFLINE_SOURCE_MODE:
+        statements.append(f"source.mode={OFFLINE_SOURCE_MODE}")
+    if getattr(source, "id_kind", "") == OFFLINE_ID_KIND:
+        statements.append(f"source.idKind={OFFLINE_ID_KIND}")
+    if getattr(source, "evidence_schema", "") == OFFLINE_EVIDENCE_SCHEMA:
+        statements.append(f"source.evidenceSchema={OFFLINE_EVIDENCE_SCHEMA}")
+    prefixes = (PART_PREFIX, SEGMENT_PREFIX, LABEL_PREFIX, FLAG_PREFIX)
+    change = getattr(plan, "change", None)
+    for collection in (
+        "moves", "wire_ops", "attachment_ops", "draw_wires", "draw_flags",
+    ):
+        for index, row in enumerate(getattr(change, collection, None) or []):
+            for field_name in ("primitive_id", "wire_id"):
+                value = str(getattr(row, field_name, "") or "")
+                if value.startswith(prefixes):
+                    statements.append(
+                        f"change.{collection}[{index}].{field_name}={value}"
+                    )
+    for label, row in (
+        ("target", getattr(change, "target", None)),
+        ("attachment", getattr(change, "attachment", None)),
+    ):
+        value = str(getattr(row, "primitive_id", "") or "")
+        if value.startswith(prefixes):
+            statements.append(f"change.{label}.primitiveId={value}")
+    return ", ".join(statements)
+
+
 def _cmd_edit_apply(args: argparse.Namespace) -> int:
     """``edit apply``: execute one plan against a running editor (016 §3).
 
@@ -33816,6 +35582,25 @@ def _cmd_edit_apply(args: argparse.Namespace) -> int:
         plan = ChangePlan.load(args.plan)
     except ChangePlanError as exc:
         print(f"boardwise edit apply: {exc}", file=sys.stderr)
+        return 5
+
+    # The offline gate, before any proof reader and before `_open_cli`: a plan
+    # built by `edit plan --move --layout` states its own provenance, and what it
+    # states is that its primitiveIds index a layout file rather than a host
+    # canvas and that no page was ever read. Executing it would be guessing which
+    # host primitive a "layout index" means, so it is refused by name — readable,
+    # not executable. Each statement is its own anchor (a lost `mode` must not be
+    # the way in), and the message says which ones fired.
+    offline = _offline_plan_statement(plan)
+    if offline:
+        print(
+            "boardwise edit apply: this plan carries offline-layout facts "
+            f"({offline}); its primitiveIds index a LayoutPlan, not a host canvas, "
+            "and no page was ever read to judge its target or its netlist — nothing "
+            "was opened, read from the editor or written, and this plan is readable, "
+            "not executable",
+            file=sys.stderr,
+        )
         return 5
 
     # 700T2: a plan that carries `change.attachmentOps` may only execute when its
@@ -35147,6 +36932,24 @@ def _print_agent_install_prompt() -> int:
         "同目录的 *.bak-* 只留最近 3 份（`boardwise install-skill` 就是这个策略）："
         "更老的移进你系统的回收站/废纸篓，**别直删**。"
     )
+    print()
+    print(
+        "装好后先读 SKILL.md 和它旁边的 references/draw.md，再动手落图。"
+        "唯一默认链是：profile → boardwise draw preflight → draw compile → "
+        "draw plan → draw apply → readback → render → lint。"
+    )
+    print(
+        "落图前先跑：boardwise draw preflight --page <PAGE-UUID> "
+        "--json <PREFLIGHT.json>；编辑器开了多个窗口时加 --project <名称或uuid> "
+        "或 --instance <窗口key>（daemon 不猜），有已保存布局时可加可选参数 "
+        "--layout <LayoutPlan 或 PageLayoutPlan>。"
+    )
+    print(
+        "只有 preflight 的 ok=true 才能继续 compile/plan/apply；compile 和 plan 都要带 "
+        "--preflight <PREFLIGHT.json> 消费同一份证据，live plan 还会重读目标页。"
+        "被拒时报告里没有 nextCommand，不要编译、不要落图。图幅必须由 preflight 从当前页读出；"
+        "读不到就停（图幅/page-size 检查会拒绝），不得默认 A4，也不能用手工 --page-box 代替真实读取。"
+    )
     print("----- 复制到此结束 -----")
     print()
     print(
@@ -35325,6 +37128,184 @@ def _cmd_install_skill(args: argparse.Namespace) -> int:
                 line += f"；{outcome.pruneNote}"
             print(line)
     return 1 if failed else 0
+
+
+# No ambient production runner is enabled: the official exe works for doctor/session
+# list in a terminal, but Python subprocess capture has not yet returned a complete
+# machine envelope. Keep the honest CLI_NOT_READY refusal until that transport is
+# proven. Tests and future integrations may inject a closed runner explicitly.
+_LCEDA_CLI_RUNNER = None
+
+
+def _write_lceda_json(path_text: str, value: dict[str, Any]) -> tuple[bool, str]:
+    """Write a CLI result only to an existing parent directory."""
+    path = Path(path_text)
+    if not path_text:
+        return True, ""
+    if not path.parent.is_dir():
+        return False, f"parent directory does not exist: {path.parent}"
+    try:
+        path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    except OSError as exc:
+        return False, f"cannot write {path}: {exc}"
+    return True, ""
+
+
+def _emit_lceda_result(value: dict[str, Any], json_path: str) -> int:
+    """Print or persist one versioned result and apply the lceda exit contract."""
+    ok, error = _write_lceda_json(json_path, value)
+    if not ok:
+        print(f"boardwise lceda: {error}", file=sys.stderr)
+        return 2
+    if not json_path:
+        print(json.dumps(value, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _cmd_lceda(args: argparse.Namespace) -> int:
+    """Run the closed, read-only official LCEDA CLI command surface."""
+    from .lceda_cli import (
+        OPERATION_CACHED,
+        OPERATION_GET_FRESH,
+        OPERATION_SCHEMATIC_FRESH,
+        PREFLIGHT_SCHEMA,
+        SOURCE,
+        collect_drc_evidence,
+        discover_cli_installation,
+        preflight_session,
+        probe_cli_command,
+    )
+
+    discovery = discover_cli_installation([args.cli])
+    runner = _LCEDA_CLI_RUNNER
+    if args.lceda_command == "status":
+        probes: dict[str, dict[str, Any]] = {}
+        if discovery.get("ok"):
+            probes["doctor"] = probe_cli_command(
+                discovery["cliPath"], "doctor", runner=runner,
+            )
+            probes["session-list"] = probe_cli_command(
+                discovery["cliPath"], "session-list", runner=runner,
+            )
+        else:
+            error = discovery.get("error") or {
+                "code": "CLI_NOT_FOUND", "message": "no verified official CLI installation"
+            }
+            probes = {
+                "doctor": {"ok": False, "error": error, "invocation": {"attempted": False}},
+                "session-list": {"ok": False, "error": error, "invocation": {"attempted": False}},
+            }
+        runtime_verified = bool(
+            discovery.get("ok") and probes.get("doctor", {}).get("ok")
+            and probes.get("session-list", {}).get("ok")
+        )
+        result = {
+            "schema": "boardwise.lceda-cli-status/1",
+            "source": SOURCE,
+            "installation": discovery,
+            "runtimeVerified": runtime_verified,
+            "probes": probes,
+            "error": None if runtime_verified else (
+                probes.get("doctor", {}).get("error")
+                or discovery.get("error")
+                or {"code": "CLI_NOT_READY", "message": "official CLI runtime is not verified"}
+            ),
+        }
+        emit_code = _emit_lceda_result(result, args.json_path)
+        return emit_code if emit_code == 2 else (0 if runtime_verified else 3)
+
+    if args.lceda_command == "drc":
+        # `--include-groups` only has meaning for the fresh PCB host API.  Keep
+        # this a command/input refusal (exit 2), rather than allowing a cached
+        # read to silently claim that groups were requested.
+        if args.lceda_drc_command == "pcb":
+            if args.include_groups and args.mode != "get-fresh":
+                print(
+                    "boardwise lceda: --include-groups requires --mode get-fresh",
+                    file=sys.stderr,
+                )
+                return 2
+            expected_page_type = "pcb"
+            operation = OPERATION_GET_FRESH if args.mode == "get-fresh" else OPERATION_CACHED
+            include_groups = bool(args.include_groups)
+        elif args.lceda_drc_command == "schematic":
+            expected_page_type = "schematic"
+            operation = OPERATION_SCHEMATIC_FRESH
+            include_groups = False
+        else:  # pragma: no cover - argparse's required subparser owns this
+            return 2
+
+        # The outer envelope makes the two gates explicit: a DRC payload is
+        # never presented without the identity receipt that authorised it.
+        result: dict[str, Any] = {
+            "schema": "boardwise.lceda-cli-drc/1",
+            "source": SOURCE,
+            "installation": discovery,
+            "preflight": None,
+            "evidence": None,
+            "error": None,
+        }
+        cli_version = discovery.get("packageVersion") if discovery.get("ok") else None
+        preflight = preflight_session(
+            discovery.get("cliPath") or args.cli,
+            args.session,
+            expected_project_uuid=args.project,
+            expected_page_uuid=args.page,
+            expected_page_type=expected_page_type,
+            cli_version=cli_version,
+            runner=runner if discovery.get("ok") else None,
+        )
+        if not discovery.get("ok"):
+            preflight["error"] = discovery.get("error") or preflight.get("error")
+        result["preflight"] = preflight
+        if not preflight.get("coverage", {}).get("complete"):
+            result["error"] = preflight.get("error") or {
+                "code": "PREFLIGHT_INCOMPLETE",
+                "message": "identity preflight did not complete",
+            }
+            emit_code = _emit_lceda_result(result, args.json_path)
+            return emit_code if emit_code == 2 else 3
+
+        evidence = collect_drc_evidence(
+            discovery["cliPath"],
+            args.session,
+            operation,
+            include_groups=include_groups,
+            cli_version=cli_version,
+            expected_project_uuid=args.project,
+            expected_page_uuid=args.page,
+            runner=runner,
+        )
+        result["evidence"] = evidence
+        if not evidence.get("coverage", {}).get("complete"):
+            result["error"] = evidence.get("error") or {
+                "code": "DRC_INCOMPLETE",
+                "message": "native DRC evidence is incomplete",
+            }
+        emit_code = _emit_lceda_result(result, args.json_path)
+        if emit_code == 2:
+            return 2
+        return 0 if evidence.get("coverage", {}).get("complete") else 3
+
+    if args.lceda_command != "preflight":
+        return 2
+    # Keep the adapter's own validation and evidence shape even when discovery
+    # fails, but do not let an invalid installation reach a process runner.
+    preflight = preflight_session(
+        discovery.get("cliPath") or args.cli,
+        args.session,
+        expected_project_uuid=args.project,
+        expected_page_uuid=args.page,
+        expected_page_type=args.page_type,
+        cli_version=discovery.get("packageVersion") if discovery.get("ok") else None,
+        runner=runner if discovery.get("ok") else None,
+    )
+    if not discovery.get("ok"):
+        preflight["error"] = discovery.get("error") or preflight.get("error")
+    preflight["schema"] = PREFLIGHT_SCHEMA
+    preflight["installation"] = discovery
+    emit_code = _emit_lceda_result(preflight, args.json_path)
+    return emit_code if emit_code == 2 else (0 if preflight.get("coverage", {}).get("complete") else 3)
 
 
 def _repo_connector_version() -> str:
@@ -35641,6 +37622,8 @@ def main(argv: list[str] | None = None) -> int:
         return shared_commands.dispatch_shared(args, _cmd_doctor)
     if args.command == "install-skill":
         return assembly_commands.dispatch_assembly(args, _cmd_install_skill)
+    if args.command == "lceda":
+        return assembly_commands.dispatch_assembly(args, _cmd_lceda)
     if args.command == "compare":
         return shared_commands.dispatch_shared(args, _cmd_compare)
     if args.command == "draw":

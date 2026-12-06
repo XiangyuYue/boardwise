@@ -68,10 +68,10 @@ def _subparsers(parser: argparse.ArgumentParser) -> argparse._SubParsersAction:
 def test_explain_is_a_real_draw_subcommand_in_the_frozen_order():
     top = _subparsers(cli.build_parser())
     draw = _subparsers(top.choices["draw"])
-    assert list(draw.choices)[-1] == "explain"
-    # The registry and the parser agree, and `explain` is last in both, so no
-    # historical subcommand moved.
-    assert list(cli.DRAW_COMMANDS)[-1] == "explain"
+    assert list(draw.choices)[-2:] == ["explain", "preflight"]
+    # The registry and parser agree: 700AI appended preflight after explain,
+    # so every historical subcommand kept its position.
+    assert list(cli.DRAW_COMMANDS)[-2:] == ["explain", "preflight"]
     assert set(cli.DRAW_COMMANDS) == set(draw.choices)
 
 

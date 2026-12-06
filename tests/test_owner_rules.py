@@ -266,8 +266,11 @@ def test_the_scan_sees_the_package():
     # 563 facts (`core/netlist.py` + `core/circuitsemantics.py`) and neither
     # builds a semantics module of its own, which is why the two owners are the
     # lines that serve the command, not a new shared layer.
-    assert len(PATHS) == 177, (
-        f"found {len(PATHS)} modules, expected the 177 this batch owns — "
+    # 178 since draw-offline-move-impl added `engines/layoutgeometry.py` (draw):
+    # the read-only LayoutPlan -> sch.geometry projection the offline move
+    # planner reads, with no coordinate decision of its own.
+    assert len(PATHS) == 178, (
+        f"found {len(PATHS)} modules, expected the 178 this batch owns — "
         "a new module needs an owner line in contracts/module-owners.json"
     )
     assert {"core", "parsers", "rules", "engines", "bridge"} <= {

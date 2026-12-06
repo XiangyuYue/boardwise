@@ -913,9 +913,9 @@ MOTOR = FIXTURES / "ProPrj_高速电机控制器_2026-09-16.epro2"
 GOLDEN = FIXTURES / "ch340_golden.epro2"
 
 #: The two numbers this fixture measures today (after the 553/552 re-baseline at
-#: the bottom of this block): the review's 15 rows / 0-1-14 and checkup's **212**
-#: rows / 20-20-172 with `incomplete`. A declaration is disclosure only, so not
-#: one of them may move.
+#: the bottom of this block, then 705's re-grade): the review's 15 rows / 0-1-14
+#: and checkup's **212** rows / 20-17-175 with `incomplete`. A declaration is
+#: disclosure only, so not one of them may move.
 #:
 #: 241 / 50-21-170 was S1's reading and is **no longer** the fixture's: 529 put
 #: the mid-distance decoupling band in (2.2 µF / 4.7 µF count as mid-range caps
@@ -941,7 +941,17 @@ GOLDEN = FIXTURES / "ch340_golden.epro2"
 #: `checkup` keeps exit 1. The review reading lost the same 30 rows:
 #: 30/1/14 -> **1 WARN / 14 INFO = 15 rows**, exit 0.
 REVIEW_SUMMARY = {"ERROR": 0, "WARN": 1, "INFO": 14}
-CHECKUP_COUNTS = (20, 20, 172)
+
+#: **705 re-grade (committed 4fc3eeb, 2026-12-04).** ``DiffPairSkew`` now follows
+#: the reading's **source** (``severity="WARN" if declared else "INFO"``): a pair
+#: the host declared stays ``WARN``, a pair only the net-name suffix heuristic
+#: found is ``INFO``. On this fixture exactly three heuristic pairs cross 5.0 mil
+#: — ``IA+/IA-``, ``IB+/IB-``, ``IC+/IC-`` (groups IA/IB/IC) — so 20 W + 172 I
+#: becomes **17 W + 175 I**. The host-declared ``DP1`` (``D+/D-``) keeps its
+#: ``WARN``; ERROR (20) and the **212 total** do not move. Measured on this tree,
+#: not copied from the rule's docstring: the three rows are ``INFO`` and their
+#: evidence says 网名启发式 / 超过只出 INFO, while DP1's says 宿主声明.
+CHECKUP_COUNTS = (20, 17, 175)
 
 #: The two-board fixture's review reading, frozen by S1 in
 #: `test_041_cross_board_nets.py` (22 ERROR / 1 WARN / 48 INFO = 71 rows), then
@@ -1014,10 +1024,11 @@ def _section_text(markdown: str) -> str:
 def test_a_declared_tie_reaches_both_reports_and_moves_no_number(tmp_path, foc_model):
     """Requirement 1: one declaration, two products, the same reading.
 
-    ``checkup --file`` keeps its exit 1, its 212 findings and its 20/20/172 with
+    ``checkup --file`` keeps its exit 1, its 212 findings and its 20/17/175 with
     ``completion.verdict == incomplete`` (553/552 took 30 ERRORs out — every
     duplicate-designator row — and the 20 `pcb-footprint-consistency` ERRORs
-    stay); ``review`` is now exit 0 with its 15 findings and 1/14. What is
+    stay; 705 moved the three heuristic diff-pair rows to INFO, total unchanged);
+    ``review`` is now exit 0 with its 15 findings and 1/14. What is
     *added* is ``provenCount: 1`` and one row
     naming both real ends — in `report.json`, in `report.md` and in
     `review --md`, while `review --json` grows no field at all.
@@ -1048,6 +1059,30 @@ def test_a_declared_tie_reaches_both_reports_and_moves_no_number(tmp_path, foc_m
         "041 adds a channel, not findings; 553/552 removed the 30 duplicate-"
         "designator ERRORs (28 cross-board names + U15/U16), so 242 -> 212"
     )
+    # 705: the diff-pair skew severity follows the reading's **source**, so the
+    # three heuristic pairs moved WARN->INFO while the declared one did not.
+    # Pinned by row, not only by the totals, so a silent re-grade (back to all
+    # WARN, or a future "declared is INFO too") fails here instead of being
+    # absorbed by a count edit.
+    skew = {
+        tuple(finding["target"]["net_refs"]): finding
+        for finding in report["findings"]
+        if finding["rule_id"] == "pcb-hs-diffpair-skew"
+    }
+    assert {pair: finding["severity"] for pair, finding in skew.items()} == {
+        ("D+", "D-"): "WARN",
+        ("IA+", "IA-"): "INFO",
+        ("IB+", "IB-"): "INFO",
+        ("IC+", "IC-"): "INFO",
+    }, "705: declared stays WARN, exactly the three net-name pairs go INFO"
+    for pair in (("IA+", "IA-"), ("IB+", "IB-"), ("IC+", "IC-")):
+        evidence = " | ".join(skew[pair]["evidence"])
+        assert "（heuristic）" in skew[pair]["evidence"][0], skew[pair]["evidence"][0]
+        assert "来源：网名启发式" in evidence, "an INFO row must name its weak source"
+        assert "超过只出 INFO" in evidence, "an INFO row must not promise a WARN"
+    declared_skew = " | ".join(skew[("D+", "D-")]["evidence"])
+    assert "（declared）" in skew[("D+", "D-")]["evidence"][0]
+    assert "超过才 WARN（宿主声明）" in declared_skew
     summary = report["summary"]
     assert (summary["errorCount"], summary["warnCount"], summary["infoCount"]) == (
         CHECKUP_COUNTS

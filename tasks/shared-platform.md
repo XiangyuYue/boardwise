@@ -576,3 +576,85 @@ ChangePlan/CLI/DSH/connector/Rust，不进入真机或git写。
 VDD/VSS必须被驱动或有本地旗，禁止删脚/隐藏NC/P42坐标/userLocks。旧panelGroups、未开localSeats、
 15脚H2与CH34轨迹不变。跨侧负例、真实64脚compile/逐脚/视觉、两项主代理变异与邻域通过后才关闭；
 单岛标签桩/P43真机另批。
+
+## 21. 700V–700V3A：move-block v2 单器件旋转集成（离线/fake 已验收）
+
+### 公开合同与回退
+
+- `PlanMove` 默认 v1，旧 JSON 不写 `moveVersion` 或 `to.rotation`，旧字节、pre/post 文案、
+  CLI 参数与 fake 调用序不变。v2 行显式 `moveVersion: 2 + to.rotation`，from/to 都是
+  LayoutPlan/file 角，仅 0/90/180/270（mod 360），单未镜像普通器件实际旋转，可带 grid 平移。
+- 工作单可选 `toRotation`；只有真实旋转允许 `(dx,dy)=(0,0)`。afterInput 必填，空
+  `attachmentDecisions` 只允许表示无受影响附件；附件仅 `keep`。镜像、多器件、CBB/netflag、
+  `move-with-group`、直接脚附件和受影响线 junction 均拒绝。
+- pin/body/text 使用 `core.geometry.transform_point` 绕原点做 file CCW 投影；live 边界用既有
+  `editor_pose()` 做 raw↔file 转换。v2 的新脚尖与已规划兄弟路径都进入障碍，最终再查非共享
+  端点 T 与 180° 共线；共享 pin/附件 endpoint 和 90° 无结点交叉不拒。
+- 无附件 v2 与有 keep 的 v2 都必须有有效 after-proof 才能 apply。回退是不写 toRotation，
+  无迁移、无旧计划重写、无 connector/DSH 新面。
+
+### 两个实际消费者与读数
+
+1. **离线 LayoutPlan after-proof**：700V 合同 86 passed；700V2 经主代理补修 vacated-pin 后
+   **342 passed in 7.04s**，两项变异（旋转失效、文本审查退化为平移）先红并 cp+SHA 恢复。
+2. **fake live plan/apply**：700V3 first-red 21/2，兄弟线阶段 9/15；700V3A 接管冻结后
+   **29 passed in 4.90s**，恢复后扩展聚焦 **489 passed in 13.12s**。主代理两项变异：
+   新脚尖障碍移除 9 failed/20 passed，最终 T 守卫移除 1 failed/28 passed，均恢复固定 SHA。
+
+证据：`evidence/700v/CHECKPOINT.md`、`evidence/700v2/MAIN-REVIEW.md`、
+`evidence/700v3a/MAIN-REVIEW.md`。公开说明见 `docs/draw.md` §move-block v2 与
+`docs/draw-agent-assets.md` §2/§6。
+
+### 兼容矩阵与未覆盖
+
+| 维度 | 本批实际覆盖 | 不得声称 |
+|---|---|---|
+| v1 平移 / v2 旋转 | 旧字节/调用序不变；v2 单件旋转+可选平移 | 多器件 repose、同角伪 v2、隐式升级不支持 |
+| file / host 角 | file CCW 与 `editor_pose()` 边界，90/270 负控 | 不把 raw 当 file，不另建角度表 |
+| 镜像 / 附件 | 仅未镜像；无附件或 keep | 镜像、move-with-group、直接脚附件、junction 未支持 |
+| 离线 / fake live | after-proof 全量重算；fake 写参/回读/保存守卫 | 真机、保存、关闭重开未覆盖 |
+| V3 / V4 / connector | 仅 fake 现有 modify_primitive 写口 | 未做真机；V3 停止支持不变；connector 未改 |
+| 容器 / 单多板 / CBB | 单页合成几何；普通器件 | `.epro2/.eprj2/.eprj3`、多板、CBB/netflag 未覆盖；重复 PCB 与分歧库行为未改变 |
+| P5 / native / 视觉 | 未做 | fake/离线通过不是 P5、发布或视觉通过；带标签的 hard 拒因不得删字放行 |
+
+701A hunt 与 install-skill 的既有 hunk 全部保留。外部并发写入期间的主代理复跑无效，只有用户
+确认停止后、外部进程为 0 且 run 前后 SHA 稳定的接管读数计入验收。全量四线、真机、git、发布
+均未做。
+
+## 700AI — `boardwise draw preflight`（共享 CLI 集成记录）
+
+- **决定**：preflight 只做只读前置检查，不改 compiler / 布局 / moveblock / drawapply
+  算法，不做第二套 builder 或第二套预检器；所有读取复用
+  `_draw_live_context` 的部件、`addcomponent.designator_pool`、
+  `drawapply.canvas_census`、`pageframe.*`、`_draw_candidate_pages`、
+  `_draw_layout_digest`、`sys.identity`、`sys.get_document_source` +
+  `parsers.schematic.sheet_attrs_from_text`。
+- **命令面**：`commands/draw.py` 新增 `register_preflight_parser`；
+  `cli.py` 在 `register_explain_parser` 之后调用，draw 子命令顺序只在尾部增长。
+  `DRAW_COMMANDS["preflight"]` 同样置末。既有 `test_540_cli_draw.py` 的冻结列表
+  仍写死到 `explain`；按本批文件域未改既有测试，集成时需把 `preflight` 追加到
+  `DRAW_PARSER_COMMANDS` 与 `DRAW_REGISTRY_COMMANDS` 末尾（唯一待办）。
+- **DSH**：本批不新增 DSH 工具暴露。理由：先在 CLI 验证只读命令、契约与退出码，
+  尚未发布；DSH 侧等 CLI 稳定后再评估，不把未验证命令包装成工具。
+- **测试**：`tests/test_700ai_draw_preflight.py`（13 例，全 fake）覆盖 A3/A4、
+  无图幅、页 box 不匹配、撞名、空白 0/1/多、无连接、错页、layout 误用、焦点
+  不一致、new-page 复用提示、nextCommand 仅 ok。未做真机、未跑全量、未改
+  connector/daemon。
+
+## 700AJ — preflight 图幅证据接入 compile / plan / apply
+
+- **公开合同**：`draw compile` 与 `draw plan` 新增 `--preflight PATH`，只读
+  `boardwise.draw-preflight/1` 的 `ok=true` 报告；writer/reader 共用
+  `DRAW_PREFLIGHT_SCHEMA`。报告必须含 pageUuid 与合法 pageBox，显式 `--page-box`
+  只能与其一致；`nextCommand` 同时携带报告占位符和实测 box。旧离线显式 box 保留。
+- **两个以上消费者**：单 module compile/plan、PageLayoutPlan compile/plan、draw apply
+  都走同一 pageframe / live-source 事实。live plan 在 compile/build 前重读目标页，
+  A3↔A4 与同尺寸异页具名拒绝；apply 在 unreadable 或手工声明冲突时零写拒绝。
+  非默认标题栏角/inset 由 CLI 在 pagecompiler 前具名拒绝，不扩共享预算合同。
+- **兼容与回退**：旧命令名、参数顺序、ChangePlan/PageLayoutPlan schema、离线 compile
+  与 DSH 工具输入不变；回退是去掉 `--preflight`，回到纯离线显式 box，但不会获得
+  live 落图资格。700AJ 明确推翻 533 的“apply 手工 box 可替代 unreadable live”旧合同，
+  对应旧测试已改成零写拒绝，不是删宽。
+- **DSH**：不新增工具、不改 TS 判断；`test_dsh_plugin_sync.py` 纳入聚焦验收。
+- **证据**：`tests/test_700aj_page_size_chain.py`、`evidence/700aj/`。未跑全量四线、
+  connector/dsh-plugin/Rust 或真机；这些不得由聚焦绿外推。

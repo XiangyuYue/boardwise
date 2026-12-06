@@ -80,6 +80,128 @@ def register_install_skill_parser(sub: Any) -> None:
     )
 
 
+def register_lceda_parser(sub: Any) -> None:
+    """Register the read-only official LCEDA CLI adapter surface.
+
+    The adapter deliberately has no ambient executable discovery or default
+    process runner.  ``--cli`` is therefore explicit on both commands, and the
+    runtime probe remains ``CLI_NOT_READY`` until an integration supplies a
+    verified launcher.
+    """
+    lceda = sub.add_parser(
+        "lceda",
+        help="Read-only status, identity preflight and native DRC evidence for the official LCEDA CLI.",
+        description=(
+            "Read-only adapter for the official LCEDA Pro CLI. The executable "
+            "path is explicit; status/preflight never open a project, select a "
+            "session or run DRC, while `drc` permits only one fixed native read "
+            "after identity preflight. No subcommand starts a GUI fallback. "
+            "Static installation metadata is not runtime verification."
+        ),
+    )
+    lceda_sub = lceda.add_subparsers(dest="lceda_command", required=True)
+    status = lceda_sub.add_parser(
+        "status",
+        help="Inspect one explicit installation and its closed runtime probes.",
+        description=(
+            "Read installation metadata, then (only when a verified internal "
+            "runner is available) query doctor and session list. No session is "
+            "selected automatically; without a runner the result is "
+            "CLI_NOT_READY and no process is started."
+        ),
+    )
+    status.add_argument(
+        "--cli", required=True, metavar="PATH",
+        help="Explicit lceda-pro.exe path or its installation directory.",
+    )
+    status.add_argument(
+        "--json", dest="json_path", default="", metavar="PATH",
+        help="Write the versioned status JSON to PATH; its parent must already exist.",
+    )
+    preflight = lceda_sub.add_parser(
+        "preflight",
+        help="Verify one explicit session is focused on the expected project/page.",
+        description=(
+            "Run a fixed identity-only read for the explicitly named session. "
+            "The command never chooses from session list, opens/closes a session, "
+            "runs DRC, or returns a boardwise verdict."
+        ),
+    )
+    preflight.add_argument(
+        "--cli", required=True, metavar="PATH",
+        help="Explicit lceda-pro.exe path or its installation directory.",
+    )
+    preflight.add_argument("--session", required=True, metavar="ID")
+    preflight.add_argument("--project", required=True, metavar="UUID")
+    preflight.add_argument("--page", required=True, metavar="UUID")
+    preflight.add_argument(
+        "--page-type", required=True, choices=("schematic", "pcb"),
+        help="Expected focused page type.",
+    )
+    preflight.add_argument(
+        "--json", dest="json_path", default="", metavar="PATH",
+        help="Write the versioned preflight JSON to PATH; its parent must already exist.",
+    )
+
+    # DRC is deliberately a separate, fixed operation family.  It is not an
+    # escape hatch for arbitrary `invoke` JavaScript and it does not reuse the
+    # bridge/checkup path: the caller gets the host's native payload as evidence
+    # only, after an identity read against the explicitly named session.
+    drc = lceda_sub.add_parser(
+        "drc",
+        help="Collect one read-only native LCEDA DRC evidence envelope.",
+        description=(
+            "Run one fixed official LCEDA DRC read after an identity-only preflight. "
+            "The session, project and page are explicit; the command never opens, "
+            "switches, saves or closes a document, falls back to bridge/offline "
+            "results, or emits a Boardwise verdict."
+        ),
+    )
+    drc_sub = drc.add_subparsers(dest="lceda_drc_command", required=True)
+    pcb = drc_sub.add_parser(
+        "pcb",
+        help="Read PCB_Drc.getDrcResult or PCB_Drc.checkDetailed.",
+        description=(
+            "Collect native PCB DRC evidence. `cached` reads the host's cached "
+            "result; `get-fresh` requests one fresh detailed result."
+        ),
+    )
+    pcb.add_argument(
+        "--mode", required=True, choices=("cached", "get-fresh"),
+        help="Native PCB operation to call exactly once after preflight.",
+    )
+    pcb.add_argument("--cli", required=True, metavar="PATH",
+                     help="Explicit lceda-pro.exe path or its installation directory.")
+    pcb.add_argument("--session", required=True, metavar="ID")
+    pcb.add_argument("--project", required=True, metavar="UUID")
+    pcb.add_argument("--page", required=True, metavar="UUID")
+    pcb.add_argument(
+        "--include-groups", action="store_true",
+        help="Ask fresh PCB DRC for native groups; rejected for cached mode.",
+    )
+    pcb.add_argument(
+        "--json", dest="json_path", default="", metavar="PATH",
+        help="Write the versioned DRC evidence JSON to PATH; its parent must already exist.",
+    )
+    schematic = drc_sub.add_parser(
+        "schematic",
+        help="Read SCH_Drc.check(true, false, true) for the focused schematic page.",
+        description=(
+            "Collect the host's fresh schematic DRC error array after identity "
+            "preflight. There is no cached mode and no PCB groups option."
+        ),
+    )
+    schematic.add_argument("--cli", required=True, metavar="PATH",
+                           help="Explicit lceda-pro.exe path or its installation directory.")
+    schematic.add_argument("--session", required=True, metavar="ID")
+    schematic.add_argument("--project", required=True, metavar="UUID")
+    schematic.add_argument("--page", required=True, metavar="UUID")
+    schematic.add_argument(
+        "--json", dest="json_path", default="", metavar="PATH",
+        help="Write the versioned DRC evidence JSON to PATH; its parent must already exist.",
+    )
+
+
 def dispatch_assembly(
     args: argparse.Namespace,
     handler: Callable[[argparse.Namespace], int],

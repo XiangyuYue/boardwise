@@ -7675,6 +7675,24 @@ def _chain_and_shelf_layout(
             pinned if pinned is not None
             else accepted[min(variant.pose_index, len(accepted) - 1)]
         )
+    for part_id, slot in ctx.slots.items():
+        if not _two_signal_bridge(ctx, slot) or ctx.locked(part_id) is not None:
+            continue
+        # Rank the branch's whole pose ladder against the owner's default pose.
+        # Using the current rung here could duplicate a pose and lose another
+        # when both symbols turn on the same rung.
+        owner_poses = ctx.accepted[slot.owner]
+        owner_pose = _locked_pose(ctx, slot.owner, owner_poses) or owner_poses[0]
+        outward = _pin_escape(ctx.profile(slot.owner), _shared_token(ctx, slot), owner_pose)
+        if outward is None:
+            continue
+        inward = (-outward[0], -outward[1])
+        profile = ctx.profile(part_id)
+        ordered = sorted(
+            ctx.accepted[part_id],
+            key=lambda pose: _pin_escape(profile, slot.pin_shared, pose) != inward,
+        )
+        poses[part_id] = ordered[min(variant.pose_index, len(ordered) - 1)]
     boxes = {
         part_id: _part_box(ctx.profile(part_id), poses[part_id])
         for part_id in ctx.slots
@@ -8734,6 +8752,31 @@ def _stated_branch_order(ctx: _Context, branches: Iterable[str]) -> dict[str, in
     return out
 
 
+def _two_signal_bridge(ctx: _Context, slot: _Slot) -> bool:
+    """A pair of local signal runs can go straight between two facing pin rows."""
+    if (ctx.presentation.grammar_ref != "mixed-island" or slot.kind != "branch"
+            or slot.basis != "pin" or slot.shared_net == slot.other_net):
+        return False
+    pins = ctx.profile(slot.part_id).pins
+    directions = {"left", "right", "up", "down"}
+    if (len(pins) != 2 or pins[0].direction not in directions
+            or pins[0].direction != pins[1].direction):
+        return False
+    owner_sides = set()
+    for net_id in (slot.shared_net, slot.other_net):
+        net = ctx.circuit.net(net_id)
+        if net is None or net.cls != "signal":
+            return False
+        tokens = [m.partition(".")[2] for m in net.members if m.partition(".")[0] == slot.owner]
+        if len(tokens) != 1:
+            return False
+        pin = _pin_of_token(ctx.profile(slot.owner), tokens[0])
+        if pin is None or pin.direction not in directions:
+            return False
+        owner_sides.add(pin.direction)
+    return len(owner_sides) == 1
+
+
 def _branch_order(ctx: _Context) -> list[str]:
     """The order branches are placed in: an owner before everything it owns.
 
@@ -8771,6 +8814,7 @@ def _branch_order(ctx: _Context) -> list[str]:
         branches,
         key=lambda part_id: (
             stated.get(part_id, len(stated)),
+            not _two_signal_bridge(ctx, ctx.slots[part_id]),
             ctx.slots[part_id].rank,
             part_id,
         ),
@@ -20574,34 +20618,51 @@ def _try_island_variants(
     from . import islandlayout as island_layout
 
     keepouts = _island_keepouts(budget)
-    page = island_layout.island_page(
-        circuit_spec, presentation_spec, book,
-        # 530A: the two flag words come from the caller's own budget, so an island
-        # page and a single-module page of one document cannot name one rail two
-        # ways (and `gnd_flag=""` — 178's 「this drawing names no ground with a
-        # flag」 — reaches the island path like it reaches every other one).  The
-        # defaults of the two dataclasses are the same pair, so a caller that has
-        # not touched them gets exactly the page it got before.
-        budget=island_layout.IslandBudget(
-            gnd_flag=budget.gnd_flag, power_flag_prefix=budget.power_flag_prefix,
-        ),
-        # 530G, 570-B2-1: the page's own two statements travel together.
-        # `page_box` was already here; `keepouts` is the half S-01 needs — the
-        # sheet's title block, derived by :func:`_island_keepouts` from the sheet
-        # box the caller stated (merged with, never replacing, the caller's own
-        # keep-outs) and handed to **both** consumers from this one tuple: the
-        # packer below packs up from it, and the readability gate a few lines
-        # down is handed the same tuple.  Deriving it here as well as in the CLI
-        # is not a second opinion — it is the same `core.pageframe` function on
-        # the same box, and the merge above is what keeps the two spellings one
-        # entry.
-        page_budget=island_layout.PageBudget(
-            grid=budget.grid, page_box=budget.page_box,
-            keepouts=keepouts,
-            # 666: the page's attributes reach the packer too, not only the gate.
-            sheet_attrs=budget.sheet_attrs,
-        ),
-    )
+    try:
+        page = island_layout.island_page(
+            circuit_spec, presentation_spec, book,
+            # 530A: the two flag words come from the caller's own budget, so an island
+            # page and a single-module page of one document cannot name one rail two
+            # ways (and `gnd_flag=""` — 178's 「this drawing names no ground with a
+            # flag」 — reaches the island path like it reaches every other one).  The
+            # defaults of the two dataclasses are the same pair, so a caller that has
+            # not touched them gets exactly the page it got before.
+            budget=island_layout.IslandBudget(
+                gnd_flag=budget.gnd_flag, power_flag_prefix=budget.power_flag_prefix,
+            ),
+            # 530G, 570-B2-1: the page's own two statements travel together.
+            # `page_box` was already here; `keepouts` is the half S-01 needs — the
+            # sheet's title block, derived by :func:`_island_keepouts` from the sheet
+            # box the caller stated (merged with, never replacing, the caller's own
+            # keep-outs) and handed to **both** consumers from this one tuple: the
+            # packer below packs up from it, and the readability gate a few lines
+            # down is handed the same tuple.  Deriving it here as well as in the CLI
+            # is not a second opinion — it is the same `core.pageframe` function on
+            # the same box, and the merge above is what keeps the two spellings one
+            # entry.
+            page_budget=island_layout.PageBudget(
+                grid=budget.grid, page_box=budget.page_box,
+                keepouts=keepouts,
+                # 666: the page's attributes reach the packer too, not only the gate.
+                sheet_attrs=budget.sheet_attrs,
+            ),
+        )
+    except island_layout.IslandAttachmentError as exc:
+        failure = GrammarFailure(
+            category=FAILURE_PRESENTATION_POOR,
+            subject="mainPaths[].attachments",
+            detail=str(exc),
+            action=(
+                "Inspect the named pin and its measured poses, then revise the "
+                "attachment side or chain placement so the pin can reach its "
+                "stated net with a clear path."
+            ),
+        )
+        result.failures.append(failure)
+        result.rejected.append(RejectedCandidate(
+            variant="island-page", reason=failure.detail, violations=[], failure=failure,
+        ))
+        return
     # 536: the page's stamped partition has to be the declared one, and this is
     # the first moment both halves exist — the packer stamps each part with its
     # block's `group` and island, and the spec states what those must be. The
@@ -20687,6 +20748,22 @@ def _try_island_variants(
         budget.page_box[0] <= box[0] and box[2] <= budget.page_box[2]
         and budget.page_box[1] <= box[1] and box[3] <= budget.page_box[3]
     ):
+        block_boxes = [(block.island_id, block.bbox()) for block in page.blocks]
+        overflows = []
+        for index, edge in enumerate(("left", "bottom", "right", "top")):
+            extent = box[index]
+            limit = budget.page_box[index]
+            excess = limit - extent if index < 2 else extent - limit
+            if excess > 0:
+                # Attribute the extreme only when a translated drawing reaches it.
+                islands = [name for name, bounds in block_boxes if bounds[index] == extent]
+                source = ""
+                if islands:
+                    noun = "island" if len(islands) == 1 else "islands"
+                    names = ", ".join(repr(name) for name in islands[:3])
+                    more = f", plus {len(islands) - 3} more" if len(islands) > 3 else ""
+                    source = f" ({noun} {names}{more})"
+                overflows.append(f"{edge} by {excess:g} units{source}")
         default_floor = island_layout.PageBudget().margin
         raised = (
             f"; {len(keepouts)} keep-out box(es) and the "
@@ -20701,13 +20778,13 @@ def _try_island_variants(
             detail=(
                 f"the {len(page.blocks)} island block(s) pack into "
                 f"({box[0]:g}, {box[1]:g})-({box[2]:g}, {box[3]:g}), which is "
-                f"outside the stated page {budget.page_box} — each block's own "
-                "size is what fixed this page, so the sheet or the island split "
-                f"is what has to change{raised}"
+                f"outside the stated page {budget.page_box}: "
+                + ", ".join(overflows) + raised
             ),
             action=(
-                "widen budget.page_box, or declare fewer islands (each island "
-                "carries its own channel and its own parts' text)"
+                "Inspect the reported edges and the local layout of the islands "
+                "there. Adjust their layout or arrangement on the same sheet "
+                "within its keep-outs and recompile."
             ),
         )
     if refused is not None:
@@ -20758,7 +20835,7 @@ def _try_island_variants(
     soft_floor = readability.soft_floor_violations(
         plan, checked.soft_metrics, book,
     )
-    if soft_floor:
+    if soft_floor and not refusing:
         result.rejected.append(RejectedCandidate(
             variant=f"island-page ({len(page.blocks)} islands)",
             reason=(
@@ -20781,20 +20858,28 @@ def _try_island_variants(
         ))
         return
     if refusing:
+        if soft_floor:
+            first = refusing[0]
+            reason = (
+                f"island page: {len(refusing)} hard violation(s), "
+                f"first [{first.kind}] {' + '.join(first.objects)}. "
+                f"Also {len(soft_floor)} soft floor breach(es), first {soft_floor[0]}"
+            )
+            detail = reason
+        else:
+            reason = f"the independent readability checker refused {len(refusing)} hard violation(s)"
+            detail = (
+                "the island page was refused by the readability checker: "
+                + "; ".join(item.render() for item in refusing[:3])
+            )
         result.rejected.append(RejectedCandidate(
             variant=f"island-page ({len(page.blocks)} islands)",
-            reason=(
-                "the independent readability checker refused "
-                f"{len(refusing)} hard violation(s)"
-            ),
-            violations=[item.render() for item in refusing],
+            reason=reason,
+            violations=[item.render() for item in refusing] + list(soft_floor),
             failure=GrammarFailure(
                 category=FAILURE_LAYOUT_UNSAT,
                 subject="islands",
-                detail=(
-                    "the island page was refused by the readability checker: "
-                    + "; ".join(item.render() for item in refusing[:3])
-                ),
+                detail=detail,
                 action=(
                     "a local picture is what has to move — the packing only "
                     "translates blocks, so the finding belongs to the island the "
@@ -22530,6 +22615,8 @@ def _elbow_route(
     """
     if _key(start) == _key(end):
         return None
+    best = None
+    best_overlap = math.inf
     for corner in ((end[0], start[1]), (start[0], end[1])):
         if _key(corner) == _key(start) or _key(corner) == _key(end):
             straight = [start, end]
@@ -22553,8 +22640,13 @@ def _elbow_route(
             continue
         if not crossings and _run_crosses_a_foreign_wire(router, corner, end):
             continue
-        return [start, corner, end]
-    return None
+        path = [start, corner, end]
+        overlap = router.close_parallel_length(start, corner) + router.close_parallel_length(corner, end)
+        if not overlap:
+            return path
+        if overlap < best_overlap:
+            best, best_overlap = path, overlap
+    return best
 
 
 def _run_crosses_a_foreign_wire(
@@ -22719,6 +22811,20 @@ def _net_order(ctx: _Context, expressions: Mapping[str, _Expression]) -> list[st
         (net for net in expressions if net not in promised),
         key=lambda net: (-len(expressions[net].points), net),
     )
+    if ctx.presentation.grammar_ref == "mixed-island":
+        # Reserve the short local signal corridors before a long fanout fences
+        # them in. Explicit trunks, rails, flag seats and labels keep their order.
+        signals = [
+            net for net in rest if expressions[net].style == "wire"
+            and ctx.circuit.net(net) is not None and ctx.circuit.net(net).cls == "signal"
+        ]
+        def span(net: str) -> float:
+            points = [p for member, p in expressions[net].points if member not in expressions[net].detached]
+            return sum(max(values) - min(values) for values in zip(*points))
+
+        by_span = iter(sorted(signals, key=span))
+        eligible = set(signals)
+        rest = [next(by_span) if net in eligible else net for net in rest]
     return promised + rest
 
 
@@ -24326,6 +24432,8 @@ def _build_one_variant(
     #: it; a router with no plan (a direct caller, a label-replay build) keeps the
     #: historical ladder order byte for byte.
     router.wire_flag_plan = wire_flag_plan
+    if ctx.presentation.grammar_ref == "mixed-island":
+        router.parallel_clearance = 3 * router.grid
     #: Nets the class says are flags but the library carries no symbol for, so
     #: they are drawn as wires instead (143 F1). They are remembered because the
     #: wire path's own "could not route it" answer is a *label*, and for these

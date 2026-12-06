@@ -21,8 +21,18 @@
   `XiangyuYue/boardwise`（`origin` 仍写旧名，要不要改 URL 待岳定）。Python 一律用仓库自己的
   `.venv/Scripts/python.exe`；桥 daemon 默认 `127.0.0.1:61190`。
 
-## 当前状态（2026-11-30 15:40 核对）
+## 当前状态（2026-12-05 核对；下面 11-30 段是本文件上一版读数，保留为历史）
 
+- **2026-12-05 现状**：**HEAD 仍是 `d2626046`，工作树是混合未提交**——本轮的文档同步
+  （`docs/roadmap.md`、`docs/architecture.md`、`docs/draw-agent-assets.md`、`docs/handoff.md`、
+  `tasks/TASKMAP.md`、`tests/test_doc_claims.py`）与绘制线 700AN 规则批、官方 LCEDA CLI
+  adapter 批（`src/boardwise/lceda_cli.py`、`tests/test_lceda_cli_adapter.py`）混在一起。
+  备份在 `.tmp_doc_sync_20261205/backup/`；**不得 `git restore`、不得整树提交**。
+- **三条线当前落点（2026-12-05）**：① 绘制线当前优先修 Test V4 反激的可读性。P11 的五岛候选通过离线编译，四岛合并试验仍受阻，现场 P11 保留原状。700AN 的跨岛零铜规则及两张视觉判废的 RC 候选留作相邻回归，RC 后续归 700AO。[绘制线派单和验收](../tasks/draw-line.md)
+  ② 插件线——本机装了 `boardwise-dsh 0.6.5-beta.700an.2`（绑定独立后端，**未发布、未 apply、
+  未视觉通过**，见 [`tasks/700ap_dsh_beta.md`](../tasks/700ap_dsh_beta.md)）；
+  ③ 官方 LCEDA CLI——只到封闭只读 DRC adapter，**真实 session 未验证**、CLI/DSH 未接、
+  netlist/render 未接。
 - **`origin/main` = `68cb477`**（审查线的 4 笔已由他们推送）；本线今天 11 笔推到了 `b7162d8`
   （`9a41a58`…`b7162d8`）。**本地 HEAD 比远端多 1 笔，就是这份文档更新本身，未推。**
 - **绘制/修复线 2026-11-30 收口**（岳当天三条指令）：636B-02 删掉零读者的 `derive_archipelago_ports`
@@ -38,26 +48,26 @@
   13 条里 12 条已归因（`pcbreview.py`/`cli.py`/`dsh-plugin/` 的未提交改动、posix 执行位在 Windows、
   `test_perf02a`、`test_534`），第 13 条 `test_draw_plan_saved_page` **归因未定**——只证明与本轮无关
   （回勾：源文件换回 HEAD 版它照样红），留待其 owner。
-- **工作树现在很干净**：只剩 `PROGRESS.md`、`tasks/TASKMAP.md` 两处改动（审查线的）与未跟踪的
-  `build/`、`node_modules/`、`blocklib/parts.json.tmp`、`checkup/.checkup.lock`、`docs/debug.log`
-  等环境产物。别条线的 `cli.py`/`pcbreview.py`/`epru.py`/`contracts/*`/`dsh-plugin/*` 已由他们自己提交。
-  仍然：不要 `git restore`、不要整树提交、不要把别人的未提交改动当既存红去陪跑。
+- **工作树已是混合未提交（2026-12-05 更正上一版「很干净」的读数）**：除上面 11-30 段列的
+  `PROGRESS.md`/`TASKMAP.md`（审查线）与环境产物，还有绘制线的 700AN 规则改动、LCEDA CLI
+  adapter 与其聚焦测试、本轮六份文档。**仍然：不要 `git restore`、不要整树提交、不要把别人的
+  未提交改动当既存红去陪跑**；同一议题的 `test_doc_claims.py` 若红在别线 hunk 上，原样披露。
 
 ## 三条线现在在哪
 
 | 线 | 当前落点 | 入口 |
 |---|---|---|
 | **审查线** | 实板反馈修复循环；GitHub issue 由提出人自己关，我们只 comment「待验证」 | [`tasks/review-line.md`](../tasks/review-line.md) |
-| **绘制线** | 挖洞 + 修洞两条腿；洞表在 `outputs/hole6xx/TRIAGE.md`，修复账在 `evidence/FIXLINE/` | [`tasks/draw-line.md`](../tasks/draw-line.md) |
+| **绘制线** | Test V4 优先验反激功率与反馈是否能顺线读通；历史缺陷按 `outputs/hole6xx/TRIAGE.md` 查 | [Agent 绘制速查](draw-agent-quickstart.md) · [任务与验收](../tasks/draw-line.md) |
 | **插件线** | `dsh-plugin/` 与外部版本同号（0.6.x）；TS 侧不实现任何审查逻辑 | `dsh-plugin/README.md` |
 | **迁移线** | Kimi Code → dsh；方案在仓库外 `C:\Users\xiangyu\.kbw-dsh-migration\migration-to-dsh.md` | 本文件 §还没定的 |
 
 版本骨架见 [`docs/roadmap.md`](roadmap.md)：0.6.1 已于 2026-11-10 发布（tag `9ffeb3b`），
 daemon/connector 只要求 major.minor 系列同步、补丁号独立。
 
-## 下一件该做的事（按线，2026-11-30 现状）
+## 各线下一步
 
-**绘制/修复线**
+**绘制缺陷的历史交接（2026-11-30）**
 1. **本线域的洞已收口（2026-11-30 核实）**。`636A-03`（`97c2f13` + `21e87b8`）、`636A-04`（`7b7eb26`）、
    `633A-06`（`882e893`）、`632A-05`（`761aaa0`），以及 `634A-01/02/05/07`、`635A-01`、`633A-04`、
    `642A-02`、`632A-02`、`645-B-04` —— 逐条到 HEAD 上验过，**全部已修**（每条的文件:行或提交在
@@ -73,6 +83,17 @@ daemon/connector 只要求 major.minor 系列同步、补丁号独立。
 
 **共享平台**：改动一律走 [`tasks/shared-platform.md`](../tasks/shared-platform.md) 的集成锁——
 单独成批、写清调用方与回退、至少验证两个消费者的等价性。
+
+**2026-12-05 的当前派单**
+
+1. **Test V4 反激**。四岛试验已将输出电容 C11.1 接到分压电阻 R7.1。先处理 SEC_SW 穿 C11 和 LED_K 穿 R7，同时核对 C11、R8 的值行。逐岛通过后，再检查 `sense` 和 `compensation` 的同页摆位。五岛版的盲读、四岛版的拒绝和后续三轮排期均从绘制线任务入口查。[实测对照](../evidence/draw-sample-review/REPORT.md) · [四轮计划](../tasks/draw-line.md)
+   RC 的 FILT 断头标签和 C1 引脚出线另有复现与后续任务。[700AO](../tasks/700ao_rc_internal_port_labels.md)
+2. **官方 LCEDA CLI 只做 session 发现**（`tasks/lceda_cli_session_preflight.md`）：doctor/session
+   发现 + identity-only 执行前 R1，多 session 显式选择，不自动 open/stop/close/abort/mode
+   switch/切页，不跑任意 JS，只碰任务书点名的 `test V4`。真 session 验证前不接 netlist /
+   native render / DSH，也不拿它替代 bridge、离线模型或 verdict。
+3. **本机 beta 不是发布**：`boardwise-dsh 0.6.5-beta.700an.2` 的读数与边界在
+   [`tasks/700ap_dsh_beta.md`](../tasks/700ap_dsh_beta.md)；要发版仍走三闸与岳的字。
 
 ## 先读哪几份（入口路由）
 

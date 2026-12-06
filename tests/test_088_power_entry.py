@@ -854,25 +854,37 @@ def _page_presentation(*, main_path: bool = True) -> PresentationSpec:
 PAGE_BOX = (0.0, 0.0, 1169.0, 826.0)
 
 
-def test_scene_10_a_page_keeps_the_main_path_rail_as_one_wire_and_flags_the_ground():
-    """§五.10：rail 标 mainPath 时实体线保留、GND 跨模块仍走旗（069 v3 不回归）。"""
+def test_scene_10_a_page_with_a_main_path_mark_is_refused_and_named():
+    """§五.10 read under 700AN: a marked rail is not drawn as a wire at all.
+
+    The old scene pinned the rail as one whole wire. A page joins two islands by
+    label or flag only (S-15 / multi-island sec.7), so the same scene now pins the
+    named refusal, and the unmarked page is the one that still draws — with the
+    ground (and the rail) stated by flags, not by a conductor.
+    """
     result = pc.compile_page(
-        _page_circuit(), _page_presentation(), library(),
+        _page_circuit(), _page_presentation(main_path=True), library(),
         pc.PageCompileBudget(page_box=PAGE_BOX),
     )
+    assert not result.ok
+    assert result.pages == [] and result.rejected == []
+    assert [item.subject for item in result.failures] == [
+        "presentationSpec.flow[inlet->sense]"
+    ], result.render_failures()
+    action = result.failures[0].action
+    assert "merge them into one module/island" in action
+    assert "drop the mainPath mark" in action
+    assert "跨岛 0 导线" in result.failures[0].detail
 
-    assert result.ok, "\n".join(item.render() for item in result.failures)
-    page = result.pages[0]
-    kinds = page.port_kinds()
-    assert kinds[RAIL] == {pc.PAGE_PORT_WIRE}
-    assert kinds[GND] == {pc.PAGE_PORT_FLAG}
-    assert {item.module for item in page.module("inlet").ports
-            if item.net == RAIL} == {"inlet"}
-    assert any(
-        segment.net == RAIL and len(segment.points) >= 2
-        for segment in page.plan.segments
+    plain = pc.compile_page(
+        _page_circuit(), _page_presentation(main_path=False), library(),
+        pc.PageCompileBudget(page_box=PAGE_BOX),
     )
-    assert page.verdict != "fail"
+    assert plain.ok, plain.render_failures()
+    page = plain.pages[0]
+    kinds = page.port_kinds()
+    assert kinds[GND] == {pc.PAGE_PORT_FLAG}
+    assert pc.PAGE_PORT_WIRE not in kinds[RAIL], kinds[RAIL]
 
 
 def test_scene_10_the_page_slices_each_module_and_carries_the_fact_with_it():
@@ -893,18 +905,14 @@ def test_scene_10_the_page_slices_each_module_and_carries_the_fact_with_it():
     ]
 
 
-def test_a_main_path_mark_on_a_wide_rail_is_one_wire_after_096():
-    """实测到的跨模块不一致（不是本批契约，留给裁决）：
+def test_a_main_path_mark_on_a_wide_rail_is_refused_without_a_threshold():
+    """096's threshold question is gone: no fan-out makes a marked rail a wire.
 
-    `pagecompiler._net_style` 认 069 v3 的例外——mainPath 标在电源轨上时画整条线；
-    但 `readability._check_main_paths` 的"可连线"判据用的是它自己那份 `_is_bus`
-    （power 且成员数 > 3 即总线），于是**同一个网**一个画线、一个拒绝。岳样板那条
-    轨有 4 个成员（连接器 + TVS + 2 电容 + 分压），一标 mainPath 整页就 0 候选；
-    把轨缩到 3 个成员就过（上一条测试）。
-
-    096 已修，本测试现在钉的是修复后行为。那条判据不再是 readability 的一份拷贝：
-    两处改问同一个出处 `presentationspec.main_path_wire`（069 v3 例外一体适用）——
-    阈值没有被抬高，是被拿掉了。
+    The old test pinned the opposite (a mainPath mark drew the wide rail as one
+    wire) and its history is why the member-count disagreement existed. 700AN
+    removes the wire entirely, so the only answer for a marked edge is the named
+    refusal — at any member count — and the unmarked page states the rail the same
+    way it states every other boundary.
     """
     spec = CircuitSpec.from_dict({
         **_page_circuit().to_jsonable(),
@@ -927,27 +935,30 @@ def test_a_main_path_mark_on_a_wide_rail_is_one_wire_after_096():
             {"id": "sense", "parts": ["R1", "R2"],
              "grammarRef": "voltage-divider", "role": "a divider on the rail"},
         ],
+        "flow": [{"from": "inlet", "to": "sense", "mainPath": True}],
     })
     result = pc.compile_page(
         spec, presentation_spec, library(), pc.PageCompileBudget(page_box=PAGE_BOX)
     )
 
-    assert result.ok, result.render_failures()
-    assert all(module.ok for module in result.modules.values()), (
-        "两个模块各自都能编译，这里钉的是页级"
+    assert not result.ok, result.render_failures()
+    assert result.pages == [] and result.rejected == []
+    assert [item.subject for item in result.failures] == [
+        "presentationSpec.flow[inlet->sense]"
+    ], result.render_failures()
+    assert "跨岛 0 导线" in result.failures[0].detail
+    # A wide rail does not change the answer: the mark is the input to change.
+    plain = PresentationSpec.from_dict({
+        **presentation_spec.to_jsonable(), "flow": [],
+    })
+    drawn = pc.compile_page(
+        spec, plain, library(), pc.PageCompileBudget(page_box=PAGE_BOX)
     )
-    page = result.pages[0]
+    assert drawn.ok, drawn.render_failures()
+    page = drawn.pages[0]
     kinds = page.port_kinds()
-    assert kinds[RAIL] == {pc.PAGE_PORT_WIRE}, "宽轨照样是整条实体线（069 v3 例外）"
-    assert kinds[GND] == {pc.PAGE_PORT_FLAG}, "GND 仍走旗：例外只对电源轨开"
-    rail_wires = wire_for(page.plan, RAIL)
-    assert rail_wires, "rail 是画出来的导体，不是一个名字"
-    rail_ports = [
-        item for module in page.modules for item in module.ports if item.net == RAIL
-    ]
-    assert len(rail_ports) == 2 and all(
-        touches(rail_wires, (item.x, item.y)) for item in rail_ports
-    ), "rail 从一端的 port 通到另一端的 port（页级一致性检查也是这么判的）"
+    assert pc.PAGE_PORT_WIRE not in kinds[RAIL], kinds[RAIL]
+    assert kinds[GND] == {pc.PAGE_PORT_FLAG}, "GND 仍走旗"
 
 
 def test_a_stated_sheet_keeps_a_drawing_whose_snap_lands_inside_the_margin_after_096():

@@ -22,14 +22,19 @@ TOP_COMMANDS = [
     "lint", "parts", "bom", "pintable", "validate", "arch", "intent", "config",
     # 652: registered last, so no earlier command moved.
     "review-net",
+    # LCEDA-CLI: the optional read-only adapter is appended after every existing command.
+    "lceda",
 ]
 DRAW_PARSER_COMMANDS = [
     "compile", "plan", "apply", "discard", "lint", "propose", "islands", "v4-facts",
     "move-propose", "explain",
+    # 700AI: the read-only front door, appended so no earlier command moved.
+    "preflight",
 ]
 DRAW_REGISTRY_COMMANDS = [
     "compile", "plan", "apply", "discard", "propose", "lint", "islands", "v4-facts",
     "move-propose", "explain",
+    "preflight",
 ]
 
 
@@ -89,7 +94,9 @@ def test_owner_manifest_covers_the_two_command_modules():
     # 652 adds `commands/reviewnet.py` (review) and `commands/drawexplain.py`
     # (draw) — 175: one netlist-query ruling, two command front doors.
     # 700-era islandedit adds the offline island isolate/attach data API (draw) — 176.
-    assert len(data["modules"]) == 176
+    # LCEDA-CLI adds `lceda_cli.py` (assembly) — 177.
+    # Offline move adds `engines/layoutgeometry.py` (draw) — 178.
+    assert len(data["modules"]) == 178
     assert test_owner_rules.LEGACY_EDGES == frozenset()
 
 

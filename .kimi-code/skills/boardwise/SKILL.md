@@ -107,14 +107,14 @@ boardwise CLI（`boardwise bridge call …`，短命进程）
   **问一次不再问**（065；口径与收据形态见 `docs/review-sop.md` §3.1b）。
 - **断连兜底**：daemon 掉线重连、watchdog、匿名期、多窗口寻址的操作口径在
   `docs/review-sop.md` 的断连兜底段；机制全表在 `docs/bridge.md`。
-- **画图（画法编译器落图）**：`boardwise draw compile`（离线出候选）→
-  `boardwise draw plan`（候选 → ChangePlan）→ `boardwise draw apply`（守卫 → 落图
-  → 回读 → 保存 → 出图）；画完一页先过 **`boardwise draw lint --page …`**（机器闸：
-  压线/重叠/出界/同名导线段，P1 的 48E/20W/21I 基线就是它量的）再交付；
-  **`boardwise draw propose`** 把意图合同提成 PresentationSpec 草稿（链的入口）。
-  SOP（实测符号库工序、apply 执行序、支路顺序三来源、旗标画法）全在 `docs/draw.md`；
-  分岛/成对支路/两道闸的裁决规则在 `boardwise-draw` skill（绘制线任务必须加载，派单入口 `tasks/draw-line.md`）。
-  **铁律**：`--profiles` 必须先在真机上量（编辑器不给库符号几何读口）；拿没量过的 profile 去落图，引脚回读必然点名不符。
+- **画图（画法编译器落图）**：唯一默认链 `profile → boardwise draw preflight
+  → draw compile → draw plan → draw apply → readback → render → draw lint`；
+  `preflight` 只读，先证项目/页身份、真实图幅（读不到就拒，不默认 A4）、项目级
+  位号池与写授权，`ok` 才给 nextCommand；compile/plan 都带 `--preflight <报告>`，live plan 重读目标页；
+  apply 读不到真实图幅时手工 `--page-box` 也不能放行；画完先过 `boardwise draw lint --page …`；
+  SOP 在 `docs/draw.md`，分岛/成对支路/两道闸在 `boardwise-draw` skill
+  （绘制线任务必须加载）。**铁律**：`--profiles` 必须先在真机上量；
+  `boardwise draw propose` 是 PresentationSpec 草稿入口。
 - **改图**：edit plan/apply（预览 → 授权 → 回读 → 复查），SOP 见 `docs/review-sop.md`。
 - **PCB 审查**：DRC 闭环已出货（`drc.ruleset` 段 + 规则集元审查
   `blocklib/drc_ruleset_reference.json`）；按模块/器件的后续路线在

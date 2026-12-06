@@ -54,6 +54,7 @@ from html import escape
 import math
 from pathlib import Path
 import re
+from types import SimpleNamespace
 from typing import Mapping, Sequence
 from xml.etree import ElementTree as ET
 
@@ -69,6 +70,7 @@ from boardwise.core.textmetrics import (
     RENDER_TEXT_PX,
     WireNameRow,
     advance,
+    pin_rows,
     wire_name_row,
 )
 
@@ -372,6 +374,40 @@ def render_svg(
                 f"({row.run[0][0]:g},{row.run[0][1]:g})->({row.run[1][0]:g},{row.run[1][1]:g})"
             )
 
+    #: 700AG: every pin whose name/number row the host prints at a **measured**
+    #: box. `textmetrics.pin_rows` is the one model of that measurement (the
+    #: readability gate reads the same rows), so the preview asks it per pin and
+    #: keeps the measured box; a pin it answers nothing for keeps the old generic
+    #: number, and a profile without `pinTexts` offsets adds nothing at all, which
+    #: is what keeps an uncalibrated preview byte-identical.
+    measured_pin_rows: dict[str, dict[str, list[tuple[str, str, Box]]]] = {}
+    for part in layout_plan.parts:
+        if (part.symbol_ref, part.rotation, part.mirror) in art_by_pose:
+            continue
+        profile = book.get(part.symbol_ref)
+        if profile is None:
+            continue
+        offsets = getattr(profile, "pin_text_offsets", None) or {}
+        kinds = getattr(profile, "pin_text_kinds", None) or {}
+        if not offsets or not kinds:
+            continue
+        pose = SymbolPose(rotation=int(part.rotation), mirror=part.mirror)
+        per_pin: dict[str, list[tuple[str, str, Box]]] = {}
+        for pin in profile.pins:
+            rows = pin_rows(
+                SimpleNamespace(
+                    pins=[pin],
+                    pin_text_offsets=offsets,
+                    pin_text_kinds=kinds,
+                ),
+                (part.x, part.y),
+                pose,
+            )
+            if rows:
+                per_pin[str(pin.number)] = rows
+        if per_pin:
+            measured_pin_rows[part.part_id] = per_pin
+
     #: The strip is derived from the caption it holds — the caption is four fixed
     #: lines plus up to four notes, and the hardcoded 90 it used to reserve clipped
     #: everything from the sixth line down: the plan's own provenance footer, the
@@ -379,6 +415,12 @@ def render_svg(
     caption = _caption_lines(layout_plan, title, box, scale)
     if native_art:
         caption.append("Native symbol art only; wires, flags and planned text remain diagnostic.")
+    if measured_pin_rows:
+        caption.append(
+            "Pin name/number rows are drawn at their measured textmetrics.pin_rows "
+            "boxes (measured box diagnostic); pins without a measured row keep the "
+            "generic number."
+        )
     caption.extend(note[:150] for note in unmodelled)
 
     #: A drawing frames itself, so a **self-framed** document (no stated sheet) is
@@ -467,17 +509,41 @@ def render_svg(
             parts.append(rect(body, fill=_COLOURS["body"], stroke=_COLOURS["bodyEdge"],
                               **{"stroke-width": f"{px(1.2):g}"}))
         if profile is not None:
+            measured = measured_pin_rows.get(part.part_id, {})
             for pin in profile.pins:
                 tip = _transform(pin.tip, pose, origin)
                 parts.append(
                     f'<circle cx="{x(tip[0]):.3f}" cy="{y(tip[1]):.3f}" r="{px(2.2):g}" '
                     f'fill="{_COLOURS["pin"]}"/>'
                 )
+                if any(
+                    kind == "pinNumber"
+                    for kind, _text, _row_box in measured.get(str(pin.number), ())
+                ):
+                    # Only a **measured number** replaces the generic one. A pin
+                    # measured for its name alone still prints its number, at the
+                    # old diagnostic offset: chip text is never deleted just
+                    # because one half of it was calibrated.
+                    continue
                 parts.append(
                     f'<text x="{x(tip[0]) + px(4):.3f}" y="{y(tip[1]) - px(3):.3f}" '
                     f'fill="{_COLOURS["pin"]}" font-size="{px(9):g}">'
                     f'{_text(pin.number)}</text>'
                 )
+            for rows in measured.values():
+                for kind, text, row_box in rows:
+                    # The measured box is `textmetrics.pin_rows`' own fact, centred
+                    # here and painted at the native text em; the caption says this
+                    # is a measured-box diagnostic, not a native export.
+                    centre_x = (row_box[0] + row_box[2]) / 2.0
+                    centre_y = (row_box[1] + row_box[3]) / 2.0
+                    parts.append(
+                        f'<text x="{x(centre_x):.3f}" y="{y(centre_y) + px(3):.3f}" '
+                        f'fill="{_COLOURS["pin"]}" text-anchor="middle" '
+                        f'font-size="{px(NATIVE_TEXT_FONT_SIZE):g}" '
+                        f'data-pin-text="{_text(kind)}">'
+                        f"{_text(text)}</text>"
+                    )
         parts.append(
             f'<circle cx="{x(part.x):.3f}" cy="{y(part.y):.3f}" r="{px(1.6):g}" '
             f'fill="{_COLOURS["bodyEdge"]}"/>'

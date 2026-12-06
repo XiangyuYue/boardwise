@@ -32,8 +32,8 @@ from boardwise.core.presentationspec import (
 from boardwise.core.symbolprofile import SymbolPin, SymbolProfile
 from boardwise.engines import readability
 from boardwise.engines.readability import (
-    KIND_MAIN_PATH_EDGE_NOT_WIRED,
-    KIND_SHARED_NET_EXPRESSION_SPLIT,
+    KIND_CROSS_ISLAND_MAIN_PATH,
+    KIND_CROSS_MODULE_WIRE,
     check_page,
     derive_netlist,
     _check_main_paths,
@@ -102,15 +102,23 @@ def test_the_same_conductor_cut_at_the_gap_junction_still_crosses():
     assert _cross_module_wires(plan, FRAMES) == [(0, "VIN", "A", "B")]
 
 
-def test_the_main_path_edge_is_wired_by_the_split_conductor():
-    """2b's consequence: `_check_main_paths` no longer invents "no wire joins"."""
+def test_the_main_path_edge_is_refused_even_when_the_conductor_is_split():
+    """2b's consequence under 700AN: a split conductor is still a cross-island wire.
+
+    The old test asserted that the split conductor *satisfied* the main-path edge.
+    A page joins two islands by label or flag only, so the same conductor now
+    makes the marked edge a refusal, named by the edge and not by the wire.
+    """
     plan = _plan(
         seg("VIN", (90.0, 50.0), (150.0, 50.0)),
         seg("VIN", (150.0, 50.0), (210.0, 50.0)),
     )
     cross = _cross_module_wires(plan, FRAMES)
-    found = _check_main_paths(_main_path_spec(), _vin_circuit(), FRAMES, cross)
-    assert found == [], [item.render() for item in found]
+    assert cross == [(0, "VIN", "A", "B")]
+    found = _check_main_paths(_main_path_spec(), FRAMES)
+    assert [item.kind for item in found] == [KIND_CROSS_ISLAND_MAIN_PATH]
+    assert found[0].objects[0] == "presentationSpec.flow[A->B]"
+    assert "跨岛 0 导线" in found[0].evidence
 
 
 def test_a_conductor_of_three_segments_is_one_cross_entry():
@@ -250,7 +258,7 @@ def _page_violations(page: PageLayoutPlan) -> list:
     return list(result.hard_violations)
 
 
-def test_the_real_page_check_wires_a_split_conductor_whose_segments_are_unnamed():
+def test_the_real_page_check_refuses_a_split_conductor_whose_segments_are_unnamed():
     """Both segments name nothing: only the CircuitSpec's exact pin set does."""
     page = _page(first_net="", second_net="")
     derived = derive_netlist(page.plan, PROFILES)
@@ -258,20 +266,18 @@ def test_the_real_page_check_wires_a_split_conductor_whose_segments_are_unnamed(
     assert derived.pin_group["U1.1"] == ("U1.1", "U2.1")
     found = [
         item for item in _page_violations(page)
-        if item.kind in (KIND_MAIN_PATH_EDGE_NOT_WIRED,
-                         KIND_SHARED_NET_EXPRESSION_SPLIT)
+        if item.kind == KIND_CROSS_MODULE_WIRE
     ]
-    assert found == [], [item.render() for item in found]
+    assert len(found) == 1, [item.render() for item in found]
+    assert found[0].objects[0] == "segments[0]"
 
 
-def test_the_real_page_check_still_wires_when_one_segment_is_unnamed_and_one_says_vin():
+def test_the_real_page_check_refuses_when_one_segment_is_unnamed_and_one_says_vin():
     page = _page(first_net="", second_net="VIN")
     found = [
-        item for item in _page_violations(page)
-        if item.kind in (KIND_MAIN_PATH_EDGE_NOT_WIRED,
-                         KIND_SHARED_NET_EXPRESSION_SPLIT)
+        item.kind for item in _page_violations(page)
     ]
-    assert found == [], [item.render() for item in found]
+    assert KIND_CROSS_MODULE_WIRE in found, found
 
 
 def test_the_real_page_check_ignores_a_conductor_of_another_net():

@@ -264,6 +264,7 @@ def scenes() -> dict[int, Scene]:
             3, "the same chain with two flow edges marked main-path",
             chain_circuit(), chain_spec(main_path=True),
             module_ids=("pwr", "rc", "div"),
+            expect_pages=False, expect_category="presentation-poor",
         ),
         4: Scene(
             4, "the chain on a page that cannot hold three modules",
@@ -303,7 +304,7 @@ def scenes() -> dict[int, Scene]:
         7: Scene(
             7, "a high-fan-out ground spanning every module",
             chain_circuit(bleeder=True),
-            chain_spec(main_path=True, bleeder=True),
+            chain_spec(bleeder=True),
             module_ids=("pwr", "rc", "div"),
         ),
         8: Scene(
@@ -555,37 +556,33 @@ def test_scene_02_a_three_edge_flow_is_placed_in_reading_order():
     assert cross_wires(page) == []
 
 
-def test_scene_03_main_path_edges_are_wired_port_to_port_and_never_through_a_frame():
-    """056 sec.4 scene 3: 出图；端口直连线不穿框；与场景 2 的标签版几何可区分."""
-    scene = scenes()[3]
-    result, page = best_of(scene)
-    assert_both_layers_clean(page, scene)
+def test_scene_03_a_main_path_page_is_refused_before_any_geometry():
+    """056 sec.4 scene 3, read under 700AN: a mainPath page is a named refusal.
 
-    wires = {segment.net: segment for segment in cross_wires(page)}
-    assert set(wires) == {"3V3", "3V3F"}, sorted(wires)
-    for net_id, segment in sorted(wires.items()):
-        assert len(segment.points) >= 2
-        # Each end is a port of the module that states the net, and that port is
-        # a pin tip of one of the net's members: the wire joins the drawing.
-        assert module_of(page, "pwr").port(net_id) or module_of(page, "rc").port(net_id)
-        for end in (segment.points[0], segment.points[-1]):
-            frame = _frame_of(end, {item.id: item.frame for item in page.modules})
-            assert frame, end
-    assert page.page_evidence.soft_metrics["page_cross_module_wire_length"] > 0
-    # The wire joins exactly the two ports, so both ports are its ends.
-    for net_id, segment in sorted(wires.items()):
-        ports = [
-            (module.id, port)
-            for module in page.modules for port in module.ports
-            if port.net == net_id
-        ]
-        assert len(ports) == 2, ports
-        ends = {_round(segment.points[0]), _round(segment.points[-1])}
-        assert {_round((port.x, port.y)) for _m, port in ports} == ends, (
-            net_id, ends, ports
-        )
-    # The label version of the same page (scene 2) is a different picture.
-    assert page.page_geometry_sha256() != best_of(scenes()[2])[1].page_geometry_sha256()
+    056's table expected this scene to draw port-to-port wires. S-15 and
+    multi-island sec.7 forbid that conductor ("跨岛 0 导线，只凭标签/旗标，没有例外"),
+    so the same scenario now pins the opposite, equal-strength contract: zero
+    candidates, one ``presentation-poor`` failure per marked edge, and no variant
+    built at all — the refusal happens before the geometry that used to carry the
+    wire. The labelled version of the same circuit (scene 2) is the page that
+    still draws.
+    """
+    scene = scenes()[3]
+    result = compile_scene(scene)
+    assert not result.ok
+    assert result.pages == [] and result.ranked == []
+    assert result.rejected == [], "refused before the variant search: nothing built"
+    assert "presentation-poor" in result.categories()
+    assert [failure.subject for failure in result.failures] == [
+        "presentationSpec.flow[pwr->rc]",
+        "presentationSpec.flow[rc->div]",
+    ], result.render_failures()
+    detail = " ".join(failure.detail for failure in result.failures)
+    assert "跨岛 0 导线" in detail
+    action = " ".join(failure.action for failure in result.failures)
+    assert "merge them into one module/island" in action
+    assert "drop the mainPath mark" in action
+    assert best_of(scenes()[2])[1].verdict == "pass"
 
 
 def _round(point) -> tuple[float, float]:
@@ -610,18 +607,13 @@ def test_scene_07_a_high_fanout_ground_never_becomes_a_page_wide_wire():
         symbol.net != "GND" or symbol.symbol_ref == "PWR-GND"
         for symbol in page.plan.power_symbols
     )
-    assert [segment.net for segment in cross_wires(page)] == ["3V3", "3V3F"]
-    # The main-path edges were satisfied by the nets that may be wired, so the
-    # bus rule is what held the ground back — not an unmarked edge.
-    for edge in scene.presentation.main_path_edges():
-        pair = {edge.from_module, edge.to_module}
-        joined = {
-            segment.net for segment in cross_wires(page)
-            if {_frame_of(segment.points[0], {m.id: m.frame for m in page.modules}),
-                _frame_of(segment.points[-1], {m.id: m.frame for m in page.modules})}
-            == pair
-        }
-        assert joined, edge
+    # 700AN: no net crosses the frame boundary as a conductor at all, so the
+    # ground is not the only thing held back — every shared net is a name, and
+    # the buses are flags at each end.
+    assert cross_wires(page) == []
+    assert scene.presentation.main_path_edges() == []
+    assert stated["3V3"] == {"flag"}, stated["3V3"]
+    assert stated["3V3F"] == {"flag"}, stated["3V3F"]
 
 
 def test_scene_08_the_same_input_compiles_to_byte_identical_documents():
@@ -724,10 +716,11 @@ def test_the_eight_scenes_denominator_includes_refusals():
             assert all(failure.action for failure in result.failures), number
             assert all(failure.detail for failure in result.failures), number
             refused.append(number)
-    # Five pages, three refusals (4, 5, 6) — and the rate is over all eight, so a
-    # compiler that refused everything could not look perfect.
-    assert len(produced) == 5 and len(refused) == 3, (produced, refused)
-    assert len(produced) / len(table) == 0.625
+    # Four pages, four refusals (3, 4, 5, 6) — scene 3 is a page-level mainPath
+    # page and is refused before geometry (700AN) — and the rate is over all eight,
+    # so a compiler that refused everything could not look perfect.
+    assert len(produced) == 4 and len(refused) == 4, (produced, refused)
+    assert len(produced) / len(table) == 0.5
 
 
 def test_the_eight_titles_are_the_table_from_the_task_book():
@@ -802,7 +795,7 @@ def test_scene_06_a_keep_out_on_every_arrangement_is_reported_with_its_box():
 
 def test_every_candidate_page_passes_both_layers_independently():
     """052 sec.8: every handed-out page is re-checked by both layers, from outside."""
-    for number in (1, 2, 3, 7):
+    for number in (1, 2, 7):
         scene = scenes()[number]
         result = compile_scene(scene)
         assert result.ok, render(result)
@@ -943,11 +936,14 @@ def test_a_page_with_no_module_at_all_is_refused_with_the_shape_to_write():
 
 
 def test_a_main_path_edge_whose_only_shared_net_is_a_bus_is_refused_and_named():
-    """056 sec.3: main-path 边被迫用标签 → 报并点名，不静默降级."""
+    """056 sec.3's "named, never silently downgraded" — now as an input refusal.
+
+    The old reading was "this edge cannot be wired because its only shared net is
+    a bus, so name it and report". 700AN makes the mark itself the defect: every
+    marked edge is refused by name, so the bus question never has to be asked and
+    the compiler does not depend on a member count to answer it.
+    """
     scene = scenes()[2]
-    # The regulator and the divider share one net only: the ground, which is a
-    # bus and is therefore always named. Marking that edge main-path is a
-    # contradiction the presentation has to resolve.
     presentation = chain_spec(flow=[
         {"from": "pwr", "to": "rc", "mainPath": True},
         {"from": "rc", "to": "div", "mainPath": True},
@@ -955,15 +951,16 @@ def test_a_main_path_edge_whose_only_shared_net_is_a_bus_is_refused_and_named():
     ])
     result = pc.compile_page(scene.circuit, presentation, library(), PAGE)
     assert not result.ok, render(result)
+    assert result.rejected == []
     assert "presentation-poor" in result.categories()
     named = [
         failure for failure in result.failures
         if "flow[pwr->div]" in failure.subject
     ]
     assert named, [failure.subject for failure in result.failures]
-    assert "no wire joins the two modules" in named[0].detail
-    assert "always expressed" in named[0].detail
-    assert "never downgraded to a label quietly" in named[0].action
+    assert "cross-island connection is never a wire" in named[0].detail
+    assert "跨岛 0 导线" in named[0].detail
+    assert "drop the mainPath mark" in named[0].action
 
 
 def test_a_module_may_override_the_document_s_side_preferences():
@@ -1148,7 +1145,7 @@ def kinds(violations) -> list[str]:
 
 def test_the_page_checker_catches_a_wire_through_a_foreign_frame():
     """056 sec.3.1: 跨模块线不穿任何模块外接框（含绕行义务在线不在框）."""
-    scene = scenes()[3]
+    scene = scenes()[2]
     frames = {module.id: module.frame for module in best_of(scene)[1].modules}
 
     def centre(box):
@@ -1164,7 +1161,7 @@ def test_the_page_checker_catches_a_wire_through_a_foreign_frame():
             LayoutSegment(net="VIN5", points=[start, end])
         )
 
-    found = kinds(page_violations(mutated_page(3, mutate), scene))
+    found = kinds(page_violations(mutated_page(2, mutate), scene))
     assert "wire-through-module-frame" in found, found
 
 
@@ -1243,42 +1240,54 @@ def readability_label(net_id: str, x: float, y: float, box):
 
 
 def test_the_page_checker_catches_a_half_wired_net():
-    """The other half of 056 sec.3.4: '一段线接一半再变标签'."""
-    scene = scenes()[3]
+    """The other half of 056 sec.3.4: '一段线接一半再变标签' — doubly refused."""
+    scene = scenes()[2]
 
     def mutate(page: PageLayoutPlan) -> None:
-        # Drop the module's wire statements for one net, leaving the ports as
-        # labels? No: add a *name* for a net that is already drawn as a wire.
-        wire = [
-            segment for segment in page.plan.segments
-            if segment.net == "3V3" and len(segment.points) > 2
-        ][0]
-        point = wire.points[0]
-        box = dc.font_text_box("3V3", x=point[0], y=point[1])
-        page.plan.labels.append(readability_label("3V3", point[0], point[1], box))
+        # Add a conductor across the frame boundary for a net both ends already
+        # name: one net stated as a wire *and* as a name.
+        ports = [
+            (module.id, port)
+            for module in page.modules for port in module.ports
+            if port.net == "3V3"
+        ]
+        assert len(ports) == 2, ports
+        (_left, first), (_right, second) = ports
+        page.plan.segments.append(LayoutSegment(
+            net="3V3", points=[(first.x, first.y), (second.x, second.y)],
+        ))
+        page.plan.labels.append(readability_label(
+            "3V3", second.x, second.y,
+            dc.font_text_box("3V3", x=second.x, y=second.y),
+        ))
 
-    found = kinds(page_violations(mutated_page(3, mutate), scene))
+    found = kinds(page_violations(mutated_page(2, mutate), scene))
+    # One net stated a wire in one place and a name in another: the naming rule
+    # fires, and the conductor between two frames is its own sentence (700AN).
     assert "shared-net-expression-split" in found, found
+    assert "cross-module-wire" in found, found
 
 
 def test_the_page_checker_catches_a_main_path_edge_that_ended_up_named():
-    """056 sec.3.5: main-path 边被迫用标签 → 报并点名，不静默降级."""
-    scene = scenes()[3]
+    """056 sec.3.5 under 700AN: the mark is refused even when nothing is wired.
 
-    def mutate(page: PageLayoutPlan) -> None:
-        frames = {module.id: module.frame for module in page.modules}
-        page.plan.segments = [
-            segment for segment in page.plan.segments
-            if not _crosses(segment, frames)
-        ]
-
-    violations = page_violations(mutated_page(3, mutate), scene)
-    assert "main-path-edge-not-wired" in kinds(violations), kinds(violations)
+    The old mutation deleted the cross-module segments and expected
+    ``main-path-edge-not-wired``. The fully labelled page is now the legal
+    drawing, and it stays legal only once the mark is gone — so the same labelled
+    page, checked against the marked spec, makes the declaration the finding.
+    """
+    labelled = best_of(scenes()[2])[1]
+    marked = scenes()[3]
+    violations = readability.check_page(
+        labelled, marked.circuit, marked.presentation, library(),
+    ).hard_violations
+    assert "cross-island-main-path" in kinds(violations), kinds(violations)
+    assert "cross-module-wire" not in kinds(violations), kinds(violations)
     named = [
-        item for item in violations if item.kind == "main-path-edge-not-wired"
+        item for item in violations if item.kind == "cross-island-main-path"
     ][0]
     assert named.objects[0].startswith("presentationSpec.flow[")
-    assert "no wire joins the two modules" in named.evidence
+    assert "跨岛 0 导线" in named.evidence
 
 
 def _crosses(segment, frames) -> bool:
@@ -1351,45 +1360,33 @@ def test_the_page_checker_refuses_a_document_about_a_different_split():
 
 
 def test_an_unroutable_main_path_edge_is_presentation_poor_with_an_action():
-    """056 sec.3.5: 几何无解时点名该边，不静默降级为标签.
+    """056 sec.3.5's corner, re-read under 700AN.
 
-    The corner is closed by measuring it: the one-column arrangement is compiled
-    once to learn where its modules land, then a keep-out is put in the gap between
-    the regulator and the RC module — a band that spans the sheet, so the wire has
-    no way round — and the same arrangement is asked for again.
+    There is no "unroutable main-path wire" any more: the page is refused before a
+    route is attempted, so the answer cannot depend on the corridor at all. The
+    keep-out the old test used to close that corridor is kept in the picture to
+    prove exactly that — with and without it the refusal is the same, and no
+    variant is built (`rejected == []`, so no geometry was measured).
     """
     scene = scenes()[3]
-    single = pc.PageCompileBudget(
-        page_box=(0.0, 0.0, 1169.0, 1200.0), max_variants=1,
+    plain = pc.compile_page(scene.circuit, scene.presentation, library(), PAGE)
+    blocked = pc.compile_page(
+        scene.circuit, scene.presentation, library(),
+        pc.PageCompileBudget(
+            page_box=PAGE.page_box,
+            keepouts=((0.0, 0.0, 1169.0, 826.0),),
+        ),
     )
-    first = pc.compile_page(scene.circuit, scene.presentation, library(), single)
-    # 147c: this test's subject is a keep-out that makes a main-path edge
-    # unroutable, and it needs the *baseline* page to compile first. 147's
-    # readability gate refuses that baseline (the merged page's own flags), so the
-    # corner is skipped until the compiler can draw it — the assertion below is
-    # unchanged.
-    skip_if_the_147_gate_refused(first, "056, the unroutable main-path baseline")
-    assert first.ok, render(first)
-    assert len(first.rejected) == 0, "one variant was asked for, one was built"
-    page = first.pages[0]
-    above = module_of(page, "pwr").frame
-    below = module_of(page, "rc").frame
-    assert above[1] > below[3], (above, below)
-    wall = (0.0, below[3] + 2.0, 1169.0, above[1] - 2.0)
-
-    blocked = pc.PageCompileBudget(
-        page_box=single.page_box, max_variants=1, keepouts=(wall,),
-    )
-    result = pc.compile_page(scene.circuit, scene.presentation, library(), blocked)
-    assert not result.ok, render(result)
-    assert "presentation-poor" in result.categories()
-    subjects = {failure.subject for failure in result.failures}
-    assert any(subject.startswith("presentationSpec.flow[") for subject in subjects)
-    detail = " ".join(failure.detail for failure in result.failures)
-    assert "could not be routed" in detail
-    assert "not downgraded to a name" in detail
-    action = " ".join(failure.action for failure in result.failures)
-    assert "drop the mainPath mark" in action
+    for result in (plain, blocked):
+        assert not result.ok
+        assert result.rejected == [], render(result)
+        assert "presentation-poor" in result.categories()
+        subjects = {failure.subject for failure in result.failures}
+        assert subjects and all(
+            subject.startswith("presentationSpec.flow[") for subject in subjects
+        ), subjects
+        action = " ".join(failure.action for failure in result.failures)
+        assert "drop the mainPath mark" in action
 
 
 # ------------------------------------------- localLabelObligations (534)
@@ -1461,8 +1458,14 @@ def test_a_local_label_exception_no_module_holds_twice_is_refused_at_the_page():
     assert "localLabelObligations names 'LINK'" in detail
 
 
-def test_the_page_refuses_a_main_path_wire_and_a_local_label_obligation_for_one_net():
-    """mainPath 要求"港口到港口一整根"，例外要求"每脚一个名字"：同一根网不能兼得。"""
+def test_the_page_refuses_a_main_path_mark_before_the_local_label_question():
+    """700AN: the mark is refused first, so no net-level conflict is reached.
+
+    The old pairing ("a mainPath whole wire and a local-label obligation cannot
+    both hold for one net") presupposed a wire. The mark is now refused before any
+    module is compiled, and the local-label obligation keeps its own negative
+    test below.
+    """
     result = pc.compile_page(
         split_pair_circuit(),
         split_pair_spec(flow=[{"from": "a", "to": "b", "mainPath": True}]),
@@ -1470,9 +1473,13 @@ def test_the_page_refuses_a_main_path_wire_and_a_local_label_obligation_for_one_
         PAGE,
     )
     assert not result.ok
+    assert result.rejected == []
+    assert [failure.subject for failure in result.failures] == [
+        "presentationSpec.flow[a->b]"
+    ], result.render_failures()
     detail = " ".join(failure.detail for failure in result.failures)
     assert "mainPath" in detail, detail
-    assert "the same net cannot be both" in detail
+    assert "跨岛 0 导线" in detail, detail
     action = " ".join(failure.action for failure in result.failures)
     assert "drop the mainPath mark" in action
 

@@ -69,8 +69,10 @@ from ..core.geometry import transform_point
 from ..core.layoutplan import (
     ROUTE_AGENT_ADJUSTED,
     LayoutEvidence,
+    LayoutJunction,
     LayoutPlan,
     LayoutSegment,
+    LayoutText,
 )
 from . import addcomponent, drawlint, patchpin, readability
 from .subcircuit import blocked_boxes, inside_any, sheet_ids
@@ -489,6 +491,7 @@ def plan_attachments(
     *,
     page_pins: Mapping[str, Mapping[str, tuple[float, float]]] | None = None,
     to_rotation: float | None = None,
+    targets: Mapping[str, tuple[float, float]] | None = None,
 ) -> list[PlanAttachmentOp]:
     """The attachment plan for one group move, reusing the 700R row (700S1).
 
@@ -529,10 +532,52 @@ def plan_attachments(
             )
         wanted[key.strip()] = action
 
+    # 700AB: `move-to` is the one action that states a **coordinate**, so it
+    # arrives through its own table and the two are judged as a pair: every
+    # move-to decision has exactly one target, and a target for any other
+    # decision is a row that would move something nobody decided to move.
+    target_rows: dict[str, tuple[float, float]] = {}
+    if targets is not None:
+        if not isinstance(targets, Mapping):
+            raise MoveRefused(
+                "attachmentTargets must be a mapping {attachmentPrimitiveId: "
+                f"[x, y]}}, got {type(targets).__name__}"
+            )
+        for key, point in targets.items():
+            if not isinstance(key, str) or not key.strip():
+                raise MoveRefused(
+                    f"an attachment target is keyed {key!r} — a target is "
+                    "keyed by the attachment's canvas primitiveId"
+                )
+            clean = key.strip()
+            if clean not in wanted:
+                raise MoveRefused(
+                    f"attachmentTargets names {clean!r}, which has no "
+                    "attachment decision — 目标与决策必须一一对应"
+                )
+            if wanted[clean] != "move-to":
+                raise MoveRefused(
+                    f"attachmentTargets names {clean!r} whose decision is "
+                    f"{wanted[clean]!r} — only a move-to decision states a "
+                    "target coordinate; keep / move-with-group 的目标由合同"
+                    "自己决定"
+                )
+            target_rows[clean] = _declared_target(clean, point)
+    for key, action in wanted.items():
+        if action == "move-to" and key not in target_rows:
+            raise MoveRefused(
+                f"the decision for {key!r} is 'move-to' but "
+                "attachmentTargets states no point for it — move-to 的目标必须"
+                "由 agent 显式给出，执行器不猜"
+            )
+
     group = list(group)
     repose = _repose_rotation(geometry, group, to_rotation)
     if repose is not None:
-        carried = sorted(key for key, action in wanted.items() if action != "keep")
+        carried = sorted(
+            key for key, action in wanted.items()
+            if action not in ("keep", "move-to")
+        )
         if carried:
             raise MoveRefused(
                 "a v2 re-orientation only keeps attachments — "
@@ -708,6 +753,54 @@ def plan_attachments(
                 move_version=1,
             ))
             continue
+        if action == "move-to":
+            # 700AB: the one action that states a target. It only ever moves a
+            # **netlabel** that already sits on the wire's far endpoint: the
+            # name keeps its id, net and rotation, the wire is redrawn to the
+            # new point, and nothing here searches for a safe place.
+            if item.kind != "netlabel":
+                raise MoveRefused(
+                    f"{where} is a {item.kind!r}; move-to 只允许 netlabel —— "
+                    "旗标是自己的符号，本批不支持"
+                )
+            if item.carrier == "wire-attr":
+                raise MoveRefused(
+                    f"{where} is a wire-carried Name ATTR; move-to 第一版具名"
+                    "拒绝 — 文字没有独立 primitive 可以平移"
+                )
+            if patchpin.same_point(item.at, pin_point):
+                raise MoveRefused(
+                    f"{where} sits directly on {pin_name}.{pin_number} — 直接脚"
+                    "附件不能 move-to：它没有导线可以重画到新目标"
+                )
+            far = _far_endpoint(points, pin_point)
+            if not patchpin.same_point(item.at, far):
+                raise MoveRefused(
+                    f"{where} sits at ({item.at[0]:g}, {item.at[1]:g}) but the "
+                    f"wire's far endpoint is ({far[0]:g}, {far[1]:g}) — "
+                    "move-to 只移动原 far endpoint 上的标签；弯折/T 上的标签"
+                    "不在重画终点"
+                )
+            at_attachment = _wires_at(geometry, item.at, wire.primitive_id)
+            if at_attachment:
+                raise MoveRefused(
+                    f"{where} sits at a junction with "
+                    f"{", ".join(sorted(at_attachment))} — T 上的标签移走后"
+                    "两条线仍相接，身份就不再是计划测量的那一个"
+                )
+            target = target_rows[item.primitive_id]
+            if patchpin.same_point(target, item.at):
+                raise MoveRefused(
+                    f"the move-to target for {where} is its own point "
+                    f"({target[0]:g}, {target[1]:g}) — 目标必须与现状不同"
+                )
+            ops.append(PlanAttachmentOp(
+                primitive_id=item.primitive_id, wire_id=wire.primitive_id,
+                kind=item.kind, net=item.net, action="move-to",
+                from_at=item.at, from_rotation=item.rotation, to_at=target,
+                move_version=2,
+            ))
+            continue
         # move-with-group
         if item.carrier == "wire-attr":
             raise MoveRefused(
@@ -796,6 +889,33 @@ def plan_attachments(
     return ops
 
 
+def _declared_target(
+    primitive_id: str, point: Any,
+) -> tuple[float, float]:
+    """One `move-to` target: two finite numbers on the 5-unit grid (700AB)."""
+    if not isinstance(point, (list, tuple)) or len(point) != 2:
+        raise MoveRefused(
+            f"attachmentTargets[{primitive_id!r}] is {point!r}, not an [x, y] pair"
+        )
+    x, y = point
+    if (
+        isinstance(x, bool) or isinstance(y, bool)
+        or not isinstance(x, (int, float)) or not isinstance(y, (int, float))
+        or not math.isfinite(float(x)) or not math.isfinite(float(y))
+    ):
+        raise MoveRefused(
+            f"attachmentTargets[{primitive_id!r}] is {point!r} — a target is two "
+            "finite numbers"
+        )
+    for axis, value in (("x", float(x)), ("y", float(y))):
+        if not on_grid(value):
+            raise MoveRefused(
+                f"attachmentTargets[{primitive_id!r}].{axis} is {value:g}, not a "
+                f"multiple of the {GRID:g}-unit grid — 目标落在网格外就接不上"
+            )
+    return (float(x), float(y))
+
+
 def _same_points(
     a: tuple[float, float] | None, b: tuple[float, float] | None
 ) -> bool:
@@ -852,6 +972,12 @@ def _verify_attachment_ops(
                 f"attachment_ops[{index}] is a {type(item).__name__}, not a "
                 "PlanAttachmentOp — 附件行复用 700R 合同，不另造第二套行"
             )
+        if isinstance(item.move_version, bool) or not isinstance(item.move_version, int):
+            raise MoveRefused(
+                f"attachment_ops {item.primitive_id}.moveVersion is "
+                f"{item.move_version!r} — expected the integer 1 for keep / "
+                "move-with-group or the integer 2 for move-to, not a float or a string"
+            )
         if not isinstance(item.primitive_id, str) or not item.primitive_id.strip():
             raise MoveRefused(
                 f"attachment_ops[{index}].primitiveId is empty — 一行附件必须点名它是哪一个"
@@ -861,10 +987,16 @@ def _verify_attachment_ops(
                 f"attachment_ops lists {item.primitive_id!r} twice — 一个附件一行"
             )
         seen.add(item.primitive_id)
+    targets = {
+        item.primitive_id: (float(item.to_at[0]), float(item.to_at[1]))
+        for item in rows
+        if item.action == "move-to" and item.to_at is not None
+    }
     expected = plan_attachments(
         geometry, group, pins, dx, dy,
         {item.primitive_id: item.action for item in rows},
         page_pins=page_pins,
+        targets=targets or None,
     )
     expected_by_id = {item.primitive_id: item for item in expected}
     for item in rows:
@@ -884,14 +1016,12 @@ def _verify_attachment_ops(
                     f"current geometry re-derives {theirs!r} — 传入的行必须与按当前 "
                     "geometry 重新计算的结果逐项相等"
                 )
-        if (
-            isinstance(item.move_version, bool)
-            or not isinstance(item.move_version, int)
-            or item.move_version != 1
-        ):
+        if item.move_version != want.move_version:
             raise MoveRefused(
                 f"attachment_ops {item.primitive_id}.moveVersion is "
-                f"{item.move_version!r}; this build reads the integer 1 only"
+                f"{item.move_version!r} but the current geometry re-derives "
+                f"{want.move_version!r} — a move-to row is version 2, keep and "
+                "move-with-group are version 1"
             )
         if abs(float(item.from_rotation) - float(want.from_rotation)) > 1e-6:
             raise MoveRefused(
@@ -1207,6 +1337,86 @@ def _far_points(geometry: Any, exclude: Iterable[str]) -> list[tuple[str, str]]:
     return out
 
 
+def _lead_run(
+    point: tuple[float, float], box: tuple[float, float, float, float],
+) -> tuple[float, float, float, float]:
+    """One pin lead: the tip, then the point of the body box it faces (700X).
+
+    The run stops at the **nearest point of the box**, so it is collinear with
+    the drawn lead; a run to the origin would be diagonal for a pin that does
+    not point at it, and a diagonal lead is no wall — the router only knows
+    axis-aligned foreign runs.
+    """
+    return (
+        point[0], point[1],
+        min(max(point[0], box[0]), box[2]),
+        min(max(point[1], box[1]), box[3]),
+    )
+
+
+def _non_moving_obstacles(
+    geometry: Any,
+    group: Sequence[Part],
+    page_pins: Mapping[str, Mapping[str, tuple[float, float]]] | None,
+) -> tuple[
+    tuple[tuple[float, float, float, float], ...],
+    tuple[tuple[float, float, float, float], ...],
+]:
+    """700X2: the parts a re-orientation leaves in place, as boxes and leads.
+
+    The stock field carries component **origins** only (``avoid_from_geometry``
+    states that boundary itself), so a stationary neighbour's real body and its
+    drawn pin leads were never obstacles: on the 700W page the redraw then cut
+    R7's body and ran along R7.2's lead even though the group's own rotated body
+    and leads were already walled off (700X).
+
+    Three rules, each of them an **absence** rather than a guess:
+
+    * the group's own parts are skipped entirely — their current pose is the one
+      being left, so its box or lead read as an obstacle would be the vacated
+      pose coming back (the rotated reading is added separately);
+    * only ordinary parts get a box (a sheet or a net flag is not one), and a
+      part with no measured ``bboxes`` entry adds **neither** box nor lead — no
+      body means no measured direction for a lead;
+    * a part ``page_pins`` does not cover adds its box but **no** lead: without
+      its pin data "no lead lies there" is not proven, and an unproven lead is
+      exactly the invented obstacle ``addcomponent.ObstacleField`` forbids.
+
+    Both lists are read from the page, never from a designator: no R7/U4 name
+    and no second matrix lives here.
+    """
+    boxes: list[tuple[float, float, float, float]] = []
+    leads: list[tuple[float, float, float, float]] = []
+    skip = {part.primitive_id for part in group} | {part.designator for part in group}
+    for entry in (geometry or {}).get("components") or []:
+        state = _state_of(entry)
+        if _text(state.get("ComponentType")).lower() in {"sheet", "netflag"}:
+            continue
+        other = state.get("OtherProperty")
+        name = _text(state.get("Designator")) or _text(
+            other.get("Designator") if isinstance(other, dict) else ""
+        )
+        if not name or name.endswith("?"):
+            continue
+        primitive_id = str(entry.get("primitiveId") or "")
+        if primitive_id in skip or name in skip:
+            continue
+        box = _geometry_box(geometry, primitive_id)
+        if box is None:
+            continue
+        boxes.append(box)
+        table = (page_pins or {}).get(name)
+        if not isinstance(table, Mapping):
+            continue
+        for point in table.values():
+            if not isinstance(point, (tuple, list)) or len(point) < 2:
+                continue
+            run = _lead_run((float(point[0]), float(point[1])), box)
+            if (run[0], run[1]) != (run[2], run[3]):
+                leads.append(run)
+    return tuple(boxes), tuple(leads)
+
+
 def _redraw_field(
     geometry: Any,
     group: Sequence[Part],
@@ -1215,6 +1425,10 @@ def _redraw_field(
     pins: Mapping[str, Mapping[str, tuple[float, float]]] | None = None,
     vacated: Iterable[tuple[float, float]] = (),
     occupied: Iterable[tuple[float, float]] = (),
+    body: tuple[float, float, float, float] | None = None,
+    bodies: Iterable[tuple[float, float, float, float]] = (),
+    leads: Iterable[tuple[float, float, float, float]] = (),
+    text_boxes: Iterable[tuple[float, float, float, float]] = (),
 ) -> addcomponent.ObstacleField:
     """The obstacle field a redrawn wire is routed against (112).
 
@@ -1240,6 +1454,40 @@ def _redraw_field(
     pin, edited onto the wire's net). They are therefore blocked rather than
     freed: only a wire that legitimately ends on one may reach it, through
     ``exclude``.
+
+    ``body``/``bodies``/``leads`` are 700X/700X2's half of the same v2 reading,
+    and the two the stock field cannot supply: `sch.geometry` carries the body
+    box per part, but it is the **current** pose's box, and it carries no pin
+    lead at all. A re-orientation would otherwise hand the router a field that
+    still says the part is only its origin — the redraw may then cut the rotated
+    body or run along one of its pins' drawn leads (measured on the 700W U4
+    90°→0° page: FB_SENSE crossed the body, a REF-session run covered 5 units of
+    the lead). ``body`` is that box under the same rigid transform
+    (``_geometry_box`` + ``_repose_box``), a solid extent; ``leads`` are the
+    runs from each rotated pin tip to the body edge it faces, foreign edges the
+    router may cross but never run along.
+
+    ``bodies`` is 700X2's addition: the measured boxes of the parts the move
+    does **not** touch, read from the same ``bboxes`` map. They are solid
+    extents, not transformed — a stationary part stays where the page says —
+    and their pin leads come from the caller through ``leads`` as well. On the
+    700W page those two were the last walls missing (R7's body, R7.2's lead),
+    and the field only knows what it is handed: :func:`_non_moving_obstacles`
+    is the reader, and a part with no measured box contributes nothing.
+
+    ``text_boxes`` is 700X3's addition: the measured text extents the caller
+    read off the page (``readability._text_boxes`` measures a part's reference,
+    value and pin rows, every net label, and a flag's glyph and own name row).
+    A text box is a solid extent exactly like a body — a wire printed through a
+    name reads as connected to it — and the field only knows what it is handed:
+    no caller-supplied box means the text is **not covered**, never that it was
+    avoided.
+
+    All of it is caller-computed and absent by default, so v1 — and every caller
+    that has no re-orientation — keeps the stock field byte for byte. A part
+    with no measured box contributes **no** box and **no** lead: absence is the
+    honest reading (the same rule `addcomponent.ObstacleField` states), never a
+    designator-sized or origin-pointing guess.
     """
     field = addcomponent.avoid_from_geometry(geometry, net)
     free = {(round(point[0], 3), round(point[1], 3)) for point in exclude}
@@ -1260,9 +1508,18 @@ def _redraw_field(
         if (round(point[0], 3), round(point[1], 3)) not in free
     )
     return addcomponent.ObstacleField(
-        boxes=field.boxes,
+        boxes=(
+            tuple(field.boxes) + ((body,) if body is not None else ())
+            + tuple((float(box[0]), float(box[1]), float(box[2]), float(box[3]))
+                    for box in bodies)
+            + tuple((float(box[0]), float(box[1]), float(box[2]), float(box[3]))
+                    for box in text_boxes)
+        ),
         blocked=kept,
-        edges=field.edges,
+        edges=tuple(field.edges) + tuple(
+            (float(edge[0]), float(edge[1]), float(edge[2]), float(edge[3]))
+            for edge in leads
+        ),
         own_vertices=field.own_vertices,
         own_edges=field.own_edges,
     )
@@ -1344,10 +1601,23 @@ def _collinear_overlap(
     return (start_a[0] + unit[0] * shift, start_a[1] + unit[1] * shift)
 
 
+def _interior_vertex(
+    points: Sequence[tuple[float, float]], point: tuple[float, float]
+) -> bool:
+    """Is ``point`` a **listed** bend between the two ends of this path?"""
+    if len(points) < 3:
+        return False
+    return any(
+        patchpin.same_point(point, item) for item in points[1:-1]
+    )
+
+
 def _undeclared_meeting(
     left: Sequence[tuple[float, float]],
     right: Sequence[tuple[float, float]],
     tolerance: float = _SIBLING_TOLERANCE,
+    *,
+    allowed: Any = None,
 ) -> tuple[float, float] | None:
     """The first point where one planned path meets the other undeclared.
 
@@ -1355,6 +1625,12 @@ def _undeclared_meeting(
     legal; a bend or a mid-run point of either is the junction the editor would
     create — an undeclared T. A node-free 90° crossing is not a meeting: neither
     path has a *vertex* there, so no junction exists to declare.
+
+    ``allowed`` (700AF) is the caller's **already verified** exemption: it is
+    asked about every meeting this loop would report, and a ``True`` answer is
+    skipped so a later, still-undeclared meeting can be found. It is passed the
+    orientation, the position and the point, never a bare coordinate, so the
+    caller can prove which path branches and which one carries the trunk.
     """
     for points, other in ((left, right), (right, left)):
         last = len(points) - 1
@@ -1367,11 +1643,17 @@ def _undeclared_meeting(
                     or _same_place(point, end, tolerance)
                 ):
                     continue
+                if allowed is not None and allowed(points, other, position, point):
+                    continue
                 return point
     return None
 
 
-def _sibling_route_problems(moves: Sequence[WireMove]) -> list[str]:
+def _sibling_route_problems(
+    moves: Sequence[WireMove],
+    *,
+    sanctioned: Any = (),
+) -> list[str]:
     """Every pair of this plan's own redraws that would join on the page.
 
     The after-proof refuses such a page, but only *after* the plan has been
@@ -1379,12 +1661,41 @@ def _sibling_route_problems(moves: Sequence[WireMove]) -> list[str]:
     the paths the plan itself chose. Both nets are judged — a T between two nets
     is a short, and a T inside one net is a junction nobody declared — and
     ``straight``/``keep`` rows are ordinary moves here, so they are covered too.
+
+    ``sanctioned`` (700AF) is the one exemption ``plan_wires`` has already
+    proven: a set of ``(branch id, trunk id, x, y)`` rows whose branch starts on
+    that trunk's **interior vertex**. A same-net meeting there is exactly the
+    declared junction, so it is skipped; every other meeting is still reported.
     """
     problems: list[str] = []
+    allowed_set = set(sanctioned)
     for index, left in enumerate(moves):
         points_a = tuple(left.points_after)
         for right in moves[index + 1:]:
             points_b = tuple(right.points_after)
+
+            def _allowed(points, other, position, point,
+                         _a=points_a, _b=points_b, _left=left, _right=right):
+                if not (_left.net and _left.net == _right.net):
+                    return False
+                if position == 0 and _interior_vertex(other, point):
+                    branch, trunk = (
+                        (_left, _right) if points is _a else (_right, _left)
+                    )
+                elif (
+                    _interior_vertex(points, point)
+                    and _same_place(other[0], point)
+                ):
+                    branch, trunk = (
+                        (_right, _left) if points is _a else (_left, _right)
+                    )
+                else:
+                    return False
+                key = (round(point[0], 3), round(point[1], 3))
+                return (
+                    branch.primitive_id, trunk.primitive_id, key[0], key[1]
+                ) in allowed_set
+
             overlap = None
             for start_a, end_a in zip(points_a, points_a[1:]):
                 for start_b, end_b in zip(points_b, points_b[1:]):
@@ -1400,7 +1711,9 @@ def _sibling_route_problems(moves: Sequence[WireMove]) -> list[str]:
                     "编辑器会把两条线并成一条"
                 )
                 continue
-            meeting = _undeclared_meeting(points_a, points_b)
+            meeting = _undeclared_meeting(
+                points_a, points_b, allowed=_allowed,
+            )
             if meeting is not None:
                 problems.append(
                     f"{left.primitive_id} and {right.primitive_id} meet at "
@@ -1447,6 +1760,264 @@ def _with_sibling_runs(
     )
 
 
+def _declared_wire_path(
+    wire_id: str, entry: Sequence[Sequence[float]],
+) -> tuple[tuple[float, float], ...]:
+    """700Z: re-judge one agent-declared path in the engine that draws it.
+
+    The work order's reader (`agentadjusted.wire_paths_of`) judges the same
+    shape before a bridge opens; this is the second gate, so a caller that
+    reaches `plan_wires` directly (tests, scripts) cannot hand a diagonal or a
+    doubled point to the host. Refusals name the wire and the index.
+    """
+    if not isinstance(entry, (list, tuple)):
+        raise MoveRefused(
+            f"wire_paths[{wire_id}] must be a list of [x, y] points, got "
+            f"{type(entry).__name__}"
+        )
+    if len(entry) < 2:
+        raise MoveRefused(
+            f"wire_paths[{wire_id}] states {len(entry)} point(s); a path needs at "
+            "least 2"
+        )
+    points: list[tuple[float, float]] = []
+    for index, point in enumerate(entry):
+        if not isinstance(point, (list, tuple)) or len(point) != 2:
+            raise MoveRefused(
+                f"wire_paths[{wire_id}][{index}] must be an [x, y] pair, got {point!r}"
+            )
+        numbers: list[float] = []
+        for axis, number in zip(("x", "y"), point):
+            if isinstance(number, bool) or not isinstance(number, (int, float)):
+                raise MoveRefused(
+                    f"wire_paths[{wire_id}][{index}].{axis} must be a finite number, "
+                    f"got {number!r}"
+                )
+            written = float(number)
+            if not math.isfinite(written):
+                raise MoveRefused(
+                    f"wire_paths[{wire_id}][{index}].{axis} must be finite, got {number!r}"
+                )
+            numbers.append(written)
+        points.append((numbers[0], numbers[1]))
+    for index in range(1, len(points)):
+        start, end = points[index - 1], points[index]
+        if patchpin.same_point(start, end):
+            raise MoveRefused(
+                f"wire_paths[{wire_id}] repeats the point "
+                f"({start[0]:g}, {start[1]:g}) — a zero-length run is not a segment"
+            )
+        if (start[0] == end[0]) == (start[1] == end[1]):
+            raise MoveRefused(
+                f"wire_paths[{wire_id}] segment {index} "
+                f"({start[0]:g},{start[1]:g}) → ({end[0]:g},{end[1]:g}) is diagonal; "
+                "only horizontal or vertical runs reach the host"
+            )
+    for index, point in enumerate(points):
+        if any(patchpin.same_point(point, other) for other in points[:index]):
+            raise MoveRefused(
+                f"wire_paths[{wire_id}] visits ({point[0]:g}, {point[1]:g}) twice — "
+                "a path that crosses its own point is not a simple run"
+            )
+    return tuple(points)
+
+
+@dataclass(frozen=True)
+class _DeclaredAnchor:
+    """One declared boundary path and the anchors the engine re-derived (700AF)."""
+
+    wire_id: str
+    net: str
+    points: tuple[tuple[float, float], ...]
+    start_at: tuple[float, float]
+    target_point: tuple[float, float]
+    pin_label: str
+
+
+def _host_wire_endpoints(geometry: Any) -> list[tuple[str, str, tuple[float, float]]]:
+    """Every reported end pair of every host wire: ``(id, net, point)`` (700AF).
+
+    Only the two ends of each primitive's reported list count. A bend in the
+    middle is not an end, so a declared path cannot claim it as a trunk anchor.
+    """
+    out: list[tuple[str, str, tuple[float, float]]] = []
+    for segment in patchpin.wire_segments(geometry):
+        if len(segment.points) < 2:
+            continue
+        first, last = segment.points[0], segment.points[-1]
+        out.append((segment.primitive_id, segment.net,
+                    (float(first[0]), float(first[1]))))
+        if not patchpin.same_point(first, last):
+            out.append((segment.primitive_id, segment.net,
+                        (float(last[0]), float(last[1]))))
+    return out
+
+
+def _declared_anchor_problems(
+    rows: Sequence[_DeclaredAnchor],
+    *,
+    host_endpoints: Sequence[tuple[str, str, tuple[float, float]]],
+    touched_ids: set[str],
+    touched_ends: Sequence[tuple[float, float]],
+) -> dict[str, str]:
+    """Re-judge the two 700AF anchor exemptions on declared paths only.
+
+    A declared path's two ends are its moved pin and the wire's original far
+    point (or keep anchor). Exactly one of them may be replaced:
+
+    * the **start** by an interior vertex of one same-net sibling declared path
+      — the shared straight trunk. The dependency must be unambiguous and
+      rooted, with no self-reference and no cycle;
+    * the **end** by an existing endpoint of one unaffected same-net host wire.
+      A touched wire's old endpoint is vacated, so it never qualifies; a foreign
+      endpoint at the point, or more than one candidate, is refused.
+
+    Returns ``{branch id: trunk id}`` for the first kind (the caller turns those
+    into the only T the final sibling gate may let through).
+    """
+    deps: dict[str, str] = {}
+    for row in rows:
+        start_ok = patchpin.same_point(row.points[0], row.start_at)
+        end_ok = patchpin.same_point(row.points[-1], row.target_point)
+        if not start_ok and not end_ok:
+            raise MoveRefused(
+                f"wire_paths[{row.wire_id}] moves both anchors — starts at "
+                f"({row.points[0][0]:g}, {row.points[0][1]:g}) (the rotated "
+                f"{row.pin_label} pin is at ({row.start_at[0]:g}, "
+                f"{row.start_at[1]:g})) and ends at "
+                f"({row.points[-1][0]:g}, {row.points[-1][1]:g}) (the wire's own "
+                f"endpoint is ({row.target_point[0]:g}, "
+                f"{row.target_point[1]:g})) — 一根声明路径最多改一个锚："
+                "分支起点或干线终点，不能两端都改"
+            )
+        if start_ok and end_ok:
+            continue
+        if not start_ok:
+            if _interior_vertex(row.points, row.points[0]):
+                raise MoveRefused(
+                    f"wire_paths[{row.wire_id}] starts at "
+                    f"({row.points[0][0]:g}, {row.points[0][1]:g}), which is one of "
+                    "its own interior vertices — 自引用：一根线不能以自身为共享干线"
+                )
+            candidates = [
+                other for other in rows
+                if other.wire_id != row.wire_id
+                and row.net and other.net == row.net
+                and _interior_vertex(other.points, row.points[0])
+            ]
+            if not candidates:
+                raise MoveRefused(
+                    f"wire_paths[{row.wire_id}] starts at "
+                    f"({row.points[0][0]:g}, {row.points[0][1]:g}); the rotated "
+                    f"{row.pin_label} pin is at ({row.start_at[0]:g}, "
+                    f"{row.start_at[1]:g}) — a declared path must start on the pin "
+                    "the re-orientation creates, unless its start is an interior "
+                    "vertex of exactly one same-net sibling declared path (the "
+                    "shared straight trunk); no same-net sibling vertex carries it"
+                )
+            if len(candidates) > 1:
+                raise MoveRefused(
+                    f"wire_paths[{row.wire_id}] starts at "
+                    f"({row.points[0][0]:g}, {row.points[0][1]:g}), an interior "
+                    "vertex of "
+                    + ", ".join(sorted(item.wire_id for item in candidates))
+                    + " — 同网 sibling 主干不唯一，无法唯一解释这个结点；"
+                    "一根分支只能挂在一根声明干线上"
+                )
+            deps[row.wire_id] = candidates[0].wire_id
+            continue
+        # The end is the one anchor that moved: an existing unaffected endpoint.
+        point = row.points[-1]
+        if not row.net:
+            raise MoveRefused(
+                f"wire_paths[{row.wire_id}] ends at "
+                f"({point[0]:g}, {point[1]:g}), but the wire's net name is empty — "
+                "同网既有端点无法在无名导线上证明，不猜"
+            )
+        if any(patchpin.same_point(point, item) for item in touched_ends):
+            raise MoveRefused(
+                f"wire_paths[{row.wire_id}] ends at "
+                f"({point[0]:g}, {point[1]:g}), which is the old endpoint of a wire "
+                "this move redraws — touched sibling 的旧端点不是未受影响的既有"
+                "端点（它会被重画带走）"
+            )
+        at_point = [
+            item for item in host_endpoints
+            if patchpin.same_point(item[2], point)
+        ]
+        foreign = [item for item in at_point if item[1] != row.net]
+        if foreign:
+            raise MoveRefused(
+                f"wire_paths[{row.wire_id}] ends at "
+                f"({point[0]:g}, {point[1]:g}); an existing endpoint of another "
+                f"net ({', '.join(sorted({item[1] or '<unnamed>' for item in foreign}))}"
+                ") sits there — 异网既有端点就是短接，不能当同网干线终点"
+            )
+        candidates = [
+            item for item in at_point if item[0] not in touched_ids
+        ]
+        if not candidates:
+            raise MoveRefused(
+                f"wire_paths[{row.wire_id}] ends at "
+                f"({point[0]:g}, {point[1]:g}); the wire's own endpoint is "
+                f"({row.target_point[0]:g}, {row.target_point[1]:g}) — a declared "
+                "path must end where the wire ended (or on its keep anchor), or on "
+                "the existing endpoint of one unaffected same-net wire; no such "
+                "endpoint carries it"
+            )
+        if len({item[0] for item in candidates}) > 1:
+            raise MoveRefused(
+                f"wire_paths[{row.wire_id}] ends at "
+                f"({point[0]:g}, {point[1]:g}), an endpoint shared by "
+                + ", ".join(sorted({item[0] for item in candidates}))
+                + " — 同网既有端点候选不唯一，无法证明接的是哪一条"
+            )
+    # Rooted, acyclic, unambiguous: walk every branch back to a rotated pin.
+    state: dict[str, int] = {}
+
+    def visit(wire_id: str, trail: list[str]) -> None:
+        if state.get(wire_id) == 2:
+            return
+        if state.get(wire_id) == 1:
+            raise MoveRefused(
+                "the declared paths' shared-trunk dependencies form a cycle: "
+                + " → ".join(trail + [wire_id])
+                + " — 分支起点互相落在对方的内部顶点上，依赖无根（环）"
+            )
+        state[wire_id] = 1
+        trunk = deps.get(wire_id)
+        if trunk is not None:
+            if trunk == wire_id:
+                raise MoveRefused(
+                    f"wire_paths[{wire_id}] depends on itself — 自引用"
+                )
+            visit(trunk, trail + [wire_id])
+        state[wire_id] = 2
+
+    for wire_id in list(deps):
+        visit(wire_id, [])
+    return deps
+
+
+def _boundary_target_point(
+    far_point: tuple[float, float], action_op: Any
+) -> tuple[float, float]:
+    """The anchor a boundary redraw must still reach (**one** definition).
+
+    The 700AF anchor pre-check and the drawing loop must not drift: without an
+    attachment op the anchor is the wire's original far endpoint; a ``move-to``
+    row moves the wire's own end to the row's target (700AB); a ``keep`` row
+    falls back to the far endpoint when its anchor is the wire-carried Name ATTR
+    centre (700T3), and otherwise states the far endpoint anyway.
+    """
+    if action_op is None:
+        return far_point
+    target = (float(action_op.to_at[0]), float(action_op.to_at[1]))
+    if action_op.action == "keep" and not patchpin.same_point(target, far_point):
+        return far_point
+    return target
+
+
 def plan_wires(
     geometry: Any,
     group: Sequence[Part],
@@ -1457,7 +2028,9 @@ def plan_wires(
     attachment_ops: Sequence[PlanAttachmentOp] | None = None,
     page_pins: Mapping[str, Mapping[str, tuple[float, float]]] | None = None,
     wire_routes: Mapping[str, str] | None = None,
+    wire_paths: Mapping[str, Sequence[Sequence[float]]] | None = None,
     to_rotation: float | None = None,
+    text_boxes: Iterable[tuple[float, float, float, float]] = (),
 ) -> list[WireMove]:
     """Classify every wire that touches the group and say what happens to it.
 
@@ -1484,6 +2057,14 @@ def plan_wires(
     row's ``dx/dy`` is applied afterwards. The old group origin/pin points no
     longer stand in for the new position: they are the vacated pose, and the
     redraw starts where the rotation actually put the pin.
+
+    ``text_boxes`` (700X3) is the caller's measured text extents — the rows
+    :func:`readability._text_boxes` reads off the before layout and profiles.
+    Under a re-orientation they join ``ObstacleField.boxes``, so the redraw may
+    not print itself through a name or a value. They are only consulted in v2:
+    without ``to_rotation`` this function is 037's sequence and stock field,
+    and a caller that hands no boxes has measured none — the absence is the
+    uncovered disclosure, never a claim the text was avoided.
     """
     repose = _repose_rotation(geometry, group, to_rotation)
 
@@ -1509,14 +2090,57 @@ def plan_wires(
     ) -> addcomponent.ObstacleField:
         extras = {}
         if repose is not None:
+            part, delta_rotation = repose
             measured = tuple(
-                point for part in group
-                for point in (pins.get(part.designator) or {}).values()
+                point for member in group
+                for point in (pins.get(member.designator) or {}).values()
             )
             extras["vacated"] = measured
             # 700V3: the tips the rotation is about to create are walls too — a
             # redraw is planned against the page as it will be, not as it was.
             extras["occupied"] = tuple(moved(point) for point in measured)
+            # 700X: the room the rotated part actually takes is not just its pin
+            # tips. The measured body box goes through the same rigid transform
+            # (the part's own `_geometry_box`, then `_repose_box`; no second
+            # rotation matrix), and each rotated pin gets the lead run from its
+            # tip to the body edge it points at — the nearest point on that box,
+            # so the run is collinear with the drawn lead (a run to the origin
+            # would be diagonal for a pin that does not point at it, and a
+            # diagonal lead is no wall: the router only knows axis-aligned
+            # foreign runs).
+            #
+            # **No measured box → neither box nor lead.** Without the body there
+            # is no measured direction for a lead, and a lead guessed from the
+            # origin would be exactly the invented obstacle
+            # `addcomponent.ObstacleField` forbids; the absence is the honest
+            # disclosure (the same boundary `check_target_free` refuses a v2
+            # target on).
+            own_box = _geometry_box(geometry, part.primitive_id)
+            # 700X2: the parts this move leaves in place are walls too — their
+            # measured boxes and the leads of their covered pins. Without them
+            # the redraw only moves its problem onto the nearest neighbour (on
+            # the 700W page: R7's body and R7.2's lead). The group is skipped by
+            # designator, so no vacated pose comes back through this path.
+            static_bodies, static_leads = _non_moving_obstacles(
+                geometry, group, page_pins,
+            )
+            extras["bodies"] = static_bodies
+            leads: list[tuple[float, float, float, float]] = list(static_leads)
+            if own_box is not None:
+                target_body = _repose_box(
+                    own_box, (part.x, part.y), delta_rotation, dx, dy,
+                )
+                extras["body"] = target_body
+                leads[:0] = [
+                    _lead_run(point, target_body)
+                    for point in (moved(item) for item in measured)
+                ]
+            extras["leads"] = tuple(leads)
+            # 700X3: the measured text is the last wall the page draws and the
+            # field did not carry. The caller read it (`readability._text_boxes`)
+            # and handed it in; without that read nothing is walled, and the
+            # plan must not claim a text it never measured was avoided.
+            extras["text_boxes"] = tuple(text_boxes)
         return _redraw_field(geometry, group, net, *exclude, pins=pins, **extras)
 
     def route_field(net: str, *exclude: tuple[float, float]) -> addcomponent.ObstacleField:
@@ -1525,6 +2149,7 @@ def plan_wires(
             return field
         return _with_sibling_runs(field, planned, exclude)
 
+    touched_wires = list(_touched_wires(geometry, group, pins))
     if wire_routes is not None:
         if attachment_ops is None:
             raise MoveRefused(
@@ -1532,7 +2157,7 @@ def plan_wires(
             )
         if not isinstance(wire_routes, Mapping):
             raise MoveRefused("wire_routes must be a mapping {wirePrimitiveId: 'straight'}")
-        touched_ids = {item.primitive_id for item in _touched_wires(geometry, group, pins)}
+        touched_ids = {item.primitive_id for item in touched_wires}
         unknown = sorted(set(wire_routes) - touched_ids)
         if unknown:
             raise MoveRefused(
@@ -1544,6 +2169,38 @@ def plan_wires(
                 raise MoveRefused(
                     f"wire_routes[{wire_id}] is {strategy!r}; only 'straight' is allowed"
                 )
+    declared_paths: dict[str, tuple[tuple[float, float], ...]] = {}
+    if wire_paths is not None:
+        if attachment_ops is None:
+            raise MoveRefused(
+                "wire_paths requires the agent-adjusted attachment path; "
+                "无附件计划不接收路径声明"
+            )
+        # 700AL: a v1 translation may declare these too. The anchors are judged
+        # below by the same rows: `moved(pin_point)` is the translation's start
+        # and the 700AF trunk-vertex exemption is unchanged.
+        if not isinstance(wire_paths, Mapping):
+            raise MoveRefused(
+                "wire_paths must be a mapping {wirePrimitiveId: [[x, y], ...]}"
+            )
+        touched_by_id = {item.primitive_id: item for item in touched_wires}
+        for wire_id, entry in wire_paths.items():
+            if wire_routes is not None and wire_id in wire_routes:
+                raise MoveRefused(
+                    f"wire_paths[{wire_id}] and wire_routes[{wire_id}] both state a "
+                    "route for the same wire — one statement must go"
+                )
+            if wire_id not in touched_by_id:
+                raise MoveRefused(
+                    "wire_paths names wires not touched by this move: "
+                    + str(wire_id)
+                )
+            if len(touched_by_id[wire_id].hits) >= 2:
+                raise MoveRefused(
+                    f"wire_paths[{wire_id}] is only for boundary wires, not internal wires"
+                )
+            declared_paths[wire_id] = _declared_wire_path(wire_id, entry)
+
     attachment_ids: set[str] = set()
     ops_by_wire: dict[str, PlanAttachmentOp] = {}
     if attachment_ops is not None:
@@ -1553,6 +2210,66 @@ def plan_wires(
         ops_by_wire = {item.wire_id: item for item in verified}
         attachment_ids = {item.primitive_id for item in verified}
     group_ids = {item.primitive_id for item in group}
+    # 700AF: the declared paths' two anchor exemptions are judged **together**
+    # before any wire is drawn. A branch'start depends on a sibling trunk's
+    # interior vertex, and a trunk may itself branch off another, so neither a
+    # per-wire check nor the order the moves happen to be planned in can decide
+    # it: the dependency graph is rooted or the whole statement is refused.
+    touched_ids = {item.primitive_id for item in touched_wires}
+    touched_ends: list[tuple[float, float]] = []
+    for item in touched_wires:
+        if item.points:
+            touched_ends.append(item.points[0])
+            touched_ends.append(item.points[-1])
+    anchor_rows: list[_DeclaredAnchor] = []
+    anchors_by_id: dict[str, _DeclaredAnchor] = {}
+    for touched in touched_wires:
+        declared_points = declared_paths.get(touched.primitive_id)
+        if declared_points is None:
+            continue
+        distinct = list(touched.hits)
+        if len(distinct) != 1:
+            # The per-wire loop refuses internal wires by name; there is no
+            # declared start/end pair to judge here.
+            continue
+        action_op = ops_by_wire.get(touched.primitive_id)
+        if action_op is not None and action_op.action == "move-with-group":
+            # The loop refuses a declared path over a translated stub; leave the
+            # refusal (and its existing wording) where it is.
+            continue
+        (name, number), pin_point = distinct[0]
+        far_point = _far_endpoint(touched.points, pin_point)
+        if patchpin.same_point(far_point, pin_point):
+            continue
+        target_point = _boundary_target_point(far_point, action_op)
+        row = _DeclaredAnchor(
+            wire_id=touched.primitive_id,
+            net=touched.net,
+            points=declared_points,
+            start_at=moved(pin_point),
+            target_point=target_point,
+            pin_label=f"{name}.{number}",
+        )
+        anchor_rows.append(row)
+        anchors_by_id[touched.primitive_id] = row
+    branch_deps = (
+        _declared_anchor_problems(
+            anchor_rows,
+            host_endpoints=_host_wire_endpoints(geometry),
+            touched_ids=touched_ids,
+            touched_ends=touched_ends,
+        )
+        if anchor_rows else {}
+    )
+    sanctioned: set[tuple[str, str, float, float]] = {
+        (
+            branch,
+            trunk,
+            round(anchors_by_id[branch].points[0][0], 3),
+            round(anchors_by_id[branch].points[0][1], 3),
+        )
+        for branch, trunk in branch_deps.items()
+    }
     strays = _far_points(geometry, exclude=group_ids | attachment_ids)
     # There is deliberately **no** segment-based T test here. 035's
     # `wires_through_pin` asks whether a pin sits strictly inside one of a wire's
@@ -1568,7 +2285,7 @@ def plan_wires(
     # name (exit 2), which is the honest place for it.
 
     moves: list[WireMove] = planned
-    for touched in _touched_wires(geometry, group, pins):
+    for touched in touched_wires:
         segment = touched
         points = list(touched.points)
         # "Touches a group pin" means the pin is one of the wire's **reported
@@ -1620,6 +2337,10 @@ def plan_wires(
                 raise MoveRefused(
                     f"wire_routes[{segment.primitive_id}] is only for boundary wires, not internal wires"
                 )
+            if wire_paths is not None and segment.primitive_id in wire_paths:
+                raise MoveRefused(
+                    f"wire_paths[{segment.primitive_id}] is only for boundary wires, not internal wires"
+                )
             (name_a, pin_a), point_a = distinct[0]
             (name_b, pin_b), point_b = distinct[1]
             start_a = moved(point_a)
@@ -1658,18 +2379,12 @@ def plan_wires(
                 "so there is nowhere to redraw it to — v1 不猜"
             )
         action_op = ops_by_wire.get(segment.primitive_id)
-        target_point = far_point if action_op is None else (
-            action_op.to_at[0], action_op.to_at[1]
-        )
-        if (
-            action_op is not None and action_op.action == "keep"
-            and not patchpin.same_point(target_point, far_point)
-        ):
-            # 700T3: a wire-carried Name ATTR is a **centre** text, not a far-end
-            # primitive. Its keep anchor is where the text stays, while the wire
-            # is still redrawn to its original far endpoint (the redraw must not
-            # stop at the text or the far pin dangles).
-            target_point = far_point
+        # 700T3: a wire-carried Name ATTR is a **centre** text, not a far-end
+        # primitive. Its keep anchor is where the text stays, while the wire is
+        # still redrawn to its original far endpoint (the redraw must not stop at
+        # the text or the far pin dangles). The one definition lives in
+        # `_boundary_target_point`, shared with the 700AF anchor pre-check.
+        target_point = _boundary_target_point(far_point, action_op)
         start_at = moved(pin_point)
         if action_op is not None and action_op.action == "move-with-group":
             if repose is not None:
@@ -1694,7 +2409,47 @@ def plan_wires(
                 ),
             ))
             continue
-        if wire_routes is not None and segment.primitive_id in wire_routes:
+        declared = declared_paths.get(segment.primitive_id)
+        if declared is not None:
+            # 700Z: the agent already decided this path. The planner judges it
+            # against the page it can read — start on the pin the rotation
+            # creates, end on the original far endpoint (or the keep anchor) —
+            # and then draws **exactly** those points. It never searches, never
+            # inserts a bend and never falls back to `wire_route`: a silent
+            # correction would make the plan disagree with the order that was
+            # accepted, and the after-proof would be proving a different run.
+            if action_op is not None and action_op.action == "move-with-group":
+                raise MoveRefused(
+                    f"wire_paths[{segment.primitive_id}] cannot replace a "
+                    "translated attachment stub"
+                )
+            anchor = anchors_by_id.get(segment.primitive_id)
+            if anchor is None:
+                # No derived anchor row: the shape is one the loop refuses
+                # elsewhere (internal / translated stub / degenerate). Keep the
+                # historical strict pair so nothing is drawn unverified.
+                if not patchpin.same_point(declared[0], start_at):
+                    raise MoveRefused(
+                        f"wire_paths[{segment.primitive_id}] starts at "
+                        f"({declared[0][0]:g}, {declared[0][1]:g}); the rotated "
+                        f"{name}.{number} pin is at ({start_at[0]:g}, "
+                        f"{start_at[1]:g}) — a declared path must start on the pin "
+                        "the re-orientation creates"
+                    )
+                if not patchpin.same_point(declared[-1], target_point):
+                    raise MoveRefused(
+                        f"wire_paths[{segment.primitive_id}] ends at "
+                        f"({declared[-1][0]:g}, {declared[-1][1]:g}); the wire's own "
+                        f"endpoint is ({target_point[0]:g}, {target_point[1]:g}) — a "
+                        "declared path must end where the wire ended (or on its keep "
+                        "anchor), or it redraws the connection onto nothing"
+                    )
+            # Otherwise `_declared_anchor_problems` already proved the two ends:
+            # the rotated pin and the original far endpoint (or keep anchor), or
+            # exactly one of the two 700AF exemptions for that one end. The
+            # strict pair above would refuse the exemption it just accepted.
+            route = declared
+        elif wire_routes is not None and segment.primitive_id in wire_routes:
             if action_op is not None and action_op.action == "move-with-group":
                 raise MoveRefused(
                     f"wire_routes[{segment.primitive_id}] cannot replace a translated attachment stub"
@@ -1726,13 +2481,27 @@ def plan_wires(
             why += (
                 f"; keeps {action_op.kind} {action_op.primitive_id} at its fixed anchor"
             )
+        if declared is not None:
+            why += "; the run is the agent's declared wirePaths, point for point"
+            anchor = anchors_by_id.get(segment.primitive_id)
+            if anchor is not None:
+                if not patchpin.same_point(declared[0], start_at):
+                    why += (
+                        "; its first point is the declared same-net trunk's "
+                        "interior vertex (the shared straight run)"
+                    )
+                if not patchpin.same_point(declared[-1], target_point):
+                    why += (
+                        "; its last point is an existing endpoint of an "
+                        "unaffected same-net wire"
+                    )
         moves.append(WireMove(
             primitive_id=segment.primitive_id, net=segment.net,
             points_before=tuple(points), points_after=tuple(route),
             why=why,
         ))
     if repose is not None:
-        problems = _sibling_route_problems(moves)
+        problems = _sibling_route_problems(moves, sanctioned=sanctioned)
         if problems:
             raise MoveRefused(
                 "the re-orientation's own redraws would join each other on the "
@@ -1798,7 +2567,10 @@ def check_target_free(
     moves nothing and is not checked as a target. The current live page is judged
     here on its own; the after-proof is never a substitute for this read.
     """
-    moving = [item for item in attachment_ops if item.action == "move-with-group"]
+    moving = [
+        item for item in attachment_ops
+        if item.action in ("move-with-group", "move-to")
+    ]
     repose = _repose_rotation(geometry, group, to_rotation)
     group_ids = {item.primitive_id for item in group}
     own_ids = group_ids | {item.primitive_id for item in moving}
@@ -2482,6 +3254,7 @@ def layout_after_move(
     pin_tips: Mapping[str, Mapping[str, tuple[float, float]]],
     label_indices: Mapping[str, int] | None = None,
     flag_indices: Mapping[str, int] | None = None,
+    target_texts: Sequence[LayoutText] | None = None,
 ) -> LayoutPlan:
     """Project a verified move-block ChangePlan onto a LayoutPlan (700S2B).
 
@@ -2515,6 +3288,12 @@ def layout_after_move(
     On success the result carries ``route = agent-adjusted``, ``routeDeclared``
     and an **empty** evidence slot (``not-run``); no before evidence is
     inherited.
+
+    ``target_texts`` is optional and belongs to a v2 re-orientation only: rows the
+    caller already measured at the target pose (``textmetrics.symbol_rows``) are
+    appended for the kinds the before plan does **not** state for that part, and
+    an existing row is never replaced. Left out, the projection is exactly the
+    old one.
     """
     if not isinstance(before, LayoutPlan):
         raise MoveRefused(
@@ -2703,13 +3482,8 @@ def layout_after_move(
                 "no other reordering or phantom diagonal): "
                 "stale wire points"
             )
-        for junction_index, junction in enumerate(before.junctions):
-            if _point_on_runs((junction.x, junction.y), segment.points):
-                raise MoveRefused(
-                    f"segments[{index}] ({primitive_id!r}) already carries "
-                    f"junctions[{junction_index}] at ({junction.x:g}, {junction.y:g}) — "
-                    "受影响线上已有 junction，第一版不猜 T 的迁移"
-                )
+        # 700AL: a junction on this run is judged **after** every wireOp is read,
+        # against the after rows that re-prove it; see the migration block below.
         wire_points[index] = _plane_points(
             f"change.wireOps[{position}].pointsAfter", row.points_after
         )
@@ -2723,6 +3497,7 @@ def layout_after_move(
     used_labels: dict[int, str] = {}
     used_flags: dict[int, str] = {}
     label_action: dict[int, str] = {}
+    label_to: dict[int, tuple[float, float]] = {}
     flag_action: dict[int, str] = {}
     for position, row in enumerate(plan.change.attachment_ops):
         if not isinstance(row, PlanAttachmentOp):
@@ -2773,6 +3548,8 @@ def layout_after_move(
             anchor, rotation, label_action[index] = (
                 (item.x, item.y), item.rotation, row.action,
             )
+            if row.action == "move-to":
+                label_to[index] = (float(row.to_at[0]), float(row.to_at[1]))
         else:
             item = before.power_symbols[index]
             anchor, rotation, flag_action[index] = (
@@ -2794,9 +3571,12 @@ def layout_after_move(
                 f"the {row.kind} {primitive_id!r} is rotated {rotation:g}° but the "
                 f"row measured {row.from_rotation:g}° — stale attachment rotation"
             )
-        expected_to = (
-            anchor if row.action == "keep" else (anchor[0] + dx, anchor[1] + dy)
-        )
+        if row.action == "keep":
+            expected_to = anchor
+        elif row.action == "move-to":
+            expected_to = (float(row.to_at[0]), float(row.to_at[1]))
+        else:
+            expected_to = (anchor[0] + dx, anchor[1] + dy)
         if not _same_points(row.to_at, expected_to):
             raise MoveRefused(
                 f"the {row.kind} {primitive_id!r} would land at "
@@ -2914,12 +3694,150 @@ def layout_after_move(
             )
     for index, points in wire_points.items():
         after.segments[index] = LayoutSegment(net=after.segments[index].net, points=points)
+    # 700AL: a before junction on an affected wire is neither refused outright
+    # (700S2's blanket refusal) nor relocated by "point + delta". It migrates
+    # only when the after rows re-prove it: every wire that carried the point
+    # before must be one this plan redraws, and exactly one after T — read from
+    # the declared branch-start / interior-vertex relation below, same non-empty
+    # net — must carry the same participating wire set. Everything else refuses.
+    affected = set(used_wires)
+
+    def _participants(
+        points_by_index: Mapping[int, Sequence[tuple[float, float]]],
+        point: tuple[float, float],
+    ) -> frozenset[int]:
+        return frozenset(
+            index for index, points in points_by_index.items()
+            if _point_on_runs(point, points)
+        )
+
+    before_points_by_index = {
+        index: segment.points for index, segment in enumerate(before.segments)
+    }
+    affected_junctions: list[tuple[int, LayoutJunction, frozenset[int]]] = []
+    for junction_index, junction in enumerate(before.junctions):
+        point = (float(junction.x), float(junction.y))
+        carried = _participants(before_points_by_index, point)
+        if not (carried & affected):
+            continue
+        if not carried <= affected:
+            raise MoveRefused(
+                f"junctions[{junction_index}] at ({point[0]:g}, {point[1]:g}) is "
+                "carried both by a wire this plan redraws and by wire(s) it does "
+                "not (" + ", ".join(
+                    str(index) for index in sorted(carried - affected)
+                ) + ") — 跨到未受影响线的 T 无法在 after 唯一重证，本版拒绝迁移"
+            )
+        if not junction.net:
+            raise MoveRefused(
+                f"junctions[{junction_index}] at ({point[0]:g}, {point[1]:g}) names "
+                "no net — 同网关系无法证明，不猜 T 的迁移"
+            )
+        affected_junctions.append((junction_index, junction, carried))
+
+    # 700AF: the same-net "branch starts on a sibling's interior vertex" relation
+    # is the one T a declared wirePaths run is allowed to make, so the after plan
+    # must carry its junction dot. Only **affected** rows are scanned (a before
+    # page's unrelated tee is never laundered into a declaration), the two nets
+    # must be equal and non-empty, and the vertex must be strictly interior —
+    # a foreign-net, mid-run or endpoint-only meeting derives nothing. 700AL
+    # records the participating affected wire set with every derived T.
+    after_points_by_index = {
+        index: tuple(points) for index, points in wire_points.items()
+    }
+    derived: list[tuple[str, tuple[float, float], frozenset[int]]] = []
+    seen_tees: set[tuple[str, int, int]] = set()
+    for index, points in wire_points.items():
+        if len(points) < 2:
+            continue
+        net = after.segments[index].net
+        if not net:
+            continue
+        start = points[0]
+        for other_index, other_points in wire_points.items():
+            if other_index == index or len(other_points) < 3:
+                continue
+            if after.segments[other_index].net != net:
+                continue
+            if not any(
+                patchpin.same_point(start, item) for item in other_points[1:-1]
+            ):
+                continue
+            key = (net, round(float(start[0]), 3), round(float(start[1]), 3))
+            if key in seen_tees:
+                continue
+            seen_tees.add(key)
+            derived.append((
+                net, (float(start[0]), float(start[1])),
+                _participants(after_points_by_index, start),
+            ))
+
+    migrated: dict[int, LayoutJunction] = {}
+    claimed: dict[tuple[str, int, int], int] = {}
+    for junction_index, junction, participants in affected_junctions:
+        candidates = [
+            entry for entry in derived
+            if entry[0] == junction.net and entry[2] == participants
+        ]
+        if not candidates:
+            raise MoveRefused(
+                f"junctions[{junction_index}] at ({junction.x:g}, {junction.y:g}) "
+                "sits on a wire this plan redraws, but no after wireOp re-proves "
+                "that T (same non-empty net, same participating wires) — 受影响线"
+                "上的既有 T 只有 after wireOps 以同网、同参与导线关系唯一重证时才"
+                "迁移"
+            )
+        if len(candidates) > 1:
+            raise MoveRefused(
+                f"junctions[{junction_index}] at ({junction.x:g}, {junction.y:g}) "
+                f"matches {len(candidates)} after T candidates — 唯一重证不成立"
+                "（歧义候选）：不猜它该落到哪一个"
+            )
+        net, point, _parts = candidates[0]
+        key = (net, round(point[0], 3), round(point[1], 3))
+        if key in claimed:
+            raise MoveRefused(
+                f"junctions[{junction_index}] and junctions[{claimed[key]}] both "
+                f"claim the after T at ({point[0]:g}, {point[1]:g}) — 一个 after T "
+                "只能由一个 before T 重证"
+            )
+        claimed[key] = junction_index
+        migrated[junction_index] = LayoutJunction(
+            net=net, x=float(point[0]), y=float(point[1]),
+        )
+    after.junctions = [
+        migrated.get(index, junction)
+        for index, junction in enumerate(before.junctions)
+    ]
+    existing = {
+        (junction.net, round(float(junction.x), 3), round(float(junction.y), 3))
+        for junction in after.junctions
+    }
+    new_tees: dict[tuple[str, int, int], LayoutJunction] = {}
+    for net, point, _parts in derived:
+        key = (net, round(point[0], 3), round(point[1], 3))
+        if key in existing:
+            continue
+        new_tees.setdefault(
+            key, LayoutJunction(net=net, x=point[0], y=point[1]),
+        )
+    for key in sorted(new_tees):
+        after.junctions.append(new_tees[key])
     for index in used_labels:
         label = after.labels[index]
         if label_action[index] == "move-with-group":
             label.x = label.x + dx
             label.y = label.y + dy
             label.bbox = _shift_box(label.bbox, dx, dy)
+        elif index in label_to:
+            # 700AB: a move-to label lands on the row's own point, and its box
+            # follows by exactly that displacement — never the group delta.
+            target_x, target_y = label_to[index]
+            label.bbox = _shift_box(
+                label.bbox, target_x - label.x, target_y - label.y,
+            )
+            label.x = target_x
+            label.y = target_y
     for index in used_flags:
         if flag_action[index] == "move-with-group":
             after.power_symbols[index].x = after.power_symbols[index].x + dx
@@ -2955,10 +3873,49 @@ def layout_after_move(
             text.bbox = _shift_box(text.bbox, dx, dy)
             text.x = float(text.x) + dx
             text.y = float(text.y) + dy
+    # 700AG: **measured** target-pose reference/value rows, computed by the
+    # caller from the after-input's own profiles (`textmetrics.symbol_rows`) and
+    # offered here for a v2 re-orientation only. They fill a kind the before
+    # page never stated (the host still prints it) and never replace a row the
+    # before page already has: existing reference/value anchors stay exactly as
+    # the projection put them. No row is invented here — an unmeasured pose
+    # yields no row from `symbol_rows`, so nothing reaches this loop.
+    added_target_rows = 0
+    if target_texts is not None:
+        if repose is None:
+            raise MoveRefused(
+                "target_texts were offered but the plan is not a v2 re-orientation "
+                "— measured target-pose rows belong to a pose that changes, not to "
+                "a translation"
+            )
+        owner = repose[0]
+        for row in target_texts:
+            if not isinstance(row, LayoutText):
+                raise MoveRefused(
+                    f"a target text row is a {type(row).__name__}, not a LayoutText"
+                )
+            if row.part_id not in (owner.part_id, owner.reference or ""):
+                raise MoveRefused(
+                    f"target text {row.kind} {row.text!r} names part {row.part_id!r} "
+                    f"but the v2 row re-orients {owner.part_id!r}"
+                )
+            if any(
+                text.part_id == row.part_id and text.kind == row.kind
+                for text in before.texts
+            ):
+                continue
+            after.texts.append(copy.deepcopy(row))
+            added_target_rows += 1
     after.notes = list(before.notes) + [
         "move-after: projected from a move-block ChangePlan; route=agent-adjusted; "
         "the evidence slot is reset to not-run (no check has seen this picture yet)"
     ]
+    if added_target_rows:
+        after.notes.append(
+            f"move-after: added {added_target_rows} measured target-pose text row(s) "
+            "from the after-input profiles (only kinds the before plan lacked; no "
+            "existing row replaced)"
+        )
     return after
 
 

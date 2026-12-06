@@ -1,5 +1,7 @@
 # Drawing with boardwise (`boardwise draw`)
 
+第一次用 Agent 画原理图，可从[绘制快速入门](draw-agent-quickstart.md)开始。里面有实测符号、原框离线编译、真机落图的命令，以及拒绝时如何定位器件和导线。
+
 Two flows share this command family:
 
 - **The drawing compiler (053–074, the main line).** You state circuit intent —
@@ -21,6 +23,60 @@ This page is the operator manual: what the flow does, what must be measured on
 the machine before it can be trusted, and the step-by-step verification
 checklist. Protocol details of the actions live in `docs/bridge.md` (the
 catalogue is also rendered by `boardwise bridge --help`).
+
+## Preflight: the one default chain (700AI)
+
+A drawing lands through this chain, in this order; each step refuses rather than
+guessing:
+
+```
+profile → boardwise draw preflight → draw compile → draw plan → draw apply
+        → readback → render → draw lint
+```
+
+`boardwise draw preflight` is the **read-only entry point**, and it must run
+before `draw compile` whenever the drawing is bound to a live page. It reads the
+daemon/window identity and versions, the current process's write authorisation
+for the focused project, the page identity (or scans the focused schematic when
+`--page` is absent: 0 provably empty pages = creation is allowed but the sheet is
+still unknown; 1 = reuse it and bind; more = a named ambiguity, never a guess),
+the page's **real** `Width`/`Height` through `sys.get_document_source` +
+`parsers.schematic.sheet_attrs_from_text`, the title-block keep-outs through
+`pageframe.title_block_from_sheet_attrs`, the **project-level** designator pool
+(`addcomponent.designator_pool` over the live export), and — with `--layout` —
+that the saved document is a `LayoutPlan`/`PageLayoutPlan`, that a page
+document's `pageBox` matches the live sheet, and that its parts still allocate
+(`--keep-names` collisions refuse by name).
+
+**The page size is measured, never assumed.** A page that states no usable
+`Width`/`Height` is refused (`page-size-unreadable`, exit 4); there is no A4
+fallback. An A3 drawing on an A4 page is exactly the accident this step exists
+to stop, and a page document whose declared `pageBox` disagrees with the live
+page is `page-size-mismatch`, naming both boxes.
+
+Pass the same report to both `draw compile --preflight <PREFLIGHT.json>` and
+`draw plan --preflight <PREFLIGHT.json>` (700AJ). The reader accepts only
+`boardwise.draw-preflight/1` with `ok=true`, a page UUID and a valid pageBox;
+a refused report, missing sheet, disagreeing manual `--page-box`, or a report
+about another page is a refusal, never an A4 default. Compilation records the
+report path, page UUID and SHA-256. A live plan re-reads the target page before
+compiling or building and refuses `page-size-mismatch` /
+`page-size-evidence-page-mismatch` before writing a plan. Apply reads the sheet
+again: `landing_sheet_unreadable` is zero-write even when `--page-box` was given,
+and a manual box that contradicts the readable page is
+`landing_sheet_declaration_mismatch`. An explicit `--page-box` without preflight
+remains an **offline diagnostic** route, not proof of a live page's sheet.
+
+Exit 0 only when every check passed; then `nextCommand` is the `draw compile`
+command with `--preflight <PREFLIGHT.json>` and the measured, agreeing
+`--page-box`. Exit 2 = the live environment or an input could not be read
+(daemon, connector, window, page source, project export, layout). Exit 4 = the
+checks ran and refused (identity, write authorisation, page identity/blank-page
+choice, sheet size, designators). A refused run never prints a `nextCommand`,
+and nothing is compiled, planned, applied or written.
+The write-authorisation check states the **CLI process's** policy only; the
+daemon reads `BOARDWISE_WRITE_PROJECTS` once at startup and no read action
+exposes its copy, so `draw apply` remains the final write guard.
 
 ## The flow (006b: layout is data)
 
@@ -689,8 +745,14 @@ offline; 057 lands that page. The three existing `draw` commands accept a page:
 
 | input | `draw compile` | `draw plan` | `draw apply` |
 |---|---|---|---|
-| a presentation with ≥2 modules, a `flow`, a module `grammarRef` or a page lock | page compiler; `candN.page.json` + framed `candN.svg`; `--page-box` required | the chosen page's `plan` field → the same `draw-module` plan; `<plan>.page.json` written beside it | — |
+| a presentation with ≥2 modules, a `flow`, a module `grammarRef` or a page lock | page compiler; `candN.page.json` + framed `candN.svg`; `--preflight` (live evidence) or explicit offline `--page-box` required | the chosen page's `plan` field → the same `draw-module` plan; `<plan>.page.json` written beside it; live binding re-reads the real sheet before compile/build | — |
 | a page document (`kind=boardwise-page-layout-plan`) | — | `--layout candN.page.json`: preflight the saved candidate without recompiling | as `--layout` (digests its `plan`), or as the positional (needs `--circuit/--presentation/--profiles` and `--page`/`--new-page`; the plan is built at apply time) |
+
+The page compiler currently consumes only the default box-derived title-block
+rectangle. If the real `sheetAttrs` put that block at another corner or inset,
+page compile/plan refuses `page-title-block-unsupported` before the compiler;
+it does not print a false “S-01 not protected” result. `Title Block = 0` remains
+legal: packing is conservative and the plan records that there is no block.
 
 **Reuse a compiled page**: `boardwise draw plan --layout out/cand1.page.json
 --circuit circuit.json --presentation presentation.json --profiles library.json
@@ -708,6 +770,51 @@ occupied or unreadable geometry refuses preflight instead of rearranging or
 recompiling the saved drawing. Plan only reads the editor. Apply keeps its own
 guards and read-back requirements. Omitting `--layout` keeps the original compile
 and candidate-selection path.
+
+**Zero copper between islands (700AN).** Page-level `modules[]` are **physical
+islands**: the ruling in `docs/multi-island-design.md` §7 and S-15 holds with no
+exception. A functional chain that needs direct copper belongs in the **same**
+module; a signal that really crosses islands is carried by a network label and a
+rail by a flag — never by a conductor between two islands. What is preserved is
+the ordinary `flow` reading order and each island's own `mainPaths[]` (with
+`attachments`): those route **inside** one island. What no longer exists is the
+096-era whole-edge reading, where a page-level `flow` edge marked `mainPath` was
+drawn as one wire from port to port. Such an edge is now a **named refusal before
+compilation**: merge the islands, or drop `mainPath` from that edge. The
+`readability.check_page` after-proof refuses an actual inter-module conductor as
+well as a declared one, so passing one gate does not carry the drawing past the
+other. The old exception is a **retired historical contract**: the 096 receipts
+stay as history and are not a licence to draw the wire.
+
+### Island spatial audit (700AK)
+
+`readability.check_page` keeps its existing hard gates and adds six additive
+soft-evidence keys. They are written to `candN.page.json` under
+`pageEvidence.softMetrics / softReasons`, and the same metrics appear in
+`draw compile --json` as `pages[].metrics`:
+
+| key | what it reports |
+|---|---|
+| `page_spatial_audit` | each module's role, parts, stated frame, final local drawing bounds and object count; page-level / ambiguous objects are named separately |
+| `page_min_drawing_gap` | the nearest island pair, the two nearest final objects and their exact distance |
+| `page_min_frame_margin` | the overall frame bounds' left / bottom / right / top margins and the limiting side |
+| `page_min_drawing_margin` | the same four margins over every final object and pin tip (a conductor between two islands is a refusal now, so the metric only ever measures one that was already on the page) |
+| `page_frame_utilization` | the existing `page_area` (frame-bounds area) divided by the page-box area |
+| `page_drawing_utilization` | all final objects' overall bounds area divided by the page-box area |
+
+An object belongs to an island's local bounds only when exactly one frame holds
+it whole. Clipped objects, ambiguous objects and any pre-existing cross-island
+wire (measured as page-level, never read as a permission to draw one) are
+disclosed as page-level rather than assigned by net-name guessing; they still
+count toward the whole-page drawing margins. Object-to-object gaps use exact box, point and
+polyline geometry, never a polyline bounding-box approximation.
+
+Both utilization values are **bounding-extent utilization**, not true occupied
+area or ink coverage; the frame bounds include gaps between modules. The old
+`page_min_module_gap` remains the frame-distance metric, and
+`page_min_drawing_gap` is a separate final-geometry reading. None of these new
+values ranks a candidate, changes `check_page.ok`, moves an island or proves
+visual quality.
 
 **A non-empty page** (`draw plan --page`): every primitive already on the page
 (part, wire segment, flag, net label — parts and labels at their `bboxIds`-measured
@@ -1123,7 +1230,9 @@ The same opt-in path also covers the public CH340 UART example, not only CH343:
 The accepted page is Board1 **P39 `62e4828acc56a307`**: 12 parts, 36 planned
 wires and 17 flags, with `draw lint` **0E/0W/0I** and independent host-netlist
 checking **45/45 connections + 15/15 NC**. Its D± carriers are 40/60/40,
-XI/XO are each 90, and all six cross-island carriers are 40. The main agent
+XI/XO are each 90, and all six cross-island carriers are 40 (a 543G reading of
+named carriers, kept as history — the 543G-era contract is retired and it is not
+a licence for a conductor between islands). The main agent
 visually accepted the host render. P38 remains as the CH343 example and Board2's
 P1 is untouched. P39 is `saved_unverified` until its own close-and-reopen.
 Evidence: `evidence/543g/`, especially `live_mpn/` and the final specification
@@ -1142,8 +1251,10 @@ boxes on the compilation lattice. It rebuilds ports from clean module candidates
 until their directions agree with the actual placement (at most four rounds), then
 uses the ordinary attach, route and two-layer readability gates. A cycle, replay
 exhaustion, packing truncation, overlap or page-bound violation is a named refusal,
-not a best-effort drawing. A main-path edge is attempted as a real wire and is never
-silently renamed; if no compact candidate is legal, the historical grid remains the
+not a best-effort drawing. A page-level main-path edge is **not** attempted as a
+wire any more: it is refused by name before slicing (the zero-copper rule above);
+inside one island a main-path chain is still wired and never silently renamed. If
+no compact candidate is legal, the historical grid remains the
 fallback. Compact pages with page locks are refused rather than moved onto a lock
 after packing.
 
@@ -1151,7 +1262,7 @@ The ordinary minimum module-frame gap is **40** canvas units. Compact packing le
 one extra grid step in its candidate separation so later origin snapping cannot
 reduce the delivered gap below that threshold; it is not permission to place modules
 closer. `tests/test_548d_page_arrangement.py` covers real compilation, replay,
-main-path wiring, malformed packer answers and a three-module ragged layout that
+malformed packer answers and a three-module ragged layout that
 the old grid cannot hold. Evidence: `evidence/548D/page-layout/`. This is a generic
 opt-in layout capability, **not** a claim that the SmartMedicineBox MCU or its full
 1170×825 page now compiles or passes visual acceptance; those remain open in 548D.
@@ -1496,6 +1607,181 @@ This is the one closed link, and nothing else consumes the order:
   is not a quality proof: `mode` is a label on a proposal whose guards carry the
   judgement.
 
+### Offline layout: the same order without a bridge (draw-offline-move)
+
+An agent that already compiled a drawing has a `boardwise-layout-plan` and no page to
+read. Two existing commands took one optional `--layout` branch for exactly that input;
+neither is a second planner.
+
+- `draw move-propose --layout <layout.json> --circuit <c> --presentation <p>
+  --profiles <pr> --page-box X0,Y0,X1,Y1 --designators R1,R2 --dx 60 --dy 0
+  --reason "<semantic reason>" -o work.json` writes the **v2** order
+  (`boardwise.agent-adjusted-move/2`). `--evidence` and `--layout` are a required
+  mutually exclusive pair: an order always names what it read, and an invocation
+  with neither, or with both, is an argparse refusal (exit 2) before anything is
+  read. The v2 keys are the offline disclosure: `evidenceSchema:
+  "boardwise-layout-plan"` (the real kind, never V4), `sourceKind:
+  "offline-layout"`, `source` = the layout path, `inputHashes` = sha256 of the
+  four files plus the canonical `X0,Y0,X1,Y1` page-box text, `identity` = five
+  `null`s, `coverage.complete: false` with `host-page-identity`,
+  `target-free` and `netlist-identity` named. Both live guards stay `false`; the
+  order proves neither. The v1 `--evidence` branch writes exactly the document it
+  always wrote.
+- `edit plan --move --layout <layout.json> --work-order <work.json> --circuit <c>
+  --presentation <p> --profiles <pr> --page-box X0,Y0,X1,Y1 -o plan.json
+  [--json report.json]` re-checks the five hashes against the bytes it reads,
+  then plans with the **existing** `plan_wires` / `check_target_free` /
+  `plan_islands` / `wire_op_from` over an adapter that only projects the layout.
+  It refuses `--designators`/`--dx`/`--dy` (the order is the only statement of
+  semantics), refuses a v1 order, a tampered hash, a missing `-o` (the after
+  proof binds the plan file's sha256, so a plan printed to stdout has nowhere to
+  put it), and never opens the bridge. Output: the `move-block` plan with
+  `source.mode: "offline-layout"`, `source.evidenceSchema:
+  "boardwise-layout-plan"`, `source.idKind: "layout-index"` (every `primitiveId`
+  indexes the layout, not a host canvas) and `<stem>.after.json`
+  (`boardwise.move-after-proof/1`, real `planSha256`), verified again after it is
+  written. Exit 2 = an input or the order cannot be read; 5 = the order or the
+  plan is refused.
+- **`edit apply` refuses every offline plan**, before `_open_cli`, by **three
+  independent source anchors**: `source.mode=offline-layout`, `source.idKind=layout-index`
+  or `source.evidenceSchema=boardwise-layout-plan` — any one of them alone is
+  enough, so deleting `mode` from a plan is not a way around the refusal.
+  Deleting **all three** is not a way around it either: every structured id the
+  projection invents is a `layout:part:` / `layout:seg:` / `layout:label:` /
+  `layout:flag:` id, and the gate also refuses a plan whose moves, wireOps or
+  attachment rows carry one. Only those id fields are read — never a reason, a
+  value or any other text — so an ordinary host plan is untouched. The
+  plan is readable, not executable: no host page was ever read to judge its target
+  or its netlist. This is the offline boundary; `apply` still has no offline mode.
+
+### move-block v2: single-part re-orientation (700V–700V3A)
+
+A move-block v1 row remains a translation: no `moveVersion` or `to.rotation` is written,
+and its document, preview and apply calls keep their old shape. A v2 row states
+`moveVersion: 2` and a target `rotation` explicitly. The work order carries the same claim as
+`toRotation`; it is a **LayoutPlan/file angle**, never the host API's raw angle.
+
+The supported slice is deliberately narrow:
+
+- exactly one unmirrored ordinary component, rotated by 0/90/180/270 degrees (modulo 360),
+  with an optional grid translation. `(dx,dy)=(0,0)` is meaningful only when the angle changes;
+- `afterInput` is mandatory, including when there is no affected attachment. The decision table
+  may be empty only in that no-affected-attachment case. An affected attachment is `keep`, or a
+  700AB `move-to` for a netlabel on the wire's far endpoint with a unique 5-grid
+  `attachmentTargets` entry. `move-with-group` and direct-pin attachments are refused;
+  an existing junction is refused unless 700AL can uniquely re-prove it from the after wireOps;
+- the live planner converts the geometry's raw host angle to a file angle before planning. Apply
+  converts the target back through the existing `editor_pose()` pair, and the stale/already-applied/
+  postcondition checks compare that converted target. A v1 write never gains a `rotation` key;
+- pins, body boxes and part-owned text rotate about the component origin. New pin tips and the
+  paths already planned by the same v2 move are obstacles for later routes. `plan_wires` also
+  rejects non-shared-endpoint tees and 180-degree collinear overlaps before returning; a node-free
+  90-degree crossing is not treated as a short;
+- every v2 plan, even one with no attachment row, needs a verified `<stem>.after.json` before
+  apply. The proof rechecks the whole page's pin partition, wired state, NC, text, junctions,
+  collinear overlaps and page constraints. A proof that is missing, stale or not ok writes nothing.
+
+The evidence is offline LayoutPlan after-proof plus fake live plan/apply
+(`tests/test_700v_repose.py`, `test_700v2_repose_after.py`, `test_700v3_repose_live.py` and
+`test_700v3a_sibling_routes.py`, with main reviews under `evidence/700v2/` and `evidence/700v3a/`).
+It is not a real-host, P5, native-art or visual acceptance. Mirrored parts, multi-part reorients,
+CBB/netflag reorients and automatic whole-page repose are not supported. A label-bearing rotation
+that leaves a vertical name or any other hard violation is refused, not cleaned up by deleting text.
+
+### Declared wire paths and shared-trunk junctions (700Z / 700AB / 700AF / 700AL)
+
+A v1 or v2 work order may state `wirePaths` beside `attachmentDecisions` + `afterInput`.
+Each value is an orthogonal, duplicate-free point list drawn **point for point** by
+`moveblock.plan_wires`; the planner never calls the router to repair a declared point.
+The ordinary anchors are the translated (v1) or rotated (v2) group pin and the original
+far endpoint (or keep anchor), and every plan still needs its recomputed after-proof.
+
+700AB adds one attachment exception: a far-end netlabel may use `action: move-to` with a matching
+5-grid `attachmentTargets` coordinate. The target is part of both the work order and the attachment
+row, and the after projection translates that label's anchor and box to it. Keep / move-with-group
+do not take a target. The legal stub-label fake-apply chain is covered; this is not permission to
+move a label merely to avoid a wire defect.
+
+700AF adds two **wire-endpoint** exceptions for declared paths only, with at most one per wire:
+
+- a branch **starts** on the strict interior vertex of exactly one non-empty same-net sibling
+  declared path. Dependencies must be rooted, acyclic and unambiguous. `layout_after_move` derives
+  the corresponding existing `LayoutJunction` from the affected `pointsAfter` rows, so the T is
+  declared rather than silently joined;
+- a path **ends** on the existing endpoint of exactly one unaffected non-empty same-net host wire.
+  A touched sibling's old endpoint, a foreign endpoint, an empty net name or ambiguous candidates
+  are refused.
+
+These exceptions never permit two polylines to share a positive-length collinear run. Foreign tees,
+starts in the middle of a run, double-anchor changes and every other undeclared meeting remain
+refusals; node-free 90-degree crossings and shared endpoints keep their old meaning. No ChangePlan
+or after-input schema field was added.
+
+700AL opens the same declared-path entry to a **v1 multi-part translation** and covers existing
+junction migration. A before T is not translated by coordinate guesswork: every participating wire
+must be affected, and exactly one after T must re-prove the same non-empty net and the same
+participating-wire set. Missing, ambiguous, foreign-net, mid-run or unaffected-wire-spanning
+candidates refuse. Unaffected junctions stay in order, the migrated T replaces the old one, and a
+700AF-derived T is appended only when absent.
+
+The minimum composite proof moves R1/R2 together with their internal wire, keeps two boundary
+labels, replaces one power flag, migrates one existing T and preserves one NC plus all
+reference/value/NC text. It runs work order → `edit plan --move` → after-proof → fake `edit apply`,
+with two part writes, four wire redraws and exactly one save; an after-live NC short refuses the
+save. `evidence/700al/after.svg` and `after.png` are diagnostic previews inspected separately, not
+native-host visual acceptance. This does not generalise to arbitrary junctions, multi-part
+rotation, automatic trunk routing or a real editor.
+
+Focused evidence is 148 passed across `test_700af_shared_wire_junctions.py`,
+`test_700ab_attachment_move_to.py`, `test_700z_agent_wire_paths.py`,
+`test_700v3a_sibling_routes.py`, `test_700v2_repose_after.py` and `test_700s2_move_after.py`.
+The P5 offline after-proof (`evidence/700af/p5/result.json`) reports 32 required pins + 2 NC with
+partition equality, zero hard violations and a declared FB_SENSE junction at `(1005,335)`.
+**Shared-trunk live apply, a real host, native art and final delivery are not covered by that
+sentence.** The diagnostic visual verdict is recorded separately under `evidence/700af/`.
+
+### Measured target-pose text and pin typography (700AG)
+
+A v2 after-proof may fill a reference/value row that the **target pose** has measured but the before
+LayoutPlan never carried. `agentadjusted._target_text_rows` calls the existing
+`textmetrics.symbol_rows` with the target origin/pose and the CircuitSpec value;
+`layout_after_move(target_texts=...)` appends only a `(part_id, kind)` missing from before. Existing
+rows are not replaced, direct calls without that optional argument keep their old behaviour, and a
+non-v2 plan, an unmeasured pose, a missing profile or a missing circuit part contributes no text.
+The proof verifier recomputes those rows from the same after-input, so a stored text addition cannot
+be smuggled past it.
+
+`engines.svgpreview` uses the same `textmetrics.pin_rows` as readability for a calibrated pin. A
+measured `pinNumber` replaces the generic `tip+(4,-3)` number; a pin measured only for its name
+keeps the generic number rather than losing chip text. An uncalibrated profile keeps the old SVG
+bytes. These are measured-box diagnostics, not a native editor export and not permission to invent
+an offset for another pose.
+
+The focused suite is 178 passed, including the 700AF shared-junction and prior wirePaths/apply
+neighbours and the SVG preview contracts. `evidence/700ag/calibration.json` records the existing
+native SVGs and the offsets derived from their actual text/pin coordinates. The calibrated P5 run
+has no U4/R7/R8/LED_K/SEC_GND hard violation, but its whole-page proof is still refused by the two
+U5 text overlaps that are byte-identical before and after this local move. The independent verdict
+is **feedback-island visual pass with the whole-page baseline not cleared**
+(`evidence/700ag/independent-visual/VERDICT.md`); it is not whole-page, native-art or live acceptance.
+
+### Moving a functional island to make direct stubs (700AH)
+
+The existing v1 `moveblock` attachment path can translate a functional island without inventing a
+new router. For the measured U5 case, the agent declared `(dx,dy)=(50,15)`: LED_K / PGND / COMP use
+`move-with-group` on their verified one-pin, straight-stub, one-attachment shapes, while LED_A uses
+`keep` because its before carrier is bent and is instead redrawn with `wireRoutes: straight` to its
+original label anchor. The target is U5 `(655,290)`, with four 30-unit horizontal connections.
+
+`evidence/700ah/result.json` records `reviewOk=true`, a whole-document proof recomputation, 32
+required pins + 2 NC with partition equality, no hard violation, no lost text or label, and seven
+production refusals covering a bent move-with-group stub, a missing decision, a target on `keep`, a
+missing owned attachment, a mismatched keep anchor and proof/plan tampering. The U4 feedback island
+and SEC_GND are byte-identical. The independent verdict is **U5 visual pass, whole-page baseline
+rejected** (`evidence/700ah/independent-visual/VERDICT.md`): SEC_GND text crosses the right page
+edge and R9.1/R7.1 read as “11”. This is an offline agent-adjusted receipt, not whole-page visual,
+native-render or live-apply acceptance.
+
 ### 548C3 / 548C4 public contracts on compiled pages (2026-11-08)
 
 Two behaviours are public contracts now, not incidental fixes. Both are offline: neither was
@@ -1648,6 +1934,8 @@ box 为四元组或 `{minX,minY,maxX,maxY}`，长度不是 4、缺键、非数/b
 全部 part 时 `L11-part-overlap` 记入 skipped：stdout 不再称 clean（有 findings 时也附
 「未跑项/未完整检查」），`--json` 增 `skipped`（谓词名）与
 `bodies{provided,count,measured,parts}`；材料齐全的合法 clean 页文案与退出码不变。
+<a id="live-lint-thresholds"></a>
+
 **S-08/S-11 的两条硬闸（589 / W-Q）**：`L13-non-orthogonal` 逐子边判斜线——判定单位是
 `Wire.segments`（实际画出的子边，与渲染的 `<polyline>` 同读法），任一子边 x、y 同时变化即
 ERROR，finding 点名 wire、子边两端坐标与 S-08；水平、垂直、零长段不报，折线只报斜的那一段。
@@ -1681,6 +1969,8 @@ compile/plan 的 `--intent PATH` 消费同一份合同（见下）。
 `--intent PATH` 把合同交给编译（`dc.compile(..., intent=…)`）；**只认显式路径**——编译发生在
 读工程之前，用户级默认落点 `<home>/design-intent/<projectUuid>.json` 那时还没有 uuid；
 页级（057）路径本批不读合同，给了 `--intent` 会明说没读。
+
+<a id="measured-symbol-profiles"></a>
 
 **落图前必须先有"实测符号库"**（本批最关键的一条工序，C1/C2 都是这么过的）：
 编辑器**不提供**库符号几何的读接口（`lib.symbol.get` 明说 no geometry），所以
@@ -1838,8 +2128,8 @@ exit 4 零写入（C5）；库几何不符 → exit 4 零写入（C6，写前那
 
 - **什么算"页"**：PresentationSpec 有 ≥2 个 `modules[]`、或写了 `flow`、或某模块自带 `grammarRef`、
   或有页级锁（`pagecompiler.wants_page`）→ 走页级编译；恰一个模块（054 夹具那种）走原单模块路径，输出一字不变。
-  页级 `draw compile` **必须给 `--page-box`**，产物是 `candN.page.json`（`kind=boardwise-page-layout-plan`）+
-  带模块虚线框的 `candN.svg`。
+  页级 `draw compile` 必须给图幅：live 链用 `--preflight <报告>`，纯离线诊断可显式给 `--page-box`；
+  产物是 `candN.page.json`（`kind=boardwise-page-layout-plan`）+ 带模块虚线框的 `candN.svg`。
 - **`draw plan`（页）**：页级编译后把选中候选的 `plan` 字段交给同一个 `module_plan`，产出的仍是
   `draw-module` plan（layoutSha256 = 页文档 `plan` 的几何哈希），旁边写 `<plan>.page.json`。带 `--page`
   时读页面 census，**每个既有图元（件/线/旗标/网标，件与网标用 `bboxIds` 实测外框，没量到的用原点 ±50 假定框
@@ -2003,10 +2293,13 @@ JSON、digest、draft、LayoutPlan 的 source hash 与几何逐字不变，`spec
 - 链的形状固定为 `net:part:net:part:net`（恰好两件、一个中间节点），两件与宿主必须在
   同一岛；宿主必须有一个脚（`pin`）落在**中间节点**上，且是该脚唯一的链上附着点。
   未知 part/pin、链件自附、跨岛、重复宿主、链形不符、多/无候选均具名拒绝。
-- 消费者复用 700F 的 series 座位（`_series_services`/`_series_order`）：两件先按
-  `from → parts[0] → middle → parts[1] → to` 摆成一条链；随后在**文字、旗标、布线之前**
-  把宿主转到面向链的合法姿态（姿态取自 profile 的 `poses`），并只平移宿主，使其附着脚
-  落在链中点 T 上，本体留在声明侧且不穿 trunk；最后把整岛刚体重定到 anchor 原点。
+- `_series_services` 和 `_series_order` 先按 `from → parts[0] → middle → parts[1] → to`
+  摆好链的两件。画文字、旗标和导线之前，摆位器按 profile 的 `poses` 顺序在声明侧放宿主。
+  通常附着脚直接落在链中点。若宿主异网旁脚会与链端或中点重合，单宿主沿该侧法向退一个
+  引脚间距（按网格取整），附着脚通过一段支线回到原中点。
+- 宿主本体要让开主干。每个姿态还要用最终本体核查同岛已坐定器件的声明接线脚，落入本体
+  内部即试下一个合法姿态。若同侧姿态用尽，回执点名路径与冲突脚位。Test V4 的 U4 据此
+  在指定侧换用镜像姿态，让开 C13.2、D3.2。[逐脚与姿态对照](../evidence/draw-tap-occupancy/REPORT.md)
 - 侧与链轴必须垂直：链在宿主默认姿态下沿其附着脚方向展开，因此左右侧对应的链是竖向、
   上下侧对应的链是横向；几何上不可能的侧具名拒绝，不猜。
 
@@ -2016,9 +2309,10 @@ JSON、digest、draft、LayoutPlan 的 source hash 与几何逐字不变，`spec
 `R8.1 → R7.2 → U4.REF`：主干被画成绕开宿主的一个 `-50` U，再接 35 的中点引线，
 **125** 单位铜箔盖在 **70** 单位的主干上。分压中点是一个 T，不是三脚绕环。
 
-- 只有**该中间网**用文档的链序 `first.pin → host.pin → second.pin`（`R7.2 → U4.REF →
-  R8.1`；完全反向是同一张图）。链序由 `_attachment_chains` 从同一个 mainPaths 项求出，
-  仍然逐段走既有 `_route` 与 `_junction_dots`，不新建路由器。
+- `_attachment_chains` 从同一个 mainPaths 项读出中间网的脚序。宿主脚就在中点时，
+  主干分成 `R7.2 → U4.REF`、`U4.REF → R8.1` 两段。单宿主为避旁脚而退开时，R7.2、R8.1
+  和 U4.REF 各接原中点，三段线汇成有结点的 T。两种接法均使用既有 `_route` 与
+  `_junction_dots`。[分压中点与旁脚回归](../tests/test_draw_attachment_foreign_pin.py)
 - 其它网、以及不写 `attachments` 的文档继续用 `_chain_order` 的角度链；无附件的 plan
   几何 sha 逐字节不变（700I 有回归钉）。
 - 该中间网若还挂着这条链没建模的脚（第四脚），**具名拒绝**并列出该脚：主干没有中点可

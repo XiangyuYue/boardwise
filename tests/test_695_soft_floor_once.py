@@ -24,6 +24,15 @@ What a caller may notice is stated rather than hidden: a `ranked` entry beyond
 `test_the_delivered_page_keeps_its_floor_line_byte_for_byte` pins, with the
 pre-change string as a literal, and `..._keeps_its_geometry` pins the geometry
 digest the same way. `readability.soft_floor_violations` itself is untouched.
+
+700AN re-anchor: scene 7 used to be the chain with a page-level ``mainPath``,
+which is now refused before geometry; its old geometry digest therefore belongs
+to a document that can no longer compile. The scene is re-pinned in its legal
+spelling (no mark). That legal page draws **no** cross-module conductor
+(``cross_wires() == []``, asserted below), so this batch pins the current legal
+candidate rather than restoring the old cross-island wiring. The
+``..._floor_answer_does_not_move_the_geometry`` control then proves the deferral
+itself is still geometry-neutral.
 """
 
 from __future__ import annotations
@@ -46,9 +55,14 @@ FLOOR_BREACH_LINE = (
     "(534 R5; the island gate refuses on the same numbers): crops[0]"
 )
 
-#: `pages[0].plan.geometry_sha256()` for scene 7 before 695 (probe reading).
+#: `pages[0].plan.geometry_sha256()` for scene 7 in its 700AN-legal spelling.
+#: The old constant (``93c09a39…``) belonged to the pre-700AN scene 7, whose
+#: page-level ``mainPath`` made the compiler draw a cross-island conductor; that
+#: document is now refused before geometry. This digest is pinned together with
+#: the structural facts that make it the *legal* candidate: three modules
+#: ``pwr/rc/div`` and ``cross_wires(page) == []`` (no conductor leaves a frame).
 GEOMETRY_BEFORE = (
-    "93c09a3982bd1e3280d461646a0b239d2b78fcb8758b23b2c7885a9769301bac"
+    "121245dba86e9de3b96c901b7a476249b1e5b136e87703cacdf3f5e9a7e9197b"
 )
 
 #: How many times the floor was measured in one compile of scene 1 before 695:
@@ -138,7 +152,37 @@ def test_the_delivered_page_keeps_its_geometry():
     result = pagecompiler.compile_page(
         scene.circuit, scene.presentation, m056.library(), scene.budget,
     )
-    assert result.pages[0].plan.geometry_sha256() == GEOMETRY_BEFORE
+    page = result.pages[0]
+    # The structural half of the pin: the legal spelling has three islands and
+    # no conductor between them (the old marked page drew one).
+    assert [module.id for module in page.modules] == ["pwr", "rc", "div"]
+    assert m056.cross_wires(page) == []
+    assert page.plan.geometry_sha256() == GEOMETRY_BEFORE
+
+
+def test_the_floor_answer_does_not_move_the_geometry(monkeypatch):
+    """The deferral is geometry-neutral whichever answer the floor gives.
+
+    Compiling the same legal scene with the real soft floor and with a stub that
+    reports a breach must leave the geometry digest identical; only the recorded
+    line changes.  This is the "after vs before the measurement" control the
+    700AN re-anchor needs, since the old pre-695 digest can no longer be used.
+    """
+    scene = m056.scenes()[7]
+    baseline = pagecompiler.compile_page(
+        scene.circuit, scene.presentation, m056.library(), scene.budget,
+    )
+    monkeypatch.setattr(
+        readability, "soft_floor_violations",
+        lambda plan, soft_metrics, book: ["crops[0]"],
+    )
+    breached = pagecompiler.compile_page(
+        scene.circuit, scene.presentation, m056.library(), scene.budget,
+    )
+    assert baseline.pages[0].plan.geometry_sha256() == GEOMETRY_BEFORE
+    assert breached.pages[0].plan.geometry_sha256() == GEOMETRY_BEFORE
+    assert FLOOR_LINE_BEFORE in baseline.pages[0].plan.evidence.notes
+    assert FLOOR_BREACH_LINE in breached.pages[0].plan.evidence.notes
 
 
 def test_each_listed_page_is_measured_against_its_own_geometry(monkeypatch):

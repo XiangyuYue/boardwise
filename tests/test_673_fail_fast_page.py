@@ -16,6 +16,13 @@ asserted (it moves on a loaded CI host).
 The last two tests keep the *other* half honest: a page that holds the block but
 not the modules still compiles them and still reports the measured arrangement
 size it needed.  The early refusal must not swallow that path.
+
+700AN re-anchor: the old fixtures used ``m056.scenes()[3]``, the chain with two
+page-level ``mainPath`` marks.  That document is now refused **before any
+geometry** (two named ``presentationSpec.flow[...]`` failures), so it can no
+longer exercise a page-size judgement at all.  The page-size tests use scene 2 —
+the same chain without the mark — and the new control below proves the 700AN
+refusal is not mistaken for the title-block gate.
 """
 
 from __future__ import annotations
@@ -68,7 +75,7 @@ def test_a_page_too_small_for_its_block_refuses_before_any_module_is_compiled(
     module_compiles,
 ) -> None:
     """The expensive step did not run, and the refusal says why (637A-01)."""
-    result = _compile(m056.scenes()[3], TINY)
+    result = _compile(m056.scenes()[2], TINY)
     assert module_compiles == [], (
         "the modules were compiled for a page that cannot hold its own title "
         f"block: {len(module_compiles)} call(s)"
@@ -94,7 +101,7 @@ def test_a_page_too_small_for_its_block_refuses_before_any_module_is_compiled(
 
 def test_a_page_that_holds_the_block_still_compiles_its_modules(module_compiles) -> None:
     """The normal page is untouched: one module compile and a delivered page."""
-    result = _compile(m056.scenes()[3], ROOMY)
+    result = _compile(m056.scenes()[2], ROOMY)
     assert result.ok, result.render_failures()
     assert len(module_compiles) == 1
 
@@ -127,7 +134,7 @@ def test_the_gate_is_the_title_block_minimum_not_an_arbitrary_small_size(
     module_compiles,
 ) -> None:
     """709x190 is refused; 710x190 is not, so the criterion is `title_block_fits`."""
-    scene = m056.scenes()[3]
+    scene = m056.scenes()[2]
 
     narrow = _compile(scene, (0.0, 0.0, 709.0, 190.0))
     assert module_compiles == []
@@ -154,10 +161,37 @@ def test_a_frame_legal_page_that_cannot_hold_the_modules_still_reports_the_size(
     title block does fit: 800x300 holds the 710x190 minimum and is still too
     small for the chain, which must be measured after the modules are compiled.
     """
-    result = _compile(m056.scenes()[3], (0.0, 0.0, 800.0, 300.0))
+    result = _compile(m056.scenes()[2], (0.0, 0.0, 800.0, 300.0))
     assert len(module_compiles) == 1
     assert not result.ok
     assert result.categories() == ["presentation-poor"]
     detail = " ".join(failure.detail for failure in result.failures)
     assert "the smallest of them needs" in detail, detail
     assert "not squeezed" in detail, detail
+
+
+def test_a_cross_island_main_path_is_not_misread_as_a_page_size_gate(
+    module_compiles,
+) -> None:
+    """Negative control: 700AN's refusal is not the title-block gate in disguise.
+
+    The marked document is refused on the tiny sheet and on the roomy one with
+    the same two named ``mainPath`` failures and no title-block wording in either
+    case.  That is the proof the refusal happened before the page-size judgement:
+    if a 700AN refusal were ever counted as "page too small", the roomy half
+    would differ, and the detail would mention the block.
+    """
+    document = m056.scenes()[3]
+    for box in (TINY, ROOMY):
+        result = _compile(document, box)
+        assert module_compiles == []
+        assert result.pages == []
+        assert result.categories() == ["presentation-poor"]
+        assert len(result.failures) == 2
+        assert {failure.subject for failure in result.failures} == {
+            "presentationSpec.flow[pwr->rc]",
+            "presentationSpec.flow[rc->div]",
+        }
+        detail = " ".join(failure.detail for failure in result.failures)
+        assert "title block" not in detail, detail
+        assert "跨岛 0 导线" in detail

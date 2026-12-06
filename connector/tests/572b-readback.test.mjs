@@ -895,6 +895,204 @@ test('700T4: an extra undirected edge is still a readback mismatch', async (t) =
   assert.equal(frame.error.detail.readbackMismatch, true);
 });
 
+test('700T5: a same-net merged polyline that covers the request lands', async (t) => {
+  // Synthetic host merge: an existing same-net wire extends both ends of the new
+  // L-shaped wire. The requested route is still completely covered, but the
+  // primitive has more points than the three that were sent.
+  const h = host({
+    sch_PrimitiveWire: {
+      async create() {
+        return primitive('wire-merged');
+      },
+      async get() {
+        return primitive({
+          PrimitiveId: 'wire-merged',
+          Line: [250, 600, 290, 600, 360, 600, 360, 490, 360, 450],
+          Net: 'MID',
+        });
+      },
+    },
+  });
+  withEda(t, h);
+  await connector.activate();
+
+  const frame = await call(h, 'sch.place_wire', {
+    points: [[290, 600], [360, 600], [360, 490]], net: 'MID', pageUuid: 'page-1',
+  });
+  assert.equal(frame.ok, true, JSON.stringify(frame));
+  assert.equal(frame.data.landed, true, 'same-net host merge covers the requested route');
+  assert.equal(frame.data.readback.merged, true);
+  assert.match(frame.data.readback.basis, /same-net merged|topolog/i);
+  assert.deepEqual(frame.data.readback.points, [250, 600, 290, 600, 360, 600, 360, 490, 360, 450]);
+});
+
+test('700T5: a merged readback with an extra branch is still a mismatch', async (t) => {
+  const h = host({
+    sch_PrimitiveWire: {
+      async create() {
+        return primitive('wire-branch');
+      },
+      async get() {
+        return primitive({
+          PrimitiveId: 'wire-branch',
+          Line: [290, 600, 360, 600, 360, 490, 400, 490, 400, 450],
+          Net: 'MID',
+        });
+      },
+    },
+  });
+  withEda(t, h);
+  await connector.activate();
+
+  const frame = await call(h, 'sch.place_wire', {
+    points: [[290, 600], [360, 600], [360, 490]], net: 'MID', pageUuid: 'page-1',
+  });
+  assert.equal(frame.ok, false, 'an off-route branch is not a merge explanation');
+  assert.equal(frame.error.code, 'CONNECTOR_ERROR');
+  assert.equal(frame.error.detail.readbackMismatch, true);
+});
+
+test('700T5: a partial same-net readback is still a mismatch', async (t) => {
+  const h = host({
+    sch_PrimitiveWire: {
+      async create() {
+        return primitive('wire-partial');
+      },
+      async get() {
+        return primitive({
+          PrimitiveId: 'wire-partial',
+          Line: [290, 600, 330, 600, 330, 490],
+          Net: 'MID',
+        });
+      },
+    },
+  });
+  withEda(t, h);
+  await connector.activate();
+
+  const frame = await call(h, 'sch.place_wire', {
+    points: [[290, 600], [360, 600], [360, 490]], net: 'MID', pageUuid: 'page-1',
+  });
+  assert.equal(frame.ok, false, 'a readback that misses the requested endpoint is not landed');
+  assert.equal(frame.error.code, 'CONNECTOR_ERROR');
+  assert.equal(frame.error.detail.readbackMismatch, true);
+});
+
+test('700T5: a different readback net is never accepted as a merge', async (t) => {
+  const h = host({
+    sch_PrimitiveWire: {
+      async create() {
+        return primitive('wire-other-net');
+      },
+      async get() {
+        return primitive({
+          PrimitiveId: 'wire-other-net',
+          Line: [250, 600, 290, 600, 360, 600, 360, 490, 360, 450],
+          Net: 'OTHER',
+        });
+      },
+    },
+  });
+  withEda(t, h);
+  await connector.activate();
+
+  const frame = await call(h, 'sch.place_wire', {
+    points: [[290, 600], [360, 600], [360, 490]], net: 'MID', pageUuid: 'page-1',
+  });
+  assert.equal(frame.ok, false, 'a different net is not a topological match');
+  assert.equal(frame.error.code, 'CONNECTOR_ERROR');
+  assert.equal(frame.error.detail.readbackMismatch, true);
+});
+
+test('700T5: a V4 pair-segment merge with repeated junctions lands', async (t) => {
+  // V4 700T4 shape: the flat Line is a sequence of independent segment pairs,
+  // with the shared junction repeated between pairs.  Treating it as one walk
+  // would invent diagonal edges; the pair interpretation is the measured one.
+  const h = host({
+    sch_PrimitiveWire: {
+      async create() {
+        return primitive('wire-pairs');
+      },
+      async get() {
+        return primitive({
+          PrimitiveId: 'wire-pairs',
+          Line: [170, 305, 170, 300, 380, 305, 170, 305, 380, 300, 380, 305],
+          Net: 'MID',
+        });
+      },
+    },
+  });
+  withEda(t, h);
+  await connector.activate();
+
+  const frame = await call(h, 'sch.place_wire', {
+    points: [[170, 300], [170, 305], [380, 305], [380, 300]],
+    net: 'MID', pageUuid: 'page-1',
+  });
+  assert.equal(frame.ok, true, JSON.stringify(frame));
+  assert.equal(frame.data.landed, true);
+  assert.equal(frame.data.readback.merged, true);
+});
+
+// Captured failures and controls. 'false' means the requested geometry is
+// contradicted. 'null' means this read cannot prove the placement.
+for (const [title, points, line, net, readNet, landed] of [
+  ['P13 MOTOR_OUT1 missing 120 units at the first endpoint', [[500,600],[910,600],[910,605]],
+    [690,600,620,600,910,600,690,600,910,605,910,600], 'MOTOR_OUT1', 'MOTOR_OUT1', false],
+  ['captured four-pair readback misses the start and branches', [[460,620],[600,620],[600,645],[740,645]],
+    [600,620,675,620,600,620,580,620,600,645,600,620,740,645,600,645], 'MID', 'MID', false],
+  ['captured four-pair readback covers the straight request but branches', [[580,620],[675,620]],
+    [600,620,675,620,600,620,580,620,600,645,600,620,740,645,600,645], 'MID', 'MID', false],
+  ['P13 captured collinear end extension', [[870,660],[870,700],[890,700]],
+    [910,700,890,700,890,700,870,700,870,700,870,660], 'BUZ_DRV', 'BUZ_DRV', true],
+  ['P13 repeated requested pin collapsed by host', [[890,700],[890,700],[890,700],[910,700]],
+    [910,700,890,700], 'BUZ_DRV', 'BUZ_DRV', true],
+  ['two-point extension with unchanged point count', [[0,0],[100,0]],
+    [-20,0,120,0], 'MID', 'MID', true],
+  ['internal corner overshoot and return', [[0,0],[100,0],[100,10]],
+    [0,0,100,0,120,0,100,0,100,10], 'MID', 'MID', false],
+  ['same vertex set with a substituted diagonal', [[0,0],[100,0],[100,10]],
+    [0,0,100,0,0,0,100,10], 'MID', 'MID', false],
+  ['a 0.1-unit gap inside a 1000-unit pair report', [[0,0],[1000,0]],
+    [0,0,250,0,250,0,500,0,500.1,0,1000,0], 'MID', 'MID', false],
+  ['ambiguous four-point read may have a middle gap', [[0,0],[100,0]],
+    [0,0,20,0,80,0,100,0], 'MID', 'MID', null],
+  ['ambiguous geometry still contradicts a different explicit net', [[0,0],[100,0]],
+    [0,0,20,0,80,0,100,0], 'MID', 'OTHER', false],
+  ['exact four-point request confirms its original ordered path', [[0,0],[20,0],[80,0],[100,0]],
+    [0,0,20,0,80,0,100,0], 'MID', 'MID', true],
+  ['exact four-point request also reads end-for-end', [[0,0],[20,0],[80,0],[100,0]],
+    [100,0,80,0,20,0,0,0], 'MID', 'MID', true],
+  ['extension of a named wire with unreadable net', [[0,0],[100,0]],
+    [-20,0,0,0,100,0], 'MID', undefined, null],
+  ['extension of a named wire with blank host net', [[0,0],[100,0]],
+    [-20,0,0,0,100,0], 'MID', '', null],
+  ['extension of an unnamed request', [[0,0],[100,0]],
+    [-20,0,0,0,100,0], undefined, 'MID', null],
+  ['odd number of host coordinates', [[0,0],[100,0]], [0,0,100,0,42], 'MID', 'MID', null],
+  ['missing scalar must not become coordinate zero', [[0,0],[100,0]],
+    [null,0,100,0], 'MID', 'MID', null],
+  ['nested xy points from a legacy getter', [[0,0],[100,0]], [[0,0],[100,0]], 'MID', 'MID', true],
+]) {
+  test(`700T5 replay: ${title}`, async (t) => {
+    const h = host({
+      sch_PrimitiveWire: {
+        async create() { return primitive('replayed-wire'); },
+        async get() { return primitive('replayed-wire', { Line: line, Net: readNet }); },
+      },
+    });
+    withEda(t, h);
+    await connector.activate();
+    const frame = await call(h, 'sch.place_wire', { points, net, pageUuid: 'page-1' });
+    assert.equal(frame.ok, landed !== false, JSON.stringify(frame));
+    const result = frame.ok ? frame.data : frame.error.detail;
+    assert.equal(result.landed, landed);
+    if (landed === false) assert.equal(result.readbackMismatch, true);
+    if (landed === null) assert.ok(result.readback.readError);
+    if (title.startsWith('ambiguous four-point')) assert.match(result.readback.readError, /segment pairs/);
+  });
+}
+
 test('696B1: a reversed polyline somewhere else is still a mismatch', async (t) => {
   // Reversed, then shifted +5 on x: reversal must not hide a translation.
   const h = host({

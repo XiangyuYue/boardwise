@@ -18,7 +18,9 @@ The data flow, in the order it runs (056 sec.6 asks for this picture):
       -> 4. per variant: ports  (how each module states each shared net)
       -> 5. per variant: frames (each module's extent, a rigid body)
       -> 6. per variant: placement (flow-respecting order, grid shape, gaps)
-      -> 7. per variant: the cross-module wires (the `mainPath` edges)
+      -> 7. per variant: the merged drawing (names only — a page has no
+                             cross-module wire; 700AN refuses the `mainPath`
+                             mark as an input before any geometry)
       -> 8. per variant: the gate — readability.check on the merged drawing and
                               readability.check_page on the page
       -> 9. layered ranking, then the first `max_candidates` (8 by default)
@@ -46,12 +48,16 @@ alternative is worse):
   drawings where it has to.** The join between two modules happens by *name* in
   an editor whose netlist is project-level (054 C7, measured). So for every net
   that spans modules the page states it the same way everywhere: a label at each
-  end, a flag at each end, or — for a whole `mainPath` edge between two adjacent
-  modules, and only then — one wire from port to port. A module that already drew
-  a flag (or a label) for that net has it *replaced*, not duplicated: a net that
-  is a wire on one side and a name on the other is a drawing whose reader cannot
-  tell whether the two are one connection at all, and `readability.check_page`
-  refuses it.
+  end or a flag at each end — and nothing else. A page never draws a conductor
+  between two islands ("跨岛 0 导线，只凭标签/旗标，没有例外": `docs/
+  schematic-style-spec.md` S-15, `docs/multi-island-design.md` sec.7), so a
+  page-level `flow[].mainPath` mark is refused **as an input**, before any
+  geometry is placed (700AN); the old whole-wire exception and its
+  `main_path_wire` path are gone. A module that already drew a flag (or a label)
+  for that net has it *replaced*, not duplicated: two modules naming one net in
+  different ways is a drawing whose reader cannot tell whether the two are one
+  connection at all, and `readability.check_page` refuses it. `mainPaths[]` (the
+  intra-island chain) is a different field and is untouched.
 * **No arrangement is invented.** Candidates are grid shapes over orders that
   respect the presentation's flow (a topological order derived deterministically,
   name order when no flow is stated), each module using its own ranked best
@@ -76,17 +82,16 @@ and a page-level failure names the module it belongs to:
                            reported against **that module**, and the modules that
                            are fine are not blamed for it
 ``layout-unsat``           the page geometry cannot be produced: a shared net's
-                           ports are not on one lattice, a `mainPath` wire has no
-                           legal route
+                           ports are not on one lattice, a frame cannot be placed
 ``presentation-poor``      the intent cannot be honoured: the page is smaller than
                            the smallest arrangement (measured, with the size it
-                           needed), a keep-out sits on a module, a `mainPath` edge
-                           that cannot be a wire, a part in no module or in two
+                           needed), a keep-out sits on a module, a `mainPath`
+                           edge between two modules, a part in no module or in two
 =========================  ==================================================
 
 Every refusal carries a measured number and an action that changes the answer —
 a page that does not fit says what it needed, a keep-out conflict names the box,
-a main-path edge that could not be wired names the edge and why. None of them
+a `mainPath` edge names the edge and the two ways to resolve it. None of them
 says "no solution".
 
 **Guards** (the same list 053 sec.7 fixes for the module compiler): offline only
@@ -789,6 +794,54 @@ def compile_page(
                 "drops islands is not a cheaper answer, it is a different drawing"
             ),
         )]
+        return result
+
+    # 700AN: a page-level `flow[].mainPath` edge is refused **before any geometry**.
+    # The old contract let such an edge be one whole wire from port to port across
+    # the module gap (and only refused when that wire could not be routed), which
+    # is how a 380-unit conductor between two modules reached a candidate that
+    # every machine gate called legal. The drawing rules allow no such conductor:
+    # 跨岛 0 导线，只凭标签/旗标，没有例外 (`docs/schematic-style-spec.md` S-15,
+    # `docs/multi-island-design.md` sec.7). Refusing here rather than after the
+    # search is the point — a compiler that *built* the wire first and refused it
+    # later would still have invented the geometry the rule forbids. One named
+    # failure per marked edge, so the caller sees every edge to fix. Ordinary flow
+    # edges (mainPath=False) and `mainPaths[]` (the intra-island chain, a different
+    # field) are untouched.
+    marked = [edge for edge in presentation_spec.flow if edge.main_path]
+    if marked:
+        result = PageCompileResult()
+        result.notes.append(
+            f"{PAGE_COMPILER_NAME}: refused {len(marked)} page-level mainPath "
+            "edge(s) before any geometry was placed — a page joins two modules by "
+            "label or flag only, never by a conductor (S-15 / multi-island sec.7)"
+        )
+        result.failures = [
+            GrammarFailure(
+                category=FAILURE_PRESENTATION_POOR,
+                subject=(
+                    f"presentationSpec.flow[{edge.from_module}->{edge.to_module}]"
+                ),
+                detail=(
+                    f"the flow edge {edge.from_module} -> {edge.to_module} is "
+                    "marked mainPath, and a cross-island connection is never a "
+                    "wire: the page draws each module as an island and states the "
+                    "boundary by a label or a flag at each end (S-15 / "
+                    "multi-island sec.7: 跨岛 0 导线，没有例外). A mainPath mark "
+                    "asks for exactly the whole-wire conductor this compiler may "
+                    "not draw, so the page is refused rather than drawn and "
+                    "refused afterwards"
+                ),
+                action=(
+                    "if the two modules are one copper connection, merge them "
+                    "into one module/island and drop the mark; if they really are "
+                    "separate islands, drop the mainPath mark and let the "
+                    "existing labels/flags express the boundary — the mark is the "
+                    "input to change, not the wire to route"
+                ),
+            )
+            for edge in marked
+        ]
         return result
 
     budget = budget or PageCompileBudget()
@@ -3621,44 +3674,34 @@ def _module_ports(
 def _net_style(
     ctx: _Context, variant: _Variant, net_id: str, index: Mapping[str, int]
 ) -> tuple[str, str]:
-    """``(label | flag | wire, why)`` for one shared net, for this arrangement.
+    """``(label | flag, why)`` for one shared net, for this arrangement.
 
-    The questions are 056 sec.2's, with 069 sec.7's edit to the first one:
+    Two questions, both 056 sec.2's, with 069 sec.7's edit to the first:
 
     1. a **bus** — a ground, and now *any* power net — is expressed by its flag at
        every end (053 sec.7: it may never grow into a page-wide wire tree). 岳
        reads a rail by its flag (「P23 5V部分为什么不给旗标？」: a rail the page states
        by text alone is the defect), and the fan-out threshold that used to let a
-       small rail be named is gone. The one exception is the edge the presentation
-       itself marks `mainPath`: that mark asks for **one run** between the two
-       modules, which is 056 sec.2's contract and cannot be kept by a flag at each
-       end — so a main-path *rail* is still a whole wire when the modules are
-       adjacent (and is refused and named when they are not, 056 sec.3). A
-       main-path mark on a *ground* is still refused the same way: a ground is
-       never a wire.
-    2. a net shared by exactly two modules, with a `mainPath` edge between them,
-       and the two modules adjacent on this page, is a **whole wire** — the one
-       case where the connection is drawn end to end;
-    3. otherwise the two ends are **named**, and the page's own consistency rule
+       small rail be named is gone.
+    2. otherwise the two ends are **named**, and the page's own consistency rule
        makes them both labels or both flags.
 
-    Which of 1 and 2 applies is :func:`~boardwise.core.presentationspec.main_path_wire`'s
-    answer, not a second rule grown here (096): the page checker asks the same
-    function, so the two cannot disagree about one net again. This function adds
-    only what is *this arrangement's* — the module order, the adjacency, and the
-    flag the library actually carries.
+    **No net is a wire any more (700AN).** The old third answer — a `mainPath`
+    edge between two adjacent modules drawn end to end — is gone: a page never
+    draws a conductor between two islands (S-15 / multi-island sec.7), and
+    :func:`compile_page` now refuses a page-level `mainPath` mark before any
+    geometry is placed. Keeping a branch here that could still return
+    :data:`PAGE_PORT_WIRE` would leave the forbidden conductor one code path away
+    from a drawing, so the branch and its `main_path_wire` question were removed
+    together. :data:`PAGE_PORT_WIRE` stays in the vocabulary only because the port
+    record and its callers still name the three styles a page can carry in older
+    layout plans.
+
+    This function adds only what is *this arrangement's* — the flag the library
+    actually carries.
     """
     net = ctx.circuit.net(net_id)
-    modules = ctx.nets_by_module[net_id]
-    main_path = len(modules) == 2 and bool(_main_path_edges(ctx, set(modules)))
-    # Whether this net is the one wire or a name is **not** decided here: 096
-    # moved the rule to a single source both this module and the page checker
-    # ask, because a second copy of it (a member-count threshold) is what made
-    # the same net a wire here and a bus there.
-    wire = main_path_wire(
-        ctx.presentation, net.cls if net is not None else None, modules,
-    )
-    if not wire and net is not None and _is_bus(net):
+    if net is not None and _is_bus(net):
         profile, ref = _flag_profile(ctx, net)
         if profile is None:
             return (
@@ -3672,38 +3715,11 @@ def _net_style(
             "every end (053 sec.7: it may never become a page-wide wire tree; "
             "069 sec.7: a rail is a bus at any fan-out)",
         )
-    if main_path:
-        if variant.compact:
-            # 548D3X §30C: a packed page has no grid, so `_adjacent` has nothing to
-            # read. The edge is attempted as one wire from the two real ports, and
-            # it is the *route* and the page checker that decide whether that wire
-            # is legal — a route that cannot be drawn refuses the variant
-            # (`_wire_shared_nets`), so the edge is never quietly downgraded to a
-            # name here.
-            return (
-                PAGE_PORT_WIRE,
-                f"the edge {modules[0]} -> {modules[1]} is marked main-path and the "
-                "page packs its frames, so the connection is attempted as one wire "
-                "between the two real ports; the route and the page checker accept "
-                "or refuse it (a packed page has no grid adjacency to read)",
-            )
-        if _adjacent(index[modules[0]], index[modules[1]], variant.columns, len(index)):
-            return (
-                PAGE_PORT_WIRE,
-                f"the presentation marks the edge {modules[0]} -> {modules[1]} "
-                "main-path and the two modules are adjacent, so the connection is "
-                "one wire from port to port (056 sec.2)",
-            )
-        return (
-            PAGE_PORT_LABEL,
-            f"the edge {modules[0]} -> {modules[1]} is marked main-path but the two "
-            "modules are not adjacent in this arrangement, so it is named; the "
-            "variant is refused by the page checker rather than downgraded quietly",
-        )
     return (
         PAGE_PORT_LABEL,
         "a net that crosses a module boundary is named at each end "
-        "(labelPolicy.crossModule is 'label')",
+        "(labelPolicy.crossModule is 'label'; 700AN: a page never draws a "
+        "cross-island conductor, so no mark can make it a wire)",
     )
 
 
@@ -5122,47 +5138,31 @@ def _wire_shared_nets(
 ) -> _Drawn | GrammarFailure:
     """Draw every wire the page decided a main-path edge needs, or say why not.
 
-    The ports are the whole geometry problem: a wire runs from one module's port
-    (a pin tip of the shared net, inside that module) to the other's, and it may
-    not run through any *other* module's frame, any text box, any foreign body or
-    any keep-out. Everything else the page draws is a name, so a wire that cannot
-    be routed is a main-path edge that cannot be honoured — `presentation-poor`,
-    named, never a silent downgrade to a label.
+    **Retired as a drawing stage (700AN).** A page draws no conductor between two
+    islands (S-15 / multi-island sec.7), so :func:`_net_style` never answers
+    :data:`PAGE_PORT_WIRE` and this stage returns the merged drawing unchanged.
+    It is kept as the named stage — and as a tripwire — rather than deleted so a
+    future caller that puts ``PAGE_PORT_WIRE`` back into the port table refuses
+    the page here instead of silently drawing the forbidden conductor.
     """
-    out = list(drawn.segments)
     for net_id in sorted(ctx.nets_by_module):
-        modules = ctx.nets_by_module[net_id]
-        style, reason = _net_style(ctx, variant, net_id, index)
+        style, _reason = _net_style(ctx, variant, net_id, index)
         if style != PAGE_PORT_WIRE:
             continue
-        assert len(modules) == 2
-        ends = {
-            name: next(
-                (port for port in drawn.ports[name] if port.net == net_id), None
-            )
-            for name in modules
-        }
-        if any(port is None for port in ends.values()):
-            return GrammarFailure(
-                category=FAILURE_LAYOUT_UNSAT,
-                subject=net_id,
-                detail=(
-                    f"net {net_id!r} is a main-path wire but one of "
-                    f"{modules[0]} / {modules[1]} has no port for it"
-                ),
-                action="report this run: the page's own port table is incomplete",
-            )
-        start = (ends[modules[0]].x, ends[modules[0]].y)
-        end = (ends[modules[1]].x, ends[modules[1]].y)
-        drawn_segment, failure = _route(
-            ctx, net_id, start, end, by_id, frames, out, reason,
-            drawn.parts, drawn.labels, drawn.symbols, drawn.texts,
+        return GrammarFailure(
+            category=FAILURE_PRESENTATION_POOR,
+            subject=f"circuitSpec.nets[{net_id}]",
+            detail=(
+                f"net {net_id!r} was styled as one cross-module wire, and a page "
+                "never draws a conductor between two islands (S-15 / "
+                "multi-island sec.7: 跨岛 0 导线，只凭标签/旗标，没有例外)"
+            ),
+            action=(
+                "report this run: the port table must state labels or flags only — "
+                "a page that would wire two islands is refused, not routed"
+            ),
         )
-        if failure is not None:
-            return failure
-        assert drawn_segment is not None
-        out.append(drawn_segment)
-    drawn.segments = out
+    del by_id, frames
     return drawn
 
 
@@ -5640,16 +5640,27 @@ def _page_failure(variant: _Variant, checked: readability.CheckResult) -> Gramma
                 "the way"
             ),
         )
-    if first.kind == readability.KIND_MAIN_PATH_EDGE_NOT_WIRED:
+    if first.kind == readability.KIND_CROSS_ISLAND_MAIN_PATH:
         return GrammarFailure(
             category=FAILURE_PRESENTATION_POOR,
             subject=first.objects[0],
             detail=f"{variant.label}: {first.evidence}",
             action=(
-                "drop the mainPath mark for this edge (it is then a name, which the "
-                "page states at both ends), place the two modules adjacent in the "
-                "flow order, or give the two modules a net that may be wired — a "
-                "main-path edge is never downgraded to a label quietly"
+                "if the two modules are one copper connection, merge them into one "
+                "module/island and drop the mark; if they really are separate "
+                "islands, drop the mainPath mark and let the existing labels/flags "
+                "express the boundary — the page never draws a cross-island wire"
+            ),
+        )
+    if first.kind == readability.KIND_CROSS_MODULE_WIRE:
+        return GrammarFailure(
+            category=FAILURE_LAYOUT_UNSAT,
+            subject=first.objects[0],
+            detail=f"{variant.label}: {first.evidence}",
+            action=(
+                "this compiler does not draw a cross-module conductor; report this "
+                "run, and check that no module's own drawing reaches into another "
+                "module's frame"
             ),
         )
     return GrammarFailure(
@@ -5775,7 +5786,8 @@ def _no_candidate_failures(result: PageCompileResult) -> list[GrammarFailure]:
         KIND_PACKING_UNSAT,
         KIND_PACKING_TRUNCATED,
         KIND_PACKING_REJECTED,
-        readability.KIND_MAIN_PATH_EDGE_NOT_WIRED,
+        readability.KIND_CROSS_ISLAND_MAIN_PATH,
+        readability.KIND_CROSS_MODULE_WIRE,
     ):
         for (found, _subject), item in sorted(named.items()):
             if found == kind:
@@ -6256,10 +6268,9 @@ def _is_bus(net: SpecNet | None) -> bool:
 
     A ground and a rail at any fan-out — 069 sec.7 retired the member count, so
     there is no threshold to state or to pass: 097 took the leftover parameter
-    off the signature (it was accepted and never consulted). The one exception to
-    "always" is the `mainPath` mark, and it is deliberately **not** read here:
-    :func:`boardwise.core.presentationspec.main_path_wire` owns that decision for
-    this compiler and for the page checker alike (096).
+    off the signature (it was accepted and never consulted). There is no
+    exception: a `mainPath` mark never turns a bus into a wire (700AN — a page
+    draws no cross-island conductor at all, and the mark itself is refused).
     """
     if net is None:
         return False

@@ -29,6 +29,8 @@ EXPECTED_COMMANDS = [
     # 652's review-line netlist query surface; registered last so every earlier
     # command keeps the position this list pins.
     "review-net",
+    # LCEDA CLI status/preflight is appended after all historical commands.
+    "lceda",
 ]
 
 POSITIVE_INPUTS = [

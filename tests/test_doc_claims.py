@@ -1606,6 +1606,202 @@ def test_the_draw_skill_keeps_the_acceptance_independence_rule():
             assert text in doc, f"{path} lost {text!r}"
 
 
+def test_700an_zero_copper_between_islands_is_pinned_in_docs_and_both_skills():
+    """The retired page-level ``mainPath`` wire exception must not reappear as prose."""
+    draw = _squash((REPO / "docs" / "draw.md").read_text(encoding="utf-8"))
+    architecture = _squash((REPO / "docs" / "architecture.md").read_text(encoding="utf-8"))
+    assert "Zero copper between islands (700AN)" in draw
+    assert "retired historical contract" in draw
+    assert "no conductor may join two of them" in architecture
+    assert "one exception is the flow edge" not in architecture
+    for path in (
+        ".agents/skills/boardwise-draw/SKILL.md",
+        ".kimi-code/skills/boardwise-draw/SKILL.md",
+    ):
+        skill = _squash((REPO / path).read_text(encoding="utf-8"))
+        assert "两岛之间有没有铜" in skill, f"{path} lost the copper-first island decision"
+        assert "`mainPath` 不是例外" in skill, f"{path} restored the retired exception"
+
+
+# ============================ 700AE：引脚直出与密集支路文字（2026-12-04 工程师样式裁决）
+
+
+def test_the_pin_escape_and_dense_branch_verdicts_are_pinned_in_the_spec_and_both_skill_copies():
+    """护 2026-12-04 工程师原理图样式裁决的**声明面**：S-22「先直出、后弯折」、密集水平
+    R/C/L 支路的「两端、线上方」文字变体、90° 无结点交叉的边界，以及两份 `boardwise-draw`
+    副本里写死的引脚直出责任——这些必须落在仓库里，不能只活在会话记录。
+
+    失效时的样子：下一个人继续让导线在引脚脚尖立刻拐弯（`CATHODE`/`REF` 旁就是这种被
+    睁一只眼放过的折线），或把 `LED_K` 被 `FB_SENSE` 横段穿过归结为「标签位置不好」而去
+    挪标签；或为消掉一处交叉拉出大 U；或把 `wirePaths` 写成 router 的锅。
+
+    **本条不是机器闸，也不声称已经有 lint 实现**：它只钉「规格和 skill 里写着这条规则、
+    写着它没有自动覆盖、写着自动与显式路径同责」。S-22 的几何判据本身仍只能由视觉自审
+    与人眼验收，将来补了通用约束再由行为用例钉算法。两份副本的逐字节一致继续由
+    :func:`test_the_draw_skill_ships_as_two_byte_identical_copies` 负责。
+    """
+    spec = _squash((REPO / "docs" / "schematic-style-spec.md").read_text(encoding="utf-8"))
+    assert "S-22" in spec and "先直出，后弯折" in spec, (
+        "样式规格丢了 S-22「先直出，后弯折」——导线又可以在引脚脚尖立刻拐弯")
+    for text in ("沿该引脚自身朝外轴",
+                 "禁止脚尖立刻垂直拐弯",
+                 "象征性短桩后马上折返",
+                 "不设未经验证的统一长度数值",
+                 "当前没有统一 lint 自动覆盖",
+                 "不许把 compile/proof ok 说成这条已过"):
+        assert text in spec, f"样式规格的 S-22 丢了判据 {text!r}"
+    assert "| [视觉硬] |" in spec, (
+        "S-22 的级别不再是视觉硬规则——它被悄悄降成了建议/统计")
+    for text in ("自动布线", "wirePaths", "不能把责任推给自动 router"):
+        assert text in spec, f"样式规格的 S-22 丢了责任边界 {text!r}"
+    for text in ("共享直出干线", "静默共线重叠", "不拿坏图凑过",
+                 "LayoutJunction", "未受影响同网既有导线", "live/apply/"):
+        assert text in spec, (
+            f"样式规格的 S-22 丢了同脚多支路的共享干线边界 {text!r}")
+
+    for text in ("分居器件两端", "载流线上方", "不是方位搜索"):
+        assert text in spec, (
+            f"样式规格丢了密集水平 R/C/L 支路的文字变体 {text!r}")
+    for text in ("90° 交叉不等于连接", "180° 共线重叠", "大 U 形",
+                 "undeclared-junction"):
+        assert text in spec, f"样式规格丢了 90° 交叉/重叠的边界 {text!r}"
+    for text in ("功能卫星岛", "禁止只为布局/布线/页框方便拆岛"):
+        assert text in spec, f"样式规格丢了功能卫星岛的拆岛前提 {text!r}"
+
+    for relative in DRAW_SOP_COPIES:
+        skill = _squash((REPO / relative).read_text(encoding="utf-8"))
+        assert "4A. 引脚直出" in skill, (
+            f"{relative} 没有 §4A 的引脚直出裁决段——责任边界又回到只有规格里一句话")
+        for text in ("自身朝外轴", "禁止脚尖立刻垂直拐弯",
+                     "视觉硬规则", "当前没有统一 lint 自动覆盖",
+                     "compile/proof ok", "不能把责任推给自动 router",
+                     "挪线，不挪标签", "共享直出干线", "静默共线重叠",
+                     "不拿坏图凑过"):
+            assert text in skill, f"{relative} 的 §4A 丢了 {text!r}"
+        assert "每根折线首段是否先沿引脚自身朝外轴直出" in skill, (
+            f"{relative} 的视觉验收清单没有「首段先沿引脚直出」这一项")
+
+
+def test_700af_shared_junction_docs_match_code_and_the_offline_p5_receipt():
+    """700AF 的公开能力必须同时钉住生产锚、聚焦测试和 P5 的真实离线回执。
+
+    这不是把 proof ok 写成视觉或真机通过：文档必须保留 live/apply/native 未验收，
+    结果文件只证明逐脚、结点和机器闸。700AE 的「不含共享 T」已经变成历史，
+    不允许再恢复成当前合同。
+    """
+    spec = _squash((REPO / "docs" / "schematic-style-spec.md").read_text(encoding="utf-8"))
+    draw = _squash((REPO / "docs" / "draw.md").read_text(encoding="utf-8"))
+    assets = _squash((REPO / "docs" / "draw-agent-assets.md").read_text(encoding="utf-8"))
+    for text in ("内部顶点", "未受影响同网既有导线", "LayoutJunction",
+                 "live/apply/", "native 未验收"):
+        assert text in spec, f"S-22 的 700AF 当前合同丢失 {text!r}"
+    for text in ("Declared wire paths and shared-trunk junctions",
+                 "at most one per wire", "148 passed", "No ChangePlan",
+                 "Shared-trunk live apply"):
+        assert text in draw, f"draw.md 的 700AF 合同或边界丢失 {text!r}"
+    for text in ("700AF 共享直出干线与显式结点", "未受影响同网既有端点",
+                 "live/apply/native 未验收", "不是通用改网或真机执行能力"):
+        assert text in assets, f"资产盘的 700AF 边界丢失 {text!r}"
+
+    moveblock = (REPO / "src" / "boardwise" / "engines" / "moveblock.py").read_text(encoding="utf-8")
+    agentadjusted = (REPO / "src" / "boardwise" / "engines" / "agentadjusted.py").read_text(encoding="utf-8")
+    for marker in ("def _declared_anchor_problems", "def _boundary_target_point",
+                   "LayoutJunction", "sanctioned=sanctioned"):
+        assert marker in moveblock, f"700AF 文档点名的生产锚不存在: {marker}"
+    assert "700AF's two narrow" in agentadjusted
+    assert (REPO / "tests" / "test_700af_shared_wire_junctions.py").is_file()
+
+    result = json.loads((REPO / "evidence" / "700af" / "p5" / "result.json").read_text(encoding="utf-8"))
+    assert result["reviewOk"] is True and result["verify"] == "PASSED"
+    assert result["hardViolations"] == [] and result["softFloor"] == []
+    assert result["collinear"] == [] and result["crossings"] == []
+    assert result["junctionsAfter"] == [["FB_SENSE", 1005.0, 335.0]]
+    assert result["junctionsOk"] is True and result["pinEscapesOk"] is True
+    audit = result["auditAfter"]
+    assert audit["required"] == 32 and audit["nc"] == 2
+    assert audit["partitionEqual"] is True
+    for key in ("missing", "extra", "unwired", "wiredNc", "pinsNotInSpec"):
+        assert audit[key] == [], (key, audit[key])
+    assert result["l10After"]["anchor"] == [990.0, 305.0]
+    assert result["visual"] == "unverified"
+
+
+def test_700ag_measured_text_docs_match_code_calibration_and_baseline_boundary():
+    """700AG 只能宣称有测量的文字补全；P5 的 U5 基线阻塞不得被写成通过。"""
+    draw = _squash((REPO / "docs" / "draw.md").read_text(encoding="utf-8"))
+    assets = _squash((REPO / "docs" / "draw-agent-assets.md").read_text(encoding="utf-8"))
+    for text in ("Measured target-pose text and pin typography", "178 passed",
+                 "only a `(part_id, kind)` missing", "keeps the generic number",
+                 "whole-page proof is still refused"):
+        assert text in draw, f"draw.md 的 700AG 合同或基线边界丢失 {text!r}"
+    for text in ("700AG 目标姿态文字与 measured pin rows", "只消费已有测量",
+                 "U5 基线由 700AH 另批验收", "不是 native export"):
+        assert text in assets, f"资产盘的 700AG 边界丢失 {text!r}"
+
+    agentadjusted = (REPO / "src" / "boardwise" / "engines" / "agentadjusted.py").read_text(encoding="utf-8")
+    moveblock = (REPO / "src" / "boardwise" / "engines" / "moveblock.py").read_text(encoding="utf-8")
+    preview = (REPO / "src" / "boardwise" / "engines" / "svgpreview.py").read_text(encoding="utf-8")
+    assert "def _target_text_rows" in agentadjusted
+    assert "target_texts=target_texts or None" in agentadjusted
+    assert "target_texts: Sequence[LayoutText] | None = None" in moveblock
+    assert "text.part_id == row.part_id and text.kind == row.kind" in moveblock
+    assert 'kind == "pinNumber"' in preview
+    assert "measured.get(str(pin.number), ())" in preview
+
+    calibration = json.loads((REPO / "evidence" / "700ag" / "calibration.json").read_text(encoding="utf-8"))
+    u4 = calibration["symbols"]["SOT23-3-TL431"]
+    assert u4["offsets"]["name"][0] == pytest.approx(13.7)
+    assert u4["offsets"]["number"][0] == pytest.approx(9.5)
+    assert u4["pins"] == {"1": ["name", "number"], "2": ["name", "number"], "3": ["name", "number"]}
+    assert calibration["symbols"]["R0603"]["status"] == "unavailable-no-pin-text-in-native-capture"
+
+    result = json.loads((REPO / "evidence" / "700ag" / "p5" / "result.json").read_text(encoding="utf-8"))
+    audit = json.loads((REPO / "evidence" / "700ag" / "p5" / "audit.json").read_text(encoding="utf-8"))
+    assert result["reviewOk"] is False and result["visual"] == "unverified"
+    assert result["softFloor"] == [] and result["collinear"] == []
+    assert result["junctionsAfter"] == [["FB_SENSE", 985.0, 335.0]]
+    assert result["l10After"]["anchor"] == [990.0, 305.0]
+    before = audit["hardSoftBefore"]["hard"]
+    after = audit["hardSoftAfter"]["hard"]
+    assert before == after and len(after) == 2
+    assert all("texts[2]" in row and ("labels[3]" in row or "segments[5]" in row) for row in after)
+    assert not any("segments[28]" in row or "parts[U4]" in row or "parts[R8]" in row for row in after)
+    verdict = (REPO / "evidence" / "700ag" / "independent-visual" / "VERDICT.md").read_text(encoding="utf-8")
+    assert "反馈岛视觉通过（整页基线未清）" in verdict
+    assert "native" in verdict and "apply" in verdict
+
+
+def test_700ah_u5_shift_docs_match_the_offline_receipt_and_scope():
+    """700AH 只证明这次 U5 平移，不能推广成任意岛搬移或真机通过。"""
+    draw = _squash((REPO / "docs" / "draw.md").read_text(encoding="utf-8"))
+    assets = _squash((REPO / "docs" / "draw-agent-assets.md").read_text(encoding="utf-8"))
+    for text in ("Moving a functional island to make direct stubs", "reviewOk=true",
+                 "30-unit horizontal", "seven production refusals", "not whole-page visual"):
+        assert text in draw, f"draw.md 的 700AH 合同/边界丢失 {text!r}"
+    for text in ("700AH U5 功能岛平移", "bent stub 不得 move-with-group",
+                 "不是所有岛的自由搬移", "U4/SEC_GND"):
+        assert text in assets, f"资产盘的 700AH 边界丢失 {text!r}"
+
+    result = json.loads((REPO / "evidence" / "700ah" / "result.json").read_text(encoding="utf-8"))
+    assert result["reviewOk"] is True and result["verify"] == "PASSED"
+    assert result["hardViolations"] == [] and result["identityDifferences"] == []
+    assert len(result["hardBefore"]) == 2 and result["hardAfter"] == []
+    assert result["u5"]["at"] == [655.0, 290.0]
+    assert result["decisions"] == {"l2": "move-with-group", "l3": "keep",
+                                    "f0": "move-with-group", "l5": "move-with-group"}
+    for wire_id, net in (("w1", "PGND"), ("w4", "LED_K"), ("w5", "LED_A"), ("w9", "COMP")):
+        row = result["stubs"][wire_id]
+        assert row["net"] == net and row["ok"] is True
+        assert row["length"] == 30.0
+        assert row["points"] == row["expected"]
+        assert row["points"][0][1] == row["points"][1][1]
+    assert len(result["controls"]) == 7
+    assert all(row["refused"] for row in result["controls"].values())
+    verdict = (REPO / "evidence" / "700ah" / "independent-visual" / "VERDICT.md").read_text(encoding="utf-8")
+    assert "U5通过但整页拒绝" in verdict
+    assert "native" in verdict and "apply" in verdict
+
+
 # ============================ 543O：roadmap 稳定层与任务账同步（2026-11-06）
 #: 543 的权威验收账（两拓扑真机读数）与总索引（543/201x 状态）。路线图是稳定层，
 #: 它对 543 的每句话都必须能在这两处源头里找到同一句——否则稳定层就成了二手转述。
@@ -2100,6 +2296,7 @@ def test_draw_agent_assets_inventory_is_routed_and_covers_agent_workflow():
         "合同本身不是移动能力", "apply 仍零写拒绝",
         "plan_attachments", "只有两种简单形状的离线规划", "page_pins 空表也算未覆盖",
         "layout_after_move", "review_move_after", "collinear_wire_overlaps",
+        "sch.place_wire", "readback.merged", "connector/tests/572b-readback.test.mjs",
         "受影响线附件必须全覆盖", "只有离线 after，不是视觉通过或执行能力",
         "after-proof", "wireRoutes: straight", "replacement 必须同 net/to/rotation/glyph 且唯一",
         "没有通用 `isolate` / `attach` 命令", "多 group archipelago assembler 未实现",
@@ -2143,9 +2340,487 @@ def test_draw_agent_assets_inventory_links_and_implementation_anchors_exist():
         ("src/boardwise/commands/drawexplain.py", "def register_explain_parser"),
         ("src/boardwise/core/changeplan.py", "class PlanAttributeMove"),
         ("src/boardwise/core/changeplan.py", "class PlanAttachmentOp"),
-        ("src/boardwise/cli.py", "if plan.change.attachment_ops:"),
+        ("src/boardwise/cli.py", "if plan.change.attachment_ops or reoriented:"),
         ("src/boardwise/engines/readability.py", "def derive_netlist"),
     )
     for relative, marker in anchors:
         source = (REPO / relative).read_text(encoding="utf-8")
         assert marker in source, f"draw-agent-assets names an anchor missing in code: {relative} {marker}"
+
+
+def test_repose_v2_docs_match_the_contract_and_fake_only_boundary():
+    """The public repose claims must stay tied to the implementation and its limits."""
+    assets = (REPO / "docs" / "draw-agent-assets.md").read_text(encoding="utf-8")
+    draw = (REPO / "docs" / "draw.md").read_text(encoding="utf-8")
+    shared = (REPO / "tasks" / "shared-platform.md").read_text(encoding="utf-8")
+    for text in (assets, draw, shared):
+        for claim in ("moveVersion: 2", "toRotation", "after-proof", "fake"):
+            assert claim in text, f"repose v2 documentation lost {claim!r}"
+    combined = assets + draw + shared
+    for claim in ("LayoutPlan/file", "editor_pose", "keep", "镜像", "多器件"):
+        assert claim in combined, f"repose v2 documentation lost {claim!r}"
+    assert "无附件 v2 也必须有 proof" in assets
+    assert ("非共享端点" in draw or "non-shared-endpoint" in draw) and "90°" in draw
+
+    changeplan = (REPO / "src" / "boardwise" / "core" / "changeplan.py").read_text(encoding="utf-8")
+    moveblock = (REPO / "src" / "boardwise" / "engines" / "moveblock.py").read_text(encoding="utf-8")
+    agentadjusted = (REPO / "src" / "boardwise" / "engines" / "agentadjusted.py").read_text(encoding="utf-8")
+    cli = (REPO / "src" / "boardwise" / "cli.py").read_text(encoding="utf-8")
+    assert "move_version: int = 1" in changeplan
+    assert "to_rotation: float | None = None" in changeplan
+    assert "def rotation_of" in agentadjusted
+    assert "def _sibling_route_problems" in moveblock
+    assert "to_host_rotation" in moveblock
+    assert "editor_pose" in cli
+    assert "if plan.change.attachment_ops or reoriented:" in cli
+
+    for relative in (
+        "tests/test_700v_repose.py",
+        "tests/test_700v2_repose_after.py",
+        "tests/test_700v3_repose_live.py",
+        "tests/test_700v3a_sibling_routes.py",
+        "evidence/700v2/MAIN-REVIEW.md",
+        "evidence/700v3a/MAIN-REVIEW.md",
+    ):
+        assert (REPO / relative).is_file(), f"missing repose evidence: {relative}"
+
+# --------------------------------------------------------------------------
+# 700AI: `draw preflight` is the one read-only front door, and the docs must
+# say the same chain as the code.  These pins are deliberately about the
+# contract's *claims*, not a second implementation: the command's own tests
+# live in tests/test_700ai_draw_preflight.py.
+# --------------------------------------------------------------------------
+
+
+def test_700ai_draw_preflight_is_the_documented_front_door():
+    repo = REPO
+    cli = (repo / "src" / "boardwise" / "cli.py").read_text(encoding="utf-8")
+    assert "def _cmd_draw_preflight" in cli
+    assert '"preflight": _cmd_draw_preflight' in cli
+    # The refusal path must strip the executable next step, by construction.
+    assert 'payload["nextCommand"] = None' in cli
+
+    draw = (repo / "docs" / "draw.md").read_text(encoding="utf-8")
+    for claim in ("boardwise draw preflight", "page-size-unreadable",
+                  "page-size-mismatch", "project-level", "nextCommand",
+                  "read-only"):
+        assert claim in draw, f"docs/draw.md lost the preflight claim {claim!r}"
+    assert draw.index("## Preflight") < draw.index("## The flow")
+
+    skills = [
+        repo / ".agents" / "skills" / "boardwise" / "SKILL.md",
+        repo / ".kimi-code" / "skills" / "boardwise" / "SKILL.md",
+        repo / ".agents" / "skills" / "boardwise-draw" / "SKILL.md",
+        repo / ".kimi-code" / "skills" / "boardwise-draw" / "SKILL.md",
+    ]
+    for path in skills:
+        text = path.read_text(encoding="utf-8")
+        assert "boardwise draw preflight" in text, f"{path} lost preflight"
+        assert "profile → boardwise draw preflight" in text, (
+            f"{path} must state the one default chain starting at the profile"
+        )
+        assert "不默认 A4" in text, f"{path} must forbid the A4 default"
+    assert skills[0].read_bytes() == skills[1].read_bytes()
+    assert skills[2].read_bytes() == skills[3].read_bytes()
+
+    task = (repo / "tasks" / "700ai_draw_preflight.md").read_text(encoding="utf-8")
+    assert "profile → boardwise draw preflight → draw compile → draw plan → draw apply" in task
+    for claim in ("page-size-unreadable", "project", "nextCommand", "exit 4"):
+        assert claim in task, f"tasks/700ai_draw_preflight.md lost {claim!r}"
+
+
+# 700AJ: the preflight report is consumed by the rest of the chain; the public
+# docs must not stop at measuring a box and then tell the caller to retype it.
+def test_700aj_preflight_evidence_is_the_documented_compile_plan_apply_contract():
+    cli = (REPO / "src" / "boardwise" / "cli.py").read_text(encoding="utf-8")
+    for claim in (
+        'DRAW_PREFLIGHT_SCHEMA = "boardwise.draw-preflight/1"',
+        "def _draw_preflight_evidence",
+        "def _draw_page_title_block_unsupported",
+        "page-size-evidence-page-mismatch",
+        "landing_sheet_declaration_mismatch",
+        "--preflight <PREFLIGHT.json>",
+    ):
+        assert claim in cli, f"cli.py lost the 700AJ contract {claim!r}"
+
+    commands = (REPO / "src" / "boardwise" / "commands" / "draw.py").read_text(
+        encoding="utf-8"
+    )
+    assert commands.count('"--preflight", default=None') == 2, (
+        "compile and plan must each expose --preflight exactly once"
+    )
+
+    draw = (REPO / "docs" / "draw.md").read_text(encoding="utf-8")
+    for claim in (
+        "draw compile --preflight <PREFLIGHT.json>",
+        "draw plan --preflight <PREFLIGHT.json>",
+        "page-size-evidence-page-mismatch",
+        "landing_sheet_unreadable",
+        "landing_sheet_declaration_mismatch",
+        "page-title-block-unsupported",
+        "offline diagnostic",
+    ):
+        assert claim in draw, f"docs/draw.md lost the 700AJ claim {claim!r}"
+
+    assets = (REPO / "docs" / "draw-agent-assets.md").read_text(encoding="utf-8")
+    assert "`draw preflight` + `--preflight` 图幅证据" in assets
+    assert "test_700aj_page_size_chain.py" in assets
+    assert "纯离线显式 `--page-box` 只是诊断" in assets
+
+    task = (REPO / "tasks" / "700aj_page_size_chain.md").read_text(encoding="utf-8")
+    for claim in (
+        "page-size-mismatch", "page-size-evidence-page-mismatch",
+        "page-title-block-unsupported", "landing_sheet_unreadable",
+    ):
+        assert claim in task, f"700AJ task lost {claim!r}"
+
+    for relative in (
+        ".agents/skills/boardwise/SKILL.md",
+        ".kimi-code/skills/boardwise/SKILL.md",
+        ".agents/skills/boardwise-draw/SKILL.md",
+        ".kimi-code/skills/boardwise-draw/SKILL.md",
+    ):
+        text = (REPO / relative).read_text(encoding="utf-8")
+        assert "--preflight <报告>" in text, f"{relative} does not teach evidence handoff"
+        assert "live plan 重读目标页" in text, f"{relative} lost the live re-read"
+
+
+# 700AK: island spacing is inspectable as final geometry, not only as a frame
+# summary hidden inside the checker. These are documentation claims, while the
+# exact distances and negative controls live in test_700ak_page_spatial_audit.py.
+def test_700ak_page_spatial_audit_is_public_and_bounded():
+    source = (REPO / "src" / "boardwise" / "engines" / "readability.py").read_text(
+        encoding="utf-8"
+    )
+    keys = (
+        "page_spatial_audit",
+        "page_min_drawing_gap",
+        "page_min_frame_margin",
+        "page_min_drawing_margin",
+        "page_frame_utilization",
+        "page_drawing_utilization",
+    )
+    for key in keys:
+        assert f'"{key}"' in source, f"readability lost {key}"
+    assert "def _page_spatial_metrics" in source
+    assert "def _nearest_object_gap" in source
+    assert "def _run_run_gap" in source
+
+    draw = (REPO / "docs" / "draw.md").read_text(encoding="utf-8")
+    assert "### Island spatial audit (700AK)" in draw
+    for key in keys:
+        assert key in draw, f"docs/draw.md does not document {key}"
+    assert "pages[].metrics" in draw
+    assert "bounding-extent utilization" in draw
+    assert "None of these new" in draw and "moves an island" in draw
+
+    assets = (REPO / "docs" / "draw-agent-assets.md").read_text(encoding="utf-8")
+    assert "岛间距离与功能分区空间审计" in assets
+    assert "test_700ak_page_spatial_audit.py" in assets
+    assert "700AK 是空间审计，不是自动布局优化或视觉签字" in assets
+
+    task = (REPO / "tasks" / "700ak_page_spatial_audit.md").read_text(encoding="utf-8")
+    for key in keys:
+        assert key in task, f"700AK task lost {key}"
+    test_file = (REPO / "tests" / "test_700ak_page_spatial_audit.py").read_text(
+        encoding="utf-8"
+    )
+    assert "test_draw_compile_exposes_the_same_audit_in_json_and_the_page_document" in test_file
+
+
+# 700AL: the guarded multi-part move must not be documented as v2-only or as a
+# blanket refusal of every pre-existing junction. Exact pin/T/NC proofs live in
+# tests/test_700al_group_shared_t.py; these pins guard the public claims.
+def test_700al_group_shared_t_is_documented_with_its_proof_boundary():
+    agent = (REPO / "src" / "boardwise" / "engines" / "agentadjusted.py").read_text(
+        encoding="utf-8"
+    )
+    move = (REPO / "src" / "boardwise" / "engines" / "moveblock.py").read_text(
+        encoding="utf-8"
+    )
+    assert "700AL accepts it for a v1 translation too" in agent
+    assert "wirePaths is only read with a v2 toRotation" not in agent
+    assert "affected_junctions" in move
+    assert "唯一重证" in move
+    assert "migrated.get(index, junction)" in move
+
+    draw = (REPO / "docs" / "draw.md").read_text(encoding="utf-8")
+    assert "700Z / 700AB / 700AF / 700AL" in draw
+    assert "A v1 or v2 work order may state `wirePaths`" in draw
+    assert "v1 multi-part translation" in draw
+    assert "same non-empty net and the same" in draw
+    assert "participating-wire set" in draw
+    assert "two part writes, four wire redraws and exactly one save" in draw
+    assert "A v2 work order may state `wirePaths`" not in draw
+
+    assets = (REPO / "docs" / "draw-agent-assets.md").read_text(encoding="utf-8")
+    assert "700AL 多器件平移与既有 T 唯一迁移" in assets
+    assert "test_700al_group_shared_t.py" in assets
+    assert "700AL 只证明显式多器件共享 T 复合形状" in assets
+
+    for relative in (
+        ".agents/skills/boardwise-draw/SKILL.md",
+        ".kimi-code/skills/boardwise-draw/SKILL.md",
+    ):
+        text = (REPO / relative).read_text(encoding="utf-8")
+        assert "700AL 已扩到" in text
+        assert "既有 T 须同网同参与集唯一重证" in text
+        assert "live/native 未验收" in text
+
+    task = (REPO / "tasks" / "700al_group_shared_t.md").read_text(encoding="utf-8")
+    assert "两个移动器件 R1/R2" in task
+    assert "同参与导线关系唯一重证" in task
+    for relative in (
+        "evidence/700al/MAIN-REVIEW.md",
+        "evidence/700al/after.svg",
+        "evidence/700al/after.png",
+    ):
+        assert (REPO / relative).is_file(), f"missing 700AL evidence {relative}"
+
+
+# ==================== 700AN/700AO + 本机 DSH beta + LCEDA CLI（2026-12-05 文档同步）
+
+
+def test_700an_700ao_and_the_local_beta_summary_lead_the_roadmap():
+    """护 roadmap §1 顶部的 2026-12-05 现状摘要：三层（工作树 / 本机 beta / 规划）必须
+    分开写，700AN/700AO 的状态、本机 beta 的版本与性能边界、官方 CLI 的「未验证」都要在。
+
+    失效时的样子：读者把「本机装了 beta」读成「已发布」、把 RC 的 `compile ok` 读成
+    「视觉通过」、把 LCEDA CLI 适配器读成「官方 session 已验证」，或者摘要整段被删回去。
+
+    **本条只钉文案里的可复核事实与边界词**：`0.418/0.442/0.425/0.428` 与
+    :func:`test_the_local_beta_record_matches_its_measured_runs` 同源（tracked 任务书），
+    版本号钉 `0.6.5-beta.700an.2`，不钉 `dsh-plugin/package.json`（那份没 bump）。
+    """
+    roadmap = _squash((REPO / "docs" / "roadmap.md").read_text(encoding="utf-8"))
+    assert "2026-12-05 现状摘要" in roadmap, "roadmap §1 顶部丢了 2026-12-05 现状摘要"
+    assert "本机 beta" in roadmap and "规划" in roadmap, (
+        "summary lost its three-layer split (工作树 / 本机 beta / 规划)")
+    assert "700AN" in roadmap and "700AO" in roadmap, (
+        "roadmap no longer names the two drawing batches")
+    assert "转 700AO" in roadmap and "RC 未过视觉" in roadmap, (
+        "roadmap stopped saying the RC candidates failed visual review")
+    assert "0.6.5-beta.700an.2" in roadmap, "roadmap lost the local beta version"
+    for seconds in ("0.418", "0.442", "0.425", "0.428"):
+        assert seconds in roadmap, f"roadmap lost the measured RC compile time {seconds}"
+    assert "性能只覆盖 4 器件单岛 RC" in roadmap, (
+        "roadmap stopped bounding the performance reading to the 4-part RC input")
+    assert "不是可迁移包" in roadmap and "也没有视觉通过" in roadmap, (
+        "local install is being read as a release or a visual pass")
+    assert "官方真实 session 未验证" in roadmap, (
+        "roadmap stopped disclosing that the official LCEDA session is unverified")
+    assert "可选事实提供器" in roadmap and "部署适配" in roadmap, (
+        "roadmap lost the optional-provider / deployment-adaptation framing")
+
+
+def test_the_local_beta_record_matches_its_measured_runs():
+    """护 `tasks/700ap_dsh_beta.md`：版本、独立后端、15 files 279 passed / 1 skipped、
+    三次 compile 计时与几何一致，以及三条边界（不是发布/性能只限该输入/compile ok 不是
+    视觉通过）。arch/doctor/roadmap 与资产盘点必须指向同一份记录。
+
+    失效时：把本机安装写成发布、把性能外推到整板、或把 `ok=true` 写成视觉通过。
+    `outputs/` 是 gitignored 的产物，**只有它在场时**才跨验 `performance.json`（clone 下来
+    没有它也不红）；tracked 的任务书才是钉子本体。
+    """
+    beta = _squash((REPO / "tasks" / "700ap_dsh_beta.md").read_text(encoding="utf-8"))
+    assert "boardwise-dsh-0.6.5-beta.700an.2" in beta
+    assert "2A6BF8A8EC456AD6AAD10912BADB5EFA45B8F603B6B1B8645B9047323B40D5C4" in beta
+    assert "outputs/beta/700an-20261205/backend" in beta
+    assert "279 passed / 1 skipped" in beta
+    assert "不是可迁移包" in beta
+    assert "compile ok 不是视觉通过" in beta
+    assert "性能只限 4 器件单岛 RC" in beta or "性能只限" in beta
+    assert "0.418 / 0.442 / 0.425 s" in beta or "0.428" in beta
+
+    architecture = _squash((REPO / "docs" / "architecture.md").read_text(encoding="utf-8"))
+    assert "deployment adaptation, not a release" in architecture, (
+        "architecture stopped calling the local beta a deployment adaptation")
+    assert ".tmp_boardwise_dsh" in architecture and "recomputes nothing" in architecture
+    assert "neither a visual pass" in architecture, (
+        "architecture turned the beta compile ok into a visual pass")
+
+    assets = _squash((REPO / "docs" / "draw-agent-assets.md").read_text(encoding="utf-8"))
+    assert "700ap_dsh_beta.md" in assets, "资产盘点没有指向 beta 记录"
+    assert "performance.json" in assets, "资产盘点丢了性能记录指针"
+
+    perf_path = REPO / "outputs" / "beta" / "700an-20261205" / "performance.json"
+    if perf_path.is_file():
+        runs = json.loads(perf_path.read_text(encoding="utf-8"))
+        assert len(runs) == 3, "RC compile 性能记录不是三次"
+        seconds = [run["seconds"] for run in runs]
+        assert seconds == [0.418, 0.442, 0.425]
+        assert all(run["ok"] is True and run["pages"] == 2 for run in runs)
+        assert len({run["sha256"] for run in runs}) == 1, (
+            "三次 RC compile 的几何不再一致，性能结论失效")
+        mean = sum(seconds) / len(seconds)
+        assert f"{mean:.3f}" in beta, f"任务书的均值 {mean:.3f} 与实测不符"
+
+
+def test_the_lceda_cli_adapter_is_closed_and_documented_as_optional_evidence():
+    """护官方 LCEDA CLI 这一层的边界：`lceda_cli.py` 是 assembly owner 的**封闭只读**适配器
+    （三种 operation、不暴露任意 JS `invoke`、不产出 verdict、缺答案不当空 DRC），文档把它
+    写成**可选事实提供器**且**官方真实 session 未验证**；TASKMAP 里 700AN/700AO/700AP/
+    LCEDA-CLI 各恰好一行（append 防双执行）。
+
+    失效时的样子：给它加 `--invoke` 式任意 JS 入口、把 adapter 说成"官方 CLI 已接入"、
+    或把 fake runner 的 42 passed 写成真 session 验收。
+    """
+    source = (REPO / "src" / "boardwise" / "lceda_cli.py").read_text(encoding="utf-8")
+    assert "OPERATIONS = frozenset(" in source
+    for operation in ('"cached"', '"get-fresh"', '"schematic-fresh"'):
+        assert operation in source, f"adapter 丢了 operation {operation}"
+    for capability in ("PCB_Drc.getDrcResult", "PCB_Drc.checkDetailed", "SCH_Drc.check"):
+        assert capability in source, f"adapter 丢了能力 {capability}"
+    assert "unsupported LCEDA CLI operation" in source, (
+        "operation 不再是封闭映射，未知操作没被具名拒绝")
+    assert "boardwise.lceda-cli-evidence/1" in source
+    owners = (REPO / "contracts" / "module-owners.json").read_text(encoding="utf-8")
+    assert '"lceda_cli.py": "assembly"' in owners, "adapter 不再归 assembly"
+
+    assets = _squash((REPO / "docs" / "draw-agent-assets.md").read_text(encoding="utf-8"))
+    assert "官方 LCEDA CLI 适配" in assets
+    assert "不暴露官方客户端的任意 JS" in assets
+    assert "700AO（单模块内部网误发 port 标签）未开工" in assets, (
+        "资产缺口丢了 700AO")
+    assert "官方 LCEDA CLI 只到封闭 DRC adapter" in assets
+    assert "官方真实 session 未验证" in assets
+
+    for relative in (
+        "tasks/lceda_cli_readonly_adapter.md",
+        "tasks/lceda_cli_target_contract.md",
+        "tasks/lceda_cli_session_preflight.md",
+        "evidence/lceda-cli-inventory/README.md",
+        "tests/test_lceda_cli_adapter.py",
+    ):
+        assert (REPO / relative).is_file(), f"missing LCEDA CLI artifact {relative}"
+
+    preflight = _squash(
+        (REPO / "tasks" / "lceda_cli_session_preflight.md").read_text(encoding="utf-8"))
+    assert "绝不自动" in preflight and "不暴露任意 JS" in preflight
+    assert "UNAVAILABLE" in preflight, "没有目标 session 时的降级口径丢了"
+
+    taskmap = (REPO / "tasks" / "TASKMAP.md").read_text(encoding="utf-8")
+    for key in ("| 700AN |", "| 700AO |", "| 700AP |", "| LCEDA-CLI |"):
+        assert taskmap.count(key) == 1, f"TASKMAP 的 {key} 不是恰好一行（append 双执行）"
+    assert "fake runner" in taskmap and "不是真 session 验收" in taskmap, (
+        "TASKMAP 把 fake runner 读数写成了真 session 验收")
+    assert "outputs/beta/700an-20261205/INSTALL.md" in taskmap, (
+        "700AP 行丢了安装证据路径")
+
+    handoff = _squash((REPO / "docs" / "handoff.md").read_text(encoding="utf-8"))
+    assert "工作树已是混合未提交" in handoff, "handoff 又开始说工作树干净"
+    assert "700AO" in handoff and "lceda_cli_session_preflight" in handoff, (
+        "handoff 的下一步没指向 700AO 与 LCEDA session preflight")
+
+
+def test_close_parallel_routing_claim_distinguishes_preference_and_page_acceptance():
+    assets = (REPO / "docs" / "draw-agent-assets.md").read_text(encoding="utf-8")
+    row = next(line for line in assets.splitlines() if line.startswith("| 混合功能岛内的异网贴线与绕行 |"))
+    assert "`mixed-island`" in row and "三格是布线偏好" in row
+    assert "test_draw_close_parallel_runs.py" in row and "evidence/draw-close-runs/" in row
+    assert "真机文字及整页视觉待验" in row
+
+
+def test_divider_tap_asset_names_its_geometry_and_visual_boundary():
+    assets = (REPO / "docs" / "draw-agent-assets.md").read_text(encoding="utf-8")
+    row = next(line for line in assets.splitlines() if line.startswith("| 分压取样脚与旁脚重合 |"))
+    assert "三段实线接到同一 T 结点" in row and "原生整页视觉待验" in row
+    for name in ("test_draw_attachment_foreign_pin.py", "test_draw_island_attachment_refusal.py"):
+        assert name in row and (REPO / "tests" / name).is_file()
+
+
+def test_island_refusal_asset_names_the_engine_detail_and_cli_regression():
+    assets = (REPO / "docs" / "draw-agent-assets.md").read_text(encoding="utf-8")
+    row = next(line for line in assets.splitlines() if line.startswith("| 整页同时遇到几何硬错与样式超限 |"))
+    assert "`draw compile`" in row and "`RejectedCandidate.violations`" in row
+    assert "test_draw_island_mixed_refusal.py" in row
+
+def test_the_offline_layout_move_surface_is_built_and_documented():
+    """draw-offline-move: both `--layout` branches are real commands, and the docs
+    say what they really produce — the v2 schema, the real evidence kind, the
+    coverage gaps and the fact that `edit apply` refuses an offline plan.
+
+    The parser is checked, not just the prose: a doc that claims a mutually
+    exclusive required pair while the parser still makes `--evidence` mandatory
+    would be the "documented capability that does not exist" this file exists to
+    stop.
+    """
+    import argparse as _argparse
+
+    from boardwise import cli as _cli
+
+    def sub(parser, name):
+        for action in parser._actions:
+            choices = getattr(action, "choices", None)
+            if isinstance(choices, dict) and name in choices:
+                return choices[name]
+        raise AssertionError(f"the CLI parser has no {name!r} subcommand")
+
+    parser = _cli.build_parser()
+    move = sub(sub(parser, "draw"), "move-propose")
+    by_flag = {
+        flag: action
+        for action in move._actions
+        for flag in action.option_strings
+    }
+    assert "--layout" in by_flag and "--evidence" in by_flag
+    # Neither flag is mandatory on its own: the *pair* is, and the two parses
+    # below are what prove it (`--evidence` alone used to be `required=True`).
+    assert by_flag["--evidence"].required is False
+    assert by_flag["--layout"].required is False
+    assert by_flag["--layout"].nargs is None and by_flag["--evidence"].nargs is None
+    for argv in (
+        ["draw", "move-propose", "--designators", "R1", "--dx", "5", "--dy", "0",
+         "--reason", "x"],
+        ["draw", "move-propose", "--evidence", "e.json", "--layout", "l.json",
+         "--designators", "R1", "--dx", "5", "--dy", "0", "--reason", "x"],
+    ):
+        try:
+            parser.parse_args(argv)
+        except SystemExit as exc:      # argparse refuses, nothing is read
+            assert exc.code == 2
+        else:
+            raise AssertionError(f"the parser accepted a work order with no single source: {argv}")
+
+    plan = sub(sub(parser, "edit"), "plan")
+    for flag in ("--layout", "--circuit", "--presentation", "--profiles", "--page-box"):
+        assert any(flag in action.option_strings for action in plan._actions), flag
+
+    # The three apply anchors are three separate statements in the gate, and the
+    # structural layout ids are the half that survives deleting all three.
+    source = Path(_cli.__file__).read_text(encoding="utf-8")
+    gate_at = source.index("def _offline_plan_statement")
+    gate = source[gate_at:source.index("def _cmd_edit_apply")]
+    for anchor in ("OFFLINE_SOURCE_MODE", "OFFLINE_ID_KIND", "OFFLINE_EVIDENCE_SCHEMA"):
+        assert anchor in gate, f"the offline apply gate lost its {anchor} anchor"
+    for prefix in ("PART_PREFIX", "SEGMENT_PREFIX", "LABEL_PREFIX", "FLAG_PREFIX"):
+        assert prefix in gate, f"the offline apply gate lost its structural {prefix} check"
+
+    draw_text = (REPO / "docs" / "draw.md").read_text(encoding="utf-8")
+    for claim in (
+        "draw move-propose --layout",
+        "edit plan --move --layout",
+        "boardwise.agent-adjusted-move/2",
+        "boardwise-layout-plan",
+        "source.idKind: \"layout-index\"",
+        "coverage.complete: false",
+        "source.mode=offline-layout",
+        "source.idKind=layout-index",
+        "source.evidenceSchema=boardwise-layout-plan",
+        "layout:part:",
+        "layout:seg:",
+        "layout:label:",
+        "layout:flag:",
+        "readable, not executable",
+    ):
+        assert claim in draw_text, f"docs/draw.md lost the offline move claim: {claim}"
+
+    assets = _squash((REPO / "docs" / "draw-agent-assets.md").read_text(encoding="utf-8"))
+    for claim in (
+        "boardwise-layout-plan",
+        "offline-layout",
+        "layout-index",
+        "layout:part:",
+        "可读不可执行",
+    ):
+        assert claim in assets, f"draw-agent-assets lost the offline move boundary: {claim}"

@@ -1,9 +1,10 @@
 # 700V：move-block v2 单器件旋转合同与两个消费者
 
-> 状态：**合同内核切片通过，整批未完成并拆分**。ChangePlan v2 与因果测试已落，
-> 主代理亲看 316 行 diff 并独立复跑 86 passed；moveblock、live/fake apply、工作单和文档未做。
-> 原实施约 53 步超预算，后续拆为 700V2（离线 after）与 700V3（live/fake 执行）。
-> 证据：`evidence/700v/CHECKPOINT.md`。仍不做 P5、真机、镜像或自动布局。
+> 状态：**shared 旋转集成完成（离线/fake 边界）**。ChangePlan v2、700V2 离线 after、
+> 700V3 fake live、700V3A 兄弟线安全与公开文档均收口；最终完整聚焦
+> **615 passed in 23.87s**。证据：`evidence/700v/CHECKPOINT.md`、
+> `evidence/700v2/MAIN-REVIEW.md`、`evidence/700v3a/MAIN-REVIEW.md`。
+> 真机、P5、镜像、多器件和发布验收仍未做。
 
 ## ① 前因后果
 

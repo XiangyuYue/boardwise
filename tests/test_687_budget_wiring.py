@@ -12,11 +12,19 @@ The three claims pinned here:
 1. ``PageCompileBudget`` carries ``packing_max_nodes`` / ``packing_time_budget_s``
    at its tail, both ``None`` by default, and ``None`` **forwards nothing** — the
    packer's own defaults apply, which is what keeps a default page byte-identical
-   to the pre-687 one (pinned by a golden digest recorded from the cp backup of
-   the pre-change module, ``.tmp_687/pagecompiler_orig.py``).
+   to the pre-687 one (pinned by the golden digest below; its scene-3 entry was
+   re-anchored for 700AN, see the paragraph under the three claims).
 2. A stated bound reaches ``pagepacking.pack_frames`` as that parameter.
 3. A truncated page names the bound the **packer** says stopped it: a zero-second
    budget reads as a *time* stop and its action never claims a node budget.
+
+700AN re-anchor: the digest below now has to include scene 3's **legal**
+zero-candidate state.  Scene 3 is the chain with page-level ``mainPath`` marks;
+700AN refuses it before geometry with one named ``presentation-poor`` failure per
+marked edge, so ``pages == []`` and ``candidates == 0`` are the expected values,
+not a regression.  ``test_scene_three_stays_a_named_zero_candidate_refusal``
+states that state field by field instead of hiding it inside the hash, and checks
+that scenes 1/2 still deliver their eight pages each.
 
 No test asserts a measured duration. The timeout test uses a **zero-second**
 budget, which fires before the first candidate on every machine (686's own
@@ -212,8 +220,32 @@ def test_a_node_stop_quotes_the_packer_too() -> None:
 #: default budget. The fingerprint is every delivered module's id + frame (rounded
 #: to 1e-6, i.e. the 5-unit lattice, exact), the candidate count, every failure's
 #: category/subject, every rejection's variant/kind/category/action, and the notes.
-#: The changed module reproduces it exactly.
-GOLDEN_DIGEST = "e26b6e4b9d9bd799136f901d6d35ddd3c7101a2e3e8be876c95dbebc4020ccd7"
+#:
+#: 700AN changed only scene 3, and changed it *legally*: the two marked edges are
+#: now refused before geometry, so both spellings of that case have
+#: ``pages == []`` / ``candidates == 0`` and the same two named failures.  Scenes
+#: 1/2 still compile eight pages each with no failure, so the only movement is
+#: scene 3's zero-candidate state (stated explicitly in the test below).
+GOLDEN_DIGEST = "d1a320326bff1e17304f6d65d24f529dd1194017c1b188e4ce68ef1a9d576ba9"
+
+#: Scene 3's 700AN-legal state, written out field by field: nothing was placed,
+#: nothing was rejected from a search, each marked edge is named once, and the
+#: note says the refusal happened before geometry.  Both spellings (plain and
+#: compact) must match this — they are the same document until geometry starts.
+SCENE3_ZERO = {
+    "pages": [],
+    "candidates": 0,
+    "failures": [
+        ["presentation-poor", "presentationSpec.flow[pwr->rc]"],
+        ["presentation-poor", "presentationSpec.flow[rc->div]"],
+    ],
+    "rejected": [],
+    "notes": [
+        "boardwise-pagecompiler/1: refused 2 page-level mainPath edge(s) before "
+        "any geometry was placed — a page joins two modules by label or flag "
+        "only, never by a conductor (S-15 / multi-island sec.7)"
+    ],
+}
 
 
 def _fingerprint(result) -> dict:
@@ -266,6 +298,24 @@ def test_the_default_page_is_identical_to_the_pre_687_module() -> None:
             f"{name} pages={len(case['pages'])}" for name, case in sorted(cases.items())
         )
     )
+
+
+def test_scene_three_stays_a_named_zero_candidate_refusal() -> None:
+    """The changed part of the digest is explicit, not an opaque new hash.
+
+    700AN turned scene 3 into a legal refusal.  This test states that state
+    directly (pages/candidates/rejected empty, one named failure per marked edge,
+    the "before any geometry" note) and confirms scenes 1/2 still deliver eight
+    pages each with no failure, so the digest movement is accounted for.
+    """
+    for compact in (False, True):
+        case = _fingerprint(_default_page(3, compact))
+        assert case == SCENE3_ZERO, (compact, case)
+    for number in (1, 2):
+        for compact in (False, True):
+            delivered = _fingerprint(_default_page(number, compact))
+            assert len(delivered["pages"]) == 8, (number, compact)
+            assert delivered["failures"] == [], (number, compact)
 
 
 def test_the_two_spellings_of_the_default_compile_the_same_page() -> None:

@@ -213,36 +213,35 @@ def statement_points(page, net_id) -> set[tuple[float, float]]:
 
 #: The old-page baseline this batch may not move. These are the delivered 056
 #: fixture's own numbers, captured on the *pre-548* page compiler: the variant
-#: label, the page digest and the eight rejected variants in their order.
+#: label, the page digest and the rejected variants in their order. **700AN made
+#: the baseline the labelled scene (056 scene 2)**: scene 3 is a page-level
+#: `mainPath` page and is refused before the variant search, so it has no variant
+#: sequence left to pin.
 OLD_BEST_VARIANT = (
     "boardwise-pagecompiler/1 variant generation=0 columns=3 gap=1x "
     "order=pwr/rc/div"
 )
 OLD_BEST_DIGEST = (
-    "c179b6168108788bd936ed788bf6cfbf8a45de8350f46ad1f88b234a5d19c6cf"
+    "03823015ee2155c37f33c816a25c4727f6254f437dfd0d9ef69c3009b8fba9b0"
 )
 OLD_REJECTED = [
     "generation=0 columns=1 gap=1x order=pwr/rc/div",
     "generation=0 columns=1 gap=1.6x order=pwr/rc/div",
-    "generation=0 columns=2 gap=1x order=pwr/rc/div",
-    "generation=0 columns=2 gap=1.6x order=pwr/rc/div",
     "generation=1 columns=1 gap=1x order=pwr/rc/div",
     "generation=1 columns=1 gap=1.6x order=pwr/rc/div",
-    "generation=1 columns=2 gap=1x order=pwr/rc/div",
-    "generation=1 columns=2 gap=1.6x order=pwr/rc/div",
 ]
 
 
 def test_without_the_declaration_the_old_variant_labels_and_page_digest_are_unchanged():
     """§30C: 未写新键的 variant 序列逐项相同，旧 digest 不变."""
-    scene = p056.scenes()[3]
+    scene = p056.scenes()[2]
     presentation = scene.presentation
     assert presentation.page_arrangement is None
     assert "pageArrangement" not in presentation.to_jsonable()
 
     result = compile_both(scene)
     assert result.ok, p056.render(result)
-    assert len(result.pages) == 4
+    assert len(result.pages) == 8
     best = result.pages[0]
     assert best.notes[0] == OLD_BEST_VARIANT
     assert best.page_geometry_sha256() == OLD_BEST_DIGEST
@@ -318,44 +317,23 @@ def test_compact_produces_a_legal_page_whose_geometry_sits_in_its_frames():
 # --------------------------------------- 3. mainPath 跨岛导线，不是静默 label
 
 
-def test_a_main_path_edge_is_wired_across_islands_and_never_silently_labelled():
-    """§30C: mainPath 是否相邻由真实页面几何/通道决定，不能静默降级为名字."""
+def test_a_main_path_edge_is_refused_before_a_packed_page_is_built():
+    """§30C's scene under 700AN: the mark is refused, packed or not.
+
+    The old test pinned a real cross-island wire on a packed page. A page joins two
+    islands by label or flag only, so the same scene now pins the earlier, named
+    refusal — and ``rejected == []`` says no packing variant was ever built.
+    """
     scene = p056.scenes()[3]
-    result, page, presentation = compact_page(scene)
-    assert_clean(page, scene, presentation)
-
-    frames = {module.id: module.frame for module in page.modules}
-    cross = p056.cross_wires(page)
-    cross_nets = {segment.net for segment in cross}
-    assert cross, "a packed page with a mainPath edge must carry a real cross-module wire"
-
-    # 056 scene 3's two main-path edges: pwr -> rc on 3V3, rc -> div on 3V3F.
-    for net_id, (left, right) in {"3V3": ("pwr", "rc"), "3V3F": ("rc", "div")}.items():
-        stated = p056.net_names(page)[net_id]
-        assert stated == {"wire"}, (
-            f"net {net_id!r} is stated as {sorted(stated)} on the page; a mainPath "
-            "edge is one whole wire, not a name"
-        )
-        assert net_id in cross_nets
-        ends = {
-            p056._frame_of(segment.points[0], frames)
-            for segment in cross
-            if segment.net == net_id
-        } | {
-            p056._frame_of(segment.points[-1], frames)
-            for segment in cross
-            if segment.net == net_id
-        }
-        assert ends == {left, right}, (
-            f"net {net_id!r} crosses {sorted(ends)}, not exactly {left} -> {right}"
-        )
-        assert not [label for label in page.plan.labels if label.net == net_id], (
-            f"net {net_id!r} is also named; one net stated two ways"
-        )
-        for module_id in (left, right):
-            port = module_named(page, module_id).port(net_id)
-            assert port is not None and port.kind == "wire"
-            assert port.partner == (right if module_id == left else left)
+    result = p056.compile_scene(scene)
+    assert not result.ok
+    assert result.rejected == [], "refused before any packing variant was built"
+    assert [item.subject for item in result.failures] == [
+        "presentationSpec.flow[pwr->rc]",
+        "presentationSpec.flow[rc->div]",
+    ], result.render_failures()
+    assert "跨岛 0 导线" in result.failures[0].detail
+    assert "drop the mainPath mark" in result.failures[0].action
 
 
 def test_a_packed_page_does_not_read_the_grid_s_adjacency_for_a_main_path_edge():
@@ -399,11 +377,10 @@ def test_a_packed_page_does_not_read_the_grid_s_adjacency_for_a_main_path_edge()
     # two columns apart there, and a grid page would name the edge.
     assert pc._adjacent(0, 2, 3, 3) is False
     style, reason = pc._net_style(ctx, variant, "A", index)
-    assert style == pc.PAGE_PORT_WIRE, (
-        "a packed page decided the mainPath edge by the old grid's adjacency: "
-        + reason
+    assert style == pc.PAGE_PORT_LABEL, (
+        "a packed page still turned a mainPath edge into a conductor: " + reason
     )
-    assert "packs its frames" in reason
+    assert "cross-island conductor" in reason
 
 
 # ------------------------------------------- 4. packer unsat -> 旧 grid 回退
@@ -445,7 +422,7 @@ def refused_result(status, code, detail):
 
 def test_when_the_packer_is_unsat_the_old_grid_page_comes_back_legal(monkeypatch):
     """§30C: unsat 是「这个离散角点空间放不下」，旧 grid 回退且回退页合法."""
-    scene = p056.scenes()[3]
+    scene = p056.scenes()[2]
     baseline = compile_both(scene)
     assert baseline.ok, p056.render(baseline)
 
@@ -583,7 +560,7 @@ def test_the_three_bad_packer_answers_are_told_apart(monkeypatch):
 
 def test_every_port_is_replayed_from_a_clean_candidate_and_the_final_geometry():
     """§30C: 每轮从原 module candidate 的干净副本重建；frame 与端口一致."""
-    scene = p056.scenes()[3]
+    scene = p056.scenes()[2]
     presentation = compact_spec(scene.presentation)
     result, page, _ = compact_page(scene, presentation=presentation)
     assert_clean(page, scene, presentation)
@@ -646,7 +623,7 @@ def test_a_three_module_page_the_grid_cannot_hold_but_a_ragged_fill_can():
     three-module fixture, not the real delivery sheet: the page stays far below
     1170×825 and the test says so.
     """
-    scene = p056.scenes()[3]
+    scene = p056.scenes()[2]
     baseline = compile_both(scene)
     assert baseline.ok, p056.render(baseline)
     generous = compact_page(scene)[1]
@@ -707,7 +684,9 @@ def test_a_three_module_page_the_grid_cannot_hold_but_a_ragged_fill_can():
     page = packed[0]
     assert page.page_box == page_box
     assert_clean(page, scene, compact_spec(scene.presentation), small)
-    assert p056.cross_wires(page), "the tight page must still carry its cross-island wire"
+    assert p056.cross_wires(page) == [], (
+        "700AN: a page never carries a cross-island wire, tight page or not"
+    )
     for module in page.modules:
         assert _inside_box(module.frame, page_box), (
             f"module {module.id!r} frame {module.frame} leaves the small page {page_box}"

@@ -287,9 +287,17 @@ def test_a_landing_whose_sheet_cannot_be_read_is_refused(monkeypatch, tmp_path, 
     assert editor.writes == []
 
 
-def test_a_stated_page_box_is_the_fallback_for_an_unreadable_sheet(
+def test_a_stated_page_box_is_not_a_fallback_for_an_unreadable_sheet(
     monkeypatch, tmp_path, capsys
 ):
+    """700AJ: the stated box is a declaration, not a reading.
+
+    ``--page-box`` used to become ``sheet`` whenever the page's own source answered
+    nothing (`live_box or stated`), which is the "assume the sheet" shape this
+    guard exists to stop: an island page packed for one sheet would land on
+    whatever the operator typed.  The page now has to be readable; the declared box
+    is recorded as a declaration and the landing is refused, zero-write.
+    """
     editor = _PageEditor(page="page-1", attrs={})
     _stub_editor(monkeypatch, editor)
     _stub_export(monkeypatch)
@@ -298,9 +306,12 @@ def test_a_stated_page_box_is_the_fallback_for_an_unreadable_sheet(
     code = _apply(tmp_path, path, page_box="0,0,1170,825")
 
     payload = json.loads((tmp_path / "apply.json").read_text(encoding="utf-8"))
-    assert payload["reason"] != "landing_sheet_unreadable", capsys.readouterr().out
-    assert payload["titleBlock"]["source"] == "--page-box", payload["titleBlock"]
+    assert code == 5, capsys.readouterr().out
+    assert payload["reason"] == "landing_sheet_unreadable", payload["notes"]
+    assert payload["titleBlock"]["livePageBox"] is None
     assert payload["titleBlock"]["statedPageBox"] == [0.0, 0.0, 1170.0, 825.0]
+    assert editor.writes == [], "nothing may be written for an unreadable page"
+    assert payload["write"]["calls"] == 0
 
 
 def test_a_protected_island_plan_gets_past_the_guard(monkeypatch, tmp_path):
@@ -419,21 +430,31 @@ def test_a_page_that_draws_no_block_is_not_a_mismatch(monkeypatch, tmp_path):
     ), payload["notes"]
 
 
-def test_a_stated_page_box_falls_back_to_the_compiled_corner(monkeypatch, tmp_path):
-    """No attributes read and only ``--page-box`` stated: the derivation is the
-    compile stage's own, so it cannot invent a mismatch — and it says the corner
-    is an assumption (634A-07's disclosure, on the landing side)."""
-    editor = _PageEditor(page="page-1", attrs={})
+def test_a_stated_page_box_that_disagrees_with_the_live_sheet_is_refused(
+    monkeypatch, tmp_path, capsys
+):
+    """700AJ: a readable page outvotes the declaration, and the conflict is named.
+
+    The plan itself was packed for the same 1655x1170 box the operator states, so
+    the recorded-vs-live comparison alone would report `landing_sheet_mismatch`.
+    The declaration is compared against the page it names **first**: a manual sheet
+    that contradicts the measured one is its own refusal, not a number silently
+    dropped in favour of the live read.
+    """
+    editor = _PageEditor(page="page-1")  # live A4: 1170x825, from LIVE_SHEET
     _stub_editor(monkeypatch, editor)
     _stub_export(monkeypatch)
-    path, _plan_obj = _flyback_plan(tmp_path, page_box="0,0,1170,825")
+    path, _plan_obj = _flyback_plan(tmp_path, page_box="0,0,1655,1170")
 
-    _apply(tmp_path, path, page_box="0,0,1170,825")
+    code = _apply(tmp_path, path, page_box="0,0,1655,1170")
 
     payload = json.loads((tmp_path / "apply.json").read_text(encoding="utf-8"))
-    assert payload["reason"] != "landing_title_block_mismatch", payload["notes"]
-    assert payload["titleBlock"]["liveTitleBlock"] == list(LIVE_TITLE_BLOCK)
-    assert any("assumed" in note for note in payload["notes"]), payload["notes"]
+    assert code == 5, capsys.readouterr().out
+    assert payload["reason"] == "landing_sheet_declaration_mismatch", payload["notes"]
+    assert payload["titleBlock"]["livePageBox"] == [0.0, 0.0, 1170.0, 825.0]
+    assert payload["titleBlock"]["statedPageBox"] == [0.0, 0.0, 1655.0, 1170.0]
+    assert editor.writes == [], "the declaration conflict is zero-write"
+    assert payload["write"]["calls"] == 0
 
 
 def test_a_single_module_landing_is_untouched(monkeypatch, tmp_path):

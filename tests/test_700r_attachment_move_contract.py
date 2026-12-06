@@ -208,9 +208,9 @@ def _component_value_payload() -> dict:
 # --------------------------------------------------------------------------
 
 
-def test_the_attachment_vocabulary_is_closed_to_the_two_kinds_and_two_actions():
+def test_the_attachment_vocabulary_is_closed_to_the_two_kinds_and_three_actions():
     assert ATTACHMENT_OP_KINDS == ("netlabel", "netflag")
-    assert ATTACHMENT_OP_ACTIONS == ("keep", "move-with-group")
+    assert ATTACHMENT_OP_ACTIONS == ("keep", "move-with-group", "move-to")
     assert PlanAttachmentOp().move_version == 1
 
 

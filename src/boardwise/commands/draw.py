@@ -222,6 +222,17 @@ def register_draw_parser(sub: Any, *, force_help: str) -> None:
         ),
     )
     draw_compile.add_argument(
+        "--preflight", default=None, metavar="PATH",
+        help=(
+            "The `boardwise draw preflight --json` report for the page this drawing "
+            "is for: its proved `pageBox` is the sheet (and its `sheetAttrs` the "
+            "page's own title block), so a drawing is compiled for the sheet the "
+            "page really is instead of a stated guess. A refused or sheetless "
+            "report is refused by name — this never falls back to A4. An explicit "
+            "--page-box must agree with it."
+        ),
+    )
+    draw_compile.add_argument(
         "--out", dest="out_path", default=None, metavar="DIR",
         help="Where the previews go (default: outputs/054_drawcompile).",
     )
@@ -301,6 +312,15 @@ def register_draw_parser(sub: Any, *, force_help: str) -> None:
     draw_plan.add_argument(
         "--page-box", default=None, metavar="X0,Y0,X1,Y1",
         help="The sheet to draw into (see `draw compile --page-box`).",
+    )
+    draw_plan.add_argument(
+        "--preflight", default=None, metavar="PATH",
+        help=(
+            "The `boardwise draw preflight --json` report for the page this plan is "
+            "for (see `draw compile --preflight`). Bound to a live page, the sheet is "
+            "still re-read off that page before anything is compiled or built, and a "
+            "report that disagrees with it is refused (`page-size-mismatch`)."
+        ),
     )
     draw_plan.add_argument(
         "--keep-names", action="store_true",
@@ -424,10 +444,12 @@ def register_draw_parser(sub: Any, *, force_help: str) -> None:
     draw_apply.add_argument(
         "--page-box", default=None, metavar="X0,Y0,X1,Y1",
         help=(
-            "The sheet the drawing is landing on, in canvas units — the override "
-            "for a page whose own attributes could not be read back (533: the "
-            "landing reads them off the live page first and only falls back to "
-            "this). An island-page plan is refused without one of the two."
+            "An *extra consistency declaration* about the sheet the drawing lands "
+            "on, in canvas units. It cannot replace reading the page: the landing "
+            "reads the sheet off the live page itself and refuses "
+            "(`landing_sheet_unreadable`) when that read states no Width/Height, "
+            "even with this flag. A declaration that disagrees with the readable "
+            "page is refused too (`landing_sheet_declaration_mismatch`)."
         ),
     )
     draw_apply.add_argument(
@@ -850,14 +872,53 @@ def register_draw_parser(sub: Any, *, force_help: str) -> None:
 
     draw_move_propose = draw_sub.add_parser(
         "move-propose",
-        help="Propose an agent-adjusted move from V4 evidence (no live writes).",
+        help="Propose an agent-adjusted move from V4 evidence or an offline layout.",
         description=(
             "Validate designators, grid delta and a semantic reason, then write an "
             "agent-adjusted work order. Target occupancy and netlist identity stay "
-            "unproven until the existing edit plan/apply --move path judges them."
+            "unproven until the existing edit plan/apply --move path judges them. "
+            "Two exclusive ways in: --evidence (V4 page evidence, v1 order) and "
+            "--layout (a saved boardwise-layout-plan, v2 order bound to the bytes "
+            "of the layout, circuit, presentation, profiles and page box)."
         ),
     )
-    draw_move_propose.add_argument("--evidence", required=True, metavar="PATH")
+    move_source = draw_move_propose.add_mutually_exclusive_group(required=True)
+    move_source.add_argument(
+        "--evidence", metavar="PATH",
+        help=(
+            "The V4 page evidence the move was read from. Writes the v1 order, "
+            "whose JSON and exit codes are byte-for-byte what they always were."
+        ),
+    )
+    move_source.add_argument(
+        "--layout", metavar="PATH",
+        help=(
+            "An offline boardwise-layout-plan. Writes the v2 order: "
+            "schema boardwise.agent-adjusted-move/2, evidenceSchema "
+            "boardwise-layout-plan, five input hashes, null host identity and "
+            "coverage.complete=false. Needs --circuit, --presentation, "
+            "--profiles and --page-box; nothing live is read or written."
+        ),
+    )
+    draw_move_propose.add_argument(
+        "--circuit", default="", metavar="PATH",
+        help="For `--layout`: the CircuitSpec the layout was drawn from (hashed).",
+    )
+    draw_move_propose.add_argument(
+        "--profiles", default="", metavar="PATH",
+        help=(
+            "For `--layout`: the measured symbol profile book (hashed). A placed "
+            "part with no profile is refused by name before any planning."
+        ),
+    )
+    draw_move_propose.add_argument(
+        "--page-box", dest="page_box", default="", metavar="X0,Y0,X1,Y1",
+        help=(
+            "For `--layout`: the page box, four numbers. A LayoutPlan stores no "
+            "page box, so this is required; its hash is the canonical text's, not "
+            "a file's."
+        ),
+    )
     draw_move_propose.add_argument("--designators", required=True, metavar="R7,C9")
     draw_move_propose.add_argument("--dx", required=True, metavar="UNITS")
     draw_move_propose.add_argument("--dy", required=True, metavar="UNITS")
@@ -1086,7 +1147,44 @@ def register_edit_parser(sub: Any, *, force_help: str) -> None:
             "another schema and a disagreeing group are all named refusals (exit 5, "
             "no bridge call). The plan then records `route: \"agent-adjusted\"`, a "
             "label for where the proposal came from — not a proof that the move is "
-            "right: the live move-block guards still decide that."
+            "right: the live move-block guards still decide that. With `--layout` "
+            "this flag becomes mandatory: an offline plan takes its designators, "
+            "delta and semantic reason from the order alone."
+        ),
+    )
+    # ---- offline layout: the same planner, no bridge -------------------------
+    edit_plan.add_argument(
+        "--layout", default=None, metavar="PATH",
+        help=(
+            "Plan a move **offline** from a saved boardwise-layout-plan instead of "
+            "the live page. Needs --work-order (a v2 order from `draw move-propose "
+            "--layout`, whose five input hashes are re-checked here), --circuit, "
+            "--presentation, --profiles and --page-box, and it refuses "
+            "--designators/--dx/--dy: the semantics come from the order, never from "
+            "the call. Everything is read and judged before the bridge is opened; "
+            "the plan records source.mode=offline-layout and is written with the "
+            "existing move-block planner, followed by `<plan>.after.json`. The live "
+            "branch does not change when this flag is absent."
+        ),
+    )
+    edit_plan.add_argument(
+        "--circuit", default=None, metavar="PATH",
+        help="For `--layout`: the CircuitSpec the layout was drawn from (hash-bound).",
+    )
+    edit_plan.add_argument(
+        "--presentation", default=None, metavar="PATH",
+        help="For `--layout`: the PresentationSpec the layout was drawn from (hash-bound).",
+    )
+    edit_plan.add_argument(
+        "--profiles", default=None, metavar="PATH",
+        help="For `--layout`: the measured symbol profile book (hash-bound).",
+    )
+    edit_plan.add_argument(
+        "--page-box", dest="page_box", default=None, metavar="X0,Y0,X1,Y1",
+        help=(
+            "For `--layout`: the page box, four numbers. A LayoutPlan stores none, "
+            "so the after input is refused without it; the order hashes the "
+            "canonical text."
         ),
     )
     for flag, text in (
@@ -1411,3 +1509,73 @@ def dispatch_pintable(
 ) -> int:
     """Resolve the pin-table check through its historical live registry."""
     return handlers[args.pintable_command](args)
+
+
+def register_preflight_parser(draw_sub: Any) -> None:
+    """700AI: the read-only front door, registered after `explain`."""
+    # ---- 700AI: the read-only front door ---------------------------------
+    draw_preflight = draw_sub.add_parser(
+        "preflight",
+        help=(
+            "Read-only: prove the page, sheet, pool and write policy before "
+            "compile or apply. Nothing is compiled or written."
+        ),
+        description=(
+            "Read every precondition the landing chain used to discover after a "
+            "35-minute run: the daemon/window identity and versions, the current "
+            "process's write authorisation for the focused project, the page "
+            "identity (or the blank-page scan when --page is absent), the page's "
+            "**real** Width/Height and title-block keep-outs, the project-level "
+            "designator pool, and — with --layout — that the saved document is a "
+            "LayoutPlan/PageLayoutPlan and its parts still allocate. Reads only: "
+            "no compile, no plan, no apply, no write. Exit 0 every check passed / "
+            "2 the live environment or an input could not be read / 4 the checks "
+            "ran and refused. nextCommand is present only at exit 0."
+        ),
+    )
+    draw_preflight.add_argument(
+        "--page", default=None, metavar="UUID",
+        help=(
+            "Bind the preflight to this page. Omit it to scan the focused "
+            "schematic for provably empty pages (0 = creation is allowed but a "
+            "real sheet size cannot be read; 1 = reuse it; more = ambiguity)."
+        ),
+    )
+    draw_preflight.add_argument(
+        "--project", default=None, metavar="NAME_OR_UUID",
+        help="Which editor window to read (the daemon will not guess between windows).",
+    )
+    draw_preflight.add_argument(
+        "--instance", default=None, metavar="INSTANCE_ID",
+        help="The same choice by window key, for a window that cannot name a project.",
+    )
+    draw_preflight.add_argument(
+        "--port", type=int, default=None, help="Daemon port (default: 61190).",
+    )
+    draw_preflight.add_argument(
+        "--layout", default=None, metavar="PATH",
+        help=(
+            "Optional saved LayoutPlan or PageLayoutPlan: its type is checked, "
+            "a PageLayoutPlan's pageBox is compared with the live sheet, and its "
+            "parts' designators are previewed against the pool."
+        ),
+    )
+    draw_preflight.add_argument(
+        "--new-page", action="store_true",
+        help=(
+            "State that this run intends to create a page. With a provably empty "
+            "page already present the flag is refused with the reuse command; "
+            "with none, creation is allowed but the sheet is still unknown."
+        ),
+    )
+    draw_preflight.add_argument(
+        "--keep-names", action="store_true",
+        help=(
+            "Preview each layout part under its spec id, checked for the "
+            "allocator's shape and for a pool collision (036b)."
+        ),
+    )
+    draw_preflight.add_argument(
+        "--json", dest="json_path", metavar="PATH",
+        help="Write the machine-readable checks/problems/nextCommand result.",
+    )

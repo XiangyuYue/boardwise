@@ -1576,9 +1576,17 @@ ACTIONS: tuple[Action, ...] = (
     ),
     Action(
         name="sch.place_wire",
-        summary="Place a wire polyline, optionally naming its net.",
+        summary=(
+            "Place a wire and read back its path. Collinear extensions at either "
+            "end need a matching requested and reported net. Unreadable or ambiguous "
+            "geometry and unverified extension identity give landed=null. A missing segment, "
+            "unexplained branch or conflicting net raises CONNECTOR_ERROR."
+        ),
         params=("points", "net", "pageUuid"),
-        returns="{uuid}",
+        returns=(
+            "{uuid, net, points, landed, readback: {landed, points?, maxDelta?, "
+            "net?, merged?, netMismatch?, basis, readError?}}"
+        ),
         params_schema=(
             "points: [[x, y], …] (2+ points); net: optional net name carried by the wire; "
             "pageUuid: refuse to write unless the focused page matches"

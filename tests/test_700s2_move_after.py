@@ -342,12 +342,13 @@ def test_a_stale_wire_net_is_refused():
     _refused(lambda: _apply(_before(), plan), "stale wire")
 
 
-def test_a_junction_on_the_affected_wire_is_refused():
+def test_a_junction_without_an_after_proof_is_refused():
+    """700AL did not blanket-allow tees: this one has no matching after T."""
     before = _before()
     before.junctions.append(LayoutJunction(net="MID", x=100.0, y=300.0))
     _refused(
         lambda: _apply(before, _keep_plan()),
-        "junctions[0]", "第一版不猜",
+        "junctions[0]", "唯一重证",
     )
 
 

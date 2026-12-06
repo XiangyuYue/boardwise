@@ -56,6 +56,9 @@ TOP_EXIT_CODES = {
     # 652: `review-net` answers a read-only netlist question — 0 answered,
     # 2 the parameters or the queried name were refused, 3 the model is empty.
     "review-net": [0, 2, 3],
+    # LCEDA status/preflight/DRC are read-only: 2 is an output/input refusal,
+    # 3 means static discovery, identity or native evidence is not verifiable.
+    "lceda": [0, 2, 3],
 }
 SUBCOMMAND_EXIT_CODES = {
     "review.finalize": [0, 1, 2, 3],

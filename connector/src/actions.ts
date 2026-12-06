@@ -8186,17 +8186,16 @@ async function numberState(obj: any, name: string): Promise<number | null> {
 
 /** Flatten `[x,y,…]` or `[[x,y],…]` into a flat list; `null` when it is neither. */
 function flattenPoints(value: unknown): number[] | null {
-  if (!Array.isArray(value) || value.length < 4) return null;
-  const out: number[] = [];
-  for (const item of value) {
-    if (Array.isArray(item)) {
-      if (item.length < 2) return null;
-      out.push(Number(item[0]), Number(item[1]));
-    } else {
-      out.push(Number(item));
-    }
+  if (!Array.isArray(value)) return null;
+  const entries = Array.from(value);
+  const nested = entries.every((p) => Array.isArray(p) && p.length === 2);
+  const scalars = nested ? entries.flatMap((p) => [p[0], p[1]]) : entries;
+  if (scalars.length < 4 || scalars.length % 2 !== 0) return null;
+  if (!scalars.every((v) => typeof v === 'number' || (typeof v === 'string' && v.trim()))) {
+    return null;
   }
-  return out.every((n) => Number.isFinite(n)) ? out : null;
+  const flat = scalars.map(Number);
+  return flat.every(Number.isFinite) ? flat : null;
 }
 
 /**
@@ -8215,6 +8214,94 @@ async function wirePointsOf(obj: any): Promise<number[] | null> {
   for (const name of ['Line', 'PointArr', 'Points', 'PointArray', 'Polyline']) {
     const flat = flattenPoints(await getState(obj, name));
     if (flat) return flat;
+  }
+  return null;
+}
+
+type WirePoint = [number, number];
+
+function wirePoints(flat: number[]): WirePoint[] {
+  const points: WirePoint[] = [];
+  for (let i = 0; i < flat.length; i += 2) points.push([flat[i], flat[i + 1]]);
+  return points;
+}
+
+/** V4 can return independently ordered endpoint pairs with repeated junctions.
+ * Once recognised, only the reported edges count: a walk through the flat array
+ * would invent a conductor between the end of one pair and the next start. */
+function wireReadPath(points: WirePoint[]): WirePoint[] | null {
+  if (points.length < 4 || points.length % 2 || new Set(points.map(String)).size === points.length) {
+    return points;
+  }
+  const neighbours = new Map<string, WirePoint[]>();
+  for (let i = 0; i < points.length; i += 2) {
+    for (const [from, to] of [[points[i], points[i + 1]], [points[i + 1], points[i]]]) {
+      const key = String(from);
+      const connected = neighbours.get(key) ?? [];
+      if (key === String(to) || connected.length === 2) return null;
+      connected.push(to);
+      neighbours.set(key, connected);
+    }
+  }
+  const ends = [...neighbours.values()].filter((adjacent) => adjacent.length === 1);
+  if (ends.length !== 2) return null;
+  const start = points.find((p) => neighbours.get(String(p))!.length === 1)!;
+  const path = [start];
+  let previous: WirePoint | undefined;
+  let current = start;
+  while (true) {
+    const next = neighbours.get(String(current))!.find((p) => String(p) !== String(previous));
+    if (!next) break;
+    path.push(next);
+    previous = current;
+    current = next;
+  }
+  return path.length === points.length / 2 + 1 ? path : null;
+}
+
+/** Keep bends and direction reversals; coalesce only redundant straight points. */
+function wireCorners(path: WirePoint[]): WirePoint[] {
+  const corners: WirePoint[] = [];
+  for (const point of path) {
+    const previous = corners[corners.length - 1];
+    if (previous && point[0] === previous[0] && point[1] === previous[1]) continue;
+    if (corners.length >= 2) {
+      const before = corners[corners.length - 2];
+      const dx = previous[0] - before[0], dy = previous[1] - before[1];
+      const nx = point[0] - previous[0], ny = point[1] - previous[1];
+      if (dx * ny === dy * nx && dx * nx + dy * ny > 0) corners.pop();
+    }
+    corners.push(point);
+  }
+  return corners;
+}
+
+function nearWirePoint(a: WirePoint, b: WirePoint): boolean {
+  return Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) <= READBACK_TOLERANCE;
+}
+
+/** The measured endpoint must reach the requested tip along the outgoing ray.
+ * Both distances are in drawing units, independent of the wire's length. */
+function coversWireEnd(tip: WirePoint, inside: WirePoint, measured: WirePoint): boolean {
+  if (nearWirePoint(tip, measured)) return true;
+  const dx = tip[0] - inside[0], dy = tip[1] - inside[1];
+  const mx = measured[0] - tip[0], my = measured[1] - tip[1];
+  return dx * mx + dy * my >= 0
+    && Math.abs(dx * my - dy * mx) <= READBACK_TOLERANCE * Math.hypot(dx, dy);
+}
+
+function wireRouteMatch(wanted: WirePoint[], path: WirePoint[]): 'equivalent' | 'extended' | null {
+  const actual = wireCorners(path);
+  const corners = wireCorners(wanted);
+  const last = corners.length - 1;
+  if (last < 1 || actual.length !== corners.length) return null;
+  for (const oriented of [actual, [...actual].reverse()]) {
+    if (!corners.slice(1, last).every((p, i) => nearWirePoint(p, oriented[i + 1]))) continue;
+    if (nearWirePoint(corners[0], oriented[0]) && nearWirePoint(corners[last], oriented[last])) {
+      return 'equivalent';
+    }
+    if (coversWireEnd(corners[0], corners[1], oriented[0])
+        && coversWireEnd(corners[last], corners[last - 1], oriented[last])) return 'extended';
   }
   return null;
 }
@@ -8238,30 +8325,6 @@ async function wirePointsOf(obj: any): Promise<number[] | null> {
  * third reading exists: the points are not sorted, not partially reordered, not
  * translated, padded or trimmed, and a length difference is still `null`.
  */
-/** Unique coordinates of a flat point report; this is a set, never a path. */
-function uniqueCoordinates(points: number[]): Set<string> {
-  const out = new Set<string>();
-  for (let i = 0; i + 1 < points.length; i += 2) out.add(`${points[i]},${points[i + 1]}`);
-  return out;
-}
-
-/**
- * Do two reports carry exactly the same unique coordinates?
- *
- * The host may merge a new wire into a pin and report the same vertices again in
- * a different order. Only that duplicate-heavy shape gets this reading; a plain
- * permutation with no extra points stays with maxCoordinateDelta's strict path
- * comparison, so 696B1's three-point swap remains a mismatch. This deliberately
- * does not claim to reconstruct edges from a host point set.
- */
-function sameUniqueCoordinates(wanted: number[], read: number[]): boolean {
-  const a = uniqueCoordinates(wanted);
-  const b = uniqueCoordinates(read);
-  if (a.size !== b.size) return false;
-  for (const point of a) if (!b.has(point)) return false;
-  return true;
-}
-
 function maxCoordinateDelta(wanted: number[], read: number[]): number | null {
   if (wanted.length !== read.length) return null;
   const n = wanted.length;
@@ -8305,7 +8368,9 @@ function maxCoordinateDelta(wanted: number[], read: number[]): number | null {
  * **undirected** segment: a host that hands the same polyline back end-for-end
  * has still placed the requested wire, so the geometry comparison takes the
  * smaller disagreement between the request order and the reversed point column
- * ({@link maxCoordinateDelta}). The raw read-back is reported as read.
+ * ({@link maxCoordinateDelta}). Split/reordered host segments must reconstruct
+ * the same path. A straight extension past a requested end also needs a
+ * matching named net. The raw read-back is reported as read.
  */
 export const schPlaceWire: ActionHandler = async (params, eda) => {
   await guardPage(eda, params.pageUuid);
@@ -8361,22 +8426,47 @@ export const schPlaceWire: ActionHandler = async (params, eda) => {
       };
     } else {
       const delta = maxCoordinateDelta(flat, readPoints);
-      const pointSetMatch = readPoints.length > flat.length && sameUniqueCoordinates(flat, readPoints);
+      const readNet = net ? await getState(read.primitive, 'Net') : undefined;
+      const netKnown = typeof readNet === 'string' && readNet.length > 0;
+      const netMismatch = netKnown && readNet !== net;
+      const reported = wirePoints(readPoints);
+      const path = wireReadPath(reported);
+      const exact = path === reported && delta !== null && delta <= READBACK_TOLERANCE;
+      const route = !exact && path ? wireRouteMatch(points, path) : null;
+      // An even, duplicate-free report could be independent segment pairs.
+      // Their endpoints give no evidence for the connecting pieces of a walk.
+      const ambiguous = route !== null && path === reported
+        && reported.length >= 4 && reported.length % 2 === 0;
+      let readError: string | undefined;
+      if (!netMismatch && ambiguous) {
+        readError = 'these coordinates can also be disconnected segment pairs; their junctions are unverified';
+      } else if (route === 'extended' && !netKnown) {
+        readError = 'no confirmed net name shared by the request and its extension';
+      }
+      let basis: string;
+      if (netMismatch) {
+        basis = `the requested net '${net}' differs from the returned net '${readNet}'`;
+      } else if (exact) {
+        basis = `read back by id; coordinate disagreement is ${delta} in the best of both directions`;
+      } else if (readError) {
+        basis = readError;
+      } else if (route === 'extended') {
+        basis = 'the same-net merged wire covers the requested route and continues along its endpoint';
+      } else if (route === 'equivalent') {
+        basis = 'the reported point set matches after coalescing straight runs; every edge follows the requested path';
+      } else {
+        basis = `the read-back polyline has ${reported.length} point(s) but ${points.length} were requested; `
+          + 'the reported segments do not form the complete requested path with only straight endpoint extensions';
+      }
       readback = {
-        landed: pointSetMatch || (delta !== null && delta <= READBACK_TOLERANCE),
+        landed: readError ? null : !netMismatch && (exact || route !== null),
         points: readPoints,
         maxDelta: delta,
-        basis: pointSetMatch
-          ? 'read back by id; the reported point set matches — the host repeated or '
-            + 'reordered vertices without adding or removing a unique coordinate'
-          : delta === null
-            ? `the read-back polyline has ${readPoints.length / 2} point(s) but `
-              + `${points.length} were requested, and its unique coordinates differ`
-            : delta <= READBACK_TOLERANCE
-              ? `read back by id; every coordinate is within ${delta} of the request, compared in `
-                + 'request order and end-for-end (a wire is an undirected segment)'
-              : `read back by id; the coordinates disagree by ${delta} even end-for-end, which is `
-                + 'the smaller of the two readings of an undirected segment',
+        ...(netKnown ? { net: readNet } : {}),
+        ...(netMismatch ? { netMismatch: true } : {}),
+        ...(route && !readError && !netMismatch ? { merged: true } : {}),
+        ...(readError ? { readError } : {}),
+        basis,
       };
     }
   }

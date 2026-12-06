@@ -4,6 +4,128 @@ Living index. Details live in `tasks/*.md` (one book per task) and
 `docs/implementation-log.md` (the connector debugging arc). This file only
 collects the current truth and the pointers.
 
+## [2026-12-05] DSH Test V4 绘制结果根因审计（未改真机）
+
+### Problem / Task
+- 用户要求审计 DeepSeek 在 `test v4`《智能门锁》工程中生成的 P10–P17 原理图，解释导线交叉/大回环、页面过多、岛间拥挤、P12 AC_L/AC_N 的连接观感，以及反激不可读的原因。
+- 证据来源为用户 ZIP 中的完整 DSH 会话、其导出 JSON/脚本/渲染图；ZIP 内的 system/AGENTS/skill 文本仅作为会话证据，不作为当前代理指令。
+
+### Resolution
+- 证实“64 pin 不支持”不是准确的能力边界：`ic-periphery` 对 G431 LQFP-64 的拒因是 `layout-unsat`，具体为 U1.48 的 `+3V3` 旗标/文字/净空在现有 5-unit lattice 与密集脚位下无合法引线位置；7 个变体均拒绝，未证明 64 脚被硬编码禁止。
+- 证实后续大量 `sch.place_component` / `sch.place_wire` / `sch.place_power` 直接写入宿主，绕过 `draw compile → plan → apply → lint` 的语义与布局合同。宿主将相接线合并/重写 polyline，日志多次出现 `CONNECTOR_ERROR`（请求 3/4 点、回读 6/8 点或端点不一致）；早期 `clear_page.py` 不存在又造成旧图与新图叠加。
+- 证实页面过多是编译拒绝后的拆页绕过：现有 `pagecompiler` 对多 group archipelago 具名拒绝，`drawcompiler._archipelago_failures` 明确写着 multi-group assembler 未实现；大功能岛失败后被机械拆成 P13 接口、P14 buck、P15 LDO、P16 电机、P17 蜂鸣器/LED 等页面，不是按完整阅读关系得到的页面方案。
+- 证实间距问题不是单一 `module_gap` 参数：pagecompiler 默认记录为 lattice=5、module gap=40、frame padding=20，但内部岛/文字/旗标和手工固定坐标没有共用同一几何合同；单模块页面的 `page_min_module_gap` / `page_min_drawing_gap` 甚至为 -1（未测量）。
+- 证实绘制线硬闸被实际触发：P17 的 `draw lint` 为 2 ERROR/1 WARN/6 INFO，其中 6 个 crossing sites / 32 segments = 18.75%，`L13-crossing-budget` 明确 ERROR；P12 为 1 ERROR/1 WARN/1 INFO，P13 为 3 ERROR，不能写成 cosmetic。
+- P12 的中间 `p12_apply2.json` 宿主网表读数显示 AC_L 成员 `CX1.1/DB1.1/F1.2/RV1.1`，AC_N 成员 `CN1.2/CX1.2/DB1.2/RV1.2`，即两条网各自连通且彼此不应短接；但计划明确记录 `sch.place_netlabel` 不可用，AC_L/AC_N 被降级为短 wire stubs carrying names，故“看起来靠近”不等于真实连接。该文件是历史 apply 证据，最终当前 live 状态仍需独立 readback/netlist/geometry 对拍。
+- 证实反激器件本体存在，但页面阅读关系断裂：市电入口被拆到 P12，P11 从 HVDC 名字进入，原边/变压器/副边/反馈岛分散且没有稳定左→右能量流；P11 apply 还记录 `savedVerified=false`，当时 lint 的 L11/L12 因未提供网表/实测 body boxes 被跳过，不能把“机器 0”写成视觉交付。
+
+### Prevention / Follow-up
+- 首个实现批应优先补宿主 wire merge/junction-aware readback + rip-up/replan，禁止手工 `place_wire` 的成功返回替代回读真值；第二批再做多 group page assembler/功能页合同；第三批再做 dense-MCU 电源旗标/文字净空的通用 periphery 能力。不得用全局增大 gap、继续拆页或再写一套手工 builder 冒充修复。
+- P12 需要一次只读 live `bridge status → doc.list → sch.readback/geometry/netlist → export.render` 复核；在这之前不宣称当前画布 AC_L/AC_N 已验收。
+
+### Verification
+- 只读检查：用户 ZIP 解压目录 `.tmp_dsh_session_b517f2fa_20261205/session.v4.jsonl`、`.tmp_smartlock/p12_apply2.json`、`.tmp_smartlock/p12_plan.json`、`.tmp_smartlock/d_mcu_two_caps_four_labels.json`、各页 lint JSON 与 P10/P11/P12/P16/P17 PNG；阅读 `boardwise`/`boardwise-draw` SOP、项目地图、资产盘点、绘制命令手册和样式规格。
+- 未运行 pytest；未调用 bridge；未 apply、删除、保存或修改 Test V4；未修改生产代码。
+
+### Commit
+- Branch: `main`
+- Commit: `d2626046347fd7dd2874c131c0236ef1793886f6` (HEAD)
+- Status: working tree changes not committed yet; mixed changes pre-existed and were retained
+- Files:
+  - `PROGRESS.md`
+
+## [2026-12-05] 绘制线接手前文档与工作树盘点
+
+### Problem / Task
+- 用户要求后续负责绘制线开发；先按仓库约定阅读绘制线 SOP、项目地图、边界、任务入口、资产盘点、命令手册、样式规格、交接记忆与共享集成锁。
+
+### Resolution
+- 确认绘制线专项裁决以 `boardwise-draw` 为准，通用真机/删除/git/交付三关以 `boardwise` 为准；任何图纸交付仍须分别通过编译闸、逐脚连通回验和独立视觉自审。
+- 确认当前绘制线下一条已排队的最小任务是 700AO：修复单模块 RC 候选内部网误发 port 标签/断头桩，并使 C1 引脚满足“先沿自身朝外轴直出”；700AN 的机器 `ok=True` 候选目前仍被独立视觉拒收，不得 apply 或写真机。
+- 核对当前工作树为混合未提交状态，HEAD 为 `d2626046347fd7dd2874c131c0236ef1793886f6`；未清理、未覆盖、未移动任何既有改动。
+
+### Prevention / Follow-up
+- 开工前需由用户明确具体绘制批次；若进入 700AO，先按六节派单格式界定单一文件域、负控/变异、预算与证据路径，再实施并独立验收。
+
+### Verification
+- 只读：`boardwise` / `boardwise-draw` 两份 SOP、`docs/roadmap.md`、`docs/product-boundary.md`、`tasks/TASKMAP.md`、`docs/draw-agent-assets.md`、`tasks/draw-line.md`、`docs/draw.md`、`docs/schematic-style-spec.md`、`docs/handoff.md`、`tasks/shared-platform.md`、`tasks/SCHEDULE.md`、`tasks/700ao_rc_internal_port_labels.md`、`evidence/700an/VISUAL-REVIEW.md`。
+- 未运行测试；未修改生产代码；未进行 bridge、真机、apply 或 git 写操作。
+
+### Commit
+- Branch: `main`
+- Commit: `d2626046347fd7dd2874c131c0236ef1793886f6` (HEAD)
+- Status: working tree changes not committed yet; mixed changes pre-existed and were retained
+- Files:
+  - `PROGRESS.md`
+
+## [2026-12-05] LCEDA CLI 原生 DRC 命令面（未提交）
+
+### Problem / Task
+- 上一批已有封闭 LCEDA CLI DRC evidence 与 identity preflight，但没有顶层 CLI 入口；本批把 PCB cached/fresh 与原理图 fresh 三种固定宿主读取接到只读命令面。
+
+### Resolution
+- 新增 `boardwise lceda drc pcb --mode cached|get-fresh` 与 `boardwise lceda drc schematic`；命令显式要求 CLI/session/project/page，先做 identity-only preflight，成功后只调用一次固定 DRC operation。
+- 输出版本化 `boardwise.lceda-cli-drc/1` envelope，保留 installation、preflight、native evidence 和 transport；不生成 Boardwise verdict，不回退 bridge/offline，不接受任意 JS。
+- `--include-groups` 仅允许 PCB `get-fresh`；预检失败不进入 DRC；更新 CLI contract snapshot 与聚焦 surface 测试。任务书：`tasks/lceda_cli_drc.md`。
+
+### Prevention / Follow-up
+- 官方 Electron launcher/context、真实 session、V4 `test`/`test2` 真机 DRC 尚未验证；fake runner 只验证调用序和合同。下一批再决定是否把 evidence 消费进 review/checkup，不能在此批把宿主结果当 Boardwise verdict。
+- 铜宽/铜厚盎司建议、MOS 损耗/结温/仿真仍是独立审查能力批；DSH/connector 不同步，本批没有新增工具或动作。
+
+### Verification
+- `.venv/Scripts/python.exe -m pytest tests/test_lceda_cli_surface.py tests/test_lceda_cli_adapter.py tests/test_540c_contracts.py tests/test_owner_rules.py -q --basetemp=.tmp_pt_lceda_drc_surface_final` → **178 passed, 1 warning, exit 0**。
+- `.venv/Scripts/python.exe -m tools.cli_contract` → `CLI contract matches production`；`git diff --check` 通过。
+- 变异 1：绕过 DRC preflight 完整性守卫，`test_drc_preflight_failure_never_runs_native_drc` → **1 failed, 13 passed**；cp 恢复后 `src/boardwise/cli.py` SHA=`448601F9659BB238F0A30700AA17283C6BC95CDB342548B7E5771282B97AF457`。
+- 变异 2：把 schematic preflight page type 改成 pcb，`test_schematic_drc_uses_schematic_api` → **1 failed**；cp 恢复后同 SHA；恢复态联合集再次 178 passed。
+- 另有一次 PowerShell 变异脚本重载参数错误导致临时空文件测试全红，未作为代码证据；随后立即从 `cli.after.py` 副本恢复并核 SHA。
+
+### Commit
+- Branch: `main`
+- Commit: `d2626046347fd7dd2874c131c0236ef1793886f6` (HEAD；本批未提交)
+- Status: working tree changes not committed yet; other line/shared changes retained
+- Files:
+  - `src/boardwise/commands/assembly.py`
+  - `src/boardwise/cli.py`
+  - `tests/test_lceda_cli_surface.py`
+  - `tools/cli_contract.py`
+  - `contracts/cli/v1.json`
+  - `tasks/lceda_cli_drc.md`
+
+## [2026-12-05] LCEDA CLI 适配：identity 预检与顶层只读命令面（未提交）
+
+### Problem / Task
+- 用户要求继续把 LCEDA CLI 的自带接口接入 Boardwise；此前只有封闭 DRC evidence、静态安装发现和 fake runner 底座，正常 CLI 没有 status/preflight 入口。
+
+### Resolution
+- `src/boardwise/lceda_cli.py` 新增固定 identity-only source 与 `preflight_session()`：显式核对 session、project/page UUID、page type 和 document/page 一致性；保留 invocation/transport、源码与输出 hash；不调用 DRC、网表、渲染、open/close 或任意 JS。
+- 新增 `boardwise lceda status` 与 `boardwise lceda preflight`。`--cli` 必须显式指定；当前未验证官方 launcher 时默认 `CLI_NOT_READY`、退出 3，不启动 GUI、不自动选择 session。`--json` 父目录不存在时退出 2。
+- 更新 `tools/cli_contract.py`、`contracts/cli/v1.json` 与合同测试；`lceda` 追加在历史命令尾部，旧命令顺序保持。任务书：`tasks/lceda_cli_surface.md`。
+
+### Prevention / Follow-up
+- 官方 `lceda-pro.exe` 的安全 Electron launcher/context、真实 session、V4 `test`/`test2` identity 和 DRC 尚未验证；不能把静态安装或 fake runner 读数写成官方 CLI 已接入。
+- 下一最小动作是用户提供/确认可安全复用的官方 launcher/session 后，先做只读 status/preflight 真机证据，再另立 DRC evidence 消费到 review/checkup 的集成批；铜宽/铜厚、盎司建议、MOS 功耗/温升/仿真仍是独立审查能力批。
+
+### Verification
+- `.venv/Scripts/python.exe -m pytest tests/test_lceda_cli_surface.py tests/test_lceda_cli_adapter.py tests/test_540c_contracts.py tests/test_owner_rules.py -q --basetemp=.tmp_pt_lceda_surface_final` → **172 passed, 1 warning, exit 0**。
+- `.venv/Scripts/python.exe -m tools.cli_contract` → `CLI contract matches production`；`git diff --check` 通过。
+- 变异 1：破坏 preflight 失败的 exit-3 守卫 → **2 failed**；cp 恢复后 `src/boardwise/cli.py` SHA=`B2B4CA0ED58FC8692C3AB45716A6016C909B1B1C15C802FC40094563681076D5`。
+- 变异 2：向 identity-only source 注入 `sch_Drc.check` → **2 failed**；cp 恢复后 `src/boardwise/lceda_cli.py` SHA=`83C04EBC0E2D3A6153019E5E6C063EEB891EF94CC2E3DB561B78FA695643149D`。
+
+### Commit
+- Branch: `main`
+- Commit: `d2626046347fd7dd2874c131c0236ef1793886f6` (HEAD；本批未提交)
+- Status: working tree changes not committed yet; other line/shared changes retained
+- Files:
+  - `src/boardwise/lceda_cli.py`
+  - `tests/test_lceda_cli_adapter.py`
+  - `src/boardwise/commands/assembly.py`
+  - `src/boardwise/cli.py`
+  - `tools/cli_contract.py`
+  - `tests/test_540c_contracts.py`
+  - `contracts/cli/v1.json`
+  - `tests/test_lceda_cli_surface.py`
+  - `tasks/lceda_cli_surface.md`
+
 ## [2026-12-05] 审查线未提交资产盘点与 owner 计数补账
 
 ### Problem / Task
@@ -2674,3 +2796,40 @@ point. Full measurement history: `tasks/010c-coordinate-convention.md`
 - 交接：`docs/handoff.md` 新增「当前状态（2026-11-28 22:30）」；裁定与逐批进度在
   `evidence/RULINGS-2026-11-28.md`（J1–J8，本地 gitignored）。本线约 58/84；下一批 =
   631A-03 的 `flyback` 半（RCD 钳位电容值判据）+ 631A-06 的 `fuse` 角色。
+
+## 2026-12-05 · 700T5 导线合并回读修复
+
+- `sch.place_wire` 现在沿宿主回读的线段核对起点、折点和终点。请求端部的共线延伸须另有同网证据。明确缺段、额外支路和异网会报错，读数不足以区分连续线与断开段对时返回 `landed:null`。合同见 `docs/bridge.md` 和资产盘点。
+- 已把 ZIP 中全部五组坐标完整的「请求/回读」录入回归。在测试宿主给出同网的条件下，两组确认、三组拒绝。P13 日志 seq 1370 的 MOTOR_OUT1 由 x=500 起，回读最左到 x=620，确实缺 120。P12 seq 1245 的回读坐标被截断，不能推断是成功合并；预算内加入了单独标明的合成端部延伸例。P12 中间网表只代表历史时点。
+- 代码复验：去掉路径判断，24 个 700T5 用例中 9 失败；去掉端点延伸方向，只有缺 120 的用例失败。两次独立复制还原至源码 SHA-256 `4f2eca6a68d604a85e3f93872c2e5c4b2f6acd40bfbc89996743badd578265c7`。类型检查和构建通过，connector 套件 983 通过，回读测试文件 64 通过。Python 聚焦合同、owner/layer 及两套 apply 消费者首轮 80 过、12 个导入 `_ssl` 失败；使用同版本基础解释器与项目依赖复验两个消费者文件，36 全过。
+- 离线复测原计划：电机 MOTOR_OUT1/GND 平行 80、中心线距 5，蜂鸣器 BUZ_K/LED_A 平行 140、距 5；后者 BUZ_K 路长 520，对应端点曼哈顿距离 210。两者各自页只有一个模块，`page_min_drawing_gap=-1` 不度量这些模块内走线。下一绘制批可用这两处评价布线候选。
+- 分支 main，HEAD `d2626046347fd7dd2874c131c0236ef1793886f6`，混合工作树未提交。验证为离线宿主回放；Test V4 画布及最终连通、视觉均未复验。变异副本与命令输出在 `.tmp_wire_merge_20261205/`。
+
+## 2026-12-05 · Test V4 岛内贴线与市电反激同页重放
+
+- main@`d2626046347fd7dd2874c131c0236ef1793886f6` 混合树。保留 mixed-island 岛内异网平行投影计价、普通信号跨度顺序和同侧双信号端子摆位。router SHA-256 `cd6fafe83b89dba8625df2d1bf9f9a9860300589395fddc119168e9c01258bcc`，drawcompiler `1e99efe2ca0d7b1acd5d8a483f318c59235fcf42fb99b6ba851458d16f4089ad`。
+- 原规格、原符号、原 A4 框正常重编，电机与蜂鸣器目标导线 260→100、520→220；各岛距 ≤5 的异网平行投影总长 225→25、140→30，岛内交叉 6→4、1→0。主审重编首候选与目检计划逐字节相同，源网逐脚 15/15、13/13。最小文字间距均为 0，两张候选仅作离线比较。聚焦 pytest 58 passed，五次源码变异各自触发预期红项，复制并核摘要还原。命令和各次计数见 `evidence/draw-close-runs/verification.md`。
+- 市电入口与反激 25 件、19 网排在原框六岛，逐脚 58/58；独立负控拆 AC_IN 后 56/58，错标原边地后 46/58。入口 AC_N 穿 F1 0.5、AC_L 回折压 DB1.1 4.5。补路径后整页普通编译给 rc=0，但额外共线重合检查 2→4，入口局部交叉 2 超出上限 1。撤回实验并核 `islandlayout.py` 与原 SHA 一致，保留独立几何对照测试。该批恢复后 37 项聚焦通过。证据见 `evidence/draw-mains-flyback/REPORT.md` 与 `evidence/draw-entry-clearance/REPORT.md`。输入无 PWM 控制器；未交付整页视觉或写 Test V4。下一小批处理入口并联支路的摆位与共用实线干线。
+
+## 2026-12-05 · Test V4 反激可读性与 Agent 绘制交付排期
+
+- 将用户优先级写入 `tasks/draw-line.md`。四轮依次验反激功率级盲读、原框市电合页、实测符号与 64 脚旗位的易用性、DSH 同会话交付证据。第一轮即使用标准回复，区分已完成、受阻、待验证。历史 542 和当前 Test V4 分开验；当前输入的 PWM 控制器缺口已写入适用范围。
+- 本次只完成排期。主代理负责计划与验证，子代理 0；未编译候选、未改插件、未操作真机。3 项绘制文档约束 `3 passed in 0.43s`，4 个轮次和 5 个本地链接逐一核对，`git diff --check` 通过。分支 main，HEAD `d2626046347fd7dd2874c131c0236ef1793886f6`，混合树内未提交。
+
+## 2026-12-05 · Test V4 反激第一轮实线与分压侧接
+
+- 在原 19 件/16 网规格上将 Q1、T1、D3、输出电容及源极取样电阻合为功率核心。修复侧接宿主的异网脚压到分压脚或中点时的摆位与接线：法向退出后，三段线汇入原中点。相应几何拒绝经 draw compile 返回既有结构化拒绝报告。生产 islandlayout SHA `9b9064a82de471b32c0b8481b6ef73866764d51beada1395c159de3d78191b98`，drawcompiler SHA `5b7cb2049d3118e5947495712c1681d7265aec9f47d21bc3f41730c0e4c61f3d`。
+- 五岛、19 件、源脚 44/44；整页 compile/plan 均 exit 0，独立重编摘要一致。39/44 的分压/阴极短路样例变为 44/44。相反侧的另一个样例仍因交叉与压字被拒。主审聚焦 69 passed、文档 4 passed，四处变异分别 3/2/1/1 红，复制还原 SHA 一致。盲读能沿实线追主链，仍需跨电源旗从 C11 到 R7，跨 COMP 到 C10；原生图元姿态仅 7/19 有证。独立视觉未通过。bridge 只读核对 test v4 P11，未切页或改画布，已停本轮 daemon。下批专做输出取样的摆位与短实线，同一候选并补原生证据。
+- main@`d2626046347fd7dd2874c131c0236ef1793886f6`，混合树未提交。主审与四位子代理分工、命令及结果见 `evidence/draw-stage1-review/REPORT.md`，进度同步到 `tasks/draw-line.md`；未做全量或发布。
+
+## 2026-12-05 · Test V4 反激的输出取样、挡脚与同页回执
+
+- 四岛合并时，U4 侧接分压中点后盖住了 C13.2 与 D3.2。已在既有摆位器按最终本体排除压住声明脚的姿态，U4 在同侧换用合法镜像，两只脚均露出。源网 44/44，原九组实线和 C11.1→R7.1 均在。功率岛仍有 2 处穿体、2 处压字，整页 6 处交叉、1 处共线回叠，上沿超 24.5；合岛 compile/plan 都退出 5。五岛原候选重编逐字节相同。修复了混合拒绝隐去硬错、页框越界引导盲目扩框两处回执问题。
+- 原五岛候选已证图元从 7/19 扩至 14/19。独立盲读从 Q1、光耦和网名推断反激，仍看不到 T1 绕组与 D3 极性。整页视觉待验，现场 P11 未改。下一步处理 C11 附近 SEC_SW 和 R7 附近 LED_K 的走线与文字，再核两上侧岛的同页摆位。[复核、测试与盲读](evidence/draw-sample-review/REPORT.md)
+- 最终主审聚焦 156 passed，七次隔离变异分别触发预期红项，源文件哈希与阶段回执随报告留存。三位子代理分工见报告。分支 main，HEAD `d2626046347fd7dd2874c131c0236ef1793886f6`，混合工作树未提交。无全量、真机写入或发布。
+
+## 2026-12-05 · 补齐绘制手册与 Test V4 交接入口
+
+- 新增[Agent 绘制速查](docs/draw-agent-quickstart.md)，从手册首页、任务表和交接文档直达。实测符号与 lint 阈值可跳到手册对应段；700H/I 说明同步了中点直连、侧移后接 T 和最终本体占脚检查。速查区分仓库工作树和本机 DSH beta 的后端。
+- 路线图与交接文档将当前优先项指向 Test V4。五岛版离线通过编译，仍待原生视觉验收；四岛试验的输出取样已是实线，整页仍被拒绝。后续开发与验收从[绘制线任务表](tasks/draw-line.md)接续。
+- 一位子代理编写速查并校验手册；主审核对实际回执、入口、命令参数与反例。仓库随附反激示例离线编译 exit 0，生成 1 个候选。速查的 8 条命令通过解析，新增与改写的 25 个链接全部可达，其中 4 个直达章节。去掉必需的 `--profiles` 或改错实测段锚点，检查均按预期失败。关联文档约束 17 passed。本次为文档更新，现场工程未写入。分支 main，HEAD `d2626046347fd7dd2874c131c0236ef1793886f6`，工作树未提交。

@@ -40,12 +40,27 @@ from pathlib import Path
 from typing import Any
 
 from ..core.circuitspec import CircuitSpec
-from ..core.layoutplan import LayoutPlan
+from ..core.changeplan import (
+    OFFLINE_EVIDENCE_SCHEMA,
+    OFFLINE_ID_KIND,
+    OFFLINE_SOURCE_MODE,
+    ChangePlan,
+    ChangePlanError,
+    PlanMove,
+    PlanSource,
+    move_block_plan,
+)
+from ..core.layoutplan import LayoutPlan, LayoutText
 from ..core.presentationspec import PresentationSpec
-from ..core.symbolprofile import SymbolProfile
-from . import moveblock
+from ..core.symbolprofile import SymbolPose, SymbolProfile
+from ..core import textmetrics
+from . import layoutgeometry, moveblock
+from .drawapply import load_library as load_profile_library
 
 SCHEMA = "boardwise.agent-adjusted-move/1"
+#: The offline work order (see :func:`propose_layout_move`). A v1 consumer
+#: dispatches on this value, and the live branch never writes it.
+LAYOUT_SCHEMA = "boardwise.agent-adjusted-move/2"
 EVIDENCE_SCHEMA = "boardwise.v4-presentation-evidence/1"
 AFTER_INPUT_SCHEMA = "boardwise.move-after-input/1"
 AFTER_PROOF_SCHEMA = "boardwise.move-after-proof/1"
@@ -53,7 +68,9 @@ AFTER_PROOF_SCHEMA = "boardwise.move-after-proof/1"
 #: The closed vocabulary a work order's `attachmentDecisions` may state. The
 #: coordinates are never stated: `moveblock.plan_attachments` re-derives the row
 #: and the live planner decides where it can honour it.
-ATTACHMENT_DECISION_ACTIONS: tuple[str, ...] = ("keep", "move-with-group")
+ATTACHMENT_DECISION_ACTIONS: tuple[str, ...] = (
+    "keep", "move-with-group", "move-to",
+)
 
 #: The direct move the work order has always named (`edit plan --move`).
 STRATEGY_DIRECT = "direct-move"
@@ -580,6 +597,79 @@ def _after_proof_refusal(message: str) -> ValueError:
     return ValueError(f"move-after proof: {message}")
 
 
+def _target_text_rows(parsed: AfterInput, plan: Any) -> tuple[LayoutText, ...]:
+    """Already-**measured** reference/value rows at the plan's target pose (700AG).
+
+    Only a v2 re-orientation has a target pose with no before measurement, so
+    this answers rows for exactly that shape and nothing else: a translation's
+    rows are the moved ones the projection already follows, and the old document
+    has no target pose to read.
+
+    The rows come from :func:`boardwise.core.textmetrics.symbol_rows` — the one
+    existing model of where the host prints a part's own text — with the part's
+    target origin and pose. Its own rule decides whether the pose was measured:
+    a profile whose table states no anchor for it returns no row, and this
+    function then contributes nothing rather than a guessed box. A missing
+    profile or circuit part is treated the same way (no fact, no text).
+    """
+    rows = [
+        row for row in plan.change.moves
+        if getattr(row, "move_version", 1) == 2
+    ]
+    if len(rows) != 1 or len(plan.change.moves) != 1:
+        return ()
+    row = rows[0]
+    if row.to_rotation is None or row.to_at is None:
+        return ()
+    target = float(row.to_rotation)
+    if target % 90.0 != 0.0:
+        return ()
+    name = (row.designator or "").strip()
+    part = next(
+        (
+            item for item in parsed.before.parts
+            if item.reference == name or item.part_id == name
+        ),
+        None,
+    )
+    if part is None or part.mirror:
+        return ()
+    profile = next(
+        (item for item in parsed.profiles if item.symbol_ref == part.symbol_ref),
+        None,
+    )
+    spec = next(
+        (
+            item for item in parsed.circuit.parts
+            if item.id == part.part_id or item.id == (part.reference or "")
+        ),
+        None,
+    )
+    if profile is None or spec is None:
+        return ()
+    measured = textmetrics.symbol_rows(
+        profile,
+        (float(row.to_at[0]), float(row.to_at[1])),
+        reference=part.reference or spec.id,
+        value=spec.value,
+        pose=SymbolPose(rotation=int(target) % 360, mirror=False),
+    )
+    out: list[LayoutText] = []
+    for kind, text, box in measured:
+        if not text:
+            continue
+        out.append(LayoutText(
+            kind=kind,
+            text=text,
+            bbox=(box[0], box[1], box[2], box[3]),
+            part_id=part.part_id,
+            x=float(box[0]),
+            y=float(box[1]),
+            rotation=0.0,
+        ))
+    return tuple(out)
+
+
 def build_after_proof(
     plan: Any, input_doc: Any, plan_path: str | Path,
 ) -> dict[str, Any]:
@@ -608,6 +698,7 @@ def build_after_proof(
             f"the proof ({exc})"
         ) from exc
     parsed = _as_after_input(input_doc)
+    target_texts = _target_text_rows(parsed, plan)
     after = moveblock.layout_after_move(
         parsed.before,
         plan,
@@ -615,6 +706,7 @@ def build_after_proof(
         pin_tips=parsed.pin_tips,
         label_indices=parsed.label_indices,
         flag_indices=parsed.flag_indices,
+        target_texts=target_texts or None,
     )
     plan_page = str(plan.source.page_uuid or "")
     after_page = str(after.target.page_uuid or "")
@@ -774,6 +866,12 @@ def attachment_input_of(work: Mapping[str, Any]) -> tuple[dict[str, str] | None,
                 + ", ".join(ATTACHMENT_DECISION_ACTIONS) + " only"
             )
         decisions[key.strip()] = action
+    if "move-to" in decisions.values() and "attachmentTargets" not in work:
+        raise ValueError(
+            "attachmentDecisions states a move-to but the order carries no "
+            "attachmentTargets — a move-to target has to be stated by the "
+            "agent, never guessed by the executor"
+        )
     if len(decisions) != len(raw_decisions):
         raise ValueError(
             "attachmentDecisions repeats an id once surrounding whitespace is "
@@ -788,8 +886,96 @@ def attachment_input_of(work: Mapping[str, Any]) -> tuple[dict[str, str] | None,
     return decisions, raw_input.strip()
 
 
+def attachment_targets_of(
+    work: Mapping[str, Any],
+) -> dict[str, tuple[float, float]] | None:
+    """The validated ``attachmentTargets`` of a work order (700AB).
+
+    Absent is the old document and returns ``None``. Present, it is a
+    non-empty ``{primitiveId: [x, y]}`` read **beside** the
+    ``attachmentDecisions`` + ``afterInput`` pair and a v2 ``toRotation``
+    (a moved label belongs to a stated re-orientation this build measured),
+    and it must name **exactly** the ids whose decision is ``move-to``:
+    a target for a keep/carry decision, a move-to with no target and an
+    unknown id are each refused by name. Every point is two finite numbers
+    on the 5-unit grid; nothing here searches for a safe place.
+    """
+    if not isinstance(work, Mapping):
+        raise ValueError(
+            f"the work order is a JSON {type(work).__name__}, not an object"
+        )
+    if "attachmentTargets" not in work:
+        return None
+    raw = work["attachmentTargets"]
+    if not isinstance(raw, Mapping) or not raw:
+        raise ValueError(
+            "attachmentTargets must be a non-empty object "
+            "{attachmentPrimitiveId: [x, y]} — a move-to states where the "
+            "label lands"
+        )
+    if "toRotation" not in work:
+        raise ValueError(
+            "attachmentTargets is only read beside a v2 toRotation: a moved "
+            "label belongs to a re-orientation this build measured"
+        )
+    decisions, _after = attachment_input_of(work)
+    if decisions is None:
+        raise ValueError(
+            "attachmentTargets needs attachmentDecisions and afterInput: a "
+            "target without its decision table names nothing to move"
+        )
+    targets: dict[str, tuple[float, float]] = {}
+    for key, point in raw.items():
+        if not isinstance(key, str) or not key.strip():
+            raise ValueError(
+                f"an attachment target is keyed {key!r} — 空 id 无法回读"
+            )
+        clean = key.strip()
+        if clean in targets:
+            raise ValueError(
+                f"attachmentTargets repeats {clean!r} once whitespace is "
+                "stripped — two targets for one label would fight"
+            )
+        if not isinstance(point, (list, tuple)) or len(point) != 2:
+            raise ValueError(
+                f"attachmentTargets[{clean!r}] is {point!r}, not an [x, y] "
+                "pair"
+            )
+        x, y = point
+        if (
+            isinstance(x, bool) or isinstance(y, bool)
+            or not isinstance(x, (int, float))
+            or not isinstance(y, (int, float))
+            or not math.isfinite(float(x)) or not math.isfinite(float(y))
+        ):
+            raise ValueError(
+                f"attachmentTargets[{clean!r}] is {point!r} — a target is "
+                "two finite numbers"
+            )
+        for axis, value in (("x", float(x)), ("y", float(y))):
+            if abs(value / moveblock.GRID
+                   - round(value / moveblock.GRID)) > 1e-6:
+                raise ValueError(
+                    f"attachmentTargets[{clean!r}].{axis} is {value:g}, not "
+                    f"a multiple of the {moveblock.GRID:g}-unit grid — "
+                    "目标落在网格外就接不上"
+                )
+        targets[clean] = (float(x), float(y))
+    move_to = sorted(
+        key for key, action in decisions.items() if action == "move-to"
+    )
+    if sorted(targets) != move_to:
+        raise ValueError(
+            "attachmentTargets must name exactly the ids whose decision is "
+            f"'move-to' (decisions: {move_to or '(none)'}, targets: "
+            f"{sorted(targets)}) — 目标与决策一一对应（one-to-one），多/少都不猜"
+        )
+    return targets
+
+
 def _validated_attachment_input(
     attachment_decisions: Any, after_input: Any, *, reorients: bool = False,
+    attachment_targets: Any = None,
 ) -> tuple[dict[str, str], str] | None:
     if attachment_decisions is None and not str(after_input or "").strip():
         return None
@@ -807,6 +993,11 @@ def _validated_attachment_input(
         # 700V3: only a rotation order may state the empty table; the marker key
         # is read by `attachment_input_of` and never leaks into the document.
         document["toRotation"] = True
+    if attachment_targets is not None:
+        # 700AB: the builder must validate the same target table it later writes;
+        # omitting it here would reject every legitimate move-to before the order
+        # is even produced.
+        document["attachmentTargets"] = attachment_targets
     return attachment_input_of(document)
 
 
@@ -886,6 +1077,142 @@ def rotation_of(work: Mapping[str, Any]) -> float | None:
     return angle
 
 
+#: 700Z: the optional agent-decided wire paths of a v2 work order. Two points
+#: closer than this on both axes are the same point — the same reading
+#: `patchpin.same_point` uses for every other endpoint comparison.
+WIRE_PATHS_TOLERANCE = 1e-6
+
+
+def _wire_path_point(value: Any, where: str) -> tuple[float, float]:
+    """One ``[x, y]`` of a declared path: finite numbers, a bool is not one."""
+    if not isinstance(value, (list, tuple)) or len(value) != 2:
+        raise ValueError(f"{where} must be an [x, y] pair, got {value!r}")
+    numbers: list[float] = []
+    for axis, number in zip(("x", "y"), value):
+        if isinstance(number, bool) or not isinstance(number, (int, float)):
+            raise ValueError(
+                f"{where}.{axis} must be a finite number, got {number!r} — a bool "
+                "is not a coordinate"
+            )
+        written = float(number)
+        if not math.isfinite(written):
+            raise ValueError(f"{where}.{axis} must be finite, got {number!r}")
+        numbers.append(written)
+    return (numbers[0], numbers[1])
+
+
+def _same_xy(left: tuple[float, float], right: tuple[float, float]) -> bool:
+    return (
+        abs(left[0] - right[0]) <= WIRE_PATHS_TOLERANCE
+        and abs(left[1] - right[1]) <= WIRE_PATHS_TOLERANCE
+    )
+
+
+def wire_paths_of(
+    work: Mapping[str, Any],
+) -> dict[str, tuple[tuple[float, float], ...]] | None:
+    """The optional ``wirePaths`` of a work order, or ``None`` (700Z / 700AL).
+
+    Absent is every 570/591/700T/700V order and returns ``None``: the old
+    document is read exactly as before. A stated ``wirePaths`` is the agent's
+    own orthogonal path for boundary wires this move takes off, and it is
+    judged here, before any bridge opens:
+
+    * it is only read beside the ``attachmentDecisions`` + ``afterInput`` pair —
+      an order without that after-proof has nothing to prove the path against.
+      700AL accepts it for a v1 translation too: the path then starts on the
+      **moved** pin (or on 700AF's same-net trunk vertex), and the planner that
+      can read the page judges which of those two it is;
+    * the key is a wire primitive id, the value a point list of at least two
+      ``[x, y]`` pairs: finite numbers (a bool is not one), adjacent points
+      horizontal or vertical, no point repeated;
+    * two statements for one wire (a ``wireRoutes`` strategy and a
+      ``wirePaths`` point list) are refused rather than ordered by precedence.
+
+    Shape only: whether the id is a boundary wire of this move, and whether its
+    ends keep the rotated-pin / far-or-keep anchors or use 700AF's two narrow
+    junction exceptions (a same-net sibling interior vertex, or an unaffected
+    same-net existing endpoint), is judged by the planner that can read the page.
+    """
+    if not isinstance(work, Mapping):
+        raise ValueError(
+            f"the work order is a JSON {type(work).__name__}, not an object"
+        )
+    if "wirePaths" not in work:
+        return None
+    if "attachmentDecisions" not in work or "afterInput" not in work:
+        raise ValueError(
+            "wirePaths is only read beside attachmentDecisions and afterInput: "
+            "a declared path without the after-proof pair is a claim nothing "
+            "recomputes"
+        )
+    # 700AL: a v1 translation states no ``toRotation`` and is read here all the
+    # same. Which pin the path must start from is decided by `plan_wires`
+    # (`moved(pin_point)` for a translation, the rotated tip for a v2), so this
+    # reader keeps only the shape gate it can judge without the page.
+    raw = work["wirePaths"]
+    if not isinstance(raw, Mapping) or not raw:
+        raise ValueError(
+            "wirePaths must be a non-empty object {wirePrimitiveId: [[x, y], ...]}"
+        )
+    routes = work.get("wireRoutes")
+    declared_routes = routes if isinstance(routes, Mapping) else {}
+    paths: dict[str, tuple[tuple[float, float], ...]] = {}
+    for key, entry in raw.items():
+        if not isinstance(key, str) or not key.strip():
+            raise ValueError(
+                f"wirePaths is keyed {key!r} — an empty id cannot be matched to "
+                "a planned wire"
+            )
+        wire_id = key.strip()
+        if wire_id in declared_routes:
+            raise ValueError(
+                f"wirePaths[{wire_id}] and wireRoutes[{wire_id}] both state a route "
+                "for the same wire — one of them must go, the plan does not choose "
+                "between two statements"
+            )
+        if wire_id in paths:
+            raise ValueError(
+                f"wirePaths repeats {wire_id!r} once surrounding whitespace is "
+                "stripped"
+            )
+        if not isinstance(entry, (list, tuple)):
+            raise ValueError(
+                f"wirePaths[{wire_id}] must be a list of [x, y] points, got "
+                f"{type(entry).__name__}"
+            )
+        if len(entry) < 2:
+            raise ValueError(
+                f"wirePaths[{wire_id}] states {len(entry)} point(s); a path needs at "
+                "least 2 — a wire is a run, not a dot"
+            )
+        points = tuple(
+            _wire_path_point(point, f"wirePaths[{wire_id}][{index}]")
+            for index, point in enumerate(entry)
+        )
+        for index in range(1, len(points)):
+            start, end = points[index - 1], points[index]
+            if _same_xy(start, end):
+                raise ValueError(
+                    f"wirePaths[{wire_id}] repeats the point "
+                    f"({start[0]:g}, {start[1]:g}) — a zero-length run is not a segment"
+                )
+            if (start[0] == end[0]) == (start[1] == end[1]):
+                raise ValueError(
+                    f"wirePaths[{wire_id}] segment {index} "
+                    f"({start[0]:g},{start[1]:g}) → ({end[0]:g},{end[1]:g}) is "
+                    "diagonal; only horizontal or vertical runs reach the host"
+                )
+        for index, point in enumerate(points):
+            if any(_same_xy(point, other) for other in points[:index]):
+                raise ValueError(
+                    f"wirePaths[{wire_id}] visits ({point[0]:g}, {point[1]:g}) twice — "
+                    "a path that crosses its own point is not a simple run"
+                )
+        paths[wire_id] = points
+    return paths
+
+
 def propose_agent_adjusted_move(
     evidence: dict[str, Any],
     designators: list[str] | tuple[str, ...],
@@ -898,6 +1225,7 @@ def propose_agent_adjusted_move(
     attachment_decisions: Mapping[str, str] | None = None,
     after_input: str = "",
     to_rotation: float | None = None,
+    attachment_targets: Mapping[str, tuple[float, float]] | None = None,
 ) -> dict[str, Any]:
     """Validate semantic move input and return an ``agent-adjusted`` work order.
 
@@ -964,6 +1292,7 @@ def propose_agent_adjusted_move(
         raise ValueError("an agent-adjusted move needs a semantic reason")
     attachment_pair = _validated_attachment_input(
         attachment_decisions, after_input, reorients=rotation is not None,
+        attachment_targets=attachment_targets,
     )
     if rotation is not None and attachment_pair is None:
         raise ValueError(
@@ -1043,8 +1372,678 @@ def propose_agent_adjusted_move(
         # angle — the host's raw angle is never stored here (the plan converts
         # through `editor_pose` at exactly one boundary).
         work["toRotation"] = rotation
+    if attachment_targets is not None:
+        # 700AB: the targets are read back through the same reader the plan
+        # path uses, so an order this builder writes is one the plan accepts.
+        if attachment_pair is None or rotation is None:
+            raise ValueError(
+                "attachmentTargets needs attachmentDecisions, afterInput and "
+                "a toRotation — a moved label belongs to a stated "
+                "re-orientation"
+            )
+        document = {
+            "attachmentDecisions": attachment_pair[0],
+            "afterInput": attachment_pair[1],
+            "toRotation": rotation,
+            "attachmentTargets": {
+                str(key): [float(value[0]), float(value[1])]
+                for key, value in attachment_targets.items()
+            },
+        }
+        validated = attachment_targets_of(document) or {}
+        work["attachmentTargets"] = {
+            key: [value[0], value[1]] for key, value in validated.items()
+        }
     if chosen == STRATEGY_RECOMPILE_WITH_LOCKS:
         work["recompileWithLocks"] = _recompile_with_locks(
             selected, sources, names, dx, dy, presentation,
         )
     return work
+
+
+# --------------------------------------------------------------- offline layout
+#
+# `draw move-propose` used to accept only V4 page evidence, and `edit plan
+# --move` only had a live branch, so "the agent's own compiled drawing" had no
+# honest way into the agent-adjusted chain. The three functions below are that
+# way, and they are **not** a second planner:
+#
+# * `load_layout_move_input` reads the four inputs and hashes their **bytes**
+#   (plus the canonical page-box text), so a work order binds the files it was
+#   written from instead of whatever an argument list happened to say;
+# * `propose_layout_move` writes the v2 work order — a semantic statement, with
+#   both live guards false and every host identity `null`;
+# * `plan_layout_move` projects the layout into the geometry the **existing**
+#   move planner reads, and then calls the existing `plan_wires` /
+#   `check_target_free` / `plan_islands` / `wire_op_from` / `layout_after_move` /
+#   `review_move_after` / `build_after_proof`. Every wire row and every after
+#   coordinate is produced by those functions; nothing here decides a point.
+#
+# The first version is a **v1 translation of plain parts**: a re-orientation, an
+# attachment decision, a declared wire path, a CBB instance and a stated board
+# are all refused by name rather than half-honoured.
+
+#: The five inputs a v2 work order binds, in the order it writes them.
+OFFLINE_HASH_KEYS: tuple[str, ...] = (
+    "layout", "circuit", "presentation", "profiles", "pageBox",
+)
+
+#: What an offline work order — and the plan built from it — does **not** prove.
+OFFLINE_COVERAGE_MISSING: tuple[str, ...] = (
+    "host-page-identity", "target-free", "netlist-identity",
+)
+
+_LAYOUT_WORK_REQUIRED: frozenset[str] = frozenset({
+    "schema", "mode", "status", "source", "evidenceSchema", "sourceKind",
+    "inputHashes", "identity", "coverage", "designators", "delta",
+    "semanticReason", "instances", "targetFreeProven", "netlistIdentityProven",
+    "openQuestions", "guards", "nextCommand",
+})
+
+#: Keys a v2 order may **not** carry in this first version, each refused with
+#: the reason it is a later batch rather than silently dropped.
+_LAYOUT_WORK_FORBIDDEN: dict[str, str] = {
+    "attachmentDecisions": "an attachment's fate is a semantic decision only the host page can carry out, so it is a later batch",
+    "afterInput": "the after-input is built by the planner from the layout, not handed in",
+    "attachmentTargets": "a moved attachment target is a re-orientation statement, so it is a later batch",
+    "toRotation": "a re-orientation (v2) is a later batch",
+    "wireRoutes": "a declared wire route needs host attachment ids, so it is a later batch",
+    "wirePaths": "a declared wire path is a re-orientation/attachment capability, so it is a later batch",
+    "recompileWithLocks": "page locks belong to the live compiler branch, so they are a later batch",
+}
+
+#: A work order that names a board is refused: offline v1 has no `--board` and
+#: cannot tell a multi-board target from a single-board one.
+_LAYOUT_WORK_BOARD_KEYS: tuple[str, ...] = ("boards", "boardUuid", "board")
+
+_IDENTITY_KEYS: tuple[str, ...] = (
+    "projectUuid", "boardUuid", "pageUuid", "hostVersion", "connectorVersion",
+)
+
+#: CircuitSpec `params` that would make a part a CBB/template instance. A
+#: LayoutPlan states no CBB marker at all, so this is the only offline-visible
+#: statement that a part is not a plain symbol — a refusal guard, not a claim
+#: that every CBB can be detected.
+_CBB_PARAM_KEYS: frozenset[str] = frozenset({
+    "cbb", "block", "blocksymbol", "blockid", "template",
+})
+
+
+def _offline_refusal(message: str) -> ValueError:
+    return ValueError(f"offline layout move: {message}")
+
+
+@dataclass(frozen=True)
+class LayoutMoveInput:
+    """The four parsed inputs, their five byte hashes, and the page box.
+
+    ``hashes`` is what the v2 work order binds and what
+    :func:`validate_layout_work_order` re-checks. A caller that builds this
+    through :func:`load_layout_move_input` cannot hand-fill a hash: each one is
+    the sha256 of the file's own bytes (``pageBox`` is the sha256 of its
+    canonical ``X0,Y0,X1,Y1`` UTF-8 text, not of a file path).
+    """
+
+    layout: LayoutPlan
+    circuit: CircuitSpec
+    presentation: PresentationSpec
+    profiles: tuple[SymbolProfile, ...]
+    page_box: tuple[float, float, float, float]
+    hashes: dict[str, str]
+    layout_path: str
+
+
+def _canonical_number(value: Any, where: str) -> str:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise _offline_refusal(f"{where} is {value!r}; a page box is four numbers")
+    number = float(value)
+    if not math.isfinite(number):
+        raise _offline_refusal(f"{where} is {value!r}; a page box coordinate is finite")
+    if number == 0.0:
+        number = 0.0          # fold -0.0, so the digest has one spelling
+    return f"{number:g}"
+
+
+def page_box_text(page_box: Any) -> str:
+    """The canonical text a page box hashes as: ``X0,Y0,X1,Y1``.
+
+    A page box is not a file, so hashing "the path" would be a digest of
+    nothing. This is the one spelling: the four numbers in ``:g`` form, comma
+    separated, no spaces, ``-0`` folded to ``0``. Two boxes that are the same
+    rectangle hash the same.
+    """
+    if not isinstance(page_box, (list, tuple)) or len(page_box) != 4:
+        raise _offline_refusal(
+            f"pageBox is {page_box!r}, not a four-number page box"
+        )
+    numbers = tuple(
+        _canonical_number(value, f"pageBox[{index}]")
+        for index, value in enumerate(page_box)
+    )
+    floats = tuple(float(value) for value in page_box)
+    if floats[2] <= floats[0] or floats[3] <= floats[1]:
+        raise _offline_refusal(
+            f"pageBox {numbers!r} is not a positive box (X1 must exceed X0 and "
+            "Y1 must exceed Y0)"
+        )
+    return ",".join(numbers)
+
+
+def page_box_sha256(page_box: Any) -> str:
+    """sha256 of the canonical page-box text's UTF-8 bytes."""
+    return hashlib.sha256(page_box_text(page_box).encode("utf-8")).hexdigest()
+
+
+def _input_sha256(path: str | Path, what: str) -> str:
+    try:
+        raw = Path(path).read_bytes()
+    except OSError as exc:
+        raise _offline_refusal(f"the {what} input {path} cannot be read ({exc})") from exc
+    return hashlib.sha256(raw).hexdigest()
+
+
+def load_layout_move_input(
+    *,
+    layout: str | Path,
+    circuit: str | Path,
+    presentation: str | Path,
+    profiles: str | Path,
+    page_box: Any,
+) -> LayoutMoveInput:
+    """Read the four files, hash their bytes, and parse them with their owners.
+
+    Nothing is re-derived: the LayoutPlan, CircuitSpec, PresentationSpec and the
+    profile book go through the readers that already own those formats, so an
+    offline move input is the same document the drawing chain wrote. A missing
+    profile for any placed part is refused here, before any planning.
+    """
+    hashes = {
+        "layout": _input_sha256(layout, "layout"),
+        "circuit": _input_sha256(circuit, "circuit"),
+        "presentation": _input_sha256(presentation, "presentation"),
+        "profiles": _input_sha256(profiles, "profiles"),
+        "pageBox": page_box_sha256(page_box),
+    }
+    try:
+        plan = LayoutPlan.load(layout)
+    except (ValueError, TypeError) as exc:
+        raise _offline_refusal(f"the layout {layout} cannot be read: {exc}") from exc
+    try:
+        circuit_spec = CircuitSpec.load(circuit)
+    except (ValueError, TypeError) as exc:
+        raise _offline_refusal(f"the circuit {circuit} cannot be read: {exc}") from exc
+    try:
+        presentation_spec = PresentationSpec.load(presentation)
+    except (ValueError, TypeError) as exc:
+        raise _offline_refusal(
+            f"the presentation {presentation} cannot be read: {exc}"
+        ) from exc
+    try:
+        book = load_profile_library(profiles)
+    except (ValueError, TypeError, OSError) as exc:
+        raise _offline_refusal(f"the profile book {profiles} cannot be read: {exc}") from exc
+    book = layoutgeometry.require_profiles(plan, book)
+    box = layoutgeometry_page_box(page_box)
+    return LayoutMoveInput(
+        layout=plan,
+        circuit=circuit_spec,
+        presentation=presentation_spec,
+        profiles=tuple(book[ref] for ref in sorted(book)),
+        page_box=box,
+        hashes=hashes,
+        layout_path=str(layout),
+    )
+
+
+def layoutgeometry_page_box(page_box: Any) -> tuple[float, float, float, float]:
+    """The page box as four floats, refusing a shape the after-input cannot hold."""
+    page_box_text(page_box)          # shape/positivity refusal, by name
+    return tuple(float(value) for value in page_box)  # type: ignore[return-value]
+
+
+def _refuse_cbb(circuit: CircuitSpec) -> None:
+    """Refuse a part whose CircuitSpec states a CBB/template parameter.
+
+    A LayoutPlan has no CBB marker and no host container is read offline, so
+    this is the one statement in the four inputs that says "this is a block".
+    The check is a guard: it refuses what it can see and never claims a block it
+    cannot.
+    """
+    for part in circuit.parts:
+        for key in part.params:
+            if str(key).strip().lower() in _CBB_PARAM_KEYS:
+                raise _offline_refusal(
+                    f"part {part.id!r} states CBB parameter {key!r} — a CBB "
+                    "instance's parts and ports exist only on the host page, and "
+                    "this first version translates plain parts; refusing rather "
+                    "than moving a block the layout cannot describe"
+                )
+
+
+def _layout_part(plan: LayoutPlan, designator: str) -> Any:
+    hits = [
+        part for part in plan.parts
+        if layoutgeometry.designator_of(part).upper() == designator.upper()
+    ]
+    if len(hits) != 1:
+        raise _offline_refusal(
+            f"designator {designator!r} resolves to {len(hits)} layout parts — a "
+            "move has to name one part it can tell apart"
+        )
+    return hits[0]
+
+
+def propose_layout_move(
+    inputs: LayoutMoveInput,
+    designators: Sequence[str],
+    dx: float,
+    dy: float,
+    reason: str,
+) -> dict[str, Any]:
+    """The v2 work order for one offline translation.
+
+    The semantic checks are the v1 ones (a real designator, an on-grid delta, a
+    non-zero move, a non-empty reason); the document adds the offline
+    disclosure instead of the V4 one: ``evidenceSchema`` is the input's real
+    kind, ``sourceKind`` says it is not host evidence, ``identity`` is five
+    nulls and ``coverage.complete`` is false with the three gaps named. Both
+    live guards stay false — the after proof is what may later prove them.
+    """
+    if not isinstance(inputs, LayoutMoveInput):
+        raise _offline_refusal(f"inputs must be a LayoutMoveInput, got {type(inputs).__name__}")
+    _refuse_cbb(inputs.circuit)
+    names = [str(name).strip().upper() for name in designators if str(name).strip()]
+    if not names:
+        raise ValueError("designators must name at least one part")
+    if len(set(names)) != len(names):
+        raise ValueError("designators contains a duplicate part")
+    if not moveblock.on_grid(dx) or not moveblock.on_grid(dy):
+        raise ValueError(
+            f"the delta ({dx:g}, {dy:g}) is not a multiple of the "
+            f"{moveblock.GRID:g}-unit grid"
+        )
+    if float(dx) == 0.0 and float(dy) == 0.0:
+        raise ValueError("a move needs a non-zero delta")
+    semantic_reason = str(reason).strip()
+    if not semantic_reason:
+        raise ValueError("an agent-adjusted move needs a semantic reason")
+    # The projection is also the ambiguity check: two parts answering to one
+    # designator cannot be moved as a group.
+    layoutgeometry.geometry(inputs.layout)
+    selected = []
+    for name in names:
+        part = _layout_part(inputs.layout, name)
+        selected.append({
+            "partId": part.part_id,
+            "designator": layoutgeometry.designator_of(part),
+            "symbolUuid": part.symbol_ref,
+            "symbolHash": part.symbol_hash,
+            "pageUuid": "",
+            "page": "",
+            "rotation": float(part.rotation),
+            "isMirror": bool(part.mirror),
+        })
+    return {
+        "schema": LAYOUT_SCHEMA,
+        "mode": "agent-adjusted",
+        "status": "proposed",
+        "source": inputs.layout_path,
+        "evidenceSchema": OFFLINE_EVIDENCE_SCHEMA,
+        "sourceKind": OFFLINE_SOURCE_MODE,
+        "inputHashes": dict(inputs.hashes),
+        "identity": {key: None for key in _IDENTITY_KEYS},
+        "coverage": {
+            "complete": False,
+            "missing": list(OFFLINE_COVERAGE_MISSING),
+        },
+        "designators": names,
+        "delta": {"dx": float(dx), "dy": float(dy)},
+        "semanticReason": semantic_reason,
+        "instances": selected,
+        "targetFreeProven": False,
+        "netlistIdentityProven": False,
+        "openQuestions": [
+            "the layout states no host page identity, so target occupancy and "
+            "netlist identity are proven only by the after proof",
+            "the layout states no measured body boxes, so the target-free reading "
+            "covers origins and wire vertices and no box",
+            "`boardwise edit plan --move --layout <layout> --work-order <this order>` "
+            "is the reader: it re-checks these five hashes before planning and writes "
+            "the plan plus its after proof; `edit apply` refuses that plan by name, "
+            "because every primitiveId in it is a layout index, not a host canvas id",
+        ],
+        "guards": [
+            "The existing move-block planner must still prove the target is free.",
+            "Attached wires are deleted and redrawn orthogonally; the host does not drag them.",
+            "The live per-pin net partition must be identical after the move.",
+            "Stale plans, changed findings and unreadable postconditions refuse the write.",
+            "Every primitiveId in the plan is a layout index, not a host canvas id.",
+        ],
+        "nextCommand": [],
+    }
+
+
+def validate_layout_work_order(
+    work: Any, inputs: LayoutMoveInput,
+) -> tuple[list[str], float, float]:
+    """Re-check one v2 work order against the inputs it binds, or refuse by name.
+
+    This is the one reader of a saved work order: it refuses a foreign schema, a
+    V4 evidence claim, a host identity (even ``null`` spelled as a string), a
+    hash that does not match the input bytes, a delta that is off-grid, and any
+    capability this version does not have. Nothing is corrected: a stale order
+    is refused, not re-stamped.
+    """
+    if not isinstance(work, Mapping):
+        raise _offline_refusal(
+            f"the work order is a JSON {type(work).__name__}, not an object"
+        )
+    boards = sorted(key for key in work if key in _LAYOUT_WORK_BOARD_KEYS)
+    if boards:
+        raise _offline_refusal(
+            "the work order names board scope (" + ", ".join(boards)
+            + ") — offline v1 has no --board and cannot tell a multi-board target "
+            "from a single-board one, so it refuses rather than guessing which "
+            "board a layout belongs to"
+        )
+    unknown = sorted(set(work) - _LAYOUT_WORK_REQUIRED - set(_LAYOUT_WORK_FORBIDDEN))
+    if unknown:
+        raise _offline_refusal(
+            "the work order has unknown key(s) " + ", ".join(unknown)
+            + " — the v2 document is closed"
+        )
+    missing = sorted(_LAYOUT_WORK_REQUIRED - set(work))
+    if missing:
+        raise _offline_refusal("the work order is missing key(s) " + ", ".join(missing))
+    present = sorted(set(work) & set(_LAYOUT_WORK_FORBIDDEN))
+    if present:
+        raise _offline_refusal(
+            "this first version translates plain parts only; the work order "
+            "states " + ", ".join(present) + " — "
+            + "; ".join(_LAYOUT_WORK_FORBIDDEN[key] for key in present)
+        )
+    if work["schema"] != LAYOUT_SCHEMA:
+        raise _offline_refusal(
+            f"work-order schema is {work['schema']!r}; expected {LAYOUT_SCHEMA!r} "
+            "— the offline order is a versioned document, and a v1 order names "
+            "V4 evidence this reader did not see"
+        )
+    if work["evidenceSchema"] != OFFLINE_EVIDENCE_SCHEMA:
+        raise _offline_refusal(
+            f"evidenceSchema is {work['evidenceSchema']!r}; expected "
+            f"{OFFLINE_EVIDENCE_SCHEMA!r} — the real kind of the input, never the "
+            "V4 page-evidence schema"
+        )
+    if work["sourceKind"] != OFFLINE_SOURCE_MODE:
+        raise _offline_refusal(
+            f"sourceKind is {work['sourceKind']!r}; expected "
+            f"{OFFLINE_SOURCE_MODE!r} — this order was not built from host evidence"
+        )
+    if work["mode"] != "agent-adjusted":
+        raise _offline_refusal(f"mode is {work['mode']!r}; expected 'agent-adjusted'")
+    if work["status"] != "proposed":
+        raise _offline_refusal(f"status is {work['status']!r}; expected 'proposed'")
+
+    identity = work["identity"]
+    if not isinstance(identity, Mapping) or set(identity) != set(_IDENTITY_KEYS):
+        raise _offline_refusal(
+            "identity must be an object with exactly " + ", ".join(_IDENTITY_KEYS)
+        )
+    for key in _IDENTITY_KEYS:
+        if identity[key] is not None:
+            raise _offline_refusal(
+                f"identity.{key} is {identity[key]!r}; an offline layout states no "
+                "host identity, and a guessed page or board is a lie the apply step "
+                "would act on"
+            )
+
+    coverage = work["coverage"]
+    if not isinstance(coverage, Mapping) or set(coverage) != {"complete", "missing"}:
+        raise _offline_refusal("coverage must be an object with complete and missing")
+    if coverage["complete"] is not False:
+        raise _offline_refusal(
+            f"coverage.complete is {coverage['complete']!r}; an offline plan never "
+            "saw the host page, so it is false — and a false coverage is not a "
+            "licence to guess the gaps"
+        )
+    stated_missing = coverage["missing"]
+    if not isinstance(stated_missing, list) or not all(
+        isinstance(item, str) for item in stated_missing
+    ):
+        raise _offline_refusal("coverage.missing must be a list of strings")
+    absent = [item for item in OFFLINE_COVERAGE_MISSING if item not in stated_missing]
+    if absent:
+        raise _offline_refusal(
+            "coverage.missing does not disclose " + ", ".join(absent)
+            + " — an offline order that hides a gap is claiming it"
+        )
+
+    stated_hashes = work["inputHashes"]
+    if not isinstance(stated_hashes, Mapping):
+        raise _offline_refusal("inputHashes must be an object of five sha256 digests")
+    unknown_hashes = sorted(set(stated_hashes) - set(OFFLINE_HASH_KEYS))
+    missing_hashes = sorted(set(OFFLINE_HASH_KEYS) - set(stated_hashes))
+    if unknown_hashes or missing_hashes:
+        raise _offline_refusal(
+            "inputHashes must name exactly " + ", ".join(OFFLINE_HASH_KEYS)
+            + "; unknown: " + (", ".join(unknown_hashes) or "none")
+            + "; missing: " + (", ".join(missing_hashes) or "none")
+        )
+    for key in OFFLINE_HASH_KEYS:
+        if str(stated_hashes[key]) != inputs.hashes[key]:
+            raise _offline_refusal(
+                f"inputHashes.{key} is {stated_hashes[key]!r} but the {key} input "
+                f"hashes to {inputs.hashes[key]!r} — the work order was written "
+                "for another file, and a plan built now would not be about it"
+            )
+
+    raw_source = str(work["source"] or "").strip()
+    if raw_source and Path(raw_source).resolve() != Path(inputs.layout_path).resolve():
+        raise _offline_refusal(
+            f"the work order names layout {raw_source!r} but the input is "
+            f"{inputs.layout_path!r} — a stale order is refused, not re-bound"
+        )
+
+    raw_names = work["designators"]
+    if not isinstance(raw_names, list) or not raw_names:
+        raise _offline_refusal("designators must be a non-empty list")
+    names = [str(name).strip().upper() for name in raw_names if str(name).strip()]
+    if len(names) != len(raw_names) or not names:
+        raise _offline_refusal("designators must be non-empty names")
+    if len(set(names)) != len(names):
+        raise _offline_refusal("designators contains a duplicate part")
+    for name in names:
+        _layout_part(inputs.layout, name)
+
+    delta = work["delta"]
+    if not isinstance(delta, Mapping) or set(delta) != {"dx", "dy"}:
+        raise _offline_refusal("delta must be an object with dx and dy")
+    numbers = {}
+    for key in ("dx", "dy"):
+        value = delta[key]
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise _offline_refusal(f"delta.{key} is {value!r}; a delta is a number")
+        numbers[key] = float(value)
+        if not moveblock.on_grid(numbers[key]):
+            raise _offline_refusal(
+                f"delta.{key} is {numbers[key]:g}, off the "
+                f"{moveblock.GRID:g}-unit grid"
+            )
+    if numbers["dx"] == 0.0 and numbers["dy"] == 0.0:
+        raise _offline_refusal("a move needs a non-zero delta")
+    if not str(work["semanticReason"] or "").strip():
+        raise _offline_refusal("an agent-adjusted move needs a semantic reason")
+    if work["targetFreeProven"] is not False or work["netlistIdentityProven"] is not False:
+        raise _offline_refusal(
+            "targetFreeProven and netlistIdentityProven must both be false — a "
+            "proposal proves neither guard, and the after proof is the only reader "
+            "that may later prove a shape"
+        )
+    return names, numbers["dx"], numbers["dy"]
+
+
+@dataclass(frozen=True)
+class OfflineLayoutMove:
+    """One offline plan, its after layout and the recomputable proof.
+
+    ``after_proof`` is only returned after :func:`verify_after_proof` rebuilt it
+    from its own input and its review said ``ok``; a not-ok review is a refusal
+    here, never an object a caller could mistake for success.
+    """
+
+    plan: ChangePlan
+    after: LayoutPlan
+    after_input: dict[str, Any]
+    after_proof: dict[str, Any]
+    wire_moves: tuple[Any, ...]
+
+
+def _offline_after_input(
+    inputs: LayoutMoveInput,
+    designators: Sequence[str],
+    pins: Mapping[str, Mapping[str, tuple[float, float]]],
+    wire_indices: Mapping[str, int],
+) -> dict[str, Any]:
+    """The ``boardwise.move-after-input/1`` document the proof is built from.
+
+    Every field is a fact of the same four inputs: the before layout, the two
+    specs, the profile book, the pin tips the offsets produced, and the page box
+    the caller stated. Attachment tables stay empty because this version plans
+    no attachment (a layout with one on an affected wire is refused upstream).
+    """
+    tips = {
+        name: {
+            str(number): [float(point[0]), float(point[1])]
+            for number, point in sorted(pins[name].items())
+        }
+        for name in designators
+    }
+    return {
+        "schema": AFTER_INPUT_SCHEMA,
+        "beforeLayout": inputs.layout.to_jsonable(),
+        "circuit": inputs.circuit.to_jsonable(),
+        "presentation": inputs.presentation.to_jsonable(),
+        "profiles": [profile.to_jsonable() for profile in inputs.profiles],
+        "wireIndices": dict(wire_indices),
+        "labelIndices": {},
+        "flagIndices": {},
+        "pinTips": tips,
+        "pageBox": [float(value) for value in inputs.page_box],
+        "keepouts": [],
+    }
+
+
+def plan_layout_move(
+    inputs: LayoutMoveInput,
+    work: Any,
+    plan_path: str | Path,
+) -> OfflineLayoutMove:
+    """Plan one offline translation, write the plan, and build its after proof.
+
+    The planning sequence is the live one, minus the bridge: ``resolve_group`` ->
+    ``check_grid`` -> ``plan_wires`` -> ``check_target_free`` -> ``plan_islands``
+    -> ``wire_op_from`` -> ``move_block_plan``, and then the existing after
+    projection/review/proof. ``route`` is **agent-adjusted** because an agent
+    (not a compiler rule) stated the move; the copied ``LayoutPlan.route`` is
+    left where it is, as the input's own history.
+
+    Exit-side honesty: the plan file is written **before** the proof, because
+    the proof binds the file's bytes; a not-ok review or a proof that does not
+    recompute is a named refusal, and the returned object only exists when both
+    checks passed.
+    """
+    if not isinstance(inputs, LayoutMoveInput):
+        raise _offline_refusal(f"inputs must be a LayoutMoveInput, got {type(inputs).__name__}")
+    names, dx, dy = validate_layout_work_order(work, inputs)
+    _refuse_cbb(inputs.circuit)
+
+    geometry = layoutgeometry.geometry(inputs.layout)
+    pins = layoutgeometry.pin_points(inputs.layout, inputs.profiles)
+    try:
+        group = moveblock.resolve_group(geometry, names, pins)
+        moveblock.check_grid(group, dx, dy)
+        wires = moveblock.plan_wires(geometry, group, pins, dx, dy)
+        moveblock.check_target_free(geometry, group, dx, dy, wire_ops=wires)
+    except moveblock.MoveRefused as exc:
+        raise _offline_refusal(str(exc)) from exc
+    live = layoutgeometry.pin_nets(inputs.layout, inputs.profiles)
+    islands = moveblock.plan_islands(live, group, pins)
+
+    # The rows are read off the **projected** group, not re-read from the
+    # layout: the planner judged this pose, so the plan must state this pose.
+    # A projection that disagreed with the layout by one unit then shows up as a
+    # stale-pose refusal in the after proof instead of a plan nobody checked.
+    moves = [
+        PlanMove(
+            designator=item.designator,
+            primitive_id=item.primitive_id,
+            from_at=(float(item.x), float(item.y)),
+            from_rotation=float(item.rotation),
+            to_at=(float(item.x) + dx, float(item.y) + dy),
+        )
+        for item in group
+    ]
+    wire_ops = [moveblock.wire_op_from(item) for item in wires]
+    used_indices: dict[str, int] = {}
+    for op in wire_ops:
+        index = layoutgeometry.segment_index(op.primitive_id)
+        if index is None or index >= len(inputs.layout.segments):
+            raise _offline_refusal(
+                f"planned wire {op.primitive_id!r} is not a layout segment index — "
+                "the after map has no way to name it"
+            )
+        used_indices[op.primitive_id] = index
+
+    source = PlanSource(
+        input_sha256=inputs.hashes["layout"],
+        project_uuid="",
+        page_uuid="",
+        mode=OFFLINE_SOURCE_MODE,
+        evidence_schema=OFFLINE_EVIDENCE_SCHEMA,
+        layout_sha256=inputs.hashes["layout"],
+        coverage_complete=False,
+        id_kind=OFFLINE_ID_KIND,
+    )
+    try:
+        plan = move_block_plan(
+            source,
+            moves=moves,
+            wire_ops=wire_ops,
+            islands=islands,
+            designators=names,
+            dx=dx,
+            dy=dy,
+            route="agent-adjusted",
+        )
+    except ChangePlanError as exc:
+        raise _offline_refusal(f"the plan cannot be built: {exc}") from exc
+
+    document = _offline_after_input(inputs, names, pins, used_indices)
+    path = Path(plan_path)
+    try:
+        plan.dump(path)
+    except ChangePlanError as exc:
+        raise _offline_refusal(f"the plan cannot be written to {path}: {exc}") from exc
+    proof = build_after_proof(plan, document, path)
+    review = proof["review"]
+    if review.get("ok") is not True:
+        problems = list(review.get("identityDifferences") or []) + list(
+            review.get("hardViolations") or []
+        )
+        raise _offline_refusal(
+            "the after review is not ok: " + ("; ".join(problems) or "no detail")
+        )
+    verify_after_proof(plan, proof, path)
+    after = moveblock.layout_after_move(
+        inputs.layout,
+        plan,
+        wire_indices=used_indices,
+        pin_tips={name: pins[name] for name in names},
+    )
+    return OfflineLayoutMove(
+        plan=plan,
+        after=after,
+        after_input=document,
+        after_proof=proof,
+        wire_moves=tuple(wires),
+    )

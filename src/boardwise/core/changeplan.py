@@ -243,13 +243,38 @@ def sha256_of(path: str | Path) -> str:
 
 @dataclass
 class PlanSource:
-    """What the plan was built from, so a stale plan can be refused."""
+    """What the plan was built from, so a stale plan can be refused.
+
+    ``input_sha256`` binds the snapshot an edit plan was measured against; for an
+    **offline layout** plan it binds the ``LayoutPlan`` file's own bytes instead
+    (there is no live export), and the five fields below say so. They are written
+    only when the plan states them, so every plan that existed before this field
+    keeps its exact bytes through ``load`` -> ``dump``:
+
+    * ``mode`` — ``"offline-layout"``; the honest name of what was read.
+    * ``evidence_schema`` — the input's real kind, ``"boardwise-layout-plan"``.
+      Never the V4 evidence schema: an offline plan did not read a page.
+    * ``layout_sha256`` — the layout file's sha256, the same fact
+      ``input_sha256`` carries, spelled so a reader cannot mistake it for a host
+      snapshot digest.
+    * ``coverage_complete`` — ``False``: an offline plan never saw the host page,
+      so identity, occupancy and the live netlist are unproven by construction.
+    * ``id_kind`` — ``"layout-index"``: every ``primitiveId`` in the plan is a
+      **layout list index** this build invented, not a host canvas id. A writer
+      that ever sent one to the editor would be sending a coordinate of nothing.
+    """
 
     input_sha256: str = ""
     project_uuid: str = ""
     page_uuid: str = ""
     host_version: str = ""
     connector_version: str = ""
+    #: Offline-source disclosure; empty/absent on every host-measured plan.
+    mode: str = ""
+    evidence_schema: str = ""
+    layout_sha256: str = ""
+    coverage_complete: bool | None = None
+    id_kind: str = ""
 
 
 @dataclass
@@ -423,7 +448,12 @@ class PlanWireOp:
 #: execution claim this build cannot honour, so it is refused rather than carried
 #: as an unread hint (the closed-schema rule at the top of this file).
 ATTACHMENT_OP_KINDS: tuple[str, ...] = ("netlabel", "netflag")
-ATTACHMENT_OP_ACTIONS: tuple[str, ...] = ("keep", "move-with-group")
+ATTACHMENT_OP_ACTIONS: tuple[str, ...] = ("keep", "move-with-group", "move-to")
+
+#: 700AB: the grid a `move-to` target has to land on. A label whose anchor
+#: sits off the 5-unit grid cannot be connected to the redrawn wire, so the
+#: row is refused rather than written one unit away from the conductor.
+_ATTACHMENT_GRID: float = 5.0
 
 
 @dataclass
@@ -866,7 +896,22 @@ _SOURCE_KEYS: tuple[str, ...] = (
     "pageUuid",
     "hostVersion",
     "connectorVersion",
+    # Offline-layout disclosure (optional; written only by a plan that states
+    # it — a host-measured plan carries none of these keys and dumps byte for
+    # byte as it always did). `mode`, `evidenceSchema` and `idKind` are read as
+    # independent refusal anchors by the apply side: deleting one must not make
+    # a layout-index plan look executable.
+    "mode",
+    "evidenceSchema",
+    "layoutSha256",
+    "coverageComplete",
+    "idKind",
 )
+
+#: The one offline source vocabulary this build writes and reads.
+OFFLINE_SOURCE_MODE = "offline-layout"
+OFFLINE_EVIDENCE_SCHEMA = "boardwise-layout-plan"
+OFFLINE_ID_KIND = "layout-index"
 
 _TOP_KEYS: tuple[str, ...] = (
     "planVersion",
@@ -1009,6 +1054,25 @@ def _check_move_rows(moves: Sequence["PlanMove"], dx: float, dy: float) -> None:
         )
     for index, move in enumerate(moves):
         where = f"change.moves[{index}]"
+        # 634B-05: the row's own displacement and the delta the target asks for
+        # are two halves of one statement; every row states both, so every row
+        # is checked — a v1 translation is exactly where the two once drifted
+        # apart unseen. Each axis is compared on its own so a check that only
+        # looked at x would still refuse a vertical disagreement.
+        moved_x = move.to_at[0] - move.from_at[0]
+        moved_y = move.to_at[1] - move.from_at[1]
+        if abs(moved_x - dx) > 1e-6:
+            raise ChangePlanError(
+                f"{where} moves {move.designator} by ({moved_x:g}, {moved_y:g}) "
+                f"but target.dx/target.dy ask for ({dx:g}, {dy:g}) — the x "
+                "displacement disagrees with the delta the target states"
+            )
+        if abs(moved_y - dy) > 1e-6:
+            raise ChangePlanError(
+                f"{where} moves {move.designator} by ({moved_x:g}, {moved_y:g}) "
+                f"but target.dx/target.dy ask for ({dx:g}, {dy:g}) — the y "
+                "displacement disagrees with the delta the target states"
+            )
         if move.move_version == 1:
             if move.to_rotation is not None:
                 raise ChangePlanError(
@@ -1037,14 +1101,6 @@ def _check_move_rows(moves: Sequence["PlanMove"], dx: float, dy: float) -> None:
                 f"{where} is moveVersion 2 but wants {target:g}° from {current:g}° — "
                 "the pose does not change, so this is a translation with a version "
                 "number, not a re-orientation"
-            )
-        if abs(move.to_at[0] - move.from_at[0] - dx) > 1e-6 or abs(
-            move.to_at[1] - move.from_at[1] - dy
-        ) > 1e-6:
-            raise ChangePlanError(
-                f"{where} moves {move.designator} by "
-                f"({move.to_at[0] - move.from_at[0]:g}, {move.to_at[1] - move.from_at[1]:g}) "
-                f"but target.dx/target.dy ask for ({dx:g}, {dy:g})"
             )
 _WIRE_OP_KEYS: tuple[str, ...] = (
     "primitiveId", "kind", "net", "pointsBefore", "pointsAfter",
@@ -1493,6 +1549,26 @@ class ChangePlan:
                 "pageUuid": self.source.page_uuid,
                 "hostVersion": self.source.host_version,
                 "connectorVersion": self.source.connector_version,
+                # Written only when the plan states them, so a host-measured
+                # plan keeps the exact document it always had.
+                **(
+                    {"mode": self.source.mode} if self.source.mode else {}
+                ),
+                **(
+                    {"evidenceSchema": self.source.evidence_schema}
+                    if self.source.evidence_schema else {}
+                ),
+                **(
+                    {"layoutSha256": self.source.layout_sha256}
+                    if self.source.layout_sha256 else {}
+                ),
+                **(
+                    {"coverageComplete": self.source.coverage_complete}
+                    if self.source.coverage_complete is not None else {}
+                ),
+                **(
+                    {"idKind": self.source.id_kind} if self.source.id_kind else {}
+                ),
             },
             "target": target,
             "change": change,
@@ -1800,14 +1876,63 @@ def _route_from(payload: dict[str, Any]) -> str:
 
 
 def _source_from(source: dict[str, Any], digest: str) -> PlanSource:
-    """The `source` block both kinds share (016 §2.2)."""
+    """The `source` block both kinds share (016 §2.2).
+
+    The five offline keys are read only when stated, and each stated value is
+    checked against the one vocabulary this build can honour: an unrecognised
+    ``mode``/``evidenceSchema``/``idKind`` would be a source label nobody can act
+    on, and a non-boolean ``coverageComplete`` would be a coverage claim with no
+    truth value. Their absence is the old document and stays byte-identical.
+    """
     _check_keys(source, _SOURCE_KEYS, "source")
+    mode = str(source.get("mode") or "")
+    if mode and mode != OFFLINE_SOURCE_MODE:
+        raise ChangePlanError(
+            f"source.mode is {mode!r}; this build reads "
+            f"{OFFLINE_SOURCE_MODE!r} when a source block states one — an "
+            "offline plan that names its input is the only mode there is"
+        )
+    evidence_schema = str(source.get("evidenceSchema") or "")
+    if evidence_schema and evidence_schema != OFFLINE_EVIDENCE_SCHEMA:
+        raise ChangePlanError(
+            f"source.evidenceSchema is {evidence_schema!r}; offline layout plans "
+            f"state {OFFLINE_EVIDENCE_SCHEMA!r} — the real kind of what was read, "
+            "never a page-evidence schema"
+        )
+    layout_sha256 = str(source.get("layoutSha256") or "")
+    if layout_sha256 and not _SHA256_RE.match(layout_sha256):
+        raise ChangePlanError(
+            "source.layoutSha256 must be 64 hex characters (the sha256 of the "
+            f"LayoutPlan file the plan was built from), got {layout_sha256!r}"
+        )
+    coverage: bool | None = None
+    if "coverageComplete" in source:
+        raw = source["coverageComplete"]
+        if not isinstance(raw, bool):
+            raise ChangePlanError(
+                f"source.coverageComplete is {raw!r}; it is a boolean — an "
+                "offline plan states false because it never saw the host page, "
+                "and a string is not that fact"
+            )
+        coverage = raw
+    id_kind = str(source.get("idKind") or "")
+    if id_kind and id_kind != OFFLINE_ID_KIND:
+        raise ChangePlanError(
+            f"source.idKind is {id_kind!r}; this build reads "
+            f"{OFFLINE_ID_KIND!r} — an id derived from a layout list is not a "
+            "host canvas id, and no other kind is written here"
+        )
     return PlanSource(
         input_sha256=digest,
         project_uuid=_plan_text(source.get("projectUuid"), "source.projectUuid"),
         page_uuid=_plan_text(source.get("pageUuid"), "source.pageUuid"),
         host_version=str(source.get("hostVersion") or ""),
         connector_version=str(source.get("connectorVersion") or ""),
+        mode=mode,
+        evidence_schema=evidence_schema,
+        layout_sha256=layout_sha256,
+        coverage_complete=coverage,
+        id_kind=id_kind,
     )
 
 
@@ -2091,12 +2216,13 @@ def _check_attachment_ops(
         if (
             isinstance(item.move_version, bool)
             or not isinstance(item.move_version, int)
-            or item.move_version != 1
+            or item.move_version not in (1, 2)
         ):
             raise ChangePlanError(
-                f"{at}.moveVersion is {item.move_version!r}; expected the integer 1 "
-                "— a row states the contract version it was written against, and "
-                "a bool or a future version is not read by guessing"
+                f"{at}.moveVersion is {item.move_version!r}; this build reads the "
+                "integers 1 (keep / move-with-group) and 2 (move-to) — a row "
+                "states the contract version it was written against, and a bool "
+                "or a future version is not read by guessing"
             )
         if not isinstance(item.primitive_id, str) or not item.primitive_id.strip():
             raise ChangePlanError(
@@ -2140,6 +2266,26 @@ def _check_attachment_ops(
                 f"{at}.action is {item.action!r}; this build reads "
                 f"{', '.join(ATTACHMENT_OP_ACTIONS)} only"
             )
+        if item.action == "move-to":
+            if item.move_version != 2:
+                raise ChangePlanError(
+                    f"{at} is action 'move-to' but moveVersion "
+                    f"{item.move_version} — a move-to row states "
+                    "`moveVersion: 2`; version 1 is the 700R keep / "
+                    "move-with-group row"
+                )
+            if item.kind != "netlabel":
+                raise ChangePlanError(
+                    f"{at}.kind is {item.kind!r}; move-to 只允许 netlabel — a "
+                    "net flag is its own placed symbol, not a name this row "
+                    "can carry to a point"
+                )
+        elif item.move_version != 1:
+            raise ChangePlanError(
+                f"{at} is action {item.action!r} but moveVersion "
+                f"{item.move_version} — version 2 is the move-to row; keep and "
+                "move-with-group are version 1"
+            )
         for side, point in (("from", item.from_at), ("to", item.to_at)):
             if not isinstance(point, (tuple, list)) or len(point) != 2:
                 raise ChangePlanError(
@@ -2156,6 +2302,26 @@ def _check_attachment_ops(
                     f"{at}.action is 'keep' but its to point ({to_x:g}, {to_y:g}) "
                     f"is not its from point ({from_x:g}, {from_y:g}) — keep means "
                     "the attachment stays exactly where the plan measured it"
+                )
+        elif item.action == "move-to":
+            # 700AB: the target is the agent's own point, so it is judged on
+            # its own terms and **not** against the group delta. What it owes:
+            # the 5-unit grid, and a real displacement. The row has no target
+            # angle at all (`to` is x/y), so a move-to never re-orients.
+            for side, value in (("x", to_x), ("y", to_y)):
+                if abs(value / _ATTACHMENT_GRID
+                       - round(value / _ATTACHMENT_GRID)) > 1e-6:
+                    raise ChangePlanError(
+                        f"{at}.to.{side} is {value:g}, which is not a multiple "
+                        f"of the {_ATTACHMENT_GRID:g}-unit grid — a moved label "
+                        "lands on the grid or it does not land at all"
+                    )
+            if abs(to_x - from_x) <= 1e-6 and abs(to_y - from_y) <= 1e-6:
+                raise ChangePlanError(
+                    f"{at} is 'move-to' but its to point ({to_x:g}, {to_y:g}) "
+                    f"is its from point ({from_x:g}, {from_y:g}) — a row that "
+                    "moves nothing is not a move; state the point the label "
+                    "must land on"
                 )
         else:
             moved_x = to_x - from_x
@@ -2209,11 +2375,12 @@ def _attachment_ops_from(
                 "reads only 1"
             )
         version = item["moveVersion"]
-        if isinstance(version, bool) or not isinstance(version, int) or version != 1:
+        if (isinstance(version, bool) or not isinstance(version, int)
+                or version not in (1, 2)):
             raise ChangePlanError(
-                f"{where}.moveVersion is {version!r}; expected the integer 1 — a "
-                "version is a schema number, and True/2.0 only compare equal to 1 "
-                "by accident"
+                f"{where}.moveVersion is {version!r}; this build reads the "
+                "integers 1 and 2 — a version is a schema number, and "
+                "True/2.0 only compare equal to 1 by accident"
             )
         before = item.get("from")
         after = item.get("to")
@@ -2390,7 +2557,10 @@ def _move_change_from(
     # one of them — the reader and the builder share the invariant check.
     attachments = _attachment_ops_from(change, ops, target.x, target.y)
     if any(item.move_version == 2 for item in moves):
-        carried = [item for item in attachments if item.action != "keep"]
+        carried = [
+            item for item in attachments
+            if item.action not in ("keep", "move-to")
+        ]
         if carried:
             raise ChangePlanError(
                 "a moveVersion 2 rotation only carries attachments that `keep` — "
@@ -3807,7 +3977,10 @@ def move_block_plan(
             attachments, wire_ops, float(dx), float(dy), where="attachment_ops"
         )
         if any(item.move_version == 2 for item in moves):
-            carried = [item for item in attachments if item.action != "keep"]
+            carried = [
+            item for item in attachments
+            if item.action not in ("keep", "move-to")
+        ]
             if carried:
                 raise ChangePlanError(
                     "a moveVersion 2 rotation only carries attachments that `keep` — "

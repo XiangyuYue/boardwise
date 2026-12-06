@@ -88,7 +88,9 @@ def test_owner_manifest_covers_review_commands():
     # 652 adds `commands/reviewnet.py` (review) and `commands/drawexplain.py`
     # (draw) — 175: one netlist-query ruling, two command front doors.
     # 707 adds `engines/islandedit.py` (draw, the island-level局部编辑 engine) — 176.
-    assert len(data["modules"]) == 176
+    # LCEDA-CLI adds `lceda_cli.py` (assembly) — 177.
+    # Offline move adds `engines/layoutgeometry.py` (draw) — 178.
+    assert len(data["modules"]) == 178
     assert test_owner_rules.LEGACY_EDGES == frozenset()
 
 

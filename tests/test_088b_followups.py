@@ -187,13 +187,14 @@ def relation_pairs(result):
     return [(item.kind, item.subject, item.object) for item in result.constraints]
 
 
-def page_pair(*, order=("C115",)):
+def page_pair(*, order=("C115",), main_path=False):
     """088 的页级电路 + 一个把 inlet 声明成模块的 presentation（可带 `branchOrder`）。
 
     页级场景的**唯一出处**：`tests/` 的页级测试与 `tools/088b_previews.py` 都用它，
-    免得预览画的是另一张没人测过的页面。
+    免得预览画的是另一张没人测过的页面。700AN 起默认去掉退役的跨岛 mainPath 整线请求；
+    传 main_path=True 只用于证明旧输入会被具名拒绝。
     """
-    payload = base088._page_presentation().to_jsonable()
+    payload = base088._page_presentation(main_path=main_path).to_jsonable()
     payload["modules"][0]["branchOrder"] = list(order)
     return base088._page_circuit(), PresentationSpec.from_dict(payload)
 
@@ -560,8 +561,7 @@ def test_the_module_schema_is_still_closed_and_names_the_key_it_refuses():
 
 
 def test_scene_6_at_page_level_the_module_keeps_its_outlet_and_the_page_keeps_flags():
-    """§三.6 实测：页级 GND 仍走 069 旗（088 场景 10 钉的就是它），模块自己的出处
-    符号跟着模块画进页里；**069 v3 既有行为一行未改**，页级 verdict 不回归。"""
+    """§三.6：模块自己的出处符号保留；700AN 后页级 GND 与 RAIL 都只靠旗标跨岛。"""
     circuit_spec, presentation_spec = page_pair()
 
     module = presentation_spec.module("inlet")
@@ -580,7 +580,7 @@ def test_scene_6_at_page_level_the_module_keeps_its_outlet_and_the_page_keeps_fl
     assert result.ok, "\n".join(item.render() for item in result.failures)
     page = result.pages[0]
     assert page.port_kinds()[GND] == {pc.PAGE_PORT_FLAG}
-    assert page.port_kinds()[RAIL] == {pc.PAGE_PORT_WIRE}
+    assert page.port_kinds()[RAIL] == {pc.PAGE_PORT_FLAG}
     assert page.verdict != "fail"
     # 页上那条地：模块自己的出处符号 + 页在模块边界上的旗，各说各的（实测两个符号，
     # 一个落在 inlet 模块框内、一个是跨模块的边界表达）。
@@ -590,6 +590,20 @@ def test_scene_6_at_page_level_the_module_keeps_its_outlet_and_the_page_keeps_fl
         and page.module("inlet").frame[1] <= symbol.y <= page.module("inlet").frame[3]
     ]
     assert len(module_outlets) == 1
+
+
+def test_scene_6_legacy_main_path_is_refused_instead_of_wiring_the_rail():
+    """The old RAIL whole-wire request now fails by name; it is not silently renamed."""
+    circuit_spec, presentation_spec = page_pair(main_path=True)
+    result = pc.compile_page(
+        circuit_spec, presentation_spec, library(),
+        pc.PageCompileBudget(page_box=base088.PAGE_BOX),
+    )
+    assert not result.ok
+    assert result.pages == []
+    assert [item.category for item in result.failures] == [pc.FAILURE_PRESENTATION_POOR]
+    assert result.failures[0].subject == "presentationSpec.flow[inlet->sense]"
+    assert "drop the mainPath mark" in result.failures[0].action
 
 
 def test_the_page_slice_carries_the_stated_branch_order_and_the_module_declaration():

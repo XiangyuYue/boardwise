@@ -18,9 +18,15 @@ from boardwise.lceda_cli import (
     OPERATION_CACHED,
     OPERATION_GET_FRESH,
     OPERATION_SCHEMATIC_FRESH,
+    PREFLIGHT_SCHEMA,
+    LcedaCliAdapterError,
+    build_identity_source,
     build_invoke_source,
     collect_drc_evidence,
+    discover_cli_installation,
     payload_sha256,
+    probe_cli_command,
+    preflight_session,
 )
 
 
@@ -78,6 +84,199 @@ def _envelope(value, *, ok=True, error=None):
     elif error is not None:
         row["error"] = error
     return json.dumps(row, ensure_ascii=False)
+
+
+def _preflight(*, value=None, runner=None, **options):
+    kwargs = {
+        "expected_project_uuid": "project-1",
+        "expected_page_uuid": "pcb-1",
+        "expected_page_type": "pcb",
+        "cli_version": "4.1.123",
+    }
+    kwargs.update(options)
+    if runner is None:
+        runner = _runner_for(_envelope(_value(None) if value is None else value))
+    return preflight_session("official/lceda-pro.exe", kwargs.pop("session", "session-1"),
+                             runner=runner, **kwargs)
+
+
+@pytest.mark.parametrize("page_type,page,maker", [
+    ("pcb", "pcb-1", _value), ("schematic", "sch-1", _schematic_value),
+])
+def test_preflight_identity_only_success(page_type, page, maker):
+    calls = []
+    value = maker({"mustNotEscape": True})
+    stdout = _envelope(value)
+    result = _preflight(
+        runner=_runner_for(stdout, calls=calls),
+        expected_page_type=page_type, expected_page_uuid=page,
+    )
+    assert result["schema"] == PREFLIGHT_SCHEMA
+    assert result["source"] == "lceda-cli"
+    assert result["coverage"]["complete"] is True
+    assert result["error"] is None
+    assert (result["projectUuid"], result["pageUuid"], result["pageType"]) == (
+        "project-1", page, page_type,
+    )
+    assert "payload" not in result and "verdict" not in result
+    source = build_identity_source(page_type)
+    assert calls == [(["official/lceda-pro.exe", "invoke", "--session", "session-1",
+                      "--code", source, "--timeout", "10000"], 10)]
+    assert result["invocation"] == {
+        "session": "session-1", "timeoutMs": 10000,
+        "expectedProjectUuid": "project-1", "expectedPageUuid": page,
+        "expectedPageType": page_type,
+        "sourceSha256": hashlib.sha256(source.encode()).hexdigest(), "attempted": True,
+    }
+    assert result["transport"]["stdout"] == stdout
+    assert result["transport"]["stdoutSha256"] == hashlib.sha256(stdout.encode()).hexdigest()
+
+
+@pytest.mark.parametrize("page_type", ["pcb", "schematic"])
+def test_identity_source_excludes_all_drc_and_other_operations(page_type):
+    source = build_identity_source(page_type)
+    for forbidden in ("Drc", "checkDetailed", "getDrcResult", "netlist", "render", "open(",
+                      "__CLI__", "eval(", "Function(", "--args", "payload"):
+        assert forbidden not in source
+    assert "getCurrentProjectInfo()" in source
+    assert "getCurrentDocumentInfo()" in source
+    assert "getEditorCurrentVersion(true)" in source
+    assert ("getCurrentPcbInfo()" if page_type == "pcb" else
+            "getCurrentSchematicPageInfo()") in source
+
+
+def test_identity_source_rejects_unknown_page_type():
+    with pytest.raises(LcedaCliAdapterError):
+        build_identity_source("pcb; arbitrary()")
+
+
+@pytest.mark.parametrize("options,code", [
+    ({"session": ""}, "INVALID_SESSION"),
+    ({"session": " session-1"}, "INVALID_SESSION"),
+    ({"session": "session-1 "}, "INVALID_SESSION"),
+    ({"session": None}, "INVALID_SESSION"),
+    ({"expected_project_uuid": ""}, "INVALID_TARGET"),
+    ({"expected_project_uuid": " project-1"}, "INVALID_TARGET"),
+    ({"expected_page_uuid": ""}, "INVALID_TARGET"),
+    ({"expected_page_uuid": "pcb-1 "}, "INVALID_TARGET"),
+    ({"expected_page_uuid": None}, "INVALID_TARGET"),
+    ({"expected_page_type": "SCH"}, "INVALID_PAGE_TYPE"),
+    ({"timeout_ms": 0}, "INVALID_TIMEOUT"),
+    ({"timeout_ms": True}, "INVALID_TIMEOUT"),
+])
+def test_preflight_invalid_input_never_calls_runner(options, code):
+    calls = []
+    result = _preflight(runner=_runner_for(_envelope(_value(None)), calls=calls), **options)
+    assert result["error"]["code"] == code
+    assert result["coverage"]["complete"] is False
+    assert result["invocation"]["attempted"] is False
+    assert not calls
+
+
+def test_preflight_without_runner_never_uses_default_runner(monkeypatch):
+    def forbidden(*args, **kwargs):
+        pytest.fail("preflight launched a default process")
+
+    monkeypatch.setattr(subprocess, "run", forbidden)
+    result = preflight_session(
+        "official/lceda-pro.exe", "session-1", expected_project_uuid="project-1",
+        expected_page_uuid="pcb-1", expected_page_type="pcb", cli_version="4.1.123",
+    )
+    assert result["error"]["code"] == "CLI_NOT_READY"
+    assert result["invocation"]["attempted"] is False
+    assert result["invocation"]["sourceSha256"]
+
+
+@pytest.mark.parametrize("stdout,code", [
+    ("not json", "INVALID_ENVELOPE"),
+    ("[]", "INVALID_ENVELOPE"),
+    ('{"ok":true,"value":[]}', "INVALID_RESULT"),
+    ('{"ok":false}', "CLI_ERROR"),
+    ('{"ok":false,"error":{"code":"HOST_FAILURE","message":"failed"}}', "HOST_FAILURE"),
+    (_envelope({"hostVersion": "4.1.123"}), "IDENTITY_UNREADABLE"),
+])
+def test_preflight_transport_envelope_failures(stdout, code):
+    result = _preflight(runner=_runner_for(stdout))
+    assert result["error"]["code"] == code
+    assert result["invocation"]["attempted"] is True
+    assert result["coverage"]["complete"] is False
+    assert result["transport"]["stdout"] == stdout
+    assert "payload" not in result and "verdict" not in result
+
+
+@pytest.mark.parametrize("field,actual,code", [
+    ("projectUuid", "wrong", "TARGET_MISMATCH"),
+    ("pageUuid", "wrong", "TARGET_MISMATCH"),
+    ("projectUuid", " project-1", "TARGET_MISMATCH"),
+    ("pageType", "schematic", "PAGE_MISMATCH"),
+    ("projectUuid", None, "IDENTITY_UNREADABLE"),
+    ("pageUuid", None, "IDENTITY_UNREADABLE"),
+    ("pageType", None, "IDENTITY_UNREADABLE"),
+    ("documentUuid", "another-document", "IDENTITY_MISMATCH"),
+    ("documentUuid", None, "IDENTITY_UNREADABLE"),
+])
+def test_preflight_rejects_unaligned_identity(field, actual, code):
+    value = _value(None)
+    value["identity"][field] = actual
+    if field == "pageUuid":
+        value["identity"]["documentUuid"] = actual
+    result = _preflight(value=value)
+    assert result["error"]["code"] == code
+    assert result["coverage"]["complete"] is False
+
+
+@pytest.mark.parametrize("version_field", ["hostVersion", "cliVersion"])
+def test_preflight_missing_version_prevents_complete_coverage(version_field):
+    value = _value(None)
+    options = {}
+    if version_field == "hostVersion":
+        value["hostVersion"] = None
+    else:
+        options["cli_version"] = None
+    result = _preflight(value=value, **options)
+    assert result["coverage"]["complete"] is False
+    assert version_field in result["unreadable"]
+
+
+def test_preflight_user_values_are_argv_only():
+    marker = "uuid'; arbitrary(); //"
+    value = _value(None, page=marker, project=marker)
+    calls = []
+    result = _preflight(
+        runner=_runner_for(_envelope(value), calls=calls), session=marker,
+        expected_project_uuid=marker, expected_page_uuid=marker,
+    )
+    assert result["coverage"]["complete"] is True
+    assert calls[0][0][3] == marker
+    assert marker not in calls[0][0][5]
+    assert calls[0][0][5] == build_identity_source("pcb")
+
+
+def test_preflight_nonzero_exit_preserves_raw_stderr():
+    stdout = _envelope(_value(None))
+
+    def runner(argv, timeout):
+        return SimpleNamespace(stdout=stdout, stderr="full failure\n", returncode=2)
+
+    result = _preflight(runner=runner)
+    assert result["error"]["code"] == "PROCESS_ERROR"
+    assert result["coverage"]["complete"] is False
+    assert result["transport"]["stderr"] == "full failure\n"
+    assert result["transport"]["stderrSha256"] == hashlib.sha256(b"full failure\n").hexdigest()
+    assert result["transport"]["returncode"] == 2
+
+
+def test_preflight_timeout_preserves_exact_bytes():
+    def runner(argv, timeout):
+        raise subprocess.TimeoutExpired(argv, timeout, output=b"partial\xff", stderr=b"error\xfe")
+
+    result = _preflight(runner=runner)
+    assert result["error"]["code"] == "REQUEST_TIMEOUT"
+    assert result["invocation"]["attempted"] is True
+    assert result["transport"]["stdoutBase64"] == "cGFydGlhbP8="
+    assert result["transport"]["stderrBase64"] == "ZXJyb3L+"
+    assert result["transport"]["stdoutSha256"] == hashlib.sha256(b"partial\xff").hexdigest()
+    assert result["coverage"]["complete"] is False
 
 
 def test_fixed_sources_have_no_arbitrary_code_escape_hatch():
@@ -323,4 +522,266 @@ def test_timeout_and_invalid_operation_do_not_open_or_fallback():
                                runner=lambda *_: pytest.fail("runner must not be called"))
     assert bad["error"]["code"] == "UNSUPPORTED_OPERATION"
     assert bad["capability"] is None
+
+
+@pytest.mark.parametrize("operation", [OPERATION_CACHED, OPERATION_GET_FRESH, OPERATION_SCHEMATIC_FRESH])
+@pytest.mark.parametrize("field", ["project", "page"])
+def test_expected_target_mismatch_refuses_after_one_fixed_call(operation, field):
+    value = _schematic_value([]) if operation == OPERATION_SCHEMATIC_FRESH else _value(_payload())
+    calls = []
+    expected = {"expected_project_uuid": "project-1", "expected_page_uuid": value["identity"]["pageUuid"]}
+    expected[f"expected_{field}_uuid"] = "different-target"
+    stdout = _envelope(value)
+    result = collect_drc_evidence(
+        "lceda-pro", "session-1", operation, cli_version="1.0.0",
+        runner=_runner_for(stdout, calls=calls), **expected,
+    )
+    assert len(calls) == 1
+    assert result["error"]["code"] == "TARGET_MISMATCH"
+    assert result["coverage"]["complete"] is False
+    assert result["payload"] is None and result["payloadSha256"] is None
+    # This is a post-call comparison, not evidence that the host DRC never ran.
+    assert result["transport"]["stdout"] == stdout
+    assert result["invocation"]["attempted"] is True
+
+
+def test_matching_target_keeps_the_native_result_and_invocation_receipt():
+    stdout = _envelope(_value(_payload()))
+    calls = []
+    result = collect_drc_evidence(
+        "lceda-pro", " session-1 ", OPERATION_GET_FRESH, cli_version="1.0.0",
+        expected_project_uuid="project-1", expected_page_uuid="pcb-1",
+        include_groups=True, timeout_ms=1234,
+        runner=_runner_for(stdout, calls=calls),
+    )
+    assert result["error"] is None and result["coverage"]["complete"] is True
+    receipt = result["invocation"]
+    assert receipt["session"] == "session-1"
+    assert receipt["timeoutMs"] == 1234 and receipt["includeGroups"] is True
+    assert receipt["expectedProjectUuid"] == "project-1"
+    assert receipt["expectedPageUuid"] == "pcb-1"
+    assert receipt["attempted"] is True
+    assert receipt["sourceSha256"] == hashlib.sha256(calls[0][0][5].encode("utf-8")).hexdigest()
+    assert result["transport"]["returncode"] == 0
+    assert result["transport"]["stdout"] == stdout
+    assert result["transport"]["stderr"] == ""
+    assert result["transport"]["stdoutSha256"] == hashlib.sha256(stdout.encode("utf-8")).hexdigest()
+
+
+@pytest.mark.parametrize("schematic", [False, True])
+def test_document_and_page_identity_must_agree(schematic):
+    value = _schematic_value([]) if schematic else _value(_payload())
+    value["identity"]["documentUuid"] = "another-document"
+    result = collect_drc_evidence(
+        "lceda-pro", "s1", OPERATION_SCHEMATIC_FRESH if schematic else OPERATION_CACHED,
+        cli_version="1.0.0", runner=_runner_for(_envelope(value)),
+    )
+    assert result["error"]["code"] == "IDENTITY_MISMATCH"
+    assert result["coverage"]["complete"] is False
+    assert result["payload"] is None
+
+
+@pytest.mark.parametrize("field", ["projectUuid", "pageUuid"])
+def test_expected_identity_is_verbatim_and_never_trimmed_into_a_match(field):
+    value = _value(_payload())
+    value["identity"][field] = f" {value['identity'][field]} "
+    result = collect_drc_evidence(
+        "lceda-pro", "s1", OPERATION_CACHED, cli_version="1.0.0",
+        expected_project_uuid="project-1", expected_page_uuid="pcb-1",
+        runner=_runner_for(_envelope(value)),
+    )
+    assert result["error"]["code"] == "TARGET_MISMATCH"
+    assert result["coverage"]["complete"] is False and result["payload"] is None
+
+
+@pytest.mark.parametrize("target", ["", " padded ", 1])
+def test_invalid_expected_identity_is_refused_before_process(target):
+    result = collect_drc_evidence(
+        "lceda-pro", "s1", OPERATION_CACHED, expected_page_uuid=target,
+        runner=lambda *_: pytest.fail("invalid target must not invoke"),
+    )
+    assert result["error"]["code"] == "INVALID_TARGET"
+    assert result["invocation"]["attempted"] is False
+    assert result["invocation"]["sourceSha256"] is None
+
+
+@pytest.mark.parametrize("failure", ["timeout", "process", "runner", "json", "business", "exit", "value", "operation"])
+def test_failure_envelopes_keep_invocation_and_raw_transport(failure):
+    stdout = "invalid JSON"
+    stderr = "raw diagnostic 警告"
+    returncode = 0
+    operation = OPERATION_CACHED
+
+    def runner(argv, timeout):
+        if failure == "timeout":
+            raise subprocess.TimeoutExpired(argv, timeout, output=b"\xffpartial", stderr=b"timeout detail")
+        if failure == "process":
+            raise OSError("cannot start")
+        if failure == "runner":
+            raise RuntimeError("runner failed")
+        return SimpleNamespace(stdout=stdout, stderr=stderr, returncode=returncode)
+
+    if failure == "business":
+        stdout = _envelope(None, ok=False, error={"code": "HOST_FAIL", "message": "not ready"})
+    elif failure == "exit":
+        stdout, returncode = _envelope(_value(_payload())), 7
+    elif failure == "value":
+        stdout = _envelope([])
+    elif failure == "operation":
+        operation = "arbitrary-code"
+    result = collect_drc_evidence(
+        "lceda-pro", "session-fail", operation, cli_version="1.0.0",
+        timeout_ms=4321, runner=runner,
+    )
+    assert result["error"] and result["payload"] is None
+    assert result["invocation"]["session"] == "session-fail"
+    assert result["invocation"]["timeoutMs"] == 4321
+    assert result["invocation"]["attempted"] is (failure != "operation")
+    transport = result["transport"]
+    if failure == "timeout":
+        import base64
+        assert transport["stdoutSha256"] == hashlib.sha256(b"\xffpartial").hexdigest()
+        assert base64.b64decode(transport["stdoutBase64"]) == b"\xffpartial"
+        assert transport["stderr"] == "timeout detail"
+    elif failure in {"json", "business", "exit", "value"}:
+        assert transport["stdout"] == stdout and transport["stderr"] == stderr
+        assert transport["stdoutSha256"] == hashlib.sha256(stdout.encode("utf-8")).hexdigest()
+        assert transport["returncode"] == returncode
+    else:
+        assert transport["stdout"] is None and transport["returncode"] is None
+
+
+def _install_tree(root, *, name="client.pro.lceda.cn"):
+    app = root / "resources" / "app"
+    app.mkdir(parents=True)
+    (root / "lceda-pro.exe").write_bytes(b"fake executable; never run")
+    (root / "version").write_text("v41.2.1-jlc-sa-win-x64.6\n", encoding="utf-8")
+    (app / "package.json").write_text(json.dumps({"name": name, "version": "4.1.123.test"}), encoding="utf-8")
+    return root / "lceda-pro.exe"
+
+
+def test_discovery_reads_explicit_installation_without_a_process(tmp_path):
+    exe = _install_tree(tmp_path / "official")
+    result = discover_cli_installation([exe, exe.parent])
+    assert result["ok"] is True
+    assert result["cliPath"] == str(exe.resolve())
+    assert result["version"] == "v41.2.1-jlc-sa-win-x64.6"
+    assert result["packageVersion"] == "4.1.123.test"
+    assert result["runtimeVerified"] is False
+    assert result["error"] is None
+
+
+def test_discovery_accepts_explicit_environment_but_never_scans_path(tmp_path):
+    exe = _install_tree(tmp_path / "official")
+    result = discover_cli_installation(environment={"BOARDWISE_LCEDA_CLI": str(exe)})
+    assert result["ok"] is True and result["cliPath"] == str(exe.resolve())
+    result = discover_cli_installation(environment={"PATH": str(exe.parent)})
+    assert result["error"]["code"] == "CLI_NOT_FOUND"
+
+
+def test_discovery_refuses_ambiguous_and_missing_candidates(tmp_path):
+    first, second = _install_tree(tmp_path / "a"), _install_tree(tmp_path / "b")
+    result = discover_cli_installation([first, second])
+    assert result["ok"] is False and result["cliPath"] is None
+    assert result["error"]["code"] == "CLI_AMBIGUOUS"
+    assert discover_cli_installation([tmp_path / "missing.exe"])["error"]["code"] == "CLI_NOT_FOUND"
+
+
+def test_discovery_excludes_easyeda_agent_even_when_executable_is_renamed(tmp_path):
+    exe = _install_tree(tmp_path / "other", name="easyeda-agent")
+    result = discover_cli_installation([exe])
+    assert result["ok"] is False and result["cliPath"] is None
+    assert result["error"]["code"] == "NOT_OFFICIAL_CLI"
+    assert result["candidates"][0]["packageName"] == "easyeda-agent"
+
+
+@pytest.mark.parametrize("broken", ["package", "version", "executable"])
+def test_discovery_never_fills_in_missing_install_metadata(tmp_path, broken):
+    exe = _install_tree(tmp_path / "official")
+    if broken == "package":
+        (exe.parent / "resources" / "app" / "package.json").write_text("{", encoding="utf-8")
+    elif broken == "version":
+        (exe.parent / "version").write_text("", encoding="utf-8")
+    else:
+        # No destructive test cleanup; name a different, nonexistent exe.
+        exe = exe.parent / "easyeda-pro.exe"
+    result = discover_cli_installation([exe])
+    assert result["ok"] is False and result["runtimeVerified"] is False
+    assert result["error"] is not None
+
+
+def test_probe_does_not_launch_without_an_injected_runner():
+    result = probe_cli_command("lceda-pro.exe", "doctor")
+    assert result["error"]["code"] == "CLI_NOT_READY"
+    assert result["invocation"]["attempted"] is False
+
+
+@pytest.mark.parametrize("command", ["open", "invoke", "stop", "session close", "--code", ("doctor", "--open")])
+def test_probe_refuses_any_command_outside_the_closed_map(command):
+    result = probe_cli_command("lceda-pro.exe", command, runner=lambda *_: pytest.fail("must not start"))
+    assert result["error"]["code"] == "UNSUPPORTED_COMMAND"
+    assert result["invocation"]["attempted"] is False
+
+
+@pytest.mark.parametrize("command,tail,value", [
+    ("doctor", ["doctor"], {"connected": True}),
+    ("session-list", ["session", "list"], [{"id": "session-1"}]),
+])
+def test_probe_keeps_exact_fixed_argv_and_json(command, tail, value):
+    calls = []
+    stdout = _envelope(value)
+    result = probe_cli_command(
+        "lceda-pro.exe", command, timeout_ms=2345,
+        runner=_runner_for(stdout, calls=calls),
+    )
+    assert calls == [(["lceda-pro.exe", *tail], 2.345)]
+    assert result["ok"] is True and result["envelope"] == json.loads(stdout)
+    assert result["transport"]["stdout"] == stdout
+    assert result["transport"]["returncode"] == 0
+
+
+def test_probe_help_is_text_and_does_not_infer_api_support():
+    result = probe_cli_command("lceda-pro.exe", "help", runner=_runner_for("usage: official CLI\n"))
+    assert result["ok"] is True and result["format"] == "text"
+    assert result["envelope"] is None
+    assert "capabilities" not in result
+
+
+@pytest.mark.parametrize("failure,code", [
+    ("timeout", "REQUEST_TIMEOUT"), ("process", "PROCESS_ERROR"),
+    ("json", "INVALID_ENVELOPE"), ("exit", "PROCESS_ERROR"),
+    ("business", "HOST_REFUSED"), ("context", "CLI_CONTEXT_UNAVAILABLE"),
+    ("context-json", "CLI_CONTEXT_UNAVAILABLE"), ("disconnected", "CLI_NOT_READY"),
+    ("empty-sessions", "CLI_NOT_READY"),
+])
+def test_probe_discloses_transport_and_context_failures(failure, code):
+    stdout, stderr, returncode = "not JSON", "", 0
+    command = "doctor"
+    if failure == "exit":
+        stdout, stderr, returncode = _envelope({"connected": True}), "failed", 5
+    elif failure == "business":
+        stdout = _envelope(None, ok=False, error={"code": "HOST_REFUSED", "message": "not now"})
+    elif failure == "context":
+        stderr, returncode = "LCEDA_CLI_CTX is missing", 1
+    elif failure == "context-json":
+        stdout = _envelope(None, ok=False, error={"code": "BOOT", "message": "LCEDA_CLI_CTX is missing"})
+    elif failure == "disconnected":
+        stdout = _envelope({"connected": False})
+    elif failure == "empty-sessions":
+        command, stdout = "session-list", _envelope([])
+
+    def runner(argv, timeout):
+        if failure == "timeout":
+            raise subprocess.TimeoutExpired(argv, timeout, output=b"partial", stderr=b"timeout")
+        if failure == "process":
+            raise OSError("cannot start")
+        return SimpleNamespace(stdout=stdout, stderr=stderr, returncode=returncode)
+
+    result = probe_cli_command("lceda-pro.exe", command, runner=runner)
+    assert result["ok"] is False and result["error"]["code"] == code
+    assert result["invocation"]["attempted"] is True
+    if failure not in {"timeout", "process"}:
+        assert result["transport"]["stdout"] == stdout
+        assert result["transport"]["stderr"] == stderr
+        assert result["transport"]["returncode"] == returncode
 

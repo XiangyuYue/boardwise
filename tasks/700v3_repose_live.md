@@ -1,9 +1,9 @@
 # 700V3：move-block v2 工作单与 fake live plan/apply
 
-> 状态：在途（701A 收口后续跑）。23 项因果测试已先红（21 failed / 2 passed）。
-> 701A 的 hunt 证据已核，后续 install-skill 增量也与 move 无重叠；以最新 CLI SHA
-> `40E059EAEC2C9C72CD9126B31726200988304DAC32F86AB0CF2F7C2F059C2570` 刷新基线，
-> 全部既有 hunk 保留，只做 fake live plan/apply。不做真机、P5、镜像或文档收尾。
+> 状态：**fake live 消费者经主代理复验通过**。工作单 toRotation、raw↔file 转换、
+> fake apply 与无附件 proof 闸均已接通；700V3A 兄弟线缺口亦关闭。最终完整聚焦
+> **615 passed in 23.87s**（含 701A、540 CLI、owner/layer、doc-claims）。
+> 证据：`evidence/700v3a/MAIN-REVIEW.md`。真机、P5、镜像、多器件和发布验收未做。
 
 ## ① 前因后果
 

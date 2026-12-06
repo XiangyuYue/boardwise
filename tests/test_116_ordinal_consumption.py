@@ -702,13 +702,45 @@ def test_the_flyback_page_compiles_within_its_time_budget():
     # 所以断言是「编译器把它能做的做完了，并且**如实说**为什么没成」——
     # 既不放过超时，也不放过「因为编译不出来所以快」。
     joined = " ".join(item.detail for item in result.failures)
-    assert joined, (
-        "the flyback compile neither succeeded nor said why: the budget must "
-        "not be met by doing less than the compiler can do"
-    )
-    assert result.rejected, "no variant was even tried"
-    for item in result.rejected:
-        assert item.reason, f"{item.variant} was rejected with no reason"
+    # **2026-12-06 发布重锚**：同一份输入现在整页编译出来了——
+    # `ok=True / 1 candidate / 0 failure / 0 rejected / ranked=1`。旧的两条
+    # 「必须点名拒绝」断言因此与事实相反；重锚前已在
+    # `evidence/release-20261206/116-candidate/` 独立复编译并逐脚核过
+    # （19 件 / 44 个声明脚 + 2 个 NC 全部接通、导体分区一致、无短路），所以
+    # 这里钉的不再是「如实说为什么没成」，而是**整页真的编出来了**：
+    #   * ok 且恰好 1 个候选（ranking 不许被吞成 0 个）；
+    #   * failures / rejected 全空——不是「有候选、顺带还有拒因」。
+    assert result.ok, joined or "the flyback page compiled nothing and said nothing"
+    assert len(result.ranked) == 1, [item.describe_key() for item in result.ranked]
+    assert len(result.candidates) == 1, len(result.candidates)
+    assert result.failures == [], [item.detail for item in result.failures]
+    assert result.rejected == [], [item.variant for item in result.rejected]
+    plan = result.candidates[0]
+    # **负控（预算不许靠少编译达成）**：页面必须带着整份电路的全部器件。删掉
+    # 变压器 T1 再编一次，同一份输入必须**不再** ok——否则上面的 ok 只是恒真，
+    # 「全部编完」这句话就没有被测到。这一条与 116 当年的 `assert joined` 是
+    # 同一件事：时间预算只在编译器真的做完全部工作时才算数。
+    assert len(plan.parts) == len(circuit.parts) == 19, (
+        f"the page carries {len(plan.parts)} of {len(circuit.parts)} parts: the "
+        "time budget must not be met by compiling less of the circuit")
+    truncated = CircuitSpec.from_dict({
+        "kind": "boardwise-circuit-spec",
+        "specVersion": 1,
+        "parts": [{"id": part.id, "symbolRef": part.symbol_ref,
+                   "provenance": part.provenance or PROV}
+                  for part in circuit.parts if part.id != "T1"],
+        "nets": [{"id": net.id, "class": net.cls,
+                  "members": [member for member in net.members
+                              if not member.startswith("T1.")],
+                  "provenance": net.provenance or PROV}
+                 for net in circuit.nets],
+    })
+    control = dc.compile(truncated, presentation, book,
+                         dc.CompileBudget(max_candidates=64))
+    assert not control.ok, (
+        "the same input with T1 removed still comes back ok — `ok` is not "
+        "earned on the whole circuit, so the part-count assertion above proves "
+        "nothing")
 
 
 #: The page's whole compile must stay inside this many seconds.

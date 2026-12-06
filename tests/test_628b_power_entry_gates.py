@@ -204,8 +204,9 @@ def test_b06_the_registry_documents_and_the_names_are_the_same_count():
     assert "The six grammar names" not in init
     assert "seven grammar names" in init
     assert "Grammars today: voltage divider, RC low-pass, LDO" not in draw
-    assert "flyback" in draw.split("\n")[9] or "seven" in draw.split("\n")[9], (
-        draw.split("\n")[9])
+    intro = "\n".join(draw.splitlines()[:20])
+    assert "Grammars today (seven" in intro, intro
+    assert "flyback" in intro, intro
 
 
 # ================================================================== 628B-07
