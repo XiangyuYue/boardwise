@@ -4,7 +4,7 @@ English | [中文](#中文)
 
 An agent harness for hardware engineers.
 
-Current development version: **0.6.5**. Published packages are in
+Current development version: **0.6.6**. Published packages are in
 [Releases](https://github.com/xianyuyijinban/boardwise/releases).
 
 It lets an AI assistant (Claude Code, DeepSeek, Kimi Code — any of them)
@@ -57,6 +57,24 @@ before any wire, save, and a render of the result. Several modules
 compose onto one page: what is already on the page becomes keep-outs,
 your locked placements are honoured, every rail gets a flag, and one
 `draw discard` takes a landed page back off.
+
+### Example: a full A2 schematic in EasyEDA Pro
+
+[![DER-114-based smart-lock flyback power and control schematic, rendered natively by EasyEDA Pro](docs/assets/der114-flyback-a2.png)](docs/assets/der114-flyback-a2.png)
+
+This DER-114-based smart-lock power/control page was assembled with boardwise in
+EasyEDA Pro and exported through the host's native renderer — it is not a composite
+mock-up. Open the image for the full-size A2 page.
+
+The example's verification record: **95 components, 68 nets and 21 explicitly
+declared NC pins**; the live page pin check passed **95/95 components, 68/68 nets,
+21/21 NC pins, with 0 shorts**; **38/38 electrical assertions** passed; and an
+**independent visual review** passed.
+
+This is an agent-assisted reference example, not a promise of one-click generation
+for an arbitrary schematic. It is **not DRC-clean or production-signed-off**: grid,
+attribute and net-name DRC items remain open, while transformer artwork, BOM,
+safety, EMC and thermal reviews remain engineering work.
 
 Newer pieces worth knowing:
 
@@ -263,7 +281,7 @@ MIT
 
 硬件工程师的 Agent Harness。
 
-当前开发版本：**0.6.5**。已发布安装包见
+当前开发版本：**0.6.6**。已发布安装包见
 [Releases](https://github.com/xianyuyijinban/boardwise/releases)。
 
 让 AI 助手（Claude Code、DeepSeek、Kimi Code……哪个都行）真正读懂你的
@@ -302,6 +320,21 @@ boardwise checkup
 拉线前先回读引脚、保存、再出一张渲染图。多个模块能组合进同一页：
 页上已有的图元自动变成禁布区、你锁定的位置被尊重、每条电源轨都有
 旗标，一条 `draw discard` 能把落好的整页撤下来。
+
+### 示范：立创 EDA 专业版里的完整 A2 原理图
+
+[![DER-114 反激供电智能门锁原理图，立创 EDA 专业版原生渲染](docs/assets/der114-flyback-a2.png)](docs/assets/der114-flyback-a2.png)
+
+这张 DER-114 反激供电智能门锁示例页由 boardwise 辅助装配到立创 EDA 专业版，
+再用宿主原生渲染导出，不是后期拼接的效果图。点开图片可看完整 A2 原图。
+
+本页验收读数：**95 件、68 网、21 个显式声明的 NC 引脚**；真机逐脚检查
+**95/95 件、68/68 网、21/21 NC、0 短路**；**38/38 电气断言**通过；
+**独立视觉复核**通过。
+
+它是 agent-assisted 的参考示范，不承诺任意原理图一键全自动生成，也不声称
+**DRC 全绿或生产签核**：网格、属性与网名类 DRC 项仍未关闭，变压器符号、BOM、
+安规、EMC 与热设计仍需工程师签核。
 
 几件新东西值得知道：
 

@@ -2299,7 +2299,7 @@ def test_draw_agent_assets_inventory_is_routed_and_covers_agent_workflow():
         "sch.place_wire", "readback.merged", "connector/tests/572b-readback.test.mjs",
         "受影响线附件必须全覆盖", "只有离线 after，不是视觉通过或执行能力",
         "after-proof", "wireRoutes: straight", "replacement 必须同 net/to/rotation/glyph 且唯一",
-        "没有通用 `isolate` / `attach` 命令", "多 group archipelago assembler 未实现",
+        "没有通用 `isolate` / `attach` 命令", "多 group archipelago assembler 只有有限合成证据",
         "编译器不替 agent 决定最终布局", "复用优先于新造",
     )
     for claim in required:
@@ -2320,6 +2320,9 @@ def test_draw_agent_assets_inventory_links_and_implementation_anchors_exist():
             continue
         relative = target.split("#", 1)[0]
         resolved = (REPO / "docs" / relative).resolve()
+        if not resolved.is_file() and relative.startswith("../outputs/"):
+            # outputs/ is gitignored local evidence; a clean clone need not have it.
+            continue
         assert resolved.is_file(), f"draw-agent-assets points at a missing file: {target}"
 
     anchors = (
@@ -2656,10 +2659,10 @@ def test_the_local_beta_record_matches_its_measured_runs():
         assert f"{mean:.3f}" in beta, f"任务书的均值 {mean:.3f} 与实测不符"
 
 
-def test_the_lceda_cli_adapter_is_closed_and_documented_as_optional_evidence():
+def test_the_lceda_cli_adapter_is_closed_and_documented_with_internal_read_support():
     """护官方 LCEDA CLI 这一层的边界：`lceda_cli.py` 是 assembly owner 的**封闭只读**适配器
-    （三种 operation、不暴露任意 JS `invoke`、不产出 verdict、缺答案不当空 DRC），文档把它
-    写成**可选事实提供器**且**官方真实 session 未验证**；TASKMAP 里 700AN/700AO/700AP/
+    （DRC 三种 operation + netlist/render 内部 collector、不暴露任意 JS `invoke`、不产出
+    verdict、缺答案不当空结果），文档写清公开 CLI / DSH / review 边界；TASKMAP 里 700AN/700AO/700AP/
     LCEDA-CLI 各恰好一行（append 防双执行）。
 
     失效时的样子：给它加 `--invoke` 式任意 JS 入口、把 adapter 说成"官方 CLI 已接入"、
@@ -2667,9 +2670,9 @@ def test_the_lceda_cli_adapter_is_closed_and_documented_as_optional_evidence():
     """
     source = (REPO / "src" / "boardwise" / "lceda_cli.py").read_text(encoding="utf-8")
     assert "OPERATIONS = frozenset(" in source
-    for operation in ('"cached"', '"get-fresh"', '"schematic-fresh"'):
+    for operation in ('"cached"', '"get-fresh"', '"schematic-fresh"', '"schematic-netlist"', '"schematic-render-png"'):
         assert operation in source, f"adapter 丢了 operation {operation}"
-    for capability in ("PCB_Drc.getDrcResult", "PCB_Drc.checkDetailed", "SCH_Drc.check"):
+    for capability in ("PCB_Drc.getDrcResult", "PCB_Drc.checkDetailed", "SCH_Drc.check", "SCH_Netlist.getNetlist", "SCH_ManufactureData.getPngFile"):
         assert capability in source, f"adapter 丢了能力 {capability}"
     assert "unsupported LCEDA CLI operation" in source, (
         "operation 不再是封闭映射，未知操作没被具名拒绝")
@@ -2682,8 +2685,9 @@ def test_the_lceda_cli_adapter_is_closed_and_documented_as_optional_evidence():
     assert "不暴露官方客户端的任意 JS" in assets
     assert "700AO（单模块内部网误发 port 标签）未开工" in assets, (
         "资产缺口丢了 700AO")
-    assert "官方 LCEDA CLI 只到封闭 DRC adapter" in assets
-    assert "官方真实 session 未验证" in assets
+    assert "官方 LCEDA CLI 支撑限定为封闭适配器与内部采集" in assets
+    assert "netlist/native render 未注册公开命令" in assets
+    assert "DSH 与 review 消费不在本版范围" in assets
 
     for relative in (
         "tasks/lceda_cli_readonly_adapter.md",
@@ -2824,3 +2828,40 @@ def test_the_offline_layout_move_surface_is_built_and_documented():
         "可读不可执行",
     ):
         assert claim in assets, f"draw-agent-assets lost the offline move boundary: {claim}"
+
+
+def test_readme_der114_example_keeps_native_asset_and_bounded_claims():
+    """护 README 的 DER-114 示范：原生 PNG 不漂移，验收读数与边界不互相吞掉。
+
+    数字来自本次 P5 交付记录；PNG 的字节数与 SHA-256 钉住公开素材就是验收原图。
+    失效时：图片被换成合成预览、95/68/21 或 38/38 被改写、独立视觉结论被删掉，
+    或宣传文案把 agent-assisted 示例夸成任意电路一键生成 / DRC clean / 生产签核。
+    """
+    relative = "docs/assets/der114-flyback-a2.png"
+    asset = REPO / relative
+    assert asset.is_file(), f"README example asset is missing: {relative}"
+    payload = asset.read_bytes()
+    assert payload.startswith(b"\x89PNG\r\n\x1a\n"), "example asset is not a PNG"
+    assert len(payload) == 696830, "example PNG no longer matches the accepted native render"
+    assert hashlib.sha256(payload).hexdigest() == (
+        "61a4a1113bf6a973eaad58d65a9879e07702b9b477424a7a4c6ce1a38f6d8f8b"
+    ), "example PNG hash differs from the independently reviewed native render"
+    assert _readme_raw.count(f"({relative})") == 4, (
+        "both language sections must link the image and its full-size PNG exactly once"
+    )
+
+    for claim in (
+        "95 components, 68 nets and 21 explicitly declared NC pins",
+        "95/95 components, 68/68 nets, 21/21 NC pins, with 0 shorts",
+        "38/38 electrical assertions",
+        "independent visual review",
+        "not a promise of one-click generation for an arbitrary schematic",
+        "not DRC-clean or production-signed-off",
+        "95 件、68 网、21 个显式声明的 NC 引脚",
+        "95/95 件、68/68 网、21/21 NC、0 短路",
+        "38/38 电气断言",
+        "独立视觉复核",
+        "不承诺任意原理图一键全自动生成",
+        "DRC 全绿或生产签核",
+    ):
+        assert claim in README, f"README DER-114 example lost its bounded claim: {claim}"
