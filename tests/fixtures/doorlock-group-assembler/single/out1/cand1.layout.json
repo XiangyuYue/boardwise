@@ -1,0 +1,252 @@
+{
+  "kind": "boardwise-layout-plan",
+  "planVersion": 1,
+  "route": "automatic",
+  "provenanceSha256": "0436b4219895943f2d50c29391c2556e667217b16a7e24d248d50a7d3bcfb9cf",
+  "source": {
+    "circuitSha256": "77ddff0113585f4f0b8caf721e7dd1afb6d0af4d92317775121b88824313bb33",
+    "presentationSha256": "fdcdf6cf715df69c1d0335744986f551c8b4d5eec9755fe06d75a1116798e688"
+  },
+  "parts": [
+    {
+      "partId": "U1",
+      "reference": "U1",
+      "symbolRef": "AMS1117-3.3",
+      "symbolHash": "df40994bacc8e05c8aadeed2ee417012356f7167ad695820d93325c347b81c2b",
+      "x": 120.0,
+      "y": 330.0,
+      "rotation": 0.0,
+      "mirror": false,
+      "group": "rail",
+      "island": "rail_core"
+    },
+    {
+      "partId": "C1",
+      "reference": "C1",
+      "symbolRef": "C0805",
+      "symbolHash": "c9d51d2e4f468abc5f97bc85e455618cb31c3f056a503e0081cdbe819dc690ad",
+      "x": 370.0,
+      "y": 265.0,
+      "rotation": 0.0,
+      "mirror": false,
+      "group": "rail",
+      "island": "rail_decoupling"
+    },
+    {
+      "partId": "C2",
+      "reference": "C2",
+      "symbolRef": "C0402",
+      "symbolHash": "c987d9fffcb183ba5e476084e12d35e59c8ae077cfb77e8efda98cd706db6074",
+      "x": 480.0,
+      "y": 265.0,
+      "rotation": 0.0,
+      "mirror": false,
+      "group": "rail",
+      "island": "rail_decoupling"
+    }
+  ],
+  "segments": [
+    {
+      "net": "VIN5",
+      "points": [
+        [
+          60.0,
+          330.0
+        ],
+        [
+          30.0,
+          330.0
+        ]
+      ]
+    },
+    {
+      "net": "3V3",
+      "points": [
+        [
+          180.0,
+          330.0
+        ],
+        [
+          210.0,
+          330.0
+        ]
+      ]
+    },
+    {
+      "net": "GND",
+      "points": [
+        [
+          120.0,
+          270.0
+        ],
+        [
+          120.0,
+          240.0
+        ]
+      ]
+    },
+    {
+      "net": "GND",
+      "points": [
+        [
+          480.0,
+          225.0
+        ],
+        [
+          410.0,
+          225.0
+        ],
+        [
+          410.0,
+          265.0
+        ]
+      ]
+    },
+    {
+      "net": "VIN5",
+      "points": [
+        [
+          330.0,
+          265.0
+        ],
+        [
+          300.0,
+          265.0
+        ]
+      ]
+    },
+    {
+      "net": "3V3",
+      "points": [
+        [
+          480.0,
+          305.0
+        ],
+        [
+          480.0,
+          335.0
+        ]
+      ]
+    },
+    {
+      "net": "GND",
+      "points": [
+        [
+          480.0,
+          225.0
+        ],
+        [
+          480.0,
+          195.0
+        ]
+      ]
+    }
+  ],
+  "junctions": [],
+  "labels": [],
+  "powerSymbols": [
+    {
+      "symbolRef": "PWR-VIN5",
+      "symbolHash": "84bfd83b3d78ff05c93374873db26fa15cf3dc3fe05e11e005c31ad7ae5c8a99",
+      "net": "VIN5",
+      "x": 30.0,
+      "y": 330.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-3V3",
+      "symbolHash": "64bc5d01c24941e05a25b1fc22c10a3b107a030a7331ce744c76ebc8529980f5",
+      "net": "3V3",
+      "x": 210.0,
+      "y": 330.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND",
+      "symbolHash": "cf0b073bf168fc101c5a19d53218fa9f2471b74c976d853894310831ae699deb",
+      "net": "GND",
+      "x": 120.0,
+      "y": 240.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-VIN5",
+      "symbolHash": "84bfd83b3d78ff05c93374873db26fa15cf3dc3fe05e11e005c31ad7ae5c8a99",
+      "net": "VIN5",
+      "x": 300.0,
+      "y": 265.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-3V3",
+      "symbolHash": "64bc5d01c24941e05a25b1fc22c10a3b107a030a7331ce744c76ebc8529980f5",
+      "net": "3V3",
+      "x": 480.0,
+      "y": 335.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND",
+      "symbolHash": "cf0b073bf168fc101c5a19d53218fa9f2471b74c976d853894310831ae699deb",
+      "net": "GND",
+      "x": 480.0,
+      "y": 195.0,
+      "rotation": 0.0
+    }
+  ],
+  "texts": [],
+  "target": {
+    "projectUuid": "",
+    "boardUuid": "",
+    "pageUuid": "",
+    "hostVersion": "",
+    "connectorVersion": "",
+    "snapshotSha256": ""
+  },
+  "evidence": {
+    "checker": "boardwise-readability/1",
+    "hardViolations": [],
+    "grammarFindings": [
+      "[grammar-relation-broken] parts[C1] + parts[U1]: the relation left-of between C1 and U1 is not kept by the plan: the two points measured are (370, 265) and (120, 330); the grammar's own reason is \"053 sec.3: an LDO's input and output are on opposite sides — C1 sits on the input side (VIN5), so it goes left of U1 (sidePreferences.input=left)\"",
+      "[grammar-relation-broken] parts[C2] + parts[U1]: the relation near between C2 and U1 is not kept by the plan: the two points measured are (480, 305) and (180, 330); the grammar's own reason is '053 sec.3: each capacitor is placed with the node it serves — C2 stays next to U1 on the output side (3V3), not across a module boundary'"
+    ],
+    "softMetrics": {
+      "crossings": 0.0,
+      "bends": 1.0,
+      "wire_length": 290.0,
+      "unaligned_part_pairs": 2.0,
+      "min_text_gap": 84.57721258627146,
+      "occupied_ratio": 0.00384029400595415,
+      "whitespace_ratio": 0.9961597059940458
+    },
+    "softReasons": {
+      "bends": "segments[3] (net 'GND'): 1 bend(s)",
+      "wire_length": "7 segment(s); longest segments[3] = 110 units | 7 segment(s); longest segments[0] = 30 units | 7 segment(s); longest segments[1] = 30 units",
+      "unaligned_part_pairs": "modules[rail]: parts[U1] and parts[C1] share neither x nor y (dx=-250, dy=65, grid=5) | modules[rail]: parts[U1] and parts[C2] share neither x nor y (dx=-360, dy=65, grid=5)",
+      "min_text_gap": "closest pair powerSymbols[1] and powerSymbols[3] name: 84.5772 units apart (canvas units, edge to edge)",
+      "whitespace_ratio": "page 1655 x 1170 = 1.93635e+06 units^2; 13 box(es) cover 7436.15 units^2 = 0.38% | whitespace = 1 - 0.0038 = 0.9962"
+    },
+    "notes": [
+      "candidate from boardwise-drawcompiler/1 island page (2 islands packed)"
+    ]
+  },
+  "verdict": "pass",
+  "geometrySha256": "ed5cc167930c6a0c175b032060e2849681de45ca821788e94ed279b79d9bc290",
+  "notes": [
+    "boardwise-island-page/1",
+    "title block: this call was handed a page box and no sheet attributes, so the corner is assumed to be '3' and the inset is the measured default 10",
+    "title block: the page states no `Title Block Position`, so the measured corner '3' was assumed",
+    "boardwise-island-page/1: 2 island block(s) in 2 column(s); channel 40 between rows, 80 between columns; page 490.249 x 186 before margins",
+    "S-01 blank band: the sheet is 1170 tall, so the drawing starts at y=175.5 — 15% of the sheet is left blank below it",
+    "island 'rail_core' (role control) at (120, 330) — moved whole, nothing inside recomputed",
+    "island 'rail_decoupling' (role secondary) at (370, 265) — moved whole, nothing inside recomputed",
+    "no wire joins two islands: the crossing nets are expressed by their own name in each island (岳: 岛内地线连，岛间名字接)",
+    "page_box (0.0, 0.0, 1655.0, 1170.0): the drawing fits (drawing extent (22.1, 177.0, 488.0, 363.0))",
+    "[rail_core] U1: its symbol (AMS1117-3.3) declares no text anchors, so where the host prints this part's designator and value is unknown — the readability gate therefore does not measure those two rows (146/147's measurement is what makes a row knowable, and 531 stopped inventing one)",
+    "[rail_core] island 'rail_core' (control): 1 part(s), anchor U1 at the local origin, island reach 120; 0 net(s) wired here (0 internal + 0 crossing segment(s)), 0 label(s) and 3 rail/ground flag(s) drawn at the 3 crossing net(s)",
+    "[rail_core] island 'rail_core' holds no two pins of any one net, so no wire is drawn here: every net reaching it is a one-pin crossing segment, and 岳's 「岛内那一段」 is that single pin.  The name at each of those pins is the whole of what this island contributes.",
+    "[rail_decoupling] C1: its symbol (C0805) declares no text anchors, so where the host prints this part's designator and value is unknown — the readability gate therefore does not measure those two rows (146/147's measurement is what makes a row knowable, and 531 stopped inventing one)",
+    "[rail_decoupling] C2: its symbol (C0402) declares no text anchors, so where the host prints this part's designator and value is unknown — the readability gate therefore does not measure those two rows (146/147's measurement is what makes a row knowable, and 531 stopped inventing one)",
+    "[rail_decoupling] island 'rail_decoupling' (secondary): 2 part(s), anchor C1 at the local origin, island reach 160; 1 net(s) wired here (0 internal + 1 crossing segment(s)), 0 label(s) and 3 rail/ground flag(s) drawn at the 3 crossing net(s)"
+  ]
+}

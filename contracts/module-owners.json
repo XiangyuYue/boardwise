@@ -110,6 +110,7 @@
     "engines/layout.py": "draw",
     "engines/layoutgeometry.py": "draw",
     "engines/layoutroles.py": "draw",
+    "engines/lcedaapply.py": "assembly",
     "engines/liveevidence.py": "review",
     "engines/moveblock.py": "draw",
     "engines/pagecompiler.py": "draw",

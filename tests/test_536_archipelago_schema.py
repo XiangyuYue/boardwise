@@ -426,14 +426,44 @@ def test_compile_refuses_multi_group_archipelago_until_assembler(circuit, archip
     assert "multi-group" in text or "group assembler" in text
 
 
-def test_pagecompiler_refuses_archipelago_instead_of_dropping_islands(circuit, arch_spec):
-    """The ordinary module page path does not carry islands, so it must refuse."""
+def test_pagecompiler_accepts_a_legal_archipelago(circuit, arch_spec):
+    """The page entry now carries islands: a legal archipelago is not refused (701A).
+
+    Before the group assembler the entry refused every archipelago because it had
+    no island at all. The contract now: a legal archipelago is sliced by group
+    (one group per module, each group's child islands carried into its own
+    compile) and the merged page is validated against the whole document, so the
+    entry-level refusal is gone. What the test pins is the *entry*: the assembler
+    says so in its notes, and the refusal that remains here is the missing symbol
+    library — named against the module, never "this compiler carries no island".
+    """
+    import copy as _copy
+
     from boardwise.engines import pagecompiler
 
-    result = pagecompiler.compile_page(circuit, arch_spec, profiles={})
+    budget = pagecompiler.PageCompileBudget(page_box=(0.0, 0.0, 1655.0, 1170.0))
+    result = pagecompiler.compile_page(
+        circuit, arch_spec, profiles={}, budget=budget,
+    )
+    text = result.render_failures()
+    assert "carries no island" not in text, text
+    assert "refused an archipelago" not in text, text
+    notes = "\n".join(result.notes)
+    assert "assembling an archipelago as" in notes, notes
+    assert result.pages == [], "no symbol library, so no drawing — not an entry refusal"
+    assert "modules[mcu_cluster]" in text, text
+
+    # A document that cannot be cut into its groups is still refused by name,
+    # before any module is compiled (§2.3: an island is a piece of one group).
+    broken = arch_spec
+    raw = _copy.deepcopy(broken)
+    raw.islands[0].group = "no_such_group"
+    result = pagecompiler.compile_page(
+        circuit, raw, profiles={}, budget=budget,
+    )
     text = result.render_failures()
     assert result.pages == []
-    assert "archipelago" in text and "island" in text
+    assert f"islands[{raw.islands[0].id}]" in text and "no_such_group" in text, text
 
 
 def test_read_declared_still_refuses_new_fields(archipelago):

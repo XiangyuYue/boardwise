@@ -7690,10 +7690,10 @@
                 "choices": {
                   "status": {
                     "prog": "boardwise lceda status",
-                    "description": "Read installation metadata, then (only when a verified internal runner is available) query doctor and session list. No session is selected automatically; without a runner the result is CLI_NOT_READY and no process is started.",
+                    "description": "Read installation metadata, then query doctor and session list through the closed internal runner. No session is selected automatically; an empty, non-JSON or failed answer is refused and the result stays not runtime verified.",
                     "epilog": null,
                     "helpWidth": 80,
-                    "help": "usage: boardwise lceda status [-h] --cli PATH [--json PATH]\n\nRead installation metadata, then (only when a verified internal runner is\navailable) query doctor and session list. No session is selected automatically;\nwithout a runner the result is CLI_NOT_READY and no process is started.\n\noptions:\n  -h, --help   show this help message and exit\n  --cli PATH   Explicit lceda-pro.exe path or its installation directory.\n  --json PATH  Write the versioned status JSON to PATH; its parent must already\n               exist.\n",
+                    "help": "usage: boardwise lceda status [-h] --cli PATH [--json PATH]\n\nRead installation metadata, then query doctor and session list through the\nclosed internal runner. No session is selected automatically; an empty, non-JSON\nor failed answer is refused and the result stays not runtime verified.\n\noptions:\n  -h, --help   show this help message and exit\n  --cli PATH   Explicit lceda-pro.exe path or its installation directory.\n  --json PATH  Write the versioned status JSON to PATH; its parent must already\n               exist.\n",
                     "actions": [
                       {
                         "optionStrings": [

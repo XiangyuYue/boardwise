@@ -21,7 +21,9 @@
   `XiangyuYue/boardwise`（`origin` 仍写旧名，要不要改 URL 待岳定）。Python 一律用仓库自己的
   `.venv/Scripts/python.exe`；桥 daemon 默认 `127.0.0.1:61190`。
 
-## 当前状态（2026-12-05 核对；下面 11-30 段是本文件上一版读数，保留为历史）
+## 当前状态（2026-12-08 更新；下面 12-05 与 11-30 各段是上一版读数，保留为历史）
+
+- **0.6.6 绘制线发布基线**：本批只纳入绘制功能与必要 shared/CLI 支撑，审查报告消费、公开 netlist/render 命令和 701 的 DSH 改动不在本批。多 group assembler 已有两组 LDO/四子岛合成回归与单组几何锚，任意组数/拓扑/CBB/真机视觉不承诺；part-first 偶数步链具名拒绝，decap 首个共享脚的 `sign` 未初始化崩溃已修。内部 `lcedaapply` 的身份、属性、脚数、baseline、runner unknown 与 PNG 校验经六缝审计加固；声明 baseline 因官方 geometry 与 bridge census 不兼容而具名 `UNVERIFIED_BASELINE`，只有空 baseline 离线计划可继续，value 写入具名 `NOT_IMPLEMENTED`。最终 Python 全量 **15979 passed / 113 skipped / 1 xfailed**，候选聚焦 **897 passed / 6 skipped**，Connector **983**、DSH **279/1 skipped**、Rust 全绿；六缝报告在 `outputs/hole066/s1…s6`。下一步是统一官方 geometry 与 census、另批决定内部写传输的公开入口，不把这些边界写成通用能力。
 
 - **2026-12-05 现状**：**HEAD 仍是 `d2626046`，工作树是混合未提交**——本轮的文档同步
   （`docs/roadmap.md`、`docs/architecture.md`、`docs/draw-agent-assets.md`、`docs/handoff.md`、

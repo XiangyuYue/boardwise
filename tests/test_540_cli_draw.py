@@ -96,7 +96,8 @@ def test_owner_manifest_covers_the_two_command_modules():
     # 700-era islandedit adds the offline island isolate/attach data API (draw) — 176.
     # LCEDA-CLI adds `lceda_cli.py` (assembly) — 177.
     # Offline move adds `engines/layoutgeometry.py` (draw) — 178.
-    assert len(data["modules"]) == 178
+    # 0.6.6 adds `engines/lcedaapply.py` (assembly) — 179.
+    assert len(data["modules"]) == 179
     assert test_owner_rules.LEGACY_EDGES == frozenset()
 
 

@@ -916,6 +916,212 @@ def _service_for(
     return None if best is None else best[1]
 
 
+@dataclass(frozen=True)
+class _ChainArm:
+    """One adjacent arm a **part-first** ``mainPaths`` chain states.
+
+    Only the three facts the seat reads: the entry's name, the two parts in
+    reading order, and the net between them.  Deliberately not a
+    :class:`~boardwise.core.presentationspec.SeriesBranch`: that contract also
+    carries ``from_net``/``to_net``, the chain's terminal nets, and a part-first
+    chain states its ends as **parts** — filling two net names the document never
+    wrote would be inventing facts to fit a consumer's type.  So the consumer's
+    private type is widened instead (``seriesBranches`` keeps its own five-key
+    contract, and nothing public changes).
+
+    ``derived`` marks the one arm no document wrote: the parallel decap follower
+    :func:`_parallel_decap_arms` reads off another arm's middle net.  A refusal
+    names that arm by a neutral source rather than attributing it to a key the
+    document never wrote.
+    """
+
+    id: str
+    parts: tuple[str, str]
+    middle_net: str
+    derived: bool = False
+
+
+def _part_first_arms(
+    main_paths: Sequence[PresentationPath], subgraph: IslandSubgraph
+) -> list[_ChainArm]:
+    """The series arm each adjacent pair of a **part-first** chain states.
+
+    A ``mainPaths`` entry written in reading order —
+
+        ``part:T1 — net:SEC_SW — part:D3 — net:SEC_12V — part:C11 — net:SEC_GND``
+
+    — is the same statement as a row of series arms, read from the chain instead
+    of written twice.  Until this reader the island seat consumed such a chain
+    only when it carried ``attachments`` **and** read
+    ``net:part:net:part:net`` (700H's :func:`_attachment_arms`), so a part-first
+    entry was accepted by the grammar and then dropped: every part kept the
+    parent its own nets gave it, and on the doorlock flyback the output capacitor
+    landed in ``R9.1``'s slot *before* the rectifier, shut ``T1.4``'s outward
+    channel, and the wire that must reach the pin had nowhere to go but through
+    a part.  The refusal was reported by ``readability``; the cause was here.
+
+    One arm per adjacent ``part — net — part`` triple, the later part the child.
+    The rules are the ones the seat already applies, not a second grammar:
+
+    * a chain with ``attachments`` is 700H's and is not read here (projecting it
+      too would name the same child twice, which the seat refuses);
+    * a chain that is not strictly ``part, net, part …`` is left to the other
+      readers — this one does not guess a shape it was not given, and the
+      net-first form without attachments keeps exactly its old behaviour;
+    * a chain whose parts are **none** of them on this island is another island's
+      picture and adds nothing here (the same gate :func:`_attachment_arms`
+      applies);
+    * a chain that **ends on a net** (an even number of steps) is refused by name:
+      the trailing net states no arm any reader here seats, and dropping it is the
+      silent truncation this consumer exists to prevent (S1-H1);
+    * an arm with exactly **one** end on this island is refused by name by
+      :func:`_series_services` — never dropped, because a silently dropped
+      declaration is the defect itself.
+    """
+    arms: list[_ChainArm] = []
+    for path in main_paths:
+        if path.attachments:
+            continue
+        steps = [step.partition(":") for step in path.chain]
+        if any(
+            kind != ("part" if position % 2 == 0 else "net")
+            for position, (kind, _separator, _name) in enumerate(steps)
+        ):
+            continue
+        names = [name for _kind, _separator, name in steps]
+        # A chain wholly on another island is that island's picture: every arm
+        # below applies the same gate, and refusing here would name a declaration
+        # this island does not hold.
+        if not any(name in subgraph.parts for name in names[0::2]):
+            continue
+        if len(steps) % 2 == 0:
+            raise ValueError(
+                f"mainPaths entry {path.id or 'mainPath'!r} is a part-first "
+                f"chain of {len(steps)} steps ending on net {names[-1]!r}, not "
+                "on a part — only a 'part — net — part' step pair states an arm "
+                "this island can seat, so that trailing net would be dropped in "
+                "silence; end the chain on the part it places (an odd number of "
+                "steps), or write the terminal net in the entry's attachments"
+            )
+        if len(steps) < 3:
+            continue
+        for position in range(0, len(names) - 2, 2):
+            parts = (names[position], names[position + 2])
+            if not any(part in subgraph.parts for part in parts):
+                continue
+            arms.append(_ChainArm(
+                id=path.id or "path", parts=parts,
+                middle_net=names[position + 1],
+            ))
+    return arms
+
+
+def _parallel_decap_arms(
+    chain_arms: Sequence[_ChainArm],
+    declared: Sequence[SeriesBranch | _ChainArm],
+    main_paths: Sequence[PresentationPath],
+    *,
+    facts: IslandFacts,
+    subgraph: IslandSubgraph,
+    book: Mapping[str, SymbolProfile],
+    circuit: CircuitSpec,
+    anchor: str,
+) -> list[_ChainArm]:
+    """The arm each **unnamed** rail-return part follows on a declared middle net.
+
+    A part-first chain states an order between its own parts and says nothing
+    about the parts that merely share a node with it.  On the doorlock flyback
+    ``T1 —SEC_SW— D3 —SEC_12V— C11`` is declared, and ``C13`` stands on the same
+    ``SEC_12V`` rail: the rail table then gives ``C13`` whichever part its own
+    nets prefer (on P5, ``R9``'s slot), so the second output capacitor is
+    placed by the general power table while its sibling is placed by the
+    document — and on P5 the slot it got was the sampling seat ``U4`` needs, which
+    the attachment seat refused by name.
+
+    The rule here is one sentence, read off the declaration: a decap that no
+    ``seriesBranches`` entry and no ``mainPaths`` chain names, that this island
+    holds, and that has a foot on a **declared arm's middle net**, follows that
+    arm's latter part — ``parts = (Q, D)``, ``middle_net = N`` — and is handed to
+    the same :func:`_series_services` / :func:`_series_order` pair as every other
+    arm.  It is the same relation the arm already states (the node N), not a
+    second one: the follower's own foot on N is where it is seated, and its parent
+    is the part the document put last on that node.
+
+    Three gates keep it from widening into "every decap joins some core":
+
+    * the declaration is the source — an island whose chain arms name no middle
+      net this decap stands on derives nothing, and a document with no part-first
+      chain (``chain_arms == ()``) returns ``()`` before anything is read, so
+      net-first-only pages keep their geometry byte for byte;
+    * only the net the decap itself decouples counts: a decap's power pin is its
+      rail (the same rule :func:`_service_for` applies to decaps), so a declared
+      middle net that is the part's **return** node is not read as its follower;
+    * the decap must be unnamed by every path and every series entry, and is
+      derived at most once, in part-id order — an explicitly claimed part is the
+      document's to place, and two arms ending on one foot is refused by the seat.
+
+    A derived arm whose parent or follower has no foot on the net (or whose ends
+    are not both here) is simply not derived: the declaration it came from is
+    checked by :func:`_series_services` on its own name, and this reader must not
+    invent a second refusal for a relation the document did not write.
+    """
+    if not chain_arms:
+        return []
+    owned = set(subgraph.parts)
+    decaps = _decaps(facts, book, circuit)
+    claimed = {part for branch in declared for part in branch.parts}
+    for path in main_paths:
+        for step in path.chain:
+            kind, _separator, name = step.partition(":")
+            if kind == "part":
+                claimed.add(name)
+    # The arms a follower may join, with the part each one put last on N.  An arm
+    # with an end off this island is excluded: its own refusal is the declared
+    # arm's, and a derived arm naming the same missing part would refuse twice.
+    follows: list[tuple[str, str, str]] = []
+    for arm in chain_arms:
+        parent, child = arm.parts
+        if parent not in owned or child not in owned:
+            continue
+        here = facts.net_pins_here.get(arm.middle_net, ())
+        if not any(pin.part_id == child for pin in here):
+            continue
+        follows.append((arm.middle_net, child, arm.id))
+    arms: list[_ChainArm] = []
+    for decap in sorted(decaps):
+        if decap in claimed or decap == anchor:
+            continue
+        rail = decaps[decap][0]
+        here = facts.net_pins_here.get(rail, ())
+        if not any(pin.part_id == decap for pin in here):
+            continue
+        candidates = [
+            (source, parent)
+            for net, parent, source in follows
+            if net == rail and any(pin.part_id == parent for pin in here)
+        ]
+        if not candidates:
+            continue
+        source, parent = sorted(candidates)[0]
+        arms.append(_ChainArm(
+            id=source, parts=(parent, decap), middle_net=rail, derived=True,
+        ))
+    return arms
+
+
+def _arm_name(branch: SeriesBranch | _ChainArm) -> str:
+    """How a refusal names the arm: the key the document actually wrote it under.
+
+    A chain arm is the ``mainPaths`` entry that wrote it; a **derived** decap
+    follower was written under no key at all (it is read off another arm's
+    middle net), so it is named by a neutral source instead of being attributed
+    to a document key it never had (S1-H2).
+    """
+    if isinstance(branch, _ChainArm):
+        return "derived decap arm" if branch.derived else "mainPaths entry"
+    return "seriesBranches entry"
+
+
 #: 700H: the direction a host's attachment foot must point for each declared
 #: side. The side names where the **body** stands, so the foot points the other
 #: way — a host on the chain's right faces left.
@@ -1279,9 +1485,9 @@ def _seat_attachments(
 def _series_services(
     subgraph: IslandSubgraph,
     facts: IslandFacts,
-    series: Sequence[SeriesBranch],
+    series: Sequence[SeriesBranch | _ChainArm],
     anchor: str,
-) -> tuple[dict[str, _Service], dict[str, str]]:
+) -> tuple[dict[str, _Service], dict[str, str], dict[str, str]]:
     """The service each **declared** series arm's second part owns (700F).
 
     ``seriesBranches`` states a reading relation the partition cannot carry:
@@ -1295,12 +1501,18 @@ def _series_services(
     to the left of the anchor while `R7` stood above it: the divider was stated by
     the documents and not drawn.
 
-    So the declaration is *read* here, not re-derived: parent = ``parts[0]``,
+    The declaration is *read* here, not re-derived: parent = ``parts[0]``,
     net = ``middle_net``, and the two feet are the pins the island's own netlist
     puts on that net (the same source `validate_series_branches` checks against).
     The returned parent edges are what :func:`_series_order` orders the placement
     by; pose and origin still come from the pin's outward direction, the lead and
     the row pitch, exactly as for every other served part.
+
+    Two spellings reach this consumer: a ``seriesBranches`` entry (five keys, a
+    :class:`SeriesBranch`) and one adjacent arm of a part-first ``mainPaths``
+    chain (:class:`_ChainArm`, three facts — see :func:`_part_first_arms`).  The
+    checks and the seating below are the same for both; only the noun a refusal
+    prints comes from the entry's own key (:func:`_arm_name`).
 
     An arm this island cannot draw is **refused by name** rather than dropped:
 
@@ -1315,10 +1527,17 @@ def _series_services(
 
     ``()`` — nothing declared — is the default of every caller, so an island
     compiled without seriesBranches keeps the geometry it had byte for byte.
+
+    The third mapping is the source word each parent edge was declared under
+    (``child -> _arm_name(branch)``): :func:`_series_order` needs it to name a
+    cycle by the key the document actually wrote, instead of hard-coding
+    ``seriesBranches entries`` for a ring formed by part-first chain arms
+    (S1-H2).
     """
     owned = set(subgraph.parts)
     claimed: dict[str, str] = {}
     parents: dict[str, str] = {}
+    sources: dict[str, str] = {}
     parents_of: dict[str, tuple[SeriesBranch, IslandPin, IslandPin]] = {}
     for branch in series:
         inside = [part for part in branch.parts if part in owned]
@@ -1328,7 +1547,7 @@ def _series_services(
         if len(inside) != len(branch.parts):
             outside = [part for part in branch.parts if part not in owned]
             raise ValueError(
-                f"seriesBranches entry {branch.id!r} names {', '.join(branch.parts)} "
+                f"{_arm_name(branch)} {branch.id!r} names {', '.join(branch.parts)} "
                 f"as one chain, but {outside[0]!r} is not on island "
                 f"{subgraph.island_id!r} — an arm whose parts sit on two islands "
                 "cannot be drawn by either island's local placer, and drawing the "
@@ -1338,14 +1557,14 @@ def _series_services(
         first, second = branch.parts
         if second in claimed:
             raise ValueError(
-                f"seriesBranches entry {branch.id!r} makes {second!r} its "
+                f"{_arm_name(branch)} {branch.id!r} makes {second!r} its "
                 f"parts[1], but entry {claimed[second]!r} already does — one part "
                 "has exactly one series reading, and two arms ending on one foot "
                 "is not a chain"
             )
         if second == anchor:
             raise ValueError(
-                f"seriesBranches entry {branch.id!r} makes the island's anchor "
+                f"{_arm_name(branch)} {branch.id!r} makes the island's anchor "
                 f"{anchor!r} its parts[1]; the anchor is the local frame's pole and "
                 "is never seated as a satellite — declare the arm in the other "
                 "direction, or put the chain on a non-anchor part"
@@ -1356,7 +1575,7 @@ def _series_services(
         if not parent_pins or not own_pins:
             members = ", ".join(f"{pin.part_id}.{pin.pin}" for pin in here) or "nothing"
             raise ValueError(
-                f"seriesBranches entry {branch.id!r} names {branch.middle_net!r} as "
+                f"{_arm_name(branch)} {branch.id!r} names {branch.middle_net!r} as "
                 f"the node between {first!r} and {second!r}, but on island "
                 f"{subgraph.island_id!r} that net carries {members} — the entry "
                 "must name the net both feet really sit on, because that node is "
@@ -1364,6 +1583,7 @@ def _series_services(
             )
         claimed[second] = branch.id
         parents[second] = first
+        sources[second] = _arm_name(branch)
         parents_of[second] = (branch, parent_pins[0], own_pins[0])
     services = {
         part_id: _Service(
@@ -1374,11 +1594,13 @@ def _series_services(
         )
         for part_id, (branch, parent_pin, own_pin) in parents_of.items()
     }
-    return services, parents
+    return services, parents, sources
 
 
 def _series_order(
-    order: Sequence[str], parents: Mapping[str, str]
+    order: Sequence[str],
+    parents: Mapping[str, str],
+    sources: Mapping[str, str] | None = None,
 ) -> list[str]:
     """``order`` with every declared parent placed before its arm's child (700F).
 
@@ -1390,6 +1612,12 @@ def _series_order(
     index 1, its declared parent `R7` index 2), so the parent has to be moved
     forward rather than the arm dropped.  A parent that is not in ``order`` is the
     anchor, which is already at the origin.
+
+    ``sources`` maps each child to the key its arm was declared under
+    (:func:`_arm_name`): a ring built from part-first chain arms is named
+    ``mainPaths entry`` (S1-H2) and a derived decap follower by its neutral
+    source.  Without it — or when every edge is a ``seriesBranches`` arm — the
+    historical ``seriesBranches entries`` wording is unchanged.
 
     A cycle leaves nothing to take and is refused by name: a chain runs from a
     host end to a terminal end and never back onto itself.
@@ -1404,8 +1632,19 @@ def _series_order(
                 del remaining[position]
                 break
         else:
+            labels = sorted({
+                source for source in (
+                    sources.get(child) for child in parents
+                ) if source
+            }) if sources else []
+            if not labels or labels == ["seriesBranches entry"]:
+                subject = "seriesBranches entries "
+            elif len(labels) == 1:
+                subject = f"{labels[0]} "
+            else:
+                subject = " and ".join(labels) + " "
             raise ValueError(
-                "seriesBranches entries "
+                subject
                 + ", ".join(
                     f"{child!r} -> {parent!r}" for child, parent in sorted(parents.items())
                 )
@@ -1685,8 +1924,25 @@ def place_service_tree(
     # adds nothing, so every document that never wrote the key keeps its order,
     # its services and its geometry.
     attachment_arms = _attachment_arms(main_paths, subgraph)
-    if attachment_arms:
-        series = (*series, *attachment_arms)
+    # The same reading relation arrives in one more spelling: a **part-first**
+    # chain (``part:T1 — net:SEC_SW — part:D3 …``) states its arms with parts at
+    # the ends, so it cannot be read as a `SeriesBranch` without inventing two
+    # terminal nets.  It is projected into the seat's own three-fact arm instead
+    # and handed to the same 700F consumer, beside the attachment arms — one
+    # consumer, two spellings of the declaration.
+    chain_arms = _part_first_arms(main_paths, subgraph)
+    # A rail-return part no path names, standing on a declared arm's middle net,
+    # is that arm's parallel follower: the document placed the node's other parts
+    # and the rail table must not hand this one a general supply slot (P5: the
+    # second output capacitor got the sampling seat `U4` needs).  Derived only
+    # from the part-first arms above, so a net-first or declaration-free document
+    # keeps its geometry; the gates are in `_parallel_decap_arms`.
+    decap_arms = _parallel_decap_arms(
+        chain_arms, (*series, *attachment_arms, *chain_arms), main_paths,
+        facts=facts, subgraph=subgraph, book=book, circuit=circuit, anchor=anchor,
+    )
+    if attachment_arms or chain_arms or decap_arms:
+        series = (*series, *attachment_arms, *chain_arms, *decap_arms)
     # 700F: a declared series arm states which part the second one stands beside
     # and which of its feet serves it — facts the net table alone gets wrong
     # (`_service_for` prefers a rail, and it only ever looks at parts nearer the
@@ -1694,9 +1950,11 @@ def place_service_tree(
     # seriesBranches keeps the order, the services and the geometry it had.
     declared: dict[str, _Service] = {}
     if series:
-        declared, armed = _series_services(subgraph, facts, series, anchor)
+        declared, armed, armed_sources = _series_services(
+            subgraph, facts, series, anchor,
+        )
         if armed:
-            order = _series_order(order, armed)
+            order = _series_order(order, armed, armed_sources)
     index = {part_id: position for position, part_id in enumerate((anchor, *order))}
     decaps = _decaps(facts, book, circuit)
     services = {
@@ -2017,6 +2275,12 @@ def place_service_tree(
         # judge from the picture. Both numbers are in the island's notes and in
         # `evidence/531/report.md` §6 — this is a finding for 岳, not a silent
         # widening of a spec.
+        # S4-H1: the row walk below reads `sign`, so the row's own side is decided
+        # **before** it starts — never the previous part's value, and never unset.
+        sign = _row_sign(
+            profile, poses[part_id], (tip[0] + d[0] * lead, tip[1] + d[1] * lead),
+            axis, placed_boxes.values(),
+        )
         if position and any(member in decaps for member in ladder):
             while offset < DECAP_ROW_CAP:
                 trial = (
@@ -2027,10 +2291,6 @@ def place_service_tree(
                                      placed_boxes):
                     break
                 offset += budget.grid
-        sign = _row_sign(
-            profile, poses[part_id], (tip[0] + d[0] * lead, tip[1] + d[1] * lead),
-            axis, placed_boxes.values(),
-        )
         # The **base** is snapped, the **walk along the row is not**: `DESIGN` §1.4
         # snaps an origin to the lattice so a packer can align the block, but a
         # row's pitch is `snap_up(max(body span, refdes width), grid) + row_gap`

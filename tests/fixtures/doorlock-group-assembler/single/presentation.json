@@ -1,0 +1,60 @@
+{
+  "directWiringObligations": [],
+  "feedbackPaths": [],
+  "grammarRef": "ldo",
+  "islands": [
+    {
+      "group": "rail",
+      "id": "rail_core",
+      "kind": "core",
+      "owner": "U1",
+      "parts": [
+        "U1"
+      ],
+      "role": "control"
+    },
+    {
+      "group": "rail",
+      "id": "rail_decoupling",
+      "kind": "decoupling",
+      "owner": "U1",
+      "parts": [
+        "C1",
+        "C2"
+      ],
+      "role": "secondary",
+      "side": "left"
+    }
+  ],
+  "kind": "boardwise-presentation-spec",
+  "labelPolicy": {
+    "crossModule": "label",
+    "highFanout": "label",
+    "local": "wire"
+  },
+  "mainPaths": [],
+  "modules": [
+    {
+      "core": "U1",
+      "id": "rail",
+      "parts": [
+        "U1",
+        "C1",
+        "C2"
+      ],
+      "role": "regulator and its decoupling"
+    }
+  ],
+  "portRoles": {
+    "3V3": "output",
+    "VIN5": "input"
+  },
+  "sidePreferences": {
+    "gnd": "bottom",
+    "input": "left",
+    "output": "right",
+    "power": "top"
+  },
+  "specVersion": 1,
+  "userLocks": []
+}

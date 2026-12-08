@@ -1,0 +1,92 @@
+{
+  "directWiringObligations": [],
+  "feedbackPaths": [],
+  "grammarRef": "ldo",
+  "islands": [
+    {
+      "group": "rail",
+      "id": "rail_core",
+      "kind": "core",
+      "owner": "U1",
+      "parts": [
+        "U1"
+      ],
+      "role": "control"
+    },
+    {
+      "group": "rail",
+      "id": "rail_decoupling",
+      "kind": "decoupling",
+      "owner": "U1",
+      "parts": [
+        "C1",
+        "C2"
+      ],
+      "role": "secondary",
+      "side": "left"
+    },
+    {
+      "group": "rail_b",
+      "id": "rail_core_b",
+      "kind": "core",
+      "owner": "U2",
+      "parts": [
+        "U2"
+      ],
+      "role": "control"
+    },
+    {
+      "group": "rail_b",
+      "id": "rail_decoupling_b",
+      "kind": "decoupling",
+      "owner": "U2",
+      "parts": [
+        "C3",
+        "C4"
+      ],
+      "role": "secondary",
+      "side": "left"
+    }
+  ],
+  "kind": "boardwise-presentation-spec",
+  "labelPolicy": {
+    "crossModule": "label",
+    "highFanout": "label",
+    "local": "wire"
+  },
+  "mainPaths": [],
+  "modules": [
+    {
+      "core": "U1",
+      "id": "rail",
+      "parts": [
+        "U1",
+        "C1",
+        "C2"
+      ],
+      "role": "regulator and its decoupling"
+    },
+    {
+      "core": "U2",
+      "id": "rail_b",
+      "parts": [
+        "U2",
+        "C3",
+        "C4"
+      ],
+      "role": "regulator and its decoupling"
+    }
+  ],
+  "portRoles": {
+    "3V3": "output",
+    "VIN5": "input"
+  },
+  "sidePreferences": {
+    "gnd": "bottom",
+    "input": "left",
+    "output": "right",
+    "power": "top"
+  },
+  "specVersion": 1,
+  "userLocks": []
+}

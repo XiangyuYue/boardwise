@@ -83,10 +83,10 @@ def register_install_skill_parser(sub: Any) -> None:
 def register_lceda_parser(sub: Any) -> None:
     """Register the read-only official LCEDA CLI adapter surface.
 
-    The adapter deliberately has no ambient executable discovery or default
-    process runner.  ``--cli`` is therefore explicit on both commands, and the
-    runtime probe remains ``CLI_NOT_READY`` until an integration supplies a
-    verified launcher.
+    The adapter has no ambient executable discovery: ``--cli`` is explicit on
+    every command. Status probes run through the closed in-process runner
+    (bytes capture, explicit timeout); static metadata alone is never runtime
+    verification, and an empty or non-JSON answer stays unverified.
     """
     lceda = sub.add_parser(
         "lceda",
@@ -104,10 +104,10 @@ def register_lceda_parser(sub: Any) -> None:
         "status",
         help="Inspect one explicit installation and its closed runtime probes.",
         description=(
-            "Read installation metadata, then (only when a verified internal "
-            "runner is available) query doctor and session list. No session is "
-            "selected automatically; without a runner the result is "
-            "CLI_NOT_READY and no process is started."
+            "Read installation metadata, then query doctor and session list "
+            "through the closed internal runner. No session is selected "
+            "automatically; an empty, non-JSON or failed answer is refused and "
+            "the result stays not runtime verified."
         ),
     )
     status.add_argument(

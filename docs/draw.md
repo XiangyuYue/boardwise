@@ -2342,3 +2342,53 @@ JSON、digest、draft、LayoutPlan 的 source hash 与几何逐字不变，`spec
   真写了它时才改变任何一个数。
 - 语义边界：`side` 只表达空间/阅读关系，**不改功能归属**（parts/nets 与 `owner`/`kind`
   仍是归属的唯一陈述）。回归：`tests/test_700j_island_side.py`，证据 `evidence/700j/`。
+
+## 0.6.6：多 group 装配、part-first 链与内部 `lcedaapply`
+
+0.6.6 只把下面四件事做到各自证据写明的范围：页面入口能装配已声明分区的多 group 板；
+part-first 链的奇偶与来源名有具名判据；官方 CLI 的内部写传输有封闭边界；六缝审计
+（S1 网表/组/电气、S2 原生证据/逐脚/闸、S3 plan/apply/写与持久化、S4 编译/布局/文法、
+S5 CLI/DSH/合同、S6 预览/渲染/文字/公开文档）的可复现项已修。超出这些范围的组数、
+拓扑与真机视觉仍未证明。
+
+### 多 group 整页装配（701A）
+
+- **切片**：archipelago 的每个岛必须属于已声明 module，岛的 `parts` 必须与该 module
+  的 `parts` 逐字一致；岛点名未声明 group、或持有别组 part，都在任何 module 编译前
+  具名拒绝，不切片绕过。一个 group 只有一个子岛合法；没有子岛的 group 拒绝。
+- **编译与合并**：每个 group 走既有单 group 岛路径编译并打戳（`single_archipelago` /
+  `group` / `island_id`），再合并到一张 sheet；最后用整份文档校验合并后的 partition
+  （`core.archipelago.validate_archipelago_plan`）。单 group 页仍走旧路径，几何逐字节
+  不变（`test_the_single_group_anchor_is_still_drawn_by_the_old_path`）。
+- **跨组只按名字**：共享网在每个组内各自画，页边界用标签/旗标陈述，组间零铜；不同
+  net id 同名的两个网（GND / GND_B）仍是两个网，不按文字焊接。
+- **证据有限**：入库 fixture `tests/fixtures/doorlock-group-assembler` 是两组 LDO、
+  六件、四子岛；任意组数、任意拓扑、CBB 边界与真机视觉没有证据，不承诺。
+
+### part-first `mainPaths`
+
+- 链步严格交替 `part:` / `net:` 并以 part 结尾（奇数步）；每个相邻
+  `part — net — part` 三元组给一条 series arm，后者是子件。
+- 偶数步链（含 2 步、以 net 结尾）按 path id 具名拒绝：尾网不产生任何 arm，静默丢下
+  它就是静默截断；应改到奇数步，或把终端网写进该项的 `attachments`。
+- 带 `attachments` 的项仍由 700H 读取；net-first 形状与不带 `attachments` 的旧文档
+  保持原行为，几何不变。
+- 声明中间网上的未命名 decap 可派生一条跟随 arm，只在该 decap 的电源脚落在已声明
+  middle net 时成立；已声明件不被重复占用。派生臂的拒绝用中性来源名，不冒充
+  `mainPaths entry`。
+- 回归：`tests/test_main_path_part_first.py`，doorlock 正例与拒绝用例同批。
+
+### 内部 `lcedaapply`：只写 API 边界
+
+- `src/boardwise/engines/lcedaapply.py` 是官方 CLI 的受控写传输，不是命令面：不注册
+  公开 CLI verb，不选 session/page；调用方给 exe、session id 与期望的 project/page
+  UUID，写前先读回身份并逐字比对。
+- 只消费既有 `ChangePlan` 的 `draw_parts` / `draw_wires` / `draw_flags`，没有第二套
+  布局或布线判断；写完逐脚回读，脚位不符在第一条线前停止。
+- **baseline**：只有空/离线 baseline 能继续。声明 baseline 在官方 geometry 与 bridge
+  census 未统一前具名 `UNVERIFIED_BASELINE` 拒绝，本模块不另造 census。
+- **value 写入**（`valueKey` / `valueVisible`）与 attribute move 具名
+  `NOT_IMPLEMENTED`，在进程存在之前拒绝；`save` 默认关闭。
+- 六缝审计加固后的具名拒绝包括：矛盾或缺失的宿主 identity、宿主多返回的脚、NaN
+  坐标，以及只有签名、空 IDAT 或重复 IHDR 的 PNG。触发概率与真机行为未验。
+- 内部传输不写成公开能力；公开入口另批决定，不把本模块注册成通用写命令。

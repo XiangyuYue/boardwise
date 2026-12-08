@@ -31,6 +31,45 @@ P11 五岛候选的「待验证」与四岛合并试验的「受阻」各有一�
 
 Test V4 源网中 GATE 只有 Q1.1，VFB_NF 只有 R10.1，未提供 PWM 控制器。此次验收覆盖已有功率级与反馈元件的可读性。完整控制回路用带控制器的独立参考电路验证。542 的人工认可属于那张历史样例，Test V4 每张新候选均需取得自己的验收结果。
 
+## 当前落点（2026-12-08，0.6.6 候选）
+
+- **代码基线**：主仓 `HEAD` 仍是 `0364dbe`（v0.6.5 提交树）；0.6.6 的功能与版本改动在
+  工作树/独立候选树，未提交。`pyproject`、dsh、Rust 与 `--version` 已到 0.6.6，
+  connector 仍 0.6.4（设计如此）。本批只动绘制功能与必要支撑：审查报告消费、公开
+  netlist/render 命令和 701 的 DSH 改动不在 0.6.6。
+- **本批落点**：多 group 整页装配（701A）、part-first `mainPaths`、官方 CLI 内部
+  `lcedaapply`、六缝可复现项修复。行为与边界见 [`docs/draw.md`](../docs/draw.md) 的
+  0.6.6 小节；本文件只记交接读数。
+
+### 六缝审计（输出在 `outputs/hole066/s1…s6`）
+
+| 缝 | 只读范围 | 报告 |
+|---|---|---|
+| S1 | 网表 / 组 / 电气语义 | `outputs/hole066/s1/REPRO.md` |
+| S2 | 原生证据 / 逐脚 / 闸门 | `outputs/hole066/s2/REPRO.md` |
+| S3 | plan / apply / 写与持久化 | `outputs/hole066/s3/REPRO.md` |
+| S4 | 编译 / 布局 / 文法 | `outputs/hole066/s4/REPRO.md` |
+| S5 | CLI / DSH / 合同 / 发布集成 | `outputs/hole066/s5/REPRO.md` |
+| S6 | 预览 / 原生渲染 / 文字 / 公开文档 | `outputs/hole066/s6/REPRO.md` |
+
+### 修复后的真实读数
+
+| 批 | 聚焦读数 |
+|---|---|
+| S1 | 290 passed（part-first / 536 / 700f / 548b / 700q / 700h / 548j 等集合，`-n 0`） |
+| S2 | 204 passed（基线 176，新增 28；lceda apply / adapter / transport） |
+| S3 | 302 passed, 1 skipped |
+| S4 | 148 passed；独立复验 133 |
+| S6 | 170 passed（adapter / doc_claims / group assembler） |
+
+发布面读数：Python 全量 **15979 passed / 113 skipped / 1 xfailed**；候选聚焦
+**897 passed / 6 skipped**；Connector **983**；DSH **279 passed / 1 skipped**；Rust 全绿。
+S5 未单列修复批，其 help/合同漂移与根 shim 版本按 S5 报告交发布面处置。
+
+- **仍未承诺**：任意组数/拓扑、CBB 边界、真机视觉；`lcedaapply` 的公开入口另批决定。
+  下一步是把官方 geometry 与 bridge census 统一，之后才谈声明 baseline 的继续写。
+- 旧读数（2026-11-30 及更早）保留在下面各节，按时间读，不要当当前状态。
+
 ## 当前落点（2026-11-30，代码基线 `b7162d8`，已推送）
 
 - **`origin/main` = `68cb477`**（审查线的 4 笔已由他们推送）；本线今天 11 笔推到了 `b7162d8`。

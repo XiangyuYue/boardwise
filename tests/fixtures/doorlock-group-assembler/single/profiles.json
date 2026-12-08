@@ -1,0 +1,1074 @@
+{
+  "AMS1117-3.3": {
+    "body": [
+      -40.0,
+      -30.0,
+      40.0,
+      30.0
+    ],
+    "kind": "boardwise-symbol-profile",
+    "notes": [],
+    "pinTexts": {
+      "offsets": {},
+      "pins": {}
+    },
+    "pins": [
+      {
+        "direction": "left",
+        "directionSource": "",
+        "electricalRole": "VIN",
+        "length": null,
+        "name": "VIN",
+        "number": "3",
+        "pinType": "",
+        "roleSource": "pin-name",
+        "tip": [
+          -60.0,
+          0.0
+        ]
+      },
+      {
+        "direction": "right",
+        "directionSource": "",
+        "electricalRole": "VOUT",
+        "length": null,
+        "name": "VOUT",
+        "number": "2",
+        "pinType": "",
+        "roleSource": "pin-name",
+        "tip": [
+          60.0,
+          0.0
+        ]
+      },
+      {
+        "direction": "down",
+        "directionSource": "",
+        "electricalRole": "GND",
+        "length": null,
+        "name": "GND",
+        "number": "1",
+        "pinType": "",
+        "roleSource": "pin-name",
+        "tip": [
+          0.0,
+          -60.0
+        ]
+      }
+    ],
+    "poseSource": "declared",
+    "poses": [
+      {
+        "mirror": false,
+        "rotation": 0
+      },
+      {
+        "mirror": true,
+        "rotation": 0
+      },
+      {
+        "mirror": false,
+        "rotation": 90
+      },
+      {
+        "mirror": true,
+        "rotation": 90
+      },
+      {
+        "mirror": false,
+        "rotation": 180
+      },
+      {
+        "mirror": true,
+        "rotation": 180
+      },
+      {
+        "mirror": false,
+        "rotation": 270
+      },
+      {
+        "mirror": true,
+        "rotation": 270
+      }
+    ],
+    "profileVersion": 1,
+    "source": "",
+    "symbolRef": "AMS1117-3.3",
+    "texts": [],
+    "title": "AMS1117-3.3",
+    "valueRow": ""
+  },
+  "AMS1117-3.3-C6186": {
+    "body": [
+      -35.5,
+      -20.5,
+      35.5,
+      20.5
+    ],
+    "kind": "boardwise-symbol-profile",
+    "notes": [],
+    "pinTexts": {
+      "offsets": {},
+      "pins": {}
+    },
+    "pins": [
+      {
+        "direction": "left",
+        "directionSource": "body-box",
+        "electricalRole": "GND",
+        "length": null,
+        "name": "GND",
+        "number": "1",
+        "pinType": "",
+        "roleSource": "pin-name",
+        "tip": [
+          -45.0,
+          10.0
+        ]
+      },
+      {
+        "direction": "left",
+        "directionSource": "body-box",
+        "electricalRole": "VOUT",
+        "length": null,
+        "name": "VOUT",
+        "number": "2",
+        "pinType": "",
+        "roleSource": "pin-name",
+        "tip": [
+          -45.0,
+          0.0
+        ]
+      },
+      {
+        "direction": "left",
+        "directionSource": "body-box",
+        "electricalRole": "VIN",
+        "length": null,
+        "name": "VIN",
+        "number": "3",
+        "pinType": "",
+        "roleSource": "pin-name",
+        "tip": [
+          -45.0,
+          -10.0
+        ]
+      },
+      {
+        "direction": "right",
+        "directionSource": "body-box",
+        "electricalRole": "VOUT",
+        "length": null,
+        "name": "VOUT",
+        "number": "4",
+        "pinType": "",
+        "roleSource": "pin-name",
+        "tip": [
+          45.0,
+          0.0
+        ]
+      }
+    ],
+    "poseSource": "declared",
+    "poses": [
+      {
+        "mirror": false,
+        "rotation": 0
+      },
+      {
+        "mirror": true,
+        "rotation": 0
+      },
+      {
+        "mirror": false,
+        "rotation": 90
+      },
+      {
+        "mirror": true,
+        "rotation": 90
+      },
+      {
+        "mirror": false,
+        "rotation": 180
+      },
+      {
+        "mirror": true,
+        "rotation": 180
+      },
+      {
+        "mirror": false,
+        "rotation": 270
+      },
+      {
+        "mirror": true,
+        "rotation": 270
+      }
+    ],
+    "profileVersion": 1,
+    "source": "",
+    "symbolRef": "AMS1117-3.3-C6186",
+    "texts": [],
+    "title": "AMS1117-3.3-C6186 (measured)",
+    "valueRow": ""
+  },
+  "AMS1117-ADJ": {
+    "body": [
+      -40.0,
+      -30.0,
+      40.0,
+      30.0
+    ],
+    "kind": "boardwise-symbol-profile",
+    "notes": [],
+    "pinTexts": {
+      "offsets": {},
+      "pins": {}
+    },
+    "pins": [
+      {
+        "direction": "left",
+        "directionSource": "",
+        "electricalRole": "VIN",
+        "length": null,
+        "name": "VIN",
+        "number": "3",
+        "pinType": "",
+        "roleSource": "pin-name",
+        "tip": [
+          -60.0,
+          0.0
+        ]
+      },
+      {
+        "direction": "right",
+        "directionSource": "",
+        "electricalRole": "VOUT",
+        "length": null,
+        "name": "VOUT",
+        "number": "2",
+        "pinType": "",
+        "roleSource": "pin-name",
+        "tip": [
+          60.0,
+          0.0
+        ]
+      },
+      {
+        "direction": "down",
+        "directionSource": "",
+        "electricalRole": "GND",
+        "length": null,
+        "name": "GND",
+        "number": "1",
+        "pinType": "",
+        "roleSource": "pin-name",
+        "tip": [
+          0.0,
+          -60.0
+        ]
+      },
+      {
+        "direction": "left",
+        "directionSource": "",
+        "electricalRole": "",
+        "length": null,
+        "name": "EN",
+        "number": "4",
+        "pinType": "",
+        "roleSource": "",
+        "tip": [
+          -60.0,
+          -20.0
+        ]
+      },
+      {
+        "direction": "right",
+        "directionSource": "",
+        "electricalRole": "",
+        "length": null,
+        "name": "NR",
+        "number": "5",
+        "pinType": "",
+        "roleSource": "",
+        "tip": [
+          60.0,
+          -20.0
+        ]
+      }
+    ],
+    "poseSource": "declared",
+    "poses": [
+      {
+        "mirror": false,
+        "rotation": 0
+      },
+      {
+        "mirror": true,
+        "rotation": 0
+      },
+      {
+        "mirror": false,
+        "rotation": 90
+      },
+      {
+        "mirror": true,
+        "rotation": 90
+      },
+      {
+        "mirror": false,
+        "rotation": 180
+      },
+      {
+        "mirror": true,
+        "rotation": 180
+      },
+      {
+        "mirror": false,
+        "rotation": 270
+      },
+      {
+        "mirror": true,
+        "rotation": 270
+      }
+    ],
+    "profileVersion": 1,
+    "source": "",
+    "symbolRef": "AMS1117-ADJ",
+    "texts": [],
+    "title": "AMS1117-ADJ",
+    "valueRow": ""
+  },
+  "C0402": {
+    "body": [
+      -8.0,
+      -12.0,
+      8.0,
+      12.0
+    ],
+    "kind": "boardwise-symbol-profile",
+    "notes": [],
+    "pinTexts": {
+      "offsets": {},
+      "pins": {}
+    },
+    "pins": [
+      {
+        "direction": "up",
+        "directionSource": "",
+        "electricalRole": "",
+        "length": null,
+        "name": "1",
+        "number": "1",
+        "pinType": "",
+        "roleSource": "",
+        "tip": [
+          0.0,
+          40.0
+        ]
+      },
+      {
+        "direction": "down",
+        "directionSource": "",
+        "electricalRole": "",
+        "length": null,
+        "name": "2",
+        "number": "2",
+        "pinType": "",
+        "roleSource": "",
+        "tip": [
+          0.0,
+          -40.0
+        ]
+      }
+    ],
+    "poseSource": "declared",
+    "poses": [
+      {
+        "mirror": false,
+        "rotation": 0
+      },
+      {
+        "mirror": true,
+        "rotation": 0
+      },
+      {
+        "mirror": false,
+        "rotation": 90
+      },
+      {
+        "mirror": true,
+        "rotation": 90
+      },
+      {
+        "mirror": false,
+        "rotation": 180
+      },
+      {
+        "mirror": true,
+        "rotation": 180
+      },
+      {
+        "mirror": false,
+        "rotation": 270
+      },
+      {
+        "mirror": true,
+        "rotation": 270
+      }
+    ],
+    "profileVersion": 1,
+    "source": "",
+    "symbolRef": "C0402",
+    "texts": [],
+    "title": "Capacitor",
+    "valueRow": ""
+  },
+  "C0805": {
+    "body": [
+      -12.0,
+      -8.0,
+      12.0,
+      8.0
+    ],
+    "kind": "boardwise-symbol-profile",
+    "notes": [],
+    "pinTexts": {
+      "offsets": {},
+      "pins": {}
+    },
+    "pins": [
+      {
+        "direction": "left",
+        "directionSource": "",
+        "electricalRole": "",
+        "length": null,
+        "name": "1",
+        "number": "1",
+        "pinType": "",
+        "roleSource": "",
+        "tip": [
+          -40.0,
+          0.0
+        ]
+      },
+      {
+        "direction": "right",
+        "directionSource": "",
+        "electricalRole": "",
+        "length": null,
+        "name": "2",
+        "number": "2",
+        "pinType": "",
+        "roleSource": "",
+        "tip": [
+          40.0,
+          0.0
+        ]
+      }
+    ],
+    "poseSource": "declared",
+    "poses": [
+      {
+        "mirror": false,
+        "rotation": 0
+      },
+      {
+        "mirror": true,
+        "rotation": 0
+      },
+      {
+        "mirror": false,
+        "rotation": 90
+      },
+      {
+        "mirror": true,
+        "rotation": 90
+      },
+      {
+        "mirror": false,
+        "rotation": 180
+      },
+      {
+        "mirror": true,
+        "rotation": 180
+      },
+      {
+        "mirror": false,
+        "rotation": 270
+      },
+      {
+        "mirror": true,
+        "rotation": 270
+      }
+    ],
+    "profileVersion": 1,
+    "source": "",
+    "symbolRef": "C0805",
+    "texts": [],
+    "title": "Capacitor, axial",
+    "valueRow": ""
+  },
+  "LDO-2VOUT-ONE-SIDE": {
+    "body": [
+      -40.0,
+      -30.0,
+      40.0,
+      30.0
+    ],
+    "kind": "boardwise-symbol-profile",
+    "notes": [],
+    "pinTexts": {
+      "offsets": {},
+      "pins": {}
+    },
+    "pins": [
+      {
+        "direction": "left",
+        "directionSource": "",
+        "electricalRole": "VIN",
+        "length": null,
+        "name": "VIN",
+        "number": "3",
+        "pinType": "",
+        "roleSource": "pin-name",
+        "tip": [
+          -60.0,
+          0.0
+        ]
+      },
+      {
+        "direction": "right",
+        "directionSource": "",
+        "electricalRole": "VOUT",
+        "length": null,
+        "name": "VOUT",
+        "number": "2",
+        "pinType": "",
+        "roleSource": "pin-name",
+        "tip": [
+          60.0,
+          0.0
+        ]
+      },
+      {
+        "direction": "down",
+        "directionSource": "",
+        "electricalRole": "GND",
+        "length": null,
+        "name": "GND",
+        "number": "1",
+        "pinType": "",
+        "roleSource": "pin-name",
+        "tip": [
+          0.0,
+          -60.0
+        ]
+      },
+      {
+        "direction": "right",
+        "directionSource": "",
+        "electricalRole": "VOUT",
+        "length": null,
+        "name": "VOUT",
+        "number": "4",
+        "pinType": "",
+        "roleSource": "pin-name",
+        "tip": [
+          60.0,
+          -20.0
+        ]
+      }
+    ],
+    "poseSource": "declared",
+    "poses": [
+      {
+        "mirror": false,
+        "rotation": 0
+      },
+      {
+        "mirror": true,
+        "rotation": 0
+      },
+      {
+        "mirror": false,
+        "rotation": 90
+      },
+      {
+        "mirror": true,
+        "rotation": 90
+      },
+      {
+        "mirror": false,
+        "rotation": 180
+      },
+      {
+        "mirror": true,
+        "rotation": 180
+      },
+      {
+        "mirror": false,
+        "rotation": 270
+      },
+      {
+        "mirror": true,
+        "rotation": 270
+      }
+    ],
+    "profileVersion": 1,
+    "source": "",
+    "symbolRef": "LDO-2VOUT-ONE-SIDE",
+    "texts": [],
+    "title": "LDO-2VOUT-ONE-SIDE (two pads, one side)",
+    "valueRow": ""
+  },
+  "PWR-3V3": {
+    "body": [
+      -6.0,
+      0.0,
+      6.0,
+      18.0
+    ],
+    "kind": "boardwise-symbol-profile",
+    "notes": [],
+    "pinTexts": {
+      "offsets": {},
+      "pins": {}
+    },
+    "pins": [],
+    "poseSource": "declared",
+    "poses": [
+      {
+        "mirror": false,
+        "rotation": 0
+      },
+      {
+        "mirror": true,
+        "rotation": 0
+      },
+      {
+        "mirror": false,
+        "rotation": 90
+      },
+      {
+        "mirror": true,
+        "rotation": 90
+      },
+      {
+        "mirror": false,
+        "rotation": 180
+      },
+      {
+        "mirror": true,
+        "rotation": 180
+      },
+      {
+        "mirror": false,
+        "rotation": 270
+      },
+      {
+        "mirror": true,
+        "rotation": 270
+      }
+    ],
+    "profileVersion": 1,
+    "source": "",
+    "symbolRef": "PWR-3V3",
+    "texts": [],
+    "title": "PWR-3V3",
+    "valueRow": ""
+  },
+  "PWR-GND": {
+    "body": [
+      -6.0,
+      0.0,
+      6.0,
+      18.0
+    ],
+    "kind": "boardwise-symbol-profile",
+    "notes": [],
+    "pinTexts": {
+      "offsets": {},
+      "pins": {}
+    },
+    "pins": [],
+    "poseSource": "declared",
+    "poses": [
+      {
+        "mirror": false,
+        "rotation": 0
+      },
+      {
+        "mirror": true,
+        "rotation": 0
+      },
+      {
+        "mirror": false,
+        "rotation": 90
+      },
+      {
+        "mirror": true,
+        "rotation": 90
+      },
+      {
+        "mirror": false,
+        "rotation": 180
+      },
+      {
+        "mirror": true,
+        "rotation": 180
+      },
+      {
+        "mirror": false,
+        "rotation": 270
+      },
+      {
+        "mirror": true,
+        "rotation": 270
+      }
+    ],
+    "profileVersion": 1,
+    "source": "",
+    "symbolRef": "PWR-GND",
+    "texts": [],
+    "title": "PWR-GND",
+    "valueRow": ""
+  },
+  "PWR-OUT": {
+    "body": [
+      -6.0,
+      0.0,
+      6.0,
+      18.0
+    ],
+    "kind": "boardwise-symbol-profile",
+    "notes": [],
+    "pinTexts": {
+      "offsets": {},
+      "pins": {}
+    },
+    "pins": [],
+    "poseSource": "declared",
+    "poses": [
+      {
+        "mirror": false,
+        "rotation": 0
+      },
+      {
+        "mirror": true,
+        "rotation": 0
+      },
+      {
+        "mirror": false,
+        "rotation": 90
+      },
+      {
+        "mirror": true,
+        "rotation": 90
+      },
+      {
+        "mirror": false,
+        "rotation": 180
+      },
+      {
+        "mirror": true,
+        "rotation": 180
+      },
+      {
+        "mirror": false,
+        "rotation": 270
+      },
+      {
+        "mirror": true,
+        "rotation": 270
+      }
+    ],
+    "profileVersion": 1,
+    "source": "",
+    "symbolRef": "PWR-OUT",
+    "texts": [],
+    "title": "PWR-OUT",
+    "valueRow": ""
+  },
+  "PWR-VIN": {
+    "body": [
+      -6.0,
+      0.0,
+      6.0,
+      18.0
+    ],
+    "kind": "boardwise-symbol-profile",
+    "notes": [],
+    "pinTexts": {
+      "offsets": {},
+      "pins": {}
+    },
+    "pins": [],
+    "poseSource": "declared",
+    "poses": [
+      {
+        "mirror": false,
+        "rotation": 0
+      },
+      {
+        "mirror": true,
+        "rotation": 0
+      },
+      {
+        "mirror": false,
+        "rotation": 90
+      },
+      {
+        "mirror": true,
+        "rotation": 90
+      },
+      {
+        "mirror": false,
+        "rotation": 180
+      },
+      {
+        "mirror": true,
+        "rotation": 180
+      },
+      {
+        "mirror": false,
+        "rotation": 270
+      },
+      {
+        "mirror": true,
+        "rotation": 270
+      }
+    ],
+    "profileVersion": 1,
+    "source": "",
+    "symbolRef": "PWR-VIN",
+    "texts": [],
+    "title": "PWR-VIN",
+    "valueRow": ""
+  },
+  "PWR-VIN5": {
+    "body": [
+      -6.0,
+      0.0,
+      6.0,
+      18.0
+    ],
+    "kind": "boardwise-symbol-profile",
+    "notes": [],
+    "pinTexts": {
+      "offsets": {},
+      "pins": {}
+    },
+    "pins": [],
+    "poseSource": "declared",
+    "poses": [
+      {
+        "mirror": false,
+        "rotation": 0
+      },
+      {
+        "mirror": true,
+        "rotation": 0
+      },
+      {
+        "mirror": false,
+        "rotation": 90
+      },
+      {
+        "mirror": true,
+        "rotation": 90
+      },
+      {
+        "mirror": false,
+        "rotation": 180
+      },
+      {
+        "mirror": true,
+        "rotation": 180
+      },
+      {
+        "mirror": false,
+        "rotation": 270
+      },
+      {
+        "mirror": true,
+        "rotation": 270
+      }
+    ],
+    "profileVersion": 1,
+    "source": "",
+    "symbolRef": "PWR-VIN5",
+    "texts": [],
+    "title": "PWR-VIN5",
+    "valueRow": ""
+  },
+  "R-AXIAL": {
+    "body": [
+      -20.0,
+      -10.0,
+      20.0,
+      10.0
+    ],
+    "kind": "boardwise-symbol-profile",
+    "notes": [],
+    "pinTexts": {
+      "offsets": {},
+      "pins": {}
+    },
+    "pins": [
+      {
+        "direction": "left",
+        "directionSource": "",
+        "electricalRole": "",
+        "length": null,
+        "name": "1",
+        "number": "1",
+        "pinType": "",
+        "roleSource": "",
+        "tip": [
+          -50.0,
+          0.0
+        ]
+      },
+      {
+        "direction": "right",
+        "directionSource": "",
+        "electricalRole": "",
+        "length": null,
+        "name": "2",
+        "number": "2",
+        "pinType": "",
+        "roleSource": "",
+        "tip": [
+          50.0,
+          0.0
+        ]
+      }
+    ],
+    "poseSource": "declared",
+    "poses": [
+      {
+        "mirror": false,
+        "rotation": 0
+      },
+      {
+        "mirror": true,
+        "rotation": 0
+      },
+      {
+        "mirror": false,
+        "rotation": 90
+      },
+      {
+        "mirror": true,
+        "rotation": 90
+      },
+      {
+        "mirror": false,
+        "rotation": 180
+      },
+      {
+        "mirror": true,
+        "rotation": 180
+      },
+      {
+        "mirror": false,
+        "rotation": 270
+      },
+      {
+        "mirror": true,
+        "rotation": 270
+      }
+    ],
+    "profileVersion": 1,
+    "source": "",
+    "symbolRef": "R-AXIAL",
+    "texts": [],
+    "title": "Resistor, axial",
+    "valueRow": ""
+  },
+  "R0402": {
+    "body": [
+      -10.0,
+      -20.0,
+      10.0,
+      20.0
+    ],
+    "kind": "boardwise-symbol-profile",
+    "notes": [],
+    "pinTexts": {
+      "offsets": {},
+      "pins": {}
+    },
+    "pins": [
+      {
+        "direction": "up",
+        "directionSource": "",
+        "electricalRole": "",
+        "length": null,
+        "name": "1",
+        "number": "1",
+        "pinType": "",
+        "roleSource": "",
+        "tip": [
+          0.0,
+          50.0
+        ]
+      },
+      {
+        "direction": "down",
+        "directionSource": "",
+        "electricalRole": "",
+        "length": null,
+        "name": "2",
+        "number": "2",
+        "pinType": "",
+        "roleSource": "",
+        "tip": [
+          0.0,
+          -50.0
+        ]
+      }
+    ],
+    "poseSource": "declared",
+    "poses": [
+      {
+        "mirror": false,
+        "rotation": 0
+      },
+      {
+        "mirror": true,
+        "rotation": 0
+      },
+      {
+        "mirror": false,
+        "rotation": 90
+      },
+      {
+        "mirror": true,
+        "rotation": 90
+      },
+      {
+        "mirror": false,
+        "rotation": 180
+      },
+      {
+        "mirror": true,
+        "rotation": 180
+      },
+      {
+        "mirror": false,
+        "rotation": 270
+      },
+      {
+        "mirror": true,
+        "rotation": 270
+      }
+    ],
+    "profileVersion": 1,
+    "source": "",
+    "symbolRef": "R0402",
+    "texts": [],
+    "title": "Resistor",
+    "valueRow": ""
+  }
+}

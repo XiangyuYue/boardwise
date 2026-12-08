@@ -116,6 +116,7 @@ from boardwise.core.circuitspec import (
     SpecNoConnect,
     SpecOpenInterface,
 )
+from boardwise.core.islands import LayoutIsland
 from boardwise.core.layoutplan import (
     LayoutEvidence,
     LayoutLabel,
@@ -758,43 +759,31 @@ def compile_page(
             raise PageCompileError(
                 f"{expected.__name__} expected, got {type(value).__name__}"
             )
-    # 536: an archipelago is a page of groups whose islands are **child
-    # pictures** inside each group, and this compiler carries no island at all
-    # (`_module_view` gives every module one flat view). Compiling an archipelago
-    # here would therefore draw every module as a flat group and lose every
-    # declared child island — the declared document and the drawn page would
-    # disagree while both looked legal, which is the one failure mode the schema
-    # exists to prevent. Refused before the budget is even read: a budget is a
-    # statement about a page this compiler can draw (a sheet, a margin, a frame),
-    # and demanding one for a document that has no island here would answer the
-    # wrong question first. The refusal names both the archipelago and the
-    # islands, so it cannot be mistaken for "no page fits".
+    # 701A: an archipelago is a page of groups whose islands are **child
+    # pictures** inside each group, and this compiler assembles it one group at a
+    # time: `_module_view` now carries a group's own child islands, the group is
+    # compiled by the *existing* single-group island path
+    # (`drawcompiler._try_island_variants` -> `islandlayout.island_page`), and the
+    # merge below puts the stamped group pages on one sheet
+    # (`evidence/doorlock-assembler-recon/REPORT.md` §5A). What is refused here is
+    # only a document that cannot be cut into its groups at all — an island of no
+    # group, a part the group does not draw, a group with no child island — and
+    # the refusal names it. A page that sliced around such an island would draw a
+    # document nobody wrote while both halves still looked legal, which is the one
+    # failure mode 536's schema exists to prevent.
     if presentation_spec.is_archipelago:
-        groups = len(presentation_spec.modules)
-        islands = len(presentation_spec.islands or ())
-        result = PageCompileResult()
-        result.notes.append(
-            f"{PAGE_COMPILER_NAME}: refused an archipelago ({groups} group(s), "
-            f"{islands} island(s)) before reading a budget or a symbol library — "
-            "this compiler draws no island"
-        )
-        result.failures = [GrammarFailure(
-            category=FAILURE_PRESENTATION_POOR,
-            subject="islands",
-            detail=(
-                f"the presentation declares an archipelago ({groups} group(s), "
-                f"{islands} island(s)) — its islands are child pictures inside a "
-                "group, and the ordinary pagecompiler carries no island: it draws "
-                "each module as one flat group, so every declared island would be "
-                "silently dropped"
-            ),
-            action=(
-                "use drawcompiler's supported single-group island path, or stop "
-                "until the island-group assembler exists — a page compiler that "
-                "drops islands is not a cheaper answer, it is a different drawing"
-            ),
-        )]
-        return result
+        uncuttable = _archipelago_slice_failures(presentation_spec)
+        if uncuttable:
+            result = PageCompileResult()
+            result.notes.append(
+                f"{PAGE_COMPILER_NAME}: refused an archipelago "
+                f"({len(presentation_spec.modules)} group(s), "
+                f"{len(presentation_spec.islands or ())} island(s)) before reading "
+                "a budget or a symbol library — it cannot be cut into the groups "
+                "its islands declare, so no group drawing could state them"
+            )
+            result.failures = uncuttable
+            return result
 
     # 700AN: a page-level `flow[].mainPath` edge is refused **before any geometry**.
     # The old contract let such an edge be one whole wire from port to port across
@@ -881,6 +870,25 @@ def compile_page(
     book = drawcompiler.profile_book(profiles)
 
     result = PageCompileResult()
+    if presentation_spec.is_archipelago:
+        # 701A: the reader is told which drawing this is. One group is one module
+        # frame, its child islands are packed inside it by the single-group island
+        # path, and every page-level rule (the sheet, the title block's keep-out,
+        # the bottom blank band, the gate) stays where it was — on the page.
+        islands_of: dict[str, int] = {}
+        for island in presentation_spec.islands or ():
+            islands_of[island.group] = islands_of.get(island.group, 0) + 1
+        result.notes.append(
+            f"{PAGE_COMPILER_NAME}: assembling an archipelago as "
+            f"{len(presentation_spec.modules)} group drawing(s) — "
+            + ", ".join(
+                f"{module.id} ({islands_of.get(module.id, 0)} island(s))"
+                for module in presentation_spec.modules
+            )
+            + "; each group is compiled by the single-group island path and the "
+            "groups are packed onto this one sheet, so the frame, the title block "
+            "and the bottom blank band stay page-level statements"
+        )
     result.notes.append(
         f"{PAGE_COMPILER_NAME}: lattice {budget.grid:g} units, module gap "
         f"{budget.module_gap:g} (ladder "
@@ -1719,6 +1727,138 @@ def _nets_by_module(
     return out
 
 
+def _archipelago_slice_failures(
+    presentation_spec: PresentationSpec,
+) -> list[GrammarFailure]:
+    """Every reason this archipelago cannot be cut into its groups, by name (701A).
+
+    The page assembles a multi-group archipelago by compiling **each group**
+    through the single-group island path and merging the stamped group pages.
+    That is an assembly only if the declared partition is one: an island belongs
+    to a declared module, its parts are that module's parts, and a group's child
+    islands are the module's part list verbatim. A document that breaks one of
+    these is refused here, before any module is compiled, with the island and the
+    group named — it is never sliced around.
+
+    `PresentationSpec.__post_init__` already runs
+    :func:`boardwise.core.islands.validate_archipelago_structure`, so a document
+    read from JSON cannot reach this function half-stamped. This is the page
+    entry's own guard for a spec assembled or mutated in memory, and it is what
+    keeps the refusal **named** instead of an exception thrown from inside the
+    slice. A group with **one** child island is legal and is not refused: the
+    ordinary layout path draws it and `drawcompiler._build_one_variant` stamps
+    that declared island on every part (`single_archipelago` / `group` /
+    `island_id`), so a one-island group is a group the page can state. Only a
+    group with **no** child island is refused — it has no partition to draw.
+    """
+    modules = {module.id: module for module in presentation_spec.modules}
+    islands = list(presentation_spec.islands or ())
+    failures: list[GrammarFailure] = []
+    for island in islands:
+        if island.group not in modules:
+            failures.append(GrammarFailure(
+                category=FAILURE_PRESENTATION_POOR,
+                subject=f"islands[{island.id}]",
+                detail=(
+                    f"island {island.id!r} is a child of group {island.group!r}, "
+                    "which is not a module of this page (the groups are "
+                    + (", ".join(repr(name) for name in modules) or "none")
+                    + ") — a group is one module's drawing, and an island whose "
+                    "group names nothing has no drawing to be a piece of"
+                ),
+                action=(
+                    "name a declared module as this island's group, or declare the "
+                    "module the island belongs to — the page slices the archipelago "
+                    "by group, so a group nobody declares is one island that would "
+                    "be dropped"
+                ),
+            ))
+            continue
+        foreign = [
+            part_id for part_id in island.parts
+            if part_id not in modules[island.group].parts
+        ]
+        if foreign:
+            failures.append(GrammarFailure(
+                category=FAILURE_PRESENTATION_POOR,
+                subject=f"islands[{island.id}]",
+                detail=(
+                    f"island {island.id!r} holds part(s) "
+                    f"{', '.join(foreign)} that its group {island.group!r} does not "
+                    f"claim ({', '.join(modules[island.group].parts)}) — an island "
+                    "is a piece of its own group's drawing, and a part from outside "
+                    "it is a statement about another group"
+                ),
+                action=(
+                    "move the part into the island of the group that draws it, or "
+                    "state the group that actually holds it — the page compiles one "
+                    "group at a time, so a part from outside would be drawn twice or "
+                    "not at all"
+                ),
+            ))
+    if failures:
+        return failures
+    for module in presentation_spec.modules:
+        kids = [island for island in islands if island.group == module.id]
+        if not kids:
+            failures.append(GrammarFailure(
+                category=FAILURE_PRESENTATION_POOR,
+                subject=f"modules[{module.id}]",
+                detail=(
+                    f"module {module.id!r} declares no child island — a group the "
+                    "page arranges is laid out as its child islands, so a module "
+                    "with no child island would be a group with nowhere to go"
+                ),
+                action=(
+                    "declare the group's child islands (a core island, plus any "
+                    "satellites: decoupling, bulk, clock, programming or functional) "
+                    "— an archipelago module's parts are exactly the union of its "
+                    "islands (§2.3)"
+                ),
+            ))
+            continue
+        union = {part_id for kid in kids for part_id in kid.parts}
+        unplaced = [part_id for part_id in module.parts if part_id not in union]
+        if unplaced:
+            failures.append(GrammarFailure(
+                category=FAILURE_PRESENTATION_POOR,
+                subject=f"modules[{module.id}]",
+                detail=(
+                    f"module {module.id!r}.parts holds part(s) "
+                    f"{', '.join(unplaced)} that no child island places — the child "
+                    "islands' union is the module's part list, verbatim"
+                ),
+                action=(
+                    "put every part of the group in exactly one of its child "
+                    "islands — a part left out would be laid out against the "
+                    "partition with nobody having said where"
+                ),
+            ))
+    shared = set(presentation_spec.shared_parts)
+    shared_islands = [
+        island.id for island in islands if shared.intersection(island.parts)
+    ]
+    if shared_islands:
+        failures.append(GrammarFailure(
+            category=FAILURE_PRESENTATION_POOR,
+            subject="islands",
+            detail=(
+                "island(s) " + ", ".join(repr(name) for name in shared_islands)
+                + " hold a declared shared part (sharedParts: "
+                + ", ".join(sorted(shared))
+                + ") — a shared part is drawn by exactly one group, and an island "
+                "of another group would then be a piece with a hole in it"
+            ),
+            action=(
+                "drop the shared part from the island list of the groups that do "
+                "not draw it, and state its cross-group connection by label or flag "
+                "at the page boundary — shared parts and archipelago islands are two "
+                "different statements about one part"
+            ),
+        ))
+    return failures
+
+
 def _module_view(
     circuit_spec: CircuitSpec, presentation_spec: PresentationSpec, module: PresentationModule,
     owner: Mapping[str, str] | None = None,
@@ -1895,6 +2035,42 @@ def _module_view(
         service_layout=presentation_spec.service_layout,
         label_policy=presentation_spec.label_policy,
         side_preferences=presentation_spec.sides_for_module(module),
+        # 701A: an archipelago island is a child picture **inside** its group, so
+        # the slice carries the group's own child islands and nothing else. The
+        # group is then compiled by the existing single-group island path
+        # (`drawcompiler._try_island_variants` -> `islandlayout.island_page`), and
+        # `compile_page` merges the stamped group pages onto the sheet — the page
+        # is still the one drawing, and the group's islands are still the group's.
+        # A legacy `islands[]` (520j: no group / owner / kind) is deliberately not
+        # carried: the page has always drawn those as one flat group, and this
+        # batch changes no byte of that path (536's two readings stay two).
+        # A group with one child island is carried like any other, and the
+        # ordinary layout path stamps that one declared island on every part
+        # (`drawcompiler._build_one_variant`: `single_archipelago` / `group` /
+        # `island_id`); a group with two or more islands is packed by
+        # `drawcompiler._try_island_variants` -> `islandlayout.island_page`, which
+        # stamps each block's island. Either way the group's plan arrives at the
+        # page stamped, so the merge below can state the declared partition.
+        # `compile_page` refuses a group that cannot be sliced at all (no child
+        # island, a foreign group, a part the group does not draw) before any
+        # module is compiled; a part pruned by `sharedParts` never reaches an
+        # island either (refused for the same reason).
+        islands=(
+            [
+                LayoutIsland(
+                    id=island.id,
+                    parts=[part for part in island.parts if part in part_ids],
+                    role=island.role, name=island.name,
+                    group=module.id, owner=island.owner,
+                    kind=island.kind, side=island.side,
+                )
+                for island in presentation_spec.islands or ()
+                if island.group == module.id
+                and any(part in part_ids for part in island.parts)
+            ]
+            if presentation_spec.is_archipelago
+            else None
+        ),
         # Module locks only: a page lock is measured on a page the module
         # compile does not have, and it is honoured by the placement (the
         # module's origin), never by bending the module's own drawing (057 sec.3).
@@ -2983,6 +3159,36 @@ def _finish(
             *relocation_notes,
         ],
     )
+    # 701A: the merged page's declared partition has to **be** the document's.
+    # 536 put this check on one group's island page (`drawcompiler`), because a
+    # group is where the stamps are first made; a page that assembles one group
+    # per module is the first drawing where all of them meet, so the same check
+    # runs here on the merged plan and the **whole** presentation. The group
+    # compiles cannot see each other: a merge that lost a group's island, doubled
+    # a part or re-derived a stamp would leave every group legal and the page
+    # wrong — which is the failure mode the declaration exists to prevent. It sits
+    # before the gate because it is not a readability finding: identity is not
+    # graded, it is either the declared one or the page is not this document's.
+    from boardwise.core.archipelago import validate_archipelago_plan
+
+    try:
+        validate_archipelago_plan(merged, ctx.presentation)
+    except ValueError as exc:
+        return None, GrammarFailure(
+            category=FAILURE_PRESENTATION_POOR,
+            subject="islands",
+            detail=(
+                "the assembled page does not carry the declared archipelago "
+                f"partition: {exc}"
+            ),
+            action=(
+                "the group compiles and the merge are what produce the stamps, so a "
+                "mismatch means the slices and the presentation's islands[] "
+                "disagree — fix the group slicing or the declaration, and never "
+                "re-stamp a part to make the page validate (§2.3)"
+            ),
+        ), [], None, ""
+
     page = PageLayoutPlan(
         plan=merged,
         modules=[

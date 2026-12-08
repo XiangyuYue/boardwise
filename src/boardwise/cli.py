@@ -37130,11 +37130,20 @@ def _cmd_install_skill(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
-# No ambient production runner is enabled: the official exe works for doctor/session
-# list in a terminal, but Python subprocess capture has not yet returned a complete
-# machine envelope. Keep the honest CLI_NOT_READY refusal until that transport is
-# proven. Tests and future integrations may inject a closed runner explicitly.
-_LCEDA_CLI_RUNNER = None
+# The production transport is one closed subprocess runner defined beside the
+# adapter: it runs only the adapter's whitelisted argv, captures bytes and
+# decodes UTF-8, applies an explicit timeout, and on Windows ends only the
+# timed-out child tree by pid. The official executable builds its own
+# LCEDA_CLI_CTX; boardwise injects no launch context and no shell. Tests and
+# embedding callers may inject a fake here; setting it to None restores the
+# honest CLI_NOT_READY refusal without starting a process.
+def _default_lceda_cli_runner(argv: Any, timeout_seconds: float) -> Any:
+    from .lceda_cli import subprocess_runner
+
+    return subprocess_runner(argv, timeout_seconds)
+
+
+_LCEDA_CLI_RUNNER: Any = _default_lceda_cli_runner
 
 
 def _write_lceda_json(path_text: str, value: dict[str, Any]) -> tuple[bool, str]:

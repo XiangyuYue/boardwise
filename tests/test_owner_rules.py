@@ -269,8 +269,10 @@ def test_the_scan_sees_the_package():
     # 178 since draw-offline-move-impl added `engines/layoutgeometry.py` (draw):
     # the read-only LayoutPlan -> sch.geometry projection the offline move
     # planner reads, with no coordinate decision of its own.
-    assert len(PATHS) == 178, (
-        f"found {len(PATHS)} modules, expected the 178 this batch owns — "
+    # 179 since 0.6.6 added `engines/lcedaapply.py` (assembly): the closed
+    # official-CLI write transport consumes ChangePlan but makes no layout decision.
+    assert len(PATHS) == 179, (
+        f"found {len(PATHS)} modules, expected the 179 this batch owns — "
         "a new module needs an owner line in contracts/module-owners.json"
     )
     assert {"core", "parsers", "rules", "engines", "bridge"} <= {

@@ -11,7 +11,9 @@
 
 ---
 
-## 1. 当前在哪（2026-12-05；含历史读数）
+## 1. 当前在哪（2026-12-08；含历史读数）
+
+- **0.6.6 绘制线发布基线**：多 group archipelago 按组切片、复用单组编译、合并后整页校验；part-first `mainPaths` 只接受奇数步链，偶数步按 path id 具名拒绝。证据限于入库的两组 LDO/四子岛与单组几何锚，任意组数、拓扑、CBB 和真机视觉不承诺。内部 `lcedaapply` 提供封闭写传输，但只有空 baseline 的离线计划可继续，声明 baseline 在官方 geometry 与 bridge census 统一前具名拒绝；value 写入具名 `NOT_IMPLEMENTED`，不注册公开 CLI verb。README 新增 DER-114 A2 原生示例，明确 agent-assisted、非 DRC clean、非生产签核。六缝审计的可复现问题均已修复；最终 Python 全量 **15979 passed / 113 skipped / 1 xfailed**，Connector **983**、DSH **279/1 skipped**、Rust 全绿。详见[绘制手册](draw.md)与[绘制线任务入口](../tasks/draw-line.md)。
 
 - **绘制线当前验收对象是 Test V4 的反激功率级。** 目标是读者从绕组、开关、整流方向和反馈实线一眼认出反激。五岛候选能编译，盲读仍需从网名推断拓扑。四岛试验接通了输出取样实线，整页仍被拒绝。工作树修复、现场图及后续四轮各自的状态见[绘制线计划](../tasks/draw-line.md)和[同一电路的两种布局](../evidence/draw-sample-review/REPORT.md)。
 

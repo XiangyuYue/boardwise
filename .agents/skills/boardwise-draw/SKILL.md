@@ -101,8 +101,12 @@ core 岛里、与反馈件共享网）；`side: "bottom"` 只把反馈岛放到�
 
 ### 0A.3 当前边界（写死，别越界）
 
-- **多 group assembler 未做**：700E–J 的整页候选只验证过「单 group + 多子岛」；把**多个
-  group** 装进一页的装配没有实现、也没有证据，不要把多 group 需求写成"已有"，需要就派单。
+- **多 group 装配是有限实现**：`draw compile` 的页面入口按 group 切片、逐组走单组岛
+  路径编译并打戳、合并后整页校验；证据只有入库的两组 LDO/四子岛合成 fixture 与单组
+  几何锚，任意组数、拓扑、CBB 与真机视觉不承诺。岛必须属于已声明 module 且 parts 与
+  该 module 逐字一致，否则编译前具名拒绝；跨组共享网只按名字，不画铜。
+- **part-first `mainPaths` 只收奇数步**：链必须是 `part — net — part …` 且以 part 结尾；
+  偶数步链按 path id 具名拒绝，net-first 与 `attachments` 旧行为不变。
 - **文字 / native profile 未校准不得落图**：`min_text_gap=0`、位号/值没有已校准文字锚、
   空心 body 不是 native symbol art——这三样没解决，只算机器读数通过。
 - **机器 ok ≠ P5 视觉通过**：700E–J 的 32 脚 / 14 网 / 0 NC、`FB_SENSE`=70、包块合格只证明

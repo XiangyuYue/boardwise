@@ -1,0 +1,128 @@
+{
+  "draft": false,
+  "kind": "boardwise-circuit-spec",
+  "nc": [],
+  "nets": [
+    {
+      "class": "power",
+      "id": "VIN5",
+      "members": [
+        "U1.3",
+        "C1.1"
+      ],
+      "provenance": "verified_recipe",
+      "scope": ""
+    },
+    {
+      "class": "power",
+      "id": "3V3",
+      "members": [
+        "U1.2",
+        "C2.1"
+      ],
+      "provenance": "verified_recipe",
+      "scope": ""
+    },
+    {
+      "class": "gnd",
+      "id": "GND",
+      "members": [
+        "U1.1",
+        "C1.2",
+        "C2.2"
+      ],
+      "provenance": "verified_recipe",
+      "scope": ""
+    },
+    {
+      "class": "power",
+      "id": "VIN5_B",
+      "members": [
+        "U2.3",
+        "C3.1"
+      ],
+      "provenance": "verified_recipe",
+      "scope": ""
+    },
+    {
+      "class": "power",
+      "id": "3V3_B",
+      "members": [
+        "U2.2",
+        "C4.1"
+      ],
+      "provenance": "verified_recipe",
+      "scope": ""
+    },
+    {
+      "class": "gnd",
+      "id": "GND_B",
+      "members": [
+        "U2.1",
+        "C3.2",
+        "C4.2"
+      ],
+      "provenance": "verified_recipe",
+      "scope": ""
+    }
+  ],
+  "openInterfaces": [],
+  "operatingConditions": {},
+  "parts": [
+    {
+      "id": "U1",
+      "lcsc": "",
+      "mpn": "",
+      "params": {},
+      "provenance": "verified_recipe",
+      "symbolRef": "AMS1117-3.3",
+      "value": "AMS1117-3.3"
+    },
+    {
+      "id": "C1",
+      "lcsc": "",
+      "mpn": "",
+      "params": {},
+      "provenance": "verified_recipe",
+      "symbolRef": "C0805",
+      "value": "10u"
+    },
+    {
+      "id": "C2",
+      "lcsc": "",
+      "mpn": "",
+      "params": {},
+      "provenance": "verified_recipe",
+      "symbolRef": "C0402",
+      "value": "22\u00b5F"
+    },
+    {
+      "id": "U2",
+      "lcsc": "",
+      "mpn": "",
+      "params": {},
+      "provenance": "verified_recipe",
+      "symbolRef": "AMS1117-3.3",
+      "value": "AMS1117-3.3"
+    },
+    {
+      "id": "C3",
+      "lcsc": "",
+      "mpn": "",
+      "params": {},
+      "provenance": "verified_recipe",
+      "symbolRef": "C0805",
+      "value": "10u"
+    },
+    {
+      "id": "C4",
+      "lcsc": "",
+      "mpn": "",
+      "params": {},
+      "provenance": "verified_recipe",
+      "symbolRef": "C0402",
+      "value": "22\u00b5F"
+    }
+  ],
+  "specVersion": 1
+}

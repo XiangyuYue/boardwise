@@ -16,9 +16,14 @@ does not open, stop, close, switch or focus an editor window.
 from __future__ import annotations
 
 import base64
+import binascii
 import hashlib
 import json
+import os
+import signal
+import struct
 import subprocess
+import zlib
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -30,17 +35,33 @@ SOURCE = "lceda-cli"
 OPERATION_CACHED = "cached"
 OPERATION_GET_FRESH = "get-fresh"
 OPERATION_SCHEMATIC_FRESH = "schematic-fresh"
-OPERATIONS = frozenset({OPERATION_CACHED, OPERATION_GET_FRESH, OPERATION_SCHEMATIC_FRESH})
+OPERATION_SCHEMATIC_NETLIST = "schematic-netlist"
+OPERATION_SCHEMATIC_RENDER = "schematic-render-png"
+OPERATIONS = frozenset({
+    OPERATION_CACHED,
+    OPERATION_GET_FRESH,
+    OPERATION_SCHEMATIC_FRESH,
+    OPERATION_SCHEMATIC_NETLIST,
+    OPERATION_SCHEMATIC_RENDER,
+})
 
 CAPABILITY_CACHED = "PCB_Drc.getDrcResult"
 CAPABILITY_FRESH = "PCB_Drc.checkDetailed"
 CAPABILITY_SCHEMATIC = "SCH_Drc.check"
+CAPABILITY_SCHEMATIC_NETLIST = "SCH_Netlist.getNetlist"
+CAPABILITY_SCHEMATIC_RENDER = "SCH_ManufactureData.getPngFile"
+
+#: The one netlist format this adapter is allowed to request.  ``Protel2`` is
+#: the host's net-grouped text format; the default ``JLCEDA`` form is JSON and
+#: deliberately not reachable here, and the caller never supplies a format.
+NETLIST_FORMAT = "Protel2"
 
 PAGE_TYPE_PCB = "pcb"
 DOCUMENT_TYPE_PCB = 3
 PAGE_TYPE_SCHEMATIC = "schematic"
 DOCUMENT_TYPE_SCHEMATIC = 1
 STATES = frozenset({"notChecked", "checking", "passed", "failed", "incomplete"})
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 Runner = Callable[[Sequence[str], float], Any]
 
@@ -85,6 +106,36 @@ def build_invoke_source(operation: str, *, include_groups: bool = False) -> str:
     if not isinstance(include_groups, bool):
         raise LcedaCliAdapterError("include_groups must be a bool")
 
+    if operation == OPERATION_SCHEMATIC_NETLIST:
+        # One fixed schematic read: identity first, then exactly one
+        # `getNetlist('Protel2')` call.  The format is a literal, not an
+        # argument, and nothing here can write the netlist back (no
+        # `setNetlist`, no `saveFile`).
+        return """
+const project = await eda.dmt_Project.getCurrentProjectInfo();
+const document = await eda.dmt_SelectControl.getCurrentDocumentInfo();
+const schematic = await eda.dmt_Schematic.getCurrentSchematicPageInfo();
+const hostVersion = eda.sys_Environment.getEditorCurrentVersion(true);
+const identity = {
+  projectUuid: project?.uuid ?? null,
+  pageUuid: schematic?.uuid ?? null,
+  pageType: document?.documentType === 1 && schematic ? 'schematic' : 'non-schematic',
+  documentUuid: document?.uuid ?? null,
+  documentType: document?.documentType ?? null
+};
+if (identity.pageType !== 'schematic') {
+  return {
+    hostVersion: hostVersion || null,
+    identity,
+    payload: null,
+    format: 'Protel2',
+    identityError: {code: 'PAGE_MISMATCH', message: 'focused document is not a schematic'}
+  };
+}
+const payload = await eda.sch_Netlist.getNetlist('Protel2');
+return {hostVersion: hostVersion || null, identity, payload, format: 'Protel2'};
+"""
+
     if operation == OPERATION_SCHEMATIC_FRESH:
         # Schematic DRC has no cached-result API and deliberately uses the
         # verbose-error mode.  Keep all three arguments literal: the boolean
@@ -111,6 +162,74 @@ if (identity.pageType !== 'schematic') {
 }
 const payload = await eda.sch_Drc.check(true, false, true);
 return {hostVersion: hostVersion || null, identity, payload};
+"""
+
+    if operation == OPERATION_SCHEMATIC_RENDER:
+        # One fixed native PNG read: identity first, then exactly one
+        # `getPngFile()` call with no arguments (no caller file name, no
+        # resolution). A File cannot be handed across the CLI boundary, so its
+        # ArrayBuffer is base64-encoded in-page. Nothing here writes a file,
+        # opens a document, saves, exports or evaluates caller code.
+        return """
+const project = await eda.dmt_Project.getCurrentProjectInfo();
+const document = await eda.dmt_SelectControl.getCurrentDocumentInfo();
+const schematic = await eda.dmt_Schematic.getCurrentSchematicPageInfo();
+const hostVersion = eda.sys_Environment.getEditorCurrentVersion(true);
+const identity = {
+  projectUuid: project?.uuid ?? null,
+  pageUuid: schematic?.uuid ?? null,
+  pageType: document?.documentType === 1 && schematic ? 'schematic' : 'non-schematic',
+  documentUuid: document?.uuid ?? null,
+  documentType: document?.documentType ?? null
+};
+if (identity.pageType !== 'schematic') {
+  return {
+    hostVersion: hostVersion || null,
+    identity,
+    payload: null,
+    identityError: {code: 'PAGE_MISMATCH', message: 'focused document is not a schematic'}
+  };
+}
+const file = await eda.sch_ManufactureData.getPngFile();
+if (!file) {
+  return {
+    hostVersion: hostVersion || null,
+    identity,
+    payload: null,
+    renderError: {code: 'RENDER_EMPTY', message: 'getPngFile returned no file'}
+  };
+}
+let buffer;
+try {
+  buffer = await file.arrayBuffer();
+} catch (error) {
+  return {
+    hostVersion: hostVersion || null,
+    identity,
+    payload: null,
+    renderError: {code: 'RENDER_UNREADABLE', message: 'file.arrayBuffer() failed'}
+  };
+}
+if (!buffer) {
+  return {
+    hostVersion: hostVersion || null,
+    identity,
+    payload: null,
+    renderError: {code: 'RENDER_UNREADABLE', message: 'file.arrayBuffer() returned no bytes'}
+  };
+}
+const bytes = new Uint8Array(buffer);
+let binary = '';
+const chunkSize = 0x8000;
+for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+  binary += String.fromCharCode.apply(null, bytes.subarray(offset, offset + chunkSize));
+}
+const base64 = btoa(binary);
+return {
+  hostVersion: hostVersion || null,
+  identity,
+  payload: {name: typeof file.name === 'string' ? file.name : null, base64, bytes: bytes.length}
+};
 """
 
     if operation == OPERATION_CACHED:
@@ -185,6 +304,55 @@ return {hostVersion: hostVersion || null, identity};
 
 
 def _base_envelope(operation: str, cli_version: str | None) -> dict[str, Any]:
+    if operation == OPERATION_SCHEMATIC_RENDER:
+        # A native PNG is bytes, not a DRC state.  Coverage says whether the
+        # host actually produced a PNG; it never says the drawing looks right.
+        return {
+            "schema": EVIDENCE_SCHEMA,
+            "source": SOURCE,
+            "operation": operation,
+            "hostVersion": None,
+            "cliVersion": cli_version if isinstance(cli_version, str) and cli_version else None,
+            "projectUuid": None,
+            "pageUuid": None,
+            "pageType": None,
+            "capability": CAPABILITY_SCHEMATIC_RENDER,
+            "payload": None,
+            "coverage": {
+                "available": False,
+                "bytes": None,
+                "sha256": None,
+                "complete": False,
+            },
+            "unsupported": [],
+            "unreadable": [],
+            "error": None,
+            "payloadSha256": None,
+        }
+    if operation == OPERATION_SCHEMATIC_NETLIST:
+        # A netlist is text, not a DRC state: the coverage block says whether
+        # the host actually produced netlist text, never passed/failed.
+        return {
+            "schema": EVIDENCE_SCHEMA,
+            "source": SOURCE,
+            "operation": operation,
+            "hostVersion": None,
+            "cliVersion": cli_version if isinstance(cli_version, str) and cli_version else None,
+            "projectUuid": None,
+            "pageUuid": None,
+            "pageType": None,
+            "capability": CAPABILITY_SCHEMATIC_NETLIST,
+            "payload": None,
+            "coverage": {
+                "available": False,
+                "textBytes": None,
+                "complete": False,
+            },
+            "unsupported": [],
+            "unreadable": [],
+            "error": None,
+            "payloadSha256": None,
+        }
     if operation == OPERATION_CACHED:
         capability = CAPABILITY_CACHED
     elif operation == OPERATION_GET_FRESH:
@@ -287,16 +455,96 @@ def _argv(
     ]
 
 
-def _default_runner(argv: Sequence[str], timeout_seconds: float) -> Any:
-    return subprocess.run(
-        list(argv),
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=timeout_seconds,
-        check=False,
+_TASKKILL_TIMEOUT_SECONDS = 15.0
+_COMMUNICATE_GRACE_SECONDS = 5.0
+_CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
+
+
+def _tree_kill_argv(pid: int) -> list[str]:
+    """The single closed command used to end one timed-out child tree."""
+    if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
+        raise ValueError("process id must be a positive integer")
+    return ["taskkill", "/PID", str(pid), "/T", "/F"]
+
+
+def _kill_windows_tree(pid: int) -> None:
+    """End exactly this process tree, without naming any other process."""
+    try:
+        subprocess.run(
+            _tree_kill_argv(pid),
+            shell=False,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=_TASKKILL_TIMEOUT_SECONDS,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        # taskkill itself failed; the caller still gets one bounded reaping
+        # attempt instead of waiting on a child that may never exit.
+        pass
+
+
+def _kill_process_tree(process: subprocess.Popen[bytes]) -> None:
+    """Terminate this child and its descendants, never any other process."""
+    if os.name == "nt":
+        _kill_windows_tree(process.pid)
+        return
+    try:
+        # The child was started in its own session, so this group is its tree.
+        os.killpg(os.getpgid(process.pid), signal.SIGKILL)
+    except OSError:
+        process.kill()
+
+
+def subprocess_runner(
+    argv: Sequence[str], timeout_seconds: float,
+) -> subprocess.CompletedProcess[bytes]:
+    """Run exactly one adapter-built argv and return the raw captured bytes.
+
+    ``shell`` is always False and the environment is inherited untouched: the
+    official executable constructs its own ``LCEDA_CLI_CTX``.  ``argv`` is only
+    the closed whitelist the adapter built (``_argv`` / ``_PROBE_COMMANDS``).
+    stdout/stderr are captured as bytes so a partially written or timed-out
+    envelope keeps its exact payload for the caller's UTF-8 decode.
+
+    A timeout ends only this child's process tree (``taskkill /PID <pid> /T /F``
+    on Windows, the child's own session group elsewhere) and re-raises
+    ``TimeoutExpired`` with the bytes already received.  A launcher failure
+    stays an ``OSError``.  Neither is converted into an empty envelope.
+    """
+    command = [str(part) for part in argv]
+    if (
+        not isinstance(timeout_seconds, (int, float))
+        or isinstance(timeout_seconds, bool)
+        or not timeout_seconds > 0
+    ):
+        raise ValueError("timeout_seconds must be a positive number")
+    process = subprocess.Popen(
+        command,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        shell=False,
+        start_new_session=True,
+        creationflags=_CREATE_NO_WINDOW,
     )
+    try:
+        stdout, stderr = process.communicate(timeout=timeout_seconds)
+    except subprocess.TimeoutExpired as exc:
+        _kill_process_tree(process)
+        try:
+            stdout, stderr = process.communicate(timeout=_COMMUNICATE_GRACE_SECONDS)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            stdout, stderr = process.communicate()
+        raise subprocess.TimeoutExpired(
+            command,
+            timeout_seconds,
+            output=stdout if stdout is not None else (exc.output or b""),
+            stderr=stderr if stderr is not None else (exc.stderr or b""),
+        ) from exc
+    return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
 
 
 def _attach_identity(
@@ -456,6 +704,327 @@ def _attach_schematic_payload(
     return result
 
 
+def _attach_netlist_payload(
+    result: dict[str, Any], payload: Any, *, identity_ok: bool
+) -> dict[str, Any]:
+    """Keep the host's netlist text verbatim; empty text is not a result.
+
+    This never turns the text into a net count, a DRC state or a clean board:
+    an empty (or whitespace-only) string is ``NETLIST_EMPTY`` and incomplete.
+    """
+    result["payload"] = payload
+    result["payloadSha256"] = payload_sha256(payload)
+    if not isinstance(payload, str):
+        result["unreadable"].append("payload")
+        result["error"] = result["error"] or _error(
+            "INVALID_RESULT", "official CLI value.payload is not a netlist string"
+        )
+        return result
+
+    text_bytes = len(payload.encode("utf-8"))
+    result["payload"] = {"format": NETLIST_FORMAT, "text": payload}
+    result["payloadSha256"] = payload_sha256(result["payload"])
+    result["coverage"]["textBytes"] = text_bytes
+    if not payload.strip():
+        result["coverage"]["complete"] = False
+        result["coverage"]["reason"] = "host returned empty netlist text"
+        result["unreadable"].append("payload.text")
+        result["error"] = _error(
+            "NETLIST_EMPTY", "official CLI returned an empty netlist string"
+        )
+        return result
+
+    result["coverage"]["available"] = True
+    complete = bool(identity_ok and result["hostVersion"] and result["cliVersion"])
+    result["coverage"]["complete"] = complete
+    if not complete and not result["error"]:
+        result["coverage"]["reason"] = "netlist text or identity/version is incomplete"
+    return result
+
+
+_PNG_CHANNELS = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}
+_PNG_ALLOWED_BIT_DEPTHS = {
+    0: (1, 2, 4, 8, 16),
+    2: (8, 16),
+    3: (1, 2, 4, 8),
+    4: (8, 16),
+    6: (8, 16),
+}
+
+
+def _png_structure_problem(
+    data: bytes, uncovered: list[str] | None = None
+) -> str | None:
+    """The first structural reason these bytes are not one complete PNG.
+
+    A signature is eight bytes and nothing else: an 8-byte "PNG" is a file cut
+    before its first chunk, and claiming it is an image is exactly the kind of
+    placeholder success this evidence layer must never produce.  This walks the
+    chunk stream the format defines — exactly one IHDR first with its 13 bytes
+    of image facts and a matching CRC, at least one IDAT, then an empty IEND,
+    every chunk CRC checked, and no bytes after IEND — and then proves the IDAT
+    bodies really are one complete zlib stream: the stream must reach its end
+    with no trailing bytes, and for a non-interlaced image the decompressed raw
+    bytes must be exactly ``height * (1 + row bytes)`` for the IHDR's width,
+    height, colour type and bit depth, with every filter byte 0..4.  An
+    interlaced image is only proven to decompress; its Adam7 scanline lengths
+    stay uncovered and are named in ``uncovered`` when a list is supplied.  It
+    returns ``None`` only when the whole stream holds.
+    """
+    if not data.startswith(PNG_SIGNATURE):
+        return "the bytes do not start with the PNG signature"
+    offset = len(PNG_SIGNATURE)
+    seen = {"IHDR": False, "IDAT": False, "IEND": False}
+    idat_parts: list[bytes] = []
+    image: dict[str, int] = {}
+    while offset < len(data):
+        if len(data) - offset < 12:
+            return f"the chunk header at byte {offset} is truncated"
+        length = int.from_bytes(data[offset:offset + 4], "big")
+        ctype = data[offset + 4:offset + 8]
+        if length > 0x7FFFFFFF:
+            return f"the chunk at byte {offset} declares an impossible length {length}"
+        end = offset + 12 + length
+        if end > len(data):
+            return f"the {ctype!r} chunk at byte {offset} is truncated"
+        body = data[offset + 8:offset + 8 + length]
+        crc = int.from_bytes(data[offset + 8 + length:end], "big")
+        if zlib.crc32(ctype + body) & 0xFFFFFFFF != crc:
+            return f"the {ctype!r} chunk at byte {offset} has a mismatched CRC"
+        if not seen["IHDR"]:
+            if ctype != b"IHDR" or length != 13:
+                return "the first chunk is not a 13-byte IHDR"
+            width, height, bit_depth, colour, compression, filtering, interlace = (
+                struct.unpack(">IIBBBBB", body)
+            )
+            if width < 1 or height < 1:
+                return f"the IHDR states an empty image ({width}x{height})"
+            if bit_depth not in (1, 2, 4, 8, 16):
+                return f"the IHDR states an invalid bit depth {bit_depth}"
+            if colour not in (0, 2, 3, 4, 6):
+                return f"the IHDR states an invalid colour type {colour}"
+            if (compression, filtering) != (0, 0) or interlace not in (0, 1):
+                return (
+                    "the IHDR states an unknown compression/filter/interlace method "
+                    f"({compression}, {filtering}, {interlace})"
+                )
+            if bit_depth not in _PNG_ALLOWED_BIT_DEPTHS[colour]:
+                return (
+                    f"the IHDR states an invalid bit depth {bit_depth} for "
+                    f"colour type {colour}"
+                )
+            seen["IHDR"] = True
+            image = {
+                "width": width,
+                "height": height,
+                "bit_depth": bit_depth,
+                "colour": colour,
+                "interlace": interlace,
+            }
+        elif ctype == b"IHDR":
+            return "the stream carries more than one IHDR chunk"
+        elif ctype == b"IDAT":
+            seen["IDAT"] = True
+            idat_parts.append(body)
+        elif ctype == b"IEND":
+            if length != 0:
+                return "the IEND chunk is not empty"
+            seen["IEND"] = True
+            offset = end
+            break
+        offset = end
+    if not seen["IHDR"]:
+        return "the stream ends before any IHDR chunk"
+    if not seen["IDAT"]:
+        return "the stream carries no IDAT chunk (no image data)"
+    if not seen["IEND"]:
+        return "the stream ends before the IEND chunk"
+    if offset != len(data):
+        return f"{len(data) - offset} byte(s) follow IEND"
+
+    decompressor = zlib.decompressobj()
+    try:
+        raw = decompressor.decompress(b"".join(idat_parts))
+    except zlib.error as exc:
+        return f"the IDAT stream is not a valid zlib stream ({exc})"
+    if not decompressor.eof:
+        return "the IDAT stream ends before the zlib stream is complete"
+    if decompressor.unused_data:
+        return (
+            f"{len(decompressor.unused_data)} byte(s) follow the zlib stream "
+            "inside the IDAT chunks"
+        )
+    if image["interlace"]:
+        if uncovered is not None:
+            uncovered.append(
+                "interlaced image: Adam7 pass boundaries are not checked against "
+                "the IHDR scanline lengths (only zlib completeness is proven)"
+            )
+        return None
+    channels = _PNG_CHANNELS[image["colour"]]
+    row_bytes = (image["width"] * channels * image["bit_depth"] + 7) // 8
+    expected = image["height"] * (1 + row_bytes)
+    if len(raw) != expected:
+        return (
+            f"the IDAT stream decompresses to {len(raw)} byte(s), but the IHDR "
+            f"{image['width']}x{image['height']} {image['bit_depth']}-bit colour "
+            f"type {image['colour']} image needs {expected}"
+        )
+    for row in range(image["height"]):
+        filter_type = raw[row * (1 + row_bytes)]
+        if filter_type > 4:
+            return f"scanline {row} states an unknown filter type {filter_type}"
+    return None
+
+
+def _render_invalid(result: dict[str, Any], reason: str, message: str, **detail: Any) -> dict[str, Any]:
+    result["unreadable"].append("payload")
+    result["error"] = _error("INVALID_RESULT", message, reason=reason, **detail)
+    return result
+
+
+def _attach_render_payload(
+    result: dict[str, Any], payload: Any, *, identity_ok: bool,
+    render_error: Any = None,
+) -> dict[str, Any]:
+    """Validate one native PNG without ever inventing an image.
+
+    The host ``File`` never crosses the CLI boundary; the fixed JavaScript
+    returns its ArrayBuffer as base64 plus the declared byte length.  This
+    function decays that into summary facts (name/mediaType/bytes/sha256) and
+    keeps the validated base64 under the temporary ``artifactBase64`` key for
+    the CLI to write.  An undefined File, a ZIP archive, a bad base64 body, a
+    non-PNG signature, a size disagreement or a host digest disagreement is an
+    explicit refusal — never a zero-byte or placeholder success.
+    """
+    result["payload"] = None
+    result["payloadSha256"] = None
+
+    if render_error is not None:
+        code = _text(render_error.get("code")) if isinstance(render_error, Mapping) else None
+        if code == "RENDER_EMPTY" or payload is None and code is None:
+            result["error"] = _error(
+                "RENDER_EMPTY", "official CLI returned no native PNG file",
+            )
+            return result
+        # An ArrayBuffer conversion failure (or an unknown host render error)
+        # is not an empty image: it is an unusable result.
+        return _render_invalid(
+            result, "array-buffer",
+            "official CLI could not convert the native PNG File to bytes",
+            hostCode=code,
+        )
+    if payload is None:
+        result["error"] = _error("RENDER_EMPTY", "official CLI returned no native PNG file")
+        return result
+    if not isinstance(payload, Mapping):
+        return _render_invalid(result, "payload", "native PNG payload is not an object")
+
+    declared = payload.get("bytes")
+    if isinstance(declared, bool) or not isinstance(declared, int) or declared <= 0:
+        return _render_invalid(
+            result, "size", "native PNG byte count is missing or not a positive integer",
+            declared=declared,
+        )
+
+    encoded = payload.get("base64")
+    if not isinstance(encoded, str) or not encoded:
+        return _render_invalid(result, "base64", "native PNG base64 body is empty or not text")
+    try:
+        data = base64.b64decode(encoded, validate=True)
+    except (ValueError, binascii.Error):
+        return _render_invalid(result, "base64", "native PNG base64 body cannot be decoded")
+    if len(data) != declared:
+        return _render_invalid(
+            result, "size", "native PNG byte count disagrees with its base64 body",
+            declared=declared, decoded=len(data),
+        )
+
+    name = _text(payload.get("name"))
+    if data[:4] == b"PK\x03\x04" or (name or "").lower().endswith(".zip"):
+        result["unsupported"].append("zip")
+        result["error"] = _error(
+            "UNSUPPORTED_ARCHIVE",
+            "official CLI returned a ZIP archive instead of one schematic PNG; "
+            "refusing to guess a page image",
+        )
+        return result
+    if not data.startswith(PNG_SIGNATURE):
+        return _render_invalid(
+            result, "png-signature", "native render bytes are not a PNG image",
+            magic=data[:8].hex(),
+        )
+    uncovered: list[str] = []
+    structure_problem = _png_structure_problem(data, uncovered)
+    if structure_problem:
+        return _render_invalid(
+            result, "png-structure",
+            f"native render bytes are not one complete PNG: {structure_problem}",
+            bytes=len(data), magic=data[:8].hex(),
+        )
+
+    digest = hashlib.sha256(data).hexdigest()
+    claimed = payload.get("sha256")
+    if claimed is not None and (not isinstance(claimed, str) or claimed.lower() != digest):
+        return _render_invalid(
+            result, "sha256", "native PNG digest disagrees with the decoded bytes",
+            claimed=claimed if isinstance(claimed, str) else None, computed=digest,
+        )
+
+    summary = {
+        "name": name,
+        "mediaType": "image/png",
+        "bytes": len(data),
+        "sha256": digest,
+    }
+    result["payload"] = summary
+    result["payloadSha256"] = payload_sha256(summary)
+    result["artifactBase64"] = base64.b64encode(data).decode("ascii")
+    result["coverage"].update({
+        "available": True,
+        "bytes": len(data),
+        "sha256": digest,
+    })
+    if uncovered:
+        result["coverage"]["uncovered"] = uncovered
+    complete = bool(identity_ok and result["hostVersion"] and result["cliVersion"])
+    result["coverage"]["complete"] = complete
+    if not complete and not result["error"]:
+        result["coverage"]["reason"] = "native PNG bytes or identity/version is incomplete"
+    return result
+
+
+def _redact_render_transport(transport: dict[str, Any]) -> None:
+    """Drop the inline PNG base64 from transport without losing its evidence.
+
+    The raw stdout is authenticated by ``stdoutSha256`` and ``stdoutBytes``
+    before the text is replaced; the exact PNG bytes live in the local artifact
+    and in the temporary envelope field the CLI consumes.  ``stdoutRedacted``
+    says so explicitly, so this is a move, never a silent drop.
+    """
+    if "stdoutRedacted" in transport:
+        return
+    captured = transport.get("stdoutBase64")
+    if captured is not None:
+        try:
+            blob = base64.b64decode(captured)
+        except (ValueError, binascii.Error):  # pragma: no cover - runner-owned capture
+            blob = b""
+    elif isinstance(transport.get("stdout"), str) and transport["stdout"]:
+        blob = transport["stdout"].encode("utf-8")
+    else:
+        return
+    transport.pop("stdoutBase64", None)
+    transport["stdoutBytes"] = len(blob)
+    if transport.get("stdoutSha256") is None:
+        transport["stdoutSha256"] = hashlib.sha256(blob).hexdigest()
+    transport["stdout"] = "<redacted: inline native PNG base64 moved to the local artifact>"
+    transport["stdoutRedacted"] = (
+        "inline native PNG base64 removed from transport; raw stdout bytes are bound by "
+        "stdoutSha256/stdoutBytes and the decoded PNG bytes moved to the local artifact"
+    )
+
+
 def _record_transport(
     transport: dict[str, Any], *, stdout: Any = None, stderr: Any = None,
     returncode: int | None = None,
@@ -481,7 +1050,7 @@ def _record_transport(
         transport[name + "Sha256"] = hashlib.sha256(blob).hexdigest() if blob is not None else None
 
 
-def collect_drc_evidence(
+def _collect_fixed_evidence(
     cli_path: str | Path,
     session: str,
     operation: str,
@@ -495,13 +1064,14 @@ def collect_drc_evidence(
 ) -> dict[str, Any]:
     """Run one fixed official CLI read and return a boardwise evidence envelope.
 
-    The function is intentionally synchronous like the existing CLI adapters.
-    A transport/business failure is represented in the envelope and never
-    converted into ``violations=[]``.  ``operation`` is closed; ``runner`` is
-    the only dependency injection point and receives the fully constructed argv
-    plus a timeout in seconds. Optional target UUIDs are compared against the
-    returned identity after the fixed invocation: TARGET_MISMATCH does not mean
-    the host DRC was never called. No caller data is interpolated into JavaScript.
+    This is the single invoke/transport path: every public collector below
+    funnels into it, and the only dependency injection point is ``runner``,
+    which receives the fully constructed argv plus a timeout in seconds.  A
+    transport/business failure is represented in the envelope and never
+    converted into an empty DRC or an empty netlist.  ``operation`` is closed.
+    Optional target UUIDs are compared against the returned identity after the
+    fixed invocation: TARGET_MISMATCH does not mean the host read never ran.
+    No caller data is interpolated into JavaScript.
 
     Every result carries invocation and transport receipts, including refusals
     and exceptions. Raw captured stdout/stderr stay local in this envelope;
@@ -520,6 +1090,8 @@ def collect_drc_evidence(
     _record_transport(transport)
 
     def receipt(result: dict[str, Any]) -> dict[str, Any]:
+        if operation == OPERATION_SCHEMATIC_RENDER:
+            _redact_render_transport(transport)
         result["invocation"] = dict(invocation)
         result["transport"] = dict(transport)
         return result
@@ -546,7 +1118,7 @@ def collect_drc_evidence(
     source = build_invoke_source(operation, include_groups=include_groups)
     invocation["sourceSha256"] = hashlib.sha256(source.encode("utf-8")).hexdigest()
     argv = _argv(cli_path, session.strip(), source, timeout_ms)
-    call = runner or _default_runner
+    call = runner or subprocess_runner
     result = _base_envelope(operation, cli_version)
     try:
         invocation["attempted"] = True
@@ -564,6 +1136,9 @@ def collect_drc_evidence(
     stderr = getattr(completed, "stderr", "")
     returncode = getattr(completed, "returncode", 0)
     _record_transport(transport, stdout=stdout, stderr=stderr, returncode=returncode)
+    # A bytes-capturing runner keeps the raw payload in transportBase64; the
+    # envelope gate reads the UTF-8 decode of the same capture.
+    stdout = transport["stdout"]
     stderr = transport["stderr"]
     try:
         envelope = _decode_stdout(stdout)
@@ -585,7 +1160,13 @@ def collect_drc_evidence(
         return failed("INVALID_RESULT", "official CLI ok=true did not contain a value object", stderr=stderr)
 
     expected_page_type = (
-        PAGE_TYPE_SCHEMATIC if operation == OPERATION_SCHEMATIC_FRESH else PAGE_TYPE_PCB
+        PAGE_TYPE_SCHEMATIC
+        if operation in (
+            OPERATION_SCHEMATIC_FRESH,
+            OPERATION_SCHEMATIC_NETLIST,
+            OPERATION_SCHEMATIC_RENDER,
+        )
+        else PAGE_TYPE_PCB
     )
     result, identity_ok = _attach_identity(
         result, value, expected_page_type=expected_page_type,
@@ -598,11 +1179,102 @@ def collect_drc_evidence(
     payload = value.get("payload")
     if operation == OPERATION_SCHEMATIC_FRESH:
         result = _attach_schematic_payload(result, payload, identity_ok=identity_ok)
+    elif operation == OPERATION_SCHEMATIC_NETLIST:
+        result = _attach_netlist_payload(result, payload, identity_ok=identity_ok)
+    elif operation == OPERATION_SCHEMATIC_RENDER:
+        result = _attach_render_payload(
+            result, payload, identity_ok=identity_ok, render_error=value.get("renderError"),
+        )
     else:
         result = _attach_payload(result, payload, identity_ok=identity_ok)
     if not result["cliVersion"] and "cliVersion" not in result["unreadable"]:
         result["unreadable"].append("cliVersion")
     return receipt(result)
+
+
+def collect_drc_evidence(
+    cli_path: str | Path,
+    session: str,
+    operation: str,
+    *,
+    include_groups: bool = False,
+    cli_version: str | None = None,
+    timeout_ms: int = 60_000,
+    runner: Runner | None = None,
+    expected_project_uuid: str | None = None,
+    expected_page_uuid: str | None = None,
+) -> dict[str, Any]:
+    """Collect native DRC evidence through the one fixed invoke path.
+
+    ``operation`` stays closed to ``cached`` / ``get-fresh`` /
+    ``schematic-fresh``.  A refused or incomplete DRC is never ``violations=[]``.
+    """
+    if operation == OPERATION_SCHEMATIC_NETLIST:
+        raise LcedaCliAdapterError(
+            "schematic netlist is not a DRC operation; use collect_schematic_netlist_evidence"
+        )
+    if operation == OPERATION_SCHEMATIC_RENDER:
+        raise LcedaCliAdapterError(
+            "schematic render is not a DRC operation; use collect_schematic_render_evidence"
+        )
+    return _collect_fixed_evidence(
+        cli_path, session, operation,
+        include_groups=include_groups, cli_version=cli_version, timeout_ms=timeout_ms,
+        runner=runner, expected_project_uuid=expected_project_uuid,
+        expected_page_uuid=expected_page_uuid,
+    )
+
+
+def collect_schematic_netlist_evidence(
+    cli_path: str | Path,
+    session: str,
+    *,
+    cli_version: str | None = None,
+    timeout_ms: int = 60_000,
+    runner: Runner | None = None,
+    expected_project_uuid: str | None = None,
+    expected_page_uuid: str | None = None,
+) -> dict[str, Any]:
+    """Read the focused schematic's ``Protel2`` netlist as text evidence.
+
+    The format is fixed (``NETLIST_FORMAT``); there is no caller-selected
+    format, no JavaScript input and no write-back.  The result is text evidence
+    only: empty text is ``NETLIST_EMPTY`` and incomplete, and no DRC
+    passed/failed state or board verdict is derived from it.
+    """
+    return _collect_fixed_evidence(
+        cli_path, session, OPERATION_SCHEMATIC_NETLIST,
+        include_groups=False, cli_version=cli_version, timeout_ms=timeout_ms,
+        runner=runner, expected_project_uuid=expected_project_uuid,
+        expected_page_uuid=expected_page_uuid,
+    )
+
+
+def collect_schematic_render_evidence(
+    cli_path: str | Path,
+    session: str,
+    *,
+    cli_version: str | None = None,
+    timeout_ms: int = 60_000,
+    runner: Runner | None = None,
+    expected_project_uuid: str | None = None,
+    expected_page_uuid: str | None = None,
+) -> dict[str, Any]:
+    """Render the focused schematic natively and return PNG evidence.
+
+    The operation and its JavaScript are fixed: one ``getPngFile()`` call with
+    no arguments after the identity read.  The returned ``payload`` is summary
+    facts only (name/mediaType/bytes/sha256); the validated bytes are exposed
+    once as the temporary ``artifactBase64`` for the CLI to write to a new file.
+    A missing File, ZIP archive or malformed image is an explicit refusal, never
+    an empty PNG, and no visual acceptance is implied.
+    """
+    return _collect_fixed_evidence(
+        cli_path, session, OPERATION_SCHEMATIC_RENDER,
+        include_groups=False, cli_version=cli_version, timeout_ms=timeout_ms,
+        runner=runner, expected_project_uuid=expected_project_uuid,
+        expected_page_uuid=expected_page_uuid,
+    )
 
 
 def preflight_session(
@@ -683,6 +1355,8 @@ def preflight_session(
     _record_transport(
         transport, stdout=stdout, stderr=getattr(completed, "stderr", ""), returncode=returncode,
     )
+    # Bytes runners keep their exact capture; the envelope gate reads its decode.
+    stdout = transport["stdout"]
     try:
         envelope = _decode_stdout(stdout)
     except LcedaCliAdapterError as exc:
@@ -789,13 +1463,13 @@ def probe_cli_command(
     cli_path: str | Path, command: str, *, timeout_ms: int = 10_000,
     runner: Runner | None = None,
 ) -> dict[str, Any]:
-    """Run a closed diagnostic through an explicitly supplied launcher runner.
+    """Run a closed diagnostic through the supplied launcher runner.
 
-    There is deliberately no default subprocess launcher: the installed exe's
-    --help was observed to enter/reuse the GUI, while cli-node.js on its own
-    lacks LCEDA_CLI_CTX. A static install discovery cannot authorize either
-    launch route. An integration must first verify and inject its launcher;
-    tests inject a fake. No open/invoke/session mutation is in this map.
+    This function holds no ambient launcher of its own: the integration layer
+    binds the one closed runner (:func:`subprocess_runner`) and tests inject a
+    fake. ``_PROBE_COMMANDS`` is the only command map, so no open/invoke/session
+    mutation is reachable here. A launch failure, empty answer, timeout or
+    non-JSON body stays an explicit refusal and is never runtime verification.
     """
     result: dict[str, Any] = {
         "schema": "boardwise.lceda-cli-probe/1", "ok": False,
@@ -831,6 +1505,9 @@ def probe_cli_command(
         transport, stdout=stdout, stderr=getattr(completed, "stderr", None),
         returncode=getattr(completed, "returncode", None),
     )
+    # The runner captures bytes; everywhere else reads the UTF-8 decode of the
+    # same capture, with the exact bytes retained under stdoutBase64.
+    stdout = transport["stdout"]
     output = (transport["stdout"] or "") + "\n" + (transport["stderr"] or "")
     if "LCEDA_CLI_CTX" in output and "missing" in output.lower():
         # A missing Electron launch context is not an unsupported host API.
@@ -875,22 +1552,30 @@ __all__ = [
     "CAPABILITY_CACHED",
     "CAPABILITY_FRESH",
     "CAPABILITY_SCHEMATIC",
+    "CAPABILITY_SCHEMATIC_NETLIST",
+    "CAPABILITY_SCHEMATIC_RENDER",
     "DOCUMENT_TYPE_PCB",
     "DOCUMENT_TYPE_SCHEMATIC",
     "EVIDENCE_SCHEMA",
+    "NETLIST_FORMAT",
     "PREFLIGHT_SCHEMA",
     "LcedaCliAdapterError",
     "OPERATION_CACHED",
     "OPERATION_GET_FRESH",
     "OPERATION_SCHEMATIC_FRESH",
+    "OPERATION_SCHEMATIC_NETLIST",
+    "OPERATION_SCHEMATIC_RENDER",
     "OPERATIONS",
     "PAGE_TYPE_PCB",
     "PAGE_TYPE_SCHEMATIC",
     "build_invoke_source",
     "build_identity_source",
     "collect_drc_evidence",
+    "collect_schematic_netlist_evidence",
+    "collect_schematic_render_evidence",
     "discover_cli_installation",
     "payload_sha256",
     "probe_cli_command",
+    "subprocess_runner",
     "preflight_session",
 ]
