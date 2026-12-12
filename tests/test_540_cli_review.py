@@ -25,6 +25,7 @@ DIRECT_HANDLERS = {
     "triage": "_cmd_triage",
     "triage-batch": "_cmd_triage_batch",
     "review-evidence": "_cmd_review_evidence",
+    "review-official-evidence": "_cmd_review_official_evidence",
     "review-read": "_cmd_review_read",
 }
 PARTS_PARSER_COMMANDS = [
@@ -91,7 +92,8 @@ def test_owner_manifest_covers_review_commands():
     # LCEDA-CLI adds `lceda_cli.py` (assembly) — 177.
     # Offline move adds `engines/layoutgeometry.py` (draw) — 178.
     # 0.6.6 adds `engines/lcedaapply.py` (assembly) — 179.
-    assert len(data["modules"]) == 179
+    # official-CLI consumption adds `engines/officialcli.py` (review) — 180.
+    assert len(data["modules"]) == 180
     assert test_owner_rules.LEGACY_EDGES == frozenset()
 
 

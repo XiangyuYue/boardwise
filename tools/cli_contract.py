@@ -59,6 +59,9 @@ TOP_EXIT_CODES = {
     # LCEDA status/preflight/DRC are read-only: 2 is an output/input refusal,
     # 3 means static discovery, identity or native evidence is not verifiable.
     "lceda": [0, 2, 3],
+    # Official-CLI evidence merge: 0 complete+verified+written, 1 written but
+    # incomplete/unverified, 2 unusable input/merge, 3 no report/preflight answer.
+    "review-official-evidence": [0, 1, 2, 3],
 }
 SUBCOMMAND_EXIT_CODES = {
     "review.finalize": [0, 1, 2, 3],

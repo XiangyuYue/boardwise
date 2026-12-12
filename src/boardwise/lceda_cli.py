@@ -18,13 +18,18 @@ from __future__ import annotations
 import base64
 import binascii
 import hashlib
+import io
 import json
 import os
+import re
 import signal
+import stat
 import struct
 import subprocess
+import zipfile
 import zlib
 from collections.abc import Callable, Mapping, Sequence
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -48,7 +53,7 @@ OPERATIONS = frozenset({
 CAPABILITY_CACHED = "PCB_Drc.getDrcResult"
 CAPABILITY_FRESH = "PCB_Drc.checkDetailed"
 CAPABILITY_SCHEMATIC = "SCH_Drc.check"
-CAPABILITY_SCHEMATIC_NETLIST = "SCH_Netlist.getNetlist"
+CAPABILITY_SCHEMATIC_NETLIST = "SCH_ManufactureData.getNetlistFile"
 CAPABILITY_SCHEMATIC_RENDER = "SCH_ManufactureData.getPngFile"
 
 #: The one netlist format this adapter is allowed to request.  ``Protel2`` is
@@ -107,10 +112,10 @@ def build_invoke_source(operation: str, *, include_groups: bool = False) -> str:
         raise LcedaCliAdapterError("include_groups must be a bool")
 
     if operation == OPERATION_SCHEMATIC_NETLIST:
-        # One fixed schematic read: identity first, then exactly one
-        # `getNetlist('Protel2')` call.  The format is a literal, not an
-        # argument, and nothing here can write the netlist back (no
-        # `setNetlist`, no `saveFile`).
+        # One fixed schematic read: identity first, then the supported File
+        # API with the Protel2 format. The file stays in memory and crosses the
+        # invoke boundary as base64 bytes. No save/export or caller data enters
+        # this source.
         return """
 const project = await eda.dmt_Project.getCurrentProjectInfo();
 const document = await eda.dmt_SelectControl.getCurrentDocumentInfo();
@@ -132,8 +137,49 @@ if (identity.pageType !== 'schematic') {
     identityError: {code: 'PAGE_MISMATCH', message: 'focused document is not a schematic'}
   };
 }
-const payload = await eda.sch_Netlist.getNetlist('Protel2');
-return {hostVersion: hostVersion || null, identity, payload, format: 'Protel2'};
+const file = await eda.sch_ManufactureData.getNetlistFile(undefined, 'Protel2');
+if (!file) {
+  return {
+    hostVersion: hostVersion || null,
+    identity,
+    payload: null,
+    format: 'Protel2',
+    netlistError: {code: 'NETLIST_EMPTY', message: 'getNetlistFile returned no file'}
+  };
+}
+let buffer;
+try {
+  buffer = await file.arrayBuffer();
+} catch (error) {
+  return {
+    hostVersion: hostVersion || null,
+    identity,
+    payload: null,
+    format: 'Protel2',
+    netlistError: {code: 'NETLIST_UNREADABLE', message: 'file.arrayBuffer() failed'}
+  };
+}
+if (!buffer) {
+  return {
+    hostVersion: hostVersion || null,
+    identity,
+    payload: null,
+    format: 'Protel2',
+    netlistError: {code: 'NETLIST_UNREADABLE', message: 'file.arrayBuffer() returned no bytes'}
+  };
+}
+const bytes = new Uint8Array(buffer);
+let binary = '';
+const chunkSize = 0x8000;
+for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+  binary += String.fromCharCode.apply(null, bytes.subarray(offset, offset + chunkSize));
+}
+return {
+  hostVersion: hostVersion || null,
+  identity,
+  payload: {base64: btoa(binary), bytes: bytes.length},
+  format: 'Protel2'
+};
 """
 
     if operation == OPERATION_SCHEMATIC_FRESH:
@@ -171,17 +217,37 @@ return {hostVersion: hostVersion || null, identity, payload};
         # ArrayBuffer is base64-encoded in-page. Nothing here writes a file,
         # opens a document, saves, exports or evaluates caller code.
         return """
-const project = await eda.dmt_Project.getCurrentProjectInfo();
-const document = await eda.dmt_SelectControl.getCurrentDocumentInfo();
-const schematic = await eda.dmt_Schematic.getCurrentSchematicPageInfo();
+async function readFocus() {
+  const project = await eda.dmt_Project.getCurrentProjectInfo();
+  const document = await eda.dmt_SelectControl.getCurrentDocumentInfo();
+  const page = await eda.dmt_Schematic.getCurrentSchematicPageInfo();
+  const identity = {
+    projectUuid: project?.uuid ?? null,
+    pageUuid: page?.uuid ?? null,
+    pageType: document?.documentType === 1 && page ? 'schematic' : 'non-schematic',
+    documentUuid: document?.uuid ?? null,
+    documentType: document?.documentType ?? null
+  };
+  let snapshot = null;
+  if (identity.pageType === 'schematic' && page.uuid && document.uuid === page.uuid) {
+    try {
+      const sch = await eda.dmt_Schematic.getCurrentSchematicInfo();
+      if (sch?.uuid && sch.uuid === page.parentSchematicUuid &&
+          sch.parentProjectUuid === project?.uuid && Array.isArray(sch.page) &&
+          sch.page.length <= 256 && sch.page.every(p => p?.parentSchematicUuid === sch.uuid)) {
+        snapshot = {
+          project:project.uuid, focus:page.uuid, document:document.uuid,
+          parent:sch.uuid, schematic:sch.name, pages:sch.page.map(p => ({uuid:p.uuid, name:p.name}))
+        };
+      }
+    } catch {
+      // The native single-PNG path does not require the optional archive inventory.
+    }
+  }
+  return {identity, snapshot};
+}
+const {identity, snapshot:before} = await readFocus();
 const hostVersion = eda.sys_Environment.getEditorCurrentVersion(true);
-const identity = {
-  projectUuid: project?.uuid ?? null,
-  pageUuid: schematic?.uuid ?? null,
-  pageType: document?.documentType === 1 && schematic ? 'schematic' : 'non-schematic',
-  documentUuid: document?.uuid ?? null,
-  documentType: document?.documentType ?? null
-};
 if (identity.pageType !== 'schematic') {
   return {
     hostVersion: hostVersion || null,
@@ -190,7 +256,20 @@ if (identity.pageType !== 'schematic') {
     identityError: {code: 'PAGE_MISMATCH', message: 'focused document is not a schematic'}
   };
 }
+if (!identity.projectUuid || !identity.pageUuid || identity.documentUuid !== identity.pageUuid) {
+  return {
+    hostVersion, identity, payload:null,
+    identityError:{code:'IDENTITY_MISMATCH', message:'inconsistent schematic focus'}
+  };
+}
 const file = await eda.sch_ManufactureData.getPngFile();
+const {identity:current, snapshot:after} = await readFocus();
+if (JSON.stringify(identity) !== JSON.stringify(current)) {
+  return {
+    hostVersion, identity, payload:null,
+    identityError:{code:'IDENTITY_MISMATCH', message:'schematic focus changed during render'}
+  };
+}
 if (!file) {
   return {
     hostVersion: hostVersion || null,
@@ -228,7 +307,8 @@ const base64 = btoa(binary);
 return {
   hostVersion: hostVersion || null,
   identity,
-  payload: {name: typeof file.name === 'string' ? file.name : null, base64, bytes: bytes.length}
+  payload: {name: typeof file.name === 'string' ? file.name : null, base64, bytes: bytes.length,
+            ...(bytes[0] === 80 && bytes[1] === 75 ? {before, after} : {})}
 };
 """
 
@@ -705,27 +785,73 @@ def _attach_schematic_payload(
 
 
 def _attach_netlist_payload(
-    result: dict[str, Any], payload: Any, *, identity_ok: bool
+    result: dict[str, Any], payload: Any, *, identity_ok: bool,
+    netlist_error: Any = None,
 ) -> dict[str, Any]:
-    """Keep the host's netlist text verbatim; empty text is not a result.
+    """Decode the host File bytes and keep its Protel2 text verbatim.
 
     This never turns the text into a net count, a DRC state or a clean board:
     an empty (or whitespace-only) string is ``NETLIST_EMPTY`` and incomplete.
+    String payloads remain readable for evidence captured before the File API
+    migration. The generated invocation source never calls the deprecated API.
     """
     result["payload"] = payload
     result["payloadSha256"] = payload_sha256(payload)
-    if not isinstance(payload, str):
+
+    if isinstance(netlist_error, Mapping):
+        code = _text(netlist_error.get("code"))
+        if code not in {"NETLIST_EMPTY", "NETLIST_UNREADABLE"}:
+            code = "NETLIST_UNREADABLE"
+        message = _text(netlist_error.get("message")) or (
+            "official CLI could not read the netlist file"
+        )
         result["unreadable"].append("payload")
-        result["error"] = result["error"] or _error(
-            "INVALID_RESULT", "official CLI value.payload is not a netlist string"
+        result["coverage"]["reason"] = message
+        result["error"] = _error(code, message)
+        return result
+
+    text: str | None
+    if isinstance(payload, str):
+        # Read existing evidence created before the File API migration.
+        text = payload
+    elif isinstance(payload, Mapping):
+        encoded = payload.get("base64")
+        declared_bytes = payload.get("bytes")
+        if (
+            not isinstance(encoded, str)
+            or isinstance(declared_bytes, bool)
+            or not isinstance(declared_bytes, int)
+            or declared_bytes < 0
+        ):
+            text = None
+        else:
+            try:
+                data = base64.b64decode(encoded, validate=True)
+            except (binascii.Error, ValueError):
+                data = None
+            if data is None or len(data) != declared_bytes:
+                text = None
+            else:
+                try:
+                    text = data.decode("utf-8", errors="strict")
+                except UnicodeDecodeError:
+                    text = None
+    else:
+        text = None
+
+    if text is None:
+        result["unreadable"].append("payload")
+        result["error"] = _error(
+            "NETLIST_UNREADABLE",
+            "official CLI netlist File data is invalid base64, has an incorrect byte count, or is not UTF-8",
         )
         return result
 
-    text_bytes = len(payload.encode("utf-8"))
-    result["payload"] = {"format": NETLIST_FORMAT, "text": payload}
+    text_bytes = len(text.encode("utf-8"))
+    result["payload"] = {"format": NETLIST_FORMAT, "text": text}
     result["payloadSha256"] = payload_sha256(result["payload"])
     result["coverage"]["textBytes"] = text_bytes
-    if not payload.strip():
+    if not text.strip():
         result["coverage"]["complete"] = False
         result["coverage"]["reason"] = "host returned empty netlist text"
         result["unreadable"].append("payload.text")
@@ -753,7 +879,7 @@ _PNG_ALLOWED_BIT_DEPTHS = {
 
 
 def _png_structure_problem(
-    data: bytes, uncovered: list[str] | None = None
+    data: bytes, uncovered: list[str] | None = None, *, decoded_limit: int = 0,
 ) -> str | None:
     """The first structural reason these bytes are not one complete PNG.
 
@@ -844,9 +970,11 @@ def _png_structure_problem(
 
     decompressor = zlib.decompressobj()
     try:
-        raw = decompressor.decompress(b"".join(idat_parts))
+        raw = decompressor.decompress(b"".join(idat_parts), decoded_limit + 1 if decoded_limit else 0)
     except zlib.error as exc:
         return f"the IDAT stream is not a valid zlib stream ({exc})"
+    if decoded_limit and len(raw) > decoded_limit:
+        return "the IDAT stream exceeds the archive image budget"
     if not decompressor.eof:
         return "the IDAT stream ends before the zlib stream is complete"
     if decompressor.unused_data:
@@ -883,9 +1011,116 @@ def _render_invalid(result: dict[str, Any], reason: str, message: str, **detail:
     return result
 
 
+_RENDER_ZIP_MAX_BYTES = 5 * 1024 * 1024
+_RENDER_ZIP_MAX_DECODED = 256 * 1024 * 1024
+
+
+class _UnsupportedRenderArchive(ValueError):
+    """Only constant reason codes cross the evidence boundary."""
+
+
+def _render_page_map(
+    payload: Mapping[str, Any], project: str | None, page: str | None,
+) -> tuple[str, list[str], int]:
+    before = payload.get("before")
+    if not project or not page or not isinstance(before, Mapping) or before != payload.get("after"):
+        raise _UnsupportedRenderArchive("page-snapshot")
+    if (before.get("project") != project or before.get("focus") != page
+            or before.get("document") != page or not _text(before.get("parent"))):
+        raise _UnsupportedRenderArchive("page-identity")
+    pages = before.get("pages")
+    if (not isinstance(pages, list) or not 1 <= len(pages) <= 256
+            or not all(isinstance(p, Mapping) for p in pages)):
+        raise _UnsupportedRenderArchive("page-table")
+    schematic = before.get("schematic")
+    names = [p.get("name") for p in pages]
+    ids = [p.get("uuid") for p in pages]
+    if not all(isinstance(s, str) and 0 < len(s) <= 256 and s == s.strip()
+               for s in (schematic, *names, *ids)):
+        raise _UnsupportedRenderArchive("page-table")
+    if page not in ids or len(set(ids)) != len(ids) or len(set(names)) != len(names):
+        raise _UnsupportedRenderArchive("ambiguous-page")
+    return schematic, names, ids.index(page) + 1
+
+
+def _render_member_names(
+    entries: list[zipfile.ZipInfo], schematic: str, names: list[str],
+) -> list[str]:
+    """Reconstruct the *whole* filename set. ZIP order and substrings are not identities."""
+    if len(entries) != len(names):
+        raise _UnsupportedRenderArchive("member-count")
+    for entry in entries:
+        mode = stat.S_IFMT(entry.external_attr >> 16)
+        if (len(entry.orig_filename) > 1024 or re.search(r"[/\\:\x00-\x1f]", entry.orig_filename)
+                or mode not in (0, stat.S_IFREG) or entry.external_attr & 0x10
+                or entry.flag_bits & 1 or entry.compress_type != zipfile.ZIP_STORED
+                or not 0 < entry.file_size == entry.compress_size <= _RENDER_ZIP_MAX_BYTES):
+            raise _UnsupportedRenderArchive("member-format")
+    first = entries[0].filename
+    stamp = re.search(r"_([0-9]{4})([-_])([0-9]{1,2})\2([0-9]{1,2})\.png\Z", first)
+    if not stamp:
+        raise _UnsupportedRenderArchive("member-date")
+    try:
+        date(int(stamp[1]), int(stamp[3]), int(stamp[4]))
+    except ValueError:
+        raise _UnsupportedRenderArchive("member-date") from None
+    suffixes = [f"_{schematic}_{i}-{name}{stamp[0]}" for i, name in enumerate(names, 1)]
+    prefixes = [first[:-len(s)] for s in suffixes if first.endswith(s)]
+    if len(prefixes) != 1 or not prefixes[0]:
+        raise _UnsupportedRenderArchive("member-name")
+    ordered = [prefixes[0] + suffix for suffix in suffixes]
+    if set(ordered) != {entry.filename for entry in entries}:
+        raise _UnsupportedRenderArchive("page-map")
+    return ordered
+
+
+def _render_archive_png(
+    data: bytes, payload: Mapping[str, Any], project: str | None, page: str | None,
+) -> tuple[bytes, dict[str, Any]]:
+    if not data.startswith(b"PK\x03\x04") or len(data) > _RENDER_ZIP_MAX_BYTES:
+        raise _UnsupportedRenderArchive("archive-format-or-size")
+    digest = hashlib.sha256(data).hexdigest()
+    claimed = payload.get("sha256")
+    if claimed is not None and (not isinstance(claimed, str) or claimed.lower() != digest):
+        raise _UnsupportedRenderArchive("archive-sha256")
+    schematic, names, index = _render_page_map(payload, project, page)
+    # Only the observed plain, single-volume layout. Bound the central directory
+    # before ZipFile allocates its entry table; no trailing data, ZIP64 or comment.
+    if len(data) < 22 or data[-22:-18] != b"PK\x05\x06":
+        raise _UnsupportedRenderArchive("archive-directory")
+    disk, start, count, total, size, offset, comment = struct.unpack_from("<4H2IH", data, len(data) - 18)
+    if (disk or start or comment or count != total or total != len(names)
+            or offset + size != len(data) - 22 or size > total * 8192):
+        raise _UnsupportedRenderArchive("archive-directory")
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        ordered = _render_member_names(archive.infolist(), schematic, names)
+        remaining = _RENDER_ZIP_MAX_DECODED
+        for i, path in enumerate(ordered, 1):
+            image = archive.read(path)  # bounded ZIP_STORED members, CRC verified by ZipFile
+            if len(image) != archive.getinfo(path).file_size or len(image) < 33:
+                raise _UnsupportedRenderArchive("member-size")
+            width, height = struct.unpack_from(">II", image, 16)
+            if not (1 <= width <= 4096 and 1 <= height <= 4096) or image[28] != 0:
+                raise _UnsupportedRenderArchive("member-dimensions-or-interlace")
+            # Bound inflation even for an IDAT stream that lies about its IHDR.
+            bits = image[24] * _PNG_CHANNELS.get(image[25], 0)
+            decoded = height * (1 + (width * bits + 7) // 8)
+            remaining -= decoded
+            if remaining < 0 or decoded > 128 * 1024 * 1024:
+                raise _UnsupportedRenderArchive("archive-image-budget")
+            if _png_structure_problem(image, decoded_limit=decoded):
+                raise _UnsupportedRenderArchive("member-png")
+            if i == index:
+                selected = image
+    return selected, {
+        "method": "schematic-page-name-and-index/v1", "pageCount": len(names),
+        "focusIndex": index, "bytes": len(data), "sha256": digest,
+    }
+
+
 def _attach_render_payload(
     result: dict[str, Any], payload: Any, *, identity_ok: bool,
-    render_error: Any = None,
+    render_error: Any = None, expected_project: str | None = None, expected_page: str | None = None,
 ) -> dict[str, Any]:
     """Validate one native PNG without ever inventing an image.
 
@@ -893,7 +1128,7 @@ def _attach_render_payload(
     returns its ArrayBuffer as base64 plus the declared byte length.  This
     function decays that into summary facts (name/mediaType/bytes/sha256) and
     keeps the validated base64 under the temporary ``artifactBase64`` key for
-    the CLI to write.  An undefined File, a ZIP archive, a bad base64 body, a
+    the CLI to write.  An undefined File, an unbound ZIP, a bad base64 body, a
     non-PNG signature, a size disagreement or a host digest disagreement is an
     explicit refusal — never a zero-byte or placeholder success.
     """
@@ -942,20 +1177,25 @@ def _attach_render_payload(
 
     name = _text(payload.get("name"))
     if data[:4] == b"PK\x03\x04" or (name or "").lower().endswith(".zip"):
-        result["unsupported"].append("zip")
-        result["error"] = _error(
-            "UNSUPPORTED_ARCHIVE",
-            "official CLI returned a ZIP archive instead of one schematic PNG; "
-            "refusing to guess a page image",
-        )
-        return result
+        try:
+            if not result["hostVersion"] or not result["cliVersion"]:
+                raise _UnsupportedRenderArchive("missing-version")
+            data, result["archive"] = _render_archive_png(data, payload, expected_project, expected_page)
+        except (zipfile.BadZipFile, ValueError, EOFError, NotImplementedError, OSError, struct.error) as exc:
+            result["unsupported"].append("zip")
+            result["error"] = _error(
+                "UNSUPPORTED_ARCHIVE", "cannot bind the ZIP to one verified schematic page",
+                reason=str(exc) if isinstance(exc, _UnsupportedRenderArchive) else "archive-invalid",
+            )
+            return result
+        name = "schematic.png"
     if not data.startswith(PNG_SIGNATURE):
         return _render_invalid(
             result, "png-signature", "native render bytes are not a PNG image",
             magic=data[:8].hex(),
         )
     uncovered: list[str] = []
-    structure_problem = _png_structure_problem(data, uncovered)
+    structure_problem = None if "archive" in result else _png_structure_problem(data, uncovered)
     if structure_problem:
         return _render_invalid(
             result, "png-structure",
@@ -964,7 +1204,7 @@ def _attach_render_payload(
         )
 
     digest = hashlib.sha256(data).hexdigest()
-    claimed = payload.get("sha256")
+    claimed = None if "archive" in result else payload.get("sha256")
     if claimed is not None and (not isinstance(claimed, str) or claimed.lower() != digest):
         return _render_invalid(
             result, "sha256", "native PNG digest disagrees with the decoded bytes",
@@ -994,14 +1234,8 @@ def _attach_render_payload(
     return result
 
 
-def _redact_render_transport(transport: dict[str, Any]) -> None:
-    """Drop the inline PNG base64 from transport without losing its evidence.
-
-    The raw stdout is authenticated by ``stdoutSha256`` and ``stdoutBytes``
-    before the text is replaced; the exact PNG bytes live in the local artifact
-    and in the temporary envelope field the CLI consumes.  ``stdoutRedacted``
-    says so explicitly, so this is a move, never a silent drop.
-    """
+def _redact_render_transport(transport: dict[str, Any], *, single_png: bool) -> None:
+    """Withhold inline bytes and page metadata; never describe a refusal as a saved PNG."""
     if "stdoutRedacted" in transport:
         return
     captured = transport.get("stdoutBase64")
@@ -1018,6 +1252,12 @@ def _redact_render_transport(transport: dict[str, Any]) -> None:
     transport["stdoutBytes"] = len(blob)
     if transport.get("stdoutSha256") is None:
         transport["stdoutSha256"] = hashlib.sha256(blob).hexdigest()
+    if not single_png:
+        transport["stdout"] = "<redacted: inline native render response>"
+        transport["stdoutRedacted"] = (
+            "raw render response withheld; original stdout bound by stdoutSha256/stdoutBytes"
+        )
+        return
     transport["stdout"] = "<redacted: inline native PNG base64 moved to the local artifact>"
     transport["stdoutRedacted"] = (
         "inline native PNG base64 removed from transport; raw stdout bytes are bound by "
@@ -1091,7 +1331,9 @@ def _collect_fixed_evidence(
 
     def receipt(result: dict[str, Any]) -> dict[str, Any]:
         if operation == OPERATION_SCHEMATIC_RENDER:
-            _redact_render_transport(transport)
+            _redact_render_transport(
+                transport, single_png="archive" not in result and result["coverage"]["complete"],
+            )
         result["invocation"] = dict(invocation)
         result["transport"] = dict(transport)
         return result
@@ -1180,10 +1422,21 @@ def _collect_fixed_evidence(
     if operation == OPERATION_SCHEMATIC_FRESH:
         result = _attach_schematic_payload(result, payload, identity_ok=identity_ok)
     elif operation == OPERATION_SCHEMATIC_NETLIST:
-        result = _attach_netlist_payload(result, payload, identity_ok=identity_ok)
+        result = _attach_netlist_payload(
+            result,
+            payload,
+            identity_ok=identity_ok,
+            netlist_error=value.get("netlistError"),
+        )
     elif operation == OPERATION_SCHEMATIC_RENDER:
+        identity = value["identity"]
         result = _attach_render_payload(
             result, payload, identity_ok=identity_ok, render_error=value.get("renderError"),
+            expected_project=expected_project_uuid,
+            expected_page=expected_page_uuid if (
+                identity.get("documentUuid") == expected_page_uuid
+                and type(identity.get("documentType")) is int and identity["documentType"] == 1
+            ) else None,
         )
     else:
         result = _attach_payload(result, payload, identity_ok=identity_ok)
@@ -1266,8 +1519,8 @@ def collect_schematic_render_evidence(
     no arguments after the identity read.  The returned ``payload`` is summary
     facts only (name/mediaType/bytes/sha256); the validated bytes are exposed
     once as the temporary ``artifactBase64`` for the CLI to write to a new file.
-    A missing File, ZIP archive or malformed image is an explicit refusal, never
-    an empty PNG, and no visual acceptance is implied.
+    ZIPs require a stable page inventory and a one-to-one mapping of the entire
+    archive. A missing File, unbound ZIP or malformed image is an explicit refusal.
     """
     return _collect_fixed_evidence(
         cli_path, session, OPERATION_SCHEMATIC_RENDER,

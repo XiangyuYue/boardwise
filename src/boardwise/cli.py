@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import binascii
 import copy
 import hashlib
 import json
@@ -12,7 +14,7 @@ import stat
 import sys
 import time
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Iterator, Sequence
 
@@ -572,6 +574,9 @@ def build_parser() -> argparse.ArgumentParser:
     reviewnet_commands.register_review_net_parser(sub)
     # Append the new assembly surface; historical command order stays frozen.
     assembly_commands.register_lceda_parser(sub)
+    # 701: the review-consumption command is appended after every existing
+    # command too, so no historical route changes position.
+    review_commands.register_review_official_evidence_parser(sub)
 
     return parser
 
@@ -6442,6 +6447,342 @@ def _cmd_review_evidence(args: argparse.Namespace) -> int:
                 )
 
     return asyncio.run(run())
+
+
+def _cmd_review_official_evidence(args: argparse.Namespace) -> int:
+    """``boardwise review-official-evidence`` — one native CLI DRC reading.
+
+    The official LCEDA Pro CLI's native DRC is read-only evidence, and the review
+    report had no honest place for it: ``report.evidence.channels`` is a closed
+    six-channel ledger a later ``review-evidence`` merge would drop, and
+    ``report.drc`` is the board-level rule section whose counts must not move.
+    This command gives it a **root-level section of its own** and touches nothing
+    else.
+
+    The order is the contract:
+
+    1. the report is read and its project reconciled with the request **before**
+       any runner exists — a ``--project`` the report does not confirm, an
+       illegal flag combination or a broken report is exit 2 with zero calls and
+       a byte-identical report;
+    2. the installation is read statically (no execution) and the existing
+       adapter's ``preflight_session`` proves the identity; a refusal is exit 3
+       and the report is untouched — nothing may be stated;
+    3. ``collect_drc_evidence`` runs once through the same injected runner; its
+       whole envelope (invocation + transport receipts) becomes the payload;
+    4. the payload is written **once** to
+       ``<out>/lceda-cli-evidence-<kind>-<mode>-<page>-<sha>.json`` — the name is
+       the payload's own sha256, so a different reading (another ``checkedAt``)
+       is preserved and the identical bytes are never rewritten;
+    5. the on-disk report is re-read and must still be byte-identical to what was
+       loaded; only then is ``report.officialCli`` merged and the three products
+       re-written from that one report reading. ``review-summary.md`` is never
+       touched.
+
+    Exit codes describe **this collection**, never the board: 0 complete reading
+    + report project verified + capture written + merged · 1 capture written and
+    merged but the reading is incomplete or the report has no project uuid
+    (``verifiedAgainstReport=false``) · 2 unusable input (no/broken report, an
+    illegal flag, a ``--project`` conflict, a capture/merge/write failure, a
+    report that changed underneath this run) · 3 no ``report.json``, or the
+    identity preflight cannot be stated (no capture, report untouched).
+    """
+    from .engines import officialcli as official
+    from .lceda_cli import (
+        OPERATION_CACHED,
+        OPERATION_GET_FRESH,
+        OPERATION_SCHEMATIC_FRESH,
+        collect_drc_evidence,
+        discover_cli_installation,
+        preflight_session,
+    )
+
+    out_dir = Path(args.out)
+    report_path = out_dir / "report.json"
+    if not report_path.is_file():
+        print(
+            f"boardwise review-official-evidence: {report_path} 不存在——先跑 "
+            "`boardwise checkup`（本命令只把原生采集并进一份已有报告，不生成报告）",
+            file=sys.stderr,
+        )
+        return official.EXIT_CANNOT_STATE
+    try:
+        original = report_path.read_bytes()
+        report = json.loads(original.decode("utf-8"))
+    except (OSError, ValueError) as exc:
+        print(
+            f"boardwise review-official-evidence: {report_path}: "
+            f"{type(exc).__name__}: {exc}",
+            file=sys.stderr,
+        )
+        return official.EXIT_INVALID
+    if not isinstance(report, dict):
+        print(
+            f"boardwise review-official-evidence: {report_path}: 不是一个 report 对象"
+            "——本命令不改写一份读不懂的报告",
+            file=sys.stderr,
+        )
+        return official.EXIT_INVALID
+
+    # The flag vocabulary is closed and checked before anything runs: a schematic
+    # DRC has one fixed fresh read, groups belong to the PCB host API, and a
+    # cached PCB answer cannot honour a groups request.
+    problem = official.input_problem(
+        kind=args.kind,
+        mode=args.mode,
+        include_groups=bool(args.include_groups),
+    )
+    if problem:
+        print(f"boardwise review-official-evidence: {problem}", file=sys.stderr)
+        return official.EXIT_INVALID
+    if not args.session or args.session != args.session.strip():
+        print(
+            "boardwise review-official-evidence: --session 必须是非空白、无首尾空格的会话 id",
+            file=sys.stderr,
+        )
+        return official.EXIT_INVALID
+    page_uuid = args.page if isinstance(args.page, str) else ""
+    if not page_uuid or page_uuid != page_uuid.strip():
+        print(
+            "boardwise review-official-evidence: --page 必须是非空白、无首尾空格的页 UUID",
+            file=sys.stderr,
+        )
+        return official.EXIT_INVALID
+
+    # Report project reconciliation: a supplied project this report does not
+    # confirm is refused here, so the runner is never invoked and the report
+    # keeps its bytes. An omitted project uses the report's own uuid; an empty
+    # one is legal input (the merge then never claims the design was verified).
+    report_uuid = official.report_project_uuid(report)
+    conflict = official.project_problem(report_uuid, args.project)
+    if conflict:
+        print(
+            f"boardwise review-official-evidence: {conflict}"
+            "——报告一个字没动，官方 CLI 一次都没有调用",
+            file=sys.stderr,
+        )
+        return official.EXIT_INVALID
+
+    discovery = discover_cli_installation([args.cli])
+    if not discovery.get("ok"):
+        error = discovery.get("error") or {
+            "code": "CLI_NOT_FOUND",
+            "message": "no verified official CLI installation",
+        }
+        print(
+            f"boardwise review-official-evidence: 官方 CLI 不可用"
+            f"（{error.get('code')}: {error.get('message')}）——报告一个字没动",
+            file=sys.stderr,
+        )
+        return official.EXIT_INVALID
+    cli_path = discovery["cliPath"]
+    cli_version = discovery.get("packageVersion")
+    runner = _LCEDA_CLI_RUNNER
+    if args.kind == "pcb":
+        mode = official.MODE_FRESH if args.mode == official.MODE_FRESH else official.MODE_CACHED
+        operation = (
+            OPERATION_GET_FRESH if mode == official.MODE_FRESH else OPERATION_CACHED
+        )
+    else:
+        mode = official.MODE_FRESH
+        operation = OPERATION_SCHEMATIC_FRESH
+
+    # The identity gate. When the report names its project the preflight must
+    # prove that project *and* this page; a refusal is exit 3 with no DRC call
+    # and no capture — a payload that cannot be tied to the report is not
+    # evidence this command may add. When the report has no project uuid there is
+    # nothing to preflight against, so the collector runs with no expected
+    # project and the identity block stays `verifiedAgainstReport=false` (exit 1).
+    preflight: dict[str, Any] | None = None
+    if report_uuid:
+        preflight = preflight_session(
+            cli_path,
+            args.session,
+            expected_project_uuid=report_uuid,
+            expected_page_uuid=page_uuid,
+            expected_page_type=args.kind,
+            cli_version=cli_version,
+            runner=runner,
+        )
+        if not preflight.get("coverage", {}).get("complete"):
+            error = preflight.get("error") or {
+                "code": "PREFLIGHT_INCOMPLETE",
+                "message": "identity preflight did not complete",
+            }
+            print(
+                f"boardwise review-official-evidence: 身份 preflight 无法陈述"
+                f"（{error.get('code')}: {error.get('message')}）——报告一个字没动，"
+                "没有落任何 capture",
+                file=sys.stderr,
+            )
+            emit_ok, emit_error = _write_lceda_json(
+                args.json_path,
+                {
+                    "schema": official.OFFICIAL_CLI_SCHEMA,
+                    "source": official.OFFICIAL_CLI_SOURCE,
+                    "out": str(out_dir),
+                    "kind": args.kind,
+                    "mode": mode,
+                    "preflight": preflight,
+                    "evidence": None,
+                    "captureFile": None,
+                    "identity": None,
+                    "complete": False,
+                    "verifiedAgainstReport": False,
+                    "exitCode": official.EXIT_CANNOT_STATE,
+                    "error": error,
+                },
+            )
+            if not emit_ok:
+                print(f"boardwise review-official-evidence: {emit_error}", file=sys.stderr)
+                return official.EXIT_INVALID
+            return official.EXIT_CANNOT_STATE
+
+    evidence = collect_drc_evidence(
+        cli_path,
+        args.session,
+        operation,
+        include_groups=bool(args.include_groups),
+        cli_version=cli_version,
+        runner=runner,
+        expected_project_uuid=report_uuid or None,
+        expected_page_uuid=page_uuid,
+    )
+    checked_at = datetime.now(timezone.utc).isoformat()
+    payload = official.build_payload(
+        kind=args.kind,
+        mode=mode,
+        page_uuid=page_uuid,
+        include_groups=bool(args.include_groups),
+        checked_at=checked_at,
+        report_uuid=report_uuid,
+        preflight=preflight,
+        evidence=evidence,
+    )
+    try:
+        capture_file, reused = official.write_capture(out_dir, payload)
+    except (OSError, ValueError) as exc:
+        print(
+            f"boardwise review-official-evidence: capture 写不进 {out_dir}"
+            f"（{type(exc).__name__}: {exc}）——报告一个字没动",
+            file=sys.stderr,
+        )
+        return official.EXIT_INVALID
+
+    # Report engineering check: the merge is only legal onto the report this
+    # reading was reconciled with. A report that changed while the CLI ran is
+    # exit 2; the capture stays on disk (it is a true record of the read).
+    try:
+        current = report_path.read_bytes()
+    except OSError as exc:
+        print(
+            f"boardwise review-official-evidence: 读不回 {report_path}"
+            f"（{type(exc).__name__}: {exc}）——capture 在 {capture_file['file']}，报告未改",
+            file=sys.stderr,
+        )
+        return official.EXIT_INVALID
+    if current != original:
+        print(
+            f"boardwise review-official-evidence: {report_path} 在采集期间被改动"
+            "——本次不合并（报告保持别人的版本），capture 留在 "
+            f"{capture_file['file']}",
+            file=sys.stderr,
+        )
+        return official.EXIT_INVALID
+
+    try:
+        section = official.merge_section(
+            report.get(official.OFFICIAL_CLI_KEY), payload, capture_file
+        )
+    except ValueError as exc:
+        print(
+            f"boardwise review-official-evidence: 采集结果不能并进报告（{exc}）"
+            f"——报告一个字没动；原始采集在 {capture_file['file']}",
+            file=sys.stderr,
+        )
+        return official.EXIT_INVALID
+    report[official.OFFICIAL_CLI_KEY] = section
+    try:
+        _write_checkup_report(out_dir, report)
+        _write_checkup_markdown(out_dir, report)
+        _write_board_report(out_dir, report)
+    except Exception as exc:  # noqa: BLE001 — a report that cannot be written is exit 2
+        print(
+            f"boardwise review-official-evidence: 报告写出失败"
+            f"（{type(exc).__name__}: {exc}）——capture 已落在 {capture_file['file']}，"
+            f"{out_dir} 的 report.json/report.md 可能只写了一部分",
+            file=sys.stderr,
+        )
+        return official.EXIT_INVALID
+
+    complete = official.capture_complete(payload)
+    verified = payload["identity"]["verifiedAgainstReport"] is True
+    code = official.exit_code(complete=complete, verified=verified)
+    result = {
+        "schema": official.OFFICIAL_CLI_SCHEMA,
+        "source": official.OFFICIAL_CLI_SOURCE,
+        "out": str(out_dir),
+        "reportFile": "report.json",
+        "kind": args.kind,
+        "mode": mode,
+        "includeGroups": bool(args.include_groups),
+        "pageUuid": page_uuid,
+        "preflight": preflight,
+        "evidence": evidence,
+        "captureFile": dict(capture_file),
+        "captureReused": reused,
+        "identity": dict(payload["identity"]),
+        "complete": complete,
+        "verifiedAgainstReport": verified,
+        "notAttempted": list(official.NOT_ATTEMPTED_CHANNELS),
+        "exitCode": code,
+        "error": None
+        if code == official.EXIT_OK
+        else {
+            "code": "OFFICIAL_CLI_INCOMPLETE"
+            if complete
+            else "OFFICIAL_CLI_UNVERIFIED_OR_INCOMPLETE",
+            "message": (
+                "native reading is complete but the report does not confirm this project"
+                if complete
+                else "native reading is incomplete or the report has no project uuid"
+            ),
+        },
+    }
+    emit_ok, emit_error = _write_lceda_json(args.json_path, result)
+    if not emit_ok:
+        print(f"boardwise review-official-evidence: {emit_error}", file=sys.stderr)
+        return official.EXIT_INVALID
+    print(
+        f"lceda-cli-evidence: {capture_file['file']}"
+        f"（bytes={capture_file['bytes']}, sha256={capture_file['sha256']}"
+        f"{', reused' if reused else ''}）"
+    )
+    coverage = evidence.get("coverage") or {}
+    print(
+        "boardwise review-official-evidence: report.officialCli 已合并"
+        f"（kind={args.kind}, mode={mode}, page={page_uuid}, "
+        f"state={coverage.get('state')}, complete={str(complete).lower()}, "
+        f"verified={str(verified).lower()}）"
+    )
+    if not verified:
+        print(
+            "boardwise review-official-evidence: 本次不声称已核实同一设计"
+            + (
+                "——报告没有 source.project.projectUuid"
+                if not report_uuid
+                else "——官方工程 uuid 与报告不一致"
+            ),
+            file=sys.stderr,
+        )
+    if not complete:
+        print(
+            "boardwise review-official-evidence: 原生读数不完整"
+            f"（{coverage.get('reason') or 'coverage.complete=false'}）——"
+            "capture 与报告已落盘，按 incomplete 交付",
+            file=sys.stderr,
+        )
+    return code
 
 
 #: `review-read`'s own exit codes (537D1a). They describe **this read** and
@@ -37133,8 +37474,8 @@ def _cmd_install_skill(args: argparse.Namespace) -> int:
 # The production transport is one closed subprocess runner defined beside the
 # adapter: it runs only the adapter's whitelisted argv, captures bytes and
 # decodes UTF-8, applies an explicit timeout, and on Windows ends only the
-# timed-out child tree by pid. The official executable builds its own
-# LCEDA_CLI_CTX; boardwise injects no launch context and no shell. Tests and
+# timed-out child tree by pid.  The official executable builds its own
+# LCEDA_CLI_CTX; boardwise injects no launch context and no shell.  Tests and
 # embedding callers may inject a fake here; setting it to None restores the
 # honest CLI_NOT_READY refusal without starting a process.
 def _default_lceda_cli_runner(argv: Any, timeout_seconds: float) -> Any:
@@ -37171,6 +37512,69 @@ def _emit_lceda_result(value: dict[str, Any], json_path: str) -> int:
     return 0
 
 
+def _check_lceda_render_paths(out_text: str, json_path: str) -> tuple[Path | None, str]:
+    """Refuse an unusable local target before any official CLI process starts.
+
+    ``--out`` must name a new file in an existing directory: an existing target
+    is never overwritten or removed.  ``--json`` may not alias the artifact, or
+    the evidence envelope would clobber the PNG.
+    """
+    if not out_text:
+        return None, "render output path is required"
+    out = Path(out_text)
+    if not out.parent.is_dir():
+        return None, f"parent directory does not exist: {out.parent}"
+    if out.exists():
+        return None, f"render output already exists: {out}"
+    if json_path:
+        json_target = Path(json_path)
+        if not json_target.parent.is_dir():
+            return None, f"parent directory does not exist: {json_target.parent}"
+        if json_target.resolve() == out.resolve():
+            return None, "--out and --json must name different files"
+    return out, ""
+
+
+def _write_lceda_render_artifact(
+    path: Path, encoded: str, evidence: dict[str, Any],
+) -> tuple[dict[str, Any] | None, str]:
+    """Write the validated PNG once, then verify the bytes on disk.
+
+    ``xb`` is the only open mode used: an existing file (including one that
+    appeared after the earlier check) is a refusal, never an overwrite.  A
+    write or read-back failure is an error; the file, if any, is left alone.
+    """
+    summary = evidence.get("payload") if isinstance(evidence.get("payload"), dict) else {}
+    try:
+        data = base64.b64decode(encoded, validate=True)
+    except (ValueError, binascii.Error):
+        return None, "render artifact base64 is invalid"
+    digest = hashlib.sha256(data).hexdigest()
+    if len(data) != summary.get("bytes") or digest != summary.get("sha256"):
+        return None, "render artifact bytes disagree with the recorded size/hash"
+    try:
+        with open(path, "xb") as handle:
+            handle.write(data)
+    except FileExistsError:
+        return None, f"render output already exists: {path}"
+    except OSError as exc:
+        return None, f"cannot write render artifact {path}: {exc}"
+    try:
+        written = path.read_bytes()
+    except OSError as exc:
+        return None, f"cannot verify render artifact {path}: {exc}"
+    written_digest = hashlib.sha256(written).hexdigest()
+    if len(written) != len(data) or written_digest != digest:
+        return None, f"written render artifact does not match the native PNG evidence: {path}"
+    return {
+        "path": str(path),
+        "mediaType": "image/png",
+        "bytes": len(written),
+        "sha256": written_digest,
+        "written": True,
+    }, ""
+
+
 def _cmd_lceda(args: argparse.Namespace) -> int:
     """Run the closed, read-only official LCEDA CLI command surface."""
     from .lceda_cli import (
@@ -37180,6 +37584,8 @@ def _cmd_lceda(args: argparse.Namespace) -> int:
         PREFLIGHT_SCHEMA,
         SOURCE,
         collect_drc_evidence,
+        collect_schematic_netlist_evidence,
+        collect_schematic_render_evidence,
         discover_cli_installation,
         preflight_session,
         probe_cli_command,
@@ -37295,6 +37701,128 @@ def _cmd_lceda(args: argparse.Namespace) -> int:
         if emit_code == 2:
             return 2
         return 0 if evidence.get("coverage", {}).get("complete") else 3
+
+    if args.lceda_command == "netlist":
+        # The netlist family is schematic-only and always Protel2 text: the
+        # adapter owns the format, so there is no caller flag to forward.
+        result: dict[str, Any] = {
+            "schema": "boardwise.lceda-cli-netlist/1",
+            "source": SOURCE,
+            "installation": discovery,
+            "preflight": None,
+            "evidence": None,
+            "error": None,
+        }
+        cli_version = discovery.get("packageVersion") if discovery.get("ok") else None
+        preflight = preflight_session(
+            discovery.get("cliPath") or args.cli,
+            args.session,
+            expected_project_uuid=args.project,
+            expected_page_uuid=args.page,
+            expected_page_type="schematic",
+            cli_version=cli_version,
+            runner=runner if discovery.get("ok") else None,
+        )
+        if not discovery.get("ok"):
+            preflight["error"] = discovery.get("error") or preflight.get("error")
+        result["preflight"] = preflight
+        if not preflight.get("coverage", {}).get("complete"):
+            result["error"] = preflight.get("error") or {
+                "code": "PREFLIGHT_INCOMPLETE",
+                "message": "identity preflight did not complete",
+            }
+            emit_code = _emit_lceda_result(result, args.json_path)
+            return emit_code if emit_code == 2 else 3
+
+        evidence = collect_schematic_netlist_evidence(
+            discovery["cliPath"],
+            args.session,
+            cli_version=cli_version,
+            expected_project_uuid=args.project,
+            expected_page_uuid=args.page,
+            runner=runner,
+        )
+        result["evidence"] = evidence
+        if not evidence.get("coverage", {}).get("complete"):
+            result["error"] = evidence.get("error") or {
+                "code": "NETLIST_INCOMPLETE",
+                "message": "native netlist evidence is incomplete",
+            }
+        emit_code = _emit_lceda_result(result, args.json_path)
+        if emit_code == 2:
+            return 2
+        return 0 if evidence.get("coverage", {}).get("complete") else 3
+
+    if args.lceda_command == "render":
+        # The only local path entering the host operation is `--out`, and it
+        # is checked before a process starts: an existing target is exit 2 and
+        # is never overwritten or removed.
+        out, path_error = _check_lceda_render_paths(args.out, args.json_path)
+        if path_error:
+            print(f"boardwise lceda: {path_error}", file=sys.stderr)
+            return 2
+        result: dict[str, Any] = {
+            "schema": "boardwise.lceda-cli-render/1",
+            "source": SOURCE,
+            "installation": discovery,
+            "preflight": None,
+            "evidence": None,
+            "artifact": None,
+            "error": None,
+        }
+        cli_version = discovery.get("packageVersion") if discovery.get("ok") else None
+        preflight = preflight_session(
+            discovery.get("cliPath") or args.cli,
+            args.session,
+            expected_project_uuid=args.project,
+            expected_page_uuid=args.page,
+            expected_page_type="schematic",
+            cli_version=cli_version,
+            runner=runner if discovery.get("ok") else None,
+        )
+        if not discovery.get("ok"):
+            preflight["error"] = discovery.get("error") or preflight.get("error")
+        result["preflight"] = preflight
+        if not preflight.get("coverage", {}).get("complete"):
+            result["error"] = preflight.get("error") or {
+                "code": "PREFLIGHT_INCOMPLETE",
+                "message": "identity preflight did not complete",
+            }
+            emit_code = _emit_lceda_result(result, args.json_path)
+            return emit_code if emit_code == 2 else 3
+
+        evidence = collect_schematic_render_evidence(
+            discovery["cliPath"],
+            args.session,
+            cli_version=cli_version,
+            expected_project_uuid=args.project,
+            expected_page_uuid=args.page,
+            runner=runner,
+        )
+        # The inline PNG is a one-shot transport for the local artifact: remove
+        # it before any JSON or transport field is emitted, so no large base64
+        # is duplicated in the delivery.
+        encoded = evidence.pop("artifactBase64", None)
+        result["evidence"] = evidence
+        if encoded:
+            artifact, write_error = _write_lceda_render_artifact(out, encoded, evidence)
+            if write_error:
+                result["error"] = {"code": "ARTIFACT_WRITE_FAILED", "message": write_error}
+                _emit_lceda_result(result, args.json_path)
+                return 2
+            result["artifact"] = artifact
+        complete = bool(
+            evidence.get("coverage", {}).get("complete") and result["artifact"]
+        )
+        if not complete:
+            result["error"] = evidence.get("error") or {
+                "code": "RENDER_INCOMPLETE",
+                "message": "native schematic render evidence is incomplete",
+            }
+        emit_code = _emit_lceda_result(result, args.json_path)
+        if emit_code == 2:
+            return 2
+        return 0 if complete else 3
 
     if args.lceda_command != "preflight":
         return 2
@@ -37623,6 +38151,8 @@ def main(argv: list[str] | None = None) -> int:
         return review_commands.dispatch_review(args, _cmd_triage_batch)
     if args.command == "review-evidence":
         return review_commands.dispatch_review(args, _cmd_review_evidence)
+    if args.command == "review-official-evidence":
+        return review_commands.dispatch_review(args, _cmd_review_official_evidence)
     if args.command == "review-read":
         return review_commands.dispatch_review(args, _cmd_review_read)
     if args.command == "edit":

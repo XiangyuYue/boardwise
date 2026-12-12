@@ -4,6 +4,125 @@ Living index. Details live in `tasks/*.md` (one book per task) and
 `docs/implementation-log.md` (the connector debugging arc). This file only
 collects the current truth and the pointers.
 
+## [2026-12-12] LCEDA 多页 ZIP 选图（离线通过，P16 用户实机核图通过）
+
+- 验收复核：`render-check.json` 与用户目检记录一致（下方实机验证条目），本地适配器及验证包
+  SHA-256 与下列构建记录一致，包内 exe 与 README 校验值一致。已同步 `tasks/lceda_cli_render_zip.md`。
+  本轮仅核对回执与哈希，未重跑测试或真机；`main` / `5bfeddb208107067697626003fb84c6720d773dd`，未提交。
+
+- 已核 `evidence/lceda-cli-validation-20261212/render-map.json`：7 页，焦点序号 6、878,484 B；
+  诊断未保留数字原文或图像，不能当作选图实测。`src/boardwise/lceda_cli.py` 改为导出前后核身份和页表，
+  焦点 UUID 定位，再逐一核对完整页名、一基页序、原理图名、统一前缀和日期，不按目录顺序。
+  仅接受 ≤5 MiB、≤256 页、无注释的平面 STORED 归档，逐张验证非隔行 PNG；歧义拒收、无图。
+  任务书 `tasks/lceda_cli_render_zip.md`，帮助 `src/boardwise/commands/assembly.py` 与
+  `contracts/cli/v1.json` 同步。DSH 透传，无新增工具或安装变更。
+- `.venv/Scripts/python.exe -m pytest tests/test_lceda_cli_{adapter,surface,transport,render_zip}.py
+  tests/test_owner_rules.py tests/test_540c_contracts.py -p no:cacheprovider -q --basetemp=.tmp_pt_zip1212_final`
+  （展开文件名）→ 285 passed in 13.56s，原基线 248。新增 `tests/test_lceda_cli_render_zip.py`
+  共 37 条，最初正反例 31 failed；补充缺版本拒收 2 failed 后修绿。独立变异按目录顺序 → 4 failed，
+  忽略整表匹配 → 7 failed，分别 cp 恢复 SHA-256 `E015A91C306B717552CD5F9EFD013F292CA8672383CE6D7EC951471962BDE2B2`。
+  `python -m tools.cli_contract` 一致；DSH `node node_modules/vitest/vitest.mjs run tests/lceda-tools.spec.ts --maxWorkers=1`
+  → 72 passed。`.tmp_lceda_zip1212/test_entry.py` 模拟 JS→CLI→本地图片：受限环境 Python 拉起 Node 超时
+  5 failed，最小命令复现，正常权限同测试 7 passed，最终再验 7 passed。未连真机、未跑生成的 exe 或全量。
+- `outputs/builds/boardwise-render-zip-20261212.zip` SHA-256 `FA5FB2C1EF065E594F26172DBD8B2DA9B7F0AA14847BB146ABEED0AACEA45CB6`，
+  包内两项哈希与 `check_repo_hygiene.py --assets` 通过。用户可在 `test V4` 当前 P16/P15 运行，
+  仅回传 `render-check.json` 和目检结论。1 名子代理实现适配器和初始测试，主代理复核、版本守卫、
+  变异、模拟及打包。`main` / `5bfeddb208107067697626003fb84c6720d773dd`，混合工作树，未提交。
+
+## [2026-12-12] LCEDA 原理图 render 多页 ZIP 只读诊断包（后续实测见下方）
+
+- 复核 `evidence/lceda-cli-validation-20261212/01` 至 `06` 回执：原理图 DRC 20 warn，
+  网表 35,577 B。更正下条的大小口径：973,672 B 是 `transport.stdoutBytes`，不是 ZIP 大小。
+  `06-render.json` 无原始归档、目录或 PNG，不能从旧回执推断页与成员的关系。安装的类型声明
+  `getPngFile(fileName?, resolution?)` 无选页参数，旧 `getExportDocumentFile` 自 4.1 标为弃用。
+- 本机诊断包 `outputs/builds/boardwise-render-map-20261212.zip`，SHA-256
+  `31F7D7604D9F5CCC584A44EF30E0CB2266483FC7680CDDE4C26A5CDF0C674B97`。只认前次 `test V4`
+  工程及原理图页，导出前后核身份，在内存读归档目录，仅写脱敏 `render-map.json`。候选序号不证明
+  页归属，不选图。未运行 exe、未连真机、未改生产/绘制/DSH，未跑全量；收到结果再定映射规则。
+- `.venv/Scripts/python.exe -m pytest tests/test_lceda_cli_adapter.py tests/test_lceda_cli_surface.py
+  -q -k render --basetemp=.tmp_pt_lceda_rendermap_1212_base` → 37 passed（缓存警告 1）。
+  `-m pytest .tmp_lceda_render_map_1212/test_probe.py -q -p no:cacheprovider --basetemp=.tmp_pt_render_map_final_1212`
+  → 21 passed；`node .tmp_lceda_render_map_1212/check-host.cjs` → 12 passed。会话前缀、泄露路径
+  两次变异各 1 failed，分别 cp 恢复 `DD8D44F5…DA086`。`tools/check_repo_hygiene.py --assets`
+  通过，包内两项逐一核 SHA。1 名子代理写临时探针及测试，主代理核回执、模拟宿主、独立变异及封包。
+- Branch `main` / HEAD `5bfeddb208107067697626003fb84c6720d773dd`，混合工作树未提交。
+  本批文件：`PROGRESS.md`、本地 `.tmp_lceda_render_map_1212/` 及上述 ZIP。
+
+## [2026-12-12] LCEDA CLI 0.6.6 验证包实机只读验证
+
+- 从 `%LOCALAPPDATA%\Temp` 正常完整性目录启动验证包 0.6.6 exe（四文件 SHA-256 与 manifest 一致；
+  制作包时的 Windows `0xC0000142` 未复现）。官方 CLI `runtimeVerified=true`、宿主 4.1.123；
+  唯一会话是 `test V4`（不是精确 `test`/`test2`，只读、未切焦点，已披露）。
+- 读数：preflight exit 0 / `coverage.complete=true`（工程 `1ea6af15…`、页 `d67cc69a…`、
+  schematic）；schematic DRC exit 0，`state=failed`、20 条全 warn（SHOWDANDLING 15、
+  NETOBJECTONGRID 2、CHECKFLOATPIN 2、ATTRMATCHCODE 1）、`payloadSha256=253db08f…`；
+  netlist exit 0，Protel2 35,577 字节 / 2,475 行、`payloadSha256=cfe23121…`。
+- render exit 3：宿主 `getPngFile` 返回 ZIP（标准输出 973,672 字节，非 ZIP 长度），adapter 以 `UNSUPPORTED_ARCHIVE`
+  拒收，未生成 PNG；官方类型声明允许压缩包返回（多图页），「按页选图」另立缺口，本批不改
+  adapter。PCB 分支（需切页）与 DSH 安装集成未做；tgz 仅离线检查（0.6.6、五个 lceda 工具在场）。
+- 无干扰：daemon PID 40776 / 61190 前后未变，审计只有既有 ping；`lceda` 路径不经过
+  `_open_cli`，无自动拉起。证据 [REPORT.md](evidence/lceda-cli-validation-20261212/REPORT.md)
+  （01–06 JSON 同目录）。
+- 同批审查线聚焦测试复跑 **358 passed**（10 文件：lceda adapter/surface/transport、540
+  review/draw/shared、owner_rules、537d review_read 三件）。修复 4 条既有红：
+  `engines/officialcli.py` 未登记 owner（module-owners 增 `review` 行，review/draw/shared 三处
+  179 计数锚同步 180）与 render 正例的 27 字节假 PNG（换 69 字节合法 1×1 PNG）。两项变异分别
+  先红 **5 failed / 1 failed**，均 cp+SHA 恢复；`tests/test_540_cli_draw.py` 只动计数锚两行，
+  未碰绘制逻辑。另跑 `test_lceda_cli_review_consumption.py` + `test_540c_contracts.py`
+  **56 passed**；`test_doc_claims.py -k lceda` 为 **4 passed / 1 failed**，失败是绘制线新增
+  `boardwise_draw_workflow` 后当前工具面 24 与历史断言 23，按归属披露、未改绘制线的工具声明。
+- 补跑 `boardwise-render-map-20261212` 只读诊断（用户授权切页）：P16 上按设计 exit 3 /
+  `TARGET_MISMATCH`；切到 P15（`d67cc69a…`）后 exit 0，`kind=zip-directory`，ZIP **878,484 B**、
+  sha256 `9a41c7b4…`、**7 页**、`focusIndex=6`、`duplicateNames=false`，7 个成员名都是
+  `<text>_<schematic>_<n>-<page>_<date>.png`、`pageCandidates` 1..7、`ambiguous=false`。
+  `pageCandidates` 只是文件名序号匹配，不能证明页归属，adapter 拒收仍正确。跑完已 `doc.open`
+  切回 P16 并核对 active；诊断本身不起 bridge，切页只导航、没有保存/设计写。证据
+  [render-map.json](evidence/lceda-cli-validation-20261212/render-map.json)、
+  [TARGET_MISMATCH 回执](evidence/lceda-cli-validation-20261212/render-map-preflight-mismatch.json)。
+- 补跑 `boardwise-render-zip-20261212` 选图验证（P16）：exe SHA-256 与 README 一致，exit 0 /
+  `ok=true`、`kind=zip`、`page=P16`、`focusIndex=7`、`pageCount=7`，`focused.png` 148,377 B /
+  sha `974bc5fa…`，zip 878,361 B / `8c337f78…`，method `schematic-page-name-and-index/v1`。
+  目检：标题栏 P16 / 页 7 共 7，器件回读确认本页特有网络；与 bridge 独立文档渲染
+  （2362×1672，缩到 1191×846 后 mean abs diff 6.64/255、93.2% 像素差 ≤16）一致，判「一致」。
+  未切页、未保存、未改设计；`focused.png` 与参考图留在 Temp，未入库、未外发。证据
+  [render-check.json](evidence/lceda-cli-validation-20261212/render-check.json)。
+
+## [2026-12-12] LCEDA CLI 用户实机验证包
+
+### Problem / Task
+- 用户要求将当前 LCEDA CLI 适配打成包，由用户在正常宿主上实机运行。
+
+### Resolution
+- 生成本地验证包 `outputs/builds/boardwise-lceda-cli-validation-2026-12-12.zip`，内含 Boardwise 0.6.6 exe、DSH 0.6.6 tarball、只读运行步骤、构建清单和 SHA-256。
+- 运行说明要求从正常完整性目录启动，只在 `test` / `test2` 上执行身份读取、schematic/PCB DRC、schematic netlist 与 native render，并明确回传字段。构建快照来自混合未提交工作树，故标为本地验证包，不是发布件。
+
+### Prevention / Follow-up
+- 等用户回传运行结果后复核官方 CLI runtime、session/page 身份、证据计数与 hash；不从历史证据外推本次运行结果。
+
+### Verification
+- `npm run build`（`dsh-plugin`）成功；`npm pack --ignore-scripts` 成功，生成 DSH 0.6.6 tarball。
+- `cargo build --release -p boardwise-cli` 成功；PyInstaller 6.20.0 从 Python 3.14.4 构建 exe 成功。
+- `tools/check_repo_hygiene.py --assets .../boardwise.exe` → exit 0，扫描 1 个 exe / 548 个压缩流。
+- ZIP 条目与 SHA-256 已复核。受限环境执行新旧 exe 均返回 Windows `0xC0000142`；自动审批拒绝升级执行，故本机启动未验证。pytest 与真实 EDA 未运行，由用户按包内说明实测。
+
+### Commit
+- Branch: `main`
+- Commit: `5bfeddb208107067697626003fb84c6720d773dd`
+- Status: mixed working tree changes retained; package and this record are uncommitted
+- Files:
+  - `outputs/builds/boardwise-lceda-cli-validation-2026-12-12.zip`
+  - `outputs/builds/lceda-cli-validation-20261212/`
+  - `PROGRESS.md`
+
+## [2026-12-09] LCEDA CLI 原理图网表迁移在 test V4 通过只读实测
+
+- 原理图网表入口改用 `SCH_ManufactureData.getNetlistFile(undefined, 'Protel2')`。适配器在内存读取 File，验证 Base64、字节数和 UTF-8，保留既有文本与 payload 哈希合同。旧字符串响应仍能读取。
+- 使用正式安装的 Boardwise 查会话，使用正常标签的 Python 加载当前源码执行 `lceda netlist schematic`。官方 V4.1.123 在 `test V4` 当前页预检成功，实读 47,399 字节。正文 SHA-256 为 `E937307F4E3A0F8F133B186844E9E84830E63E94FB6C3A9BD51E9983D5D37EE9`，回执中的调用源码 SHA-256 与本批源码生成值一致。详情与本地证据路径见 [本批任务书](tasks/lceda_cli_netlist_file.md)。
+- 聚焦验证：adapter 149 passed，surface 网表 5 passed。切回弃用接口得到 1 failed，绕过字节数检查得到 1 failed / 3 passed。两次恢复 SHA-256 相同，恢复后的网表集 18 passed。DSH 网表工具的 Vitest 为 11 passed。
+- 后续帮助勘误只改两处原理图网表说明和对应合同快照。独立复验旧帮助失败、新帮助通过，CLI 合同与生产一致；帮助同步后的网表/CLI 合同聚焦集 61 passed。
+- 扩大验证的联合集为 230 passed / 4 failed。三项 owner 测试涉及未登记的 `engines/officialcli.py`，一个 render 正例的 27 字节 PNG 不完整。LCEDA 文档钉另有 4 passed / 1 failed，原因是绘制线增加 `boardwise_draw_workflow` 后实际工具数为 24，既有断言仍为 23。
+- 下一步验收真实 bridge 的审查证据回退。差分对、10 A 铜宽/铜厚与 MOS 损耗仍属后续审查规则和报告流程。当前改动未提交，分支 `main`，HEAD `5bfeddb208107067697626003fb84c6720d773dd`。
+
 ## [2026-12-05] DSH Test V4 绘制结果根因审计（未改真机）
 
 ### Problem / Task

@@ -42,7 +42,7 @@ boardwise doctor            # 10 项全绿（skip 不算红）= 装好了；退�
   `<工作区>/.agents/skills/boardwise/`（幂等、异版先备份、`references/` 同步；本仓库自带那份是
   `already current`；默认 `all` 不写工作区）；别的 harness 跑 `--agent`，粘给你的 AI 按约定装。
 
-## 2. 三个进程与两条入口
+## 2. 三个进程与三条入口（官方 CLI 主通道）
 
 ```
 立创 EDA Pro（宿主，唯一有 eda.* API 的进程）
@@ -54,7 +54,7 @@ boardwise daemon（Python，`boardwise bridge start` 前台运行／由 CLI 按�
 boardwise CLI（`boardwise bridge call …`，短命进程）
 ```
 
-- 编辑器是**主动外连**的（扩展不能监听端口），所以 daemon 是服务端。
+- **官方 CLI 为主通道**，bridge 兼容回退。上图是 bridge：编辑器**主动外连**，daemon 是服务端；写仍须预览 → 授权 → 回读。
 - 配对是**显式授权**（549 起，不再 TOFU）：扩展面板/`About…` 显示 8 位**公开**编号（`XXXX-XXXX`），本机敲 `boardwise bridge pair <CODE>` 才放行**一个** Connector 写记录；grant 只在 daemon 内存、5 分钟、一次性、重启失效，**token 永不显示**；有效旧配对任意 Origin 可重连，未授权的 `pro.lceda.cn`/`https://client`/无 Origin 都不行。
 - 错码**不作废** grant（红队 2026-11-10 推翻"10 次作废"，次数只进服务端审计）；re-pair 换新编号、需再 `bridge pair`，普通 Reconnect 不需要；`revoke` 后不再自动信任。
 - 审计日志 `~/.boardwise/audit/`：每个动作都有记录。工程出了怪事，先看当天的日志。
@@ -105,8 +105,7 @@ boardwise CLI（`boardwise bridge call …`，短命进程）
 - **无电压电源网**（`VCC`/`VCCA`/`VREF` 这类名字不带电压的轨）：`boardwise intent audit --file <导出.epro2>` 列待问清单（已答的列 settled 并点名出处）→ 逐条问工程师 →
   `boardwise intent set-rail <网名> --voltage <值> --file <合同>` 落设计意图合同，
   **问一次不再问**（065；口径与收据形态见 `docs/review-sop.md` §3.1b）。
-- **断连兜底**：daemon 掉线重连、watchdog、匿名期、多窗口寻址的操作口径在
-  `docs/review-sop.md` 的断连兜底段；机制全表在 `docs/bridge.md`。
+- **断连兜底**：重连、watchdog、匿名期、多窗口见 `docs/review-sop.md`；机制见 `docs/bridge.md`。
 - **画图（画法编译器落图）**：唯一默认链 `profile → boardwise draw preflight
   → draw compile → draw plan → draw apply → readback → render → draw lint`；
   `preflight` 只读，先证项目/页身份、真实图幅（读不到就拒，不默认 A4）、项目级
@@ -115,10 +114,11 @@ boardwise CLI（`boardwise bridge call …`，短命进程）
   SOP 在 `docs/draw.md`，分岛/成对支路/两道闸在 `boardwise-draw` skill
   （绘制线任务必须加载）。**铁律**：`--profiles` 必须先在真机上量；
   `boardwise draw propose` 是 PresentationSpec 草稿入口。
+- **官方只读**：`boardwise lceda status`（`runtimeVerified=true`）→ `preflight`（会话、工程、页逐字核对）→ `drc` / `netlist` / `render`；Low 强制标签下改用正常目录启动。
+  `boardwise.lceda-cli-evidence/1` 的 `source=lceda-cli` 与 bridge 分列；退出 0 仅说明取证完整，26 条 warn **不是 clean**。真实 DSH 另页 0 项不能覆盖它。
+  命令、`boardwise_lceda_netlist` 与选页边界见 `docs/review-sop.md` §3.0b；验收见 `tasks/lceda_cli_acceptance.md`（本地 `REAL-CALL.md`、`PCB-ACCEPTANCE.md`）。
 - **改图**：edit plan/apply（预览 → 授权 → 回读 → 复查），SOP 见 `docs/review-sop.md`。
-- **PCB 审查**：DRC 闭环已出货（`drc.ruleset` 段 + 规则集元审查
-  `blocklib/drc_ruleset_reference.json`）；按模块/器件的后续路线在
-  `tasks/122-pcb-review-roadmap.md`。
+- **PCB 审查**：`drc.ruleset` + 规则集元审查 `blocklib/drc_ruleset_reference.json`；按模块/器件路线见 `tasks/122-pcb-review-roadmap.md`。
 
 ## 4. 真机纪律（写操作前逐条对，命中即停）
 

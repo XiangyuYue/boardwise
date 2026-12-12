@@ -113,6 +113,7 @@
     "engines/lcedaapply.py": "assembly",
     "engines/liveevidence.py": "review",
     "engines/moveblock.py": "draw",
+    "engines/officialcli.py": "review",
     "engines/pagecompiler.py": "draw",
     "engines/pagepacking.py": "draw",
     "engines/partvisibility.py": "draw",

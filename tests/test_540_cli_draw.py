@@ -24,6 +24,8 @@ TOP_COMMANDS = [
     "review-net",
     # LCEDA-CLI: the optional read-only adapter is appended after every existing command.
     "lceda",
+    # 701: the review-consumption command is appended last, like `lceda` before it.
+    "review-official-evidence",
 ]
 DRAW_PARSER_COMMANDS = [
     "compile", "plan", "apply", "discard", "lint", "propose", "islands", "v4-facts",
@@ -97,7 +99,8 @@ def test_owner_manifest_covers_the_two_command_modules():
     # LCEDA-CLI adds `lceda_cli.py` (assembly) — 177.
     # Offline move adds `engines/layoutgeometry.py` (draw) — 178.
     # 0.6.6 adds `engines/lcedaapply.py` (assembly) — 179.
-    assert len(data["modules"]) == 179
+    # official-CLI consumption adds `engines/officialcli.py` (review) — 180.
+    assert len(data["modules"]) == 180
     assert test_owner_rules.LEGACY_EDGES == frozenset()
 
 

@@ -110,7 +110,7 @@ sch.netlist + draw lint + export.render + 独立逐岛视觉
 | `sys.get_document_source` | 页源记录与图幅补充事实 | 可能截断，截断处不得解释为属性不存在 |
 | `canvas.highlight` | 给 agent 标出待审器件/区域 | 先核当前焦点和 uuid 解析结果 |
 | [`svgpreview`](../src/boardwise/engines/svgpreview.py) | 离线 LayoutPlan 诊断预览、文本/keep-out/native art | 默认 body/pin 是诊断层，不等于宿主外观；缺 native art 或文字锚时不得称完整视觉 |
-| **官方 LCEDA CLI 适配（[`lceda_cli.py`](../src/boardwise/lceda_cli.py)）** | 封闭只读 DRC、schematic netlist 与 native PNG render 证据采集；返回带 invocation、transport 与 expected-UUID 回验的 `boardwise.lceda-cli-evidence/1` 信封 | assembly 层支撑：**不暴露官方客户端的任意 JS `invoke`**；不产出 verdict、不替换 bridge/离线模型；缺答案或 `incomplete` 不得当"无发现"；`source=lceda-cli` 与 bridge 证据不混；公开顶层仍为 `lceda status` / `preflight` / `drc`，netlist/native render 未注册公开命令，DSH 与 review 消费不在本版范围（见 §6.17） |
+| **官方 LCEDA CLI 适配（[`lceda_cli.py`](../src/boardwise/lceda_cli.py)）** | `lceda status` / `preflight` / `drc` / `netlist` / `render`。原生 DRC 取 PCB cached / fresh 或原理图 fresh；另可读 Protel2 和原生 PNG。 | assembly 层，封闭只读。`boardwise.lceda-cli-evidence/1` 保留 invocation、transport 与预期 UUID 核验；`source=lceda-cli` 与 bridge 证据不混。缺答案或 `incomplete` 不得当作无发现。见 §6.17 与[验收摘要](../tasks/lceda_cli_acceptance.md)。 |
 
 ### 本机工具与证据（2026-12-05，均非发布）
 
@@ -120,10 +120,11 @@ sch.netlist + draw lint + export.render + 独立逐岛视觉
   逐次计时在 ``performance.json``（本机路径 `../outputs/beta/700an-20261205/performance.json`），
   「只限 4 器件单岛 RC 后端 compile、不是视觉通过、不是可迁移包」的边界写在同一份
   INSTALL.md 与本线任务书 [`tasks/700ap_dsh_beta.md`](../tasks/700ap_dsh_beta.md)。
-- **官方 CLI 事实盘点**：``evidence/lceda-cli-inventory/README.md``（本机路径 `../evidence/lceda-cli-inventory/README.md`）
+- **官方 CLI 事实盘点**：[验收摘要](../tasks/lceda_cli_acceptance.md)
   （能力、命令面与未验项）；adapter 合同 [`tasks/lceda_cli_readonly_adapter.md`](../tasks/lceda_cli_readonly_adapter.md)、
-  [`tasks/lceda_cli_target_contract.md`](../tasks/lceda_cli_target_contract.md)；下一批只到
-  session 发现与执行前 R1：[`tasks/lceda_cli_session_preflight.md`](../tasks/lceda_cli_session_preflight.md)。
+  [`tasks/lceda_cli_target_contract.md`](../tasks/lceda_cli_target_contract.md)；传输接线
+  [`tasks/lceda_cli_transport.md`](../tasks/lceda_cli_transport.md)；
+  [网表迁移](../tasks/lceda_cli_netlist_file.md)、[多页 ZIP 选图](../tasks/lceda_cli_render_zip.md)。
 
 ### 可直接学习的历史证据
 
@@ -227,10 +228,27 @@ sch.netlist + draw lint + export.render + 独立逐岛视觉
 16. **700AO（单模块内部网误发 port 标签）未开工**：700AN 同批的两张单岛 RC 候选机器 ok、
     8 脚连通，但**独立视觉判废**（FILT 断头标签、C1 引脚不直出）；它修好之前，RC 候选不得
     记自动整页、不得交付，`compile ok` 也不得写成视觉通过。
-17. **官方 LCEDA CLI 支撑限定为封闭适配器与内部采集**：DRC 三种 operation 加 schematic
-    netlist/native render 两个 collector；公开顶层仅 `lceda status` / `preflight` / `drc`，
-    netlist/native render 未注册公开命令，DSH 与 review 消费不在本版范围。它不暴露任意 JS、
-    不产出 verdict、不替换 bridge/离线模型；多 session 显式选择，不自动 open/stop/close/abort/切页。
+17. **官方 LCEDA CLI 是主通道：只读、封闭、证据型**（岳 2026-12-07 裁，此前写「可选事实提供器」）：
+    `lceda_cli.py` 提供三种 DRC、原理图网表和原生渲染，
+    **不暴露官方客户端的任意 JS `invoke`**、不产出 verdict、不替换离线模型；正常标签宿主 + 官方 4.1.123
+    下，直接 CLI 的 `b6fbe5be75b71b39` 页 **26 条原生 warn**（`state=failed`，**不得写成 clean**）。
+    真实 DSH 三工具也已验，当前 `d87d88fe7344edee` 页 preflight complete、原生 DRC 为 0 项，
+    只限该页（本地 `evidence/lceda-cli-dsh/REAL-CALL.md`）。
+    PCB `260f9f1388330f3c` cached/fresh + groups 已验：cached 1 条网表不一致、fresh 0 项，
+    两个 `checkedAt` 并列保留（本地 `evidence/lceda-cli-dsh/PCB-ACCEPTANCE.md`）。
+    netlist、native render、review 消费三工具已验（2026-12-07）：`boardwise_lceda_netlist`
+    38,563 B / 2,792 行 Protel2（43 器件段/40 网络段）、`boardwise_lceda_render` 原生 PNG
+    281,796 B / 1191×846（SHA `82C1639B…C1E750`，视觉非空）、
+    `boardwise_review_official_evidence` 合并 `report.officialCli` 独立节（capture 4,458 B、
+    `verifiedAgainstReport=true`）、`boardwise_review_read` 支持 `section=officialCli`，
+    `VERDICT_FIELDS_CHANGED=[]`，当时插件 23 个工具；报告仍 `incomplete`/76 ERROR，
+    退出 0 = 证据完整读取、**不是 clean、不可投板**。12 月 9 日已迁移 `getNetlistFile`，
+    12 月 12 日多页 ZIP 已核 P16（7/7）。报告入口仅合并 DRC；真实 bridge `review_evidence` 受既有
+    检查点闸阻塞、`finalize` 因 222 项人工摘要未签。证据
+    `evidence/lceda-cli-netlist/PCB1-ACCEPTANCE.md`、
+    `evidence/lceda-cli-render/PCB1-ACCEPTANCE.md`、`evidence/lceda-cli-review/REAL-DSH.md`。
+    Low 完整性标签宿主（树内 exe）注定失败，验收必须用正常标签位置或用户 Medium 会话启动。
+    多 session 显式选择，不自动 open/stop/close/abort/切页，只碰任务书点名的 `test V4`。
 
 这些缺口要派单时，先写清“现有资产为何不足”，不得把缺口重命名为新框架来绕过。
 

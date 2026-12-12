@@ -201,6 +201,83 @@ def register_lceda_parser(sub: Any) -> None:
         help="Write the versioned DRC evidence JSON to PATH; its parent must already exist.",
     )
 
+    # The netlist family is a separate, single schematic text read.  There is
+    # deliberately no `--format`: the adapter always asks for the fixed
+    # `Protel2` text and never exposes `invoke`, `setNetlist` or a save route.
+    netlist = lceda_sub.add_parser(
+        "netlist",
+        help="Read the focused schematic's native netlist text (fixed Protel2).",
+        description=(
+            "Read the native Protel2 netlist after an "
+            "identity-only schematic preflight. The session, project and page "
+            "are explicit; the format is fixed and there is no write-back, no "
+            "PCB DRC, no render and no boardwise verdict."
+        ),
+    )
+    netlist_sub = netlist.add_subparsers(dest="lceda_netlist_command", required=True)
+    netlist_schematic = netlist_sub.add_parser(
+        "schematic",
+        help="Read the Protel2 netlist for the focused schematic page.",
+        description=(
+            "Collect the host's Protel2 netlist text after identity preflight. "
+            "Empty text is NETLIST_EMPTY and incomplete; it is never a clean or "
+            "zero-net result."
+        ),
+    )
+    netlist_schematic.add_argument(
+        "--cli", required=True, metavar="PATH",
+        help="Explicit lceda-pro.exe path or its installation directory.",
+    )
+    netlist_schematic.add_argument("--session", required=True, metavar="ID")
+    netlist_schematic.add_argument("--project", required=True, metavar="UUID")
+    netlist_schematic.add_argument("--page", required=True, metavar="UUID")
+    netlist_schematic.add_argument(
+        "--json", dest="json_path", default="", metavar="PATH",
+        help="Write the versioned netlist evidence JSON to PATH; its parent must already exist.",
+    )
+
+    # The render family is a separate, single native PNG read.  There is no
+    # caller-selected file name, resolution, format or path inside the host
+    # call: the only local path is `--out`, which must be a new file.
+    render = lceda_sub.add_parser(
+        "render",
+        help="Render the focused schematic to one local native PNG artifact.",
+        description=(
+            "Run one fixed SCH_ManufactureData.getPngFile() read after an "
+            "identity-only schematic preflight and write the returned PNG to a "
+            "new local file. The host call takes no arguments; an existing "
+            "--out is refused rather than overwritten, and the result is "
+            "evidence, not a visual or boardwise verdict."
+        ),
+    )
+    render_sub = render.add_subparsers(dest="lceda_render_command", required=True)
+    render_schematic = render_sub.add_parser(
+        "schematic",
+        help="Read getPngFile() for the focused schematic page.",
+        description=(
+            "Collect the host's native schematic PNG after identity preflight. "
+            "No file name, resolution or format is caller-selectable. An "
+            "undefined File is RENDER_EMPTY. A multi-page ZIP must match the "
+            "entire schematic page list by name and number; ambiguous archives "
+            "are refused. Only the focused PNG is written to a new --out path."
+        ),
+    )
+    render_schematic.add_argument(
+        "--cli", required=True, metavar="PATH",
+        help="Explicit lceda-pro.exe path or its installation directory.",
+    )
+    render_schematic.add_argument("--session", required=True, metavar="ID")
+    render_schematic.add_argument("--project", required=True, metavar="UUID")
+    render_schematic.add_argument("--page", required=True, metavar="UUID")
+    render_schematic.add_argument(
+        "--out", required=True, metavar="IMAGE",
+        help="New local PNG path; its parent must exist and the file must not.",
+    )
+    render_schematic.add_argument(
+        "--json", dest="json_path", default="", metavar="PATH",
+        help="Write the versioned render evidence JSON to PATH; its parent must already exist.",
+    )
+
 
 def dispatch_assembly(
     args: argparse.Namespace,

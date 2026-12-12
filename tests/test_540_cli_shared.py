@@ -30,12 +30,12 @@ SHARED_DIRECT = {
 }
 
 
-def test_entry_is_only_parser_assembly_and_27_routes():
+def test_entry_is_only_parser_assembly_and_28_routes():
     parser_body = inspect.getsource(cli.build_parser)
-    assert parser_body.count("register_") == 29
+    assert parser_body.count("register_") == 30
     assert ".add_parser(" not in parser_body
     main_body = inspect.getsource(cli.main)
-    assert main_body.count("if args.command ==") == 27
+    assert main_body.count("if args.command ==") == 28
     assert "return _cmd" not in main_body
     assert main_body.count("shared_commands.dispatch_shared(") == len(SHARED_DIRECT)
     for command, handler in SHARED_DIRECT.items():
@@ -124,7 +124,8 @@ def test_owner_manifest_covers_the_final_command_modules():
     #: LCEDA-CLI adds `lceda_cli.py` (assembly) — 177.
     #: Offline move adds `engines/layoutgeometry.py` (draw) — 178.
     #: 0.6.6 adds `engines/lcedaapply.py` (assembly) — 179.
-    assert len(data["modules"]) == 179
+    #: official-CLI consumption adds `engines/officialcli.py` (review) — 180.
+    assert len(data["modules"]) == 180
     assert test_owner_rules.LEGACY_EDGES == frozenset()
 
 

@@ -17,6 +17,7 @@ const REVIEW_READ_SECTIONS = [
     'findings',
     'crossView',
     'coverage',
+    'officialCli',
     'artifacts',
     'netlist',
 ];
@@ -108,8 +109,9 @@ export function registerReviewWorkflow(ctx) {
         description: 'Read one section of an existing boardwise `checkup` report as structured JSON — the one supported ' +
             'answer to "what does the report say", instead of hand-written JSON parsing. `section` is one of ' +
             'verdict (report.conclusion, the only board-level answer), findings (findings + the triage ledger), ' +
-            'crossView, coverage, artifacts (every cited file with exists/bytes/sha256 status) or netlist ' +
-            '(the live capture\'s own netlist, only when its identity and liveSchematic are proven). ' +
+            'crossView, coverage, officialCli (the report\'s official LCEDA CLI native DRC section, as merged by ' +
+            'boardwise_review_official_evidence), artifacts (every cited file with exists/bytes/sha256 status) or ' +
+            'netlist (the live capture\'s own netlist, only when its identity and liveSchematic are proven). ' +
             'The CLI writes the whole envelope `{schema: "boardwise.review-read/1", section, report: {path, schema}, ' +
             'payload}` to a private temp file via `--json`, and this tool returns that parsed object and renders it as ' +
             'complete pretty JSON. There is no `ok` field: a successful read is not a passed board, and the verdict ' +
@@ -126,7 +128,7 @@ export function registerReviewWorkflow(ctx) {
                 type: 'string',
                 required: true,
                 enum: REVIEW_READ_SECTIONS,
-                description: 'Which question to answer: verdict / findings / crossView / coverage / artifacts / netlist.',
+                description: 'Which question to answer: verdict / findings / crossView / coverage / officialCli / artifacts / netlist.',
             },
         },
         output: STRUCTURED_OUTPUT,

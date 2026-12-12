@@ -163,6 +163,39 @@ AI 该怎么做（「未形成硬约束」那节把话说死）。
 [`../tasks/541i_public_interface_allowlist.md`](../tasks/541i_public_interface_allowlist.md) 和
 [`../tasks/541r4_dsh_error_result_fold.md`](../tasks/541r4_dsh_error_result_fold.md)。
 
+### 3.0b 官方 LCEDA CLI：读取原生证据
+
+在已授权、已聚焦的窗口上操作。先按 §3.0 确认连接，再用 `status` 检查
+`runtimeVerified=true` 和会话列表。以下为 PowerShell 示例，变量分别是官方 CLI 路径、
+明确选择的会话 ID、工程 UUID、当前页 UUID、已有 checkup 目录和一个不存在的 PNG 路径。
+目标不一致就停，不猜会话、不自动切页。
+
+```powershell
+boardwise lceda status --cli $cli
+$target = @('--cli', $cli, '--session', $sessionId, '--project', $projectUuid, '--page', $pageUuid)
+boardwise lceda preflight @target --page-type schematic
+boardwise lceda drc schematic @target
+boardwise lceda netlist schematic @target
+boardwise lceda render schematic @target --out $newPng
+```
+
+只运行所需命令。原理图调用 `SCH_Drc.check`。若焦点是 **PCB**，用该 PCB 的 UUID 重建
+`$target`，预检用 `--page-type pcb`，再选 `boardwise lceda drc pcb @target --mode cached`
+或 `--mode get-fresh --include-groups`。分别保留两次 `checkedAt`，不要用刷新后的 0 项覆盖缓存。
+**退出 0 表示完整取回**，仍要看 `coverage.state`、数量和逐条原生原因。实测 20 条全为
+warn 时 `state=failed`；缺响应或身份不符不能算零项。
+
+- `boardwise_lceda_netlist` 自 2026-12-09 使用 `SCH_ManufactureData.getNetlistFile` 读取
+  Protel2。页身份是调用前提，不能据此断言网表只含该页。不要将网表正文贴进公开报告。
+- `boardwise_lceda_render` 接受单图或可唯一映射的多页 ZIP。前后页表必须一致，按焦点 UUID、
+  完整页名和一基页序匹配整套文件，不按 ZIP 顺序选图。歧义或破损时无图，不覆盖现有文件。
+  2026-12-12 实测 P16 为第 7/7 页，独立渲染和器件回读均吻合。见[选页合同](../tasks/lceda_cli_render_zip.md)。
+- 已有检查点需要把原生 DRC 加入报告时，单独执行
+  `boardwise review-official-evidence @target --kind schematic --out $reviewDir`，
+  然后用 `boardwise review-read --out $reviewDir --section officialCli` 回读。
+  这次合并会重新取证，只写入 DRC 证据，不自动导入网表或图片，不修改 `conclusion`。
+  真实 DSH 样本合并后仍为 `incomplete`、76 ERROR。见[脱敏验收记录](../tasks/lceda_cli_acceptance.md)。
+
 ### 3.1 审板子＝`boardwise checkup`（首选，一条命令）
 
 ```bash

@@ -67,6 +67,12 @@ const STRUCTURED_TOOLS = [
   'boardwise_draw_lint',
   'boardwise_draw_v4_facts',
   'boardwise_draw_plan',
+  'boardwise_lceda_status',
+  'boardwise_lceda_preflight',
+  'boardwise_lceda_drc',
+  'boardwise_lceda_netlist',
+  'boardwise_lceda_render',
+  'boardwise_review_official_evidence',
 ] as const
 
 describe('boardwise-dsh: plugin registration contract', () => {
@@ -81,7 +87,7 @@ describe('boardwise-dsh: plugin registration contract', () => {
     expect(typeof apply).toBe('function')
   })
 
-  it('keeps the eight old tools in order, then parts hunt and the two PCB probes, then the offline draw tools, then the two netlist query doors', () => {
+  it('keeps the eight old tools in order, then parts hunt and the two PCB probes, then the offline draw tools, the two netlist query doors and the five official CLI tools', () => {
     expect([...registered().keys()]).toEqual([
       'boardwise_checkup',
       'boardwise_arch',
@@ -100,6 +106,12 @@ describe('boardwise-dsh: plugin registration contract', () => {
       'boardwise_draw_plan',
       'boardwise_review_net',
       'boardwise_draw_explain',
+      'boardwise_lceda_status',
+      'boardwise_lceda_preflight',
+      'boardwise_lceda_drc',
+      'boardwise_lceda_netlist',
+      'boardwise_lceda_render',
+      'boardwise_review_official_evidence',
     ])
   })
 
@@ -144,7 +156,7 @@ describe('boardwise-dsh: plugin registration contract', () => {
     }
   })
 
-  it('declares review_read over the six transport sections', () => {
+  it('declares review_read over the seven transport sections', () => {
     const tool = registered().get('boardwise_review_read') as CapturedTool
     expect(Object.keys(tool.parameters)).toEqual(['out', 'section'])
     expect(tool.parameters['out']?.required).toBe(true)
@@ -154,6 +166,7 @@ describe('boardwise-dsh: plugin registration contract', () => {
       'findings',
       'crossView',
       'coverage',
+      'officialCli',
       'artifacts',
       'netlist',
     ])
@@ -275,5 +288,70 @@ describe('boardwise-dsh: plugin registration contract', () => {
     expect(lint.timeoutMs).toBe(120_000)
     expect(lint.description).toMatch(/offline/)
     expect(tools.has('boardwise_draw_apply')).toBe(false)
+  })
+
+  it('declares the five official CLI tools with an explicit installation and no ambient session', () => {
+    const tools = registered()
+    const status = tools.get('boardwise_lceda_status') as CapturedTool
+    expect(Object.keys(status.parameters)).toEqual(['cli'])
+    expect(status.parameters['cli']?.required).toBe(true)
+    expect(status.timeoutMs).toBe(120_000)
+
+    const preflight = tools.get('boardwise_lceda_preflight') as CapturedTool
+    expect(Object.keys(preflight.parameters)).toEqual(['cli', 'session', 'project', 'page', 'pageType'])
+    for (const field of ['cli', 'session', 'project', 'page', 'pageType']) {
+      expect(preflight.parameters[field]?.required).toBe(true)
+    }
+    expect(preflight.parameters['pageType']?.enum).toEqual(['schematic', 'pcb'])
+    expect(preflight.timeoutMs).toBe(180_000)
+
+    const drc = tools.get('boardwise_lceda_drc') as CapturedTool
+    expect(drc.parameters['mode']?.required).toBeUndefined()
+    expect(drc.parameters['mode']?.enum).toEqual(['cached', 'get-fresh'])
+    expect(drc.parameters['includeGroups']?.type).toBe('boolean')
+    expect(drc.timeoutMs).toBe(300_000)
+    // The DRC facts are the host's; no tool here may claim a board verdict.
+    expect(drc.description).toMatch(/not a board (verdict|pass)/)
+
+    const netlist = tools.get('boardwise_lceda_netlist') as CapturedTool
+    expect(Object.keys(netlist.parameters)).toEqual(['cli', 'session', 'project', 'page'])
+    for (const field of ['cli', 'session', 'project', 'page']) {
+      expect(netlist.parameters[field]?.required).toBe(true)
+    }
+    // The page type and the format are fixed by the adapter, never caller knobs.
+    expect(netlist.parameters['pageType']).toBeUndefined()
+    expect(netlist.parameters['format']).toBeUndefined()
+    expect(netlist.timeoutMs).toBe(300_000)
+    expect(netlist.description).toMatch(/Protel2/)
+    expect(netlist.description).toMatch(/not a board (verdict|pass)/)
+
+    const render = tools.get('boardwise_lceda_render') as CapturedTool
+    expect(Object.keys(render.parameters)).toEqual(['cli', 'session', 'project', 'page', 'out'])
+    for (const field of ['cli', 'session', 'project', 'page', 'out']) {
+      expect(render.parameters[field]?.required).toBe(true)
+    }
+    // The page type, format and resolution are fixed by the adapter; `out` is
+    // the only local path, and the adapter alone judges it.
+    expect(render.parameters['pageType']).toBeUndefined()
+    expect(render.parameters['format']).toBeUndefined()
+    expect(render.parameters['resolution']).toBeUndefined()
+    expect(render.timeoutMs).toBe(300_000)
+    expect(render.description).toMatch(/read-only/)
+    expect(render.description).toMatch(/not a board (verdict|pass)/)
+
+    const official = tools.get('boardwise_review_official_evidence') as CapturedTool
+    expect(Object.keys(official.parameters)).toEqual([
+      'out', 'cli', 'session', 'page', 'kind', 'project', 'mode', 'includeGroups',
+    ])
+    for (const field of ['out', 'cli', 'session', 'page', 'kind']) {
+      expect(official.parameters[field]?.required).toBe(true)
+    }
+    expect(official.parameters['project']?.required).toBeUndefined()
+    expect(official.parameters['kind']?.enum).toEqual(['pcb', 'schematic'])
+    expect(official.parameters['mode']?.enum).toEqual(['cached', 'get-fresh'])
+    expect(official.parameters['includeGroups']?.type).toBe('boolean')
+    expect(official.timeoutMs).toBe(300_000)
+    expect(official.description).toMatch(/officialCli/)
+    expect(official.description).toMatch(/not a board pass/)
   })
 })

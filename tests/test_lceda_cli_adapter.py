@@ -808,7 +808,10 @@ def _netlist_value(text, *, page="sch-1", project="project-1", host="4.1.123"):
 
 def test_netlist_source_is_one_fixed_protel2_read_without_write_or_pcb():
     source = build_invoke_source(OPERATION_SCHEMATIC_NETLIST)
-    assert source.count("eda.sch_Netlist.getNetlist('Protel2')") == 1
+    assert source.count("eda.sch_ManufactureData.getNetlistFile(undefined, 'Protel2')") == 1
+    assert "eda.sch_Netlist.getNetlist" not in source
+    assert "file.arrayBuffer()" in source
+    assert "btoa(binary)" in source
     assert "dmt_Schematic.getCurrentSchematicPageInfo" in source
     for forbidden in ("PCB", "Drc", "setNetlist", "saveFile", "open(", "stop(",
                       "__CLI__.args", "eval(", "new Function"):
@@ -836,10 +839,13 @@ def test_netlist_user_values_never_reach_the_javascript_source():
 
 def test_netlist_text_is_preserved_with_format_and_hash():
     text = "Designator Comment\nR1 10k\n\nNet NET1\nR1-1 U1-3\n"
+    encoded = base64.b64encode(text.encode("utf-8")).decode("ascii")
     calls = []
     result = collect_schematic_netlist_evidence(
         "lceda-pro", "s1", cli_version="1.0.0", timeout_ms=4321,
-        runner=_runner_for(_envelope(_netlist_value(text)), calls=calls),
+        runner=_runner_for(_envelope(_netlist_value({
+            "base64": encoded, "bytes": len(text.encode("utf-8")),
+        })), calls=calls),
     )
     payload = {"format": "Protel2", "text": text}
     assert result["schema"] == EVIDENCE_SCHEMA
@@ -881,9 +887,41 @@ def test_non_string_netlist_payload_is_unreadable_not_empty():
     assert result["coverage"]["complete"] is False
     assert result["coverage"]["available"] is False
     assert result["coverage"]["textBytes"] is None
-    assert result["error"]["code"] == "INVALID_RESULT"
+    assert result["error"]["code"] == "NETLIST_UNREADABLE"
     assert result["payload"] == raw
     assert "payload" in result["unreadable"]
+
+
+@pytest.mark.parametrize("payload", [
+    {"base64": "%%%", "bytes": 0},
+    {"base64": base64.b64encode(b"net").decode("ascii"), "bytes": 4},
+    {"base64": base64.b64encode(bytes.fromhex("ff")).decode("ascii"), "bytes": 1},
+    {"base64": "", "bytes": True},
+])
+def test_netlist_file_rejects_invalid_base64_size_or_utf8(payload):
+    result = collect_schematic_netlist_evidence(
+        "lceda-pro", "s1", cli_version="1.0.0",
+        runner=_runner_for(_envelope(_netlist_value(payload))),
+    )
+    assert result["coverage"]["complete"] is False
+    assert result["coverage"]["available"] is False
+    assert result["error"]["code"] == "NETLIST_UNREADABLE"
+
+
+@pytest.mark.parametrize("error", [
+    {"code": "NETLIST_EMPTY", "message": "getNetlistFile returned no file"},
+    {"code": "NETLIST_UNREADABLE", "message": "file.arrayBuffer() failed"},
+])
+def test_netlist_file_errors_remain_incomplete(error):
+    value = _netlist_value(None)
+    value.update({"payload": None, "netlistError": error})
+    result = collect_schematic_netlist_evidence(
+        "lceda-pro", "s1", cli_version="1.0.0",
+        runner=_runner_for(_envelope(value)),
+    )
+    assert result["coverage"]["complete"] is False
+    assert result["coverage"]["available"] is False
+    assert result["error"]["code"] == error["code"]
 
 
 def test_netlist_rejects_pcb_identity_without_claiming_text_or_drc():
@@ -893,7 +931,7 @@ def test_netlist_rejects_pcb_identity_without_claiming_text_or_drc():
         runner=_runner_for(_envelope(_value("Protel2 text")), calls=calls),
     )
     assert len(calls) == 1
-    assert "eda.sch_Netlist.getNetlist('Protel2')" in calls[0][0][5]
+    assert "eda.sch_ManufactureData.getNetlistFile(undefined, 'Protel2')" in calls[0][0][5]
     assert result["error"]["code"] == "PAGE_MISMATCH"
     assert result["coverage"]["complete"] is False
     assert result["payload"] is None and result["payloadSha256"] is None

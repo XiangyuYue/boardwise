@@ -2597,8 +2597,8 @@ def test_700an_700ao_and_the_local_beta_summary_lead_the_roadmap():
     """
     roadmap = _squash((REPO / "docs" / "roadmap.md").read_text(encoding="utf-8"))
     assert "2026-12-05 现状摘要" in roadmap, "roadmap §1 顶部丢了 2026-12-05 现状摘要"
-    assert "本机 beta" in roadmap and "规划" in roadmap, (
-        "summary lost its three-layer split (工作树 / 本机 beta / 规划)")
+    assert "本机 beta" in roadmap and "官方 CLI" in roadmap and "工作树" in roadmap, (
+        "summary lost its layer split (工作树 / 本机 beta / 官方 CLI)")
     assert "700AN" in roadmap and "700AO" in roadmap, (
         "roadmap no longer names the two drawing batches")
     assert "转 700AO" in roadmap and "RC 未过视觉" in roadmap, (
@@ -2610,10 +2610,18 @@ def test_700an_700ao_and_the_local_beta_summary_lead_the_roadmap():
         "roadmap stopped bounding the performance reading to the 4-part RC input")
     assert "不是可迁移包" in roadmap and "也没有视觉通过" in roadmap, (
         "local install is being read as a release or a visual pass")
-    assert "官方真实 session 未验证" in roadmap, (
-        "roadmap stopped disclosing that the official LCEDA session is unverified")
-    assert "可选事实提供器" in roadmap and "部署适配" in roadmap, (
-        "roadmap lost the optional-provider / deployment-adaptation framing")
+    assert "官方 CLI（2026-12-07 更新，主通道口径）" in roadmap, (
+        "roadmap 丢了 2026-12-07 的官方 CLI 主通道口径")
+    assert "26 条原生 warn" in roadmap, (
+        "roadmap 丢了 schematic DRC 的 26 条原生 warn 读数")
+    assert "boardwise_lceda_netlist" in roadmap and "38,563" in roadmap, (
+        "roadmap 不再给出消费验收的工具名与读数（只写「完成」不算证据）")
+    assert "真实 DSH" in roadmap and "REAL-CALL.md" in roadmap, (
+        "roadmap 丢了真实 DSH 验收或其证据指针")
+    assert "PCB-ACCEPTANCE.md" in roadmap, "roadmap 丢了 PCB DRC 验收指针"
+    assert "正常标签宿主" in roadmap, (
+        "roadmap 没写 Low/正常标签宿主这个环境边界")
+    assert "部署适配" in roadmap, "roadmap lost the deployment-adaptation framing"
 
 
 def test_the_local_beta_record_matches_its_measured_runs():
@@ -2659,21 +2667,26 @@ def test_the_local_beta_record_matches_its_measured_runs():
         assert f"{mean:.3f}" in beta, f"任务书的均值 {mean:.3f} 与实测不符"
 
 
-def test_the_lceda_cli_adapter_is_closed_and_documented_with_internal_read_support():
+def test_the_lceda_cli_adapter_is_closed_and_documented_as_the_primary_channel():
     """护官方 LCEDA CLI 这一层的边界：`lceda_cli.py` 是 assembly owner 的**封闭只读**适配器
-    （DRC 三种 operation + netlist/render 内部 collector、不暴露任意 JS `invoke`、不产出
-    verdict、缺答案不当空结果），文档写清公开 CLI / DSH / review 边界；TASKMAP 里 700AN/700AO/700AP/
-    LCEDA-CLI 各恰好一行（append 防双执行）。
+    （五种 operation、不暴露任意 JS `invoke`、不产出 verdict、缺答案不当空 DRC），文档按
+    岳 2026-12-07 的裁定把它写成**主通道**（bridge 兼容回退），并把已验/未验分开写进资产
+    盘点与 700AO 缺口；TASKMAP 里 700AN/700AO/700AP/LCEDA-CLI 各恰好一行（append 防双执行）。
 
-    失效时的样子：给它加 `--invoke` 式任意 JS 入口、把 adapter 说成"官方 CLI 已接入"、
-    或把 fake runner 的 42 passed 写成真 session 验收。
+    失效时的样子：给它加 `--invoke` 式任意 JS 入口、把 adapter 说成"官方 CLI 已接入"
+    却不写验收读数、或把 fake runner 的 42 passed 写成真 session 验收。
     """
     source = (REPO / "src" / "boardwise" / "lceda_cli.py").read_text(encoding="utf-8")
-    assert "OPERATIONS = frozenset(" in source
-    for operation in ('"cached"', '"get-fresh"', '"schematic-fresh"', '"schematic-netlist"', '"schematic-render-png"'):
-        assert operation in source, f"adapter 丢了 operation {operation}"
-    for capability in ("PCB_Drc.getDrcResult", "PCB_Drc.checkDetailed", "SCH_Drc.check", "SCH_Netlist.getNetlist", "SCH_ManufactureData.getPngFile"):
+    from boardwise.lceda_cli import OPERATIONS
+
+    assert OPERATIONS == frozenset({
+        "cached", "get-fresh", "schematic-fresh", "schematic-netlist", "schematic-render-png",
+    })
+    for capability in ("PCB_Drc.getDrcResult", "PCB_Drc.checkDetailed", "SCH_Drc.check",
+                       "SCH_ManufactureData.getNetlistFile", "SCH_ManufactureData.getPngFile"):
         assert capability in source, f"adapter 丢了能力 {capability}"
+    assert "eda.sch_ManufactureData.getNetlistFile(undefined, 'Protel2')" in source
+    assert "schematic-page-name-and-index/v1" in source
     assert "unsupported LCEDA CLI operation" in source, (
         "operation 不再是封闭映射，未知操作没被具名拒绝")
     assert "boardwise.lceda-cli-evidence/1" in source
@@ -2685,15 +2698,22 @@ def test_the_lceda_cli_adapter_is_closed_and_documented_with_internal_read_suppo
     assert "不暴露官方客户端的任意 JS" in assets
     assert "700AO（单模块内部网误发 port 标签）未开工" in assets, (
         "资产缺口丢了 700AO")
-    assert "官方 LCEDA CLI 支撑限定为封闭适配器与内部采集" in assets
-    assert "netlist/native render 未注册公开命令" in assets
-    assert "DSH 与 review 消费不在本版范围" in assets
+    assert "官方 LCEDA CLI 是主通道" in assets
+    assert "26 条原生 warn" in assets and "不得写成 clean" in assets, (
+        "资产盘点把 26 warning 读成了干净，或丢了原生读数")
+    assert "boardwise_lceda_netlist" in assets, (
+        "资产盘点丢了 netlist 消费工具，或又把已验的消费写回未验")
+    assert "真实 DSH" in assets and "REAL-CALL.md" in assets, (
+        "资产盘点丢了真实 DSH 验收或其证据指针")
+    assert "PCB-ACCEPTANCE.md" in assets, "资产盘点丢了 PCB DRC 验收指针"
 
     for relative in (
         "tasks/lceda_cli_readonly_adapter.md",
         "tasks/lceda_cli_target_contract.md",
         "tasks/lceda_cli_session_preflight.md",
-        "evidence/lceda-cli-inventory/README.md",
+        "tasks/lceda_cli_acceptance.md",
+        "tasks/lceda_cli_netlist_file.md",
+        "tasks/lceda_cli_render_zip.md",
         "tests/test_lceda_cli_adapter.py",
     ):
         assert (REPO / relative).is_file(), f"missing LCEDA CLI artifact {relative}"
@@ -2715,6 +2735,352 @@ def test_the_lceda_cli_adapter_is_closed_and_documented_with_internal_read_suppo
     assert "工作树已是混合未提交" in handoff, "handoff 又开始说工作树干净"
     assert "700AO" in handoff and "lceda_cli_session_preflight" in handoff, (
         "handoff 的下一步没指向 700AO 与 LCEDA session preflight")
+
+
+def test_the_lceda_primary_channel_claims_stay_honest_across_docs():
+    """护 2026-12-07 的主通道口径：岳把官方 CLI 定为主通道后，五份文档 + 两份 SKILL 必须
+    同一套说法，且只写实际验过的能力。
+
+    钉住三件事：① status/preflight/drc/netlist/render 均已注册；② 直接 CLI
+    在 `b6fbe5be75b71b39` 页留下 26 warn，**不得写成 clean**；真实 DSH 在当前
+    `d87d88fe7344edee` 页的 0 项是另一份读数，二者不得混写；③ Low 标签宿主的环境边界写明、bridge 只作兼容回退、
+    写仍预览→授权→回读；产品边界不得把「官方 API 退役」写成仓库已核实事实。
+
+    失效时的样子：把 26 warn 写成通过、把 PCB 或真实 DSH 继续写成未验、
+    某份文档退回「顶层 CLI/DSH 未接 / 官方真实 session 未验证」的旧口径、或边界改动丢掉
+    2026-12-07 日期。
+    """
+    tops, tree = _cli_commands()
+    assert "lceda" in tops, "顶层 CLI 没有 lceda 命令"
+    assert {"status", "preflight", "drc", "netlist", "render"} == tree["lceda"], (
+        f"lceda 子命令面漂移：{sorted(tree['lceda'])}")
+
+    boundary = _squash((REPO / "docs" / "product-boundary.md").read_text(encoding="utf-8"))
+    assert "官方 LCEDA CLI 为主通道" in boundary, "产品边界没写主通道口径"
+    assert "2026-12-07" in boundary, "边界改动没留用户决策日期"
+    assert "兼容回退" in boundary and "预览 → 授权 → 回读" in boundary, (
+        "边界丢了 bridge 兼容回退或写操作纪律")
+    assert "不是「官方 API 已退役」的仓库核实结论" in boundary, (
+        "把用户方向写成了官方 API 退役的仓库事实")
+
+    roadmap = _squash((REPO / "docs" / "roadmap.md").read_text(encoding="utf-8"))
+    assert "主通道口径" in roadmap and "runtimeVerified=true" in roadmap
+    assert "26 条原生 warn" in roadmap and "不是干净" in roadmap, (
+        "roadmap 把 26 warning 写成了干净")
+    assert "顶层 CLI/DSH 未接" not in roadmap, "roadmap 还在说顶层 CLI 未接"
+    assert "官方真实 session 未验证" not in roadmap, "roadmap 还在说 session 未验证"
+
+    architecture = _squash((REPO / "docs" / "architecture.md").read_text(encoding="utf-8"))
+    assert "primary channel" in architecture and "compatibility fallback" in architecture
+    assert "26 native warnings" in architecture and "boardwise_lceda_netlist" in architecture, (
+        "architecture 丢了消费验收，或又把已验的消费写成 Unverified")
+    assert "Low mandatory" in architecture, "architecture 没写 Low 标签宿主边界"
+
+    assets = _squash((REPO / "docs" / "draw-agent-assets.md").read_text(encoding="utf-8"))
+    assert "boardwise.lceda-cli-evidence/1" in assets and "source=lceda-cli" in assets, (
+        "资产盘点丢了 schema 或 source 口径")
+    assert "Low 完整性标签" in assets
+
+    handoff = _squash((REPO / "docs" / "handoff.md").read_text(encoding="utf-8"))
+    assert "2026-12-07 主通道口径" in handoff and "MEDIUM-ACCEPTANCE.md" in handoff
+
+    skill = (REPO / ".agents" / "skills" / "boardwise" / "SKILL.md").read_text(
+        encoding="utf-8")
+    squashed_skill = _squash(skill)
+    assert "官方 CLI 为主通道" in squashed_skill and "兼容回退" in squashed_skill
+    assert "boardwise.lceda-cli-evidence/1" in squashed_skill and "source=lceda-cli" in squashed_skill
+    assert "26 条 warn" in squashed_skill and "不是 clean" in squashed_skill, (
+        "SKILL 把 26 warn 写成了通过")
+    assert "boardwise_lceda_netlist" in squashed_skill and "Low 强制标签" in squashed_skill, (
+        "SKILL 丢了消费验收工具名或环境边界")
+    assert (REPO / "tasks" / "lceda_cli_transport.md").is_file()
+    assert "docs/review-sop.md" in squashed_skill
+
+
+def _lceda_acceptance():
+    return (REPO / "tasks" / "lceda_cli_acceptance.md").read_text(encoding="utf-8")
+
+
+def test_lceda_netlist_migration_and_focused_render_acceptance():
+    summary = _lceda_acceptance()
+    for token in (
+        "SCH_ManufactureData.getNetlistFile", "47,399 B Protel2", "35,577 B / 2,475 行",
+        "原理图 DRC 20 条 warn", "schematic-page-name-and-index/v1",
+        "P16（7/7）", "ZIP 878,361 B", "PNG 148,377 B / 1191×846", "不是相邻页",
+    ):
+        assert token in summary, f"网表迁移或选图记录丢了 {token}"
+    receipt = REPO / "evidence/lceda-cli-validation-20261212/render-check.json"
+    if receipt.is_file():
+        data = json.loads(receipt.read_text(encoding="utf-8-sig"))
+        assert data["ok"] is True and data["kind"] == "zip" and data["page"] == "P16"
+        assert data["method"] == "schematic-page-name-and-index/v1"
+        assert (data["focusIndex"], data["pageCount"]) == (7, 7)
+        assert (data["zipBytes"], data["pngBytes"]) == (878361, 148377)
+
+
+def _check_local_lceda_dsh_acceptance():
+    evidence = _squash(
+        (REPO / "evidence" / "lceda-cli-dsh" / "REAL-CALL.md").read_text(encoding="utf-8"))
+    for token in (
+        "boardwise_lceda_status",
+        "boardwise_lceda_preflight",
+        "boardwise_lceda_drc",
+        "runtimeVerified=true",
+        "coverage.complete=true",
+        "d87d88fe7344edee",
+        "coverage.state=passed",
+        "totalCount=0",
+        "violationsReturned=0",
+        "b6fbe5be75b71b39",
+        "26 条 warning",
+        "DSH NEXT.exe",
+        "process-chain.jsonl",
+    ):
+        assert token in evidence, f"真实 DSH 验收记录丢了 {token}"
+
+    chain_path = REPO / "evidence" / "lceda-cli-dsh" / "process-chain.jsonl"
+    rows = [json.loads(line) for line in chain_path.read_text(encoding="utf-8").splitlines()]
+    outer = next(row for row in rows if row["name"] == "boardwise.exe"
+                 and "lceda status" in row["commandLine"]
+                 and row["parentProcessId"] == 36528)
+    inner = next(row for row in rows if row["name"] == "boardwise.exe"
+                 and row["parentProcessId"] == outer["processId"])
+    for command in ("doctor", "session list"):
+        probe = next(row for row in rows if row["name"] == "lceda-pro.exe"
+                     and row["commandLine"].endswith(command))
+        assert probe["parentProcessId"] == inner["processId"], (
+            f"{command} 不是本次 DSH boardwise 后端拉起")
+
+
+def test_the_lceda_real_dsh_acceptance_keeps_page_results_separate():
+    summary = _lceda_acceptance()
+    assert "runtimeVerified=true" in summary and "coverage.complete=true" in summary
+    assert "直接 CLI 原理图页 | 26 条 warn，`state=failed`" in summary
+    assert "真实 DSH 另一原理图页 | `boardwise_lceda_drc` 返回 0 项，仅限该页" in summary
+    if (REPO / "evidence/lceda-cli-dsh/REAL-CALL.md").is_file():
+        _check_local_lceda_dsh_acceptance()
+
+    for relative in (
+        "docs/roadmap.md",
+        "docs/handoff.md",
+        "docs/draw-agent-assets.md",
+        ".agents/skills/boardwise/SKILL.md",
+        ".kimi-code/skills/boardwise/SKILL.md",
+    ):
+        text = _squash((REPO / relative).read_text(encoding="utf-8"))
+        assert "真实 DSH" in text and "REAL-CALL.md" in text, (
+            f"{relative} 丢了真实 DSH 验收或证据指针")
+        for stale in ("真实 DSH 调用未验", "真实 DSH 工具调用未验", "真实 DSH 未验"):
+            assert stale not in text, f"{relative} 仍保留过期声明：{stale}"
+
+    architecture = _squash((REPO / "docs" / "architecture.md").read_text(encoding="utf-8"))
+    assert "real DSH" in architecture and "REAL-CALL.md" in architecture
+    assert "and a real DSH tool call" not in architecture, (
+        "architecture 仍把真实 DSH 工具调用列为未验")
+
+
+def _check_local_lceda_pcb_acceptance():
+    evidence = _squash(
+        (REPO / "evidence" / "lceda-cli-dsh" / "PCB-ACCEPTANCE.md").read_text(
+            encoding="utf-8"))
+    for token in (
+        "260f9f1388330f3c",
+        "operation=cached",
+        "PCB_Drc.getDrcResult",
+        "totalCount=1",
+        "Import Changes",
+        "Netlist Error",
+        "checkedAt=1796545495422",
+        "operation=get-fresh",
+        "PCB_Drc.checkDetailed",
+        "totalCount=0",
+        "checkedAt=1796606179615",
+        "includeGroups=true",
+        "Creepage Error",
+        "不得用 fresh 改写 cached",
+        "不是 boardwise verdict",
+        "pcb-process-chain.jsonl",
+        "checkedAt=1796606735078",
+    ):
+        assert token in evidence, f"PCB 验收记录丢了 {token}"
+
+    chain_path = REPO / "evidence" / "lceda-cli-dsh" / "pcb-process-chain.jsonl"
+    rows = [json.loads(line) for line in chain_path.read_text(encoding="utf-8").splitlines()]
+    outer = next(row for row in rows if row["name"] == "boardwise.exe"
+                 and "lceda drc pcb" in row["commandLine"]
+                 and row["parentProcessId"] == 36528)
+    inner = next(row for row in rows if row["name"] == "boardwise.exe"
+                 and row["parentProcessId"] == outer["processId"])
+    preflight = next(row for row in rows if row["name"] == "lceda-pro.exe"
+                     and "dmt_Project.getCurrentProjectInfo" in row["commandLine"]
+                     and "--type=" not in row["commandLine"])
+    operation = next(row for row in rows if row["name"] == "lceda-pro.exe"
+                     and "checkDetailed" in row["commandLine"]
+                     and "--type=" not in row["commandLine"])
+    assert preflight["parentProcessId"] == inner["processId"]
+    assert operation["parentProcessId"] == inner["processId"]
+    assert operation["processId"] != preflight["processId"]
+
+
+def test_the_lceda_pcb_acceptance_separates_cached_and_fresh_results():
+    summary = _lceda_acceptance()
+    assert "PCB cached | `PCB_Drc.getDrcResult` 返回 1 条 Import Changes / Netlist Error" in summary
+    assert "同一 PCB fresh + groups | `PCB_Drc.checkDetailed` 返回 0 项" in summary
+    assert "保留各自的 `checkedAt`" in summary
+    if (REPO / "evidence/lceda-cli-dsh/PCB-ACCEPTANCE.md").is_file():
+        _check_local_lceda_pcb_acceptance()
+
+    taskmap = _squash((REPO / "tasks" / "TASKMAP.md").read_text(encoding="utf-8"))
+    assert "260f9f1388330f3c" in taskmap
+    assert "netlist、render、review 消费未验" not in taskmap, (
+        "TASKMAP 还留着已过期的「netlist、render、review 消费未验」")
+    assert "boardwise_lceda_netlist" in taskmap
+
+    for relative in (
+        "docs/roadmap.md",
+        "docs/handoff.md",
+        "docs/draw-agent-assets.md",
+        "docs/architecture.md",
+        "tasks/TASKMAP.md",
+        "tasks/lceda_cli_transport.md",
+        "tasks/lceda_cli_session_preflight.md",
+        ".agents/skills/boardwise/SKILL.md",
+        ".kimi-code/skills/boardwise/SKILL.md",
+    ):
+        text = _squash((REPO / relative).read_text(encoding="utf-8"))
+        assert "PCB-ACCEPTANCE.md" in text, f"{relative} 丢了 PCB 验收指针"
+
+
+def _check_local_lceda_consumption():
+    """完整实机验收记录仅在本机留存；额外核对两个 capture 和导出文件的摘要。"""
+    netlist_doc = (REPO / "evidence" / "lceda-cli-netlist" / "PCB1-ACCEPTANCE.md").read_text(
+        encoding="utf-8")
+    for token in (
+        "网表字节数：**38,563**",
+        "行数：**2,792**",
+        "器件段 `[` 标记：**43**",
+        "网络段 `(` 标记：**40**",
+        "1bf23b3a6aae0c680f464c27f966153f8de58ed27289916c89d181b3cf301da2",
+        "Protel2",
+        "getNetlistFile",
+    ):
+        assert token in netlist_doc, f"网表验收丢了 {token}"
+
+    render_doc = (REPO / "evidence" / "lceda-cli-render" / "PCB1-ACCEPTANCE.md").read_text(
+        encoding="utf-8")
+    for token in (
+        "281,796 B，1191×846 px",
+        "82C1639B93F2A7DD7F7BE93A4C4E397F2D1FA164784A1CAFB205244860C1E750",
+        "SCH_ManufactureData.getPngFile",
+        "D34EB08F1876000309C112AC7DC9143E4C0613B67157295E41EE8E597C82A30C",
+        "8 MiB",
+    ):
+        assert token in render_doc, f"render 验收丢了 {token}"
+
+    cli_merge = (REPO / "evidence" / "lceda-cli-review" / "REAL-ACCEPTANCE.md").read_text(
+        encoding="utf-8")
+    for token in (
+        "B6D55AB7126B40B39ADACBFDEB13953154AE5439661BC67E0313C5F684209590",
+        "capture bytes=4457",
+        "1669ff77c15d0e562c3a41c994427206d4f3329fdb24bfa3021f0d5d63d9354a",
+        "VERDICT_FIELDS_CHANGED=[]",
+        "222 个人工摘要",
+        "report.officialCli",
+    ):
+        assert token in cli_merge, f"CLI 合并验收丢了 {token}"
+
+    dsh_doc = (REPO / "evidence" / "lceda-cli-review" / "REAL-DSH.md").read_text(
+        encoding="utf-8")
+    for token in (
+        "boardwise_lceda_netlist",
+        "boardwise_lceda_render",
+        "boardwise_review_official_evidence",
+        "review_read",
+        "section=officialCli",
+        "textBytes:38563",
+        "281,796 B",
+        "4,458 B",
+        "c19d9f33488ebd36c30dd3d0ccfc5670de3bd0df3e6ef7fff0d2f645591c7295",
+        "incomplete",
+        "76 项 ERROR",
+        "mayClaimPassed:false",
+        "captureReused:false",
+        "verifiedAgainstReport:true",
+    ):
+        assert token in dsh_doc, f"真实 DSH 消费验收丢了 {token}"
+
+
+def test_the_lceda_consumption_evidence_is_quoted_and_never_read_as_a_board_pass():
+    """2026-12-07 的工具总数是历史值；当前合同只约束官方 CLI 这组工具。"""
+    summary = _lceda_acceptance()
+    for token in (
+        "当日共 23 个 DSH 工具", "Protel2 38,563 B / 2,792 行，43 器件段、40 网络段",
+        "单 PNG 281,796 B / 1191×846", "CLI 4,457 B、DSH 4,458 B", "verifiedAgainstReport=true",
+        "report.officialCli", "boardwise_review_read", "section=officialCli",
+        "VERDICT_FIELDS_CHANGED=[]", "incomplete", "76 项 ERROR", "mayClaimPassed:false",
+    ):
+        assert token in summary, f"验收摘要丢了 {token}"
+    if (REPO / "evidence/lceda-cli-review/REAL-DSH.md").is_file():
+        _check_local_lceda_consumption()
+
+    plugin = REPO / "dsh-plugin"
+    source = (plugin / "src/lceda-tools.ts").read_text(encoding="utf-8")
+    assert "registerLcedaTools(ctx)" in (plugin / "src/index.ts").read_text(encoding="utf-8")
+    names = re.findall(r"name:\s*'(boardwise_[a-z_]+)'", source)
+    assert names == [
+        "boardwise_lceda_status", "boardwise_lceda_preflight", "boardwise_lceda_drc",
+        "boardwise_lceda_netlist", "boardwise_lceda_render", "boardwise_review_official_evidence",
+    ]
+    registry = (plugin / "tests/register.spec.ts").read_text(encoding="utf-8")
+    for name in names:
+        assert f"'{name}'" in registry and name in summary, f"DSH 注册合同或摘要缺 {name}"
+
+    routing = (
+        "docs/roadmap.md",
+        "docs/handoff.md",
+        "docs/draw-agent-assets.md",
+        "docs/architecture.md",
+        "tasks/TASKMAP.md",
+    )
+    for relative in routing:
+        text = _squash((REPO / relative).read_text(encoding="utf-8"))
+        for token in (
+            "boardwise_lceda_netlist",
+            "boardwise_lceda_render",
+            "boardwise_review_official_evidence",
+            "boardwise_review_read",
+            "officialCli",
+            "38,563",
+            "281,796",
+            "incomplete",
+            "76",
+            "evidence/lceda-cli-netlist/PCB1-ACCEPTANCE.md",
+            "evidence/lceda-cli-render/PCB1-ACCEPTANCE.md",
+            "evidence/lceda-cli-review/REAL-DSH.md",
+        ):
+            assert token in text, f"{relative} 丢了 {token}（只写「完成」不算证据）"
+        for stale in (
+            "netlist / native render / review 消费未验",
+            "netlist、native render、review 消费未验",
+            "netlist、render、review 消费未验",
+            "netlist/render/ review 消费未验",
+            "Unverified**: netlist, native render and review consumption",
+        ):
+            assert stale not in text, f"{relative} 仍保留过期未验串：{stale}"
+    for relative in (
+        "docs/roadmap.md",
+        "docs/handoff.md",
+        "docs/draw-agent-assets.md",
+        "docs/architecture.md",
+        "tasks/TASKMAP.md",
+    ):
+        text = _squash((REPO / relative).read_text(encoding="utf-8"))
+        assert "260f9f1388330f3c" in text, f"{relative} 的 PCB cached/fresh 证据被新胜利覆盖"
+
+    for book in ("tasks/lceda_cli_transport.md", "tasks/lceda_cli_session_preflight.md"):
+        text = _squash((REPO / book).read_text(encoding="utf-8"))
+        assert "2026-12-07 已验" in text, f"{book} 仍把消费写成未验"
+        assert "evidence/lceda-cli-netlist/PCB1-ACCEPTANCE.md" in text
 
 
 def test_close_parallel_routing_claim_distinguishes_preference_and_page_acceptance():

@@ -33,7 +33,7 @@ render (narrow scope): report illustrations + CI/headless snapshots,
         benchmarked against native editor screenshots — never a replacement viewer
 ```
 
-### The official LCEDA CLI is an optional evidence provider (2026-12-05)
+### The official LCEDA CLI is the primary channel, closed and evidence-only (2026-12-07)
 
 `lceda_cli.py` is a sixth input, and a deliberately narrow one. It is
 **assembly-owned** (it shells out to a foreign process and shapes the answer into
@@ -41,19 +41,56 @@ provenance, importing no rule and writing no verdict) and it is *not* a second
 bridge: the bridge talks to the live editor over the daemon, this adapter talks
 to the official command-line client, and their sources never mix — every finding
 from this path is labelled `source: lceda-cli` and replaces neither the live
-bridge, the offline model, nor the board verdict.
+bridge, the offline model, nor the board verdict. The user's 2026-12-07 ruling
+makes the official CLI the **primary channel**; the bridge stays as the
+**compatibility fallback**, and the offline parser/model keeps its meaning.
 
-Its surface is closed. The operation set is exactly `cached` / `get-fresh` /
-`schematic-fresh` (PCB `getDrcResult`, PCB `checkDetailed`, schematic
-`SCH_Drc.check`), selected from a fixed map, so the client's arbitrary-JavaScript
-`invoke` capability is never reachable through this package. Each result is
+The five fixed operations are `cached` / `get-fresh` / `schematic-fresh`
+(PCB `getDrcResult`, PCB `checkDetailed`, schematic `SCH_Drc.check`),
+`schematic-netlist` (`SCH_ManufactureData.getNetlistFile`) and
+`schematic-render-png` (`SCH_ManufactureData.getPngFile`). The adapter never
+exposes an arbitrary-JavaScript `invoke` to the caller. Each result is
 checked against the expected document UUID after it returns, and the invocation
-and transport are kept as evidence; an absent or incomplete host answer is never
-read as an empty DRC, which is why a caller must name the executable and an
-existing session id. The adapter does not open, stop, close, switch or focus a
-window. As of 2026-12-05 the official real session is **unverified**, the public
-CLI and DSH surfaces are not wired to it, and netlist/render reads do not exist
-yet — those are separate batches, not features of this module.
+and transport are kept as evidence (`boardwise.lceda-cli-evidence/1`); an absent
+or incomplete host answer is never read as an empty DRC. The top-level command
+surface is `boardwise lceda status | preflight | drc | netlist | render`. DSH
+exposes these five tools and a sixth, `boardwise_review_official_evidence`,
+which attaches native DRC only. Neither export is implicitly merged. The
+adapter does not open, stop, close, switch or focus a window.
+
+The netlist reader switched to the File API on 2026-12-09. For a multi-page
+PNG export, the focused UUID must resolve to one page in an unchanged page
+list. The adapter checks **every** name and one-based index independently
+of ZIP order and writes only the selected PNG to a new path. On 2026-12-12
+the P16 image (7/7, 148,377 B) matched a separate bridge render and readback.
+See the [acceptance summary](../tasks/lceda_cli_acceptance.md).
+
+Verified on 2026-12-07 against official `4.1.123` from a **normal-integrity**
+host. The direct CLI run on `b6fbe5be75b71b39` returned 26 native warnings
+(`state=failed` — exit 0 means the evidence was read in full, not that the board
+is clean). A real DSH call of all three tools also passed transport and identity
+checks: the current `d87d88fe7344edee` page had complete preflight and zero
+native schematic DRC items, scoped to that page alone; see
+`evidence/lceda-cli-dsh/REAL-CALL.md`. On PCB `260f9f1388330f3c`, cached DRC
+returned one `Import Changes / Netlist Error`; get-fresh plus groups returned
+zero items. Both `checkedAt` snapshots are preserved separately in
+`evidence/lceda-cli-dsh/PCB-ACCEPTANCE.md`. On 2026-12-07 the three consumption legs
+were accepted against the same real host. `boardwise_lceda_netlist` returned a
+38,563 B / 2,792-line Protel2 netlist (43 device and 40 net segments; payload SHA
+`1bf23b3a…01da2`, `evidence/lceda-cli-netlist/PCB1-ACCEPTANCE.md`);
+`boardwise_lceda_render` returned a native PNG of 281,796 B at 1191×846 (SHA
+`82C1639B…C1E750`, visually non-empty,
+`evidence/lceda-cli-render/PCB1-ACCEPTANCE.md`); and
+`boardwise_review_official_evidence` merged one schematic get-fresh capture into a
+separate `report.officialCli` section (4,458 B, `verifiedAgainstReport=true`) that
+`boardwise_review_read` projects with `section=officialCli`, with
+`VERDICT_FIELDS_CHANGED=[]` over the nine verdict and count keys
+(`evidence/lceda-cli-review/REAL-DSH.md`, `.../REAL-ACCEPTANCE.md`). That build
+registered 23 DSH tools. None of this is a board pass: `conclusion` stays
+`incomplete` with 76 errors and `mayClaimPassed:false`, and exit 0 only means the
+evidence was read in full. A host whose executable carries the Low mandatory label
+(the `E:\boardwise` tree) cannot run this path: it must be started from a
+normal-label location or the user's Medium session.
 
 ## Module rules (v0.3, 2026-09-16)
 

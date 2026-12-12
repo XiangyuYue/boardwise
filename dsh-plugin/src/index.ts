@@ -15,6 +15,7 @@ import {
 } from './datasheet-flow.ts'
 import type { DeliveryFileSystem } from './review-delivery.ts'
 import { registerDrawTools } from './draw-tools.ts'
+import { registerLcedaTools } from './lceda-tools.ts'
 import { registerNetQueries } from './net-queries.ts'
 import { registerPartsHunt } from './parts-hunt.ts'
 import { registerPcbConnection } from './pcb-connection.ts'
@@ -103,6 +104,12 @@ function publish(
   // no projection, so they land after draw and before the delivery gate — one
   // contract, two doors (review-net / draw explain), and nothing else.
   registerNetQueries(ctx)
+  // 7xx: the six read-only official LCEDA CLI tools. They read an explicit
+  // installation and one explicit session/page and never write the design
+  // (render writes only the local PNG the caller named; review-official-evidence
+  // merges a native reading into an existing review report), so they need no
+  // projection and land after the netlist query doors, before the delivery gate.
+  registerLcedaTools(ctx)
   registerReviewDelivery(ctx, finalizeReader)
   if (typeof (ctx as { on?: unknown }).on !== 'function') return
 

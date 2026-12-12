@@ -88,11 +88,22 @@ DSH、`tests/fixtures`、真实工程容器、PROGRESS/TASKMAP 的他人 hunk、
 | 容器 | 不 open、不解析、不迁移 | 不声称 `.epro2/.eprj2/.eprj3` 兼容 |
 | DRC/netlist/render/write/DSH | 均未纳入本批 | 不声称已接入或性能/视觉已验 |
 
-状态：**真实生产接入停止 / UNAVAILABLE**。官方 exe 的 doctor/session list 已在终端
-只读验证，但 Python subprocess 尚未取得完整机器 envelope；默认 runner 接线已撤回，
-恢复显式无 runner 时的 `CLI_NOT_READY`。当前也没有 `test v4` session，真实 preflight/DRC
-均未执行。下一批只有在取得可捕获的 launcher 传输证据和目标 session 后，才可继续身份预检；
-之后才谈 `SCH_Netlist` / native render。
+状态：**真实宿主已验（2026-12-07 更新）；此前「UNAVAILABLE」是 Low 标签环境所致，不是传输缺陷**。
+正常标签宿主的未发布 exe + 官方 `4.1.123` 下：`status` exit 0 / `runtimeVerified=true`；
+`test V4` 当前 schematic 页 `preflight` exit 0 / `coverage.complete=true`；`drc schematic`
+exit 0、`state=failed`、**26 条原生 warn**（退出 0 ≠ 干净）。旧页负控（`TARGET_MISMATCH`，
+exit 3）证明页身份比较不是摆设；无目标 session 时的降级口径仍是 `UNAVAILABLE`。
+默认 runner 接线保持封闭（bytes 捕获 + 显式超时）。真实 DSH 三工具后续也已验：
+当前 `d87d88fe7344edee` 页 preflight complete、原生 schematic DRC 为 0 项，只限该页；
+上述 26 warn 属于另一页 `b6fbe5be75b71b39`。PCB `260f9f1388330f3c` 的
+cached/fresh + groups 后续也已验：cached 1 条网表不一致、fresh 0 项，两个 `checkedAt`
+不混写，见 `evidence/lceda-cli-dsh/PCB-ACCEPTANCE.md`。~~未验：`SCH_Netlist`、native render、
+review 消费~~ → **2026-12-07 已验**：netlist 38,563 B/2,792 行、render PNG 281,796 B/1191×846、
+review 合并 `report.officialCli`，报告仍 `incomplete`/76 ERROR；见
+`evidence/lceda-cli-netlist/PCB1-ACCEPTANCE.md`、`evidence/lceda-cli-render/PCB1-ACCEPTANCE.md`、
+`evidence/lceda-cli-review/REAL-DSH.md`。`E:\boardwise` 树内 exe 是 Low 完整性，必须改用正常标签位置
+或用户 Medium 会话启动。另见 `evidence/lceda-cli-transport/MEDIUM-ACCEPTANCE.md`、
+`evidence/lceda-cli-dsh/REAL-CALL.md` 与 `tasks/lceda_cli_transport.md`。
 
 ## ⑦ 当前接线状态（2026-12-06，主审停止现场）
 
@@ -109,3 +120,9 @@ DSH、`tests/fixtures`、真实工程容器、PROGRESS/TASKMAP 的他人 hunk、
 - 主审恢复后聚焦读数为 120 条 adapter/surface 基线；默认接线期间的 121 条与 244 条合跑
   只代表 fake 路径，不是生产真实 session 验收。详细停止证据见
   `evidence/lceda-cli-session/LEAD-TRANSPORT-STOP.md`。
+- **2026-12-07 复核**：12-06 停止现场的原因已定位为**宿主完整性级别**（`E:\boardwise` 带
+  Low 强制标签；树内 exe 启动即 Low，官方写日志被拒），不是 runner 传输。同一未发布 exe
+  复制到正常标签目录后 status / preflight / schematic DRC 全部通过（
+  `evidence/lceda-cli-transport/MEDIUM-ACCEPTANCE.md`），故 `_LCEDA_CLI_RUNNER` 已在传输批
+  重新绑定封闭 `subprocess_runner`（`tasks/lceda_cli_transport.md`）。本节 12-06 的「撤回」
+  记录保留为历史，不再代表当前接线。

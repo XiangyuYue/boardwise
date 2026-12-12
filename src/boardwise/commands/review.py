@@ -624,6 +624,115 @@ def register_review_evidence_parser(sub: Any) -> None:
     )
 
 
+def register_review_official_evidence_parser(sub: Any) -> None:
+    """Register `review-official-evidence` — one native CLI DRC reading, merged.
+
+    The command is the missing consumption path for the official LCEDA CLI's
+    native DRC evidence: `lceda drc` prints it, but a review report had nowhere
+    honest to keep it (`evidence.channels` is a closed six-channel ledger and
+    `drc` is the board-level section). This command reads an **existing** report,
+    refuses a `--project` the report cannot confirm, reuses the one adapter
+    (`lceda_cli.preflight_session` + `lceda_cli.collect_drc_evidence`), writes
+    the whole payload to a write-once `lceda-cli-evidence-*.json` and merges the
+    reading into `report.officialCli` — never into `report.drc`, the counts, the
+    verdict or the delivery disclosure. No daemon, no editor write.
+    """
+    official = sub.add_parser(
+        "review-official-evidence",
+        help=(
+            "Collect one native official-LCEDA-CLI DRC reading (explicit --cli / "
+            "--session / --page) and merge it into report.officialCli."
+        ),
+        description=(
+            "Consumes the official LCEDA Pro CLI's native DRC evidence as an "
+            "**independent** report section. `report.evidence.channels` is a "
+            "six-channel ledger that a later review-evidence merge would drop, "
+            "and `report.drc` is the board-level rule section whose counts must "
+            "not move, so the reading lands in `report.officialCli` "
+            "(schema boardwise.review-official-evidence/1: source=lceda-cli, "
+            "sources[] deduped by (kind, mode, pageUuid) with cached/fresh "
+            "split, superseded[] keeping earlier checkedAt readings, "
+            "identity{officialProjectUuid, officialPageUuid, reportProjectUuid, "
+            "verifiedAgainstReport}, notAttempted listing netlist/render when "
+            "they were not requested). The capture file "
+            "`<out>/lceda-cli-evidence-<kind>-<mode>-<page>-<sha>.json` is "
+            "write-once named by its own sha256, and its bytes/sha256 are cited "
+            "from `sources[].captureFile` so `review-read --section artifacts` "
+            "and `review finalize` verify it. `--project` omitted means the "
+            "report's own `source.project.projectUuid`; a supplied project the "
+            "report does not confirm is refused (exit 2) before any runner "
+            "starts. Exit codes describe **this collection**: 0 = complete "
+            "reading, report project verified, capture written and merged; "
+            "1 = capture written and merged but the reading is incomplete or the "
+            "report has no project uuid (verifiedAgainstReport=false); 2 = bad "
+            "input (no/broken report, illegal flag combination, --project "
+            "conflict, merge/write failure); 3 = no report.json, or the identity "
+            "preflight cannot be stated (capture and report untouched). 0 is not "
+            "a board pass: the board answer stays report.json's `conclusion`."
+        ),
+    )
+    official.add_argument(
+        "--out",
+        required=True,
+        metavar="DIR",
+        help="The `checkup --out` directory holding report.json (the merge target).",
+    )
+    official.add_argument(
+        "--cli",
+        required=True,
+        metavar="PATH",
+        help="Explicit official CLI path (lceda-pro.exe or its install directory).",
+    )
+    official.add_argument(
+        "--session",
+        required=True,
+        metavar="ID",
+        help="The explicit live CLI session id, exactly as `lceda session list` prints it.",
+    )
+    official.add_argument(
+        "--page",
+        required=True,
+        metavar="UUID",
+        help="The focused page UUID the reading must prove (compared verbatim).",
+    )
+    official.add_argument(
+        "--kind",
+        required=True,
+        choices=("pcb", "schematic"),
+        help="Which native DRC to read: pcb (cached/get-fresh) or schematic (one fixed fresh read).",
+    )
+    official.add_argument(
+        "--project",
+        default="",
+        metavar="UUID",
+        help=(
+            "Expected project UUID. Omit to use report.source.project.projectUuid; "
+            "a supplied value the report does not confirm is exit 2 with no runner call."
+        ),
+    )
+    official.add_argument(
+        "--mode",
+        default=None,
+        choices=("cached", "get-fresh"),
+        help=(
+            "PCB only: cached (the host's cached result, default) or get-fresh "
+            "(one fresh detailed read). Refused for --kind schematic."
+        ),
+    )
+    official.add_argument(
+        "--include-groups",
+        action="store_true",
+        help="PCB + --mode get-fresh only: ask the native read for groups.",
+    )
+    official.add_argument(
+        "--json",
+        default="",
+        dest="json_path",
+        metavar="FILE",
+        help="Also write this command's own result envelope here (pretty JSON).",
+    )
+
+
 def register_review_read_parser(sub: Any) -> None:
     """Register the historical `review-read` command surface."""
     review_read = sub.add_parser(

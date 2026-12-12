@@ -11,7 +11,7 @@
     "description": "AI harness for EasyEDA Pro: offline design review (stage 1).",
     "epilog": null,
     "helpWidth": 80,
-    "help": "usage: boardwise [-h] [--version]\n                 {review,checkup,need-datasheet,triage,triage-batch,review-evidence,review-read,review-eval,bridge,review-mark,edit,doctor,install-skill,compare,draw,persistence,pcb,lint,parts,bom,pintable,validate,arch,intent,config,review-net,lceda} ...\n\nAI harness for EasyEDA Pro: offline design review (stage 1).\n\npositional arguments:\n  {review,checkup,need-datasheet,triage,triage-batch,review-evidence,review-read,review-eval,bridge,review-mark,edit,doctor,install-skill,compare,draw,persistence,pcb,lint,parts,bom,pintable,validate,arch,intent,config,review-net,lceda}\n    review              Review an EasyEDA .enet netlist or .epro2 backup\n                        offline.\n    checkup             One-command review: read the live project, report what\n                        tier it used.\n    need-datasheet      Mark a device/pin the review cannot explain yet, so the\n                        report stops short of a pass (058 ⓪: ask for the\n                        datasheet before judging it).\n    triage              Record the verdict for one warning of an existing\n                        `checkup` report (有益/有害/无害 + reason, or needs-manual\n                        where the source gave no per-item text), so a re-run\n                        cannot drop it (issue #12).\n    triage-batch        Apply a whole batch of warning verdicts to an existing\n                        `checkup` report in one atomic step (537D1b1): every row\n                        is checked and applied in memory first, so one bad row\n                        writes nothing at all.\n    review-evidence     Collect the live schematic/PCB evidence for an existing\n                        `checkup` report and merge it into that report's\n                        evidence ledger (537C3b2).\n    review-read         Read one existing `checkup` report as structured JSON —\n                        one of the questions a review asks (537D1a).\n    review-eval         Measure review rules against oracle annotation sets\n                        (task 011a).\n    bridge              Live channel to a running EasyEDA (daemon + editor\n                        extension).\n    review-mark         Draw a `boardwise review` pass on the live schematic\n                        canvas (012v2 §八: markers + jump list).\n    edit                Review-to-local-edit (task 016): turn one review finding\n                        into an authorised, verified change of a single\n                        component's value.\n    doctor              Check that this installation can do anything (daemon ·\n                        extension · versions · project).\n    install-skill       Copy the bundled SKILL.md into the user-level skill\n                        directory of each agent harness (Kimi Code, Claude Code)\n                        — or into the current workspace's\n                        .agents/skills/boardwise with --harness dsh — or, with\n                        --agent, print the prompt that has any other harness's\n                        AI install it itself.\n    compare             Compare a candidate .epro2 against the golden board, per\n                        pin (task 005). With --spec the candidate side is the\n                        **spec netlist** assembled from block templates instead\n                        of a file (task 008a). Exit 0 equal / 1 differences / 2\n                        bad input.\n    draw                Redraw a golden board on a blank schematic page through\n                        the bridge and diff the result per pin (task 006). With\n                        --spec the plan is assembled from block templates\n                        instead of replayed from the golden page (task 008a),\n                        and the spec first passes the product validation gates —\n                        a refused spec draws nothing (009-M0). Exit 0 equal / 1\n                        differences or failures / 2 bad input / 3 a write's\n                        outcome is unknown (a timeout or a dropped connection),\n                        which outranks 0 and 1 — the page's state cannot be\n                        stated.\n    persistence         Snapshot the live page and compare it across a real\n                        close-and-reopen (read-only). Exit 0 the snapshot's\n                        content survived / 1 it is missing or changed / 2 bad\n                        input / 3 undecidable.\n    pcb                 Read-only PCB gate: the editor's own DRC, then a fresh\n                        checkup.\n    lint                Offline layout lint of the plan (overlap / out-of-frame\n                        / through-part / floating or stacked names). No bridge,\n                        no editor. Exit 0 clean / 1 violations.\n    parts               The curated part library (task 008b): offline selection\n                        from blocklib/parts.json, with an explicit --online\n                        catalog compare.\n    bom                 The bill of materials a board spec implies (task 008c):\n                        a BOM is an output of the design, so it is derived from\n                        the spec and the shelf.\n    pintable            The firmware pin table (task 008c): what the MCU is\n                        wired to, read from firmware and cross-checked against\n                        the CubeMX .ioc baseline.\n    validate            Run a board spec through the validation gates of task\n                        008c item 4 (sources, pin budget, levels, power tree;\n                        --benchmark adds the closed book). Exit 0 clean / 1\n                        blocked / 2 bad input. An undecidable result blocks like\n                        a violation does; a skipped gate says so instead of\n                        passing.\n    arch                Offline: the architecture skeleton for an export (task\n                        044 M1) — power tree / analog chains / control chains /\n                        buses / intent slots, every judgement a tool cannot make\n                        left as a TODO slot.\n    intent              The DesignIntent contract's rails: `intent audit` lists\n                        the power nets whose voltage only the engineer knows\n                        (issue #65), `intent set-rail` writes one answer into\n                        the contract with provenance user_stated.\n    config              User-level settings in ~/.boardwise/config.json (039\n                        批②). `config get <key>` / `config set <key> <value>` /\n                        `config show`. Exit 0 ok / 2 bad key, bad value or\n                        unreadable file.\n    review-net          Read-only netlist queries for the review line:\n                        --summary, --net, --part, or --from/--to. One JSON\n                        document (boardwise.netQuery/1) per run; no rule is run\n                        and nothing is written.\n    lceda               Read-only status, identity preflight and native DRC\n                        evidence for the official LCEDA CLI.\n\noptions:\n  -h, --help            show this help message and exit\n  --version             Print the CLI version and the embedded connector bundle\n                        version.\n",
+    "help": "usage: boardwise [-h] [--version]\n                 {review,checkup,need-datasheet,triage,triage-batch,review-evidence,review-read,review-eval,bridge,review-mark,edit,doctor,install-skill,compare,draw,persistence,pcb,lint,parts,bom,pintable,validate,arch,intent,config,review-net,lceda,review-official-evidence} ...\n\nAI harness for EasyEDA Pro: offline design review (stage 1).\n\npositional arguments:\n  {review,checkup,need-datasheet,triage,triage-batch,review-evidence,review-read,review-eval,bridge,review-mark,edit,doctor,install-skill,compare,draw,persistence,pcb,lint,parts,bom,pintable,validate,arch,intent,config,review-net,lceda,review-official-evidence}\n    review              Review an EasyEDA .enet netlist or .epro2 backup\n                        offline.\n    checkup             One-command review: read the live project, report what\n                        tier it used.\n    need-datasheet      Mark a device/pin the review cannot explain yet, so the\n                        report stops short of a pass (058 ⓪: ask for the\n                        datasheet before judging it).\n    triage              Record the verdict for one warning of an existing\n                        `checkup` report (有益/有害/无害 + reason, or needs-manual\n                        where the source gave no per-item text), so a re-run\n                        cannot drop it (issue #12).\n    triage-batch        Apply a whole batch of warning verdicts to an existing\n                        `checkup` report in one atomic step (537D1b1): every row\n                        is checked and applied in memory first, so one bad row\n                        writes nothing at all.\n    review-evidence     Collect the live schematic/PCB evidence for an existing\n                        `checkup` report and merge it into that report's\n                        evidence ledger (537C3b2).\n    review-read         Read one existing `checkup` report as structured JSON —\n                        one of the questions a review asks (537D1a).\n    review-eval         Measure review rules against oracle annotation sets\n                        (task 011a).\n    bridge              Live channel to a running EasyEDA (daemon + editor\n                        extension).\n    review-mark         Draw a `boardwise review` pass on the live schematic\n                        canvas (012v2 §八: markers + jump list).\n    edit                Review-to-local-edit (task 016): turn one review finding\n                        into an authorised, verified change of a single\n                        component's value.\n    doctor              Check that this installation can do anything (daemon ·\n                        extension · versions · project).\n    install-skill       Copy the bundled SKILL.md into the user-level skill\n                        directory of each agent harness (Kimi Code, Claude Code)\n                        — or into the current workspace's\n                        .agents/skills/boardwise with --harness dsh — or, with\n                        --agent, print the prompt that has any other harness's\n                        AI install it itself.\n    compare             Compare a candidate .epro2 against the golden board, per\n                        pin (task 005). With --spec the candidate side is the\n                        **spec netlist** assembled from block templates instead\n                        of a file (task 008a). Exit 0 equal / 1 differences / 2\n                        bad input.\n    draw                Redraw a golden board on a blank schematic page through\n                        the bridge and diff the result per pin (task 006). With\n                        --spec the plan is assembled from block templates\n                        instead of replayed from the golden page (task 008a),\n                        and the spec first passes the product validation gates —\n                        a refused spec draws nothing (009-M0). Exit 0 equal / 1\n                        differences or failures / 2 bad input / 3 a write's\n                        outcome is unknown (a timeout or a dropped connection),\n                        which outranks 0 and 1 — the page's state cannot be\n                        stated.\n    persistence         Snapshot the live page and compare it across a real\n                        close-and-reopen (read-only). Exit 0 the snapshot's\n                        content survived / 1 it is missing or changed / 2 bad\n                        input / 3 undecidable.\n    pcb                 Read-only PCB gate: the editor's own DRC, then a fresh\n                        checkup.\n    lint                Offline layout lint of the plan (overlap / out-of-frame\n                        / through-part / floating or stacked names). No bridge,\n                        no editor. Exit 0 clean / 1 violations.\n    parts               The curated part library (task 008b): offline selection\n                        from blocklib/parts.json, with an explicit --online\n                        catalog compare.\n    bom                 The bill of materials a board spec implies (task 008c):\n                        a BOM is an output of the design, so it is derived from\n                        the spec and the shelf.\n    pintable            The firmware pin table (task 008c): what the MCU is\n                        wired to, read from firmware and cross-checked against\n                        the CubeMX .ioc baseline.\n    validate            Run a board spec through the validation gates of task\n                        008c item 4 (sources, pin budget, levels, power tree;\n                        --benchmark adds the closed book). Exit 0 clean / 1\n                        blocked / 2 bad input. An undecidable result blocks like\n                        a violation does; a skipped gate says so instead of\n                        passing.\n    arch                Offline: the architecture skeleton for an export (task\n                        044 M1) — power tree / analog chains / control chains /\n                        buses / intent slots, every judgement a tool cannot make\n                        left as a TODO slot.\n    intent              The DesignIntent contract's rails: `intent audit` lists\n                        the power nets whose voltage only the engineer knows\n                        (issue #65), `intent set-rail` writes one answer into\n                        the contract with provenance user_stated.\n    config              User-level settings in ~/.boardwise/config.json (039\n                        批②). `config get <key>` / `config set <key> <value>` /\n                        `config show`. Exit 0 ok / 2 bad key, bad value or\n                        unreadable file.\n    review-net          Read-only netlist queries for the review line:\n                        --summary, --net, --part, or --from/--to. One JSON\n                        document (boardwise.netQuery/1) per run; no rule is run\n                        and nothing is written.\n    lceda               Read-only status, identity preflight and native DRC\n                        evidence for the official LCEDA CLI.\n    review-official-evidence\n                        Collect one native official-LCEDA-CLI DRC reading\n                        (explicit --cli / --session / --page) and merge it into\n                        report.officialCli.\n\noptions:\n  -h, --help            show this help message and exit\n  --version             Print the CLI version and the embedded connector bundle\n                        version.\n",
     "actions": [
       {
         "optionStrings": [
@@ -787,10 +787,10 @@
           },
           "review-read": {
             "prog": "boardwise review-read",
-            "description": "The 537D fix for the review's worst habit: every question about a report was answered by a hand-written one-off JSON parser, and a missing key read as 「零问题」. This command is the one structured read, and it projects — it never re-gates, renders or writes the report. `--section` is one of: verdict / findings / crossView / coverage / artifacts / netlist. `verdict` is `report.conclusion` and nothing else (a report without it is `status: \"missing\"`; `summary.conclusion` is a sentence and is never promoted to a verdict). `findings` carries the findings list and the triage ledger with `warningsPendingTriage` / `warningsNeedsManual` counted through checkup's own predicates — a `needs-manual` row stays pending. `crossView` copies every board's `crossView` verbatim (`checked: false`, `suspected` and the candidate mappings included) and says `missing` when there is none. `coverage` copies the environment/evidence ledgers and names every absent section in `missingSections` instead of guessing it. `netlist` projects the live capture's own parsed netlist (components, nets, pin names) in sorted order, and answers `missing` with a reason when the capture did not verify, the live schematic is not `ok`, or no netlist artifact was cited; a cited netlist that fails its bytes/sha256/UTF-8/parse proof is exit 2. `artifacts` lists every file the report's machine fields cite (canvas images, channel artifacts, the live capture's own files, then the five standard outputs) with `path`/`exists`/`bytesOnDisk`/`bytesMatch`/`sha256Matches`/`error` per row, `missingOutputs` for absent standard outputs, and a final `status` of ok / missing / unavailable; a citation outside `--out` is refused before it is read. The envelope is `{schema: \"boardwise.review-read/1\", section, report: {path, schema}, payload}` — no `ok` field, because a successful read is not a passed board. The same input bytes produce the same output bytes. Exit codes describe **this read**: 0 projected · 2 unusable input (no report object, broken JSON, a projection that refuses the report, an output that cannot be written) · 3 no `report.json` to read. `--json PATH` may create a new file but never overwrites the report or the products beside it (`report.json`, `report.md`, `board-report.md`, `review-summary.md`, `live-evidence.json`): naming one of those is exit 2 with every byte unchanged.",
+            "description": "The 537D fix for the review's worst habit: every question about a report was answered by a hand-written one-off JSON parser, and a missing key read as 「零问题」. This command is the one structured read, and it projects — it never re-gates, renders or writes the report. `--section` is one of: verdict / findings / crossView / coverage / officialCli / artifacts / netlist. `verdict` is `report.conclusion` and nothing else (a report without it is `status: \"missing\"`; `summary.conclusion` is a sentence and is never promoted to a verdict). `findings` carries the findings list and the triage ledger with `warningsPendingTriage` / `warningsNeedsManual` counted through checkup's own predicates — a `needs-manual` row stays pending. `crossView` copies every board's `crossView` verbatim (`checked: false`, `suspected` and the candidate mappings included) and says `missing` when there is none. `coverage` copies the environment/evidence ledgers and names every absent section in `missingSections` instead of guessing it. `netlist` projects the live capture's own parsed netlist (components, nets, pin names) in sorted order, and answers `missing` with a reason when the capture did not verify, the live schematic is not `ok`, or no netlist artifact was cited; a cited netlist that fails its bytes/sha256/UTF-8/parse proof is exit 2. `artifacts` lists every file the report's machine fields cite (canvas images, channel artifacts, the live capture's own files, then the five standard outputs) with `path`/`exists`/`bytesOnDisk`/`bytesMatch`/`sha256Matches`/`error` per row, `missingOutputs` for absent standard outputs, and a final `status` of ok / missing / unavailable; a citation outside `--out` is refused before it is read. The envelope is `{schema: \"boardwise.review-read/1\", section, report: {path, schema}, payload}` — no `ok` field, because a successful read is not a passed board. The same input bytes produce the same output bytes. Exit codes describe **this read**: 0 projected · 2 unusable input (no report object, broken JSON, a projection that refuses the report, an output that cannot be written) · 3 no `report.json` to read. `--json PATH` may create a new file but never overwrites the report or the products beside it (`report.json`, `report.md`, `board-report.md`, `review-summary.md`, `live-evidence.json`): naming one of those is exit 2 with every byte unchanged.",
             "epilog": null,
             "helpWidth": 80,
-            "help": "usage: boardwise review-read [-h] --out DIR --section SECTION [--json [PATH]]\n\nThe 537D fix for the review's worst habit: every question about a report was\nanswered by a hand-written one-off JSON parser, and a missing key read as 「零问题」.\nThis command is the one structured read, and it projects — it never re-gates,\nrenders or writes the report. `--section` is one of: verdict / findings /\ncrossView / coverage / artifacts / netlist. `verdict` is `report.conclusion` and\nnothing else (a report without it is `status: \"missing\"`; `summary.conclusion`\nis a sentence and is never promoted to a verdict). `findings` carries the\nfindings list and the triage ledger with `warningsPendingTriage` /\n`warningsNeedsManual` counted through checkup's own predicates — a `needs-\nmanual` row stays pending. `crossView` copies every board's `crossView` verbatim\n(`checked: false`, `suspected` and the candidate mappings included) and says\n`missing` when there is none. `coverage` copies the environment/evidence ledgers\nand names every absent section in `missingSections` instead of guessing it.\n`netlist` projects the live capture's own parsed netlist (components, nets, pin\nnames) in sorted order, and answers `missing` with a reason when the capture did\nnot verify, the live schematic is not `ok`, or no netlist artifact was cited; a\ncited netlist that fails its bytes/sha256/UTF-8/parse proof is exit 2.\n`artifacts` lists every file the report's machine fields cite (canvas images,\nchannel artifacts, the live capture's own files, then the five standard outputs)\nwith `path`/`exists`/`bytesOnDisk`/`bytesMatch`/`sha256Matches`/`error` per row,\n`missingOutputs` for absent standard outputs, and a final `status` of ok /\nmissing / unavailable; a citation outside `--out` is refused before it is read.\nThe envelope is `{schema: \"boardwise.review-read/1\", section, report: {path,\nschema}, payload}` — no `ok` field, because a successful read is not a passed\nboard. The same input bytes produce the same output bytes. Exit codes describe\n**this read**: 0 projected · 2 unusable input (no report object, broken JSON, a\nprojection that refuses the report, an output that cannot be written) · 3 no\n`report.json` to read. `--json PATH` may create a new file but never overwrites\nthe report or the products beside it (`report.json`, `report.md`, `board-\nreport.md`, `review-summary.md`, `live-evidence.json`): naming one of those is\nexit 2 with every byte unchanged.\n\noptions:\n  -h, --help         show this help message and exit\n  --out DIR          The `checkup --out` directory holding report.json.\n                     Required: guessing the directory would answer about a\n                     different review.\n  --section SECTION  Which question to answer: verdict / findings / crossView /\n                     coverage / artifacts / netlist. `verdict` is the board-\n                     level answer (`report.conclusion`); `findings` the findings\n                     + triage ledger; `crossView` the per-board cross-view\n                     sections; `coverage` the environment/evidence ledger and\n                     what the report does not carry; `artifacts` every cited\n                     file with its on-disk verification; `netlist` the live\n                     capture's parsed netlist (or why there is none).\n  --json [PATH]      Write the envelope as UTF-8 pretty JSON (stable bytes)\n                     instead of printing it. `-` (and a bare `--json`) prints\n                     it, which is exactly the default. A path inside `--out`\n                     naming one of the five protected inputs is refused before\n                     anything is written.\n",
+            "help": "usage: boardwise review-read [-h] --out DIR --section SECTION [--json [PATH]]\n\nThe 537D fix for the review's worst habit: every question about a report was\nanswered by a hand-written one-off JSON parser, and a missing key read as 「零问题」.\nThis command is the one structured read, and it projects — it never re-gates,\nrenders or writes the report. `--section` is one of: verdict / findings /\ncrossView / coverage / officialCli / artifacts / netlist. `verdict` is\n`report.conclusion` and nothing else (a report without it is `status:\n\"missing\"`; `summary.conclusion` is a sentence and is never promoted to a\nverdict). `findings` carries the findings list and the triage ledger with\n`warningsPendingTriage` / `warningsNeedsManual` counted through checkup's own\npredicates — a `needs-manual` row stays pending. `crossView` copies every\nboard's `crossView` verbatim (`checked: false`, `suspected` and the candidate\nmappings included) and says `missing` when there is none. `coverage` copies the\nenvironment/evidence ledgers and names every absent section in `missingSections`\ninstead of guessing it. `netlist` projects the live capture's own parsed netlist\n(components, nets, pin names) in sorted order, and answers `missing` with a\nreason when the capture did not verify, the live schematic is not `ok`, or no\nnetlist artifact was cited; a cited netlist that fails its\nbytes/sha256/UTF-8/parse proof is exit 2. `artifacts` lists every file the\nreport's machine fields cite (canvas images, channel artifacts, the live\ncapture's own files, then the five standard outputs) with\n`path`/`exists`/`bytesOnDisk`/`bytesMatch`/`sha256Matches`/`error` per row,\n`missingOutputs` for absent standard outputs, and a final `status` of ok /\nmissing / unavailable; a citation outside `--out` is refused before it is read.\nThe envelope is `{schema: \"boardwise.review-read/1\", section, report: {path,\nschema}, payload}` — no `ok` field, because a successful read is not a passed\nboard. The same input bytes produce the same output bytes. Exit codes describe\n**this read**: 0 projected · 2 unusable input (no report object, broken JSON, a\nprojection that refuses the report, an output that cannot be written) · 3 no\n`report.json` to read. `--json PATH` may create a new file but never overwrites\nthe report or the products beside it (`report.json`, `report.md`, `board-\nreport.md`, `review-summary.md`, `live-evidence.json`): naming one of those is\nexit 2 with every byte unchanged.\n\noptions:\n  -h, --help         show this help message and exit\n  --out DIR          The `checkup --out` directory holding report.json.\n                     Required: guessing the directory would answer about a\n                     different review.\n  --section SECTION  Which question to answer: verdict / findings / crossView /\n                     coverage / officialCli / artifacts / netlist. `verdict` is\n                     the board-level answer (`report.conclusion`); `findings`\n                     the findings + triage ledger; `crossView` the per-board\n                     cross-view sections; `coverage` the environment/evidence\n                     ledger and what the report does not carry; `artifacts`\n                     every cited file with its on-disk verification; `netlist`\n                     the live capture's parsed netlist (or why there is none).\n  --json [PATH]      Write the envelope as UTF-8 pretty JSON (stable bytes)\n                     instead of printing it. `-` (and a bare `--json`) prints\n                     it, which is exactly the default. A path inside `--out`\n                     naming one of the five protected inputs is refused before\n                     anything is written.\n",
             "actions": [
               {
                 "optionStrings": [
@@ -831,9 +831,9 @@
                 "default": "None",
                 "type": null,
                 "required": true,
-                "help": "Which question to answer: verdict / findings / crossView / coverage / artifacts / netlist. `verdict` is the board-level answer (`report.conclusion`); `findings` the findings + triage ledger; `crossView` the per-board cross-view sections; `coverage` the environment/evidence ledger and what the report does not carry; `artifacts` every cited file with its on-disk verification; `netlist` the live capture's parsed netlist (or why there is none).",
+                "help": "Which question to answer: verdict / findings / crossView / coverage / officialCli / artifacts / netlist. `verdict` is the board-level answer (`report.conclusion`); `findings` the findings + triage ledger; `crossView` the per-board cross-view sections; `coverage` the environment/evidence ledger and what the report does not carry; `artifacts` every cited file with its on-disk verification; `netlist` the live capture's parsed netlist (or why there is none).",
                 "metavar": "'SECTION'",
-                "choices": "['verdict', 'findings', 'crossView', 'coverage', 'artifacts', 'netlist']"
+                "choices": "['verdict', 'findings', 'crossView', 'coverage', 'officialCli', 'artifacts', 'netlist']"
               },
               {
                 "optionStrings": [
@@ -7660,7 +7660,7 @@
             "description": "Read-only adapter for the official LCEDA Pro CLI. The executable path is explicit; status/preflight never open a project, select a session or run DRC, while `drc` permits only one fixed native read after identity preflight. No subcommand starts a GUI fallback. Static installation metadata is not runtime verification.",
             "epilog": null,
             "helpWidth": 80,
-            "help": "usage: boardwise lceda [-h] {status,preflight,drc} ...\n\nRead-only adapter for the official LCEDA Pro CLI. The executable path is\nexplicit; status/preflight never open a project, select a session or run DRC,\nwhile `drc` permits only one fixed native read after identity preflight. No\nsubcommand starts a GUI fallback. Static installation metadata is not runtime\nverification.\n\npositional arguments:\n  {status,preflight,drc}\n    status              Inspect one explicit installation and its closed runtime\n                        probes.\n    preflight           Verify one explicit session is focused on the expected\n                        project/page.\n    drc                 Collect one read-only native LCEDA DRC evidence\n                        envelope.\n\noptions:\n  -h, --help            show this help message and exit\n",
+            "help": "usage: boardwise lceda [-h] {status,preflight,drc,netlist,render} ...\n\nRead-only adapter for the official LCEDA Pro CLI. The executable path is\nexplicit; status/preflight never open a project, select a session or run DRC,\nwhile `drc` permits only one fixed native read after identity preflight. No\nsubcommand starts a GUI fallback. Static installation metadata is not runtime\nverification.\n\npositional arguments:\n  {status,preflight,drc,netlist,render}\n    status              Inspect one explicit installation and its closed runtime\n                        probes.\n    preflight           Verify one explicit session is focused on the expected\n                        project/page.\n    drc                 Collect one read-only native LCEDA DRC evidence\n                        envelope.\n    netlist             Read the focused schematic's native netlist text (fixed\n                        Protel2).\n    render              Render the focused schematic to one local native PNG\n                        artifact.\n\noptions:\n  -h, --help            show this help message and exit\n",
             "actions": [
               {
                 "optionStrings": [
@@ -8100,8 +8100,434 @@
                         }
                       }
                     ]
+                  },
+                  "netlist": {
+                    "prog": "boardwise lceda netlist",
+                    "description": "Read the native Protel2 netlist after an identity-only schematic preflight. The session, project and page are explicit; the format is fixed and there is no write-back, no PCB DRC, no render and no boardwise verdict.",
+                    "epilog": null,
+                    "helpWidth": 80,
+                    "help": "usage: boardwise lceda netlist [-h] {schematic} ...\n\nRead the native Protel2 netlist after an identity-only schematic preflight. The\nsession, project and page are explicit; the format is fixed and there is no\nwrite-back, no PCB DRC, no render and no boardwise verdict.\n\npositional arguments:\n  {schematic}\n    schematic  Read the Protel2 netlist for the focused schematic page.\n\noptions:\n  -h, --help   show this help message and exit\n",
+                    "actions": [
+                      {
+                        "optionStrings": [
+                          "-h",
+                          "--help"
+                        ],
+                        "dest": "help",
+                        "nargs": "0",
+                        "const": "None",
+                        "default": "'==SUPPRESS=='",
+                        "type": null,
+                        "required": false,
+                        "help": "show this help message and exit",
+                        "metavar": "None",
+                        "choices": "None"
+                      },
+                      {
+                        "optionStrings": [],
+                        "dest": "lceda_netlist_command",
+                        "nargs": "'A...'",
+                        "const": "None",
+                        "default": "None",
+                        "type": null,
+                        "required": true,
+                        "help": null,
+                        "metavar": "None",
+                        "choices": {
+                          "schematic": {
+                            "prog": "boardwise lceda netlist schematic",
+                            "description": "Collect the host's Protel2 netlist text after identity preflight. Empty text is NETLIST_EMPTY and incomplete; it is never a clean or zero-net result.",
+                            "epilog": null,
+                            "helpWidth": 80,
+                            "help": "usage: boardwise lceda netlist schematic [-h] --cli PATH --session ID\n                                         --project UUID --page UUID\n                                         [--json PATH]\n\nCollect the host's Protel2 netlist text after identity preflight. Empty text is\nNETLIST_EMPTY and incomplete; it is never a clean or zero-net result.\n\noptions:\n  -h, --help      show this help message and exit\n  --cli PATH      Explicit lceda-pro.exe path or its installation directory.\n  --session ID\n  --project UUID\n  --page UUID\n  --json PATH     Write the versioned netlist evidence JSON to PATH; its parent\n                  must already exist.\n",
+                            "actions": [
+                              {
+                                "optionStrings": [
+                                  "-h",
+                                  "--help"
+                                ],
+                                "dest": "help",
+                                "nargs": "0",
+                                "const": "None",
+                                "default": "'==SUPPRESS=='",
+                                "type": null,
+                                "required": false,
+                                "help": "show this help message and exit",
+                                "metavar": "None",
+                                "choices": "None"
+                              },
+                              {
+                                "optionStrings": [
+                                  "--cli"
+                                ],
+                                "dest": "cli",
+                                "nargs": "None",
+                                "const": "None",
+                                "default": "None",
+                                "type": null,
+                                "required": true,
+                                "help": "Explicit lceda-pro.exe path or its installation directory.",
+                                "metavar": "'PATH'",
+                                "choices": "None"
+                              },
+                              {
+                                "optionStrings": [
+                                  "--session"
+                                ],
+                                "dest": "session",
+                                "nargs": "None",
+                                "const": "None",
+                                "default": "None",
+                                "type": null,
+                                "required": true,
+                                "help": null,
+                                "metavar": "'ID'",
+                                "choices": "None"
+                              },
+                              {
+                                "optionStrings": [
+                                  "--project"
+                                ],
+                                "dest": "project",
+                                "nargs": "None",
+                                "const": "None",
+                                "default": "None",
+                                "type": null,
+                                "required": true,
+                                "help": null,
+                                "metavar": "'UUID'",
+                                "choices": "None"
+                              },
+                              {
+                                "optionStrings": [
+                                  "--page"
+                                ],
+                                "dest": "page",
+                                "nargs": "None",
+                                "const": "None",
+                                "default": "None",
+                                "type": null,
+                                "required": true,
+                                "help": null,
+                                "metavar": "'UUID'",
+                                "choices": "None"
+                              },
+                              {
+                                "optionStrings": [
+                                  "--json"
+                                ],
+                                "dest": "json_path",
+                                "nargs": "None",
+                                "const": "None",
+                                "default": "''",
+                                "type": null,
+                                "required": false,
+                                "help": "Write the versioned netlist evidence JSON to PATH; its parent must already exist.",
+                                "metavar": "'PATH'",
+                                "choices": "None"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "render": {
+                    "prog": "boardwise lceda render",
+                    "description": "Run one fixed SCH_ManufactureData.getPngFile() read after an identity-only schematic preflight and write the returned PNG to a new local file. The host call takes no arguments; an existing --out is refused rather than overwritten, and the result is evidence, not a visual or boardwise verdict.",
+                    "epilog": null,
+                    "helpWidth": 80,
+                    "help": "usage: boardwise lceda render [-h] {schematic} ...\n\nRun one fixed SCH_ManufactureData.getPngFile() read after an identity-only\nschematic preflight and write the returned PNG to a new local file. The host\ncall takes no arguments; an existing --out is refused rather than overwritten,\nand the result is evidence, not a visual or boardwise verdict.\n\npositional arguments:\n  {schematic}\n    schematic  Read getPngFile() for the focused schematic page.\n\noptions:\n  -h, --help   show this help message and exit\n",
+                    "actions": [
+                      {
+                        "optionStrings": [
+                          "-h",
+                          "--help"
+                        ],
+                        "dest": "help",
+                        "nargs": "0",
+                        "const": "None",
+                        "default": "'==SUPPRESS=='",
+                        "type": null,
+                        "required": false,
+                        "help": "show this help message and exit",
+                        "metavar": "None",
+                        "choices": "None"
+                      },
+                      {
+                        "optionStrings": [],
+                        "dest": "lceda_render_command",
+                        "nargs": "'A...'",
+                        "const": "None",
+                        "default": "None",
+                        "type": null,
+                        "required": true,
+                        "help": null,
+                        "metavar": "None",
+                        "choices": {
+                          "schematic": {
+                            "prog": "boardwise lceda render schematic",
+                            "description": "Collect the host's native schematic PNG after identity preflight. No file name, resolution or format is caller-selectable. An undefined File is RENDER_EMPTY. A multi-page ZIP must match the entire schematic page list by name and number; ambiguous archives are refused. Only the focused PNG is written to a new --out path.",
+                            "epilog": null,
+                            "helpWidth": 80,
+                            "help": "usage: boardwise lceda render schematic [-h] --cli PATH --session ID\n                                        --project UUID --page UUID --out IMAGE\n                                        [--json PATH]\n\nCollect the host's native schematic PNG after identity preflight. No file name,\nresolution or format is caller-selectable. An undefined File is RENDER_EMPTY. A\nmulti-page ZIP must match the entire schematic page list by name and number;\nambiguous archives are refused. Only the focused PNG is written to a new --out\npath.\n\noptions:\n  -h, --help      show this help message and exit\n  --cli PATH      Explicit lceda-pro.exe path or its installation directory.\n  --session ID\n  --project UUID\n  --page UUID\n  --out IMAGE     New local PNG path; its parent must exist and the file must\n                  not.\n  --json PATH     Write the versioned render evidence JSON to PATH; its parent\n                  must already exist.\n",
+                            "actions": [
+                              {
+                                "optionStrings": [
+                                  "-h",
+                                  "--help"
+                                ],
+                                "dest": "help",
+                                "nargs": "0",
+                                "const": "None",
+                                "default": "'==SUPPRESS=='",
+                                "type": null,
+                                "required": false,
+                                "help": "show this help message and exit",
+                                "metavar": "None",
+                                "choices": "None"
+                              },
+                              {
+                                "optionStrings": [
+                                  "--cli"
+                                ],
+                                "dest": "cli",
+                                "nargs": "None",
+                                "const": "None",
+                                "default": "None",
+                                "type": null,
+                                "required": true,
+                                "help": "Explicit lceda-pro.exe path or its installation directory.",
+                                "metavar": "'PATH'",
+                                "choices": "None"
+                              },
+                              {
+                                "optionStrings": [
+                                  "--session"
+                                ],
+                                "dest": "session",
+                                "nargs": "None",
+                                "const": "None",
+                                "default": "None",
+                                "type": null,
+                                "required": true,
+                                "help": null,
+                                "metavar": "'ID'",
+                                "choices": "None"
+                              },
+                              {
+                                "optionStrings": [
+                                  "--project"
+                                ],
+                                "dest": "project",
+                                "nargs": "None",
+                                "const": "None",
+                                "default": "None",
+                                "type": null,
+                                "required": true,
+                                "help": null,
+                                "metavar": "'UUID'",
+                                "choices": "None"
+                              },
+                              {
+                                "optionStrings": [
+                                  "--page"
+                                ],
+                                "dest": "page",
+                                "nargs": "None",
+                                "const": "None",
+                                "default": "None",
+                                "type": null,
+                                "required": true,
+                                "help": null,
+                                "metavar": "'UUID'",
+                                "choices": "None"
+                              },
+                              {
+                                "optionStrings": [
+                                  "--out"
+                                ],
+                                "dest": "out",
+                                "nargs": "None",
+                                "const": "None",
+                                "default": "None",
+                                "type": null,
+                                "required": true,
+                                "help": "New local PNG path; its parent must exist and the file must not.",
+                                "metavar": "'IMAGE'",
+                                "choices": "None"
+                              },
+                              {
+                                "optionStrings": [
+                                  "--json"
+                                ],
+                                "dest": "json_path",
+                                "nargs": "None",
+                                "const": "None",
+                                "default": "''",
+                                "type": null,
+                                "required": false,
+                                "help": "Write the versioned render evidence JSON to PATH; its parent must already exist.",
+                                "metavar": "'PATH'",
+                                "choices": "None"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    ]
                   }
                 }
+              }
+            ]
+          },
+          "review-official-evidence": {
+            "prog": "boardwise review-official-evidence",
+            "description": "Consumes the official LCEDA Pro CLI's native DRC evidence as an **independent** report section. `report.evidence.channels` is a six-channel ledger that a later review-evidence merge would drop, and `report.drc` is the board-level rule section whose counts must not move, so the reading lands in `report.officialCli` (schema boardwise.review-official-evidence/1: source=lceda-cli, sources[] deduped by (kind, mode, pageUuid) with cached/fresh split, superseded[] keeping earlier checkedAt readings, identity{officialProjectUuid, officialPageUuid, reportProjectUuid, verifiedAgainstReport}, notAttempted listing netlist/render when they were not requested). The capture file `<out>/lceda-cli-evidence-<kind>-<mode>-<page>-<sha>.json` is write-once named by its own sha256, and its bytes/sha256 are cited from `sources[].captureFile` so `review-read --section artifacts` and `review finalize` verify it. `--project` omitted means the report's own `source.project.projectUuid`; a supplied project the report does not confirm is refused (exit 2) before any runner starts. Exit codes describe **this collection**: 0 = complete reading, report project verified, capture written and merged; 1 = capture written and merged but the reading is incomplete or the report has no project uuid (verifiedAgainstReport=false); 2 = bad input (no/broken report, illegal flag combination, --project conflict, merge/write failure); 3 = no report.json, or the identity preflight cannot be stated (capture and report untouched). 0 is not a board pass: the board answer stays report.json's `conclusion`.",
+            "epilog": null,
+            "helpWidth": 80,
+            "help": "usage: boardwise review-official-evidence [-h] --out DIR --cli PATH --session ID\n                                          --page UUID --kind {pcb,schematic}\n                                          [--project UUID]\n                                          [--mode {cached,get-fresh}]\n                                          [--include-groups] [--json FILE]\n\nConsumes the official LCEDA Pro CLI's native DRC evidence as an **independent**\nreport section. `report.evidence.channels` is a six-channel ledger that a later\nreview-evidence merge would drop, and `report.drc` is the board-level rule\nsection whose counts must not move, so the reading lands in `report.officialCli`\n(schema boardwise.review-official-evidence/1: source=lceda-cli, sources[]\ndeduped by (kind, mode, pageUuid) with cached/fresh split, superseded[] keeping\nearlier checkedAt readings, identity{officialProjectUuid, officialPageUuid,\nreportProjectUuid, verifiedAgainstReport}, notAttempted listing netlist/render\nwhen they were not requested). The capture file `<out>/lceda-cli-\nevidence-<kind>-<mode>-<page>-<sha>.json` is write-once named by its own sha256,\nand its bytes/sha256 are cited from `sources[].captureFile` so `review-read\n--section artifacts` and `review finalize` verify it. `--project` omitted means\nthe report's own `source.project.projectUuid`; a supplied project the report\ndoes not confirm is refused (exit 2) before any runner starts. Exit codes\ndescribe **this collection**: 0 = complete reading, report project verified,\ncapture written and merged; 1 = capture written and merged but the reading is\nincomplete or the report has no project uuid (verifiedAgainstReport=false); 2 =\nbad input (no/broken report, illegal flag combination, --project conflict,\nmerge/write failure); 3 = no report.json, or the identity preflight cannot be\nstated (capture and report untouched). 0 is not a board pass: the board answer\nstays report.json's `conclusion`.\n\noptions:\n  -h, --help            show this help message and exit\n  --out DIR             The `checkup --out` directory holding report.json (the\n                        merge target).\n  --cli PATH            Explicit official CLI path (lceda-pro.exe or its install\n                        directory).\n  --session ID          The explicit live CLI session id, exactly as `lceda\n                        session list` prints it.\n  --page UUID           The focused page UUID the reading must prove (compared\n                        verbatim).\n  --kind {pcb,schematic}\n                        Which native DRC to read: pcb (cached/get-fresh) or\n                        schematic (one fixed fresh read).\n  --project UUID        Expected project UUID. Omit to use\n                        report.source.project.projectUuid; a supplied value the\n                        report does not confirm is exit 2 with no runner call.\n  --mode {cached,get-fresh}\n                        PCB only: cached (the host's cached result, default) or\n                        get-fresh (one fresh detailed read). Refused for --kind\n                        schematic.\n  --include-groups      PCB + --mode get-fresh only: ask the native read for\n                        groups.\n  --json FILE           Also write this command's own result envelope here\n                        (pretty JSON).\n",
+            "actions": [
+              {
+                "optionStrings": [
+                  "-h",
+                  "--help"
+                ],
+                "dest": "help",
+                "nargs": "0",
+                "const": "None",
+                "default": "'==SUPPRESS=='",
+                "type": null,
+                "required": false,
+                "help": "show this help message and exit",
+                "metavar": "None",
+                "choices": "None"
+              },
+              {
+                "optionStrings": [
+                  "--out"
+                ],
+                "dest": "out",
+                "nargs": "None",
+                "const": "None",
+                "default": "None",
+                "type": null,
+                "required": true,
+                "help": "The `checkup --out` directory holding report.json (the merge target).",
+                "metavar": "'DIR'",
+                "choices": "None"
+              },
+              {
+                "optionStrings": [
+                  "--cli"
+                ],
+                "dest": "cli",
+                "nargs": "None",
+                "const": "None",
+                "default": "None",
+                "type": null,
+                "required": true,
+                "help": "Explicit official CLI path (lceda-pro.exe or its install directory).",
+                "metavar": "'PATH'",
+                "choices": "None"
+              },
+              {
+                "optionStrings": [
+                  "--session"
+                ],
+                "dest": "session",
+                "nargs": "None",
+                "const": "None",
+                "default": "None",
+                "type": null,
+                "required": true,
+                "help": "The explicit live CLI session id, exactly as `lceda session list` prints it.",
+                "metavar": "'ID'",
+                "choices": "None"
+              },
+              {
+                "optionStrings": [
+                  "--page"
+                ],
+                "dest": "page",
+                "nargs": "None",
+                "const": "None",
+                "default": "None",
+                "type": null,
+                "required": true,
+                "help": "The focused page UUID the reading must prove (compared verbatim).",
+                "metavar": "'UUID'",
+                "choices": "None"
+              },
+              {
+                "optionStrings": [
+                  "--kind"
+                ],
+                "dest": "kind",
+                "nargs": "None",
+                "const": "None",
+                "default": "None",
+                "type": null,
+                "required": true,
+                "help": "Which native DRC to read: pcb (cached/get-fresh) or schematic (one fixed fresh read).",
+                "metavar": "None",
+                "choices": "('pcb', 'schematic')"
+              },
+              {
+                "optionStrings": [
+                  "--project"
+                ],
+                "dest": "project",
+                "nargs": "None",
+                "const": "None",
+                "default": "''",
+                "type": null,
+                "required": false,
+                "help": "Expected project UUID. Omit to use report.source.project.projectUuid; a supplied value the report does not confirm is exit 2 with no runner call.",
+                "metavar": "'UUID'",
+                "choices": "None"
+              },
+              {
+                "optionStrings": [
+                  "--mode"
+                ],
+                "dest": "mode",
+                "nargs": "None",
+                "const": "None",
+                "default": "None",
+                "type": null,
+                "required": false,
+                "help": "PCB only: cached (the host's cached result, default) or get-fresh (one fresh detailed read). Refused for --kind schematic.",
+                "metavar": "None",
+                "choices": "('cached', 'get-fresh')"
+              },
+              {
+                "optionStrings": [
+                  "--include-groups"
+                ],
+                "dest": "include_groups",
+                "nargs": "0",
+                "const": "True",
+                "default": "False",
+                "type": null,
+                "required": false,
+                "help": "PCB + --mode get-fresh only: ask the native read for groups.",
+                "metavar": "None",
+                "choices": "None"
+              },
+              {
+                "optionStrings": [
+                  "--json"
+                ],
+                "dest": "json_path",
+                "nargs": "None",
+                "const": "None",
+                "default": "''",
+                "type": null,
+                "required": false,
+                "help": "Also write this command's own result envelope here (pretty JSON).",
+                "metavar": "'FILE'",
+                "choices": "None"
               }
             ]
           }
@@ -8258,6 +8684,12 @@
       ],
       "lceda": [
         0,
+        2,
+        3
+      ],
+      "review-official-evidence": [
+        0,
+        1,
         2,
         3
       ]

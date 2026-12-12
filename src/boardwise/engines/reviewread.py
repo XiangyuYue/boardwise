@@ -80,6 +80,15 @@ import json
 from .checkup import triage_slot_is_closed, triage_slot_is_manual
 from .evidence import CHANNEL_ARCHIVE_PCB, CHANNEL_ORDER
 
+#: ``report.officialCli`` — the official LCEDA CLI's native DRC section, merged
+#: by ``review-official-evidence``. Spelled here rather than imported from
+#: ``engines.officialcli``: this projection module must not reach into the
+#: CLI/adapter layer (an import whose name ends in ``cli`` is refused by the
+#: module-purity test), and these two strings are the section contract itself —
+#: the consumption tests keep them in step with ``engines.officialcli``.
+OFFICIAL_CLI_KEY = "officialCli"
+NOT_ATTEMPTED_CHANNELS = ("netlist", "render")
+
 #: The envelope every section is wrapped in by the CLI. Frozen: the 537D3 plugin
 #: and the finalize validator both key off it, and it deliberately carries no
 #: ``ok``-ish field — a successful *read* must not be mistakable for a passed
@@ -97,6 +106,7 @@ REVIEW_READ_SECTIONS = (
     "findings",
     "crossView",
     "coverage",
+    "officialCli",
     "artifacts",
     "netlist",
 )
@@ -660,6 +670,27 @@ def _artifact_rows(report: dict) -> list[dict]:
                 }
             )
 
+    official_cli = report.get(OFFICIAL_CLI_KEY)
+    official_sources = (
+        official_cli.get("sources") if isinstance(official_cli, dict) else None
+    )
+    for item in official_sources if isinstance(official_sources, list) else []:
+        if not isinstance(item, dict):
+            continue
+        capture_file = item.get("captureFile")
+        if not isinstance(capture_file, dict):
+            # A source row without its capture file is still a citation the
+            # report failed to make: keep the (empty) row so the CLI names it
+            # `missing-file` instead of the reading vanishing from the file list.
+            capture_file = {}
+        rows.append(
+            {
+                "source": "officialCli.sources.captureFile",
+                "channel": "{}/{}".format(item.get("kind") or "?", item.get("mode") or "?"),
+                "artifact": copy.deepcopy(capture_file),
+            }
+        )
+
     for name, kind in REVIEW_OUTPUT_ARTIFACTS:
         rows.append(
             {
@@ -739,6 +770,51 @@ def _artifacts_projection(report: dict) -> dict:
     }
 
 
+def _official_cli_projection(report: dict) -> dict:
+    """The official CLI's native DRC evidence, or an explicit absence.
+
+    ``report.officialCli`` is merged by ``review-official-evidence`` as its own
+    root-level section (not an ``evidence.channels`` row, not ``report.drc``).
+    This projection hands it back whole and adds the two facts a reader needs
+    beside it: which channels the command did **not** attempt (``notAttempted``)
+    and that the section is evidence, never a board answer.
+
+    A missing section is ``status: "missing"`` with ``section: None`` — a report
+    that never collected the native reading must not be readable as 「native DRC
+    clean」, and an empty stand-in section would be exactly that.
+    """
+    section = report.get(OFFICIAL_CLI_KEY)
+    if not isinstance(section, dict):
+        return {
+            "status": "missing",
+            "section": None,
+            "sources": [],
+            "notAttempted": list(NOT_ATTEMPTED_CHANNELS),
+            "note": (
+                "报告没有 officialCli 节：官方 CLI 的原生 DRC 证据未采集"
+                "（缺节不等于「没有 DRC 问题」，也不等于已经读过）"
+            ),
+        }
+    sources = [
+        copy.deepcopy(row)
+        for row in section.get("sources") or []
+        if isinstance(row, dict)
+    ]
+    not_attempted = [
+        str(name) for name in section.get("notAttempted") or [] if isinstance(name, str)
+    ]
+    return {
+        "status": "ok",
+        "section": copy.deepcopy(section),
+        "sources": sources,
+        "notAttempted": not_attempted,
+        "note": (
+            "这是官方 CLI 的原生读数清单；`complete` 只说读数读全了，"
+            "不是板级结论（板级答案只认 report.conclusion）"
+        ),
+    }
+
+
 #: ``--section`` name → projection. One table, so the CLI's argparse choices and
 #: the dispatch cannot drift apart (a new section is one row, not two edits).
 _PROJECTIONS = {
@@ -746,6 +822,7 @@ _PROJECTIONS = {
     "findings": _findings_projection,
     "crossView": _cross_view_projection,
     "coverage": _coverage_projection,
+    "officialCli": _official_cli_projection,
     "artifacts": _artifacts_projection,
     "netlist": _netlist_projection,
 }

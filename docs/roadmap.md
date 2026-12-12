@@ -17,7 +17,7 @@
 
 - **绘制线当前验收对象是 Test V4 的反激功率级。** 目标是读者从绕组、开关、整流方向和反馈实线一眼认出反激。五岛候选能编译，盲读仍需从网名推断拓扑。四岛试验接通了输出取样实线，整页仍被拒绝。工作树修复、现场图及后续四轮各自的状态见[绘制线计划](../tasks/draw-line.md)和[同一电路的两种布局](../evidence/draw-sample-review/REPORT.md)。
 
-- **2026-12-05 现状摘要（三层分开读：工作树 / 本机 beta / 规划，别把一层读成另一层）**：
+- **2026-12-05 现状摘要（分层读：工作树 / 本机 beta / 官方 CLI，别把一层读成另一层）**：
   **工作树**——700AN 跨岛零铜已落规则：页级 `flow.mainPath` 的模块间边由
   `engines/pagecompiler.py` 在**编译前具名拒绝**，`engines/readability.py` 对**声明与实际
   跨模块导体**双硬拒；原始坏 RC 输入 `ok=False / 0 候选`。同批单岛 RC 两候选机器
@@ -29,11 +29,29 @@
   返 `ok=true / 2 候选`、`draw plan` 返 `ok=true / outcome=planned`，旧坏 RC 仍 `ok=false`；
   同一 RC 后端 compile 三次 **0.418 / 0.442 / 0.425 s（均值 0.428 s）**，几何一致。
   **这是本机安装，不是发布、不是可迁移包，也没有视觉通过**；性能只覆盖 4 器件单岛 RC 的
-  `draw compile` 墙钟。**规划**——官方 LCEDA CLI 只做**可选事实提供器**：现有
-  `src/boardwise/lceda_cli.py` 是 assembly 层的**封闭只读** DRC adapter（PCB cached /
-  PCB fresh / schematic fresh），**官方真实 session 未验证**、顶层 CLI/DSH 未接、
-  netlist/render 未接；下一批只做 doctor/session 发现 + identity-only 执行前 R1
-  （`tasks/lceda_cli_session_preflight.md`）。记录见 `tasks/700ap_dsh_beta.md` 与
+  `draw compile` 墙钟。**官方 CLI（2026-12-07 更新，主通道口径）**——
+  `src/boardwise/lceda_cli.py` 仍是 assembly 层的**封闭只读** adapter
+  （三种 DRC、原理图网表和原生渲染），命令面
+  `boardwise lceda status | preflight | drc | netlist | render` 已接顶层 CLI；在**正常标签宿主**上、官方
+  `4.1.123` 下，直接 CLI 已验 `status` `runtimeVerified=true`、`test V4` 的
+  `b6fbe5be75b71b39` 页 preflight complete 与 **26 条原生 warn**（退出 0 = 证据完整读取，
+  **不是干净**）。真实 DSH 三工具调用也已验：当前 `d87d88fe7344edee` 页 preflight
+  complete、原生 schematic DRC 为 0 项；该 0 项只限当前页，不是整板结论。
+  同一 PCB `260f9f1388330f3c` 的 cached 为 1 条 `Import Changes / Netlist Error`，
+  fresh + groups 为 0 项，两份 `checkedAt` 并列保留。**netlist / native render / review 消费
+  三项也已验（2026-12-07，同一真实宿主）**：`boardwise_lceda_netlist` 取回 38,563 B / 2,792 行
+  Protel2（43 器件段、40 网络段，payload SHA `1bf23b3a…01da2`）；`boardwise_lceda_render` 的
+  原生 PNG 281,796 B / 1191×846、SHA `82C1639B…C1E750`、视觉非空；真实 DSH 另调
+  `boardwise_review_official_evidence`，把 schematic get-fresh 合并进 `report.officialCli`
+  独立节（capture 4,458 B、SHA `c19d9f33…1c7295`、`verifiedAgainstReport=true`），
+  `boardwise_review_read` 支持 `section=officialCli`，合并前后九个 verdict/counts 键
+  `VERDICT_FIELDS_CHANGED=[]`，当时插件 **23 个工具**。报告 `conclusion` 仍是 `incomplete`
+  （76 ERROR）、`mayClaimPassed:false`——退出 0 只表示证据完整读取，不是 clean、不可投板。
+  也不暴露任意 JS `invoke`。记录见 `evidence/lceda-cli-netlist/PCB1-ACCEPTANCE.md`、
+  `evidence/lceda-cli-render/PCB1-ACCEPTANCE.md`、`evidence/lceda-cli-review/REAL-ACCEPTANCE.md`、
+  `evidence/lceda-cli-review/REAL-DSH.md`、`evidence/lceda-cli-dsh/REAL-CALL.md`、
+  `evidence/lceda-cli-dsh/PCB-ACCEPTANCE.md`、`tasks/lceda_cli_transport.md`、
+  `tasks/lceda_cli_session_preflight.md`、`tasks/700ap_dsh_beta.md` 与
   `outputs/beta/700an-20261205/INSTALL.md`。
 
 - **2026-11-30 现状（本轮收口）**：`0.6.4` 已在树内准备（`a9a13e0`，**未发布**；对外正式版仍 `v0.6.3`）。`64bd75b`（621A-E5）把 review 切片迁到 Rust 并让 `auto` 成为默认；Python 旧实现的逐切片退役（`tasks/621e_retirement_plan.md`）**待批、未执行**。**绘制线**：本线域洞已收口（`evidence/FIXLINE/README.md`），只剩 `628A-02`（母线需绕组分界）、`626A-03`（`ROLES` 词表）、`H639B-2` 的 `straight` 半条三条需扩模型；11-29/11-30 两条 HEAD 红已消（一条 PASSED、一条走 147 闸的既有 skip）。**审查线**：`654–659` 关闭 `643A-1…9` 与 `640A-N2`（空白 C-number 同桶、同板冲突丢失、Markdown 注入等），联合 **913 passed**、货架 `--check` 幂等；`#87②` 仍**未解决**、`#87⑤` **在线未复测**。**未验收**：干净树全量停在 `23 failed / 14706 passed`（691b 之后未复跑），不能写全仓全绿。
@@ -548,7 +566,7 @@ review 与 draw 可以独立派小批，shared parser/model/bridge/core/CLI 的�
 540B 的行为证据见 `evidence/540/b-behavior-equivalence.md`，540C 的完成定义见
 `tasks/540c_rust_platform.md`。任何发布、真实工程写、git 写或 worktree 操作仍需岳逐次批准。
 
-### C. 本机 DSH beta 与官方 LCEDA CLI（2026-12-05，均为未发布/规划）
+### C. 本机 DSH beta 与官方 LCEDA CLI（2026-12-05 起；2026-12-07 主通道口径，均未发布）
 
 **本机 beta 实测（部署适配，不是发版）**：`boardwise-dsh 0.6.5-beta.700an.2` 经
 `plugin_manager install_bundle` 装进本机 desktop profile（`application=applied`、bundle
@@ -563,11 +581,28 @@ TypeScript 不做候选/发现/严重级/结论判断，也没有第二套实现
 未视觉通过、未正式发布，**不是可迁移包**；性能只限 4 器件单岛 RC 的 `draw compile` 后端墙钟
 （0.418 / 0.442 / 0.425 s，均值 0.428 s），不含模型推理与 DSH 工具调度。
 
-**官方 LCEDA CLI：可选事实提供器（规划）**：`src/boardwise/lceda_cli.py` 已是 assembly 层的
-封闭只读 DRC adapter（operation 只有 PCB cached / PCB fresh / schematic fresh，不暴露官方
-客户端的任意 JS `invoke`，缺答案不当"无发现"，证据带 invocation/transport），**官方真实
-session 未验证**，顶层 CLI 与 DSH 都未接。后续顺序是：**只做 doctor/session 发现 +
-identity-only 执行前 R1**（`tasks/lceda_cli_session_preflight.md`）→ **netlist / native render**
-→ **DSH 薄适配** → **独立授权的写**。它的定位是**可选官方事实提供器**，不替换 bridge、
-离线模型与审查 verdict；多 session 必须显式选择，不自动 open/stop/close/abort/mode switch
-或切页，只碰任务书逐字点名的 `test V4`。
+**官方 LCEDA CLI：主通道口径（岳 2026-12-07 决定；此前写「可选事实提供器」）**：
+`src/boardwise/lceda_cli.py` 是 assembly 层的封闭只读 adapter（PCB cached / fresh、原理图
+fresh DRC、网表和渲染，**不暴露官方客户端的任意 JS `invoke`**，缺答案不当"无发现"，
+证据带 invocation/transport，schema `boardwise.lceda-cli-evidence/1`），命令面
+`boardwise lceda status | preflight | drc | netlist | render` 已在顶层 CLI。**已验（2026-12-07，正常标签宿主的
+未发布 exe + 官方 `4.1.123`）**：直接 CLI 在 `b6fbe5be75b71b39` 页取得 26 条原生 warn
+（`state=failed`，退出 0 只表示证据完整读取，不算干净）；真实 DSH 三工具调用也已验，
+`status` `runtimeVerified=true`（doctor `connected=true` / `versionMatch=true`），当前
+`d87d88fe7344edee` 页 `preflight` `coverage.complete=true`、原生 schematic DRC 为 0 项，
+只限该页，证据见 `evidence/lceda-cli-dsh/REAL-CALL.md`。
+PCB `260f9f1388330f3c` cached 为 1 条网表不一致、fresh + groups 为 0 项，两个
+`checkedAt` 不混写，见 `evidence/lceda-cli-dsh/PCB-ACCEPTANCE.md`。
+**三项消费已验**（2026-12-07：netlist 38,563 B / 2,792 行、render PNG 281,796 B / 1191×846、
+review 合并 `report.officialCli` 且 `VERDICT_FIELDS_CHANGED=[]`，工具面 23 个；报告仍
+`incomplete`/76 ERROR，见 `evidence/lceda-cli-netlist/PCB1-ACCEPTANCE.md`、
+`evidence/lceda-cli-render/PCB1-ACCEPTANCE.md` 与 `evidence/lceda-cli-review/REAL-DSH.md`）。
+**2026-12-12 更新**：12 月 9 日已改用 [`getNetlistFile`](../tasks/lceda_cli_netlist_file.md)；
+[多页 ZIP 选图](../tasks/lceda_cli_render_zip.md)经用户核对 P16（7/7，148,377 B）与独立渲染一致。
+报告入口只合并 DRC，后续按需接入网表和图片。大于 8 MiB 的响应未实测；
+真实 bridge 的 `review_evidence` 受既有检查点闸阻塞、`review finalize` 因原报告
+222 项人工摘要未签。它不产出 verdict、
+不替换离线模型；bridge 保留为**兼容回退**，`source=lceda-cli` 与 bridge 证据不混。
+多 session 必须显式选择，不自动 open/stop/close/abort/mode switch 或切页，只碰任务书逐字
+点名的 `test V4`；**Low 完整性标签宿主（如 `E:\boardwise` 树内）启动的 exe 必须失败**，
+验收要用正常标签位置或用户 Medium 会话启动的 exe。

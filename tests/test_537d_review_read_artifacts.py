@@ -501,7 +501,10 @@ def test_projection_touches_no_filesystem(monkeypatch):
 
 def test_artifacts_is_registered_between_coverage_and_netlist():
     assert "artifacts" in REVIEW_READ_SECTIONS
-    assert REVIEW_READ_SECTIONS.index("artifacts") == REVIEW_READ_SECTIONS.index("coverage") + 1
+    # 701: `officialCli` sits between `coverage` and `artifacts`, so the
+    # evidence list keeps its place directly before the file list.
+    assert REVIEW_READ_SECTIONS.index("officialCli") == REVIEW_READ_SECTIONS.index("coverage") + 1
+    assert REVIEW_READ_SECTIONS.index("artifacts") == REVIEW_READ_SECTIONS.index("officialCli") + 1
     assert REVIEW_READ_SECTIONS[-1] == "netlist"
 
 

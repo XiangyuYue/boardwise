@@ -3807,6 +3807,136 @@ def stale_mark_rows(section: dict) -> list[str]:
     return rows
 
 
+def render_official_cli_markdown(section: object) -> list[str]:
+    """The guarded ``officialCli`` section of ``report.md`` (701 consumption).
+
+    Renders **only** the report's own ``officialCli`` section, and renders
+    nothing at all when the key is absent (a report that never ran
+    ``review-official-evidence`` renders exactly as before). The section is
+    evidence: every line here is a reading the CLI produced, plus the one fact
+    this command may state about it (whether it was read whole and whether it was
+    verified to be *this* report's design). It never prints a passed/failed board
+    answer, never a violation judgement, and never changes a count — «evidence
+    collected» and «board ok» are different sentences.
+
+    A section whose shape is not the one this module merges is named and skipped
+    rather than guessed at: the markdown must not read a foreign object as its
+    own reading.
+    """
+    if not isinstance(section, dict):
+        return []
+    schema = section.get("schema")
+    if schema not in (None, "", "boardwise.review-official-evidence/1"):
+        return [
+            "## 官方 CLI 原生证据（officialCli）",
+            "",
+            f"> `report.officialCli.schema` 是 `{schema}`，本渲染器只认 "
+            "`boardwise.review-official-evidence/1`；这一节未渲染（读数仍在 "
+            "`report.json` 里）",
+            "",
+        ]
+    identity = section.get("identity") if isinstance(section.get("identity"), dict) else {}
+    sources = [row for row in section.get("sources") or [] if isinstance(row, dict)]
+    not_attempted = [
+        str(name) for name in section.get("notAttempted") or [] if isinstance(name, str)
+    ]
+    lines = ["## 官方 CLI 原生证据（officialCli）", ""]
+    lines.append(
+        f"- 来源：`{section.get('source') or 'lceda-cli'}`"
+        "（官方 LCEDA Pro CLI 的原生读数，不经 bridge；与 bridge 证据不混）"
+    )
+    lines.append(f"- 采集记录：`{section.get('updatedAt') or '未记录'}`")
+    verified = identity.get("verifiedAgainstReport") is True
+    lines.append(
+        "- 身份：官方工程 `{}` / 页 `{}`；报告工程 `{}`；核实：{}".format(
+            identity.get("officialProjectUuid") or "未记录",
+            identity.get("officialPageUuid") or "未记录",
+            identity.get("reportProjectUuid") or "未记录",
+            "已核实（同一设计）"
+            if verified
+            else "未核实（不声称采到的是这份报告的设计）",
+        )
+    )
+    lines.append(
+        "- 未采集："
+        + (
+            "、".join(f"`{name}`" for name in not_attempted)
+            + "（notAttempted：既不是「没有发现问题」，也没有声称已采集）"
+            if not_attempted
+            else "未记录（本节不补造覆盖账）"
+        )
+    )
+    lines.append("")
+    if not sources:
+        lines.append(
+            "> 本节没有任何 `sources[]` 读数：`officialCli` 存在但没有采集记录，"
+            "不能读成「原生 DRC 干净」"
+        )
+        lines.append("")
+        return lines
+    for row in sources:
+        coverage = row.get("coverage") if isinstance(row.get("coverage"), dict) else {}
+        capture = row.get("captureFile") if isinstance(row.get("captureFile"), dict) else {}
+        lines.append(
+            "### `{}` · `{}` · 页 `{}`".format(
+                row.get("kind") or "?",
+                row.get("mode") or "?",
+                row.get("pageUuid") or "?",
+            )
+        )
+        lines.append("")
+        if row.get("includeGroups") is True:
+            lines.append("- 本次原生读取请求了分组（`includeGroups=true`）")
+        lines.append(
+            "- 采集时间：`{}`；读数完整：{}；原生状态：`{}`".format(
+                row.get("checkedAt") or "未记录",
+                "是" if row.get("complete") is True else "否（按 incomplete 读）",
+                coverage.get("state") or "unreadable",
+            )
+        )
+        counts = [
+            f"{label}={coverage.get(key)}"
+            for key, label in (
+                ("totalCount", "totalCount"),
+                ("failedItems", "failedItems"),
+                ("violationsReturned", "返回条目"),
+            )
+            if coverage.get(key) is not None
+        ]
+        if counts:
+            lines.append("- 原生计数：" + "；".join(counts))
+        if coverage.get("reason"):
+            lines.append(f"- 不完整原因：{coverage.get('reason')}")
+        if row.get("error"):
+            error = row["error"] if isinstance(row["error"], dict) else {}
+            lines.append(
+                "- 错误：`{}` {}".format(
+                    error.get("code") or "error", error.get("message") or ""
+                ).rstrip()
+            )
+        if capture.get("file"):
+            lines.append(
+                "- capture：`{}`（bytes={}，sha256=`{}`）".format(
+                    capture.get("file"),
+                    capture.get("bytes"),
+                    capture.get("sha256"),
+                )
+            )
+        lines.append("")
+    if section.get("superseded"):
+        lines.append(
+            f"- 另有 {len(section['superseded'])} 条被同一 (kind, mode, 页) 新读数替换的"
+            "历史记录，保留在 `report.officialCli.superseded[]`（不同 checkedAt 不互相覆盖）"
+        )
+        lines.append("")
+    lines.append(
+        "> 本节只是原生证据清单：它不改变 `conclusion`、计数、分诊或交付披露，"
+        "也不把 `complete=true` 读成「板子通过」。"
+    )
+    lines.append("")
+    return lines
+
+
 def _render_guarded(lines: list[str], name: str, body) -> None:
     """Render one section of report.md; a section that raises costs its own (189B ④).
 
@@ -6708,6 +6838,17 @@ def _render_report_markdown(lines: list[str], report: dict) -> None:
         lines,
         "证据覆盖（evidence）",
         lambda: lines.extend(render_evidence_markdown(report.get(EVIDENCE_KEY))),
+    )
+    # 701: the official CLI's native DRC reading is its **own** root-level
+    # section, not a channel in the closed six-channel ledger and not a count in
+    # `report.drc`. Additive and guarded: a report without `officialCli` renders
+    # exactly as before, and a rendering fault costs this section only.
+    _render_guarded(
+        lines,
+        "官方 CLI 原生证据（officialCli）",
+        lambda: lines.extend(
+            render_official_cli_markdown(report.get("officialCli"))
+        ),
     )
     # 041 S1: the cross-board channel, right after the coverage sections and
     # before any verdict-bearing one. It discloses what the reading **cannot**

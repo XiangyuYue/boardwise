@@ -72,6 +72,12 @@ const TOOL_ORDER = [
   'boardwise_draw_plan',
   'boardwise_review_net',
   'boardwise_draw_explain',
+  'boardwise_lceda_status',
+  'boardwise_lceda_preflight',
+  'boardwise_lceda_drc',
+  'boardwise_lceda_netlist',
+  'boardwise_lceda_render',
+  'boardwise_review_official_evidence',
 ] as const
 
 /** Everything before the finalize tool: registered without touching projections. */

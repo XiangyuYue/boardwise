@@ -31,6 +31,8 @@ EXPECTED_COMMANDS = [
     "review-net",
     # LCEDA CLI status/preflight is appended after all historical commands.
     "lceda",
+    # Official LCEDA evidence is merged into an existing report, not a new checkup.
+    "review-official-evidence",
 ]
 
 POSITIVE_INPUTS = [

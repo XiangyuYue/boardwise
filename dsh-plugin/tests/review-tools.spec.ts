@@ -221,6 +221,54 @@ describe('boardwise_review_read: structured read through --json', () => {
     }
   })
 
+  it('accepts section=officialCli and returns that section untouched', async () => {
+    const out = tempDir('boardwise-out-')
+    const official = {
+      schema: 'boardwise.review-read/1',
+      section: 'officialCli',
+      report: { path: join(out, 'report.json'), schema: 'boardwise.checkup-report/1' },
+      payload: {
+        present: true,
+        source: 'lceda-cli',
+        complete: false,
+        verifiedAgainstReport: false,
+        sources: [{ kind: 'pcb', mode: 'get-fresh', pageUuid: 'page-uuid' }],
+        notAttempted: ['netlist', 'render'],
+      },
+    }
+    let jsonPath = ''
+    const mock = installSpawn((child, _command, args) => {
+      jsonPath = flagValue(args, '--json') as string
+      writeJson(jsonPath, official)
+      child.finish(0)
+    })
+
+    // The section is one of the documented enum values; the CLI's envelope is
+    // the answer, and this plugin neither re-projects nor re-gates it.
+    expect((tool('boardwise_review_read').parameters['section'] as { enum: readonly string[] }).enum)
+      .toContain('officialCli')
+    expect(tool('boardwise_review_read').description).toMatch(/officialCli/)
+
+    const value = await callObject('boardwise_review_read', { out, section: 'officialCli' })
+    expect(value).toEqual(official)
+    expect(spawnedCommand(mock).slice(1)).toEqual([
+      'review-read', '--out', out, '--section', 'officialCli', '--json', jsonPath,
+    ])
+  })
+
+  it('refuses a section the CLI did not answer for', async () => {
+    const out = tempDir('boardwise-out-')
+    installSpawn((child, _command, args) => {
+      writeJson(flagValue(args, '--json') as string, {
+        ...envelope,
+        section: 'officialCli',
+        payload: { present: false },
+      })
+      child.finish(0)
+    })
+    await expect(call('boardwise_review_read', { out, section: 'findings' })).rejects.toThrow(/section/i)
+  })
+
   it('treats a cancelled run as an error even when the file already exists', async () => {
     const out = tempDir('boardwise-out-')
     installSpawn((child, _command, args) => {

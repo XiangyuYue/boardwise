@@ -271,8 +271,11 @@ def test_the_scan_sees_the_package():
     # planner reads, with no coordinate decision of its own.
     # 179 since 0.6.6 added `engines/lcedaapply.py` (assembly): the closed
     # official-CLI write transport consumes ChangePlan but makes no layout decision.
-    assert len(PATHS) == 179, (
-        f"found {len(PATHS)} modules, expected the 179 this batch owns — "
+    # 180 since the official-CLI consumption batch added `engines/officialcli.py`
+    # (review): the independent `report.officialCli` evidence section — a pure
+    # merge/projection module that makes no subprocess call of its own.
+    assert len(PATHS) == 180, (
+        f"found {len(PATHS)} modules, expected the 180 this batch owns — "
         "a new module needs an owner line in contracts/module-owners.json"
     )
     assert {"core", "parsers", "rules", "engines", "bridge"} <= {

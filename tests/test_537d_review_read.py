@@ -517,7 +517,11 @@ def test_schema_and_sections_are_the_contract_names():
     assert REVIEW_READ_SCHEMA == "boardwise.review-read/1"
     # 537D1a2b adds exactly one section, between `coverage` and `netlist`; the
     # four earlier ones and the netlist keep their places and signatures.
-    assert tuple(REVIEW_READ_SECTIONS) == (*SECTIONS[:-1], "artifacts", SECTIONS[-1])
+    # 701 adds exactly one more, `officialCli`, between `coverage` and
+    # `artifacts`; nothing else moves.
+    assert tuple(REVIEW_READ_SECTIONS) == (
+        *SECTIONS[:-1], "officialCli", "artifacts", SECTIONS[-1]
+    )
 
 
 @pytest.mark.parametrize("section", SECTIONS)

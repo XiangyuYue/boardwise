@@ -770,7 +770,9 @@ def test_envelope_schema_and_section_vocabulary_are_stable():
     assert tuple(REVIEW_READ_SECTIONS)[:4] == OTHER_SECTIONS
     # 537D1a2b inserts `artifacts` between the four earlier sections and
     # `netlist`; neither of those moved or changed shape.
-    assert tuple(REVIEW_READ_SECTIONS) == OTHER_SECTIONS + ("artifacts", "netlist")
+    assert tuple(REVIEW_READ_SECTIONS) == OTHER_SECTIONS + (
+        "officialCli", "artifacts", "netlist"
+    )
 
 
 def test_fixture_matches_the_live_merge_contract():

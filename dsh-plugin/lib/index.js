@@ -5,6 +5,7 @@
 import { isPendingRegistration } from './review-finalize.js';
 import { createDatasheetFlowGate, registerDatasheetFlowProjection, } from './datasheet-flow.js';
 import { registerDrawTools } from './draw-tools.js';
+import { registerLcedaTools } from './lceda-tools.js';
 import { registerNetQueries } from './net-queries.js';
 import { registerPartsHunt } from './parts-hunt.js';
 import { registerPcbConnection } from './pcb-connection.js';
@@ -75,6 +76,12 @@ function publish(ctx, finalizeReader, stageReader, datasheetReader) {
     // no projection, so they land after draw and before the delivery gate — one
     // contract, two doors (review-net / draw explain), and nothing else.
     registerNetQueries(ctx);
+    // 7xx: the six read-only official LCEDA CLI tools. They read an explicit
+    // installation and one explicit session/page and never write the design
+    // (render writes only the local PNG the caller named; review-official-evidence
+    // merges a native reading into an existing review report), so they need no
+    // projection and land after the netlist query doors, before the delivery gate.
+    registerLcedaTools(ctx);
     registerReviewDelivery(ctx, finalizeReader);
     if (typeof ctx.on !== 'function')
         return;

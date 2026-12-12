@@ -54,7 +54,12 @@ owner=审查线；绘制线独立开发、互不改文件，主仓及绘制线�
 全量测试与真机仍由 `tasks/shared-platform.md` 串行。旧 worktree 审计结论：没有可安全回收
 项，证据区不按名字清理。`git worktree add/remove/prune` 仍逐次经岳明确批准。
 
-## 5. 当前任务入口（2026-11-05）
+## 5. 当前任务入口（2026-12-12）
+
+- **LCEDA 官方只读通道**：[五项命令与实机验收](lceda_cli_acceptance.md)、
+  [原理图网表迁移](lceda_cli_netlist_file.md)、[多页 ZIP 选图](lceda_cli_render_zip.md)。
+  `review-official-evidence` 目前只合并原生 DRC。下一批先接显式网表证据，再接渲染；
+  默认不新增采集、不改板级结论。真实 bridge 回退与按模块检查差分、10 A 铜宽/厚、MOS 损耗另批。
 
 - **706 后续：区分原理图空模型与独立 PCB 检查**（2026-12-04，隔离候选已验，**未集成 main**）。首报和旧报告重判均修正措辞，不改发现或退出码；706 留档仍为 0 ERROR / 59 WARN / 21 INFO、`incomplete` / 3。补丁、聚焦读数及待共享 CLI 空闲后的集成步骤见[任务书](review_view_scope.md)。
 - **706 近零占位孔跨层误报修复（工作树，聚焦与真实归档验收完成）**：`_pad_hole()` 只把
