@@ -64,7 +64,7 @@ const DRC_TIMEOUT_MS = 300_000
 const NETLIST_TIMEOUT_MS = 300_000
 /** Identity preflight (60s) and one native render read (60s), sequentially. */
 const RENDER_TIMEOUT_MS = 300_000
-/** Identity preflight and one native DRC read, then the review report is rewritten. */
+/** Identity preflight, one native read, and postflight for netlist, then report merge. */
 const OFFICIAL_EVIDENCE_TIMEOUT_MS = 300_000
 
 /** The six envelopes the adapter writes; a different one is a transport fault. */
@@ -535,7 +535,7 @@ export function registerLcedaTools(ctx: Context): void {
   ctx.tools.register(defineTool({
     name: 'boardwise_review_official_evidence',
     description:
-      'Collect one native official-LCEDA-CLI DRC reading into an **existing** boardwise `checkup` report, ' +
+      'Collect one native official-LCEDA-CLI DRC or schematic netlist reading into an **existing** boardwise `checkup` report, ' +
       'read-only for the design: the reading lands in the report\'s root-level `officialCli` section ' +
       '(`schema` = boardwise.review-official-evidence/1) and never in `report.drc`, the counts or the ' +
       'verdict. `out` is the existing `checkup --out` directory holding report.json (the merge target); ' +
@@ -544,6 +544,8 @@ export function registerLcedaTools(ctx: Context): void {
       'by the CLI before any read), and `mode`/`includeGroups` follow the native read: `mode` is PCB only ' +
       '(`cached`, the default when omitted, or `get-fresh`), `includeGroups` requires a fresh PCB read, and ' +
       'a schematic DRC takes neither — an illegal combination is refused here before the spawn. ' +
+      '`channel=netlist` requires a schematic and the report project UUID, verifies identity again ' +
+      'after collection and omits the Protel2 text from this answer: only the local capture holds it. ' +
       'Exit 0 = complete reading, report project verified, capture written and merged; exit 1 = capture ' +
       'written and merged but the reading is incomplete or the report has no project uuid ' +
       '(`verifiedAgainstReport=false`) — an **answer**, forwarded unchanged; exit 2 = unusable input, ' +
@@ -574,7 +576,7 @@ export function registerLcedaTools(ctx: Context): void {
         type: 'string',
         required: true,
         enum: ['pcb', 'schematic'],
-        description: 'Which native DRC to read: pcb (cached/get-fresh) or schematic (one fixed fresh read).',
+        description: 'Target page type: pcb (DRC only) or schematic (DRC or Protel2 netlist).',
       },
       project: {
         type: 'string',
@@ -595,6 +597,15 @@ export function registerLcedaTools(ctx: Context): void {
           'PCB + `mode=get-fresh` only: ask the native read for groups. Refused for a cached read and for ' +
           'a schematic rather than silently ignored.',
       },
+      channel: {
+        type: 'string',
+        enum: ['drc', 'netlist', 'render'],
+        description:
+          'Native evidence to collect. Omit for DRC. netlist requires a schematic, no mode/groups, ' +
+          'and an existing report project UUID; the answer contains metadata, not netlist text. ' +
+          'render requires a schematic, no mode/groups, and an existing report project UUID; the ' +
+          'answer cites the PNG artifact and its JSON capture by name/bytes/sha256 — never the image body.',
+      },
     },
     output: STRUCTURED_OUTPUT,
     execute: async (args, exec) => {
@@ -614,6 +625,19 @@ export function registerLcedaTools(ctx: Context): void {
         tool,
         requireValue(tool, 'kind', args.kind, '"pcb" or "schematic" — which native DRC to read'),
       )
+      const channel = args.channel
+      if (channel !== undefined && channel !== 'drc' && channel !== 'netlist' && channel !== 'render') {
+        throw new Error(`${tool}: channel must be "drc", "netlist" or "render".`)
+      }
+      if (channel === 'netlist' && kind !== 'schematic') {
+        throw new Error(`${tool}: channel=netlist requires kind=schematic.`)
+      }
+      if (channel === 'render' && kind !== 'schematic') {
+        throw new Error(
+          `${tool}: channel=render requires kind=schematic; a native render reads the focused schematic ` +
+            'and is never forwarded a PCB target.',
+        )
+      }
 
       const rawMode = args.mode
       if (rawMode !== undefined && rawMode !== 'cached' && rawMode !== 'get-fresh') {
@@ -672,6 +696,7 @@ export function registerLcedaTools(ctx: Context): void {
       if (project !== undefined) argv.push('--project', project)
       if (rawMode !== undefined) argv.push('--mode', rawMode)
       if (includeGroups) argv.push('--include-groups')
+      if (channel !== undefined) argv.push('--channel', channel)
       argv.push('--json', jsonPath)
       return await readAnswer(
         tool,

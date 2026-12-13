@@ -217,6 +217,103 @@ def _findings_projection(report: dict) -> dict:
     }
 
 
+#: The three severities a finding may carry, in the order the filter compares
+#: them (0 = loudest-not-at-all, 2 = the one an engineer reads first). Kept as a
+#: dict so the CLI's ``--min-severity`` choices and this comparison cannot drift.
+FINDING_SEVERITIES: dict[str, int] = {"INFO": 0, "WARN": 1, "ERROR": 2}
+
+
+def filter_findings_payload(
+    payload: dict,
+    *,
+    min_severity: str | None = None,
+    exclude_rules: list[str] | None = None,
+) -> dict:
+    """A **presentation** filter over one ``findings`` payload (B05).
+
+    The external reports this exists for flood ``ERROR``/``WARN`` with
+    ``param-rc-cutoff`` ``INFO`` rows, and the fix must not require re-running
+    ``checkup``: the report on disk is already the authority. So the filter is
+    applied to the payload the projection produced, **never** to the report:
+
+    * ``payload["findings"]`` is the only value that changes; ``status``, the
+      ``warning_triage`` ledger and its two counts are copied through untouched
+      (``triageFiltered: false`` says so in the metadata);
+    * rows whose ``severity`` is one of ``FINDING_SEVERITIES`` are hidden when
+      their rank is below ``min_severity``'s; a row with an **unknown or missing**
+      severity is kept and counted in ``unknownSeverityKept`` — an unrecognised
+      word must not silently read as 「不用担心」;
+    * ``exclude_rules`` is matched **verbatim** against a row's ``rule_id``; a row
+      without a string ``rule_id`` never matches;
+    * severity is decided first, so ``before - after == hiddenBySeverity +
+      hiddenByRule`` and no row is counted twice;
+    * the input payload is not modified — every kept row and the returned dict are
+      deep copies, exactly like the rest of this module.
+
+    A filter that is not asked for is not applied at all (the CLI skips this
+    call), so a default ``review-read`` is byte-for-byte what it was before B05.
+    """
+    findings = payload.get("findings")
+    if not isinstance(findings, list):
+        raise ValueError("findings payload 的 findings 不是 list，不能过滤")
+    threshold: int | None = None
+    if min_severity is not None:
+        normalized = str(min_severity).strip().upper()
+        if normalized not in FINDING_SEVERITIES:
+            raise ValueError(
+                f"未知的最低严重度 {min_severity!r}；合法值："
+                + " / ".join(FINDING_SEVERITIES)
+            )
+        threshold = FINDING_SEVERITIES[normalized]
+    excluded: list[str] = []
+    for rule in exclude_rules or ():
+        if not isinstance(rule, str) or not rule.strip():
+            raise ValueError(f"空的 --exclude-rule 规则 id {rule!r}；不猜要排除哪条规则")
+        excluded.append(rule)
+    excluded_set = set(excluded)
+
+    kept: list[dict] = []
+    hidden_by_severity = 0
+    hidden_by_rule = 0
+    unknown_severity = 0
+    for row in findings:
+        if not isinstance(row, dict):
+            # A non-object row cannot name a severity or a rule: it is kept and
+            # counted as unknown rather than hidden by either filter.
+            unknown_severity += 1
+            kept.append(copy.deepcopy(row))
+            continue
+        raw_severity = row.get("severity")
+        severity = (
+            raw_severity.strip().upper() if isinstance(raw_severity, str) else ""
+        )
+        if severity in FINDING_SEVERITIES:
+            if threshold is not None and FINDING_SEVERITIES[severity] < threshold:
+                hidden_by_severity += 1
+                continue
+        else:
+            unknown_severity += 1
+        rule_id = row.get("rule_id")
+        if isinstance(rule_id, str) and rule_id in excluded_set:
+            hidden_by_rule += 1
+            continue
+        kept.append(copy.deepcopy(row))
+
+    filtered = copy.deepcopy(payload)
+    filtered["findings"] = kept
+    filtered["filter"] = {
+        "minSeverity": min_severity,
+        "excludeRules": list(excluded),
+        "before": len(findings),
+        "after": len(kept),
+        "hiddenBySeverity": hidden_by_severity,
+        "hiddenByRule": hidden_by_rule,
+        "unknownSeverityKept": unknown_severity,
+        "triageFiltered": False,
+    }
+    return filtered
+
+
 def _cross_view_projection(report: dict) -> dict:
     """Every board that carries a ``crossView`` dict, verbatim and in order.
 
@@ -585,7 +682,9 @@ def _artifact_rows(report: dict) -> list[dict]:
 
     The order is the evidence chain a reviewer reads it in, not the report's key
     order: what the renderer drew, what each live channel wrote, what the live
-    capture recorded itself, then the five standard outputs.
+    capture recorded itself, what the official CLI's current readings cite (and
+    the readings they replaced, ``officialCli.superseded[]`` — a replaced
+    reading is still a citation), then the five standard outputs.
 
     Only machine fields are read. The directory listing, ``summary`` prose and
     file names are never consulted: a ``netlist_raw.json`` that no
@@ -690,6 +789,51 @@ def _artifact_rows(report: dict) -> list[dict]:
                 "artifact": copy.deepcopy(capture_file),
             }
         )
+        artifact_file = item.get("artifactFile")
+        if isinstance(artifact_file, dict):
+            # A render row cites **two** files: the JSON capture (its envelope)
+            # and the PNG artifact (the picture). Both are verified by the same
+            # exists/bytes/sha256 proof, so the image cannot be skipped while the
+            # envelope passes.
+            rows.append(
+                {
+                    "source": "officialCli.sources.artifactFile",
+                    "channel": "{}/{}".format(item.get("kind") or "?", item.get("mode") or "?"),
+                    "artifact": copy.deepcopy(artifact_file),
+                }
+            )
+
+    # A replaced reading is not deleted evidence: it moves to ``superseded[]``
+    # with its own captureFile/artifactFile intact, so those files are cited by
+    # the report even though no ``sources[]`` row names them any more. The same
+    # rules as ``sources[]`` apply: both files are rows, a missing captureFile
+    # stays an empty row the CLI names `missing-file`, and ``channel`` keeps the
+    # replaced row's own kind/mode.
+    superseded = (
+        official_cli.get("superseded") if isinstance(official_cli, dict) else None
+    )
+    for item in superseded if isinstance(superseded, list) else []:
+        if not isinstance(item, dict):
+            continue
+        capture_file = item.get("captureFile")
+        if not isinstance(capture_file, dict):
+            capture_file = {}
+        rows.append(
+            {
+                "source": "officialCli.superseded.captureFile",
+                "channel": "{}/{}".format(item.get("kind") or "?", item.get("mode") or "?"),
+                "artifact": copy.deepcopy(capture_file),
+            }
+        )
+        artifact_file = item.get("artifactFile")
+        if isinstance(artifact_file, dict):
+            rows.append(
+                {
+                    "source": "officialCli.superseded.artifactFile",
+                    "channel": "{}/{}".format(item.get("kind") or "?", item.get("mode") or "?"),
+                    "artifact": copy.deepcopy(artifact_file),
+                }
+            )
 
     for name, kind in REVIEW_OUTPUT_ARTIFACTS:
         rows.append(

@@ -752,7 +752,7 @@ describe('boardwise_review_official_evidence: one native reading merged into an 
   it('declares out plus the explicit identity and kind, with project/mode/groups optional', () => {
     const found = tool('boardwise_review_official_evidence')
     expect(Object.keys(found.parameters)).toEqual([
-      'out', 'cli', 'session', 'page', 'kind', 'project', 'mode', 'includeGroups',
+      'out', 'cli', 'session', 'page', 'kind', 'project', 'mode', 'includeGroups', 'channel',
     ])
     for (const name of ['out', 'cli', 'session', 'page', 'kind']) {
       expect(found.parameters[name]?.required).toBe(true)
@@ -761,6 +761,7 @@ describe('boardwise_review_official_evidence: one native reading merged into an 
     expect(found.parameters['kind']?.enum).toEqual(['pcb', 'schematic'])
     expect(found.parameters['mode']?.enum).toEqual(['cached', 'get-fresh'])
     expect(found.parameters['includeGroups']?.type).toBe('boolean')
+    expect(found.parameters['channel']?.enum).toEqual(['drc', 'netlist', 'render'])
     // The 0/1/3 answer contract is the CLI's and is stated in the description.
     expect(found.description).toMatch(/exit 1/i)
     expect(found.description).toMatch(/officialCli/)
@@ -818,8 +819,58 @@ describe('boardwise_review_official_evidence: one native reading merged into an 
     expect(argv).not.toContain('--project')
     expect(argv).not.toContain('--mode')
     expect(argv).not.toContain('--include-groups')
+    expect(argv).not.toContain('--channel')
   })
 
+  it('forwards a requested schematic netlist and returns only the CLI receipt', async () => {
+    const cli = cliPath()
+    const out = join(tempDir(), 'review-out')
+    const value = { ...officialEvidencePayload(), kind: 'schematic', mode: 'protel2', channel: 'netlist',
+      evidence: { payload: { format: 'Protel2', textBytes: 17 } } }
+    let jsonPath = ''
+    const spawn = installSpawn((child, _command, argv) => {
+      jsonPath = flag(argv, '--json')
+      writeJson(jsonPath, value)
+      child.out('never forward an unrelated stdout transcript')
+      child.finish(0)
+    })
+    expect(await tool('boardwise_review_official_evidence').execute({
+      out, cli, session: 'session-1', page: 'page-uuid', kind: 'schematic', channel: 'netlist',
+    }, exec)).toEqual(value)
+    expect(spawnedCommand(spawn).slice(1)).toEqual([
+      'review-official-evidence', '--out', out, '--cli', cli, '--session', 'session-1',
+      '--page', 'page-uuid', '--kind', 'schematic', '--channel', 'netlist', '--json', jsonPath,
+    ])
+  })
+
+  it('forwards a requested schematic render and returns only the CLI receipt', async () => {
+    const cli = cliPath()
+    const out = join(tempDir(), 'review-out')
+    const value = {
+      ...officialEvidencePayload(),
+      kind: 'schematic',
+      mode: 'render',
+      channel: 'render',
+      artifactFile: {
+        file: 'lceda-cli-artifact-schematic-render-page-uuid-abc.png', bytes: 69, sha256: 'abc',
+      },
+      artifactReused: true,
+    }
+    let jsonPath = ''
+    const spawn = installSpawn((child, _command, argv) => {
+      jsonPath = flag(argv, '--json')
+      writeJson(jsonPath, value)
+      child.out('never forward an unrelated stdout transcript')
+      child.finish(0)
+    })
+    expect(await tool('boardwise_review_official_evidence').execute({
+      out, cli, session: 'session-1', page: 'page-uuid', kind: 'schematic', channel: 'render',
+    }, exec)).toEqual(value)
+    expect(spawnedCommand(spawn).slice(1)).toEqual([
+      'review-official-evidence', '--out', out, '--cli', cli, '--session', 'session-1',
+      '--page', 'page-uuid', '--kind', 'schematic', '--channel', 'render', '--json', jsonPath,
+    ])
+  })
   it('returns exit 1 untouched: capture and report landed, the reading is incomplete', async () => {
     const value = officialEvidencePayload(false, false)
     const result = await run('boardwise_review_official_evidence', {
@@ -869,6 +920,11 @@ describe('boardwise_review_official_evidence: one native reading merged into an 
     ['schematic with groups', { kind: 'schematic', includeGroups: true }, /groups/],
     ['cached with groups', { kind: 'pcb', mode: 'cached', includeGroups: true }, /get-fresh/],
     ['defaulted cached with groups', { kind: 'pcb', includeGroups: true }, /get-fresh/],
+    ['PCB netlist', { kind: 'pcb', channel: 'netlist' }, /channel=netlist/],
+    ['netlist with mode', { kind: 'schematic', channel: 'netlist', mode: 'cached' }, /mode/],
+    ['render with mode', { kind: 'schematic', channel: 'render', mode: 'cached' }, /mode/],
+    ['PCB render', { kind: 'pcb', channel: 'render' }, /channel=render/],
+    ['unknown channel', { kind: 'schematic', channel: 'bom' }, /channel/],
   ] as const)('refuses %s before spawning', async (_label, extra, expected) => {
     const spawn = installSpawn(child => child.finish(0))
     await expect(tool('boardwise_review_official_evidence').execute({

@@ -193,7 +193,13 @@ warn 时 `state=failed`；缺响应或身份不符不能算零项。
 - 已有检查点需要把原生 DRC 加入报告时，单独执行
   `boardwise review-official-evidence @target --kind schematic --out $reviewDir`，
   然后用 `boardwise review-read --out $reviewDir --section officialCli` 回读。
-  这次合并会重新取证，只写入 DRC 证据，不自动导入网表或图片，不修改 `conclusion`。
+  默认只重新读取 DRC，不自动导入网表或图片。也可显式加 `--channel netlist` 或
+  `--channel render`（DSH 对应 `channel: "netlist"` / `"render"`）分别单独采集 Protel2
+  或当前原理图页的原生 PNG，均要求报告有工程 UUID，采前、采集答复和采后身份都匹配。
+  `officialCli` 只列概要；网表正文和渲染取证信封留在本地 JSON capture，PNG 另存为带自身
+  SHA-256 的 artifact。`sources[]` 的 `captureFile` 与 `artifactFile` 都可用
+  `boardwise review-read --out $reviewDir --section artifacts` 核对存在性、大小和哈希。
+  网表不是逐脚连通验证，不替代原有网表节；PNG 不等于视觉通过。两者都不修改 `conclusion`。
   真实 DSH 样本合并后仍为 `incomplete`、76 ERROR。见[脱敏验收记录](../tasks/lceda_cli_acceptance.md)。
 
 ### 3.1 审板子＝`boardwise checkup`（首选，一条命令）

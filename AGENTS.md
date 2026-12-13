@@ -40,9 +40,10 @@
   通用 SOP、R1–R3 与真机纪律仍以 `boardwise` skill 为唯一权威。
 - shared parser/model/bridge/core/CLI 的改动一律走
   [`tasks/shared-platform.md`](tasks/shared-platform.md) 的**集成锁**，不得夹在规则或算法批里。
-- shared、全量测试与真机串行；算法与迁移不得同批。审查线工作区 `E:\boardwise\.tmp_review_line`
-  （分支 `review-v4`，owner=审查线）；绘制线独立开发、互不改文件；主仓及绘制线的未提交改动
-  不碰。`git worktree add/remove/prune` 仍逐次经岳批准。
+- shared、全量测试与真机串行；算法与迁移不得同批。**审查线后续在主仓 `main` 开发**
+  （岳 2026-12-12 裁）；旧 `E:\boardwise\.tmp_review_line` 只标记废弃，不自动回收。
+  审查/绘制按任务书的文件域与 hunk 归属隔离，互不改文件；主仓中绘制线及其他线的
+  未提交改动不碰。`git worktree add/remove/prune` 仍逐次经岳批准。
 
 ## 工作区落点
 

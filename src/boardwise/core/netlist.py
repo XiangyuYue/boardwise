@@ -42,6 +42,7 @@ __all__ = [
     "UnknownPinError",
     "project_netlist_view",
     "read_netlist_document",
+    "resolve_board_uuid",
 ]
 
 
@@ -664,53 +665,26 @@ def _board_address(ref: Any) -> dict[str, Any]:
     }
 
 
-def project_netlist_view(
-    model: Any, board_uuid: str | None = None
-) -> tuple[NetlistView, dict[str, Any] | None]:
-    """One named board's netlist view, and the board it turned out to be (698).
+def resolve_board_uuid(boards: Any, value: str) -> Any:
+    """The one board ``value`` names out of ``boards``, or a refusal by kind (698).
 
-    ``model`` is a :class:`boardwise.core.model.DesignModel` (one board already
-    handed over) or a :class:`boardwise.core.model.ProjectModel` (a ``boards``
-    list of board models, 040b). The one netlist is the one board's; this is the
-    only place that picks it, so ``review-net`` and ``draw explain`` cannot
-    drift apart on *which* board a question was asked of.
+    ``boards`` is a project's board models, each carrying its
+    :class:`boardwise.core.model.BoardRef` (a bare model with no ref states no
+    uuid and cannot be addressed). The address is the BOARD ``uuid`` the
+    document states, matched **verbatim**: a title, a page uuid, an ordinal or a
+    position is not an address (041 §1), a blank value names nothing, and a uuid
+    two boards carry is refused rather than first-won (:class:`AmbiguousPinError`
+    applies the same law to a designator).
 
-    - No ``board_uuid``: a single board answers through it and reports no board
-      block (``(view, None)``), so a single-board invocation prints exactly what
-      it printed before 698; a project of several boards is refused by name
-      (``multi-board-project``) instead of answered with board 0.
-    - ``board_uuid`` given: it must name **one** board by its BOARD ``uuid``,
-      matched verbatim. A title, a page uuid, an ordinal or a position is not an
-      address (041 §1 vetoes exactly that guess), a blank value names nothing,
-      and a uuid two boards carry is refused rather than first-won. The board
-      block is ``{"uuid", "title", "pageUuids"}`` — the identity that was
-      matched plus what the document says about it, nothing derived.
-
-    A matched board with no part and no net is *not* refused here: the commands'
-    existing empty-model exit (3) covers it, and its message names the uuid this
-    returns. Nothing is merged across boards: each board is its own netlist, so
-    two boards' same-named nets stay two instances (041 §2).
+    This is the *only* uuid-to-board rule: :func:`project_netlist_view` and the
+    next consumers select a board through it, so the five kinds and their
+    messages cannot drift apart between front doors. The refusals are exactly
+    those the net query commands already print — ``empty-board-flag``,
+    ``unknown-board``, ``non-addressable-board`` and ``ambiguous-board-uuid``;
+    ``multi-board-project`` (several boards, no value at all) belongs to the
+    caller, which is the only place that knows whether naming was optional.
     """
-    boards = getattr(model, "boards", None)
-    if boards is None:
-        # One board already handed over. Its own BOARD uuid is then the only
-        # address it has — a bare DesignModel states none at all, so a named
-        # board finds nothing and is refused below (never answered with itself).
-        if board_uuid is None:
-            return NetlistView.from_model(model), None
-        boards = [model] if _board_ref(model) is not None else []
-    elif board_uuid is None:
-        if len(boards) != 1:
-            titles = ", ".join(str(_board_ref(board).title) for board in boards)
-            raise BoardSelectionError(
-                "multi-board-project",
-                f"this project states {len(boards)} boards ({titles}) — one "
-                "netlist is one board, and this command will not pick one; name "
-                "the board with --board UUID",
-            )
-        return NetlistView.from_model(boards[0]), None
-
-    wanted = str(board_uuid)
+    wanted = str(value)
     if not wanted.strip():
         raise BoardSelectionError(
             "empty-board-flag",
@@ -744,5 +718,59 @@ def project_netlist_view(
             "does not name one board, and this command will not take the first "
             "of them",
         )
-    board = matched[0]
+    return matched[0]
+
+
+def project_netlist_view(
+    model: Any, board_uuid: str | None = None
+) -> tuple[NetlistView, dict[str, Any] | None]:
+    """One named board's netlist view, and the board it turned out to be (698).
+
+    ``model`` is a :class:`boardwise.core.model.DesignModel` (one board already
+    handed over) or a :class:`boardwise.core.model.ProjectModel` (a ``boards``
+    list of board models, 040b). The one netlist is the one board's; this is the
+    only place that picks it, so ``review-net`` and ``draw explain`` cannot
+    drift apart on *which* board a question was asked of.
+
+    - No ``board_uuid``: a single board answers through it and reports no board
+      block (``(view, None)``), so a single-board invocation prints exactly what
+      it printed before 698; a project of several boards is refused by name
+      (``multi-board-project``) instead of answered with board 0.
+    - ``board_uuid`` given: it must name **one** board by its BOARD ``uuid``,
+      matched verbatim. A title, a page uuid, an ordinal or a position is not an
+      address (041 §1 vetoes exactly that guess), a blank value names nothing,
+      and a uuid two boards carry is refused rather than first-won. The board
+      block is ``{"uuid", "title", "pageUuids"}`` — the identity that was
+      matched plus what the document says about it, nothing derived.
+
+    A matched board with no part and no net is *not* refused here: the commands'
+    existing empty-model exit (3) covers it, and its message names the uuid this
+    returns. Nothing is merged across boards: each board is its own netlist, so
+    two boards' same-named nets stay two instances (041 §2).
+
+    The named value is resolved by :func:`resolve_board_uuid`, the one uuid-to-
+    board rule a later consumer (offline ``checkup --board``) also selects
+    through; this function adds only the no-value default and the board block.
+    """
+    boards = getattr(model, "boards", None)
+    if boards is None:
+        # One board already handed over. Its own BOARD uuid is then the only
+        # address it has — a bare DesignModel states none at all, so a named
+        # board finds nothing and is refused below (never answered with itself).
+        if board_uuid is None:
+            return NetlistView.from_model(model), None
+        boards = [model] if _board_ref(model) is not None else []
+    elif board_uuid is None:
+        if len(boards) != 1:
+            titles = ", ".join(str(_board_ref(board).title) for board in boards)
+            raise BoardSelectionError(
+                "multi-board-project",
+                f"this project states {len(boards)} boards ({titles}) — one "
+                "netlist is one board, and this command will not pick one; name "
+                "the board with --board UUID",
+            )
+        return NetlistView.from_model(boards[0]), None
+
+    wanted = str(board_uuid)
+    board = resolve_board_uuid(boards, wanted)
     return NetlistView.from_model(board), _board_address(_board_ref(board))

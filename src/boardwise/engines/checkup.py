@@ -3874,6 +3874,8 @@ def render_official_cli_markdown(section: object) -> list[str]:
         )
         lines.append("")
         return lines
+    if all(row.get("mode") == "protel2" for row in sources):
+        lines.extend(["> 本节只记录网表，未采集原生 DRC；不能用网表代替 DRC。", ""])
     for row in sources:
         coverage = row.get("coverage") if isinstance(row.get("coverage"), dict) else {}
         capture = row.get("captureFile") if isinstance(row.get("captureFile"), dict) else {}
@@ -3887,13 +3889,57 @@ def render_official_cli_markdown(section: object) -> list[str]:
         lines.append("")
         if row.get("includeGroups") is True:
             lines.append("- 本次原生读取请求了分组（`includeGroups=true`）")
-        lines.append(
-            "- 采集时间：`{}`；读数完整：{}；原生状态：`{}`".format(
-                row.get("checkedAt") or "未记录",
-                "是" if row.get("complete") is True else "否（按 incomplete 读）",
-                coverage.get("state") or "unreadable",
+        netlist = row.get("netlist")
+        artifact = row.get("artifactFile") if isinstance(row.get("artifactFile"), dict) else {}
+        if row.get("mode") == "render":
+            lines.append(
+                "- 采集时间：`{}`；读数完整：{}；原生图片：`{}`（bytes={}，sha256=`{}`）".format(
+                    row.get("checkedAt") or "未记录",
+                    "是" if row.get("complete") is True else "否（按 incomplete 读）",
+                    row.get("mediaType") or "未取得",
+                    row.get("bytes") or "未取得",
+                    row.get("sha256") or "未取得",
+                )
             )
-        )
+            archive = row.get("archive") if isinstance(row.get("archive"), dict) else {}
+            if archive:
+                lines.append(
+                    "- 归档绑定：`{}`（页数={}，焦点序号={}，archive bytes={}，sha256=`{}`）".format(
+                        archive.get("method") or "未记录",
+                        archive.get("pageCount"),
+                        archive.get("focusIndex"),
+                        archive.get("bytes"),
+                        archive.get("sha256") or "未取得",
+                    )
+                )
+            lines.append(
+                "- 页 UUID 只标明采集时焦点；这是原生渲染证据，不等于视觉通过，"
+                "也不与报告逐脚核对。"
+            )
+            if artifact.get("file"):
+                lines.append(
+                    "- PNG artifact：`{}`（bytes={}，sha256=`{}`）".format(
+                        artifact.get("file"), artifact.get("bytes"), artifact.get("sha256"),
+                    )
+                )
+        elif row.get("mode") == "protel2" and isinstance(netlist, dict):
+            lines.append(
+                "- 采集时间：`{}`；读数完整：{}；Protel2（bytes={}，payload SHA-256=`{}`）".format(
+                    row.get("checkedAt") or "未记录",
+                    "是" if row.get("complete") is True else "否（按 incomplete 读）",
+                    netlist.get("textBytes") or "未取得",
+                    netlist.get("payloadSha256") or "未取得",
+                )
+            )
+            lines.append("- 页 UUID 只标明采集时焦点；不声明网表只含该页，也未与报告逐脚核对。")
+        else:
+            lines.append(
+                "- 采集时间：`{}`；读数完整：{}；原生状态：`{}`".format(
+                    row.get("checkedAt") or "未记录",
+                    "是" if row.get("complete") is True else "否（按 incomplete 读）",
+                    coverage.get("state") or "unreadable",
+                )
+            )
         counts = [
             f"{label}={coverage.get(key)}"
             for key, label in (
@@ -4015,7 +4061,7 @@ def _declared_count_line(count: int) -> str:
     )
 
 
-def cross_board_net_section(model, interconnect=None) -> dict:
+def cross_board_net_section(model, interconnect=None, board_uuids=None) -> dict:
     """The cross-board net disclosure as data, or ``{}`` when there is none (041 §2).
 
     Content only for a :class:`ProjectModel` with **more than one board**: a plain
@@ -4077,16 +4123,43 @@ def cross_board_net_section(model, interconnect=None) -> dict:
             )
         declared = interconnect
 
-    if not isinstance(model, ProjectModel) or len(model.boards) < 2:
+    if not isinstance(model, ProjectModel):
+        return {}
+
+    # B02B (B01 §C5): an explicit board scope narrows the section to the requested
+    # boards. The default (`board_uuids is None`) keeps every branch below exactly
+    # as it was, including the one-board `{}`.
+    wanted = None if board_uuids is None else {str(uuid) for uuid in board_uuids}
+    if wanted is None and len(model.boards) < 2:
+        return {}
+    visible = [
+        board_model
+        for board_model in model.boards
+        if wanted is None or str(board_model.board.uuid) in wanted
+    ]
+    if wanted is not None and not visible:
         return {}
 
     boards = [
         {"uuid": board_model.board.uuid, "title": board_model.board.title}
-        for board_model in model.boards
+        for board_model in visible
         if board_model.board.uuid
     ]
     nets: list[dict] = []
-    for name, instances in model.cross_board_net_instances().items():
+    if wanted is None:
+        groups = model.cross_board_net_instances()
+    else:
+        groups = {}
+        merged: dict[str, list] = {}
+        for instance in model.net_instances():
+            if instance.board_uuid in wanted:
+                merged.setdefault(instance.net_name, []).append(instance)
+        groups = {
+            name: members
+            for name, members in sorted(merged.items())
+            if len({member.board_uuid for member in members}) > 1
+        }
+    for name, instances in groups.items():
         nets.append({
             "name": name,
             "instances": [
@@ -4101,10 +4174,14 @@ def cross_board_net_section(model, interconnect=None) -> dict:
             "reason": WELDED_BY_NAME,
             "merged": False,
         })
-    pages = [
-        {"pageUuid": page_uuid, "boardTitle": title}
-        for page_uuid, title in model.non_addressable_pages()
-    ]
+    pages = (
+        []
+        if wanted is not None
+        else [
+            {"pageUuid": page_uuid, "boardTitle": title}
+            for page_uuid, title in model.non_addressable_pages()
+        ]
+    )
     if nets:
         note = (
             f"{len(nets)} 个网名出现在多于一块板上：跨板连通性未证明"
@@ -4120,8 +4197,21 @@ def cross_board_net_section(model, interconnect=None) -> dict:
             f"；另有 {len(pages)} 个页不属于任何板档（non-addressable），"
             "未参与任何跨板判定"
         )
+    kept_edges = list(declared.edges) if declared is not None else []
+    if wanted is not None and declared is not None:
+        kept_edges = [
+            edge
+            for edge in declared.edges
+            if edge.first.board_uuid in wanted and edge.second.board_uuid in wanted
+        ]
     if declared is not None:
-        note += "；" + _declared_count_line(len(declared.edges))
+        dropped = len(declared.edges) - len(kept_edges)
+        note += "；" + _declared_count_line(len(kept_edges))
+        if dropped:
+            note += (
+                f"（另有 {dropped} 条声明的一端不在所选板范围内：未求值，"
+                "既不算已证也不读作未连接）"
+            )
     section = {
         "boards": boards,
         "count": len(nets),
@@ -4130,7 +4220,7 @@ def cross_board_net_section(model, interconnect=None) -> dict:
         "note": note,
     }
     if declared is not None:
-        section["provenCount"] = len(declared.edges)
+        section["provenCount"] = len(kept_edges)
         section["proven"] = [
             {
                 "from": _net_instance_row(model, edge.first),
@@ -4140,8 +4230,13 @@ def cross_board_net_section(model, interconnect=None) -> dict:
                 "evidenceLevel": edge.evidence_level,
                 "merged": False,
             }
-            for edge in declared.edges
+            for edge in kept_edges
         ]
+        if wanted is not None:
+            # B01 §C5: declared / evaluated / notEvaluated, one source each.
+            section["declared"] = len(declared.edges)
+            section["evaluated"] = len(kept_edges)
+            section["notEvaluated"] = len(declared.edges) - len(kept_edges)
     return section
 
 
@@ -6821,6 +6916,41 @@ def _render_report_markdown(lines: list[str], report: dict) -> None:
     if source.get("notes"):
         lines.append("> " + "；".join(str(note) for note in source["notes"]))
         lines.append("")
+    # B02B (B01 §C3): an explicit board scope is disclosed here, in the report the
+    # reader actually opens — never as "the whole project passed". Absent key, no
+    # text, so a default report renders byte-for-byte as before.
+    scope = report.get("scope") or {}
+    if scope.get("kind") == "explicit":
+        covered = scope.get("covered") or []
+        omitted = scope.get("omitted") or {}
+        missing = scope.get("missing") or {}
+        lines.append(
+            "> **显式板级范围（所选范围，非整工程）**：请求 "
+            + "、".join(f"`{uuid}`" for uuid in (scope.get("requested") or []))
+            + f"；已审 {len(covered)} 块板 / "
+            f"{(scope.get('units') or {}).get('pages', 0)} 页 / "
+            f"{(scope.get('units') or {}).get('pcbs', 0)} 份 PCB，"
+            f"未审板 {len(omitted.get('boards') or [])} 块"
+        )
+        if omitted.get("unownedPages") or omitted.get("pcbUnlinked"):
+            lines.append(
+                "> 范围外披露：无归属页 "
+                f"{len(omitted.get('unownedPages') or [])} 个；无板链 PCB "
+                f"{len(omitted.get('pcbUnlinked') or [])} 份；未求值跨板声明 "
+                f"{len(omitted.get('crossBoardNets') or [])} 条"
+            )
+        if missing.get("pages") or missing.get("pcbs"):
+            lines.append(
+                "> 请求范围内未读到的单元：页 "
+                f"{len(missing.get('pages') or [])} 个；PCB "
+                f"{len(missing.get('pcbs') or [])} 份（`scope.complete="
+                f"{str(bool(scope.get('complete'))).lower()}`）"
+            )
+        lines.append(
+            "> `scope.complete` 只说明请求单元读取完整；"
+            "`completion.verdict` 仍为 `incomplete`，因为整工程未审全。"
+        )
+        lines.append("")
     # 537C2: what the run's environment could and could not establish, before the
     # findings — "no ERROR" means something different when the reading was an
     # offline archive against an unverified connector. Additive: no section, no
@@ -6945,10 +7075,16 @@ def _render_report_markdown(lines: list[str], report: dict) -> None:
         # the JSON says`, and absent (not "all clean") when the section is older
         # than the gate and has no `coverage` key at all.
         if coverage:
+            empty_note = ""
+            if coverage.get("modelEmpty"):
+                empty_note = (
+                    "（空模型：原理图视图无输入；另有独立 PCB 检查）" if coverage.get("independentPcbChecks")
+                    else "（空模型：归档读不出内容）"
+                )
             lines.append(
                 "- 覆盖：解析"
                 + ("不完整" if coverage.get("parseIncomplete") else "完整")
-                + ("（空模型：归档读不出内容）" if coverage.get("modelEmpty") else "")
+                + empty_note
                 + f" · 少页 {coverage.get('pagesDropped', 0)}"
                 # 132 (#30⑥): board-level empty boards, named like the JSON does.
                 + (

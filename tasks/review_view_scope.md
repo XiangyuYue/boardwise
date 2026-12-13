@@ -29,3 +29,15 @@
 - 最终匿名新用例 17 passed。主代理两项变异为 **4 failed / 13 passed** 与 **2 failed / 15 passed**，各自恢复后 CLI 的 SHA-256 都相同。含新用例的最终邻域 **165 passed, 1 deselected**（未选择无关的在线窗口模拟）；非全量。
 - 706 原报告保持原样。在本地副本保持分诊决定不变、重建 JSON 和两份 Markdown：旧版摘要、整板首句、阻塞原因三处都有绝对化断语，新版三处均已限定原理图视图。80 条发现、PCB 节、DRC 节及旧分诊逐项相等；宿主 DRC 未跑，仍 `incomplete` / 3。这里是**留档回放**，不是新跑实板。
 - [独立审查补丁](../evidence/review-view-scope/review-view-scope.patch)及[匿名验收记录](../evidence/review-view-scope/verification.md)留本地。补丁只包括两个源文件的审查 hunk 及一份新测试，不含绘制线 diff。已对当前主树执行 `git apply --check --whitespace=error`（退出 0，只检查）；待共享 CLI 空闲时串行集成，并在届时的主树上重跑聚焦测试。没有写入主树源码、提交或发布。
+
+## 2026-12-13 主树集成与主代理验收
+
+补丁已按 11 个 hunk 串行集成，未用 git apply、未整文件覆盖。改前仅加入测试为
+**5 failed / 12 passed**，集成后 17/17，邻域 **165 passed / 1 deselected**；独立复核为
+`backup+patch == main tree`、`EXACT_HUNK_ONLY`。最终 cli SHA 前缀 `2B4C330CEE7B14B9`，
+checkup `FDAD59633E0DD606`。
+
+主代理两项变异：禁用混合视图披露 **4 failed / 13 passed**；放过空 PCB **2 failed / 15 passed**，
+均 cp+SHA 恢复并复跑 17/17。主树 706 留档回放保持 80 findings、PCB/DRC/model/source/triage
+与 incomplete/3 不变，三处绝对化措辞均改为原理图视图限定。详见
+`evidence/lceda-cli-p3p4/706-view-main.md`。统一四线已跑，但其他线红项仍存在，未发布。

@@ -168,6 +168,31 @@ def register_checkup_parser(sub: Any) -> None:
         ),
     )
     checkup.add_argument(
+        "--board",
+        dest="board",
+        action="append",
+        metavar="UUID",
+        default=None,
+        help=(
+            "Review just the board whose container-declared BOARD uuid is this "
+            "value. Repeat for several boards; the order is the argv order. The "
+            "value is matched verbatim — a title, a page uuid or a position is not "
+            "an address. An explicit scope always leaves the project incomplete "
+            "(`completion.verdict: incomplete`, exit 3 when no ERROR), because only "
+            "the selected boards were read, not the whole project. Supported "
+            "offline (`--file`) and on the live **project-file** tier (B11A: the "
+            "downloaded whole-project archive carries BOARD uuids and each "
+            "BoardRef's page_uuids); the live per-page and netlist tiers are "
+            "refused by name (`board-unsupported-tier`) because their page/netlist "
+            "models prove no board identity. Under a scope only the selected "
+            "pages are opened/rendered for DRC and canvas, and only the PCB "
+            "document the archive links to the selected board is read — never a "
+            "title match and never the first PCB in the list. Without this flag "
+            "the whole project is reviewed exactly as before and no `scope` key "
+            "is written."
+        ),
+    )
+    checkup.add_argument(
         "--interconnect",
         metavar="PATH",
         # `None`, not `""`: "the flag was not given" and "the flag was given an
@@ -255,6 +280,37 @@ def register_checkup_parser(sub: Any) -> None:
         ),
     )
     checkup.add_argument(
+        "--resume",
+        default="",
+        metavar="RUN_ID",
+        help=(
+            "Continue an interrupted review from the partial left by an aborted "
+            "run in the same `--out`. The value is the 32-hex runId printed at the "
+            "interrupt (the partial's file-name stem), matched verbatim. Only a "
+            "previous run that was `aborted` may be resumed: the completed "
+            "schematic boards are carried verbatim and marked `resumed`, a "
+            "completed PCB unit is carried with the full checkpoint its partial "
+            "froze (section entry, finding rows, rule errors) while only its "
+            "geometry is read again for the canvas, and the merged report is the "
+            "same one an uninterrupted run of the same input, rules and board "
+            "scope would have produced (plus the additive `source.resume` "
+            "provenance). A partial whose PCB unit has no checkpoint is refused by "
+            "name rather than guessed. Two paths only: `--file` (B10A/B10B, "
+            "offline) and the live `project-file` tier (B11B, `sys.get_project_file"
+            "`). A live partial is `scope=live-project-file` and freezes the "
+            "downloaded archive's SHA-256/bytes plus the host projectUuid, the "
+            "engine fingerprints, library / intent / interconnect digests and the "
+            "explicit board scope; those are compared **after** the download and "
+            "**before** DRC, and any change refuses the splice with exit 2 without "
+            "writing a report or touching the old partial. A live run whose DRC/"
+            "render stage answers NO_CONNECTOR stops as an interrupt (exit 3, "
+            "`interrupt.type=NO_CONNECTOR`) and leaves a resumable partial. The "
+            "per-page and netlist tiers, and a live invocation with no such "
+            "partial, are refused by name without contacting the daemon. The old "
+            "partial is never rewritten; the progress runId is always new."
+        ),
+    )
+    checkup.add_argument(
         "--new-evidence",
         dest="new_evidence",
         choices=NEW_EVIDENCE_CHOICES,
@@ -286,6 +342,23 @@ def register_checkup_parser(sub: Any) -> None:
         dest="aesthetics",
         action="store_false",
         help="Turn it off for this run only, whatever the configuration says.",
+    )
+    checkup.add_argument(
+        "--timings",
+        action="store_true",
+        default=False,
+        help=(
+            "Opt-in stage timing (B03), off by default. With the flag, one JSON "
+            "line per stage (model / drc / architecture / rules / pcb / canvas / "
+            "write) goes to stderr and `report.json` gains an additive `timing` "
+            "section; a stage that did not run is `skipped`, a failed one is "
+            "`error`, never a successful 0 ms. Without the flag nothing is "
+            "measured, printed or written: report.json, the console and the exit "
+            "code are exactly the ones this command had before. Observation only "
+            "— no phase is re-ordered or optimised, and `write` is the one stage "
+            "whose duration is stderr-only because report.json is that stage's "
+            "own product (the report says `not-recorded`, it does not estimate)."
+        ),
     )
 
 
@@ -640,11 +713,11 @@ def register_review_official_evidence_parser(sub: Any) -> None:
     official = sub.add_parser(
         "review-official-evidence",
         help=(
-            "Collect one native official-LCEDA-CLI DRC reading (explicit --cli / "
+            "Collect one native official-LCEDA-CLI DRC or netlist reading (explicit --cli / "
             "--session / --page) and merge it into report.officialCli."
         ),
         description=(
-            "Consumes the official LCEDA Pro CLI's native DRC evidence as an "
+            "Consumes the official LCEDA Pro CLI's native evidence as an "
             "**independent** report section. `report.evidence.channels` is a "
             "six-channel ledger that a later review-evidence merge would drop, "
             "and `report.drc` is the board-level rule section whose counts must "
@@ -667,8 +740,11 @@ def register_review_official_evidence_parser(sub: Any) -> None:
             "report has no project uuid (verifiedAgainstReport=false); 2 = bad "
             "input (no/broken report, illegal flag combination, --project "
             "conflict, merge/write failure); 3 = no report.json, or the identity "
-            "preflight cannot be stated (capture and report untouched). 0 is not "
-            "a board pass: the board answer stays report.json's `conclusion`."
+            "preflight cannot be stated (capture and report untouched). "
+            "`--channel netlist` requires a schematic and the report's project "
+            "UUID. It rechecks identity after export and keeps the Protel2 text "
+            "in the local capture only. 0 is not a board pass: the board answer "
+            "stays report.json's `conclusion`."
         ),
     )
     official.add_argument(
@@ -699,7 +775,7 @@ def register_review_official_evidence_parser(sub: Any) -> None:
         "--kind",
         required=True,
         choices=("pcb", "schematic"),
-        help="Which native DRC to read: pcb (cached/get-fresh) or schematic (one fixed fresh read).",
+        help="Target page type: pcb (DRC only) or schematic (DRC or Protel2 netlist).",
     )
     official.add_argument(
         "--project",
@@ -729,7 +805,16 @@ def register_review_official_evidence_parser(sub: Any) -> None:
         default="",
         dest="json_path",
         metavar="FILE",
-        help="Also write this command's own result envelope here (pretty JSON).",
+        help="Also write this command's own result envelope here (pretty JSON; netlist requires a new file).",
+    )
+    official.add_argument(
+        "--channel",
+        choices=("drc", "netlist", "render"),
+        default="drc",
+        help=(
+            "Native evidence to collect: drc (default), a read-only schematic Protel2 "
+            "netlist, or the focused schematic's native PNG render."
+        ),
     )
 
 
@@ -805,6 +890,34 @@ def register_review_read_parser(sub: Any) -> None:
             "what the report does not carry; `artifacts` every cited file with "
             "its on-disk verification; `netlist` the live capture's parsed "
             "netlist (or why there is none)."
+        ),
+    )
+    review_read.add_argument(
+        "--min-severity",
+        choices=("INFO", "WARN", "ERROR"),
+        metavar="{INFO,WARN,ERROR}",
+        default=None,
+        help=(
+            "B05 presentation filter, `--section findings` only: hide finding "
+            "rows whose severity ranks below this one (INFO < WARN < ERROR). A "
+            "row with an unknown or missing severity is kept and counted in "
+            "`payload.filter.unknownSeverityKept`, never hidden silently. The "
+            "report, the verdict, the two triage counts and the triage ledger are "
+            "not touched. Off by default (output byte-identical); any other "
+            "section is exit 2."
+        ),
+    )
+    review_read.add_argument(
+        "--exclude-rule",
+        action="append",
+        dest="exclude_rule",
+        metavar="RULE_ID",
+        default=None,
+        help=(
+            "B05 presentation filter, `--section findings` only: hide finding "
+            "rows whose `rule_id` equals RULE_ID verbatim (repeatable). A row "
+            "without a string `rule_id` never matches. An empty id is refused "
+            "(exit 2), as is using this with any other section. Off by default."
         ),
     )
     review_read.add_argument(

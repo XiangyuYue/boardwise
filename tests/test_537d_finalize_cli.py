@@ -62,6 +62,7 @@ from pathlib import Path, PurePosixPath
 import pytest
 
 from boardwise import cli
+from boardwise.engines import officialcli
 from boardwise.engines.checkup import (
     CHAINS_KEY,
     ENVIRONMENT_HEADING,
@@ -1521,3 +1522,94 @@ def test_optional_sidecar_that_is_not_a_regular_file_is_two_and_signs_no_receipt
     assert _run(out) == 2
     err = _assert_post_gate_failure(out, capsys)
     assert "architecture.md" in err
+
+
+# ---------------------------------------------------------------------------
+# 11. officialCli.superseded[] citations reach the finalize gate (B-01)
+# ---------------------------------------------------------------------------
+#
+# A replaced native reading lives only in `officialCli.superseded[]`, but its
+# captureFile/artifactFile are still files the delivery cites. The gate and the
+# receipt both read the same `review-read --section artifacts` projection, so a
+# gap there means a missing superseded reading is neither refused nor signed.
+
+
+def _superseded_section(rows: list[dict]) -> dict:
+    return {
+        "schema": officialcli.OFFICIAL_CLI_SCHEMA,
+        "source": officialcli.OFFICIAL_CLI_SOURCE,
+        "sources": [],
+        "superseded": rows,
+    }
+
+
+def _superseded_citation(name: str, blob: bytes, *, kind: str) -> dict:
+    return {
+        "file": name,
+        "kind": kind,
+        "bytes": len(blob),
+        "sha256": hashlib.sha256(blob).hexdigest(),
+    }
+
+
+def test_finalize_refuses_superseded_citations_the_delivery_does_not_hold(
+    tmp_path, capsys
+):
+    """A missing superseded file is a contradiction, not an invisible row."""
+    out, written = _make_review(tmp_path)
+    written["officialCli"] = _superseded_section(
+        [
+            {
+                "kind": "pcb",
+                "mode": "cached",
+                "captureFile": _superseded_citation(
+                    "captures/gone.json", b"{}\n", kind="capture"
+                ),
+            },
+            # A superseded row that cites no capture file at all is still a row
+            # the report made; the CLI must name it, not drop it.
+            {"kind": "pcb", "mode": "cached"},
+        ]
+    )
+    _rewrite_report(out, written)
+
+    assert _run(out) == 1
+    captured = capsys.readouterr()
+    assert "Traceback" not in captured.err
+    codes = _codes(captured.out)
+    assert "artifact-missing" in codes
+    assert "artifact-missing-file" in codes
+    assert not (out / FINALIZE_RECEIPT).exists()
+
+
+def test_finalize_receipt_signs_every_superseded_citation(tmp_path, capsys):
+    """The receipt lists both files of a complete superseded render reading."""
+    out, written = _make_review(tmp_path)
+    (out / "captures").mkdir()
+    capture = b'{"replaced": true}\n'
+    png = b"\x89PNG\r\n\x1a\nreplaced reading\n"
+    (out / "captures" / "old.json").write_bytes(capture)
+    (out / "captures" / "old.png").write_bytes(png)
+    written["officialCli"] = _superseded_section(
+        [
+            {
+                "kind": "pcb",
+                "mode": "render",
+                "captureFile": _superseded_citation(
+                    "captures/old.json", capture, kind="capture"
+                ),
+                "artifactFile": _superseded_citation(
+                    "captures/old.png", png, kind="image"
+                ),
+            }
+        ]
+    )
+    _rewrite_report(out, written)
+
+    assert _run(out) == 0
+    captured = capsys.readouterr()
+    assert "Traceback" not in captured.err
+    receipt = _assert_receipt_shape(out)
+    paths = [row["path"] for row in receipt["files"]]
+    assert "captures/old.json" in paths
+    assert "captures/old.png" in paths

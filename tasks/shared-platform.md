@@ -60,11 +60,11 @@ fallback → 删除旧实现」垂直迁移。Python fallback 只过渡，不形
 
 ## 5. worktree 与并行派单
 
-审查线工作区是 `E:\boardwise\.tmp_review_line`（分支 `review-v4`，owner=审查线）；
-绘制线独立开发、互不改文件，主仓及绘制线的未提交改动不碰。两线可独立派小批，但 shared
-集成、全量测试与真机由本文件串行。旧 worktree 审计结论：没有可安全回收项，证据区不按
-名字清理。`git worktree add/remove/prune` 仍逐次经岳批准；已注册 worktree 不可解释成
-可写工作区或临时目录。
+审查线后续在主仓 `main` 开发（岳 2026-12-12 裁）；旧 `E:\boardwise\.tmp_review_line`
+只标记废弃，不自动回收。审查与绘制在同一混合工作树中按任务书的文件域和 hunk 归属隔离，
+互不改文件，其他线未提交改动不碰。两线可独立派小批，但 shared 集成、全量测试与真机由
+本文件串行。证据区不按名字清理；`git worktree add/remove/prune` 仍逐次经岳明确批准，
+已注册 worktree 不可解释成可写工作区或临时目录。
 
 ## 6. 053R：可选 ATTR 移动的 ChangePlan / apply 集成
 

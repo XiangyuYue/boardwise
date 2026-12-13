@@ -49,48 +49,66 @@ import review。Finding、severity、mode 与报告措辞仍归 review；B1–B3
 - 当前路线债：0.6.0 的 200A/B/C 仍按 `tasks/528_060_gate.md` 验收；540B 不替它们报完成。
 - Rust 顺序保持纯函数/几何 → parser/model → review 规则与编排，不提前批量翻译。当前计划见 `tasks/621_review_rust_migration.md`：621A/B/C/D1–D5 已完成/评估完成，621D6/D7 已完成。`rule` 域一次产出 VoltageSpacing 整规则判定（几何+判据进程内复用，`_spacing_batch`/`_clearance_batch` 退役），ROBOT off=require=冻结 SHA、11 合成形状真二进制 11/11，require median **0.8114915s** 首次低于 off 1.4299095s。默认仍 off，auto/exe/pip 已开放/携带：621E1 四档发现+版本握手（异版具名拒不购物），exe/pip 同件 off==require 逐字节一致；621E2 auto 开放（原子整块回退、零污染、rules_errored 空，D6 deferred 回退从零完整 build），默认仍 off 不切换。D7 验收见 `tasks/621d7_voltage_spacing_rule.md` §7，E1/E2 见各自任务书；§4 剩余候选评估完成——unproven/triage/report 不排产，livepath 仅在 shared-platform 独立批低优先级排产；621E4 退役方案成文待批（`tasks/621e_retirement_plan.md`）。621E5 默认切换已落地：**默认 auto**（优先 Rust、具名失败回退 Python，off 保留显式）。ROBOT default==off==require 逐字节一致、无二进制默认==off 零污染；集成全量 13844 passed/19 failed（42:52），默认切换零后端敏感新红，126a 指纹重钉（15 passed）；connector 926、DSH 218、Rust 392 全绿。剩余：默认切换发布件验收、发布验收后逐切片退役、其他线 18 条全量红项 owner 处置。
 
-**当前 worktree 状态**：审查线工作区 `E:\boardwise\.tmp_review_line`，分支 `review-v4`，
-owner=审查线；绘制线独立开发、互不改文件，主仓及绘制线的未提交改动不碰。shared 集成、
-全量测试与真机仍由 `tasks/shared-platform.md` 串行。旧 worktree 审计结论：没有可安全回收
-项，证据区不按名字清理。`git worktree add/remove/prune` 仍逐次经岳明确批准。
+**当前工作区裁决（岳，2026-12-12）**：审查线后续在主仓 `main` 开发；旧
+`E:\boardwise\.tmp_review_line` 只标记废弃，不自动回收。审查与绘制在同一混合工作树中
+按任务书的文件域和 hunk 归属隔离，互不改文件，其他线未提交改动不碰。shared 集成、
+全量测试与真机仍由 `tasks/shared-platform.md` 串行。证据区不按名字清理；
+`git worktree add/remove/prune` 仍逐次经岳明确批准。
 
 ## 5. 当前任务入口（2026-12-12）
 
+- **大工程 checkup 与提交前挖洞（2026-12-13，集成验收完成、未发布）**：B01–B11 与 DSH
+  参数透传已验收，board/timings/progress 三视图、resume 续跑与 review-read 的 run-state
+  过滤同批落地。**B12 暂缓、B13 未做**；**B14 只有一次** 82.752 s「停止到重连」V4 受控
+  复验，**重连 ≠ 续跑，真实宿主 resume 未验**。性能：decap 9.12→3.75 s 约 59%，
+  **80% 门槛未达，不得省略**。四个挖洞（KiCad 组合身份、review-read 覆盖 progress/partial、
+  superseded 证据核验、DSH 参数保真）与官方路径 sentinel（17→22）已修：聚焦 341、Rust 636、
+  sentinel 9。终轮 Python **3 failed / 16356 passed / 21 skipped / 1 xfailed**
+  （added=0、resolved=208、persistent=3）、connector **983**、DSH **372/8/1**（8 条归绘制
+  workflow）、Rust 全过；3 红为 POSIX `chmod` 环境 1 条 + 绘制引擎哈希 2 条。任务书
+  `tasks/large_project_checkup_plan.md`，证据 `evidence/review-preflight/main-triage.md`。
+
 - **LCEDA 官方只读通道**：[五项命令与实机验收](lceda_cli_acceptance.md)、
   [原理图网表迁移](lceda_cli_netlist_file.md)、[多页 ZIP 选图](lceda_cli_render_zip.md)。
-  `review-official-evidence` 目前只合并原生 DRC。下一批先接显式网表证据，再接渲染；
-  默认不新增采集、不改板级结论。真实 bridge 回退与按模块检查差分、10 A 铜宽/厚、MOS 损耗另批。
+  `review-official-evidence` 保留原生 DRC 默认行为；显式网表与
+  [原生渲染证据](lceda_cli_review_render_live.md)均独立于规则和板级结论。render 的 P1 离线
+  验收为 Python **442 passed**、DSH **94 passed**，P2 真实 CLI 与真实 DSH 均已完成
+  `channel=render`：PNG 148,377 B、SHA 前缀 `974bc5fa0c37a840`，合并只改 officialCli，
+  verdict 仍 incomplete。证据 `evidence/lceda-cli-review-render/P1-OFFLINE.md`、`P2-CLI.md`、
+  `P2-DSH.md`；P3a/P3b 已完成（见下项），隔离插件未发布。全工具同源 review_read 投影、
+  真实宿主大响应、其他页/布局、多板、CBB 与逐脚另批。按模块检查差分、10 A 铜宽/厚、MOS 损耗仍另批。
+  插件变更只在会话边界做，不再于长会话热切换后压缩重放。
 
-- **706 后续：区分原理图空模型与独立 PCB 检查**（2026-12-04，隔离候选已验，**未集成 main**）。首报和旧报告重判均修正措辞，不改发现或退出码；706 留档仍为 0 ERROR / 59 WARN / 21 INFO、`incomplete` / 3。补丁、聚焦读数及待共享 CLI 空闲后的集成步骤见[任务书](review_view_scope.md)。
-- **706 近零占位孔跨层误报修复（工作树，聚焦与真实归档验收完成）**：`_pad_hole()` 只把
-  `ROUND + width=height=0.03937 mil`（1e-6 容差）归一化为无孔，真实 ROUND/SLOT/其它正孔径不变；
-  不改规则、严重度、CLI 或报告 schema。主代理两项变异分别 9/6 failed 后 cp+SHA 恢复，最终影响面
-  **380 passed / 1 skipped**。真实只读 PCB-A 独立重跑与派单结果逐条一致：8 条焊盘重叠 ERROR、
-  11 条跨层器件间距 WARN、另 8 条跨层丝印 WARN 消失，新增 0；现为 0 ERROR/59 WARN/21 INFO，
-  verdict 仍 incomplete/exit 3，不是 GREEN。其余 finding 未逐条定性，未跑全量、未提交；
-  `.eprj2/.eprj3`、CBB、多板、新真机与 Rust 未覆盖。任务书 `tasks/706_near_zero_hole_placeholder.md`。
+- **P3 传输/bridge 与 P4 集成（2026-12-13，本批范围完成，发布未通过）**：P3a 真实 OS
+  大响应回归与失败负例完成，生产零改动，真实宿主 >8 MiB 未实测；P3b 已做真实 deny →
+  initial receipt `seq=1461` → 显式 bridge exit 0，9 页+3 PCB、焦点恢复，顶层只有 evidence
+  变化。701–706 串行复验后统一四线：Python 211 failed/15986 passed，connector 983，
+  DSH 360/8/1（typecheck/build 过），Rust 392/4 ignored。207 个 Python 红为旧 Rust 二进制
+  混版，4 个为绘制/POSIX；DSH 8 红归绘制注册/gate，本批无新红，不陪跑。详见
+  `evidence/lceda-cli-p3p4/INTEGRATION.md`。
+- **706 视图：区分原理图空模型与独立 PCB 检查（已按 hunk 集成主树）**：首报和旧报告重判
+  只限定原理图措辞，不改 findings/verdict/退出码。先红 5/12 → 17/17，邻域 165/1；主代理
+  变异 4/13 与 2/15，恢复后 17/17。706 留档仍为 0 ERROR/59 WARN/21 INFO、incomplete/3，
+  证据 `evidence/lceda-cli-p3p4/706-view-main.md`，任务书 `tasks/review_view_scope.md`。
+- **706 近零占位孔跨层误报修复（已在 HEAD，P4 复验 324 passed/1 skipped）**：`_pad_hole()`
+  只把 `ROUND + width=height=0.03937 mil`（1e-6 容差）归一化为无孔，真实 ROUND/SLOT/其它
+  正孔径不变。历史影响面 380/1、两项变异与真实归档差分保留：8 条焊盘重叠 ERROR、11 条跨层
+  器件间距 WARN、另 8 条跨层丝印 WARN 消失，新增 0；0 ERROR/59 WARN/21 INFO、incomplete/3，
+  不称 GREEN。其他 finding 未逐条定性，`.eprj2/.eprj3`、CBB、多板、新真机与 Rust 未覆盖。
+  任务书 `tasks/706_near_zero_hole_placeholder.md`，本轮证据 `evidence/lceda-cli-p3p4/706-near-zero.md`。
 
-- **702–705 外部审查误报与安装链修复（工作树，聚焦验收完成）**：702 在 shared parser 保留
-  `Convert to PCB` 实例声明（实例优先、库级回退），显式 False/No 不再当 PCB 缺件，未知值不豁免；
-  703 新增 anti-pad clearance 分类，区间必须整体落在含异网 via/pad 的同一 void，且对象覆盖参考层、
-  void 属于两侧 pour 才豁免，普通 void/跨层对象/第三 pour/长分割仍 WARN；
-  704 显式 `install-skill --harness dsh` 复用既有备份/幂等安装链到当前工作区，doctor/AGENTS/
-  两份 SKILL 同步；705 declared 差分仍 WARN、网名启发式降 INFO，不写项目黑名单。主代理两处变异
-  共 12 failed 后 cp+SHA 恢复；最终联合回归 **645 passed / 1 skipped**，DSH **279 passed / 1 skipped**。
-  外部原始归档未提供，层映射与 GND 孤岛未宣称修复；本机 frozen 0.6.5 PDF 实测 extracted=1，
-  外部 17 份 parse-failed 需其 hunt-report 错误明细/样本。未跑全量 Python、未做真机、未提交/发布。
+- **702–705 外部审查误报与安装链修复（已在 HEAD，P4 联合复验 613 passed）**：702 仅显式
+  False/No 声明不转 PCB，未知不豁免；703 anti-pad 仍要求参考层、同一 pour、异网和整体区间，
+  普通 void/第三 pour 不豁免；704 install-skill 默认 all 不写工作区，显式 dsh 才写 `.agents`；
+  705 declared 仍 WARN、仅网名启发式降 INFO。历史联合 645/1 与变异保留，本轮 613 passed；
+  外部原始归档未提供，层映射/GND 孤岛不宣称修复，17 份 parse-failed 仍需错误明细/样本。
+  全量已跑但其他线红项不掩藏，未发布。
 
-- **701 器件资料硬流程（工作树，主代理聚焦验收完成）**：`parts hunt --apply-attempts` 记录
-  `search-unresolved` / `read-unresolved`（`agent-declared`，不写 facts/货架、不清 needs、不动
-  verdict）；DSH `datasheet-flow.ts` 在 needs 非空时拦住无 stage 的最终 finalize，要求同 Session、
-  exit 0、`sourceMatched=true`、完整 needs 逐字段相等，并按每块板的 `(位号, MPN/C号)` 覆盖。
-  同位号不同料、`--limit`、空 parts、旧清单、错来源、缺报告均拒；offline 只豁免网络搜索，
-  不豁免本地 read；initial/partial 不拦，放行仅允许 incomplete 交付。文档见
-  `tasks/701_datasheet_hunt_hard_flow.md` 与 `docs/review-sop.md` §3.1②。独立挖洞五类旁路已修，
-  父级两处变异均先红并 cp+SHA 恢复。**实测**：Python 影响面 **310 passed**；DSH
-  **279 passed / 1 skipped**（datasheet-flow 33），typecheck/build 通过；真实 CH340 夹具
-  checkup 2 needs + offline hunt 0 外呼，来源与 needs 对拍一致。不是全量 Python，未做真机；
-  未提交、未部署、未发版，全量 Python/connector/发布闸留集成。
+- **701 器件资料硬流程（已在 HEAD，P4 Python 复验 350 passed）**：attempts 只记录
+  search-unresolved/read-unresolved，不写 facts/货架、不清 needs、不动 verdict；DSH 最终
+  finalize 仍要求同 Session、同报告、完整 needs 覆盖，offline 只免网络搜索，initial/partial
+  不受影响。历史 Python 310、DSH 279/1 与两处变异保留；本轮 Python 350，DSH 有 8 条
+  绘制注册/gate 归属红项，不写成 DSH 全绿。全量与 connector/Rust 已按 P4 汇总，未发布。
 
 - **038U1/U2 记录一致性**：已完成并提交 `d0275ae`，合同与验收记录见
   `tasks/038u_record_consistency.md` 和 `tasks/038u2_document_tombstones.md`。

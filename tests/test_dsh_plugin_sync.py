@@ -47,7 +47,10 @@ PEER_RANGE = ">=0.0.1-rc.1 <0.3.0 || >=0.1.7-rc.2 <0.2.0-0 || >=0.2.0-rc.1 <0.3.
 VERIFIED_DSH = ("0.1.7-rc.2", "0.2.0-rc.1")
 
 # The fourteen command paths the plugin wrapped when 595 landed, plus 652's
-# two netlist-query doors and 562E's multi-hop `pcb path` (seventeen total).
+# two netlist-query doors, 562E's multi-hop `pcb path`, and the five official
+# LCEDA review entry points (`lceda preflight`, `lceda drc pcb`,
+# `lceda netlist schematic`, `lceda render schematic`,
+# `review-official-evidence`) — twenty-two total.
 # Pinned as a *subset*: losing or renaming one (or a parse that stops seeing
 # argv arrays) is red.
 EXPECTED_PATHS = frozenset({
@@ -60,12 +63,17 @@ EXPECTED_PATHS = frozenset({
     ("draw", "lint"),
     ("draw", "plan"),
     ("draw", "v4-facts"),
+    ("lceda", "drc", "pcb"),
+    ("lceda", "netlist", "schematic"),
+    ("lceda", "preflight"),
+    ("lceda", "render", "schematic"),
     ("parts", "hunt"),
     ("pcb", "connection"),
     ("pcb", "path"),
     ("review-net",),
     ("review", "finalize"),
     ("review-evidence",),
+    ("review-official-evidence",),
     ("review-read",),
     ("triage-batch",),
 })

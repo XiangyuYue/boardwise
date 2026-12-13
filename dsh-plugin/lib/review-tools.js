@@ -12,6 +12,8 @@ const REVIEW_READ_TIMEOUT_MS = 120_000;
 const REVIEW_EVIDENCE_TIMEOUT_MS = 600_000;
 const TRIAGE_BATCH_TIMEOUT_MS = 120_000;
 const REVIEW_READ_SCHEMA = 'boardwise.review-read/1';
+/** The CLI's own `--min-severity` choices; the ranking itself is Python's. */
+const MIN_SEVERITIES = ['INFO', 'WARN', 'ERROR'];
 const REVIEW_READ_SECTIONS = [
     'verdict',
     'findings',
@@ -23,6 +25,24 @@ const REVIEW_READ_SECTIONS = [
 ];
 const TRIAGE_BATCH_SCHEMA = 'boardwise.triage-batch/1';
 const TRIAGE_BATCH_RESULT_SCHEMA = 'boardwise.triage-batch-result/1';
+/**
+ * A repeatable string option exactly as given. Nothing is trimmed and an empty
+ * entry is kept, so `--board ""` reaches Python (which refuses it by name)
+ * instead of silently becoming "no --board"; order and duplicates are kept.
+ */
+function verbatimList(tool, name, value) {
+    if (value === undefined)
+        return [];
+    if (!Array.isArray(value)) {
+        throw new Error(`${tool}: ${name} must be an array of strings; got ${describeValue(value)}.`);
+    }
+    return value.map((entry) => {
+        if (typeof entry !== 'string') {
+            throw new Error(`${tool}: every ${name} entry must be a string; got ${describeValue(entry)}.`);
+        }
+        return entry;
+    });
+}
 /** Keep checkup first, ahead of the shared tools, for old registration order. */
 export function registerReviewCheckup(ctx) {
     ctx.tools.register(defineTool({
@@ -44,6 +64,9 @@ export function registerReviewCheckup(ctx) {
             '`boardwise_parts_hunt` with fromReport=<out>/report.json, and its latest hunt-report.json must ' +
             'either close every part or carry a declared attempt (search-unresolved / read-unresolved) for it. ' +
             'Staged checkpoints (stage=initial|partial) are never blocked. ' +
+            '`board` (repeatable), `timings` and `resume` are passed through unchanged: `board` and `resume` support ' +
+            'only the offline `file` path and the live project-file tier — the live per-page and netlist tiers are ' +
+            'refused by name — while `timings` only adds stage lines to stderr and an additive `timing` section. ' +
             'A timeout longer than 10 minutes means the plugin gave up on it.',
         parameters: {
             file: {
@@ -60,11 +83,37 @@ export function registerReviewCheckup(ctx) {
                 description: 'The same choice spelled as the window key `bridge status` prints — for a window that cannot name ' +
                     'a project yet. Exclusive with file.',
             },
+            board: {
+                type: 'array',
+                items: { type: 'string' },
+                description: 'Review just these boards, by container-declared BOARD uuid, matched verbatim (a title, page uuid or ' +
+                    'position is not an address). Repeatable: the order is kept as given and each value becomes one ' +
+                    '`--board`, forwarded exactly as given — no trimming and no dropped empty entry; an empty or unknown ' +
+                    'value is refused by Python. Supported offline (`file`) and on the live project-file tier; the live ' +
+                    'per-page and netlist tiers are refused by name. An explicit scope always leaves the project incomplete ' +
+                    '(only those boards were read), so read completion.verdict — Python owns the scope and the refusal.',
+            },
             out: {
                 type: 'string',
                 description: `Directory for report.json / report.md / architecture.md / design-intent.md (created if missing). ` +
                     `Required by the managed R3 stage gate so the review can be checkpointed. Only a partial mount without ` +
                     `that gate falls back to a fresh temp directory with the prefix "${OUT_DIR_PREFIX}".`,
+            },
+            timings: {
+                type: 'boolean',
+                description: 'Opt-in per-stage timing, off by default. `true` adds `--timings`, so the CLI writes one JSON line ' +
+                    'per stage to stderr and an additive `timing` section to report.json (a stage that did not run is ' +
+                    '`skipped`, a failed one `error`). `false` or omitted adds nothing and leaves report.json, the ' +
+                    'console and the exit code exactly as before.',
+            },
+            resume: {
+                type: 'string',
+                description: 'Continue an interrupted review from the partial left by an aborted run in the same `out`: the ' +
+                    '32-hex runId printed at the interrupt, passed exactly as given (a non-empty value adds `--resume`; ' +
+                    'omitted or exactly empty adds nothing, and neither is trimmed). Only the offline `file` path and the ' +
+                    'live project-file tier support it; the live per-page and netlist tiers, and a live call with no ' +
+                    'matching partial, are refused by name without contacting the daemon. Python owns every check — this ' +
+                    'tool only passes the value on.',
             },
         },
         output: TEXT_OUTPUT,
@@ -82,6 +131,14 @@ export function registerReviewCheckup(ctx) {
                 requireExistingFile(tool, file);
             const outDir = text(args.out) !== '' ? text(args.out) : await mkdtemp(join(tmpdir(), OUT_DIR_PREFIX));
             await ensureDirectory(tool, outDir);
+            // `board` and `resume` are forwarded verbatim: no trimming, no dropped
+            // value, no reordering. Python owns every BOARD-uuid and runId check, and
+            // trimming here could turn an invalid value into a different valid one.
+            const boards = verbatimList(tool, 'board', args.board);
+            const resume = args.resume;
+            if (resume !== undefined && typeof resume !== 'string') {
+                throw new Error(`${tool}: resume must be a string; got ${describeValue(resume)}.`);
+            }
             const argv = ['checkup'];
             if (file !== '')
                 argv.push('--file', file);
@@ -89,7 +146,13 @@ export function registerReviewCheckup(ctx) {
                 argv.push('--project', project);
             else
                 argv.push('--instance', instance);
+            for (const board of boards)
+                argv.push('--board', board);
             argv.push('--out', outDir);
+            if (args.timings === true)
+                argv.push('--timings');
+            if (typeof resume === 'string' && resume !== '')
+                argv.push('--resume', resume);
             return await executeCli(tool, argv, CHECKUP_TIMEOUT_MS, exec, [
                 { label: 'report.json', path: join(outDir, 'report.json') },
                 { label: 'report.md', path: join(outDir, 'report.md') },
@@ -117,7 +180,11 @@ export function registerReviewWorkflow(ctx) {
             'complete pretty JSON. There is no `ok` field: a successful read is not a passed board, and the verdict ' +
             'stays `payload.conclusion`. Exit 0 = projected; 2 = unusable input/output path; 3 = no report.json. ' +
             'A non-zero exit, a missing/unreadable file or a wrong schema/section is an error — never a partial or ' +
-            'stdout-derived answer (dsh truncates stdout at 32 KiB).',
+            'stdout-derived answer (dsh truncates stdout at 32 KiB). ' +
+            '`minSeverity` (INFO < WARN < ERROR) and `excludeRule` (repeatable rule id) are presentation filters for ' +
+            '`section=findings` only: they hide rows in the returned payload without touching the report, the verdict ' +
+            'or the triage ledger, and Python decides every match. Any other section, an illegal severity or an empty ' +
+            'rule id is refused here before the CLI is spawned.',
         parameters: {
             out: {
                 type: 'string',
@@ -130,14 +197,58 @@ export function registerReviewWorkflow(ctx) {
                 enum: REVIEW_READ_SECTIONS,
                 description: 'Which question to answer: verdict / findings / crossView / coverage / officialCli / artifacts / netlist.',
             },
+            minSeverity: {
+                type: 'string',
+                enum: MIN_SEVERITIES,
+                description: 'Optional `section=findings` presentation filter: hide rows ranked below this severity ' +
+                    '(INFO < WARN < ERROR). A row with an unknown or missing severity is kept by Python and counted in ' +
+                    '`payload.filter.unknownSeverityKept`, never hidden silently. Matched verbatim, with no trimming: an ' +
+                    'explicit empty, blank or space-padded value is refused before spawn — omit minSeverity to leave the ' +
+                    'findings unfiltered. Legal values only; used with any other section it is refused before spawn.',
+            },
+            excludeRule: {
+                type: 'array',
+                items: { type: 'string' },
+                description: 'Optional `section=findings` presentation filter: hide rows whose `rule_id` equals one of these ids ' +
+                    'verbatim (repeatable; order kept, each value becomes one `--exclude-rule`). An empty id is refused ' +
+                    'before spawn. The report, the verdict and both triage counts are not touched.',
+            },
         },
         output: STRUCTURED_OUTPUT,
         execute: async (args, exec) => {
             const tool = 'boardwise_review_read';
             const out = requireOut(tool, text(args.out));
             const section = text(args.section);
+            // An omitted minSeverity leaves the historical argv untouched. A value that
+            // was actually given is matched verbatim: an explicit empty string, a blank
+            // one, or one padded with spaces is refused before spawn instead of being
+            // trimmed into something the caller did not ask for.
+            const minSeverity = args.minSeverity;
+            if (minSeverity !== undefined && !MIN_SEVERITIES.includes(minSeverity)) {
+                throw new Error(`${tool}: minSeverity must be one of ${MIN_SEVERITIES.join(' / ')}; got ` +
+                    `${JSON.stringify(minSeverity)}. Values are matched verbatim — an explicit empty, blank or ` +
+                    'space-padded value is refused before spawn, never trimmed; omit minSeverity to leave findings ' +
+                    'unfiltered. The severity ranking stays in Python — this tool only refuses a value the CLI itself ' +
+                    'would reject.');
+            }
+            // Keep every given entry (including an empty one) so the empty-id refusal
+            // below is ours, not a silently dropped value.
+            const excludeRules = Array.isArray(args.excludeRule) ? args.excludeRule.map(rule => text(rule)) : [];
+            if ((minSeverity !== undefined || excludeRules.length > 0) && section !== 'findings') {
+                throw new Error(`${tool}: minSeverity / excludeRule are presentation filters for section=findings only; got section ` +
+                    `${JSON.stringify(section)}. The report, the verdict and the triage ledger are never filtered.`);
+            }
+            if (excludeRules.some(rule => rule === '')) {
+                throw new Error(`${tool}: an empty excludeRule id was given. Python refuses an empty --exclude-rule, so this call is ` +
+                    'refused before the CLI is spawned; name the rule id to hide, or omit excludeRule.');
+            }
             const target = join(await transportDir(tool), 'review-read.json');
-            const argv = ['review-read', '--out', out, '--section', section, '--json', target];
+            const argv = ['review-read', '--out', out, '--section', section];
+            if (minSeverity !== undefined)
+                argv.push('--min-severity', minSeverity);
+            for (const rule of excludeRules)
+                argv.push('--exclude-rule', rule);
+            argv.push('--json', target);
             const envelope = await runStructuredCli(tool, argv, REVIEW_READ_TIMEOUT_MS, exec, target);
             requireField(tool, envelope, 'schema', REVIEW_READ_SCHEMA);
             requireField(tool, envelope, 'section', section);

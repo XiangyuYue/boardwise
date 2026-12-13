@@ -44,7 +44,10 @@ those tests are about *one rule*, not about the whole engine.
 **A caller that wants the geometry is never cached either** (189C): the cached
 answer is the findings and the section, so a call carrying ``boards_out`` goes to
 the real runner — see that parameter's own note in
-:func:`_cached_run_pcb_review`.
+:func:`_cached_run_pcb_review`. The same holds for the B02B board scope
+(``units`` / ``board_uuid``) and the B04 per-document observer (``on_board``):
+each changes *which* question is asked or needs to be told about each document
+as it finishes, so all of them bypass the whole-file cache.
 
 The comparison has to be against the captured object and not against the
 attribute, and that is a measured point rather than a stylistic one: both of
@@ -180,6 +183,12 @@ def _cached_run_pcb_review(
     *,
     rules: list | None = None,
     boards_out: list | None = None,
+    units: list | None = None,
+    board_uuid: str | None = None,
+    on_board: Any = None,
+    on_entry: Any = None,
+    resume_entries: dict | None = None,
+    profile_out: list | None = None,
 ) -> tuple[list, dict | None]:
     """``pcbreview.run_pcb_review``, served from the session cache.
 
@@ -194,23 +203,59 @@ def _cached_run_pcb_review(
     silently missing its boards and look like a board with nothing to draw. The
     cache keeps its whole value here: one caller per `checkup --file` run passes
     it, and every other call in the suite is unaffected.
+
+    **An explicit scope or observer bypasses it too** (B02B / B04C): ``units``,
+    ``board_uuid`` and ``on_board`` are not part of the answer either. A narrowed
+    scope is a different question about the file (one board's units, or a
+    caller-supplied unit list), and an observer must be told about each document
+    *as it finishes* — a hit runs no documents, so the observer would never fire.
+    Both go to the real runner with every keyword forwarded untouched, which is
+    also what keeps this wrapper signature-compatible with the runner it replaces.
+
+    **A profile request bypasses it too** (B08): ``profile_out`` is filled while
+    the runner walks the units, so a hit — which runs none — would return a
+    section with no per-unit entries and leave the caller's list empty. The
+    profile is the observation of the work the call actually did, so it goes to
+    the real runner with the list forwarded by identity.
     """
-    if boards_out is not None:
+    if (
+        boards_out is not None
+        or units is not None
+        or board_uuid is not None
+        or on_board is not None
+        or on_entry is not None
+        or resume_entries is not None
+        or profile_out is not None
+    ):
+        # B02B / B04C / B08: scope filters, the per-document observer and the
+        # per-unit profile are different questions about the file, so they are
+        # not the answer this whole-file cache holds — and the wrapper must stay
+        # signature-compatible with the real runner, forwarding every keyword
+        # verbatim.
         stats["bypassed"] += 1
         return _REAL(
-            source_path, model, intent, modules, rules=rules, boards_out=boards_out
+            source_path, model, intent, modules,
+            rules=rules, boards_out=boards_out, units=units,
+            board_uuid=board_uuid, on_board=on_board, on_entry=on_entry,
+            resume_entries=resume_entries, profile_out=profile_out,
         )
     rule_list = pcbreview.BUILTIN_PCB_RULES if rules is None else rules
     if rule_list is not _BUILTIN:
         stats["bypassed"] += 1
-        return _REAL(source_path, model, intent, modules, rules=rules)
+        return _REAL(
+            source_path, model, intent, modules, rules=rules,
+            profile_out=profile_out,
+        )
     try:
         key = _bucket(source_path)
     except OSError:
         # An unreadable archive is the runner's own error to report, and it
         # cannot be cached: there is no digest to file it under.
         stats["bypassed"] += 1
-        return _REAL(source_path, model, intent, modules, rules=rules)
+        return _REAL(
+            source_path, model, intent, modules, rules=rules,
+            profile_out=profile_out,
+        )
     for held_model, held_intent, held_modules, result in _CACHE.get(key, ()):
         if (
             _same(held_model, model)

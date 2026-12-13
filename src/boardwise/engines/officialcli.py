@@ -55,6 +55,13 @@ CAPTURE_KINDS = ("pcb", "schematic")
 CAPTURE_MODES = ("cached", "get-fresh")
 MODE_CACHED = "cached"
 MODE_FRESH = "get-fresh"
+MODE_NETLIST = "protel2"
+MODE_RENDER = "render"
+
+#: Render artifacts live beside the report and are named
+#: ``lceda-cli-artifact-<kind>-<mode>-<page>-<sha256 prefix>.png``.
+ARTIFACT_PREFIX = "lceda-cli-artifact"
+ARTIFACT_SUFFIX = ".png"
 
 #: Channels this command did **not** ask the official CLI for. Written out
 #: explicitly so a reader cannot mistake an absent netlist/render row for a
@@ -158,6 +165,21 @@ def capture_file_name(*, kind: str, mode: str, page_uuid: str, sha256: str) -> s
         f"{CAPTURE_PREFIX}-{_safe(kind)}-{_safe(mode)}-"
         f"{_safe(page_uuid)}-{sha256[:16]}.json"
     )
+
+
+def artifact_file_name(*, kind: str, mode: str, page_uuid: str, sha256: str) -> str:
+    """The deterministic PNG artifact name: the image's own sha256 names it.
+
+    Same rule as :func:`capture_file_name`, for the same reason: a different
+    image always lands in a new file, and the identical bytes are never rewritten
+    (they are read back and reused). A same-named file whose bytes disagree is a
+    contradiction the writer refuses instead of overwriting.
+    """
+    return (
+        f"{ARTIFACT_PREFIX}-{_safe(kind)}-{_safe(mode)}-"
+        f"{_safe(page_uuid)}-{sha256[:16]}{ARTIFACT_SUFFIX}"
+    )
+
 
 
 def canonical_blob(payload: Any) -> bytes:
@@ -271,7 +293,128 @@ def capture_complete(payload: Mapping[str, Any]) -> bool:
     return bool(isinstance(coverage, Mapping) and coverage.get("complete") is True)
 
 
-def source_row(payload: Mapping[str, Any], capture_file: Mapping[str, Any]) -> dict[str, Any]:
+def netlist_summary(evidence: Mapping[str, Any]) -> dict[str, Any]:
+    """Expose only the shape of a netlist reading, never host output or messages.
+
+    ``transport`` can hold the entire export even after ``payload.text`` is
+    removed. Error text/details are host-controlled too. The capture can carry
+    the normalized Protel2 text, but the report and answer get this allowlist.
+    """
+    coverage = evidence.get("coverage")
+    complete = isinstance(coverage, Mapping) and coverage.get("complete") is True
+    size = coverage.get("textBytes") if isinstance(coverage, Mapping) else None
+    digest = evidence.get("payloadSha256")
+    raw_error = evidence.get("error")
+    code = raw_error.get("code") if isinstance(raw_error, Mapping) else None
+    if code not in ("NETLIST_EMPTY", "NETLIST_UNREADABLE"):
+        code = "NETLIST_INCOMPLETE"
+    return {
+        "source": OFFICIAL_CLI_SOURCE,
+        "operation": "schematic-netlist",
+        "coverage": {
+            "complete": complete,
+            "textBytes": size if complete and type(size) is int and size > 0 else None,
+        },
+        "payload": {
+            "format": "Protel2",
+            "textBytes": size if complete and type(size) is int and size > 0 else None,
+        },
+        "payloadSha256": (
+            digest if complete and isinstance(digest, str) and re.fullmatch("[0-9a-f]{64}", digest)
+            else None
+        ),
+        "error": None if complete else {"code": code, "message": "native netlist reading is incomplete"},
+    }
+
+
+_SHA256_HEX = re.compile(r"[0-9a-f]{64}")
+
+
+def render_summary(evidence: Mapping[str, Any]) -> dict[str, Any]:
+    """Expose only the shape of a native PNG reading, never its bytes.
+
+    The adapter's validated PNG travels as ``artifactBase64`` and is written to
+    its own file before this summary is ever built; the report, Markdown and
+    receipts get this allowlist — media type, size, digest, coverage, the
+    redacted archive binding and an error **code** — so no image body, base64,
+    original ZIP, page table or host/transport text can reach a published field.
+
+    ``complete`` needs a whole PNG summary (``image/png``, positive byte count,
+    a lowercase 64-hex digest) *and* the adapter's own ``coverage.complete``:
+    a half-verified image never becomes a complete reading.
+    """
+    coverage = evidence.get("coverage")
+    coverage = coverage if isinstance(coverage, Mapping) else {}
+    payload = evidence.get("payload")
+    payload = payload if isinstance(payload, Mapping) else {}
+    digest = payload.get("sha256")
+    size = payload.get("bytes")
+    media = payload.get("mediaType")
+    whole = bool(
+        coverage.get("complete") is True
+        and media == "image/png"
+        and type(size) is int
+        and size > 0
+        and isinstance(digest, str)
+        and _SHA256_HEX.fullmatch(digest)
+    )
+    archive_summary = None
+    if whole and isinstance(evidence.get("archive"), Mapping):
+        archive = evidence["archive"]
+        archive_summary = {
+            key: archive.get(key)
+            for key in ("method", "pageCount", "focusIndex")
+            if archive.get(key) is not None
+        }
+        archive_summary["bytes"] = (
+            archive.get("bytes") if type(archive.get("bytes")) is int else None
+        )
+        archive_summary["sha256"] = (
+            archive.get("sha256")
+            if isinstance(archive.get("sha256"), str)
+            and _SHA256_HEX.fullmatch(archive["sha256"])
+            else None
+        )
+    raw_error = evidence.get("error")
+    code = raw_error.get("code") if isinstance(raw_error, Mapping) else None
+    if code not in (
+        "RENDER_EMPTY", "RENDER_INVALID", "UNSUPPORTED_ARCHIVE", "TARGET_MISMATCH",
+        "PAGE_MISMATCH", "IDENTITY_UNREADABLE", "IDENTITY_MISMATCH",
+    ):
+        code = "RENDER_INCOMPLETE"
+    return {
+        "source": OFFICIAL_CLI_SOURCE,
+        "operation": "schematic-render",
+        "payload": {
+            "mediaType": "image/png",
+            "bytes": size if whole else None,
+            "sha256": digest if whole else None,
+        },
+        "coverage": {
+            "complete": whole,
+            "available": coverage.get("available") is True,
+            "bytes": coverage.get("bytes") if whole and type(coverage.get("bytes")) is int else None,
+            "sha256": (
+                coverage.get("sha256")
+                if whole
+                and isinstance(coverage.get("sha256"), str)
+                and _SHA256_HEX.fullmatch(coverage["sha256"])
+                else None
+            ),
+        },
+        "archive": archive_summary,
+        "error": None if whole else {
+            "code": code,
+            "message": "native schematic render reading is incomplete or unverified",
+        },
+    }
+
+
+def source_row(
+    payload: Mapping[str, Any],
+    capture_file: Mapping[str, Any],
+    artifact_file: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
     """One ``sources[]`` row: what was read, when, and which file holds it."""
     evidence = payload.get("evidence")
     evidence = evidence if isinstance(evidence, Mapping) else {}
@@ -297,6 +440,25 @@ def source_row(payload: Mapping[str, Any], capture_file: Mapping[str, Any]) -> d
     }
     if isinstance(coverage.get("reason"), str) and coverage["reason"]:
         row["coverage"]["reason"] = coverage["reason"]
+    if row["mode"] == MODE_NETLIST:
+        netlist = netlist_summary(evidence)
+        row["coverage"] = {"complete": netlist["coverage"]["complete"]}
+        row["netlist"] = {**netlist["payload"], "payloadSha256": netlist["payloadSha256"]}
+        row["error"] = netlist["error"]
+    elif row["mode"] == MODE_RENDER:
+        # A render row is a picture citation, not a DRC row: the state/count
+        # keys belong to DRC and are deliberately absent here.
+        render = render_summary(evidence)
+        row["operation"] = render["operation"]
+        row["complete"] = render["coverage"]["complete"]
+        row["coverage"] = dict(render["coverage"])
+        row["mediaType"] = render["payload"]["mediaType"]
+        row["bytes"] = render["payload"]["bytes"]
+        row["sha256"] = render["payload"]["sha256"]
+        row["archive"] = render["archive"]
+        row["error"] = render["error"]
+        if artifact_file is not None:
+            row["artifactFile"] = dict(artifact_file)
     return row
 
 
@@ -322,6 +484,7 @@ def merge_section(
     existing: object,
     payload: Mapping[str, Any],
     capture_file: Mapping[str, Any],
+    artifact_file: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """The new ``report.officialCli`` section: previous rows kept, one replaced.
 
@@ -331,8 +494,11 @@ def merge_section(
     * the replaced row is not lost — it moves to ``superseded[]``, because a
       different ``checkedAt`` is a different reading and "dedupe" must not mean
       "delete the earlier evidence";
-    * ``byMode`` partitions the current rows into cached/fresh, so a reader never
-      has to filter by a string;
+    * ``byMode`` partitions the **DRC** rows into cached/fresh, and nothing else:
+      a netlist or render row is a different channel and must never be counted
+      as a DRC result;
+    * ``notAttempted`` keeps a channel name only while the section holds no row
+      for it — an attempted render is not "not attempted" any more;
     * every other key of the report is untouched, and a section of another
       schema is refused rather than silently rebuilt.
 
@@ -356,7 +522,7 @@ def merge_section(
     else:
         raise ValueError(f"report.{OFFICIAL_CLI_KEY} is not an object")
 
-    row = source_row(payload, capture_file)
+    row = source_row(payload, capture_file, artifact_file)
     key = (row.get("kind"), row.get("mode"), row.get("pageUuid"))
     sources = [item for item in section.get("sources") or [] if isinstance(item, Mapping)]
     superseded = [dict(item) for item in section.get("superseded") or [] if isinstance(item, Mapping)]
@@ -380,9 +546,17 @@ def merge_section(
     section["superseded"] = superseded
     section["byMode"] = {
         MODE_CACHED: [item for item in merged if item.get("mode") == MODE_CACHED],
-        MODE_FRESH: [item for item in merged if item.get("mode") != MODE_CACHED],
+        MODE_FRESH: [item for item in merged if item.get("mode") == MODE_FRESH],
     }
-    section["notAttempted"] = list(NOT_ATTEMPTED_CHANNELS)
+    section["notAttempted"] = [
+        name for name in NOT_ATTEMPTED_CHANNELS
+        if not any(
+            item.get("mode") == (
+                MODE_NETLIST if name == "netlist" else MODE_RENDER
+            )
+            for item in merged
+        )
+    ]
     section["updatedAt"] = payload.get("checkedAt")
     return section
 
@@ -400,13 +574,16 @@ def exit_code(*, complete: bool, verified: bool) -> int:
 def attempted_channels(section: object) -> tuple[list[str], list[str]]:
     """``(collected, notAttempted)`` channel names for a section, for readers.
 
-    The section only ever collects native DRC, so anything else it lists in
-    ``notAttempted`` is reported as not attempted — and a missing section is
-    **nothing collected**, never "all clean".
+    A missing section is **nothing collected**, never "all clean".
     """
     if not isinstance(section, Mapping):
         return [], list(NOT_ATTEMPTED_CHANNELS)
-    collected = ["drc"] if (section.get("sources") or []) else []
+    modes = [row.get("mode") for row in section.get("sources") or [] if isinstance(row, Mapping)]
+    collected = ["drc"] if any(mode in (MODE_CACHED, MODE_FRESH) for mode in modes) else []
+    if MODE_NETLIST in modes:
+        collected.append("netlist")
+    if MODE_RENDER in modes:
+        collected.append("render")
     not_attempted = [
         str(name) for name in (section.get("notAttempted") or []) if isinstance(name, str)
     ]

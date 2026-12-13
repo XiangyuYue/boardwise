@@ -4,6 +4,84 @@ Living index. Details live in `tasks/*.md` (one book per task) and
 `docs/implementation-log.md` (the connector debugging arc). This file only
 collects the current truth and the pointers.
 
+## [2026-12-13] 大工程 checkup 审查集成完成：范围/续跑/性能门槛与四个挖洞
+
+- B01–B11 与 DSH 参数透传已验收：`checkup` 的 board/timings/progress 三视图、断点续跑
+  resume 与 review-read 的 run-state 过滤同批落入主树。**B12（RC 聚合视图）评估后暂缓、
+  B13（受限令牌启动）未做**，两者都不写成完成；**B14 只有一次** V4 受控复验，「停止到重连」
+  读数 **82.752 s**，且**重连 ≠ 续跑**，真实宿主 resume 仍未验。任务书
+  `tasks/large_project_checkup_plan.md`。
+- 性能：decap 场景 14 板墙钟 **9.12 s → 3.75 s（约 59%）**，**80% 门槛未达**，不写达标；
+  读数为本机同输入单次夹取，不构成跨机承诺（`evidence/large-project-b07`…`b09` 的 profile 链）。
+- 提交前挖洞修掉四个：KiCad 组合身份只哈希入口、review-read 可覆盖 progress/partial、
+  superseded capture/PNG 不核验不进收据、DSH trim 丢显式参数；同时补官方路径 sentinel
+  （EXPECTED_PATHS 17→22）。聚焦 Python **341**、Rust 全家族 **636**、sentinel **9** 全绿，
+  四项主代理变异均先红后 cp+SHA-256 恢复。挖洞表 `evidence/review-preflight/main-triage.md`。
+- 最终四线：Python **3 failed / 16356 passed / 21 skipped / 1 xfailed**，与首轮逐条 diff
+  **added=0、resolved=208、persistent=3**；剩余 1 条 POSIX `chmod` 环境、2 条绘制引擎哈希。
+  connector **983 passed**；DSH **372 passed / 8 failed / 1 skipped**（typecheck/build 过，
+  8 条全为 draw workflow 注册/listener/gate，归绘制线）；Rust fmt/clippy/test 全过。
+- **集成验收完成、未发布**：本批未提交、未推送、未签发布 receipt；红项按归属披露不陪跑，
+  不写全仓全绿。发布验收、真实宿主大响应、多板/CBB/逐脚仍归后续批次。
+
+## [2026-12-13] P3 传输/bridge 与 P4 的 701–706 串行集成完成
+
+- P3a 生产零改动，新增 Python 9 / DSH 5 条大响应回归；主代理 Python **231 passed**、DSH
+  **58 passed / 1 skipped**，两项变异 3/6 与 1/4 先红后 cp+SHA 恢复。真实 OS 子进程分别
+  穿过 8,515,639 B 与 8,542,278 B；**真实宿主 >8 MiB 未实测**，不声称支持。
+- P3b 真实 DSH 先复现 stage gate 拒绝，再经 initial Session receipt `seq=1461` 放行，显式
+  `boardwise_review_evidence` exit 0：9 页+3 PCB、13 artifacts 全哈希匹配、焦点恢复 P16。
+  合并顶层只有 evidence 改变，findings/model/DRC/officialCli/verdict 不变，仍 incomplete/99 ERROR。
+- 701 Python **350**；702–705 **613**；706 近零孔 **324/1**，生产均零改动。706 视图按 11
+  hunk 集成：先红 5/12 → 17/17，邻域 165/1；主代理变异 4/13 与 2/15，恢复后 17/17。
+  706 回放保持 80 findings、incomplete/3，只限定三处覆盖措辞。
+- 统一四线：Python **211 failed / 15986 passed / 21 skipped / 1 xfailed**；connector **983**；
+  DSH **360 passed / 8 failed / 1 skipped**（typecheck/build 过）；Rust **392 passed / 4 ignored**。
+  Python 207 红来自旧 Rust 0.6.5 二进制与包 0.6.6，另 4 个为绘制引擎/工具面/POSIX 环境；
+  DSH 8 红归绘制 workflow 注册/gate。**本批无新红，但未全绿、未发布**，其他线红项由 owner
+  处置。证据 `evidence/lceda-cli-p3p4/INTEGRATION.md`；未提交、未推送、未签发布 receipt。
+
+## [2026-12-12] 原生渲染审查证据完成真实 CLI 与 DSH 闭环
+
+- P1 接通显式 `channel=render`、PNG 独占写/回读、报告 artifact 引用及 Base64 不发布；Python
+  聚焦 **442 passed**、DSH **94 passed**、CLI 合同一致。四项主代理变异均先红后 cp+SHA 恢复，
+  其中摘要/字节不一致的补回归先暴露 7 passed 空转，再验为 1 failed。未跑全量。
+- P2 真实 CLI 在 `test V4` 指定 project/page  exit 0：capture SHA 前缀 `9b9ca0f59a18c7fb`，
+  PNG 148,377 B / SHA 前缀 `974bc5fa0c37a840`，与独立同页渲染一致；主代理目检为 P16、7/7、
+  非空。合并前后 `nonOfficialChanged=[]`，旧 DRC 保留，verdict 仍 incomplete。
+- 隔离包 `boardwise-dsh 0.6.6-beta.p1render.1` 中实际调用 `boardwise_lceda_status` 与
+  `boardwise_review_official_evidence(channel="render")`：runtimeVerified=true、exitCode=0、
+  complete=true、verifiedAgainstReport=true；DSH capture SHA 前缀 `d89fcd33771e1074`，PNG 与
+  CLI 同哈希，合并非 officialCli 字段仍为零差分。证据
+  `evidence/lceda-cli-review-render/P1-OFFLINE.md`、`P2-CLI.md`、`P2-DSH.md`。
+- 隔离包仅 LCEDA 工具走当前工作树，原 0.6.6 review_read 不冒充 P1 artifactFile 的 DSH 同源
+  验收。热更换插件曾造成 request/message 两级 boardwise_arch 重名 400；后续插件变更只在会话
+  边界进行，不在旧会话热切换后压缩重放。`main` / `d97ba0d735192a29ae1577bf1420ca8605709a41`，
+  混合工作树，未提交、未发布、未 finalize；其他页/布局、大于 8 MiB、bridge 回退、多板、CBB、
+  逐脚和发布验收未覆盖。
+
+## [2026-12-12] 官方 Protel2 网表证据可并入审查报告（离线验收）
+
+- `review-official-evidence --kind schematic --channel netlist`（DSH `channel: "netlist"`）
+  显式采集；报告只留概要和哈希，正文只进本地 capture。采前/采后和导出答复均核工程与页；
+  默认仍只采 DRC，现有网表节、整板结论、人工摘要不变。不证明逐脚连通或网表只含当前页。
+- 聚焦 Python **221 passed**、DSH **91 passed**，CLI 合同、类型检查、编译件对拍通过。
+  独立变异错页校验与回执正文 **2 failed / 2 passed**，恢复 SHA 后 **4 passed**。
+- `main` / `d97ba0d735192a29ae1577bf1420ca8605709a41`，本批未暂存、未提交、未跑全量或实机。
+  任务书与命令见 [网表证据](tasks/lceda_cli_review_netlist.md)；下批接原生渲染。
+
+## [2026-12-12] 官方 LCEDA CLI 审查基线已推送
+
+- `main` / `d97ba0d735192a29ae1577bf1420ca8605709a41` 与 `origin/main` 一致；提交和推送保密钩子均通过。
+  只提交审查线代码、合同和脱敏文档，绘制线改动仍留在工作区；未发版、未提交原始实机证据。
+- 51 个暂存文件与独立快照的 Git 对象逐一对齐。快照不含本机实机记录：
+  `pytest` 官方案例、报告、CLI/owner 合同和文档聚焦 **465 passed / 71 deselected**；
+  `python -m tools.cli_contract` 一致；DSH 五文件 **142 passed**，`tsc --noEmit` 通过。
+  两条文档负控（PCB cached 的 1 改 0、P16 7/7 改 6/7）在副本均红，cp 后 SHA-256 恢复。
+- 上次 Git 弹窗由受限环境中的子进程启动失败触发；这次使用正常权限运行钩子，未复现。
+  GitHub 提示仓库已迁移，本次重定向推送并核对成功，远端配置未改。
+- 后续开始[官方网表证据并入报告](tasks/lceda_cli_review_netlist.md)，开工 DRC 消费基线 `13 passed`。
+
 ## [2026-12-12] LCEDA 多页 ZIP 选图（离线通过，P16 用户实机核图通过）
 
 - 验收复核：`render-check.json` 与用户目检记录一致（下方实机验证条目），本地适配器及验证包

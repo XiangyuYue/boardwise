@@ -10,7 +10,9 @@ What this file pins:
 
 1. one shared helper (`core.netlist.project_netlist_view`) and one refusal type:
    both commands dropped their own `_view_of` and answer through it, so the two
-   front doors cannot disagree about which board was read;
+   front doors cannot disagree about which board was read; B02A lifts the
+   uuid-to-board rule out of it into `core.netlist.resolve_board_uuid`, which the
+   next consumer selects through and this file pins directly;
 2. no flag, single board: the printed document is byte-identical to the pre-698
    one (the same `json.dumps` of the same payload, no `board` key);
 3. no flag, several boards: still refused, kind `multi-board-project`;
@@ -38,7 +40,11 @@ import pytest
 import boardwise.cli as cli
 from boardwise.commands import drawexplain, reviewnet
 from boardwise.core.model import BoardModel, BoardRef, Component, DesignModel, Net, Pin, ProjectModel
-from boardwise.core.netlist import BoardSelectionError, project_netlist_view
+from boardwise.core.netlist import (
+    BoardSelectionError,
+    project_netlist_view,
+    resolve_board_uuid,
+)
 
 SCHEMA = "boardwise.netQuery/1"
 
@@ -196,6 +202,67 @@ def test_an_implicit_board_beside_a_named_one_states_the_uuid_it_has():
     with pytest.raises(BoardSelectionError) as blank:
         project_netlist_view(project, "")
     assert blank.value.kind == "empty-board-flag"
+
+
+# ----------------------------------------------------- the resolver, on its own
+
+
+def test_the_resolver_returns_the_one_board_a_verbatim_uuid_names():
+    """B02A: the shared helper answers with the board model itself, no view."""
+    project = two_board_project()
+    board = resolve_board_uuid(project.boards, "bbb")
+    assert board is project.boards[1]
+    assert (board.board.uuid, board.board.title) == ("bbb", "Board B")
+    # One board is addressed the same way; the no-value default is the caller's.
+    alone = resolve_board_uuid(project.boards[:1], "aaa")
+    assert alone is project.boards[0]
+
+
+@pytest.mark.parametrize("value", ["", "   ", "\t\n"])
+def test_the_resolver_refuses_a_blank_value_by_kind(value: str):
+    with pytest.raises(BoardSelectionError) as refused:
+        resolve_board_uuid(two_board_project().boards, value)
+    assert refused.value.kind == "empty-board-flag"
+    # Word for word what the two net query commands already printed (698).
+    assert refused.value.message == (
+        "--board names one board by its BOARD uuid; a blank value names "
+        "nothing and is not read as the first board"
+    )
+
+
+@pytest.mark.parametrize("value", ["Board B", "pb", "1", "BBB", " bbb"])
+def test_the_resolver_refuses_a_value_that_is_not_the_uuid(value: str):
+    with pytest.raises(BoardSelectionError) as refused:
+        resolve_board_uuid(two_board_project().boards, value)
+    assert refused.value.kind == "unknown-board"
+    assert repr(value) in refused.value.message
+    # The refusal names every uuid the project does state, with its title.
+    assert "aaa (Board A), bbb (Board B)" in refused.value.message
+
+
+def test_the_resolver_refuses_a_uuid_two_boards_carry():
+    boards = [board_model("same", "Board A"), board_model("same", "Board B")]
+    with pytest.raises(BoardSelectionError) as refused:
+        resolve_board_uuid(boards, "same")
+    assert refused.value.kind == "ambiguous-board-uuid"
+    assert "Board A" in refused.value.message and "Board B" in refused.value.message
+
+
+@pytest.mark.parametrize(
+    "boards",
+    [
+        [],
+        [board_model("", "Implicit A")],
+        [board_model("", "Implicit A"), board_model("", "Implicit B")],
+    ],
+)
+def test_the_resolver_refuses_a_project_that_states_no_uuid(boards):
+    """041 §1: no uuid is minted from a title, not even for a single board."""
+    with pytest.raises(BoardSelectionError) as refused:
+        resolve_board_uuid(boards, "aaa")
+    assert refused.value.kind == "non-addressable-board"
+    assert "no BOARD uuid" in refused.value.message
+    assert "aaa" in refused.value.message
 
 
 # ------------------------------------------------- the two commands, one answer

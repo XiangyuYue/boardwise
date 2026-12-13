@@ -13,6 +13,7 @@ import re
 import stat
 import sys
 import time
+import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -141,6 +142,7 @@ from .engines.reviewread import (
     REVIEW_OUTPUT_SOURCE,
     REVIEW_READ_SCHEMA,
     REVIEW_READ_SECTIONS,
+    filter_findings_payload,
     review_read_section,
 )
 # 537D2a2: the accepted **content** validator for one finalized review
@@ -2479,6 +2481,9 @@ def _checkup_report(
     # default below is the honest fallback for a hand-built report or an older
     # re-gate path, never a second truth.
     evidence: dict | None = None,
+    # B02B: the explicit board scope, and **only** that. `None` keeps the default
+    # report's key set byte-identical (B01 §C2); a dict adds one top-level key.
+    scope: dict | None = None,
 ) -> dict:
     """Assemble the report: what was read (batch 2), what was found (batch 3),
     what it means and what the model still has to do (batch 4).
@@ -2717,6 +2722,10 @@ def _checkup_report(
     # absence, which was never this section's job to fix.
     if pcb_review is not None:
         body["pcb_review"] = pcb_review
+    if scope is not None:
+        # Additive, explicit-scope-only (B02B / B01 §C3). Deliberately last: the
+        # default report's top-level order and key set are untouched.
+        body["scope"] = scope
     return body
 
 
@@ -3354,6 +3363,37 @@ def _coverage_section(
     }
 
 
+def _scope_empty_schematic(coverage: dict, *, view: object, pcb_review: object) -> None:
+    """Disclose independent PCB work without changing any coverage gate.
+
+    Rebuild the disclosure even on re-gate: the board entry (not a title,
+    findings, host DRC, or a cached flag) is the evidence for what ran.
+    """
+    coverage.pop("independentPcbChecks", None)
+    if view != "schematic" or not (coverage.get("modelEmpty") or coverage.get("boardsEmpty")):
+        return
+    if not isinstance(pcb_review, dict) or pcb_review.get("available") is not True:
+        return
+    boards = pcb_review.get("boards")
+    if not isinstance(boards, list):
+        return
+    for board in boards:
+        if not isinstance(board, dict):
+            continue
+        parts, checks = board.get("components"), board.get("checksRun")
+        if (
+            type(parts) is int and parts > 0 and isinstance(checks, list)
+            and any(isinstance(rule, str) and rule.strip() for rule in checks)
+        ):
+            coverage["independentPcbChecks"] = True
+            return
+
+
+_EMPTY_SCHEMATIC_WITH_PCB = (
+    "原理图模型为空（0 器件、0 网络），原理图规则缺少输入；本工程另有独立 PCB 检查，见 pcb_review"
+)
+
+
 def _coverage_reasons(coverage: dict) -> list[str]:
     """`verdictWhy`'s coverage clauses, one per failed field, in field order.
 
@@ -3387,7 +3427,8 @@ def _coverage_reasons(coverage: dict) -> list[str]:
     reasons: list[str] = []
     if coverage.get("modelEmpty"):
         reasons.append(
-            "模型为空（0 器件 0 网络）：归档读不出内容/模型为空，可能被截断或损坏 —— "
+            _EMPTY_SCHEMATIC_WITH_PCB if coverage.get("independentPcbChecks")
+            else "模型为空（0 器件 0 网络）：归档读不出内容/模型为空，可能被截断或损坏 —— "
             "整次审查没有输入"
         )
     elif coverage.get("parseIncomplete"):
@@ -3412,8 +3453,9 @@ def _coverage_reasons(coverage: dict) -> list[str]:
         # board-level sibling of the parse clause it follows.
         names = coverage.get("boardsEmptyNames") or []
         named = ("（" + "、".join(names) + "）") if names else ""
+        scope = "原理图视图缺少器件输入" if coverage.get("independentPcbChecks") else "该板对所有规则不可见"
         reasons.append(
-            f"{coverage['boardsEmpty']} 块板读出 0 器件{named}：该板对所有规则不可见，"
+            f"{coverage['boardsEmpty']} 块板读出 0 器件{named}：{scope}，"
             "覆盖不完整（若确为有意留空的子板，需工程师确认）"
         )
     if coverage.get("pagesDropped"):
@@ -3510,7 +3552,7 @@ def _completion_body(
       pins/devices whose function is not established yet, **or** there is **no
       architecture skeleton** (the architecture walk is a mandatory step of the
       flow, so the run with the least information cannot carry the highest
-      confidence), **or** the whole review had **no input** (``coverage.modelEmpty``:
+      confidence), **or** the primary model had **no input** (``coverage.modelEmpty``:
       the extreme form of a coverage failure — 053 §2.2's "incomplete" and the
       ruling on issue #29 agree that an empty model is weaker than "some items
       open"), **or** the run read an **offline** backup that has PCB documents
@@ -3957,7 +3999,11 @@ def _completion_from_report(report: dict, *, needs_datasheet: list[dict]) -> dic
     scope.setdefault("pages", sum(len(board.get("pages") or []) for board in boards))
     coverage = previous.get("coverage")
     coverage = dict(coverage) if isinstance(coverage, dict) else None
-    return _completion_body(
+    if coverage is not None:
+        _scope_empty_schematic(
+            coverage, view=model_section.get("view"), pcb_review=report.get("pcb_review")
+        )
+    completion = _completion_body(
         scope=scope,
         summary=report.get("summary") or {},
         unreviewed=report.get("unreviewed_parts") or [],
@@ -3990,6 +4036,13 @@ def _completion_from_report(report: dict, *, needs_datasheet: list[dict]) -> dic
         # `accepted_unknown` and 192B ⑤'s `declaredPassiveExempt` follow).
         judged_rows=report.get("reviewedByShelf") or [],
     )
+    # B02C (B01 §C4): the explicit-scope gate is derived from the fact the run
+    # wrote (`report["scope"]`), never remembered from the completion being
+    # replaced. Rebuilding the section from the report's own counts must not be a
+    # way to lose a gate — the same rule `coverage` and the other carried-over
+    # sections above follow.
+    _apply_explicit_scope_completion(completion, report.get("scope"))
+    return completion
 
 
 def _metadata_states_carry_over(report: dict, previous: dict) -> dict[str, int]:
@@ -4134,7 +4187,11 @@ def _review_conclusion(
     coverage_missing: bool = False,
     coverage_gaps: int = 0,
     pcb_review_missing: bool = False,
+    independent_pcb_checks: bool = False,
     accepted_unknown: int = 0,
+    # B02C: the explicit-scope sentence, derived from `completion` by
+    # `_conclusion_scope_gates`. Empty for the default whole-project report.
+    explicit_scope_clause: str = "",
 ) -> str:
     """`summary.conclusion` — the one line that may be quoted as the verdict.
 
@@ -4208,7 +4265,10 @@ def _review_conclusion(
         # is 1 — so the quotable line may not say "无 ERROR" in silence.
         text += "；另有主机 DRC 答复不完整（条目不可枚举，退出码按有错算）"
     if coverage_missing:
-        text += "；整次审查没有输入（模型为空/归档读不出内容，可能被截断或损坏）"
+        text += "；" + (
+            _EMPTY_SCHEMATIC_WITH_PCB if independent_pcb_checks
+            else "整次审查没有输入（模型为空/归档读不出内容，可能被截断或损坏）"
+        )
     if coverage_gaps:
         text += (
             f"；另有 {coverage_gaps} 类覆盖缺口（少页/空板/规则 withheld/解析丢弃记录或定义/"
@@ -4222,6 +4282,10 @@ def _review_conclusion(
     # would say `incomplete` while the quotable line said a plain "无 ERROR".
     if pcb_review_missing:
         text += "；PCB 版面几何未审（工程含 PCB 文档但本次无 pcb_review 一节）"
+    if explicit_scope_clause:
+        # B01 §C3: the quotable line may never read as a whole-project pass.
+        # Last, exactly where the first run used to paste it by hand.
+        text += "；" + explicit_scope_clause
     return text
 
 
@@ -4247,8 +4311,8 @@ def _completion_coverage_gates(*, completion: dict) -> dict:
 
     Same discipline, one batch later: read from the `completion` the verdict was
     built from. The two clauses are split because they are two different
-    statements — "there was no input **at all**" (the strongest thing this section
-    can say) versus "coverage is missing in N ways". `coverage_gaps` counts
+    statements — "the primary model had no input" (without erasing an independent
+    PCB reading) versus "coverage is missing in N ways". `coverage_gaps` counts
     **kinds**, not instances: it is a pointer, and the sentences (with their
     numbers) are in `completion.verdictWhy`.
 
@@ -4279,6 +4343,7 @@ def _completion_coverage_gates(*, completion: dict) -> dict:
     ]
     return {
         "coverage_missing": missing,
+        **({"independent_pcb_checks": True} if missing and coverage.get("independentPcbChecks") else {}),
         "coverage_gaps": sum(1 for gap in gaps if gap),
         "pcb_review_missing": bool(coverage.get("pcbReviewMissing")),
     }
@@ -4332,6 +4397,9 @@ def _apply_needs_datasheet(report: dict, needs_datasheet: list[dict]) -> dict:
             architecture=report.get("architecture"), completion=report["completion"]
         ),
         **_completion_coverage_gates(completion=report["completion"]),
+        # B02C: the scope sentence is derived from the rebuilt section, so a
+        # re-gate cannot drop it (see `_completion_from_report`).
+        **_conclusion_scope_gates(completion=report["completion"]),
     )
     return report
 
@@ -4459,6 +4527,9 @@ def _apply_warning_triage(report: dict, triage: list[dict]) -> dict:
             architecture=report.get("architecture"), completion=report["completion"]
         ),
         **_completion_coverage_gates(completion=report["completion"]),
+        # B02C: the scope sentence is derived from the rebuilt section, so a
+        # re-gate cannot drop it (see `_completion_from_report`).
+        **_conclusion_scope_gates(completion=report["completion"]),
     )
     return report
 
@@ -5258,6 +5329,308 @@ CANVAS_GEOMETRY_NOTE = (
 )
 
 
+def _board_scope_model(model: object, selected: list) -> object:
+    """A ``ProjectModel`` carrying **only** the selected boards, nothing dropped.
+
+    B01 §C5 forbids the bare ``boards=[...]`` shortcut: the rules and the module
+    walk must still read the project's own ``source``/``project_raw`` and each
+    selected ``BoardModel`` keeps its own identity, ``cross_board_designators``,
+    pages and unproven data because the *objects* are the originals, not copies.
+    """
+    from .core.model import ProjectModel
+
+    return ProjectModel(
+        boards=list(selected),
+        source=str(getattr(model, "source", "") or ""),
+        project_raw=dict(getattr(model, "project_raw", None) or {}),
+    )
+
+
+def _explicit_board_scope(
+    requested: list[str], model: object, attribution: dict | None
+) -> tuple[list, dict]:
+    """Resolve every ``--board`` value and build B01 §C3's ``scope`` skeleton.
+
+    Values are resolved one at a time through the one helper
+    (:func:`boardwise.core.netlist.resolve_board_uuid`) so the five refusal kinds
+    have a single source; a duplicate value is refused here, before the model is
+    narrowed, because argv and ``requested`` must be identical.
+    """
+    from .core.netlist import BoardSelectionError, resolve_board_uuid
+
+    boards = list(getattr(model, "boards", None) or [])
+    values = [str(value) for value in requested]
+    for value in values:
+        if not value.strip():
+            resolve_board_uuid(boards, value)  # empty-board-flag, named once
+    seen: set[str] = set()
+    for value in values:
+        if value in seen:
+            raise BoardSelectionError(
+                "duplicate-board-flag",
+                f"--board {value!r} was given twice — argv and requested must be "
+                "identical, and a duplicate is not silently de-duplicated",
+            )
+        seen.add(value)
+    selected = [resolve_board_uuid(boards, value) for value in values]
+
+    pages = dict(attribution or {})
+    # B02D (B01 §C6): only a board with a **non-empty BOARD uuid** owns pages. The
+    # parser puts a page whose SCH/BOARD reference dangles into one empty-uuid
+    # ``unattached`` group (schematic.board_partition, 040b §WI-0.2), and an
+    # implicit project's only board has no uuid either. Counting those as
+    # "already attributed" made the disclosure vacuous: the orphan page never
+    # reached `omitted.unownedPages` and the group was printed as a board block.
+    # A page in no addressable board is exactly what `unownedPages` is for.
+    owned = {
+        str(page)
+        for board_model in boards
+        if str(getattr(board_model.board, "uuid", "") or "")
+        for page in (getattr(board_model.board, "page_uuids", ()) or ())
+    }
+    covered: list[dict] = []
+    missing_pages: list[dict] = []
+    for board_model in selected:
+        ref = board_model.board
+        declared = [str(page) for page in (getattr(ref, "page_uuids", ()) or ())]
+        kept: list[str] = []
+        for page in declared:
+            if page in pages:
+                kept.append(page)
+            else:
+                missing_pages.append({
+                    "uuid": str(ref.uuid),
+                    "pageUuid": page,
+                    "reason": (
+                        "page-not-in-attribution"
+                        if pages
+                        else "page-attribution-unresolved"
+                    ),
+                })
+        covered.append({
+            "uuid": str(ref.uuid),
+            "title": str(ref.title),
+            "pages": kept,
+            "pcbs": [],
+            # An unreadable attribution is not "zero pages" (B01 §C5).
+            "pagesAttributed": bool(pages) or not declared,
+        })
+    unowned = [
+        {"pageUuid": str(page_uuid), "title": str((row or {}).get("title") or "")}
+        for page_uuid, row in pages.items()
+        if str(page_uuid) not in owned
+    ]
+    omitted_boards = [
+        {
+            "uuid": str(board_model.board.uuid),
+            "title": str(board_model.board.title),
+            "pages": [
+                str(page)
+                for page in (getattr(board_model.board, "page_uuids", ()) or ())
+            ],
+        }
+        for board_model in boards
+        # B02D: the empty-uuid `unattached` group is not a board and cannot be
+        # named by `--board`, so it is not a *board* the request omitted — its
+        # pages are disclosed in `unownedPages` above. Listing it here would both
+        # inflate the "N 块板未审" count and hand a reader a `uuid: ""` row that
+        # names nothing.
+        if str(board_model.board.uuid) not in seen
+        and str(getattr(board_model.board, "uuid", "") or "")
+    ]
+    scope = {
+        "kind": "explicit",
+        "requested": values,
+        "covered": covered,
+        "omitted": {
+            "boards": omitted_boards,
+            "unownedPages": unowned,
+            "pcbUnlinked": [],
+            "crossBoardNets": [],
+        },
+        "missing": {"pages": missing_pages, "pcbs": []},
+        "units": {
+            "boards": len(covered),
+            "pages": sum(len(entry["pages"]) for entry in covered),
+            "pcbs": 0,
+        },
+        # `complete` only says the requested units were read in full; the project
+        # is never complete under an explicit scope (§C3/§C4).
+        "complete": not missing_pages,
+        "projectComplete": False,
+    }
+    return selected, scope
+
+
+def _explicit_pcb_units(
+    path: str | Path,
+    requested: list[str],
+    scope: dict,
+    *,
+    documents_out: list | None = None,
+) -> list:
+    """The PCB units that link a requested board, from the one shared reader.
+
+    Uses :func:`boardwise.engines.pcbreview.review_units` only: no second PCB
+    reader and no title/position join. A unit with no board link is disclosed in
+    ``omitted.pcbUnlinked``; two documents linking one selected uuid are refused
+    by name (``ambiguous-pcb-link``) rather than first-won.
+
+    B11A: ``documents_out`` is an optional out-parameter for the live path,
+    which has to name the **archive's own PCB document uuid** to the editor's
+    DRC stage (a title is not an identity). It is filled with
+    ``(board_uuid, document_uuid)`` rows for the selected units through
+    :func:`~boardwise.engines.pcbreview.review_unit_identities`; a selected unit
+    whose document states no uuid is refused by name instead of being matched by
+    title or skipped.
+    """
+    from .core.netlist import BoardSelectionError
+    from .engines.pcbreview import review_units, review_unit_identities
+
+    wanted = set(requested)
+    try:
+        units = list(review_units(path))
+    except Exception as exc:  # noqa: BLE001 — a missing unit, not a fake pass
+        for uuid in requested:
+            scope["missing"]["pcbs"].append({
+                "uuid": uuid,
+                "title": "",
+                "reason": f"pcb-units-unreadable: {type(exc).__name__}: {exc}",
+            })
+        return []
+    scope["omitted"]["pcbUnlinked"] = [
+        {"title": str(title), "boardUuid": ""}
+        for title, board_uuid, _read_board, _read_model in units
+        if not str(board_uuid)
+    ]
+    selected = [unit for unit in units if str(unit[1]) in wanted]
+    titles_by_uuid: dict[str, list[str]] = {}
+    for title, board_uuid, _read_board, _read_model in selected:
+        titles_by_uuid.setdefault(str(board_uuid), []).append(str(title))
+    for uuid, titles in titles_by_uuid.items():
+        if len(titles) > 1:
+            raise BoardSelectionError(
+                "ambiguous-pcb-link",
+                f"{len(titles)} PCB documents link board uuid {uuid!r} "
+                f"({', '.join(titles)}) — this command will not take the first of them",
+            )
+    if documents_out is not None:
+        identities = {
+            (str(title), str(board_uuid)): str(document_uuid)
+            for title, board_uuid, document_uuid in review_unit_identities(path)
+        }
+        for title, board_uuid, _read_board, _read_model in selected:
+            document_uuid = identities.get((str(title), str(board_uuid)), "")
+            if not document_uuid:
+                raise BoardSelectionError(
+                    "pcb-unit-uuid-missing",
+                    f"PCB 文档 {title!r}（board {board_uuid!r}）在归档里没有 "
+                    "DOCHEAD uuid——无法向编辑器证明它是哪一份文档；不按标题猜",
+                )
+            documents_out.append((str(board_uuid), document_uuid))
+    return selected
+
+
+def _finish_board_scope(
+    scope: dict, *, pcb_units: list, pcb_review: dict | None
+) -> None:
+    """Fill ``covered[].pcbs``/``missing.pcbs``/``units.pcbs``/``complete``."""
+    covered = {entry["uuid"]: entry for entry in scope["covered"]}
+    rows = {
+        str(row.get("boardUuid") or ""): row
+        for row in ((pcb_review or {}).get("boards") or [])
+        if str(row.get("boardUuid") or "")
+    }
+    for title, board_uuid, _read_board, _read_model in pcb_units:
+        uuid = str(board_uuid)
+        entry = covered.get(uuid)
+        if entry is None:
+            continue
+        row = rows.get(uuid)
+        if row is None:
+            scope["missing"]["pcbs"].append({
+                "uuid": uuid,
+                "title": str(title),
+                "reason": "pcb-unit-not-reviewed",
+            })
+            continue
+        entry["pcbs"].append({
+            "title": str(row.get("title") or title),
+            "boardUuid": uuid,
+        })
+    scope["units"]["pcbs"] = sum(len(entry["pcbs"]) for entry in scope["covered"])
+    scope["complete"] = bool(
+        not scope["missing"]["pages"]
+        and not scope["missing"]["pcbs"]
+        and all(entry["pagesAttributed"] for entry in scope["covered"])
+    )
+
+
+def _board_scope_verdict_clause(scope: dict) -> str:
+    """The `verdictWhy` clause an explicit scope always adds (§C4)."""
+    omitted = len((scope.get("omitted") or {}).get("boards") or [])
+    missing_pages = len((scope.get("missing") or {}).get("pages") or [])
+    missing_pcbs = len((scope.get("missing") or {}).get("pcbs") or [])
+    text = (
+        f"显式板级范围（所选范围，非整工程）：{len(scope.get('covered') or [])} 块板"
+        f"已审，未审板 {omitted} 块"
+    )
+    if missing_pages:
+        text += f"，请求页中 {missing_pages} 页未读到"
+    if missing_pcbs:
+        text += f"，请求 PCB 中 {missing_pcbs} 份未读到"
+    return text
+
+
+def _apply_explicit_scope_completion(completion: dict, scope: object) -> str:
+    """B01 §C4 on a **rebuilt** completion: incomplete, one reason, never whole.
+
+    The single derivation both the first run (:func:`_cmd_checkup_run`) and every
+    re-gate (:func:`_completion_from_report`, behind `_apply_warning_triage` /
+    `_apply_needs_datasheet` / `review finalize`) go through. It reads the
+    report's own ``scope`` object — the fact the run wrote — instead of a prose
+    reason appended once at the end of the first run, which is what B02B did and
+    why a recomputation dropped both the verdict and the sentence.
+
+    ``scope.complete`` describes only the requested units; it never lifts this
+    verdict (B01 §C3/§C4). The returned clause is what the conclusion appends,
+    and it is stored on ``completion`` as ``explicitScopeClause`` so a later
+    conclusion rebuild reads the same derived value instead of parsing prose.
+    """
+    if not isinstance(scope, dict) or not scope:
+        return ""
+    clause = _board_scope_verdict_clause(scope)
+    scope["projectComplete"] = False
+    # Exactly one reason even over a section that already carries the clause (a
+    # second re-gate, or a report written by B02B's first run).
+    why = [
+        reason
+        for reason in (completion.get("verdictWhy") or [])
+        if reason != clause
+    ]
+    why.append(clause)
+    completion["verdict"] = "incomplete"
+    completion["verdictWhy"] = why
+    # Additive and explicit-scope-only: the fact a conclusion rebuild needs, so
+    # the sentence is derived from a structured field rather than reverse-
+    # engineered from a previous paragraph. Default reports get neither key.
+    completion["explicitScope"] = True
+    completion["explicitScopeClause"] = clause
+    return clause
+
+
+def _conclusion_scope_gates(*, completion: dict) -> dict:
+    """The scope clause :func:`_review_conclusion` repeats (B02C).
+
+    Read from the rebuilt ``completion`` exactly like the skeleton and coverage
+    gates beside it. Empty for a default report, so the keyword is not passed at
+    all and the conclusion is byte-identical to before the explicit-scope
+    feature.
+    """
+    clause = str((completion or {}).get("explicitScopeClause") or "")
+    return {"explicit_scope_clause": clause} if clause else {}
+
+
 def _run_pcb_runner(
     path: str | Path,
     *,
@@ -5267,6 +5640,11 @@ def _run_pcb_runner(
     notes: list[str],
     rules: list | None = None,
     boards_out: list | None = None,
+    units: list | None = None,
+    on_board: object | None = None,
+    on_entry: object | None = None,
+    resume_entries: dict | None = None,
+    profile_out: list | None = None,
 ) -> tuple[list, dict | None, bool]:
     """Run the PCB review over one backup: ``(findings, section, had_documents)``.
 
@@ -5275,6 +5653,16 @@ def _run_pcb_runner(
     board per ``section["boards"]`` entry — the offline canvas renderer reads it, so
     the picture is drawn from the very board the findings were measured on and the
     archive is not parsed a third time.
+
+    ``on_board`` (B04) is the per-document observer, forwarded unchanged. It is
+    ``None`` on every path that does not report progress, so the runner's own
+    default is the old behaviour exactly.
+
+    ``profile_out`` (B08) is the optional per-PCB-unit profile, forwarded only
+    when given (the call sites pass it only on a ``--timings`` run and ``None``
+    otherwise). It is an out-parameter: the section gains a ``profile`` key
+    exactly when it is given, and every default invocation keeps its old shape
+    and its old clock reads (none).
 
     166 lifted this out of :func:`_cmd_checkup`'s body because the **online** path
     needs it too, over the archive `sys.get_project_file` returned. Two callers,
@@ -5327,7 +5715,25 @@ def _run_pcb_runner(
             pcb_had_documents = bool(load_epro2_source(path).documents_of_type("PCB"))
     except Exception:  # noqa: BLE001 — the runner below is the one that judges
         pcb_had_documents = False
+    # B11A: under an explicit board scope the question is 「did the *selected*
+    # units carry PCB documents」, not 「does the archive」. A board with no PCB
+    # unit must not be disclosed as "PCB documents existed but the review did not
+    # run" because another board's boards[] were filtered out.
+    if units is not None:
+        pcb_had_documents = bool(units)
     try:
+        # B08: only a profiled call carries the keyword, so a default invocation
+        # reaches the runner with exactly the arguments it always had.
+        runner_kwargs: dict = {}
+        if profile_out is not None:
+            runner_kwargs["profile_out"] = profile_out
+        # B10B: only a call that actually asks for them carries the two new
+        # keywords, so every default invocation reaches the runner with exactly
+        # the arguments it always had.
+        if on_entry is not None:
+            runner_kwargs["on_entry"] = on_entry
+        if resume_entries is not None:
+            runner_kwargs["resume_entries"] = resume_entries
         pcb_findings, pcb_review = run_pcb_review(
             path,
             model=model,
@@ -5335,6 +5741,9 @@ def _run_pcb_runner(
             modules=modules,
             rules=rules,
             boards_out=boards_out,
+            units=units,
+            on_board=on_board,
+            **runner_kwargs,
         )
     except Exception as exc:  # noqa: BLE001 — a report must still be written
         notes.append(
@@ -6450,7 +6859,7 @@ def _cmd_review_evidence(args: argparse.Namespace) -> int:
 
 
 def _cmd_review_official_evidence(args: argparse.Namespace) -> int:
-    """``boardwise review-official-evidence`` — one native CLI DRC reading.
+    """``boardwise review-official-evidence`` — one native CLI reading.
 
     The official LCEDA Pro CLI's native DRC is read-only evidence, and the review
     report had no honest place for it: ``report.evidence.channels`` is a closed
@@ -6493,10 +6902,15 @@ def _cmd_review_official_evidence(args: argparse.Namespace) -> int:
         OPERATION_GET_FRESH,
         OPERATION_SCHEMATIC_FRESH,
         collect_drc_evidence,
+        collect_schematic_netlist_evidence,
+        collect_schematic_render_evidence,
         discover_cli_installation,
+        payload_sha256 as adapter_payload_sha256,
         preflight_session,
     )
 
+    native_netlist = getattr(args, "channel", "drc") == "netlist"
+    native_render = getattr(args, "channel", "drc") == "render"
     out_dir = Path(args.out)
     report_path = out_dir / "report.json"
     if not report_path.is_file():
@@ -6535,6 +6949,34 @@ def _cmd_review_official_evidence(args: argparse.Namespace) -> int:
     if problem:
         print(f"boardwise review-official-evidence: {problem}", file=sys.stderr)
         return official.EXIT_INVALID
+    if native_netlist and args.kind != "schematic":
+        print("boardwise review-official-evidence: --channel netlist 仅支持 --kind schematic",
+              file=sys.stderr)
+        return official.EXIT_INVALID
+    if native_render:
+        # Render is schematic-only, one fixed no-argument native call: a PCB
+        # target, a caller-supplied mode or a groups request cannot be honoured
+        # and is refused by name before any runner exists.
+        if args.kind != "schematic":
+            print(
+                "boardwise review-official-evidence: --channel render 仅支持 --kind schematic",
+                file=sys.stderr,
+            )
+            return official.EXIT_INVALID
+        if args.mode is not None:
+            print(
+                "boardwise review-official-evidence: --channel render 不接受 --mode："
+                "原生渲染只有一条固定读取",
+                file=sys.stderr,
+            )
+            return official.EXIT_INVALID
+        if args.include_groups:
+            print(
+                "boardwise review-official-evidence: --channel render 不接受 "
+                "--include-groups：分组只属于 PCB 宿主读取",
+                file=sys.stderr,
+            )
+            return official.EXIT_INVALID
     if not args.session or args.session != args.session.strip():
         print(
             "boardwise review-official-evidence: --session 必须是非空白、无首尾空格的会话 id",
@@ -6554,6 +6996,19 @@ def _cmd_review_official_evidence(args: argparse.Namespace) -> int:
     # keeps its bytes. An omitted project uses the report's own uuid; an empty
     # one is legal input (the merge then never claims the design was verified).
     report_uuid = official.report_project_uuid(report)
+    if native_netlist and not report_uuid:
+        print("boardwise review-official-evidence: 网表要求报告有 source.project.projectUuid",
+              file=sys.stderr)
+        return official.EXIT_INVALID
+    if native_render and not report_uuid:
+        # Rendering is evidence about one project's schematic: without the
+        # report's own project uuid the picture cannot be bound to this review.
+        print(
+            "boardwise review-official-evidence: 渲染要求报告有 source.project.projectUuid"
+            "——否则无法把图片绑定到这份报告的设计",
+            file=sys.stderr,
+        )
+        return official.EXIT_INVALID
     conflict = official.project_problem(report_uuid, args.project)
     if conflict:
         print(
@@ -6562,6 +7017,41 @@ def _cmd_review_official_evidence(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return official.EXIT_INVALID
+
+    json_target: Path | None = None
+    if (native_netlist or native_render) and args.json_path:
+        try:
+            json_target = Path(args.json_path).resolve()
+            reserved = {name.casefold() for name in (*REVIEW_READ_PROTECTED_FILES, "finalize.json")}
+            reserved_prefixes = (official.CAPTURE_PREFIX, official.ARTIFACT_PREFIX)
+            if (
+                not json_target.parent.is_dir() or json_target.exists()
+                or (json_target.parent == out_dir.resolve() and (
+                    json_target.name.casefold() in reserved
+                    or any(
+                        json_target.name.casefold().startswith(f"{prefix}-")
+                        for prefix in reserved_prefixes
+                    )
+                ))
+            ):
+                raise ValueError(
+                    "网表/渲染 --json 必须是已有目录中的新文件，不能使用报告、capture 或 artifact 保留名"
+                )
+        except (OSError, RuntimeError, ValueError) as exc:
+            print(f"boardwise review-official-evidence: {exc}", file=sys.stderr)
+            return official.EXIT_INVALID
+
+    def emit(value: dict[str, Any]) -> tuple[bool, str]:
+        if not (native_netlist or native_render):
+            return _write_lceda_json(args.json_path, value)
+        if json_target is None:
+            return True, ""
+        try:
+            with json_target.open("x", encoding="utf-8") as handle:
+                handle.write(json.dumps(value, ensure_ascii=False, indent=2) + "\n")
+        except OSError as exc:
+            return False, f"cannot create new receipt {json_target}: {exc}"
+        return True, ""
 
     discovery = discover_cli_installation([args.cli])
     if not discovery.get("ok"):
@@ -6578,7 +7068,11 @@ def _cmd_review_official_evidence(args: argparse.Namespace) -> int:
     cli_path = discovery["cliPath"]
     cli_version = discovery.get("packageVersion")
     runner = _LCEDA_CLI_RUNNER
-    if args.kind == "pcb":
+    if native_netlist:
+        mode = official.MODE_NETLIST
+    elif native_render:
+        mode = official.MODE_RENDER
+    elif args.kind == "pcb":
         mode = official.MODE_FRESH if args.mode == official.MODE_FRESH else official.MODE_CACHED
         operation = (
             OPERATION_GET_FRESH if mode == official.MODE_FRESH else OPERATION_CACHED
@@ -6593,9 +7087,8 @@ def _cmd_review_official_evidence(args: argparse.Namespace) -> int:
     # evidence this command may add. When the report has no project uuid there is
     # nothing to preflight against, so the collector runs with no expected
     # project and the identity block stays `verifiedAgainstReport=false` (exit 1).
-    preflight: dict[str, Any] | None = None
-    if report_uuid:
-        preflight = preflight_session(
+    def read_identity() -> dict[str, Any]:
+        return preflight_session(
             cli_path,
             args.session,
             expected_project_uuid=report_uuid,
@@ -6604,50 +7097,168 @@ def _cmd_review_official_evidence(args: argparse.Namespace) -> int:
             cli_version=cli_version,
             runner=runner,
         )
-        if not preflight.get("coverage", {}).get("complete"):
-            error = preflight.get("error") or {
+
+    def bound_to_report(reading: dict[str, Any]) -> bool:
+        return (reading.get("projectUuid"), reading.get("pageUuid"), reading.get("pageType")) == (
+            report_uuid, page_uuid, "schematic",
+        )
+
+    def identity_receipt() -> dict[str, Any]:
+        return {"projectUuid": report_uuid, "pageUuid": page_uuid, "pageType": "schematic",
+                "coverage": {"complete": True}}
+
+    preflight: dict[str, Any] | None = None
+    postflight: dict[str, Any] | None = None
+
+    def refuse_identity(stage: str, error: dict[str, Any]) -> int:
+        print(
+            f"boardwise review-official-evidence: 身份 {stage} 无法陈述"
+            f"（{error.get('code')}: {error.get('message')}）——报告一个字没动，"
+            "没有落任何 capture",
+            file=sys.stderr,
+        )
+        result = {
+            "schema": official.OFFICIAL_CLI_SCHEMA,
+            "source": official.OFFICIAL_CLI_SOURCE,
+            "out": str(out_dir),
+            "kind": args.kind,
+            "mode": mode,
+            "preflight": preflight,
+            "evidence": None,
+            "captureFile": None,
+            "identity": None,
+            "complete": False,
+            "verifiedAgainstReport": False,
+            "exitCode": official.EXIT_CANNOT_STATE,
+            "error": error,
+        }
+        if native_netlist:
+            result["channel"] = "netlist"
+            result["stage"] = stage
+        elif native_render:
+            result["channel"] = "render"
+            result["artifactFile"] = None
+            result["artifactReused"] = False
+            result["stage"] = stage
+        emit_ok, emit_error = emit(result)
+        if not emit_ok:
+            print(f"boardwise review-official-evidence: {emit_error}", file=sys.stderr)
+            return official.EXIT_INVALID
+        return official.EXIT_CANNOT_STATE
+
+    if report_uuid:
+        preflight = read_identity()
+        if native_netlist or native_render:
+            if not official.capture_complete({"evidence": preflight}) or not bound_to_report(preflight):
+                preflight = None  # raw error/transport may contain host data
+                return refuse_identity("preflight", {
+                    "code": "PREFLIGHT_INCOMPLETE", "message": "cannot confirm the requested report project and page",
+                })
+            preflight = identity_receipt()
+        elif not preflight.get("coverage", {}).get("complete"):
+            return refuse_identity("preflight", preflight.get("error") or {
                 "code": "PREFLIGHT_INCOMPLETE",
                 "message": "identity preflight did not complete",
-            }
-            print(
-                f"boardwise review-official-evidence: 身份 preflight 无法陈述"
-                f"（{error.get('code')}: {error.get('message')}）——报告一个字没动，"
-                "没有落任何 capture",
-                file=sys.stderr,
-            )
-            emit_ok, emit_error = _write_lceda_json(
-                args.json_path,
-                {
-                    "schema": official.OFFICIAL_CLI_SCHEMA,
-                    "source": official.OFFICIAL_CLI_SOURCE,
-                    "out": str(out_dir),
-                    "kind": args.kind,
-                    "mode": mode,
-                    "preflight": preflight,
-                    "evidence": None,
-                    "captureFile": None,
-                    "identity": None,
-                    "complete": False,
-                    "verifiedAgainstReport": False,
-                    "exitCode": official.EXIT_CANNOT_STATE,
-                    "error": error,
-                },
-            )
-            if not emit_ok:
-                print(f"boardwise review-official-evidence: {emit_error}", file=sys.stderr)
-                return official.EXIT_INVALID
-            return official.EXIT_CANNOT_STATE
+            })
 
-    evidence = collect_drc_evidence(
-        cli_path,
-        args.session,
-        operation,
-        include_groups=bool(args.include_groups),
-        cli_version=cli_version,
-        runner=runner,
-        expected_project_uuid=report_uuid or None,
-        expected_page_uuid=page_uuid,
-    )
+    if native_netlist:
+        evidence = collect_schematic_netlist_evidence(
+            cli_path, args.session, cli_version=cli_version, runner=runner,
+            expected_project_uuid=report_uuid, expected_page_uuid=page_uuid,
+        )
+        evidence_error = evidence.get("error")
+        identity_codes = ("IDENTITY_UNREADABLE", "IDENTITY_MISMATCH", "PAGE_MISMATCH", "TARGET_MISMATCH")
+        if not bound_to_report(evidence) or (
+            isinstance(evidence_error, dict) and evidence_error.get("code") in identity_codes
+        ):
+            has_identity = all(evidence.get(field) for field in ("projectUuid", "pageUuid", "pageType"))
+            return refuse_identity("netlist", {
+                "code": "TARGET_MISMATCH" if has_identity else "NETLIST_IDENTITY_UNCONFIRMED",
+                "message": "netlist did not confirm the requested report project and page",
+            })
+        postflight = read_identity()
+        if not official.capture_complete({"evidence": postflight}) or not bound_to_report(postflight):
+            return refuse_identity("postflight", {
+                "code": "TARGET_MISMATCH", "message": "cannot confirm the report project and page after export",
+            })
+        postflight = identity_receipt()
+        # The capture keeps a single normalized copy, not duplicated bytes in
+        # transport stdout/base64 or host-controlled error details.
+        summary = official.netlist_summary(evidence)
+        text_payload = evidence.get("payload")
+        text = text_payload.get("text") if isinstance(text_payload, dict) else None
+        digest = adapter_payload_sha256(text_payload) if isinstance(text, str) else None
+        if summary["coverage"]["complete"] and not (
+            isinstance(text, str) and text.strip()
+            and text_payload == {"format": "Protel2", "text": text}
+            and digest and summary["payloadSha256"] == digest
+            and summary["coverage"]["textBytes"] == len(text.encode("utf-8"))
+        ):
+            summary = official.netlist_summary({"error": {"code": "NETLIST_UNREADABLE"}})
+        evidence = {
+            **summary,
+            "projectUuid": report_uuid, "pageUuid": page_uuid, "pageType": "schematic",
+        }
+        if summary["coverage"]["complete"]:
+            evidence["payload"] = {"format": "Protel2", "text": text}
+    elif native_render:
+        evidence = collect_schematic_render_evidence(
+            cli_path, args.session, cli_version=cli_version, runner=runner,
+            expected_project_uuid=report_uuid, expected_page_uuid=page_uuid,
+        )
+        # The validated PNG is a one-shot **in-memory** transport: it leaves the
+        # envelope here, before any payload, capture, report or receipt is built,
+        # so no image body or base64 can reach a published field. Until the
+        # postflight identity read succeeds the bytes live only in this variable.
+        encoded = evidence.pop("artifactBase64", None)
+        evidence_error = evidence.get("error")
+        identity_codes = ("IDENTITY_UNREADABLE", "IDENTITY_MISMATCH", "PAGE_MISMATCH", "TARGET_MISMATCH")
+        if not bound_to_report(evidence) or (
+            isinstance(evidence_error, dict) and evidence_error.get("code") in identity_codes
+        ):
+            has_identity = all(evidence.get(field) for field in ("projectUuid", "pageUuid", "pageType"))
+            return refuse_identity("render", {
+                "code": "TARGET_MISMATCH" if has_identity else "RENDER_IDENTITY_UNCONFIRMED",
+                "message": "native render did not confirm the requested report project and page",
+            })
+        postflight = read_identity()
+        if not official.capture_complete({"evidence": postflight}) or not bound_to_report(postflight):
+            return refuse_identity("postflight", {
+                "code": "TARGET_MISMATCH",
+                "message": "cannot confirm the report project and page after render",
+            })
+        postflight = identity_receipt()
+        summary = official.render_summary(evidence)
+        if summary["coverage"]["complete"] and not _render_artifact_matches(summary, encoded):
+            # The verified summary and the in-memory bytes must agree; a
+            # disagreement is not a picture this command may cite. The capture
+            # keeps the adapter envelope but is marked incomplete, and no
+            # artifact is written.
+            coverage = evidence.get("coverage")
+            evidence = {
+                **evidence,
+                "coverage": {
+                    **(coverage if isinstance(coverage, dict) else {}),
+                    "complete": False,
+                    "reason": "in-memory native PNG bytes disagree with their verified summary",
+                },
+                "error": {
+                    "code": "RENDER_INCOMPLETE",
+                    "message": "native PNG bytes and summary disagree",
+                },
+            }
+            encoded = None
+    else:
+        evidence = collect_drc_evidence(
+            cli_path,
+            args.session,
+            operation,
+            include_groups=bool(args.include_groups),
+            cli_version=cli_version,
+            runner=runner,
+            expected_project_uuid=report_uuid or None,
+            expected_page_uuid=page_uuid,
+        )
     checked_at = datetime.now(timezone.utc).isoformat()
     payload = official.build_payload(
         kind=args.kind,
@@ -6659,6 +7270,22 @@ def _cmd_review_official_evidence(args: argparse.Namespace) -> int:
         preflight=preflight,
         evidence=evidence,
     )
+    if native_netlist or native_render:
+        payload["postflight"] = postflight
+    artifact_file: dict[str, Any] | None = None
+    artifact_reused = False
+    if native_render and encoded:
+        try:
+            artifact_file, artifact_reused = _write_official_render_artifact(
+                out_dir, payload, encoded
+            )
+        except (OSError, ValueError) as exc:
+            print(
+                f"boardwise review-official-evidence: PNG artifact 写不进 {out_dir}"
+                f"（{type(exc).__name__}: {exc}）——报告一个字没动，没有落 capture",
+                file=sys.stderr,
+            )
+            return official.EXIT_INVALID
     try:
         capture_file, reused = official.write_capture(out_dir, payload)
     except (OSError, ValueError) as exc:
@@ -6692,7 +7319,7 @@ def _cmd_review_official_evidence(args: argparse.Namespace) -> int:
 
     try:
         section = official.merge_section(
-            report.get(official.OFFICIAL_CLI_KEY), payload, capture_file
+            report.get(official.OFFICIAL_CLI_KEY), payload, capture_file, artifact_file
         )
     except ValueError as exc:
         print(
@@ -6703,9 +7330,13 @@ def _cmd_review_official_evidence(args: argparse.Namespace) -> int:
         return official.EXIT_INVALID
     report[official.OFFICIAL_CLI_KEY] = section
     try:
-        _write_checkup_report(out_dir, report)
+        if native_netlist or native_render:
+            _write_json_atomic(report_path, report)
+        else:
+            _write_checkup_report(out_dir, report)
         _write_checkup_markdown(out_dir, report)
-        _write_board_report(out_dir, report)
+        if not (native_netlist or native_render):
+            _write_board_report(out_dir, report)
     except Exception as exc:  # noqa: BLE001 — a report that cannot be written is exit 2
         print(
             f"boardwise review-official-evidence: 报告写出失败"
@@ -6716,8 +7347,32 @@ def _cmd_review_official_evidence(args: argparse.Namespace) -> int:
         return official.EXIT_INVALID
 
     complete = official.capture_complete(payload)
+    if native_render:
+        # A complete reading without a written, verified PNG artifact is not a
+        # complete render: the picture is the evidence, the envelope is its shape.
+        complete = bool(complete and artifact_file is not None)
     verified = payload["identity"]["verifiedAgainstReport"] is True
     code = official.exit_code(complete=complete, verified=verified)
+    public_evidence = (
+        official.netlist_summary(evidence) if native_netlist
+        else official.render_summary(evidence) if native_render
+        else evidence
+    )
+    result_error = None
+    if code != official.EXIT_OK:
+        if native_netlist:
+            result_error = public_evidence["error"]
+        else:
+            result_error = {
+                "code": "OFFICIAL_CLI_INCOMPLETE"
+                if complete
+                else "OFFICIAL_CLI_UNVERIFIED_OR_INCOMPLETE",
+                "message": (
+                    "native reading is complete but the report does not confirm this project"
+                    if complete
+                    else "native reading is incomplete or the report has no project uuid"
+                ),
+            }
     result = {
         "schema": official.OFFICIAL_CLI_SCHEMA,
         "source": official.OFFICIAL_CLI_SOURCE,
@@ -6728,28 +7383,25 @@ def _cmd_review_official_evidence(args: argparse.Namespace) -> int:
         "includeGroups": bool(args.include_groups),
         "pageUuid": page_uuid,
         "preflight": preflight,
-        "evidence": evidence,
+        "evidence": public_evidence,
         "captureFile": dict(capture_file),
         "captureReused": reused,
         "identity": dict(payload["identity"]),
         "complete": complete,
         "verifiedAgainstReport": verified,
-        "notAttempted": list(official.NOT_ATTEMPTED_CHANNELS),
+        "notAttempted": list(section["notAttempted"]),
         "exitCode": code,
-        "error": None
-        if code == official.EXIT_OK
-        else {
-            "code": "OFFICIAL_CLI_INCOMPLETE"
-            if complete
-            else "OFFICIAL_CLI_UNVERIFIED_OR_INCOMPLETE",
-            "message": (
-                "native reading is complete but the report does not confirm this project"
-                if complete
-                else "native reading is incomplete or the report has no project uuid"
-            ),
-        },
+        "error": result_error,
     }
-    emit_ok, emit_error = _write_lceda_json(args.json_path, result)
+    if native_netlist:
+        result["channel"] = "netlist"
+        result["postflight"] = postflight
+    elif native_render:
+        result["channel"] = "render"
+        result["postflight"] = postflight
+        result["artifactFile"] = dict(artifact_file) if artifact_file is not None else None
+        result["artifactReused"] = artifact_reused
+    emit_ok, emit_error = emit(result)
     if not emit_ok:
         print(f"boardwise review-official-evidence: {emit_error}", file=sys.stderr)
         return official.EXIT_INVALID
@@ -6758,6 +7410,12 @@ def _cmd_review_official_evidence(args: argparse.Namespace) -> int:
         f"（bytes={capture_file['bytes']}, sha256={capture_file['sha256']}"
         f"{', reused' if reused else ''}）"
     )
+    if native_render and artifact_file is not None:
+        print(
+            f"lceda-cli-artifact: {artifact_file['file']}"
+            f"（bytes={artifact_file['bytes']}, sha256={artifact_file['sha256']}"
+            f"{', reused' if artifact_reused else ''}）"
+        )
     coverage = evidence.get("coverage") or {}
     print(
         "boardwise review-official-evidence: report.officialCli 已合并"
@@ -6776,9 +7434,12 @@ def _cmd_review_official_evidence(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
     if not complete:
+        coverage_reason = "coverage.complete=false" if native_netlist else (
+            coverage.get("reason") or "coverage.complete=false"
+        )
         print(
             "boardwise review-official-evidence: 原生读数不完整"
-            f"（{coverage.get('reason') or 'coverage.complete=false'}）——"
+            f"（{coverage_reason}）——"
             "capture 与报告已落盘，按 incomplete 交付",
             file=sys.stderr,
         )
@@ -6860,6 +7521,44 @@ def _review_read_path_is_protected(target: Path, report_path: Path) -> bool:
     except (OSError, ValueError):
         return False
     return os.path.normcase(str(absolute)) in protected
+
+
+def _review_read_name_is_run_state(name: str) -> bool:
+    """Is this file name the **run's own state** rather than review evidence?
+
+    B04/B10A: an `--out` also holds the offline run's durable `progress.json`
+    and its resumable `report.partial-<runId>.json`. Those are not products of
+    the review a reader projects — they are the evidence `checkup` progress and
+    `checkup --resume` stand on, so a read-only command that could rewrite one
+    would destroy a run while looking at its report, exactly like rewriting
+    `report.json`.
+
+    The partial prefix and the in-flight temporaries are B10A's own definition
+    (:func:`_checkup_is_run_state`), reused instead of restated so the guard
+    cannot drift from the files a run actually writes; `progress.json` is added
+    here because the tree digest never needed it by name.
+    """
+    return name == CHECKUP_PROGRESS_FILE or _checkup_is_run_state(name)
+
+
+def _review_read_path_is_run_state(target: Path, report_path: Path) -> bool:
+    """Whether writing ``target`` would overwrite this run's own state file.
+
+    Only a target **in the report's own directory** is this run's state: a
+    `progress.json` or `report.partial-…json` elsewhere is another directory's
+    file and stays writable. Comparing resolved parents keeps `out/../out/…`
+    and a differently-cased spelling on Windows the same file.
+    """
+    if not _review_read_name_is_run_state(target.name):
+        return False
+    try:
+        target_dir = target.parent.resolve()
+        report_dir = report_path.parent.resolve()
+    except (OSError, RuntimeError, ValueError):
+        return os.path.normcase(
+            os.path.abspath(str(target.parent))
+        ) == os.path.normcase(os.path.abspath(str(report_path.parent)))
+    return os.path.normcase(str(target_dir)) == os.path.normcase(str(report_dir))
 
 
 def _review_read_live_capture(report: dict) -> dict | None:
@@ -7142,7 +7841,11 @@ def _cmd_review_read(args: argparse.Namespace) -> int:
       directory's five protected inputs — ``report.json``, ``report.md``,
       ``board-report.md``, ``review-summary.md``, ``live-evidence.json``, by any
       spelling that resolves to them — is refused **before** the write, exit 2,
-      every byte unchanged. Reading evidence must not be a way to destroy it;
+      every byte unchanged. The run's own state beside the report
+      (``progress.json`` and ``report.partial-<runId>.json``) is refused the
+      same way: B04's progress and B10A's ``--resume`` read those files, so a
+      projection must not be a way to replace them. Reading evidence must not be
+      a way to destroy it;
     * nothing else in the directory is touched, and the report object in memory is
       never mutated (the projections deep-copy);
     * ``--section netlist`` (537D1a2a) additionally reads the capture's own
@@ -7174,7 +7877,38 @@ def _cmd_review_read(args: argparse.Namespace) -> int:
     an object, a projection ``ValueError``, an artifact that fails its own
     proof, an output that cannot be written or is protected) · 3 no
     ``report.json``.
+
+    B05 adds a **presentation** filter over ``--section findings`` only:
+    ``--min-severity`` and repeatable ``--exclude-rule``. It is applied to the
+    projection's own deep copy (``filter_findings_payload``) and nowhere else —
+    the report object, its bytes, the conclusion, the triage ledger and the two
+    triage counts are never filtered. With neither flag the projection and the
+    envelope are byte-for-byte what they were before B05 and no ``filter`` key
+    is added. Both flags are argument errors (exit 2) on any other section, and
+    an empty ``--exclude-rule`` id is refused by name.
     """
+    min_severity = getattr(args, "min_severity", None)
+    exclude_rules = getattr(args, "exclude_rule", None)
+    filter_requested = min_severity is not None or bool(exclude_rules)
+    # Argument refusals run before the report is opened: a flag that cannot mean
+    # anything must not depend on whether a report happens to exist.
+    if filter_requested and args.section != "findings":
+        print(
+            f"boardwise review-read: --min-severity / --exclude-rule 只对 "
+            f"--section findings 有意义（本调用是 --section {args.section}）；"
+            "过滤是呈现层的，不作用于 verdict / 跨视图 / coverage 等投影",
+            file=sys.stderr,
+        )
+        return REVIEW_READ_INVALID
+    if exclude_rules:
+        for rule in exclude_rules:
+            if not isinstance(rule, str) or not rule.strip():
+                print(
+                    f"boardwise review-read: 空的 --exclude-rule 规则 id {rule!r}"
+                    "——不猜要排除哪条规则；请给一个逐字匹配的 RULE_ID",
+                    file=sys.stderr,
+                )
+                return REVIEW_READ_INVALID
     out_dir = Path(args.out)
     report_path = out_dir / "report.json"
     if not report_path.is_file():
@@ -7267,6 +8001,24 @@ def _cmd_review_read(args: argparse.Namespace) -> int:
     if args.section == "artifacts":
         payload = _review_read_artifacts_payload(payload, out_dir)
 
+    # B05: a presentation filter over the projection's own copy. Only the
+    # `findings` section accepts it (refused above), and only when asked for —
+    # with neither flag this block does not run, so the default envelope keeps
+    # its pre-B05 bytes and gains no `filter` key.
+    if args.section == "findings" and filter_requested:
+        try:
+            payload = filter_findings_payload(
+                payload,
+                min_severity=min_severity,
+                exclude_rules=exclude_rules,
+            )
+        except ValueError as exc:
+            print(
+                f"boardwise review-read: {report_path}: {exc}",
+                file=sys.stderr,
+            )
+            return REVIEW_READ_INVALID
+
     envelope = {
         "schema": REVIEW_READ_SCHEMA,
         "section": args.section,
@@ -7293,6 +8045,14 @@ def _cmd_review_read(args: argparse.Namespace) -> int:
         print(
             f"boardwise review-read: 拒绝写入 {target_path}——它是本命令只读的审查输入"
             f"（{' / '.join(REVIEW_READ_PROTECTED_FILES)}）；报告与四份产物一个字没动",
+            file=sys.stderr,
+        )
+        return REVIEW_READ_INVALID
+    if _review_read_path_is_run_state(target_path, report_path):
+        print(
+            f"boardwise review-read: 拒绝写入 {target_path}——它是这次运行自己的状态文件"
+            f"（{target_path.name}），不是可以用投影替换的审查产物；"
+            "覆盖会毁掉 B04 的进度记录与 --resume 的续跑证据，原文件一个字没动",
             file=sys.stderr,
         )
         return REVIEW_READ_INVALID
@@ -7380,6 +8140,15 @@ def _checkup_out_preflight(args: argparse.Namespace) -> tuple[int | None, Path]:
         )
         return 2, Path(args.out)
 
+    # B11A: an online `--board` is no longer refused here. Whether the address
+    # can be resolved is a fact about the **tier** the ladder lands on, and that
+    # is only known after `_load_model_online` returns: the project-file tier
+    # downloads the whole container archive and carries the BOARD list with each
+    # BoardRef's `page_uuids`, while per-page/netlist models have no provable
+    # board identity. The tier refusal (`board-unsupported-tier`) runs in the
+    # online branch after the load and before any report byte, so it still
+    # writes nothing; the offline resolution keeps its own path unchanged.
+
     out_dir = Path(args.out)
     # 544 T-E03: `--out` is the **directory** every artifact of this command is
     # written into, and a regular file there is not an output location at all —
@@ -7395,6 +8164,12 @@ def _checkup_out_preflight(args: argparse.Namespace) -> tuple[int | None, Path]:
             file=sys.stderr,
         )
         return 2, out_dir
+    # B10A: `--resume` is refused here — before the strict guard, before the
+    # output lock, before a model or the daemon — so a refusal cannot disturb the
+    # old partial or leave a lock carrier behind.
+    resume_refusal = _checkup_resume_preflight(args, out_dir)
+    if resume_refusal is not None:
+        return resume_refusal, out_dir
     return None, out_dir
 
 
@@ -7634,6 +8409,13 @@ _CHECKUP_OUT_ARTIFACT_NAMES = frozenset(
         _CHECKUP_LOCK_FILE,
         _CHECKUP_RUN_MANIFEST_FILE,
         _CHECKUP_RUN_DIFF_FILE,
+        # B10A: B04's run records live in `--out` too. When `--out` *is* the
+        # folder project (541's root case) they are the run's own state, not
+        # project evidence — leaving them in the digest made a strict rerun
+        # drift on its own progress file. 541's own note requires new names
+        # written into `--out` to be added here. Spelled literally because this
+        # set is built before B04's `CHECKUP_PROGRESS_FILE` is defined.
+        "progress.json",
     }
 )
 
@@ -7688,8 +8470,16 @@ def _checkup_is_run_state(name: str) -> bool:
     `write_manifest` (`.<name>.<random>.tmp`, same directory, `os.replace`d into
     place) exist only while a write is in flight. They are never evidence, and a
     digest that counted one would depend on whether a run happened to be writing.
+
+    B10A adds B04's interrupted-run partials: `report.partial-<runId>.json` is
+    the run's own checkpoint (`--resume` reads it), so a folder project whose
+    `--out` is the project root must not fold it into its own input hash.
     """
-    return name == _CHECKUP_LOCK_FILE or (name.startswith(".") and name.endswith(".tmp"))
+    return (
+        name == _CHECKUP_LOCK_FILE
+        or name.startswith(CHECKUP_PARTIAL_PREFIX)
+        or (name.startswith(".") and name.endswith(".tmp"))
+    )
 
 
 def _checkup_tree_digest(
@@ -7730,6 +8520,42 @@ def _checkup_tree_digest(
     return total, digest.hexdigest()
 
 
+_CHECKUP_KICAD_INPUT_SUFFIXES = (".kicad_pro", ".kicad_sch", ".kicad_pcb")
+
+
+def _checkup_kicad_input_digest(entry: Path) -> tuple[int, str]:
+    """Fold a KiCad entry point and its same-stem siblings into one digest (D1).
+
+    A ``.kicad_pro`` is not the bytes the run reads: :func:`parsers.kicad.load_kicad`
+    reads the same-stem ``.kicad_sch`` / ``.kicad_pcb``, and the board reader also
+    reads the project's ``net_settings``. Hashing only the entry let a changed
+    schematic or board keep the previous resume identity and strict baseline, so
+    the review reused evidence it had not looked at.
+
+    The three suffixes are walked in a fixed order regardless of which sibling the
+    caller named, so all three spellings fold to **one** identity. An absent file
+    contributes no line (nothing is invented); the day it appears its line does,
+    which changes the digest. Each line is the same deterministic
+    ``name NUL bytes NUL file-digest`` shape :func:`_checkup_tree_digest` uses.
+    """
+    from .core.runmanifest import sha256_file
+
+    stem = entry.with_suffix("")
+    digest = hashlib.sha256()
+    total = 0
+    for suffix in _CHECKUP_KICAD_INPUT_SUFFIXES:
+        sibling = stem.with_suffix(suffix)
+        if not sibling.is_file():
+            continue
+        size = sibling.stat().st_size
+        # The suffix is the stem-relative name of the covered file: lower-case and
+        # independent of how the caller spelled the entry, so the digest is stable
+        # across `Foo.KICAD_PRO` / `foo.kicad_pro` on a case-insensitive filesystem.
+        digest.update(f"{suffix}\0{size}\0{sha256_file(sibling)}\n".encode("utf-8"))
+        total += size
+    return total, digest.hexdigest()
+
+
 def _checkup_input_identity(path: Path, out_dir: Path | None = None) -> dict | None:
     """One `inputs` row for a path this run reads, or ``None`` when it is absent.
 
@@ -7742,6 +8568,12 @@ def _checkup_input_identity(path: Path, out_dir: Path | None = None) -> dict | N
     `out_dir` travels to :func:`_checkup_tree_digest` unchanged: a directory input
     that *contains* this run's own `--out` must fold the project, not the report
     the project's last review left inside it.
+
+    A KiCad input is special-cased to :func:`_checkup_kicad_input_digest`: the
+    entry is only the name of a trio, and `load_kicad` reads the rest of it. The
+    row stays the closed single line `{path, bytes, sha256}` — `path` is still the
+    resolved entry, `bytes` the total of the covered files, `sha256` the fold of
+    their names/sizes/digests — so the manifest schema does not grow a `files` key.
     """
     from .core.runmanifest import sha256_file
 
@@ -7753,7 +8585,10 @@ def _checkup_input_identity(path: Path, out_dir: Path | None = None) -> dict | N
     if resolved.is_dir():
         size, digest = _checkup_tree_digest(resolved, out_dir)
     elif resolved.is_file():
-        size, digest = resolved.stat().st_size, sha256_file(resolved)
+        if resolved.suffix.lower() in _CHECKUP_KICAD_INPUT_SUFFIXES:
+            size, digest = _checkup_kicad_input_digest(resolved)
+        else:
+            size, digest = resolved.stat().st_size, sha256_file(resolved)
     else:
         return None
     return {
@@ -8267,6 +9102,1385 @@ def _checkup_strict_record(
     )
 
 
+#: B03: the schema of the opt-in per-stage timing surface (`checkup --timings`).
+CHECKUP_TIMINGS_SCHEMA = "boardwise.checkup-timing/1"
+
+#: The stages `checkup` reports on, in the order report and stderr list them.
+CHECKUP_TIMING_STAGES = ("model", "drc", "architecture", "rules", "pcb", "canvas", "write")
+
+#: Why `write` is the one stage whose duration never reaches the report (B03 §4).
+CHECKUP_TIMING_WRITE_REASON = (
+    "report.json 正是 write 阶段的产物：文件在写出前无法携带自己的写耗时，"
+    "写出后再重写会改掉本报告字节与 run.json/manifest 的对比基准。真实耗时"
+    "只以 stderr 的 `stage: write` 事件给出；这里记 not-recorded，不估算、不伪造"
+)
+
+
+class _CheckupTimings:
+    """B03: opt-in wall-clock **observation** of ``checkup``'s stages.
+
+    Disabled is the default and means silence: every method returns without
+    touching the report, stderr or the write order, so an invocation without
+    `--timings` is the one it was before this class existed.
+
+    Enabled, one entry is recorded as the code reaches each stage and printed as
+    one self-contained JSON object per stage on stderr (`event: stage`), plus a
+    closing `event: summary`. Nothing is re-ordered, retried or optimised: each
+    `perf_counter` read only brackets work the command already does.
+
+    ``totalMs`` is the wall clock **until the report was frozen** (immediately
+    before the write block), because that is the last instant at which the
+    report's own bytes can still carry it. `write` is therefore `not-recorded`
+    in the report and carries its real duration on stderr; the summary event
+    names both numbers so they reconcile without arithmetic guesswork.
+    """
+
+    def __init__(self, enabled: bool) -> None:
+        self.enabled = bool(enabled)
+        self._started = time.perf_counter()
+        self._stages: dict[str, dict] = {}
+        self._section: dict | None = None
+        self._emitted: set[str] = set()
+
+    def elapsed_ms(self, started: float) -> float:
+        return round(max(0.0, (time.perf_counter() - started) * 1000.0), 3)
+
+    def note(self, stage: str, status: str, ms: float, **fields: object) -> None:
+        if not self.enabled:
+            return
+        entry: dict = {"status": status, "ms": round(max(0.0, float(ms)), 3)}
+        for key, value in fields.items():
+            if value is not None:
+                entry[key] = value
+        self._stages[stage] = entry
+
+    def measure(
+        self, stage: str, started: float, status: str = "ok", **fields: object
+    ) -> None:
+        if self.enabled:
+            self.note(stage, status, self.elapsed_ms(started), **fields)
+
+    def skip(self, stage: str, reason: str, **fields: object) -> None:
+        if self.enabled:
+            self.note(stage, "skipped", 0.0, reason=reason, applicable=False, **fields)
+
+    def recorded(self, stage: str) -> bool:
+        return stage in self._stages
+
+    def section(self) -> dict:
+        stages: dict[str, dict] = {}
+        for stage in CHECKUP_TIMING_STAGES:
+            if stage == "write":
+                # The report cannot carry its own write duration (B03 §4): say
+                # exactly that, once, instead of a plausible-looking estimate.
+                stages[stage] = {
+                    "status": "not-recorded",
+                    "ms": None,
+                    "recorded": False,
+                    "eventOnly": True,
+                    "reason": CHECKUP_TIMING_WRITE_REASON,
+                }
+                continue
+            stages[stage] = self._stages.get(stage) or {
+                "status": "skipped",
+                "ms": 0.0,
+                "applicable": False,
+                "reason": "本次运行没有走到这一阶段",
+            }
+        self._section = {
+            "schema": CHECKUP_TIMINGS_SCHEMA,
+            "version": 1,
+            "enabled": True,
+            "clock": "perf_counter",
+            "totalMs": self.elapsed_ms(self._started),
+            "totalScope": "until-report-freeze",
+            "stages": stages,
+        }
+        return self._section
+
+    def emit(self) -> None:
+        """Print one JSON line per recorded, not-yet-printed stage."""
+        if not self.enabled:
+            return
+        for stage in CHECKUP_TIMING_STAGES:
+            entry = self._stages.get(stage)
+            if entry is None or stage in self._emitted:
+                continue
+            self._emitted.add(stage)
+            line = {
+                "schema": CHECKUP_TIMINGS_SCHEMA,
+                "event": "stage",
+                "stage": stage,
+            }
+            line.update(entry)
+            print(json.dumps(line, ensure_ascii=False, sort_keys=True), file=sys.stderr)
+
+    def summary(self) -> None:
+        """One closing line: report-frozen total, true wall clock, write duration."""
+        if not self.enabled or self._section is None:
+            return
+        stages_ms = {
+            stage: entry["ms"]
+            for stage, entry in self._section["stages"].items()
+            if entry.get("ms") is not None
+        }
+        write = self._stages.get("write") or {}
+        line = {
+            "schema": CHECKUP_TIMINGS_SCHEMA,
+            "event": "summary",
+            "totalMs": self._section["totalMs"],
+            "wallMs": self.elapsed_ms(self._started),
+            "writeMs": write.get("ms"),
+            "stagesMs": stages_ms,
+        }
+        print(json.dumps(line, ensure_ascii=False, sort_keys=True), file=sys.stderr)
+
+
+#: B04 — the durable progress record of one offline `checkup`.
+CHECKUP_PROGRESS_SCHEMA = "boardwise.checkup-progress/1"
+CHECKUP_PROGRESS_VERSION = 1
+CHECKUP_PROGRESS_FILE = "progress.json"
+CHECKUP_PROGRESS_TEMP_SUFFIX = ".tmp"
+#: B04 — the interrupted run's **partial** artifact. Never `report.json` and
+#: never :data:`CHECKUP_SCHEMA`: `review finalize` reads `report.json` only, so a
+#: partial cannot be signed as a delivery, and the run id in the name keeps two
+#: runs' leftovers apart.
+CHECKUP_PARTIAL_SCHEMA = "boardwise.checkup-partial/1"
+CHECKUP_PARTIAL_PREFIX = "report.partial-"
+CHECKUP_PARTIAL_SUFFIX = ".json"
+#: B04 — the exit code the 任务书 freezes for an interrupted run.
+CHECKUP_INTERRUPT_EXIT = 130
+CHECKUP_PROGRESS_ARTIFACTS = (
+    "report.json",
+    "report.md",
+    "board-report.md",
+    "review-summary.md",
+    "architecture.md",
+    "design-intent.md",
+)
+
+
+def _checkup_progress_stamp() -> str:
+    """UTC ISO-8601, milliseconds — the one clock every progress field reads."""
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+
+
+def _checkup_progress_input_identity(file_path: str) -> dict:
+    """B04 progress — what this run read: the path, and (when it exists) size + mtime.
+
+    **Renamed in B10A.** It used to be spelled `_checkup_input_identity`, the very
+    name 541 R2's strict baseline (:func:`_checkup_input_identity`, two arguments)
+    had already taken; a second `def` in the same module silently replaced that
+    function for every caller, so `_checkup_strict_baseline`'s two-argument call
+    raised `TypeError` and the strict input hash never ran. Two different questions
+    now have two different names.
+
+    No content hash on purpose: a large project archive is hashed by the
+    `--strict` manifest when the user asked for a recomputation guard (541 R2),
+    and progress must not turn every default run into a full-file read. The
+    basis is stated instead of implied.
+    """
+    path = Path(file_path)
+    identity: dict = {
+        "file": str(path),
+        "identityBasis": "path+size+mtime",
+        "present": False,
+    }
+    try:
+        info = path.stat()
+    except OSError:
+        return identity
+    identity["present"] = True
+    identity["size"] = info.st_size
+    identity["mtime"] = datetime.fromtimestamp(
+        info.st_mtime, timezone.utc
+    ).isoformat(timespec="milliseconds")
+    return identity
+
+
+# ---------------------------------------------------------------------------
+# B10A — offline schematic `checkup --resume RUN_ID`
+# ---------------------------------------------------------------------------
+#
+# Scope of this batch, stated once and enforced by name: an **offline** run whose
+# previous invocation was aborted (`KeyboardInterrupt`) with **no PCB unit** and
+# whose current input carries **no PCB** either. Anything else is refused with
+# exit 2 and a named code before a model is read, a daemon is contacted, or a
+# report byte is written. PCB resume is B10B's, not this batch's.
+
+#: The partial's units are the only thing resume may reuse. B10A defined the
+#: schematic unit; B10B adds the PCB unit, which is resumable only when its
+#: ``checkpoint`` carries the finished section entry, its finding rows and the
+#: ids of the rules that raised on it.
+CHECKUP_RESUME_UNIT_KIND = "schematic-board"
+CHECKUP_RESUME_PCB_UNIT_KIND = "pcb-board"
+#: B10B — what one completed PCB unit freezes in the partial. The runner owns
+#: the reader (:data:`pcbreview.PCB_RESUME_CHECKPOINT_SCHEMA`); this is the
+#: writer's spelling of the same string.
+CHECKUP_PCB_CHECKPOINT_SCHEMA = "boardwise.checkup-pcb-checkpoint/1"
+#: Every `--resume` refusal is an argument refusal: exit 2, no model read.
+CHECKUP_RESUME_EXIT = 2
+#: B11B — the live scope word. A live partial is the whole-project archive
+#: `sys.get_project_file` answered with, so its ``scope`` is this, never
+#: ``offline-file``; the per-page and netlist tiers have no provable archive
+#: identity and are refused by name.
+CHECKUP_LIVE_SCOPE = "live-project-file"
+#: B11B — the one bridge code that is an interrupt on the live path: the editor
+#: is gone, so the run stops with an ``aborted`` partial and exit 3 instead of
+#: writing a report whose DRC/canvas holes the caller might read as "clean".
+CHECKUP_LIVE_DISCONNECT_CODE = "NO_CONNECTOR"
+CHECKUP_LIVE_DISCONNECT_EXIT = 3
+
+
+class CheckupLiveConnectionLost(RuntimeError):
+    """B11B — a ``NO_CONNECTOR`` bridge failure after the project-file download.
+
+    Raised by the DRC/canvas stages once the live archive and its identity are
+    already frozen, and caught by :func:`_cmd_checkup`, which writes the
+    interrupt partial and returns :data:`CHECKUP_LIVE_DISCONNECT_EXIT`. Every
+    other bridge error keeps its old meaning (a named hole in the report), which
+    is why this class is used at those two call sites only.
+    """
+
+    def __init__(self, stage: str, code: str = CHECKUP_LIVE_DISCONNECT_CODE) -> None:
+        self.stage = stage
+        self.code = code
+        super().__init__(f"{code} during {stage}")
+
+
+def _checkup_partial_path(out_dir: Path, run_id: str) -> Path:
+    """`<out>/report.partial-<run_id>.json` — the one file `--resume` reads."""
+    return Path(out_dir) / (
+        CHECKUP_PARTIAL_PREFIX + run_id + CHECKUP_PARTIAL_SUFFIX
+    )
+
+
+def _checkup_resume_identity(args: argparse.Namespace, out_dir: Path) -> dict:
+    """The verifiable identity a partial freezes and `--resume` recomputes.
+
+    Content, not timestamps: the project (or folder project tree) is hashed by
+    the same :func:`_checkup_input_identity` the strict baseline uses, and the
+    engine/library/intent/interconnect/scope rows come from the same helpers. A
+    partial that cannot name its input's SHA-256 is not a resumable basis.
+    """
+    from .parsers.eprj3 import looks_like_eprj3
+
+    project = Path(args.file).expanduser()
+    root = project.parent if project.is_file() else project
+    target = root if looks_like_eprj3(project) else project
+    requested = [str(value) for value in (getattr(args, "board", None) or [])]
+    return {
+        "schema": "boardwise.checkup-resume-identity/1",
+        "identityBasis": "sha256",
+        "input": _checkup_input_identity(target, out_dir),
+        "library": _checkup_input_identity(
+            Path(_checkup_shelf_path(args)), out_dir
+        ),
+        "intent": _checkup_intent_identity(args, project),
+        "interconnect": (
+            _checkup_input_identity(Path(str(args.interconnect)), out_dir)
+            if getattr(args, "interconnect", None) is not None
+            else None
+        ),
+        "engine": _checkup_engine_identity(),
+        "scope": (
+            {"kind": "explicit", "requested": requested} if requested else None
+        ),
+    }
+
+
+def _checkup_live_intent_identity(
+    args: argparse.Namespace, project_uuid: str
+) -> dict | None:
+    """B11B — the DesignIntent contract a **live** run reads, as `{path, sha256}`.
+
+    The live convention keys the default contract by the host's ``projectUuid``
+    (``<boardwise home>/design-intent/<projectUuid>.json``), not by the `--out`
+    directory: a live run has no project tree, and hashing a path derived from
+    ``out_dir`` would freeze a different file from the one the run reads. An
+    explicit ``--intent`` travels through the very same loader, so both forms
+    resolve to one answer.
+    """
+    from .core.runmanifest import sha256_file
+
+    _contract, contract_path, _error = _load_intent_contract(
+        args, str(project_uuid), []
+    )
+    if contract_path is None:
+        return None
+    try:
+        target = Path(contract_path).resolve()
+    except OSError:
+        return None
+    if not target.is_file():
+        return None
+    return {
+        "path": str(target).replace("\\", "/"),
+        "sha256": sha256_file(target),
+    }
+
+
+def _checkup_live_resume_identity(
+    args: argparse.Namespace,
+    out_dir: Path,
+    blob: bytes,
+    project_uuid: str,
+) -> dict:
+    """B11B — the identity a **live** partial freezes and a live resume recomputes.
+
+    Same shape as :func:`_checkup_resume_identity`, with one load-bearing
+    difference: ``input`` is the downloaded archive itself (SHA-256, byte count
+    and the host's ``projectUuid``), not a path. A live run has no file the
+    caller named, so the download is the only provable basis — and the identity
+    is computed **after** the download and **before** DRC, never from a title or
+    a page uuid. ``intent`` is looked up from ``out_dir`` because a live run
+    reads the intent contract the report's directory owns, not a project tree.
+    """
+    import hashlib
+
+    requested = [str(value) for value in (getattr(args, "board", None) or [])]
+    return {
+        "schema": "boardwise.checkup-resume-identity/1",
+        "identityBasis": "sha256",
+        "scopeKind": CHECKUP_LIVE_SCOPE,
+        "input": {
+            "path": "live:sys.get_project_file",
+            "bytes": len(blob),
+            "sha256": hashlib.sha256(blob).hexdigest(),
+            "projectUuid": str(project_uuid),
+        },
+        "library": _checkup_input_identity(
+            Path(_checkup_shelf_path(args)), out_dir
+        ),
+        "intent": _checkup_live_intent_identity(args, project_uuid),
+        "interconnect": (
+            _checkup_input_identity(Path(str(args.interconnect)), out_dir)
+            if getattr(args, "interconnect", None) is not None
+            else None
+        ),
+        "engine": _checkup_engine_identity(),
+        "scope": (
+            {"kind": "explicit", "requested": requested} if requested else None
+        ),
+    }
+
+
+def _checkup_resume_refusal(code: str, detail: str) -> int:
+    print(
+        f"boardwise checkup: {code} — {detail}；本次没有读模型、没有连 daemon、"
+        "没有写 report.json，也没有改动旧的 partial（B10A/B10B：离线断点续跑，"
+        "原理图单元与带 checkpoint 的 PCB 单元）",
+        file=sys.stderr,
+    )
+    return CHECKUP_RESUME_EXIT
+
+
+def _checkup_resume_preflight(
+    args: argparse.Namespace, out_dir: Path
+) -> int | None:
+    """Refuse every resume this batch does not define, before any work starts.
+
+    Runs where the other argument refusals run (before the output lock, before a
+    model is read), so a refused resume leaves `--out` exactly as it found it —
+    including the old partial, which is never rewritten by a refused run.
+    """
+    run_id = str(getattr(args, "resume", "") or "")
+    if not run_id:
+        return None
+    args._checkup_resume_partial = None  # type: ignore[attr-defined]
+    args._checkup_resume_live = False  # type: ignore[attr-defined]
+    live = not bool(getattr(args, "file", None))
+
+    # B11B: the live branch starts only when the directory really holds this
+    # runId's partial. Without one the old sentence stays true — an online
+    # invocation has nothing to resume — and it is still said **before** the
+    # daemon is contacted (B10A's test pins that; B11B does not weaken it).
+    if live and not _checkup_partial_path(out_dir, run_id).is_file():
+        return _checkup_resume_refusal(
+            "resume-online-unsupported",
+            "--resume 在线只续 `project-file` 档（整工程归档）中断留下的 partial"
+            "（checkup --out DIR --resume RUN_ID）；该 --out 下没有这个 runId 的 "
+            "partial，逐页/网表档也没有可冻结的整工程归档",
+        )
+    if len(run_id) != 32 or any(ch not in "0123456789abcdef" for ch in run_id):
+        return _checkup_resume_refusal(
+            "resume-invalid-run-id",
+            f"--resume {run_id!r} 不是 32 位小写十六进制 runId；它是 partial "
+            "文件名里的那一串，只按名字取文件，不接受路径",
+        )
+    partial_path = _checkup_partial_path(out_dir, run_id)
+    if not partial_path.is_file():
+        return _checkup_resume_refusal(
+            "resume-partial-missing",
+            f"--out {out_dir} 下没有 {partial_path.name}；能续跑的只有中断留在"
+            "该目录里的 partial",
+        )
+    try:
+        partial = json.loads(partial_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return _checkup_resume_refusal(
+            "resume-partial-unreadable",
+            f"{partial_path.name} 读不出来（{type(exc).__name__}: {exc}）",
+        )
+    if partial.get("schema") != CHECKUP_PARTIAL_SCHEMA:
+        return _checkup_resume_refusal(
+            "resume-partial-unreadable",
+            f"{partial_path.name} 的 schema 是 {partial.get('schema')!r}，"
+            f"不是 {CHECKUP_PARTIAL_SCHEMA}",
+        )
+    if partial.get("status") != "aborted":
+        return _checkup_resume_refusal(
+            "resume-not-aborted",
+            f"{partial_path.name} 的 status 是 {partial.get('status')!r}，"
+            "只有被打断（aborted）的 partial 才有「剩下的单元」可续",
+        )
+    if live:
+        # B11B: fixed structure only. The bytes are compared **after** the
+        # current archive is downloaded and **before** DRC (in the run body),
+        # because only then is there a blob and a projectUuid to compare.
+        if partial.get("scope") != CHECKUP_LIVE_SCOPE:
+            return _checkup_resume_refusal(
+                "resume-online-unsupported",
+                f"{partial_path.name} 的 scope 是 {partial.get('scope')!r}，不是 "
+                f"{CHECKUP_LIVE_SCOPE}；在线只续整工程归档档的 partial",
+            )
+        frozen = partial.get("identity")
+        row = frozen.get("input") if isinstance(frozen, dict) else None
+        if (
+            not isinstance(row, dict)
+            or not row.get("sha256")
+            or not row.get("bytes")
+            or not row.get("projectUuid")
+        ):
+            return _checkup_resume_refusal(
+                "resume-live-identity-unavailable",
+                "这份 live partial 没有下载归档的 SHA-256 / bytes / projectUuid："
+                "没有它就无法证明续的是同一份归档，因此不能续",
+            )
+        args._checkup_resume_live = True  # type: ignore[attr-defined]
+    units = list(partial.get("units") or [])
+    if any(
+        unit.get("kind")
+        not in (CHECKUP_RESUME_UNIT_KIND, CHECKUP_RESUME_PCB_UNIT_KIND)
+        for unit in units
+    ):
+        return _checkup_resume_refusal(
+            "resume-unit-unsupported",
+            "partial 里出现了原理图板/PCB 文档以外的单元类型，本批没有定义它的"
+            "续跑语义",
+        )
+    if any(
+        not unit.get("boardUuid")
+        and not (
+            unit.get("kind") == CHECKUP_RESUME_PCB_UNIT_KIND and unit.get("title")
+        )
+        for unit in units
+    ):
+        return _checkup_resume_refusal(
+            "resume-board-unidentified",
+            "partial 的单元既没有 boardUuid 也没有可用的 PCB 标题（旧版 partial "
+            "或重复 title）：不按 title 猜 uuid，因此不能续",
+        )
+    duplicate_keys: list[str] = []
+    seen_keys: set[tuple[str, str]] = set()
+    for unit in units:
+        key = str(unit.get("boardUuid") or "") or (
+            "title:" + str(unit.get("title") or "")
+        )
+        identity = (str(unit.get("kind") or ""), key)
+        if identity in seen_keys:
+            duplicate_keys.append(key)
+        seen_keys.add(identity)
+    if duplicate_keys:
+        return _checkup_resume_refusal(
+            "resume-board-unidentified",
+            "partial 里同一单元身份出现两次（"
+            + "、".join(sorted(set(duplicate_keys)))
+            + "），已完成集合不唯一",
+        )
+    titles = [
+        str(unit.get("title") or "")
+        for unit in units
+        if unit.get("kind") == CHECKUP_RESUME_UNIT_KIND
+    ]
+    if len(set(titles)) != len(titles):
+        return _checkup_resume_refusal(
+            "resume-board-unidentified",
+            "partial 里两块原理图板的 title 相同：旧 findings 按 title 归板会含糊，"
+            "本批不猜哪一份属于哪块板",
+        )
+    # B10B: a PCB unit is resumable only with a complete checkpoint. An old
+    # partial (B10A or earlier) has none, and 「没有 checkpoint」 is a different
+    # statement from 「已审完」: refusing by name is the only honest answer.
+    for unit in units:
+        if unit.get("kind") != CHECKUP_RESUME_PCB_UNIT_KIND:
+            continue
+        title = str(unit.get("title") or "")
+        board_uuid = str(unit.get("boardUuid") or "")
+        checkpoint = unit.get("checkpoint")
+        if not isinstance(checkpoint, dict):
+            return _checkup_resume_refusal(
+                "resume-pcb-checkpoint-missing",
+                f"PCB 单元 {title or board_uuid!r} 没有 checkpoint（旧 partial 只记了"
+                "单元名与条数，没有 entry/findingRows/ruleErrors）；不猜它审到哪一步，"
+                "因此不能续 PCB",
+            )
+        if checkpoint.get("schema") != CHECKUP_PCB_CHECKPOINT_SCHEMA:
+            return _checkup_resume_refusal(
+                "resume-pcb-checkpoint-unreadable",
+                f"PCB 单元 {title or board_uuid!r} 的 checkpoint schema 是 "
+                f"{checkpoint.get('schema')!r}，不是 "
+                f"{CHECKUP_PCB_CHECKPOINT_SCHEMA}",
+            )
+        entry = checkpoint.get("entry")
+        rows = checkpoint.get("findingRows")
+        rule_errors = checkpoint.get("ruleErrors")
+        if (
+            str(checkpoint.get("boardUuid") or "") != board_uuid
+            or str(checkpoint.get("title") or "") != title
+        ):
+            return _checkup_resume_refusal(
+                "resume-pcb-checkpoint-unreadable",
+                f"PCB 单元的 checkpoint 自述 boardUuid/title 与单元本身不一致"
+                f"（checkpoint: {checkpoint.get('boardUuid')!r}/"
+                f"{checkpoint.get('title')!r}，单元: {board_uuid!r}/{title!r}）",
+            )
+        if (
+            not isinstance(entry, dict)
+            or not isinstance(rows, list)
+            or not isinstance(rule_errors, list)
+            or not all(isinstance(rule_id, str) for rule_id in rule_errors)
+        ):
+            return _checkup_resume_refusal(
+                "resume-pcb-checkpoint-unreadable",
+                f"PCB 单元 {title or board_uuid!r} 的 checkpoint 缺少 entry 对象、"
+                "findingRows 列表或 ruleErrors 列表",
+            )
+        indexes = entry.get("findings")
+        if (
+            str(entry.get("title") or "") != title
+            or str(entry.get("boardUuid") or "") != board_uuid
+            or not isinstance(indexes, list)
+            or len(indexes) != len(rows)
+            or any(not isinstance(index, int) for index in indexes)
+            or any(not isinstance(row, dict) for row in rows)
+            or int(unit.get("findingCount") or 0) != len(rows)
+        ):
+            return _checkup_resume_refusal(
+                "resume-pcb-checkpoint-unreadable",
+                f"PCB 单元 {title or board_uuid!r} 的 checkpoint 索引与行数对不上"
+                f"（entry.findings={len(indexes) if isinstance(indexes, list) else None}，"
+                f"findingRows={len(rows) if isinstance(rows, list) else None}，"
+                f"单元 findingCount={unit.get('findingCount')!r}）：索引无法证明，"
+                "因此不能续",
+            )
+    frozen = partial.get("identity")
+    if not isinstance(frozen, dict):
+        return _checkup_resume_refusal(
+            "resume-identity-unavailable",
+            "这份 partial 没有 identity 节（B04 旧格式），没有可比对的输入哈希，"
+            "因此不能把旧结果接到新运行上",
+        )
+    if live:
+        # B11B: deferred on purpose — see the live block above. The comparison
+        # happens in `_cmd_checkup_run` once the current archive is downloaded.
+        pass
+    else:
+        current = _checkup_resume_identity(args, out_dir)
+        for key in ("input", "library", "intent", "interconnect", "engine"):
+            if frozen.get(key) != current.get(key):
+                return _checkup_resume_refusal(
+                    "resume-identity-mismatch",
+                    f"identity.{key} 变了：partial 记的是 "
+                    f"{json.dumps(frozen.get(key), ensure_ascii=False)[:200]}，"
+                    f"本次是 {json.dumps(current.get(key), ensure_ascii=False)[:200]}；"
+                    "输入/规则/货架/意图/互联任一变化都拒绝拼接",
+                )
+        if frozen.get("scope") != current.get("scope"):
+            return _checkup_resume_refusal(
+                "resume-scope-mismatch",
+                f"板级范围变了：partial 记的是 "
+                f"{json.dumps(frozen.get('scope'), ensure_ascii=False)}，"
+                f"本次是 {json.dumps(current.get('scope'), ensure_ascii=False)}",
+            )
+    args._checkup_resume_partial = partial  # type: ignore[attr-defined]
+    args._checkup_resume_path = str(partial_path)  # type: ignore[attr-defined]
+    return None
+
+
+def _checkup_resume_merge(
+    resumed_findings: list[dict], new_findings: list[dict]
+) -> list[dict]:
+    """Old completed units' rows first, then this run's, then one stable sort.
+
+    Concatenating in the original unit order and sorting stably by
+    ``(severity, ruleId)`` reproduces what the uninterrupted walk produced
+    (each board's rows were already sorted and the global sort is stable). No
+    row is silently de-duplicated: the board filter owns non-overlap, and an
+    accidental duplicate must stay visible instead of being hidden here.
+    """
+    from .engines.review import SEVERITY_ORDER
+
+    merged = list(resumed_findings) + list(new_findings)
+    # Do not silently de-duplicate: the board filter is what prevents an old and
+    # new unit from overlapping. If a bug ever lets one through, its duplicate
+    # finding must stay visible instead of being hidden by the merge.
+    merged.sort(
+        key=lambda row: (
+            SEVERITY_ORDER.get(str(row.get("severity")), 99),
+            str(row.get("rule_id") or ""),
+        )
+    )
+    return merged
+
+
+def _finding_from_payload(row: dict) -> object:
+    """The inverse of :func:`_finding_payload`, for rows frozen in a checkpoint.
+
+    ``asdict`` wrote the finding's fields plus the derived ``refs``; rebuilding
+    the dataclass from those fields and dropping ``refs`` restores the object
+    the checkpoint's rows describe. ``target`` is the one nested dataclass, so it
+    is rebuilt when present — never guessed from prose.
+    """
+    from dataclasses import fields
+
+    from .rules.base import Finding, FindingTarget
+
+    names = {field.name for field in fields(Finding)}
+    data = {key: value for key, value in row.items() if key in names}
+    target = data.get("target")
+    if isinstance(target, dict):
+        data["target"] = FindingTarget(**target)
+    return Finding(**data)
+
+
+def _checkup_resume_pcb_rows(
+    section: dict | None, new_findings: list, partial: dict
+) -> list:
+    """B10B — this run's PCB finding list, in unit order, reindexed by own text.
+
+    A resumed unit contributes its checkpoint's ``findingRows`` **verbatim**; a
+    unit this run walked contributes the runner's objects selected by the very
+    indices the runner wrote. Every entry's ``findings`` is then recomputed from
+    that unit's own rows, so the canvas and the report shift read one list and
+    no index is carried across a unit boundary by arithmetic alone.
+
+    Refusals are named and happen before a report byte is written:
+    ``resume-pcb-index-unprovable`` when a checkpoint's rows disagree with its
+    entry's index count, when a new entry names an index that is out of range,
+    duplicated or already claimed by another unit, when a claimed row belongs to
+    a different board title, or when the new entries do not account for every
+    finding the runner returned. 「缺行」 and 「歧义」 are never guessed around.
+    """
+    from .engines.pcbreview import pcb_resume_key
+
+    checkpoints: dict[str, dict] = {}
+    for unit in (partial or {}).get("units") or []:
+        if unit.get("kind") != CHECKUP_RESUME_PCB_UNIT_KIND:
+            continue
+        checkpoint = unit.get("checkpoint")
+        if isinstance(checkpoint, dict):
+            checkpoints[
+                pcb_resume_key(unit.get("boardUuid"), unit.get("title"))
+            ] = checkpoint
+    combined: list = []
+    claimed: set[int] = set()
+    entries = list((section or {}).get("boards") or [])
+    for entry in entries:
+        title = str(entry.get("title") or "")
+        key = pcb_resume_key(entry.get("boardUuid"), title)
+        checkpoint = checkpoints.get(key)
+        if checkpoint is not None:
+            rows = checkpoint.get("findingRows")
+            indexes = entry.get("findings") or []
+            if (
+                not isinstance(rows, list)
+                or len(rows) != len(indexes)
+                or str(checkpoint.get("title") or "") != title
+            ):
+                raise ValueError(
+                    "resume-pcb-index-unprovable — PCB 单元 "
+                    f"{title or key!r} 的 checkpoint 行数与 entry.findings 对不上"
+                    f"（rows={len(rows) if isinstance(rows, list) else None}，"
+                    f"findings={len(indexes)}）：不猜哪几行属于它"
+                )
+            converted = [_finding_from_payload(row) for row in rows]
+            start = len(combined)
+            combined.extend(converted)
+            entry["findings"] = list(range(start, len(combined)))
+            continue
+        indexes = list(entry.get("findings") or [])
+        for index in indexes:
+            if (
+                not isinstance(index, int)
+                or isinstance(index, bool)
+                or index < 0
+                or index >= len(new_findings)
+                or index in claimed
+            ):
+                raise ValueError(
+                    "resume-pcb-index-unprovable — PCB 单元 "
+                    f"{title or key!r} 的索引 {index!r} 越界、重复或已被别的单元"
+                    "认领：新行的归属无法证明"
+                )
+            claimed.add(index)
+        selected = [new_findings[index] for index in indexes]
+        for finding in selected:
+            if str(getattr(finding, "board", "") or "") != title:
+                raise ValueError(
+                    "resume-pcb-index-unprovable — PCB 单元 "
+                    f"{title or key!r} 索引到的一行属于 "
+                    f"{getattr(finding, 'board', '')!r}：不按索引硬塞"
+                )
+        start = len(combined)
+        combined.extend(selected)
+        entry["findings"] = list(range(start, len(combined)))
+    if claimed != set(range(len(new_findings))):
+        raise ValueError(
+            "resume-pcb-index-unprovable — 新 PCB 行没有被单元逐行认领"
+            f"（runner 返回 {len(new_findings)} 行，认领 {len(claimed)} 行）："
+            "缺行/歧义不猜"
+        )
+    return combined
+
+
+class _CheckupProgress:
+    """B04 — the default-on, atomically updated progress of one offline run.
+
+    **What this is**: a *run* record, not a board verdict. ``status`` says what
+    happened to the invocation (``running`` → ``finished`` / ``failed`` /
+    ``aborted``); the board's ``completion.verdict`` stays in ``report.json``.
+    Exit 3 is therefore ``finished`` with ``exitCode: 3`` — the run did complete
+    and its conclusion is ``incomplete``; writing ``failed`` there would collapse
+    「审查做完了，结论是不完整」 into 「审查没做完」.
+
+    **What it is not**: a second report. ``report.json`` never gains a progress
+    key — this object serialises to its own ``progress.json`` — so every default
+    byte, verdict, finding and exit code of an offline ``checkup`` is unchanged.
+
+    **Writes are atomic and never fatal**: a sibling ``<name>.tmp`` plus
+    :func:`os.replace`, exactly like the finalize receipt. Nothing is deleted on
+    failure (project rule); a failed rename leaves the ``.tmp`` beside the old
+    file, the run continues, and the console says so once. A write that cannot
+    land must not take an otherwise complete review down with it.
+
+    **Offline only (B04)**: an online invocation constructs the inert form
+    (``enabled=False``), so no ``progress.json`` appears and no online user can
+    read a coverage this batch did not implement (B11 owns the live scope).
+    """
+
+    def __init__(
+        self,
+        out_dir: Path,
+        file_path: str,
+        *,
+        enabled: bool,
+        args: argparse.Namespace | None = None,
+    ) -> None:
+        self.enabled = enabled
+        self.out_dir = out_dir
+        #: B10A: the invocation, kept only so `abort` can freeze the resume
+        #: identity (input SHA-256, engine, library/intent/interconnect, scope).
+        #: Hashing happens **at abort time**, not at construction, so a normal
+        #: completed run pays no extra full-file read for a partial it never
+        #: writes (B09's budget stays intact).
+        self._args = args
+        self.run_id = uuid.uuid4().hex
+        self._started = _checkup_progress_stamp()
+        self._input = (
+            _checkup_progress_input_identity(file_path) if enabled else {}
+        )
+        self._stage = "preflight"
+        self._stages: list[str] = []
+        self._status = "running"
+        self._outcome: str | None = None
+        self._exit_code: int | None = None
+        self._report_path: str | None = None
+        self._report_written = False
+        self._partial_path: str | None = None
+        self._scope: dict | None = None
+        self._errors: list[dict] = []
+        self._units: list[dict] = []
+        self._unit_findings: list[list[dict]] = []
+        self._artifacts: list[str] = []
+        self._write_failures = 0
+        #: B10A: title → BOARD uuid, from the **model this run read**. A title
+        #: that names two boards maps to ``None`` (never a guess).
+        self._board_uuid_by_title: dict[str, str | None] = {}
+        self._identity: dict | None = None
+        self._resumed_from: str | None = None
+        self._resumed_units: list[dict] = []
+        #: B11B: a live project-file run is enabled only **after** the download
+        #: answered with an archive and a projectUuid, so these stay empty on
+        #: every offline run and on the online tiers that have no archive.
+        self._live = False
+        self._live_blob: bytes | None = None
+        self._live_project_uuid = ""
+        self._interrupt_type = "KeyboardInterrupt"
+        if self.enabled:
+            self._write()
+
+    # -- read-only facts the wrapper/console need ---------------------------
+    @property
+    def status(self) -> str:
+        return self._status
+
+    @property
+    def current_stage(self) -> str:
+        return self._stage
+
+    @property
+    def partial_path(self) -> str | None:
+        return self._partial_path
+
+    # -- state transitions --------------------------------------------------
+    def stage(self, name: str) -> None:
+        """Enter one stage; every call is one durable checkpoint."""
+        if not self.enabled:
+            return
+        self._stage = name
+        if name not in self._stages:
+            self._stages.append(name)
+        self._write()
+
+    def set_scope(self, scope: dict | None) -> None:
+        """Remember the explicit ``--board`` range **this run** was asked for.
+
+        `progress.json` keeps only the requested uuids (the full scope object is
+        the report's, not a second copy here); the partial carries the requested
+        range so an interrupted scoped run still says *which* board range it was
+        walking. Called only when the flag was given — a default run has no
+        ``scope`` key and no ``scopeRequested``.
+        """
+        if not self.enabled or scope is None:
+            return
+        self._scope = scope
+        self._write()
+
+    def set_boards(self, boards: list) -> None:
+        """B10A — name every board this model has, so a unit can carry its uuid.
+
+        ``boards`` are ``(uuid, title)`` pairs from the **loaded model**. The
+        mapping is by title because that is the only identity the rule walk hands
+        the observer; a title held by two boards maps to ``None`` and a unit that
+        hits it is written without ``boardUuid`` — which is exactly what makes a
+        later `--resume` refuse instead of guessing.
+        """
+        if not self.enabled:
+            return
+        counts: dict[str, list[str]] = {}
+        for board_uuid, title in boards:
+            counts.setdefault(str(title), []).append(str(board_uuid))
+        self._board_uuid_by_title = {
+            title: (uuid_list[0] if len(uuid_list) == 1 else None)
+            for title, uuid_list in counts.items()
+        }
+
+    def enable_live(self, blob: bytes, project_uuid: str) -> None:
+        """B11B — turn a live **project-file** run's progress on after the download.
+
+        Called once, after the ladder returned the archive and the host's
+        ``projectUuid`` (and, on a resume, after both matched the frozen
+        identity). The input row becomes the archive itself — SHA-256, bytes and
+        project uuid — because a live invocation named no file. The per-page and
+        netlist tiers never reach this method: without a whole-project archive
+        there is nothing to freeze or resume, and their old inert behaviour is
+        unchanged.
+        """
+        if self.enabled:
+            return
+        import hashlib
+
+        self.enabled = True
+        self._live = True
+        self._live_blob = blob
+        self._live_project_uuid = str(project_uuid)
+        digest = hashlib.sha256(blob).hexdigest()
+        self._input = {
+            "file": "live:sys.get_project_file",
+            "identityBasis": "sha256",
+            "present": True,
+            "bytes": len(blob),
+            "sha256": digest,
+            "projectUuid": self._live_project_uuid,
+        }
+        self._write()
+
+    def resume_from(self, partial: dict) -> None:
+        """B10A — adopt an aborted partial's completed units before the walk.
+
+        The rows are carried **verbatim** (this run never re-derives them) and
+        each adopted unit is marked ``resumed: true``; the units this run adds
+        afterwards are ordinary completions. A second interrupt therefore writes
+        a partial that names both halves, which is what makes resume resumable.
+        Nothing here reads the partial when the identity did not match: the guard
+        refused that invocation before this class was constructed.
+        """
+        if not self.enabled:
+            return
+        self._resumed_from = str(partial.get("runId") or "") or None
+        findings = list(partial.get("findings") or [])
+        for unit in partial.get("units") or []:
+            title = str(unit.get("title") or "")
+            checkpoint = unit.get("checkpoint")
+            if (
+                unit.get("kind") == CHECKUP_RESUME_PCB_UNIT_KIND
+                and isinstance(checkpoint, dict)
+                and isinstance(checkpoint.get("findingRows"), list)
+            ):
+                # B10B: a PCB unit's rows are the checkpoint's own, never a
+                # title filter over the flattened partial (two documents can
+                # share a title, and the schematic and PCB namespaces differ).
+                rows = list(checkpoint["findingRows"])
+            else:
+                rows = [
+                    row for row in findings
+                    if str(row.get("board") or "") == title
+                ]
+            board_uuid = unit.get("boardUuid")
+            record = {
+                "kind": unit.get("kind") or CHECKUP_RESUME_UNIT_KIND,
+                "title": title or "(model)",
+                "status": "completed",
+                "findingCount": len(rows),
+                "boardUuid": board_uuid,
+                "resumed": True,
+            }
+            if isinstance(unit.get("checkpoint"), dict):
+                # B10B: the resumed PCB unit keeps its checkpoint, so a second
+                # interrupt writes a partial that can itself be resumed.
+                record["checkpoint"] = copy.deepcopy(unit["checkpoint"])
+            self._units.append(record)
+            self._unit_findings.append(rows)
+            self._resumed_units.append(
+                {
+                    "kind": unit.get("kind") or CHECKUP_RESUME_UNIT_KIND,
+                    "title": title or "(model)",
+                    "boardUuid": board_uuid,
+                }
+            )
+        self._write()
+
+    def report_written(self, path: Path) -> None:
+        """This run really produced ``report.json`` — the only basis for
+        ``reportPresent`` in the partial.
+
+        A ``report.json`` left on disk by an **earlier** run is a different
+        fact (``previousReport``): reading it as this run's product is exactly
+        the confusion B04's partial must not create.
+        """
+        if not self.enabled:
+            return
+        self._report_written = True
+        self._report_path = str(path)
+        self._write()
+
+    def board_done(self, kind: str, title: str, findings: list) -> None:
+        """Report one completed board/PCB unit: counts in progress, rows kept
+        in memory for the partial document.
+
+        Only a **completed** unit reaches this method (the engines call it after
+        a board's rows are stamped), which is exactly why a partial can say
+        「前 k 个已审」 without ever claiming the ones behind the interrupt.
+        """
+        if not self.enabled:
+            return
+        payloads = [_finding_payload(finding) for finding in findings]
+        label = title or "(model)"
+        self._units.append(
+            {
+                "kind": kind,
+                "title": label,
+                "status": "completed",
+                "findingCount": len(payloads),
+                "boardUuid": (
+                    self._board_uuid_by_title.get(label)
+                    if kind == CHECKUP_RESUME_UNIT_KIND
+                    else None
+                ),
+                "resumed": False,
+            }
+        )
+        self._unit_findings.append(payloads)
+        self._write()
+
+    def pcb_entry_done(
+        self, entry: dict, findings: list, rule_errors: list
+    ) -> None:
+        """B10B — one completed **PCB** unit, with a full resume checkpoint.
+
+        The checkpoint is the unit's finished section entry, the payload rows it
+        contributed and the ids of the rules that raised on it. It is written
+        here, while the run is still walking, so an interrupt on the next PCB
+        document leaves this one resumable without ever re-running its rules.
+        The entry's own finding indices are the interrupted run's (relative to
+        that run's runner array); the resuming CLI re-derives them from
+        ``findingRows``, which is why the rows are kept verbatim beside it.
+        """
+        if not self.enabled:
+            return
+        payloads = [_finding_payload(finding) for finding in findings]
+        label = str(entry.get("title") or "") or "(pcb)"
+        board_uuid = str(entry.get("boardUuid") or "")
+        self._units.append(
+            {
+                "kind": CHECKUP_RESUME_PCB_UNIT_KIND,
+                "title": label,
+                "status": "completed",
+                "findingCount": len(payloads),
+                "boardUuid": board_uuid,
+                "resumed": False,
+                "checkpoint": {
+                    "schema": CHECKUP_PCB_CHECKPOINT_SCHEMA,
+                    "boardUuid": board_uuid,
+                    "title": label,
+                    "entry": copy.deepcopy(entry),
+                    "findingRows": payloads,
+                    "ruleErrors": [str(rule_id) for rule_id in rule_errors or []],
+                },
+            }
+        )
+        self._unit_findings.append(payloads)
+        self._write()
+
+    def fail(self, stage: str, reason: str) -> None:
+        """The invocation stopped early: ``failed`` + the stage and the reason."""
+        if not self.enabled:
+            return
+        self._stage = stage
+        if stage not in self._stages:
+            self._stages.append(stage)
+        self._status = "failed"
+        self._outcome = "error"
+        self._exit_code = 2
+        self._errors.append({"stage": stage, "reason": str(reason)})
+        self._write()
+
+    def finish(self, exit_code: int, report_path: Path | None) -> None:
+        """The run returned a verdict: ``finished``/``completed`` + exit code.
+
+        ``exitCode`` is recorded verbatim (3 included) and no board-level
+        judgement is copied here — that one stays in the report.
+        """
+        if not self.enabled:
+            return
+        self._status = "finished"
+        self._outcome = "completed"
+        self._exit_code = int(exit_code)
+        self._report_path = str(report_path) if report_path is not None else None
+        self._artifacts = [
+            name
+            for name in CHECKUP_PROGRESS_ARTIFACTS
+            if (self.out_dir / name).is_file()
+        ]
+        self._write()
+
+    def abort(
+        self,
+        reason: str,
+        *,
+        interrupt_type: str = "KeyboardInterrupt",
+        exit_code: int | None = None,
+    ) -> str | None:
+        """Stop the run early: write the partial first, then mark ``aborted``.
+
+        Order matters: the partial is the evidence, and the progress record must
+        not say ``aborted`` while pointing at a file that does not exist. The
+        partial carries only units that completed; the interrupted stage is
+        named, never guessed into a result.
+
+        B11B: ``interrupt_type`` names what stopped the run. A Ctrl-C stays
+        ``KeyboardInterrupt``/130 (unchanged); a live ``NO_CONNECTOR`` reaches
+        here with its own type and exit 3, because the editor is gone and the
+        run cannot honestly finish — but the partial is written the same way, so
+        the next invocation can resume it.
+        """
+        if not self.enabled:
+            return None
+        self._interrupt_type = str(interrupt_type or "KeyboardInterrupt")
+        self._status = "aborted"
+        self._outcome = "aborted"
+        self._exit_code = (
+            CHECKUP_INTERRUPT_EXIT if exit_code is None else int(exit_code)
+        )
+        self._errors.append({"stage": self._stage, "reason": str(reason)})
+        # B10A: freeze the verifiable identity *here* (a partial is the only
+        # consumer), never at construction — a run that finishes never pays for
+        # hashing the whole archive twice. B11B: a live partial freezes the
+        # downloaded archive's own bytes and the host's projectUuid.
+        if self._args is not None:
+            try:
+                if self._live and self._live_blob is not None:
+                    self._identity = _checkup_live_resume_identity(
+                        self._args,
+                        self.out_dir,
+                        self._live_blob,
+                        self._live_project_uuid,
+                    )
+                else:
+                    self._identity = _checkup_resume_identity(
+                        self._args, self.out_dir
+                    )
+            except Exception as exc:  # noqa: BLE001 — the partial is still evidence
+                self._identity = None
+                print(
+                    "boardwise checkup: partial 的 resume 身份算不出来"
+                    f"（{type(exc).__name__}: {exc}）——这份 partial 不能 --resume",
+                    file=sys.stderr,
+                )
+        partial_path = self._write_partial(reason)
+        self._partial_path = str(partial_path) if partial_path is not None else None
+        self._write()
+        return self._partial_path
+
+    # -- serialisation ------------------------------------------------------
+    def _payload(self) -> dict:
+        payload = {
+            "schema": CHECKUP_PROGRESS_SCHEMA,
+            "version": CHECKUP_PROGRESS_VERSION,
+            "scope": CHECKUP_LIVE_SCOPE if self._live else "offline-file",
+            "runId": self.run_id,
+            "startedAt": self._started,
+            "updatedAt": _checkup_progress_stamp(),
+            "status": self._status,
+            "outcome": self._outcome,
+            "currentStage": self._stage,
+            "stages": list(self._stages),
+            "units": list(self._units),
+            "errors": list(self._errors),
+            "completedArtifacts": list(self._artifacts),
+            "input": self._input,
+            "exitCode": self._exit_code,
+            "report": self._report_path,
+            "partial": self._partial_path,
+        }
+        if self._live:
+            # B11B: what the live progress is progress *of*. Read by the resume
+            # preflight only as a disclosure; the identity the splice compares
+            # is `partial.identity`.
+            payload["liveProjectFile"] = {
+                "projectUuid": self._live_project_uuid,
+                "bytes": len(self._live_blob or b""),
+                "sha256": str((self._input or {}).get("sha256") or ""),
+            }
+        if self._scope is not None:
+            # Minimal identity only: the requested range, not the report's whole
+            # scope object (that one stays in report.json where the gate reads it).
+            payload["boardScopeRequested"] = list(
+                self._scope.get("requested") or []
+            )
+        return payload
+
+    def _partial_payload(self, reason: str) -> dict:
+        units = [
+            {
+                "kind": unit["kind"],
+                "title": unit["title"],
+                "status": unit["status"],
+                "findingCount": unit["findingCount"],
+                "boardUuid": unit.get("boardUuid"),
+                "resumed": bool(unit.get("resumed")),
+            }
+            for unit in self._units
+        ]
+        for source, target in zip(self._units, units):
+            if isinstance(source.get("checkpoint"), dict):
+                target["checkpoint"] = copy.deepcopy(source["checkpoint"])
+        findings = [row for rows in self._unit_findings for row in rows]
+        payload = {
+            "schema": CHECKUP_PARTIAL_SCHEMA,
+            "version": 1,
+            "scope": CHECKUP_LIVE_SCOPE if self._live else "offline-file",
+            "partial": True,
+            "runId": self.run_id,
+            "startedAt": self._started,
+            "interruptedAt": _checkup_progress_stamp(),
+            "status": "aborted",
+            "interrupt": {
+                "type": self._interrupt_type,
+                "reason": str(reason),
+                "stage": self._stage,
+            },
+            "input": self._input,
+            # B10A: the verifiable basis `--resume` recomputes and compares item
+            # by item (content SHA-256 + engine + library/intent/interconnect +
+            # explicit scope). `input` above stays B04's path/size/mtime row so
+            # its old assertions remain true; this is the additive row.
+            "identity": self._identity,
+            "stages": list(self._stages),
+            "units": units,
+            "findings": findings,
+            "completion": {
+                "verdict": "incomplete",
+                "incomplete": True,
+                "complete": False,
+                "verdictWhy": [
+                    f"运行在阶段 {self._stage} 被中断（{self._interrupt_type}）："
+                    f"只有 {len(units)} 个单元审完，报告没有生成"
+                ],
+            },
+            # B04: `reportPresent` is this **run's** report only. A report.json
+            # from an earlier run in the same --out is `previousReport`, never
+            # this run's product.
+            "reportPresent": self._report_written,
+            "previousReport": (
+                not self._report_written
+                and (self.out_dir / "report.json").is_file()
+            ),
+            "note": (
+                "这不是 boardwise.checkup/7 完整报告（schema="
+                + CHECKUP_PARTIAL_SCHEMA
+                + "）：只有已完成的单元与其 findings，"
+                "review finalize 只读 report.json，不会把它当完整交付"
+            ),
+        }
+        if self._scope is not None:
+            # The interrupted run still states *which* board range it was asked
+            # to cover; the completed units above say how far it got. No
+            # `covered`/`omitted` copy here — those are the report's own gate,
+            # and repeating them would let a partial look like a reviewed report.
+            # Named `boardScope` because `scope` already means "offline-file" in
+            # this document.
+            payload["boardScope"] = {
+                "kind": "explicit",
+                "requested": list(self._scope.get("requested") or []),
+                "complete": bool(self._scope.get("complete")),
+                "projectComplete": bool(self._scope.get("projectComplete")),
+            }
+        if self._resumed_from is not None:
+            # B10A: the partial says which earlier run its first units came from,
+            # so a second interrupt is still one auditable chain of runs.
+            payload["resume"] = {
+                "fromRunId": self._resumed_from,
+                "resumedUnits": list(self._resumed_units),
+            }
+        return payload
+
+    def _write(self) -> None:
+        if not self.enabled:
+            return
+        self._write_atomic(self.out_dir / CHECKUP_PROGRESS_FILE, self._payload())
+
+    def _write_partial(self, reason: str) -> Path | None:
+        path = self.out_dir / (
+            CHECKUP_PARTIAL_PREFIX + self.run_id + CHECKUP_PARTIAL_SUFFIX
+        )
+        if self._write_atomic(path, self._partial_payload(reason)):
+            return path
+        return None
+
+    def _write_atomic(self, path: Path, payload: dict) -> bool:
+        """Same-directory temp file + :func:`os.replace`; failure is not fatal."""
+        try:
+            self.out_dir.mkdir(parents=True, exist_ok=True)
+            temp = path.with_name(path.name + CHECKUP_PROGRESS_TEMP_SUFFIX)
+            temp.write_text(
+                json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+            os.replace(temp, path)
+            return True
+        except OSError as exc:
+            self._write_failures += 1
+            if self._write_failures == 1:
+                print(
+                    f"boardwise checkup: {path.name} 写不进"
+                    f"（{type(exc).__name__}: {exc}）—— 本次审查继续，"
+                    "磁盘上保留上一次的进度状态",
+                    file=sys.stderr,
+                )
+            return False
+
+
+def _checkup_current_report(out_dir: Path) -> Path | None:
+    path = out_dir / "report.json"
+    return path if path.is_file() else None
+
+
+def _checkup_progress_board_callback(progress: "_CheckupProgress | None", kind: str):
+    """The observer handed to the two engines; ``None`` when there is no progress.
+
+    A closure rather than a direct bound method because the two engines call
+    ``on_board(title, findings)`` with the same two arguments while the progress
+    record also needs the unit **kind**.
+    """
+    if progress is None or not progress.enabled:
+        return None
+
+    def report(title: str, findings: list) -> None:
+        progress.board_done(kind, title, findings)
+
+    return report
+
+
+def _checkup_progress_pcb_callback(progress: "_CheckupProgress | None"):
+    """B10B — the PCB runner's ``on_entry`` observer; ``None`` without progress.
+
+    ``on_entry(entry, findings, ruleErrors)`` is fired once per PCB document
+    that **this invocation** reviewed, next to the geometry it was measured on.
+    A resumed unit is adopted by :meth:`_CheckupProgress.resume_from` instead,
+    so this closure never sees one twice.
+    """
+    if progress is None or not progress.enabled:
+        return None
+
+    def report(entry: dict, findings: list, rule_errors: list) -> None:
+        progress.pcb_entry_done(entry, findings, rule_errors)
+
+    return report
+
+
+def _online_readings_no_connector(readings: dict) -> bool:
+    """B11B — did the DRC stage lose the connector itself?
+
+    Only the stage's **own** ``doc.list`` refusal counts (the session is gone),
+    and only for ``NO_CONNECTOR``. A per-document read failure keeps its old
+    meaning — a named un-checked section in the report — because 073 built a
+    report shape for exactly that and B11B is not allowed to erase it.
+    """
+    return (
+        str(((readings.get("error") or {}).get("code") or ""))
+        == CHECKUP_LIVE_DISCONNECT_CODE
+    )
+
+
+def _canvas_no_connector(images: list) -> bool:
+    """B11B — did a rendered page's ``export.render`` fail with ``NO_CONNECTOR``?"""
+    prefix = CHECKUP_LIVE_DISCONNECT_CODE + ":"
+    return any(
+        str((entry or {}).get("error") or "").startswith(prefix)
+        for entry in images or []
+    )
+
+
+def _checkup_disconnected_sentence(
+    out_dir: Path, progress: "_CheckupProgress", lost: CheckupLiveConnectionLost
+) -> str:
+    partial = progress.partial_path
+    target = partial or f"{out_dir / 'progress.json'}（partial 未写成功，见上一行）"
+    return (
+        f"boardwise checkup: 与编辑器的连接在 {lost.stage} 阶段断开"
+        f"（{lost.code}），退出码 {CHECKUP_LIVE_DISCONNECT_EXIT}，本次**没有** "
+        "report.json。已完成单元 "
+        f"{len(progress._units)} 个，部分产物：{target}（runId {progress.run_id}，"
+        f"scope {CHECKUP_LIVE_SCOPE}，interrupt.type {lost.code}）；"
+        "编辑器恢复连接后，在同一 --out 下用 --resume "
+        f"{progress.run_id} 续跑"
+    )
+
+
+def _checkup_interrupt_sentence(out_dir: Path, progress: "_CheckupProgress") -> str:
+    partial = progress.partial_path
+    target = partial or f"{out_dir / 'progress.json'}（partial 未写成功，见上一行）"
+    return (
+        f"boardwise checkup: 运行被中断（KeyboardInterrupt），退出码 "
+        f"{CHECKUP_INTERRUPT_EXIT}，本次**没有**完整 report.json。"
+        f"已完成单元 {len(progress._units)} 个，部分产物：{target}"
+        f"（runId {progress.run_id}，schema {CHECKUP_PARTIAL_SCHEMA}，"
+        "不是可 finalize 的完整报告）"
+    )
+
+
 def _cmd_checkup(args: argparse.Namespace) -> int:
     """``boardwise checkup``, wrapped in 545's one-run-per-``--out`` rule.
 
@@ -8322,7 +10536,58 @@ def _cmd_checkup(args: argparse.Namespace) -> int:
         print(_checkup_lock_failure_sentence(out_dir, exc), file=sys.stderr)
         return 2
     try:
-        exit_code = _cmd_checkup_run(args)
+        # B04: the progress record exists from the first instant the lock is
+        # held. Created **inside** the lock so a refused concurrent invocation
+        # still leaves the directory's previous state alone (545's rule), and
+        # for `--file` only: online iterations are B11's scope, so no
+        # `progress.json` may appear there and imply coverage this batch did not
+        # build.
+        progress = _CheckupProgress(
+            out_dir, args.file or "", enabled=bool(args.file), args=args
+        )
+        try:
+            exit_code = _cmd_checkup_run(args, progress=progress)
+        except KeyboardInterrupt:
+            if not progress.enabled:
+                # Online: the old behaviour, unchanged by B04.
+                raise
+            progress.abort("KeyboardInterrupt（Ctrl-C / 中断信号）")
+            print(_checkup_interrupt_sentence(out_dir, progress), file=sys.stderr)
+            return CHECKUP_INTERRUPT_EXIT
+        except CheckupLiveConnectionLost as lost:
+            # B11B: only a live project-file run can raise this, and only from
+            # the DRC/canvas stages after its archive identity was frozen. The
+            # run becomes an interrupt (partial + exit 3), never a report whose
+            # missing DRC would read as a clean board.
+            if not progress.enabled:
+                raise
+            progress.abort(
+                f"{lost.code}：{lost.stage} 阶段与编辑器的连接断开",
+                interrupt_type=lost.code,
+                exit_code=CHECKUP_LIVE_DISCONNECT_EXIT,
+            )
+            print(
+                _checkup_disconnected_sentence(out_dir, progress, lost),
+                file=sys.stderr,
+            )
+            return CHECKUP_LIVE_DISCONNECT_EXIT
+        except Exception as exc:
+            # 未捕获异常：旧行为是抛给调用方。B04 只多做一件事——先留下失败的
+            # 进度记录（阶段 + 异常类型/消息），然后照旧抛出。
+            if progress.enabled and progress.status == "running":
+                progress.fail(
+                    progress.current_stage, f"{type(exc).__name__}: {exc}"
+                )
+            raise
+        if progress.enabled and progress.status == "running":
+            if exit_code == 2:
+                # Early return inside the body (input/output unusable): a run
+                # failure, not a board verdict.
+                progress.fail(
+                    progress.current_stage, "输入或输出不可用（exit 2）"
+                )
+            else:
+                progress.finish(exit_code, _checkup_current_report(out_dir))
         if strict_plan is not None:
             # Inside the lock on purpose: the manifest is state of this `--out`,
             # and a second strict run must not slip between the report and it.
@@ -8335,7 +10600,9 @@ def _cmd_checkup(args: argparse.Namespace) -> int:
     return exit_code
 
 
-def _cmd_checkup_run(args: argparse.Namespace) -> int:
+def _cmd_checkup_run(
+    args: argparse.Namespace, *, progress: "_CheckupProgress | None" = None
+) -> int:
     """``boardwise checkup`` — one command, an honest tier ladder, an exit code.
 
     Exit codes follow ``review``'s vocabulary:
@@ -8368,6 +10635,9 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
     refusal, out_dir = _checkup_out_preflight(args)
     if refusal is not None:
         return refusal
+    # B03: opt-in observation only. Disabled, every method of this object is a
+    # no-op and no report key, stderr line or extra write is added.
+    timings = _CheckupTimings(bool(getattr(args, "timings", False)))
     notes: list[str] = []
     attempts: list[dict] = []
     parse_stats = ParseStats()
@@ -8388,16 +10658,38 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
     # a bad file leaves no `report.json`/`report.md` behind; the section that
     # discloses it is built later, from this one object.
     interconnect = None
+    # B02B (B01 §C1/§C3): populated only on the offline explicit-board path.
+    # None means "no flag": the whole project, no `scope` key, byte-identical
+    # default behaviour (§C2).
+    explicit_scope: dict | None = None
+    full_model: object | None = None
+    pcb_units: list | None = None
 
+    # B04: one durable checkpoint per stage. `progress` is `None` when the body
+    # is called directly (tests, old callers), so every line below is a no-op
+    # there and the default behaviour is untouched.
+    if progress is not None:
+        progress.stage("model")
+    model_started = time.perf_counter()
     if args.file:
         path = Path(args.file)
         try:
             model, board = _load_model(path, view=CHECKUP_VIEW, parse_stats=parse_stats)
         except EncryptedProjectError as exc:
+            timings.measure("model", model_started, status="error", reason=str(exc))
+            timings.emit()
             print(f"boardwise checkup: {exc}", file=sys.stderr)
+            if progress is not None:
+                progress.fail("model", str(exc))
             return 2
         except ValueError as exc:
+            timings.measure(
+                "model", model_started, status="error", reason=f"{path}: {exc}"
+            )
+            timings.emit()
             print(f"boardwise checkup: {path}: {exc}", file=sys.stderr)
+            if progress is not None:
+                progress.fail("model", f"{path}: {exc}")
             return 2
         # 041 S2 §3: validated against the model just loaded, with the snapshot's
         # own identity (`_snapshot_identity`), which is empty for a `.epro2` — a
@@ -8410,6 +10702,8 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
                     args.interconnect, model, project_uuid=_snapshot_identity(path)[0]
                 )
             except InterconnectError as exc:
+                timings.measure("model", model_started, status="error", reason=str(exc))
+                timings.emit()
                 print(f"boardwise checkup: {exc}", file=sys.stderr)
                 return 2
         tier = "file"
@@ -8444,10 +10738,67 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
                 "离线也读不到规则集（它在编辑器里，不在归档里）"
             ),
         }
+        timings.skip(
+            "drc",
+            "离线路径（--file）不连编辑器，没有主机 ERC / PCB DRC 可读："
+            "这一段没查，不是 0 ms 的成功",
+        )
         attribution = {
             "source": PAGE_ATTRIBUTION_ARCHIVE,
             "pages": page_attribution_from_archive(path),
         }
+        # B02B (B01 §C1/§C5): resolve the explicit board scope after the model is
+        # read and **before** any rule runs or a report byte is written, so every
+        # refusal below leaves `--out` untouched and no `report.json` appears.
+        # `model` is narrowed to a `ProjectModel` of the very same objects (source
+        # / project_raw / each selected BoardRef preserved, §C5); `full_model`
+        # keeps the container's whole board list for the disclosure sections.
+        full_model = model
+        requested_boards = [str(value) for value in (getattr(args, "board", None) or [])]
+        if requested_boards:
+            from .core.netlist import BoardSelectionError
+
+            try:
+                selected_boards, explicit_scope = _explicit_board_scope(
+                    requested_boards, model, attribution.get("pages")
+                )
+                pcb_units = _explicit_pcb_units(path, requested_boards, explicit_scope)
+                if progress is not None:
+                    # B04: the interrupted partial must still say which board
+                    # range was asked for (B02B's explicit scope).
+                    progress.set_scope(explicit_scope)
+            except BoardSelectionError as exc:
+                timings.measure(
+                    "model", model_started, status="error",
+                    reason=f"{exc.kind} — {exc.message}",
+                )
+                timings.emit()
+                print(f"boardwise checkup: {exc.kind} — {exc.message}", file=sys.stderr)
+                return 2
+            model = _board_scope_model(model, selected_boards)
+            # B02B: the page attribution is narrowed with the model. A full-archive
+            # attribution here would let the module walk mention another board's
+            # page (and its parts) in a report that claims to cover only the
+            # selected boards — disclosure outside `omitted`, which §C3 forbids.
+            attribution = {
+                "source": attribution.get("source"),
+                "pages": {
+                    page_uuid: attribution.get("pages", {})[page_uuid]
+                    for entry in explicit_scope["covered"]
+                    for page_uuid in entry["pages"]
+                },
+            }
+            notes.append(
+                "显式板级范围（所选范围，非整工程）：请求 "
+                + "、".join(requested_boards)
+                + f"；{len(selected_boards)} 块板已审，"
+                f"{len(explicit_scope['omitted']['boards'])} 块板未审"
+            )
+        timings.measure(
+            "model", model_started, tier="file",
+            boards=len(getattr(model, "boards", []) or []),
+            **_model_counts_fields(model),
+        )
         canvas: list[dict] = []
         canvas_note = (
             "离线路径（--file）没有 PCB 文档（或 PCB 审查未出结果），没有可渲染的版面"
@@ -8471,6 +10822,11 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
             artifacts=online_artifacts,
         )
         if loaded is None:
+            timings.measure(
+                "model", model_started, status="error",
+                reason="在线状态不可陈述：没有一档产出模型（见 attempts）",
+            )
+            timings.emit()
             print(
                 "boardwise checkup: 在线状态不可陈述 — no tier produced a model "
                 "(see the attempts below); nothing was reported as reviewed",
@@ -8482,6 +10838,77 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
                 print(f"  note: {note}", file=sys.stderr)
             return 3
         model, board, tier, source, attribution = loaded
+        # --- B11B: materialise the downloaded archive **once**, then (on
+        # `--resume`) prove the identity against it before any editor call.
+        #
+        # The identity is deliberately checked here, not in the argument
+        # preflight: a live partial freezes the archive's SHA-256/bytes and the
+        # host's projectUuid, and neither exists until `sys.get_project_file`
+        # has answered. Comparing after the download and **before** the DRC is
+        # what keeps a changed blob/project out of a spliced report; a refusal
+        # returns 2 without writing a report or touching the old partial.
+        live_blob = online_artifacts.get("pcbArchive")
+        live_project_uuid = str(
+            (source.get("project") or {}).get("projectUuid") or ""
+        )
+        live_archive_tmp = None
+        if tier == "project-file" and live_blob:
+            import tempfile as _live_tempfile
+
+            live_archive_tmp = _live_tempfile.TemporaryDirectory(
+                prefix="boardwise-live-"
+            )
+            path = Path(live_archive_tmp.name) / ONLINE_ARCHIVE_NAME
+            path.write_bytes(live_blob)
+        if bool(getattr(args, "_checkup_resume_live", False)):
+            frozen = (
+                getattr(args, "_checkup_resume_partial", None) or {}
+            ).get("identity") or {}
+            if tier != "project-file" or not live_blob or not live_project_uuid:
+                print(
+                    "boardwise checkup: resume-live-identity-unavailable — 本次"
+                    f"落在 {tier} 档（或没有 projectUuid），拿不到可比的整工程"
+                    "归档；不按标题猜身份，不写报告，也不动旧 partial",
+                    file=sys.stderr,
+                )
+                return 2
+            current = _checkup_live_resume_identity(
+                args, out_dir, live_blob, live_project_uuid
+            )
+            for key in ("input", "library", "intent", "interconnect", "engine"):
+                if frozen.get(key) != current.get(key):
+                    print(
+                        "boardwise checkup: resume-identity-mismatch — "
+                        f"identity.{key} 变了：partial 记的是 "
+                        f"{json.dumps(frozen.get(key), ensure_ascii=False)[:200]}，"
+                        f"本次是 "
+                        f"{json.dumps(current.get(key), ensure_ascii=False)[:200]}；"
+                        "下载归档/规则/货架/意图/互联任一变化都拒绝拼接（未写报告，"
+                        "未动旧 partial）",
+                        file=sys.stderr,
+                    )
+                    return 2
+            if frozen.get("scope") != current.get("scope"):
+                print(
+                    "boardwise checkup: resume-scope-mismatch — 板级范围变了："
+                    f"partial 记的是 "
+                    f"{json.dumps(frozen.get('scope'), ensure_ascii=False)}，"
+                    f"本次是 {json.dumps(current.get('scope'), ensure_ascii=False)}；"
+                    "未写报告，未动旧 partial",
+                    file=sys.stderr,
+                )
+                return 2
+        if (
+            progress is not None
+            and not progress.enabled
+            and tier == "project-file"
+            and live_blob
+            and live_project_uuid
+        ):
+            # B11B: live progress exists from here on — after the archive and
+            # its identity are known, never before. The per-page/netlist tiers
+            # keep B04's inert form (no progress.json, no resumable partial).
+            progress.enable_live(live_blob, live_project_uuid)
         project_name = (source.get("project") or {}).get("friendlyName") or (
             (source.get("project") or {}).get("name") or "(project unknown)"
         )
@@ -8489,6 +10916,106 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
             f"boardwise checkup: {project_name} (tier {tier} — "
             f"{CHECKUP_TIERS[tier]}；boardwise {_local_version()})"
         )
+        timings.measure(
+            "model", model_started, tier=tier,
+            boards=len(getattr(model, "boards", []) or []),
+            **_model_counts_fields(model),
+        )
+
+        # --- B11A: the explicit board scope on the live project-file tier.
+        #
+        # `--board` is resolved against **the downloaded container archive**, the
+        # same model the offline path reads, so there is one resolver, one
+        # scope skeleton and one set of refusal kinds. Only `project-file`
+        # carries a BOARD uuid and each BoardRef's `page_uuids`; the per-page and
+        # netlist tiers are page models whose board identity is not provable, so
+        # they are refused **by name** before any report byte. The archive is
+        # materialised only for identity resolution (it dies with `scope_tmp`);
+        # the PCB runner later re-materialises the bytes it already holds.
+        requested_boards = [str(value) for value in (getattr(args, "board", None) or [])]
+        selected_page_uuids: list[str] | None = None
+        selected_pcb_documents: list[str] | None = None
+        if requested_boards:
+            from .core.netlist import BoardSelectionError
+
+            if tier != "project-file":
+                print(
+                    "boardwise checkup: board-unsupported-tier — --board 在在线 "
+                    f"{tier} 档没有可证明的板身份：该档只有页面/网表模型，没有容器 "
+                    "BOARD uuid 与 BoardRef.page_uuids；本批只支持 project-file"
+                    "（整工程归档）档——不写任何报告",
+                    file=sys.stderr,
+                )
+                return 2
+            blob = online_artifacts.get("pcbArchive")
+            if not blob:
+                print(
+                    "boardwise checkup: board-unsupported-tier — project-file 档没有"
+                    "留下可仲裁板身份的整工程归档；不按标题猜板，不写任何报告",
+                    file=sys.stderr,
+                )
+                return 2
+            if live_archive_tmp is not None:
+                # B11B: the one materialisation of this download is already on
+                # disk; identity resolution reads that same file instead of
+                # writing a second model copy.
+                archive = path
+                scope_tmp = None
+            else:
+                import tempfile as _tempfile
+
+                scope_tmp = _tempfile.TemporaryDirectory(
+                    prefix="boardwise-checkup-scope-"
+                )
+                archive = Path(scope_tmp.name) / ONLINE_ARCHIVE_NAME
+                archive.write_bytes(blob)
+            try:
+                pcb_documents: list[tuple[str, str]] = []
+                selected_boards, explicit_scope = _explicit_board_scope(
+                    requested_boards, model, attribution.get("pages")
+                )
+                pcb_units = _explicit_pcb_units(
+                    archive, requested_boards, explicit_scope,
+                    documents_out=pcb_documents,
+                )
+            except BoardSelectionError as exc:
+                timings.measure(
+                    "model", model_started, status="error",
+                    reason=f"{exc.kind} — {exc.message}",
+                )
+                timings.emit()
+                print(f"boardwise checkup: {exc.kind} — {exc.message}", file=sys.stderr)
+                return 2
+            finally:
+                if scope_tmp is not None:
+                    scope_tmp.cleanup()
+            model = _board_scope_model(model, selected_boards)
+            # The page attribution is narrowed with the model exactly as the
+            # offline path narrows it: a full-archive attribution would let the
+            # module walk name another board's page in a scoped report.
+            attribution = {
+                "source": attribution.get("source"),
+                "pages": {
+                    page_uuid: attribution.get("pages", {})[page_uuid]
+                    for entry in explicit_scope["covered"]
+                    for page_uuid in entry["pages"]
+                },
+            }
+            selected_page_uuids = [
+                page for entry in explicit_scope["covered"] for page in entry["pages"]
+            ]
+            selected_pcb_documents = [
+                document for _board_uuid, document in pcb_documents
+            ]
+            notes.append(
+                "显式板级范围（所选范围，非整工程，project-file 档）：请求 "
+                + "、".join(requested_boards)
+                + f"；{len(selected_boards)} 块板已审，"
+                f"{len(explicit_scope['omitted']['boards'])} 块板未审；"
+                f"DRC/出图只打开所选页与所选 PCB 文档"
+            )
+        else:
+            pcb_units = None
 
         # --- 阶段 B: the editor's own DRC, read-only, focus restored.
         #
@@ -8496,7 +11023,21 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
         # tier ladder's record ("which model source answered"), and the DRC reads
         # are a different question — they live in the `drc` sections, which carry
         # their own `checked`/`reason`/`elapsedMs`.
-        readings = _read_online_drc(args, notes=notes)
+        drc_started = time.perf_counter()
+        readings = _read_online_drc(
+            args, notes=notes,
+            page_uuids=selected_page_uuids,
+            pcb_document_uuids=selected_pcb_documents,
+        )
+        # B11B: only a live run has an archive identity to keep honest, and only
+        # NO_CONNECTOR means "the editor went away". Any other bridge failure
+        # keeps its old reading (a named DRC hole in the report).
+        if (
+            progress is not None
+            and progress.enabled
+            and _online_readings_no_connector(readings)
+        ):
+            raise CheckupLiveConnectionLost("DRC")
         drc = {
             "schematic": schematic_section(readings.get("schematic", [])),
             "pcb": pcb_section(readings.get("pcb"), documents_listed=readings.get("pcbDocuments", 0)),
@@ -8505,6 +11046,11 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
                 documents_listed=readings.get("pcbDocuments", 0),
             ),
         }
+        timings.measure(
+            "drc", drc_started,
+            pages=len(readings.get("schematic", [])),
+            pcbDocuments=readings.get("pcbDocuments", 0),
+        )
         notes.append(
             "DRC stage: read "
             f"{len(readings.get('schematic', []))} 页 ERC + "
@@ -8512,8 +11058,24 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
         )
 
         # --- 阶段 D（只做原理图页）：each page rendered to a PNG in --out.
-        canvas = _render_canvas_images(args, out_dir, notes=notes)
+        canvas_started = time.perf_counter()
+        canvas = _render_canvas_images(
+            args, out_dir, notes=notes, page_uuids=selected_page_uuids
+        )
+        if (
+            progress is not None
+            and progress.enabled
+            and _canvas_no_connector(canvas)
+        ):
+            raise CheckupLiveConnectionLost("canvas")
         canvas_note = "" if canvas else "没有页面可出图，或每一页的 render 都失败了（见 notes）" 
+        failed = [image for image in canvas if image.get("error")]
+        timings.measure(
+            "canvas", canvas_started,
+            status="ok" if canvas else "error",
+            images=len(canvas), failed=len(failed),
+            reason=None if canvas else "渲染调用完成但一页图也没出（见 source.notes）",
+        )
 
     # Issue #19, in the machine-readable half of the report: a per-page merge
     # welds the pages by net **name**, so the names seen on more than one page are
@@ -8601,7 +11163,23 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
     # `cross_board_net_section(model)` keeps seeing one argument; the keyword only
     # appears for a contract that validated. `review --md` builds its section
     # through the same function, which is what keeps the two reports in step.
-    if interconnect is None:
+    if explicit_scope is not None and interconnect is not None:
+        # B02B (B01 §C5): a declaration is evaluated only where **both** ends are
+        # inside the requested range. The section is built from the full model (so
+        # the requested boards keep their identity) with an explicit scope filter;
+        # out-of-range edges go to `scope.omitted.crossBoardNets`, are never
+        # counted as proven and are never re-read as "not connected".
+        wanted = set(requested_boards)
+        cross_board_nets = cross_board_net_section(
+            full_model, interconnect=interconnect, board_uuids=wanted
+        )
+        explicit_scope["omitted"]["crossBoardNets"] = [
+            {"index": index, "reason": "board-not-selected"}
+            for index, edge in enumerate(interconnect.edges)
+            if edge.first.board_uuid not in wanted
+            or edge.second.board_uuid not in wanted
+        ]
+    elif interconnect is None:
         cross_board_nets = cross_board_net_section(model)
     else:
         cross_board_nets = cross_board_net_section(model, interconnect=interconnect)
@@ -8630,6 +11208,9 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
     # **Moved above the rule walk by 092 A2b** (same reason as the shelf above):
     # the enumeration is what names the contract's default file, and the rule
     # walk now takes that contract.
+    if progress is not None:
+        progress.stage("architecture")
+    arch_started = time.perf_counter()
     from .core.architecture import generate_architecture
     from .core import designintent as intent_contract
 
@@ -8639,11 +11220,13 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
     # answer, and both the skeleton and the intent section are built from it
     # (090 §一: reuse the enumeration, do not write a second one).
     enumeration = None
+    architecture_error = ""
     try:
         enumeration = generate_architecture(
             model, library=shelf, project_uuid=project_uuid
         )
     except Exception as exc:  # noqa: BLE001 - a report must still be written
+        architecture_error = f"{type(exc).__name__}: {exc}"
         notes.append(
             f"架构骨架生成失败（{type(exc).__name__}: {exc}）："
             "report.json 无 architecture / intent 键"
@@ -8741,6 +11324,18 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
                 int(contract.intent_version) if contract is not None else None
             ),
         )
+    if architecture is not None:
+        arch_totals = architecture.section.get("totals") or {}
+        timings.measure(
+            "architecture", arch_started,
+            boards=len(architecture.section.get("boards") or []),
+            slots=arch_totals.get("slots"), filled=arch_totals.get("filled"),
+        )
+    else:
+        timings.measure(
+            "architecture", arch_started, status="error",
+            reason=architecture_error or "架构骨架生成失败（见 source.notes）",
+        )
 
     # 092 A2b: the contract reaches the **rule walk** now, not only the report.
     # 091 A2a built the seam (`run_review(model, intent=…)`) and left this wiring
@@ -8760,13 +11355,160 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
     # #30: the gate's own facts, computed where the parse and the tier ladder are.
     # `rules_errored` is filled by the rule walk itself (fork 2) — a rule that
     # raises is skipped, named here, and the report is written anyway.
+    # B10A: the boards this run actually walks. `None` is the default and keeps
+    # `run_review`'s behaviour unchanged; a set is the remainder after the
+    # resumed partial's completed units, in the walk's own order.
+    resume_partial = getattr(args, "_checkup_resume_partial", None)
+    resumed_findings: list[dict] = []
+    resume_run_titles: list[str] = []
+    board_filter: set[str] | None = None
+    progress_model = full_model if full_model is not None else model
+    if progress is not None:
+        # The mapping the observer needs to stamp a unit with its BOARD uuid —
+        # the container's identity, never inferred from a title.
+        progress.set_boards(
+            [
+                (str(board_model.board.uuid), str(board_model.board.title))
+                for board_model in (getattr(progress_model, "boards", None) or [])
+            ]
+        )
+    if resume_partial is not None:
+        from .engines.pcbreview import pcb_resume_key, review_units
+
+        # B10B: the completed set is compared with the **whole** walk's order —
+        # schematic boards first, then PCB documents, exactly the order the
+        # uninterrupted run writes units in. `pcb_units` already carries the
+        # explicit scope's units when the flag was given; the unscoped run's
+        # order comes from the same `review_units` the runner will walk.
+        pcb_order_units = (
+            pcb_units if pcb_units is not None else review_units(path)
+        )
+        order: list[tuple[str, str]] = [
+            (CHECKUP_RESUME_UNIT_KIND, str(board_model.board.uuid))
+            for board_model in (getattr(model, "boards", None) or [])
+        ]
+        order += [
+            (CHECKUP_RESUME_PCB_UNIT_KIND, pcb_resume_key(unit[1], unit[0]))
+            for unit in pcb_order_units
+        ]
+        done = [
+            (
+                str(unit.get("kind") or CHECKUP_RESUME_UNIT_KIND),
+                str(unit.get("boardUuid") or "")
+                or "title:" + str(unit.get("title") or ""),
+            )
+            for unit in (resume_partial.get("units") or [])
+        ]
+        if done != order[: len(done)]:
+            message = (
+                "resume-partial-not-prefix — partial 的已完成单元不是本次审查顺序的"
+                f"前缀（partial: {done}，本次顺序: {order}）；拼接会让报告的顺序与"
+                "不中断的审查不同，因此拒绝"
+            )
+            print(f"boardwise checkup: {message}", file=sys.stderr)
+            if progress is not None:
+                progress.fail("resume", message)
+            return 2
+        remaining = order[len(done):]
+        if not remaining:
+            message = (
+                "resume-nothing-left — partial 里所有单元都已完成，没有剩余单元"
+                "可跑；这份 partial 不是「还差一块板」的断点"
+            )
+            print(f"boardwise checkup: {message}", file=sys.stderr)
+            if progress is not None:
+                progress.fail("resume", message)
+            return 2
+        board_filter = {
+            key for kind, key in remaining if kind == CHECKUP_RESUME_UNIT_KIND
+        }
+        # B10B: the PCB units this run will actually walk (the rest are reused).
+        remaining_pcb_keys = {
+            key for kind, key in remaining if kind == CHECKUP_RESUME_PCB_UNIT_KIND
+        }
+        pcb_run_titles = [
+            unit[0]
+            for unit in pcb_order_units
+            if pcb_resume_key(unit[1], unit[0]) in remaining_pcb_keys
+        ]
+        old_rows = list(resume_partial.get("findings") or [])
+        for unit in resume_partial.get("units") or []:
+            if unit.get("kind") != CHECKUP_RESUME_UNIT_KIND:
+                continue
+            title = str(unit.get("title") or "")
+            resumed_findings.extend(
+                row for row in old_rows if str(row.get("board") or "") == title
+            )
+            resume_run_titles.append(title)
+        if progress is not None:
+            # Adopt the completed units **before** the walk: a second interrupt
+            # must leave a partial carrying both the reused and the new units.
+            progress.resume_from(resume_partial)
+
+    # B10B: the completed PCB units this run reuses, keyed exactly as the runner
+    # keys its own units. Their checkpoints are handed over untouched; the
+    # runner re-reads only the geometry and skips model/cross-view/rules.
+    resume_pcb_entries: dict | None = None
+    if resume_partial is not None:
+        resume_pcb_entries = {}
+        for unit in resume_partial.get("units") or []:
+            if unit.get("kind") != CHECKUP_RESUME_PCB_UNIT_KIND:
+                continue
+            key = str(unit.get("boardUuid") or "") or (
+                "title:" + str(unit.get("title") or "")
+            )
+            resume_pcb_entries[key] = unit.get("checkpoint")
+
     rules_errored: list[str] = []
+    if progress is not None:
+        progress.stage("rules")
+    rules_started = time.perf_counter()
     findings = [
         _finding_payload(finding)
         for finding in run_review(
-            model, rules_errored=rules_errored, intent=intent_source
+            model,
+            rules_errored=rules_errored,
+            intent=intent_source,
+            on_board=_checkup_progress_board_callback(progress, "schematic-board"),
+            board_uuids=board_filter,
         )
     ]
+    if resume_partial is not None:
+        # Old units' rows first, this run's after, one stable severity sort —
+        # the order the uninterrupted walk produced, without a duplicate.
+        findings = _checkup_resume_merge(resumed_findings, findings)
+        # B10A: additive provenance. It is the only report key a resumed run
+        # adds; findings/modules/verdict/exit stay those of the same evidence.
+        source["resume"] = {
+            "fromRunId": str(resume_partial.get("runId") or ""),
+            "fromPartial": str(getattr(args, "_checkup_resume_path", "") or ""),
+            "resumedUnits": [
+                {
+                    "kind": str(unit.get("kind") or CHECKUP_RESUME_UNIT_KIND),
+                    "title": str(unit.get("title") or ""),
+                    "boardUuid": str(unit.get("boardUuid") or ""),
+                }
+                for unit in (resume_partial.get("units") or [])
+            ],
+            "resumedFindings": len(resumed_findings),
+            "resumedPcbUnits": [
+                str(unit.get("title") or "")
+                for unit in (resume_partial.get("units") or [])
+                if unit.get("kind") == CHECKUP_RESUME_PCB_UNIT_KIND
+            ],
+            "boardsRunThisRun": [
+                str(board_model.board.title)
+                for board_model in (getattr(model, "boards", None) or [])
+                if str(board_model.board.uuid) in board_filter
+            ]
+            + list(pcb_run_titles),
+        }
+    timings.measure(
+        "rules", rules_started,
+        status="error" if rules_errored else "ok",
+        findings=len(findings), rulesErrored=len(rules_errored),
+        reason=("规则执行出错：" + "、".join(rules_errored)) if rules_errored else None,
+    )
     # 123: the rule-set meta-audit reaches `findings[]` here, and only here. The
     # section carries the numbers; this is where a drifted rule set becomes a row
     # the module walk, the triage table and the exit code can see. `unreadable`
@@ -8800,6 +11542,8 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
     # simply merged a few lines later.
 
     # --- 阶段 C 的分组 + AI 槽位（025 §2 阶段 C/E）。
+    if progress is not None:
+        progress.stage("modules")
     modules, module_facts = modules_section(
         model=model,
         findings=findings,
@@ -8881,8 +11625,37 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
     # 189C: the geometry the offline canvas is drawn from. Filled by the runner below
     # (one board per `pcb_review.boards[]` entry) — a list, not a return value, so
     # `run_pcb_review`'s own two-value contract and its callers stay as they are.
+    # B04: the per-PCB observer travels beside it as the runner's own `on_board`
+    # keyword; the list itself stays the plain geometry carrier it always was.
     pcb_boards: list = []
-    if tier == "file" and (
+    # B08: the PCB-phase internal profile, filled only on a `--timings` run (the
+    # call sites below pass `None` otherwise) and carried into the report's
+    # `pcb_review.profile` by the runner itself. A default run allocates this
+    # empty list and never asks for a profile.
+    pcb_profile: list = []
+    # B10B: the PCB observer is now the richer `on_entry` — one finished unit
+    # with its section entry, rows and rule errors, which is what a resume
+    # checkpoint needs. `on_board` stays available in the engine but is not
+    # passed here, so a PCB unit is never announced twice.
+    pcb_observer = None
+    pcb_entry_callback = _checkup_progress_pcb_callback(progress)
+    if progress is not None:
+        progress.stage("pcb")
+    pcb_started = time.perf_counter()
+    # B03: the runner's own duration, taken **the moment it returns** — before the
+    # geometry canvas below. Reading the clock after the canvas made `pcb.ms`
+    # contain `canvas.ms`, so the two stages overlapped and their sum could exceed
+    # `totalMs`. The status/counts are still decided later (they need the section).
+    pcb_elapsed_ms: float | None = None
+    pcb_attempted = False
+    if (
+        tier == "file"
+        # B02B: an explicit scope with no PCB unit linking the selected board has
+        # nothing to read — and other boards' PCB documents must not be reviewed
+        # (B01 §C5). Default invocations keep `explicit_scope is None` and the old
+        # condition verbatim.
+        and (explicit_scope is None or pcb_units)
+        and (
         str(path).lower().endswith(".epro2")
         or Path(path).suffix.lower() in (".kicad_pro", ".kicad_sch", ".kicad_pcb")
         # 038F5: a folder project reaches the runner through the very same call.
@@ -8890,11 +11663,36 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
         # entry) and everything after that — documents, footprints, artwork,
         # `extract_board`, `build_design_model` — is one shared path.
         or folder_pcb_files
+    )
     ):
+        pcb_attempted = True
         pcb_findings, pcb_review, pcb_had_documents = _run_pcb_runner(
             path, model=model, intent=contract, modules=modules, notes=notes,
             boards_out=pcb_boards,
+            units=pcb_units,
+            on_board=pcb_observer,
+            on_entry=pcb_entry_callback,
+            resume_entries=resume_pcb_entries,
+            profile_out=pcb_profile if timings.enabled else None,
         )
+        if resume_pcb_entries:
+            # B10B: rebuild this run's PCB finding list in **unit order** —
+            # checkpoint rows for the reused units, the runner's own objects for
+            # the new ones — and re-derive every `boards[].findings` index from
+            # that unit's own text. The canvas below and the report merge after
+            # it then read one list, exactly as an uninterrupted run's did.
+            try:
+                pcb_findings = _checkup_resume_pcb_rows(
+                    pcb_review, pcb_findings, resume_partial
+                )
+            except ValueError as exc:
+                message = str(exc)
+                print(f"boardwise checkup: {message}", file=sys.stderr)
+                if progress is not None:
+                    progress.fail("pcb", message)
+                return 2
+        if timings.enabled:
+            pcb_elapsed_ms = timings.elapsed_ms(pcb_started)
         # --- 阶段 D（离线几何渲染，189C）: one `canvas-<board>.svg` per PCB document.
         #
         # It sits **here**, immediately after the runner and before the finding-merge
@@ -8903,6 +11701,7 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
         # would pick the wrong rows. Reading them here also means the marks come from
         # the same finding objects the runner returned.
         if pcb_review is not None and pcb_boards:
+            canvas_started = time.perf_counter()
             canvas = _geometry_canvas_images(
                 pcb_boards, pcb_review, pcb_findings, out_dir, notes=notes
             )
@@ -8910,26 +11709,61 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
             canvas_note = CANVAS_GEOMETRY_NOTE + (
                 f"（其中 {len(failed)} 块渲染失败，原因见 source.notes）" if failed else ""
             )
-    elif tier == "project-file" and online_artifacts.get("pcbArchive"):
-        import tempfile
-
-        with tempfile.TemporaryDirectory(prefix="boardwise-pcb-") as tmp:
-            # The same name the ladder wrote it under, so the file the runner
-            # reads is the file the ladder parsed — one online run, one archive.
-            archive = Path(tmp) / ONLINE_ARCHIVE_NAME
-            archive.write_bytes(online_artifacts["pcbArchive"])
-            # 172: the one thing the online path can add to an offline reading —
-            # the host's own measured silk text boxes. Attempted, never assumed:
-            # no boxes → no rule override, empty estimate-only reading, and
-            # `notes` carries why. Offline (`--file`) has no host to ask, so it
-            # never gets here and every width in it says 「估算值」.
-            measured_silk = _measured_silk_boxes_online(args, archive, notes)
-            pcb_findings, pcb_review, pcb_had_documents = _run_pcb_runner(
-                archive, model=model, intent=contract, modules=modules, notes=notes,
-                rules=(
-                    _pcb_rules_with_measured_silk(measured_silk) if measured_silk else None
-                ),
+            timings.measure(
+                "canvas", canvas_started,
+                status="ok" if canvas else "error",
+                images=len(canvas), failed=len(failed),
+                reason=None if canvas else "版面几何渲染一页图也没出（见 source.notes）",
             )
+    elif tier == "project-file" and online_artifacts.get("pcbArchive"):
+        pcb_attempted = True
+        # B11B: `path` is this run's one materialisation of the download (the
+        # same file identity resolution read); no second model copy is written.
+        # The resume observer/entries travel exactly as on the offline path, so
+        # a resumed live run re-reads only the geometry of finished units and
+        # keys every unit the way the progress partial does.
+        archive = path
+        measured_silk = _measured_silk_boxes_online(args, archive, notes)
+        pcb_findings, pcb_review, pcb_had_documents = _run_pcb_runner(
+            archive, model=model, intent=contract, modules=modules, notes=notes,
+            rules=(
+                _pcb_rules_with_measured_silk(measured_silk) if measured_silk else None
+            ),
+            units=pcb_units,
+            boards_out=pcb_boards,
+            on_entry=pcb_entry_callback,
+            resume_entries=resume_pcb_entries,
+            profile_out=pcb_profile if timings.enabled else None,
+        )
+        if resume_pcb_entries:
+            try:
+                pcb_findings = _checkup_resume_pcb_rows(
+                    pcb_review, pcb_findings, resume_partial
+                )
+            except ValueError as exc:
+                message = str(exc)
+                print(f"boardwise checkup: {message}", file=sys.stderr)
+                if progress is not None:
+                    progress.fail("pcb", message)
+                return 2
+        if pcb_review is not None and pcb_boards:
+            canvas_started = time.perf_counter()
+            canvas = _geometry_canvas_images(
+                pcb_boards, pcb_review, pcb_findings, out_dir, notes=notes
+            )
+            failed = [image for image in canvas if image.get("error")]
+            canvas_note = CANVAS_GEOMETRY_NOTE + (
+                f"（其中 {len(failed)} 块渲染失败，原因见 source.notes）"
+                if failed else ""
+            )
+            timings.measure(
+                "canvas", canvas_started,
+                status="ok" if canvas else "error",
+                images=len(canvas), failed=len(failed),
+                reason=None if canvas else "版面几何渲染一页图也没出（见 source.notes）",
+            )
+        if timings.enabled:
+            pcb_elapsed_ms = timings.elapsed_ms(pcb_started)
         if pcb_review is None:
             pcb_not_run = _pcb_online_not_run(
                 tier=tier,
@@ -8984,6 +11818,33 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
         # coverage gate and the same evidence ledger an `.epro2` with PCB
         # documents already feeds, so no second gate and no second vocabulary.
         pcb_had_documents = True
+    # B03: the PCB stage's honest outcome, from facts the block above decided —
+    # "attempted but no section" is an error, "nothing to read" is a skip, never
+    # a 0 ms success. The canvas stage follows the same rule (it only runs off
+    # the runner's geometry offline).
+    if not pcb_attempted:
+        timings.skip(
+            "pcb",
+            (pcb_not_run or {}).get("reason")
+            or "本次运行没有可审的 PCB 版面（离线路径没有 PCB 文档或未选板）",
+        )
+    elif pcb_review is not None:
+        timings.note(
+            "pcb", "ok", pcb_elapsed_ms or 0.0,
+            boards=len(pcb_review.get("boards") or []),
+        )
+    elif pcb_had_documents:
+        timings.note(
+            "pcb", "error", pcb_elapsed_ms or 0.0,
+            reason="归档里有 PCB 文档，但 PCB 审查管线没有出结果（见 source.notes）",
+        )
+    else:
+        timings.skip(
+            "pcb",
+            "归档里没有 PCB 文档，没有可审的版面：这一段没跑，不是 0 ms 通过",
+        )
+    if not timings.recorded("canvas"):
+        timings.skip("canvas", canvas_note or "本次运行没有可渲染的版面几何")
     if pcb_not_run is not None:
         notes.append(
             f"{pcb_not_run['reason']}（在线模式；{PCB_ONLINE_HINT}）；"
@@ -9064,9 +11925,11 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
             drc, pcb_had_documents=pcb_had_documents
         ),
     )
+    _scope_empty_schematic(coverage, view=CHECKUP_VIEW, pcb_review=pcb_review)
     if coverage["modelEmpty"]:
         notes.append(
-            "模型为空（0 器件 0 网络）：归档读不出内容/模型为空，可能被截断或损坏——"
+            _EMPTY_SCHEMATIC_WITH_PCB if coverage.get("independentPcbChecks")
+            else "模型为空（0 器件 0 网络）：归档读不出内容/模型为空，可能被截断或损坏——"
             "这不是干净板（completion.coverage.parseIncomplete / modelEmpty）"
         )
     if rules_errored:
@@ -9284,6 +12147,10 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
     meta_confirmed = metadata_parameter_rows(model)
     meta_conflicts = metadata_conflict_rows(model)
     meta_states = metadata_state_counts(model)
+    if explicit_scope is not None:
+        _finish_board_scope(
+            explicit_scope, pcb_units=pcb_units or [], pcb_review=pcb_review
+        )
     completion = _completion_section(
         model=model, summary=summary, unreviewed=unreviewed, triage=triage,
         architecture=architecture_section,
@@ -9299,6 +12166,16 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
         # and the report section are two renderings of one walk.
         judged_rows=reviewed,
     )
+    # B02B/B02C (B01 §C4): an explicit `--board` (any coverage, even every board
+    # of the project) means the project was **not** reviewed whole, so the
+    # verdict is `incomplete` and the reason is named. One helper does it, and
+    # the re-gate calls the same one from `_completion_from_report`, so the
+    # first run and every recomputation are one derivation instead of two
+    # hand-kept copies. `scope.complete` describes only the requested units and
+    # may be true here — it never lifts this verdict, and the existing exit
+    # priority is untouched (ERROR stays 1, otherwise 3).
+    if explicit_scope is not None:
+        _apply_explicit_scope_completion(completion, explicit_scope)
     # 073, decided **once**, here: the verdict now decides the exit code, and the
     # report carries `summary.exitCode` — so writing it back into the summary the
     # report is built from is what makes the process exit code, `report.json`'s
@@ -9328,6 +12205,9 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
             architecture=architecture_section, completion=completion
         ),
         **_completion_coverage_gates(completion=completion),
+        # B02C: the same derived clause the re-gate appends, so the first run
+        # and every recomputation produce one sentence from one source.
+        **_conclusion_scope_gates(completion=completion),
     )
     # 537C3a: the evidence ledger is built from the values this run **really**
     # holds — `coverage.modelEmpty` (never inferred from an empty model), the
@@ -9356,6 +12236,8 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
         accepted_unknown=accepted_rows,
         needs_datasheet=needs_datasheet,
     )
+    if progress is not None:
+        progress.stage("report")
     report = _checkup_report(
         tier=tier, source=source, model=model, attempts=attempts, notes=notes,
         drc=drc, findings=findings, summary=summary, modules=modules, slots=slots,
@@ -9376,6 +12258,9 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
         intent=intent_report,
         completion=completion,
         pcb_review=pcb_review,
+        # B02B (B01 §C3): present only under an explicit `--board`; absent means
+        # "the whole project was reviewed" (§C2), never an empty scope.
+        scope=explicit_scope,
         accepted_unknown=accepted_rows,
         shelf_path=shelf_path,
         # 038X: only when the shelf could not be read at all — the report states
@@ -9446,8 +12331,24 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
     # read a traceback to understand. The `try` is deliberately this block and not
     # `_write_checkup_report`: `triage` / `finalize` write the same file and keep
     # raising, because their contract is "mutate a report that already exists".
+    #
+    # B03: --timings freezes its report section **here**, the last instant before
+    # the write block — so `totalMs` covers every measured stage and the report
+    # bytes it is about to become. `write` is measured below and reported on
+    # stderr only (report.json is that stage's own product; see the class).
+    if timings.enabled:
+        report["timing"] = timings.section()
+        timings.emit()
+    review_summary_path = None
+    if progress is not None:
+        progress.stage("write")
+    write_started = time.perf_counter()
     try:
         report_path = _write_checkup_report(out_dir, report)
+        if progress is not None:
+            # Recorded the instant this run's report exists: the partial's
+            # `reportPresent` is this flag, never a leftover file's presence.
+            progress.report_written(report_path)
         report_md_path = _write_checkup_markdown(out_dir, report)
         # The summary is written after report/report.md but from the text the plan
         # decided *before* they landed — one derivation, and the old delivery it was
@@ -9472,6 +12373,15 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
             else None
         )
     except OSError as exc:
+        if timings.enabled:
+            timings.note(
+                "write", "error", timings.elapsed_ms(write_started),
+                reason=f"{type(exc).__name__}: {exc}",
+            )
+            timings.emit()
+            timings.summary()
+        if progress is not None:
+            progress.fail("write", f"{type(exc).__name__}: {exc}")
         return _checkup_output_error(out_dir, exc)
     # 090 A1: with a contract in hand the Markdown is its **view** (JSON is the
     # source) and is rewritten every run; without one, 053 §2.2's create-once
@@ -9515,6 +12425,19 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
                 f"设计意图：{out_dir / 'design-intent.md'} 不存在，已建全 TODO 模板"
                 f"（{counts['slots']} 槽，sig= 是每槽关联对象的签名；此后生成器对它就只读）"
             )
+    if timings.enabled:
+        written = sum(
+            1
+            for written_path in (
+                report_path, report_md_path, review_summary_path,
+                board_report_path, architecture_path, intent_path,
+            )
+            if written_path is not None
+        )
+        timings.note(
+            "write", "ok", timings.elapsed_ms(write_started), files=written
+        )
+        timings.emit()
 
     print(
         f"  model: {report['model']['components']} components, {report['model']['nets']} nets "
@@ -9677,6 +12600,8 @@ def _cmd_checkup_run(args: argparse.Namespace) -> int:
            f"({INCOMPLETE_EXIT_SENTENCE})" if exit_code == INCOMPLETE_EXIT_CODE else
            "(a model was obtained and nothing is an ERROR)")
     )
+    if timings.enabled:
+        timings.summary()
     return exit_code
 
 
@@ -10672,7 +13597,13 @@ def _summary_line(entry: dict) -> str:
     return f"[{entry.get('severity')}] {number}x {label}{net} ({entry.get('ref')}){detail}"
 
 
-def _render_canvas_images(args: argparse.Namespace, out_dir: Path, *, notes: list[str]) -> list[dict]:
+def _render_canvas_images(
+    args: argparse.Namespace,
+    out_dir: Path,
+    *,
+    notes: list[str],
+    page_uuids: list[str] | None = None,
+) -> list[dict]:
     """阶段 D: one PNG per **schematic page**, written into ``--out``.
 
     The canvas review is xianyuyijinban's division of labour (025 §0): the model reads the
@@ -10732,6 +13663,11 @@ def _render_canvas_images(args: argparse.Namespace, out_dir: Path, *, notes: lis
             focus = (listing.get("active") or {}).get("uuid")
             pages = [(d.get("uuid"), str(d.get("name") or "")) for d in listing.get("documents") or []
                      if d.get("type") == "page" and d.get("uuid")]
+            if page_uuids is not None:
+                # B11A: only the selected boards' pages are opened and rendered;
+                # another board's page is never a fallback for a missing one.
+                wanted_pages = set(page_uuids)
+                pages = [row for row in pages if row[0] in wanted_pages]
             out_dir.mkdir(parents=True, exist_ok=True)
             images: list[dict] = []
             used_names: set[str] = set()
@@ -10862,7 +13798,13 @@ def _file_stem(name: str) -> str:
     return stem[:48] or "page"
 
 
-def _read_online_drc(args: argparse.Namespace, *, notes: list[str]) -> dict:
+def _read_online_drc(
+    args: argparse.Namespace,
+    *,
+    notes: list[str],
+    page_uuids: list[str] | None = None,
+    pcb_document_uuids: list[str] | None = None,
+) -> dict:
     """阶段 B: ask the editor's own two DRCs, with the focus put back.
 
     Read-only by construction: `doc.open` moves the focused tab and `drc.check`
@@ -10914,6 +13856,33 @@ def _read_online_drc(args: argparse.Namespace, *, notes: list[str]) -> dict:
             pages = [d.get("uuid") for d in documents if d.get("type") == "page" and d.get("uuid")]
             pcbs = [d.get("uuid") for d in documents if d.get("type") == "pcb" and d.get("uuid")]
             focus = (listing.get("active") or {}).get("uuid")
+            # B11A: an explicit board scope reads only the selected units. A
+            # selected page / PCB document the editor does not list is a
+            # **missing reading**, named in the notes — never replaced by another
+            # page or by the first PCB in the listing (title is not identity).
+            missing_pcb_documents: list[str] = []
+            if page_uuids is not None:
+                wanted_pages = set(page_uuids)
+                pages = [uuid for uuid in pages if uuid in wanted_pages]
+                absent_pages = [uuid for uuid in page_uuids if uuid not in pages]
+                if absent_pages:
+                    notes.append(
+                        "DRC stage: 所选板的页在 doc.list 里没有出现（"
+                        + "、".join(absent_pages)
+                        + "）——这些页没有 ERC 读数，不拿别的页顶替"
+                    )
+            if pcb_document_uuids is not None:
+                wanted_pcbs = set(pcb_document_uuids)
+                pcbs = [uuid for uuid in pcbs if uuid in wanted_pcbs]
+                missing_pcb_documents = [
+                    uuid for uuid in pcb_document_uuids if uuid not in pcbs
+                ]
+                if missing_pcb_documents:
+                    notes.append(
+                        "DRC stage: 所选板的 PCB 文档在 doc.list 里没有出现（"
+                        + "、".join(missing_pcb_documents)
+                        + "）——没有 PCB DRC/规则集读数，不按标题挑第一块"
+                    )
 
             async def open_document(uuid: str) -> dict | None:
                 try:
@@ -10980,10 +13949,11 @@ def _read_online_drc(args: argparse.Namespace, *, notes: list[str]) -> dict:
                 "pcb": pcb_reading,
                 "pcbs": pcb_readings,
                 "pcbDocuments": len(pcbs),
+                "missingPcbDocuments": missing_pcb_documents,
             }
         finally:
             try:
-                if (focus := locals().get("focus")) and pages:
+                if (focus := locals().get("focus")) and (pages or pcbs):
                     await client.call("doc.open", {"uuid": focus}, **route_kwargs)
                     notes.append(f"DRC stage: 焦点已复位到 {focus}")
             except Exception as exc:  # noqa: BLE001 — a restore that fails is a note
@@ -37573,6 +40543,79 @@ def _write_lceda_render_artifact(
         "sha256": written_digest,
         "written": True,
     }, ""
+
+
+def _render_artifact_matches(summary: dict[str, Any], encoded: str | None) -> bool:
+    """Whether the in-memory PNG bytes are exactly the summary this run verified.
+
+    Strict Base64, byte count and sha256, in that order — the same three checks
+    the `lceda render` writer performs, applied **before** the merge so a summary
+    that disagrees with its own bytes can never be cited as a complete reading.
+    """
+    if not isinstance(encoded, str) or not encoded:
+        return False
+    payload = summary.get("payload")
+    payload = payload if isinstance(payload, dict) else {}
+    try:
+        data = base64.b64decode(encoded, validate=True)
+    except (ValueError, binascii.Error):
+        return False
+    return (
+        len(data) == payload.get("bytes")
+        and hashlib.sha256(data).hexdigest() == payload.get("sha256")
+    )
+
+
+def _write_official_render_artifact(
+    out_dir: Path, payload: dict[str, Any], encoded: str,
+) -> tuple[dict[str, Any], bool]:
+    """Write one verified PNG beside the report; return ``(artifactFile, reused)``.
+
+    The file name carries the image's **own** sha256, so two different pictures
+    never collide and one picture is never rewritten: an existing identical file
+    is read back and reused, while a same-named file with different bytes is a
+    contradiction and raises ``ValueError`` instead of being overwritten. Writing
+    itself goes through the existing strict `lceda render` writer (``xb`` open
+    mode, post-write read-back), never a second implementation.
+    """
+    from .engines import officialcli as official
+
+    evidence = payload.get("evidence")
+    evidence = evidence if isinstance(evidence, dict) else {}
+    summary = evidence.get("payload")
+    summary = summary if isinstance(summary, dict) else {}
+    digest = summary.get("sha256")
+    size = summary.get("bytes")
+    if summary.get("mediaType") != "image/png" or not isinstance(digest, str):
+        raise ValueError("render evidence does not describe a PNG image")
+    if type(size) is not int or size <= 0:
+        raise ValueError("render evidence does not declare a positive byte count")
+    try:
+        data = base64.b64decode(encoded, validate=True)
+    except (ValueError, binascii.Error):
+        raise ValueError("render artifact base64 is invalid") from None
+    if len(data) != size or hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError("render artifact bytes disagree with the recorded size/hash")
+    name = official.artifact_file_name(
+        kind=str(payload.get("kind") or ""),
+        mode=str(payload.get("mode") or ""),
+        page_uuid=str(payload.get("pageUuid") or ""),
+        sha256=digest,
+    )
+    target = out_dir / name
+    artifact_file = {"file": name, "bytes": size, "sha256": digest}
+    if target.is_file():
+        existing = target.read_bytes()
+        if len(existing) == size and hashlib.sha256(existing).hexdigest() == digest:
+            return artifact_file, True
+        raise ValueError(
+            f"render artifact {name} exists with different bytes; refusing to overwrite"
+        )
+    written, error = _write_lceda_render_artifact(target, encoded, {"payload": summary})
+    if error:
+        raise ValueError(error)
+    assert written is not None
+    return artifact_file, False
 
 
 def _cmd_lceda(args: argparse.Namespace) -> int:

@@ -168,6 +168,8 @@ def run_review(
     *,
     rules_errored: list[str] | None = None,
     intent: IntentSource | None = None,
+    on_board: Any = None,
+    board_uuids: set[str] | None = None,
 ) -> list[Finding]:
     """Apply all built-in rules and return findings, most severe first.
 
@@ -194,17 +196,50 @@ def run_review(
 
     rules = _rules_for(intent)
     if not isinstance(model, ProjectModel):
-        return _run_rules(model, rules, rules_errored=rules_errored)
+        findings = _run_rules(model, rules, rules_errored=rules_errored)
+        _notify_board(on_board, "", findings)
+        return findings
 
     findings: list[Finding] = []
     for board_model in model.boards:
+        if (
+            board_uuids is not None
+            and str(getattr(board_model.board, "uuid", "") or "") not in board_uuids
+        ):
+            # B10A: `checkup --resume` re-walks only the boards whose units were
+            # not completed. Default is ``None`` — every board, exactly as
+            # before. A board this filter skips is *not* observed, so a partial
+            # cannot claim it was walked by this run.
+            continue
         board_findings = _run_rules(board_model, rules, rules_errored=rules_errored)
         title = board_model.board.title
         for finding in board_findings:
             finding.board = title
         findings.extend(board_findings)
+        # B04: the per-unit report. Called **after** the board's rows have their
+        # `board` stamped and before the next board runs, so an interrupted walk
+        # leaves every completed board's evidence behind it and nothing after it.
+        _notify_board(on_board, title, board_findings)
     findings.sort(key=lambda f: (SEVERITY_ORDER[f.severity], f.rule_id))
     return findings
+
+
+def _notify_board(on_board: Any, title: str, findings: list[Finding]) -> None:
+    """B04: hand one finished unit to the caller's observer, if it named one.
+
+    ``None`` is the default and is a no-op: the findings, their order and the
+    rule walk are exactly what they were before this seam existed. An observer
+    that **raises** must not take the review down (it is observation, not a
+    rule); ``KeyboardInterrupt`` is a ``BaseException`` and deliberately travels
+    on, because an interrupt is the user stopping the run, not a bug in an
+    observer.
+    """
+    if on_board is None:
+        return
+    try:
+        on_board(title, findings)
+    except Exception:  # noqa: BLE001 — an observer may not change the reading
+        pass
 
 
 def _run_rules(

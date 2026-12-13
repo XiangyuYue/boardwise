@@ -142,6 +142,119 @@ describe('boardwise_review_read: structured read through --json', () => {
     ])
   })
 
+  it('passes --min-severity and repeated --exclude-rule for findings and returns the envelope unchanged', async () => {
+    const out = tempDir('boardwise-out-')
+    let jsonPath = ''
+    const mock = installSpawn((child, _command, args) => {
+      jsonPath = flagValue(args, '--json') as string
+      writeJson(jsonPath, envelope)
+      child.finish(0)
+    })
+
+    const value = await callObject('boardwise_review_read', {
+      out,
+      section: 'findings',
+      minSeverity: 'WARN',
+      excludeRule: ['rule-b', 'rule-a'],
+    })
+
+    expect(value).toEqual(envelope)
+    expect((value['payload'] as Record<string, unknown>)['findings']).toEqual(envelope.payload.findings)
+    expect(spawnedCommand(mock).slice(1)).toEqual([
+      'review-read', '--out', out, '--section', 'findings',
+      '--min-severity', 'WARN',
+      '--exclude-rule', 'rule-b', '--exclude-rule', 'rule-a',
+      '--json', jsonPath,
+    ])
+    const parameters = tool('boardwise_review_read').parameters as Record<string, { enum?: readonly string[] }>
+    expect(parameters['minSeverity']?.enum).toEqual(['INFO', 'WARN', 'ERROR'])
+  })
+
+  it('refuses filters outside section=findings without spawning', async () => {
+    const out = tempDir('boardwise-out-')
+    const mock = installSpawn(child => child.finish(0))
+
+    await expect(call('boardwise_review_read', {
+      out, section: 'verdict', minSeverity: 'WARN',
+    })).rejects.toThrow(/section=findings only/)
+    await expect(call('boardwise_review_read', {
+      out, section: 'coverage', excludeRule: ['lonely-pin'],
+    })).rejects.toThrow(/section=findings only/)
+
+    expect(mock).not.toHaveBeenCalled()
+  })
+
+  it('refuses an illegal minSeverity without spawning', async () => {
+    const out = tempDir('boardwise-out-')
+    const mock = installSpawn(child => child.finish(0))
+
+    await expect(call('boardwise_review_read', {
+      out, section: 'findings', minSeverity: 'warn',
+    })).rejects.toThrow(/minSeverity must be one of INFO \/ WARN \/ ERROR/)
+    await expect(call('boardwise_review_read', {
+      out, section: 'findings', minSeverity: 'DEBUG',
+    })).rejects.toThrow(/minSeverity must be one of INFO \/ WARN \/ ERROR/)
+
+    expect(mock).not.toHaveBeenCalled()
+  })
+
+  it('refuses an explicit empty, blank or space-padded minSeverity instead of trimming it', async () => {
+    const out = tempDir('boardwise-out-')
+    const mock = installSpawn(child => child.finish(0))
+
+    for (const value of ['', '   ', ' WARN', 'WARN ', ' WARN ', '\tINFO']) {
+      await expect(call('boardwise_review_read', {
+        out, section: 'findings', minSeverity: value,
+      })).rejects.toThrow(/minSeverity must be one of INFO \/ WARN \/ ERROR; got/)
+    }
+
+    expect(mock).not.toHaveBeenCalled()
+  })
+
+  it('passes every legal minSeverity through unchanged and adds no flag when omitted', async () => {
+    const out = tempDir('boardwise-out-')
+
+    for (const level of ['INFO', 'WARN', 'ERROR']) {
+      let jsonPath = ''
+      const mock = installSpawn((child, _command, args) => {
+        jsonPath = flagValue(args, '--json') as string
+        writeJson(jsonPath, envelope)
+        child.finish(0)
+      })
+      await callObject('boardwise_review_read', { out, section: 'findings', minSeverity: level })
+      expect(spawnedCommand(mock).slice(1)).toEqual([
+        'review-read', '--out', out, '--section', 'findings',
+        '--min-severity', level,
+        '--json', jsonPath,
+      ])
+    }
+
+    let jsonPath = ''
+    const mock = installSpawn((child, _command, args) => {
+      jsonPath = flagValue(args, '--json') as string
+      writeJson(jsonPath, envelope)
+      child.finish(0)
+    })
+    await callObject('boardwise_review_read', { out, section: 'findings' })
+    expect(spawnedCommand(mock).slice(1)).toEqual([
+      'review-read', '--out', out, '--section', 'findings', '--json', jsonPath,
+    ])
+  })
+
+  it('refuses an empty excludeRule id without spawning', async () => {
+    const out = tempDir('boardwise-out-')
+    const mock = installSpawn(child => child.finish(0))
+
+    await expect(call('boardwise_review_read', {
+      out, section: 'findings', excludeRule: [''],
+    })).rejects.toThrow(/empty excludeRule id/)
+    await expect(call('boardwise_review_read', {
+      out, section: 'findings', excludeRule: ['lonely-pin', '   '],
+    })).rejects.toThrow(/empty excludeRule id/)
+
+    expect(mock).not.toHaveBeenCalled()
+  })
+
   it('throws a formatOutcome error on a non-zero exit even when the file is complete', async () => {
     const out = tempDir('boardwise-out-')
     installSpawn((child, _command, args) => {

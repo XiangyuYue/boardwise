@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import copy
 import math
+import time
 from pathlib import Path
 from typing import Any
 
@@ -256,6 +257,11 @@ BUILTIN_PCB_RULES: list[PcbRule] = [
 #: The runner identity a report carries, so a reader can tell which engine
 #: produced the section without importing anything.
 RUNNER_ID = "boardwise.engines.pcbreview"
+
+#: B08: the additive section key a **profiled** run carries. Absent on every
+#: default call — the profile is an out-parameter (`profile_out`) and not a new
+#: reading of the board, so a run that does not ask for it is byte-identical.
+PCB_PROFILE_SCHEMA = "boardwise.pcb-profile/1"
 
 
 def build_module_of(
@@ -1547,6 +1553,15 @@ def _board_entry(
     return entry
 
 
+def _profile_ms(started: float) -> float:
+    """Milliseconds since ``started``, rounded like ``checkup --timings``.
+
+    Only called when a caller asked for a profile; the default walk reads no
+    clock at all.
+    """
+    return round(max(0.0, (time.perf_counter() - started) * 1000.0), 3)
+
+
 def _review_units(source_path: str | Path) -> list[tuple[str, str, Any, Any]]:
     """``(title, board uuid, read board, read pcb model)`` for every board in a file.
 
@@ -1614,6 +1629,28 @@ def _review_units(source_path: str | Path) -> list[tuple[str, str, Any, Any]]:
     ]
 
 
+#: B10B — the checkpoint schema one completed PCB unit freezes in a partial.
+#: Owned by the runner because the runner is the one that later reads it back;
+#: the CLI writes it, this module validates it.
+PCB_RESUME_CHECKPOINT_SCHEMA = "boardwise.checkup-pcb-checkpoint/1"
+
+
+def pcb_resume_key(board_uuid: str, title: str) -> str:
+    """The identity one PCB unit is resumed by: its BOARD uuid, else its title.
+
+    A PCB document normally names the schematic ``BOARD`` it belongs to
+    (``boardUuid``), and that uuid is the stable identity — a title can be
+    copy-pasted. KiCad has no such container (empty uuid), so there the document
+    title is the only identity the file states; ``title:`` keeps that namespace
+    disjoint from a uuid. Never both and never a guess: a unit that states
+    neither is not resumable at all (the CLI refuses it by name).
+    """
+    uuid_text = str(board_uuid or "")
+    if uuid_text:
+        return uuid_text
+    return "title:" + str(title or "")
+
+
 def review_units(source_path: str | Path) -> list[tuple[str, str, Any, Any]]:
     """The public name of :func:`_review_units` — one implementation, two callers.
 
@@ -1630,6 +1667,41 @@ def review_units(source_path: str | Path) -> list[tuple[str, str, Any, Any]]:
     return _review_units(source_path)
 
 
+def review_unit_identities(source_path: str | Path) -> list[tuple[str, str, str]]:
+    """``(title, board uuid, PCB document uuid)`` — identity only, no readers.
+
+    B11A: the live `checkup --board` has to prove that a PCB document listed by
+    the editor (`doc.list`) is the one the downloaded archive links to the
+    selected BOARD. The existing unit tuple carries the two *readers* and not
+    the document's own uuid, and changing that shape would reach every caller
+    (runner, resume keys, tests); this helper answers the identity question from
+    the same ``_pcb_documents`` walk instead, read-only.
+
+    ``document_uuid`` is the archive's own ``DOCHEAD`` uuid — the value the
+    editor lists a PCB under — and is empty when the document states none. A
+    KiCad project has no container BOARD and no document uuid: its unit is
+    ``(stem, "", "")``. Never a title guess: the caller refuses an empty uuid
+    rather than matching by title.
+    """
+    from ..parsers.kicad import is_kicad_path, kicad_project_files
+
+    if is_kicad_path(source_path):
+        _sch, pcb = kicad_project_files(source_path)
+        return [] if pcb is None else [(pcb.stem, "", "")]
+
+    from ..parsers.eprj3 import load_eprj3_pcb_source, looks_like_eprj3
+    from ..parsers.epru import load_epro2_source
+
+    if looks_like_eprj3(source_path):
+        source = load_eprj3_pcb_source(source_path)
+    else:
+        source = load_epro2_source(source_path)
+    return [
+        (title, board_uuid, str(getattr(document, "uuid", "") or ""))
+        for title, board_uuid, document in _pcb_documents(source)
+    ]
+
+
 def run_pcb_review(
     source_path: str | Path,
     model: Any = None,
@@ -1638,6 +1710,12 @@ def run_pcb_review(
     *,
     rules: list[PcbRule] | None = None,
     boards_out: list[Any] | None = None,
+    units: list[tuple[str, str, Any, Any]] | None = None,
+    board_uuid: str | None = None,
+    on_board: Any = None,
+    on_entry: Any = None,
+    resume_entries: dict[str, dict] | None = None,
+    profile_out: list[dict] | None = None,
 ) -> tuple[list[Finding], dict | None]:
     """Run every PCB rule over **every PCB document** of ``source_path``.
 
@@ -1730,11 +1808,41 @@ def run_pcb_review(
     the shape is deliberately identical so a reader does not have to learn two.
     The runner still **never** re-raises: a caller that wants the exception
     keeps it by not using this runner, exactly as ``_run_rules`` forks.
+
+    **B08** adds ``profile_out``, the optional per-unit profile. It is an
+    out-parameter — a list the caller hands in and reads after the call, the same
+    discipline as ``boards_out`` — so the two-value return contract and every
+    default caller are untouched: no ``profile`` key appears and no clock is read
+    when it is ``None``. When it is given, one entry per PCB document is appended
+    *before* that document is read, and filled as the unit finishes:
+    ``readBoardMs``, ``readPcbModelMs``, ``crossViewMs``, ``rulesMs`` and
+    ``totalMs``, plus ``rules[]`` with ``{id, ms, status}`` per rule. The statuses
+    are ``ok``, ``error`` (the rule raised; its measured ``ms`` is kept) and
+    ``not-run`` (the walk never reached it; ``ms`` is ``None``, never a fake 0).
+    The per-rule entry is seeded before the walk, so a unit that raises partway
+    through still leaves the not-run rules named instead of absent. ``totalMs``
+    covers only this unit's own work (read → cross-view → rules, not the
+    observer), and the parts are disjoint windows inside it.
     """
     rule_list = BUILTIN_PCB_RULES if rules is None else rules
-    units = _review_units(source_path)
+    # B02B: an explicit `checkup --board` hands in the units it already resolved
+    # from `review_units` (one parse, one identity), and may instead narrow by
+    # `board_uuid` directly. Both are **unit filters only** — the reader, the
+    # rules and the section shape are untouched, and a caller that passes neither
+    # gets exactly the old whole-file walk.
+    units = _review_units(source_path) if units is None else list(units)
+    if board_uuid is not None:
+        units = [unit for unit in units if str(unit[1]) == str(board_uuid)]
     if not units:
         return [], None  # 缺席而非空: nothing was reviewed, so nothing is claimed
+
+    # B04: the per-document observer, reached by keyword only (B04C). The test
+    # session cache in `tests/_pcb_cache.py` carries the same keyword and forwards
+    # it untouched, so `boards_out` carries geometry and nothing else.
+    observer = on_board
+    # B08: profiling is opt-in and read-only. `profile_out` is filled per unit;
+    # a caller that passes None pays neither the clock reads nor a new key.
+    profiling = profile_out is not None
 
     module_of = build_module_of(model, intent, modules)
     findings: list[Finding] = []
@@ -1743,12 +1851,79 @@ def run_pcb_review(
     # board and answer on another (the two views differ per document), so the
     # list is flat and covers the whole run, like ``coverage.rulesErrored``.
     rules_errored: list[str] = []
+    # B10B: completed units this invocation reuses instead of re-reviewing.
+    resume = dict(resume_entries or {})
+    resumed_keys: set[str] = set()
 
     for title, board_uuid, read_board, read_pcb_model in units:
+        checkpoint = resume.get(pcb_resume_key(board_uuid, title))
+        if checkpoint is not None:
+            # B10B — a unit completed by an earlier run. The geometry is read
+            # **again** (the canvas is drawn from this run's own read, never
+            # from an old image), and everything else — the PCB netlist view,
+            # the cross-view reading and every rule — is skipped: those already
+            # answered and their answer is the checkpoint's ``entry`` plus its
+            # rows. Reusing the entry verbatim is what makes the resumed
+            # section equal the uninterrupted one; the caller that merges rows
+            # re-derives the finding indices from the unit's own text.
+            if not isinstance(checkpoint, dict):
+                raise ValueError(
+                    f"resume-entry-unusable — {pcb_resume_key(board_uuid, title)!r} "
+                    "的 checkpoint 不是对象"
+                )
+            if str(checkpoint.get("boardUuid") or "") != str(board_uuid or "") or str(
+                checkpoint.get("title") or ""
+            ) != str(title):
+                raise ValueError(
+                    f"resume-entry-mismatch — checkpoint 记的是 boardUuid="
+                    f"{checkpoint.get('boardUuid')!r}/title={checkpoint.get('title')!r}，"
+                    f"本次单元是 {board_uuid!r}/{title!r}；不按标题猜身份"
+                )
+            entry = checkpoint.get("entry")
+            if not isinstance(entry, dict):
+                raise ValueError(
+                    f"resume-entry-unusable — {pcb_resume_key(board_uuid, title)!r} "
+                    "的 checkpoint 没有 entry 对象"
+                )
+            board = read_board()
+            if boards_out is not None:
+                boards_out.append(board)
+            boards.append(copy.deepcopy(entry))
+            rules_errored.extend(
+                str(rule_id) for rule_id in checkpoint.get("ruleErrors") or []
+            )
+            resumed_keys.add(pcb_resume_key(board_uuid, title))
+            continue
+        profile: dict | None = None
+        if profiling:
+            profile = {
+                "board": title,
+                "boardUuid": board_uuid,
+                "readBoardMs": None,
+                "readPcbModelMs": None,
+                "crossViewMs": None,
+                "rulesMs": None,
+                "totalMs": None,
+                # Seeded **before** the walk: a unit interrupted by an exception
+                # leaves every unreached rule named `not-run` (ms None), which is
+                # a different statement from a rule that raised.
+                "rules": [
+                    {"id": rule.id, "ms": None, "status": "not-run"}
+                    for rule in rule_list
+                ],
+            }
+            profile_out.append(profile)
+            unit_started = time.perf_counter()
         board = read_board()
+        if profile is not None:
+            profile["readBoardMs"] = _profile_ms(unit_started)
+            phase_started = time.perf_counter()
         if boards_out is not None:
             boards_out.append(board)
         pcb_model = read_pcb_model(board)
+        if profile is not None:
+            profile["readPcbModelMs"] = _profile_ms(phase_started)
+            phase_started = time.perf_counter()
         ctx = PcbReviewContext(
             board=board,
             board_title=title,
@@ -1764,35 +1939,87 @@ def run_pcb_review(
         cross_view = cross_view_section(
             schematic_board_for(model, board_uuid), pcb_model
         )
+        if profile is not None:
+            profile["crossViewMs"] = _profile_ms(phase_started)
         checks_run: list[str] = []
         board_findings: list[Finding] = []
-        for rule in rule_list:
+        unit_errors: list[str] = []
+        for index, rule in enumerate(rule_list):
+            rule_profile = profile["rules"][index] if profile is not None else None
+            rule_started = time.perf_counter() if rule_profile is not None else 0.0
             try:
                 found = rule.check(ctx)
             except Exception:  # noqa: BLE001 — one broken rule may not kill the report
                 # 169: named rather than silent. The rule stays out of
                 # `checks_run` below, so the two statements agree.
+                if rule_profile is not None:
+                    rule_profile["ms"] = _profile_ms(rule_started)
+                    rule_profile["status"] = "error"
                 rules_errored.append(rule.id)
+                unit_errors.append(rule.id)
                 continue
+            if rule_profile is not None:
+                rule_profile["ms"] = _profile_ms(rule_started)
+                rule_profile["status"] = "ok"
             checks_run.append(rule.id)
             for finding in found:
                 # A PCB finding is stamped with the PCB document's title (钉 4).
                 finding.board = title
                 board_findings.append(finding)
+        if profile is not None:
+            # The four parts are disjoint windows inside `totalMs`; rounding each
+            # at 0.001 ms keeps their sum within a small tolerance of the total.
+            profile["rulesMs"] = round(
+                sum(
+                    entry["ms"]
+                    for entry in profile["rules"]
+                    if entry["ms"] is not None
+                ),
+                3,
+            )
+            profile["totalMs"] = _profile_ms(unit_started)
         # Most severe first within the board, then by rule id — the same order
         # `engines.review` applies, so the two halves of `findings[]` read alike.
         board_findings.sort(key=lambda f: (SEVERITY_ORDER[f.severity], f.rule_id))
         start = len(findings)
         findings.extend(board_findings)
-        boards.append(
-            _board_entry(
-                title=title,
-                board=board,
-                board_uuid=board_uuid,
-                checks_run=checks_run,
-                finding_indexes=list(range(start, len(findings))),
-                cross_view=cross_view,
-            )
+        entry = _board_entry(
+            title=title,
+            board=board,
+            board_uuid=board_uuid,
+            checks_run=checks_run,
+            finding_indexes=list(range(start, len(findings))),
+            cross_view=cross_view,
+        )
+        boards.append(entry)
+        # B04: one PCB document is one finished unit, reported **after** its
+        # rows are stamped and indexed and before the next document is read. An
+        # interrupt on the next document therefore leaves this one's evidence
+        # and never a claim about a board the walk had not reached.
+        # `KeyboardInterrupt` is a BaseException and travels on (only a broken
+        # observer's ordinary exception is ignored: observation may not change
+        # the reading).
+        if observer is not None:
+            try:
+                observer(title, board_findings)
+            except Exception:  # noqa: BLE001 — an observer may not change the reading
+                pass
+        # B10B: the richer observer, fired only for units **this invocation**
+        # reviewed. It carries the finished section entry and the rules that
+        # raised on this unit, which is exactly what a partial must freeze to
+        # resume it later; a resumed unit is adopted from its checkpoint by the
+        # caller and is never announced here (no duplicate unit).
+        if on_entry is not None:
+            try:
+                on_entry(entry, list(board_findings), list(unit_errors))
+            except Exception:  # noqa: BLE001 — an observer may not change the reading
+                pass
+    leftover = sorted(set(resume) - resumed_keys)
+    if leftover:
+        raise ValueError(
+            "resume-entry-unmatched — resume_entries 里的单元没有出现在本次单元表里："
+            + "、".join(leftover)
+            + "；不猜它对应哪块板"
         )
     section = {
         "available": True,
@@ -1805,4 +2032,15 @@ def run_pcb_review(
         # ran, so "none raised" is a reading this run really has.
         "rules_errored": sorted(set(rules_errored)),
     }
+    if profile_out is not None:
+        # B08: additive, and only when the caller asked for a profile. The list
+        # is the caller's own out-parameter, so the report and the caller read
+        # the same entries.
+        section["profile"] = {
+            "schema": PCB_PROFILE_SCHEMA,
+            "version": 1,
+            "clock": "perf_counter",
+            "scope": "per-pcb-unit",
+            "boards": profile_out,
+        }
     return findings, section

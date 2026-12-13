@@ -117,7 +117,9 @@ describe('boardwise-dsh: plugin registration contract', () => {
 
   it('declares the checkup surface', () => {
     const tool = registered().get('boardwise_checkup') as CapturedTool
-    expect(Object.keys(tool.parameters)).toEqual(['file', 'project', 'instance', 'out'])
+    expect(Object.keys(tool.parameters)).toEqual([
+      'file', 'project', 'instance', 'board', 'out', 'timings', 'resume',
+    ])
     expect(tool.timeoutMs).toBe(600_000)
     expect(tool.description).toMatch(/offline/)
   })
@@ -158,7 +160,9 @@ describe('boardwise-dsh: plugin registration contract', () => {
 
   it('declares review_read over the seven transport sections', () => {
     const tool = registered().get('boardwise_review_read') as CapturedTool
-    expect(Object.keys(tool.parameters)).toEqual(['out', 'section'])
+    expect(Object.keys(tool.parameters)).toEqual([
+      'out', 'section', 'minSeverity', 'excludeRule',
+    ])
     expect(tool.parameters['out']?.required).toBe(true)
     expect(tool.parameters['section']?.required).toBe(true)
     expect(tool.parameters['section']?.enum).toEqual([
@@ -341,7 +345,7 @@ describe('boardwise-dsh: plugin registration contract', () => {
 
     const official = tools.get('boardwise_review_official_evidence') as CapturedTool
     expect(Object.keys(official.parameters)).toEqual([
-      'out', 'cli', 'session', 'page', 'kind', 'project', 'mode', 'includeGroups',
+      'out', 'cli', 'session', 'page', 'kind', 'project', 'mode', 'includeGroups', 'channel',
     ])
     for (const field of ['out', 'cli', 'session', 'page', 'kind']) {
       expect(official.parameters[field]?.required).toBe(true)
@@ -350,6 +354,8 @@ describe('boardwise-dsh: plugin registration contract', () => {
     expect(official.parameters['kind']?.enum).toEqual(['pcb', 'schematic'])
     expect(official.parameters['mode']?.enum).toEqual(['cached', 'get-fresh'])
     expect(official.parameters['includeGroups']?.type).toBe('boolean')
+    expect(official.parameters['channel']?.required).toBeUndefined()
+    expect(official.parameters['channel']?.enum).toEqual(['drc', 'netlist', 'render'])
     expect(official.timeoutMs).toBe(300_000)
     expect(official.description).toMatch(/officialCli/)
     expect(official.description).toMatch(/not a board pass/)

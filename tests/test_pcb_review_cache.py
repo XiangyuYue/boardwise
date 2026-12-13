@@ -28,19 +28,27 @@ from boardwise.engines import pcbreview
 class _Recorder:
     """A stand-in for the real runner: counts calls, returns a marked reading.
 
-    It carries the runner's whole call signature, ``boards_out`` included (189C):
-    the wrapper must forward that out-parameter untouched, so a stand-in that
-    could not receive it would hide exactly the bug the pin below is for.
+    It carries the runner's whole call signature, ``boards_out`` included (189C),
+    and the B02B/B04C keywords (``units``, ``board_uuid``, ``on_board``) as well:
+    the wrapper must forward each of them untouched, so a stand-in that could not
+    receive one would hide exactly the bug the pins below are for.
     """
 
     def __init__(self):
         self.calls: list[tuple] = []
 
     def __call__(self, source_path, model=None, intent=None, modules=None, *,
-                 rules=None, boards_out=None):
-        self.calls.append((str(source_path), model, intent, modules, rules))
+                 rules=None, boards_out=None, units=None, board_uuid=None,
+                 on_board=None, on_entry=None, resume_entries=None,
+                 profile_out=None):
+        self.calls.append(
+            (str(source_path), model, intent, modules, rules,
+             units, board_uuid, on_board, on_entry, resume_entries, profile_out)
+        )
         if boards_out is not None:
             boards_out.append("geometry")
+        if on_entry is not None:
+            on_entry({"title": "PCB1"}, [], [])
         return (
             [{"call": len(self.calls), "model": model, "board": str(source_path)}],
             {"available": True, "call": len(self.calls)},
@@ -262,3 +270,113 @@ def test_a_caller_that_asks_for_the_geometry_is_never_cached(recorder, board):
     assert len(recorder.calls) == 2, "the second call was served from the cache"
     assert _pcb_cache.stats["bypassed"] == 2
     assert geometry == ["geometry", "geometry"], "the out-parameter never reached the runner"
+
+
+def test_a_caller_that_narrows_the_units_is_never_cached(recorder, board):
+    """B02B: ``units`` is a **different question**, and it must reach the runner.
+
+    The cached answer is the whole file's walk. A caller that resolved its own
+    board scope asks about those units (``checkup --board`` does), so a hit would
+    hand it every other board's reading — and the units it passed would never be
+    seen by the real runner. Forwarded by identity, so the pin speaks about the
+    exact list and not merely its shape.
+    """
+    units = [("PCB1", "uuid-1", object(), object())]
+    pcbreview.run_pcb_review(board, model={"u1": 1}, units=units)
+    pcbreview.run_pcb_review(board, model={"u1": 1}, units=units)
+
+    assert len(recorder.calls) == 2, "the second scoped call was served from the cache"
+    assert recorder.calls[0][5] is units, "the unit list never reached the runner"
+    assert recorder.calls[1][5] is units
+    assert _pcb_cache.stats["bypassed"] == 2
+
+
+def test_a_caller_that_names_a_board_uuid_is_never_cached(recorder, board):
+    """``board_uuid`` narrows from inside the runner, so it is not a cache key.
+
+    Two different uuids over one file are two different readings; the whole-file
+    cache cannot tell them apart and does not try — both bypass, and the uuid is
+    forwarded verbatim.
+    """
+    pcbreview.run_pcb_review(board, model={"u1": 1}, board_uuid="uuid-1")
+    pcbreview.run_pcb_review(board, model={"u1": 1}, board_uuid="uuid-1")
+
+    assert len(recorder.calls) == 2, "the second scoped call was served from the cache"
+    assert recorder.calls[0][6] == "uuid-1", "the uuid never reached the runner"
+    assert recorder.calls[1][6] == "uuid-1"
+    assert _pcb_cache.stats["bypassed"] == 2
+
+
+def test_a_caller_that_observes_each_board_is_never_cached(recorder, board):
+    """B04: ``on_board`` fires per document **as it finishes** — a hit fires none.
+
+    ``checkup --file`` hands the runner a callback so one finished PCB is
+    written down before the next is read (an interrupt then never claims a board
+    the walk had not reached). A cache hit runs no documents, so the observer
+    would silently never be called: the call goes to the real runner, with the
+    callback itself forwarded.
+    """
+    seen: list[tuple] = []
+
+    def observer(title, rows):
+        seen.append((title, rows))
+
+    pcbreview.run_pcb_review(board, model={"u1": 1}, on_board=observer)
+    pcbreview.run_pcb_review(board, model={"u1": 1}, on_board=observer)
+
+    assert len(recorder.calls) == 2, "the second observed call was served from the cache"
+    assert recorder.calls[0][7] is observer, "the observer never reached the runner"
+    assert recorder.calls[1][7] is observer
+    assert _pcb_cache.stats["bypassed"] == 2
+
+
+def test_a_caller_that_asks_for_the_profile_is_never_cached(recorder, board):
+    """B08: ``profile_out`` is filled by the walk, so a hit would leave it empty.
+
+    The cached value is the answer pair (findings + section); the profile is the
+    observation of the work one call actually did. A hit runs no unit, so the
+    caller's list would stay empty and the section would carry no per-board
+    entries — a measurement that silently says "nothing took time". The call
+    goes to the real runner, with the list forwarded by identity so the pin
+    speaks about the exact out-parameter and not merely its shape.
+    """
+    first: list = []
+    second: list = []
+    pcbreview.run_pcb_review(board, model={"u1": 1}, profile_out=first)
+    pcbreview.run_pcb_review(board, model={"u1": 1}, profile_out=second)
+
+    assert len(recorder.calls) == 2, "the second profiled call was served from the cache"
+    assert recorder.calls[0][10] is first, "the profile list never reached the runner"
+    assert recorder.calls[1][10] is second
+    assert _pcb_cache.stats["bypassed"] == 2
+
+
+def test_a_caller_that_asks_for_entries_is_never_cached(recorder, board):
+    """B10B: ``on_entry`` and ``resume_entries`` change what the runner does.
+
+    ``on_entry`` fires per **reviewed** unit (a hit runs none), and
+    ``resume_entries`` makes the runner skip whole units, so neither can be
+    served from a whole-file cache: both bypass with their keyword forwarded
+    untouched — the same discipline ``on_board`` and ``profile_out`` follow.
+    """
+    seen: list[tuple] = []
+
+    def observer(entry, rows, errors):
+        seen.append((entry, rows, errors))
+
+    checkpoints = {"board-1": {"schema": "boardwise.checkup-pcb-checkpoint/1"}}
+    pcbreview.run_pcb_review(board, model={"u1": 1}, on_entry=observer)
+    pcbreview.run_pcb_review(
+        board, model={"u1": 1}, resume_entries=checkpoints
+    )
+
+    assert len(recorder.calls) == 2, "an on_entry/resume call was served from the cache"
+    assert recorder.calls[0][8] is observer, "on_entry never reached the runner"
+    assert recorder.calls[1][9] is checkpoints, "resume_entries never reached it"
+    assert seen == [({"title": "PCB1"}, [], [])], "the observer was not called"
+    assert _pcb_cache.stats["bypassed"] == 2
+    assert _pcb_cache.stats["hits"] == 0
+    # And the bypass never wrote its answer into the table: the next plain call
+    # is still a miss that reaches the runner.
+    pcbreview.run_pcb_review(board, model={"u1": 1})
+    assert len(recorder.calls) == 3 and _pcb_cache.stats["misses"] == 1

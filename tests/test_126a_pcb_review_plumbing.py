@@ -1753,7 +1753,13 @@ def test_the_rulebody_digest_covers_the_pcb_subpackage():
     #    一次落定，两个因果都已在本注释写明；直接口径 direct 仍 3761b19d 未动。
     # 702B2 再补库级声明回退并澄清 unplaced 文案，705 再同步 pcbreview 的来源分档
     # 注释，最终 recursive 3f4c8dbe -> **29972a3b**；只重钉已审查字节，规则语义不变。
-    assert recursive == "29972a3b", (
+    # **B09（2026-12-13 实测，本批终点字节）**：recursive 29972a3b -> **7942b63e**，
+    # direct 仍 3761b19d 未动。因果只有一项，落在 `rules/pcb/` 内：B09 把
+    # `rules/pcb/distance.py` 的两处全工程扫描（`_supply_nets`/`_ic_pairs`）限定到
+    # PCB 文档自己的板（新增 `_rule_scope` + `check` 的 scope），判定、阈值、规则集与
+    # 文案都没有改；它是 `rules/pcb/` 下的文件，所以只有递归口径移动。指纹算法未改，
+    # 新值取自当前这棵工作树（evidence/large-project-b09/REPORT.md §4）。
+    assert recursive == "7942b63e", (
         "the measured value of the widened recipe over this tree; if a rule body "
         "changed since, update this together with the note in test_017"
     )

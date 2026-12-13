@@ -689,6 +689,29 @@ def _board_models(model: object) -> list[tuple[str, object]]:
     return [("", model)]
 
 
+def _rule_scope(ctx: PcbReviewContext) -> object:
+    """The schematic board this PCB document belongs to, else the whole model.
+
+    ``ctx.board_uuid`` is the PCB document's own ``META.board`` link and
+    :func:`~boardwise.rules.pcb.focground.schematic_board_of` is the rules-side
+    resolver of that link — the same three readings as the engine's
+    ``pcbreview.schematic_board_for`` (the rules layer cannot import the engine
+    that imports it). It answers with the **board entry of the project model**,
+    which is exactly the object :func:`_board_models` yields for one board.
+
+    ``None`` — no link, a link naming no board, or no project model at all —
+    keeps ``ctx.model`` unchanged. That is the historical reading: a document
+    whose link cannot be resolved still sees every board (the conservative
+    direction), and a board is never picked by position.
+    """
+    if ctx.model is None:
+        return ctx.model
+    from .focground import schematic_board_of  # noqa: PLC0415 — read at call time
+
+    linked = schematic_board_of(ctx)
+    return ctx.model if linked is None else linked
+
+
 def _supply_nets(model: object) -> set[str]:
     """The nets this reading can call **supply nets**, across every board.
 
@@ -878,16 +901,17 @@ class DecapDistance(PcbRule):
         board = ctx.board
         if board is None or ctx.model is None:
             return []
-        supply = _supply_nets(ctx.model)
-        # One PCB document carries one board's parts, and the module titles are
-        # the schematic side's board names (`Board1` vs the PCB document's
-        # `PCB1`), so the per-board supply sets are merged: an IC's pin is only
-        # read through a net **some** board of the project calls a supply net.
-        # Merging is the conservative direction — it can only add a net to
-        # examine, never remove one — and it is what lets a rule that sees a
-        # single PCB document still use the netlist the project read.
+        # One PCB document carries one board's parts, so both readings are taken
+        # on that board's model (:func:`_rule_scope`). Asking them of the whole
+        # project made every PCB unit re-scan every board — measured on the B08
+        # 14-board synthetic at 1960 `device_facts` calls for 140 components —
+        # and `_ic_pairs` was 99.0% of this rule's time (evidence/large-project-b09).
+        # The design step this replaces (re-reading each board's shelf per part)
+        # is untouched: this is the scan's scope, not the shelf's reader.
+        scope = _rule_scope(ctx)
+        supply = _supply_nets(scope)
         findings: list[Finding] = []
-        for designator, component, ic_model, why in _ic_pairs(ctx.model):
+        for designator, component, ic_model, why in _ic_pairs(scope):
             if board.component(designator) is None:
                 continue  # no geometry on this PCB document: nothing to measure
             nets = sorted(

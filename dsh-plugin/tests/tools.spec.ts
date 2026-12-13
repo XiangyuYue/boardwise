@@ -118,6 +118,96 @@ describe('boardwise_checkup: argument assembly', () => {
     expect(text).toContain(`report.json: ${join(out, 'report.json')} [present]`)
   })
 
+  it('keeps the historical argv exactly when no new option is given', async () => {
+    const file = fixture()
+    const out = join(tempDir(), 'default-argv')
+    const mock = installSpawn(child => child.finish(0))
+
+    await call('boardwise_checkup', { file, out })
+
+    expect(spawnedCommand(mock)).toEqual([
+      process.env['BOARDWISE_EXE'] as string, 'checkup', '--file', file, '--out', out,
+    ])
+  })
+
+  it('passes repeated --board values in the order given', async () => {
+    const file = fixture()
+    const out = join(tempDir(), 'boards')
+    const mock = installSpawn(child => child.finish(0))
+
+    await call('boardwise_checkup', { file, out, board: ['board-b', 'board-a', 'board-b'] })
+
+    expect(spawnedCommand(mock)).toEqual([
+      process.env['BOARDWISE_EXE'] as string,
+      'checkup', '--file', file,
+      '--board', 'board-b', '--board', 'board-a', '--board', 'board-b',
+      '--out', out,
+    ])
+  })
+
+  it('forwards board values verbatim: no trim, no dropped empty, duplicates and order kept', async () => {
+    const file = fixture()
+    const out = join(tempDir(), 'boards-verbatim')
+    const mock = installSpawn(child => child.finish(0))
+
+    await call('boardwise_checkup', { file, out, board: [' board-b ', '', 'board-b'] })
+
+    expect(spawnedCommand(mock)).toEqual([
+      process.env['BOARDWISE_EXE'] as string,
+      'checkup', '--file', file,
+      '--board', ' board-b ', '--board', '', '--board', 'board-b',
+      '--out', out,
+    ])
+  })
+
+  it('forwards a non-empty resume verbatim, including surrounding whitespace', async () => {
+    const file = fixture()
+    const out = join(tempDir(), 'resume-verbatim')
+    const runId = ' 0123456789abcdef0123456789abcdef '
+    const mock = installSpawn(child => child.finish(0))
+
+    await call('boardwise_checkup', { file, out, resume: runId })
+
+    expect(spawnedCommand(mock)).toEqual([
+      process.env['BOARDWISE_EXE'] as string,
+      'checkup', '--file', file, '--out', out, '--resume', runId,
+    ])
+  })
+
+  it('forwards a blank-only resume instead of trimming it into no flag', async () => {
+    const file = fixture()
+    const out = join(tempDir(), 'resume-blank')
+    const mock = installSpawn(child => child.finish(0))
+
+    await call('boardwise_checkup', { file, out, resume: '   ' })
+
+    expect(spawnedCommand(mock)).toEqual([
+      process.env['BOARDWISE_EXE'] as string,
+      'checkup', '--file', file, '--out', out, '--resume', '   ',
+    ])
+  })
+
+  it('passes --timings only when true and --resume only when non-empty', async () => {
+    const file = fixture()
+    const out = join(tempDir(), 'timings')
+    const runId = '0123456789abcdef0123456789abcdef'
+    const mock = installSpawn(child => child.finish(0))
+
+    await call('boardwise_checkup', { file, out, timings: true, resume: runId })
+
+    const argv = spawnedCommand(mock)
+    expect(argv).toEqual([
+      process.env['BOARDWISE_EXE'] as string,
+      'checkup', '--file', file, '--out', out, '--timings', '--resume', runId,
+    ])
+
+    const off = installSpawn(child => child.finish(0))
+    await call('boardwise_checkup', { file, out: join(tempDir(), 'timings-off'), timings: false, resume: '' })
+
+    expect(spawnedCommand(off)).not.toContain('--timings')
+    expect(spawnedCommand(off)).not.toContain('--resume')
+  })
+
   it('routes the live path by --project and reports artifacts that are not there', async () => {
     const mock = installSpawn(child => {
       child.out('model: 17 components\n')

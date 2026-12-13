@@ -46,13 +46,29 @@
   `evidence/lceda-cli-dsh/REAL-CALL.md`、`evidence/lceda-cli-dsh/PCB-ACCEPTANCE.md`、
   `evidence/lceda-cli-transport/MEDIUM-ACCEPTANCE.md`、`evidence/lceda-cli-console-recon/REPORT.md`、
   `evidence/lceda-cli-docs/REPORT.md`。
-- **2026-12-12 审查线**：12 月 9 日已迁移到 `getNetlistFile`。12 月 12 日用户核对 P16
-  （7/7，PNG 148,377 B）与独立渲染及器件回读相符；P15 只做过目录诊断。
-  [取证操作](review-sop.md#30b-官方-lceda-cli读取原生证据)及[验收摘要](../tasks/lceda_cli_acceptance.md)。
-  `review-official-evidence` 当前只合并 DRC，网表和图片尚须单独取证。大于 8 MiB 的响应未实测；真实 bridge 的
-  `boardwise_review_evidence` 仍被既有检查点闸阻塞；`review finalize` 因原报告 **222 项**
-  人工摘要问题未签、未生成 receipt；`dsh-plugin/node_modules` 已恢复但保留嵌套误目录、
-  误生成的 `pnpm-lock.yaml` 仍未跟踪未清理——不得写成「依赖事故已清理」。
+- **2026-12-13 审查线**：审查线在主仓 `main` 开发，旧 `.tmp_review_line` 只标废弃不回收。
+  render P1/P2 已完成真实 CLI/DSH；P3a 以真实 OS 子进程验证 >8 MiB 传输，生产零改动，
+  **真实宿主 >8 MiB 未实测**。P3b 已真实复现检查点 deny，经 initial receipt `seq=1461`
+  放行后显式 bridge exit 0：9 页+3 PCB、焦点恢复 P16、只有 evidence 改变，verdict 不变。
+  P4 的 701–706 已串行复验；706 视图补丁按 hunk 集成，主代理变异与 706 回放完成。
+  证据 `evidence/lceda-cli-review-render/`、`evidence/lceda-cli-large-response/`、
+  `evidence/lceda-cli-bridge-fallback/`、`evidence/lceda-cli-p3p4/INTEGRATION.md`。
+  四线实际结果：Python **211 failed / 15986 passed**，connector **983**，DSH
+  **360 passed / 8 failed / 1 skipped**（typecheck/build 过），Rust **392/4 ignored**。
+  207 个 Python 红是旧 Rust 0.6.5 二进制与包 0.6.6 的握手拒绝，4 个是绘制引擎/工具面与
+  POSIX 环境；DSH 8 红是绘制 workflow 注册/gate 影响面。**本批无新红，但发布未通过**，
+  其他线红项由 owner 处置，不陪跑。全工具同源 review_read、真实宿主大响应、其他页/布局、
+  多板/CBB/逐脚仍未覆盖。P2 原报告未最终签 receipt；P3b 的 initial 不冒充最终交付。
+  插件变更只在会话边界做；`pnpm-lock.yaml` 等依赖事故痕迹仍未清理，不写成已清理。
+  大工程 checkup 与提交前挖洞同日收口：B01–B11 与 DSH 参数透传验收完成，**B12 暂缓、
+  B13 未做、B14 只有一次 82.752 s 受控重连（重连 ≠ 续跑，真实宿主 resume 未验）**；
+  decap 9.12→3.75 s 约 59%，**80% 门槛未达**。四个挖洞（KiCad 组合身份、review-read
+  覆盖 run-state、superseded 证据、DSH 参数保真）加官方路径 sentinel 17→22 已修，聚焦
+  341 / Rust 636 / sentinel 9。终轮四线 Python 3 failed/16356 passed/21 skipped/1 xfailed、
+  connector 983、DSH 372/8/1、Rust 全过；**集成验收完成、未发布**。路由：任务书
+  [`tasks/large_project_checkup_plan.md`](../tasks/large_project_checkup_plan.md)、挖洞与复验
+  [`evidence/review-preflight/main-triage.md`](../evidence/review-preflight/main-triage.md)，
+  P3/P4 见 [`evidence/lceda-cli-p3p4/INTEGRATION.md`](../evidence/lceda-cli-p3p4/INTEGRATION.md)。
 - **2026-12-05 现状**：**HEAD 仍是 `d2626046`，工作树是混合未提交**——本轮的文档同步
   （`docs/roadmap.md`、`docs/architecture.md`、`docs/draw-agent-assets.md`、`docs/handoff.md`、
   `tasks/TASKMAP.md`、`tests/test_doc_claims.py`）与绘制线 700AN 规则批、官方 LCEDA CLI
@@ -118,21 +134,20 @@ daemon/connector 只要求 major.minor 系列同步、补丁号独立。
 **共享平台**：改动一律走 [`tasks/shared-platform.md`](../tasks/shared-platform.md) 的集成锁——
 单独成批、写清调用方与回退、至少验证两个消费者的等价性。
 
-**2026-12-05 的当前派单**
+**2026-12-13 的当前派单**
 
 1. **Test V4 反激**。四岛试验已将输出电容 C11.1 接到分压电阻 R7.1。先处理 SEC_SW 穿 C11 和 LED_K 穿 R7，同时核对 C11、R8 的值行。逐岛通过后，再检查 `sense` 和 `compensation` 的同页摆位。五岛版的盲读、四岛版的拒绝和后续三轮排期均从绘制线任务入口查。[实测对照](../evidence/draw-sample-review/REPORT.md) · [四轮计划](../tasks/draw-line.md)
    RC 的 FILT 断头标签和 C1 引脚出线另有复现与后续任务。[700AO](../tasks/700ao_rc_internal_port_labels.md)
 2. **官方 LCEDA CLI 是主通道**（岳 2026-12-07 裁；`tasks/lceda_cli_transport.md`、
-   `tasks/lceda_cli_session_preflight.md`）：status/preflight/schematic DRC 已在真实宿主验过，
-   真实 DSH schematic 与 PCB cached/fresh + groups 均已完成（`evidence/lceda-cli-dsh/REAL-CALL.md`、
-   `evidence/lceda-cli-dsh/PCB-ACCEPTANCE.md`）。netlist、native render 与 review 消费也已验
-   （`evidence/lceda-cli-netlist/PCB1-ACCEPTANCE.md`、`evidence/lceda-cli-render/PCB1-ACCEPTANCE.md`、
-   `evidence/lceda-cli-review/REAL-DSH.md`）。2026-12-09 源码已改用 `getNetlistFile`，
-   在 4.1.123 的 `test V4` 读到 47,399 字节 Protel2 文本，已核对长度和哈希。
-   下一步接入显式选择的网表与渲染证据；检查点之后的真实 bridge 回退另验。
-   [迁移验收记录](../tasks/lceda_cli_netlist_file.md)与[多页选图](../tasks/lceda_cli_render_zip.md)。
-   多 session 显式选择，不自动 open/stop/close/abort/mode switch/切页，不跑任意 JS，
-   只碰任务书点名的 `test V4`。bridge 保留为兼容回退，不拿任一方替代离线模型或 verdict。
+   `tasks/lceda_cli_session_preflight.md`）：render P1/P2、受控大响应 P3a、真实检查点后
+   bridge P3b 和 701–706 P4 均已完成，证据总入口为
+   `evidence/lceda-cli-p3p4/INTEGRATION.md`。下一步先由各 owner 处置旧 Rust 二进制混版、
+   绘制注册/gate/引擎哈希与 POSIX 环境红项，再做发布验收；本批不代替他们修红。
+   新批才可处理真实宿主 >8 MiB、全工具同源 review_read、其他页/归档布局，不把受控大响应
+   写成宿主已支持，也不扩成多板/CBB/逐脚通过。[迁移验收](../tasks/lceda_cli_netlist_file.md)、
+   [多页选图](../tasks/lceda_cli_render_zip.md)。多 session 显式选择，不自动 open/stop/close/
+   abort/mode switch/切页，不跑任意 JS；bridge 只显式回退，不替代离线模型或 verdict。
+   插件变更只在会话边界做，改完用全新顶层会话。
 3. **本机 beta 不是发布**：`boardwise-dsh 0.6.5-beta.700an.2` 的读数与边界在
    [`tasks/700ap_dsh_beta.md`](../tasks/700ap_dsh_beta.md)；要发版仍走三闸与岳的字。
 
