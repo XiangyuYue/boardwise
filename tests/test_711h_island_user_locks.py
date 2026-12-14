@@ -298,6 +298,29 @@ def test_the_island_notes_name_the_applied_lock(locked_page):
     ), block.notes
 
 
+def test_lock_recomputes_hidden_values_in_both_directions(inputs):
+    """A lock changes whether a value should exist, not only where an existing row goes."""
+    circuit, book = inputs
+    spec = _spec()
+    island = next(item for item in spec.islands if item.id == "power_stage")
+    subgraph = il.island_subgraph(circuit, island, crossing=())
+
+    def value_is_visible(lock):
+        block = il.layout_island(
+            circuit, subgraph, book, main_paths=spec.main_paths, user_locks=[lock],
+        )
+        return any(
+            text.part_id == "D3" and text.kind == "value" for text in block.texts
+        )
+
+    assert not value_is_visible(UserLock("D3", -245.0, -10.0)), (
+        "locking D3 onto T1's body should hide its value, not keep the unlocked decision"
+    )
+    assert value_is_visible(UserLock("D3", 400.0, 400.0)), (
+        "locking D3 into clear space must restore the value hidden by a crowded seat"
+    )
+
+
 # ------------------------------------------------------- 3. named refusals
 
 

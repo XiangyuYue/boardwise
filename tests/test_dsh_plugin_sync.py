@@ -39,6 +39,7 @@ PLUGIN_SRC = REPO / "dsh-plugin" / "src"
 REVIEW_FINALIZE_MODULE = PLUGIN_SRC / "review-finalize.ts"
 PLUGIN_PKG = REPO / "dsh-plugin" / "package.json"
 PLUGIN_README = REPO / "dsh-plugin" / "README.md"
+ROOT_PLUGIN_PKG = REPO / "package.json"
 
 # 067: peer range and the dsh versions we actually ran, kept in lockstep with
 # dsh-plugin/README.md "已验证的 dsh 版本". Widening/narrowing the range or
@@ -485,6 +486,23 @@ def test_peer_range_is_the_one_we_tested():
         f"{PEER_RANGE!r} — if the range moved deliberately, re-run the dsh matrix "
         "(outputs/066_dsh_matrix/) and update README 已验证的 dsh 版本 together"
     )
+
+
+def test_root_shim_declares_the_same_dsh_runtime_requirement():
+    """GitHub/file installs must reject old DSH before the store import runs."""
+    package = json.loads(ROOT_PLUGIN_PKG.read_text(encoding="utf-8"))
+    assert package["engines"]["dsh"] == DSH_PEER_RANGE
+    assert package["main"] == "dsh-plugin/lib/index.js"
+    assert package["dsh"]["bundle"]["patch"] == "dsh-plugin/cordis.patch.yml"
+
+
+def test_readme_matches_the_current_version_and_shim_tool_count():
+    readme = PLUGIN_README.read_text(encoding="utf-8")
+    version = _plugin_package()["version"]
+    assert f"当前发布包版本为{version}" in readme
+    assert "注册 23 个工具" in readme
+    assert "注册 10 工具" not in readme
+    assert "历史通过（0.6.7 不支持）" in readme
 
 
 def test_readme_lists_the_verified_dsh_versions():

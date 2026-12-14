@@ -320,6 +320,16 @@ def test_unknown_or_missing_severity_is_kept_and_counted():
     assert any("severity" not in row for row in kept)
 
 
+def test_unknown_severity_excluded_by_rule_is_not_counted_as_kept():
+    base = review_read_section(synthetic_report(with_unknown=True), "findings")
+    payload = filter_findings_payload(base, exclude_rules=["info-rule-9"])
+    assert all(row.get("severity") != "MAYBE" for row in payload["findings"])
+    assert payload["filter"]["hiddenByRule"] == 1
+    assert payload["filter"]["unknownSeverityKept"] == 1, (
+        "only the row with no severity key survives; the excluded MAYBE row is not kept"
+    )
+
+
 # ---------------------------------------------------------------------------
 # 5) the triage ledger and the two counts never move
 # ---------------------------------------------------------------------------

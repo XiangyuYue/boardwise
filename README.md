@@ -4,7 +4,7 @@ English | [中文](#中文)
 
 An agent harness for hardware engineers.
 
-Current development version: **0.6.6**. Published packages are in
+Current development version: **0.6.7**. Published packages are in
 [Releases](https://github.com/xianyuyijinban/boardwise/releases).
 
 It lets an AI assistant (Claude Code, DeepSeek, Kimi Code — any of them)
@@ -69,7 +69,9 @@ mock-up. Open the image for the full-size A2 page.
 The example's verification record: **95 components, 68 nets and 21 explicitly
 declared NC pins**; the live page pin check passed **95/95 components, 68/68 nets,
 21/21 NC pins, with 0 shorts**; **38/38 electrical assertions** passed; and an
-**independent visual review** passed.
+**independent visual review** passed. That P5 result does not carry over to later
+pages: a P7 candidate with the same component/net/NC counts failed independent
+native visual review and is retained only as rejected evidence.
 
 This is an agent-assisted reference example, not a promise of one-click generation
 for an arbitrary schematic. It is **not DRC-clean or production-signed-off**: grid,
@@ -281,7 +283,7 @@ MIT
 
 硬件工程师的 Agent Harness。
 
-当前开发版本：**0.6.6**。已发布安装包见
+当前开发版本：**0.6.7**。已发布安装包见
 [Releases](https://github.com/xianyuyijinban/boardwise/releases)。
 
 让 AI 助手（Claude Code、DeepSeek、Kimi Code……哪个都行）真正读懂你的
@@ -330,7 +332,8 @@ boardwise checkup
 
 本页验收读数：**95 件、68 网、21 个显式声明的 NC 引脚**；真机逐脚检查
 **95/95 件、68/68 网、21/21 NC、0 短路**；**38/38 电气断言**通过；
-**独立视觉复核**通过。
+**独立视觉复核**通过。P5 的结果不外推到后续页面：同样件数/网数/NC 数的
+P7 候选在独立原生视觉复核中被判废，仅保留为拒收证据。
 
 它是 agent-assisted 的参考示范，不承诺任意原理图一键全自动生成，也不声称
 **DRC 全绿或生产签核**：网格、属性与网名类 DRC 项仍未关闭，变压器符号、BOM、

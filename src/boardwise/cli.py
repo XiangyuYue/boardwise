@@ -7259,6 +7259,26 @@ def _cmd_review_official_evidence(args: argparse.Namespace) -> int:
             expected_project_uuid=report_uuid or None,
             expected_page_uuid=page_uuid,
         )
+        if report_uuid and args.kind == "schematic":
+            evidence_error = evidence.get("error")
+            identity_codes = (
+                "IDENTITY_UNREADABLE", "IDENTITY_MISMATCH", "PAGE_MISMATCH", "TARGET_MISMATCH",
+            )
+            if not bound_to_report(evidence) or (
+                isinstance(evidence_error, dict) and evidence_error.get("code") in identity_codes
+            ):
+                has_identity = all(evidence.get(field) for field in ("projectUuid", "pageUuid", "pageType"))
+                return refuse_identity("drc", {
+                    "code": "TARGET_MISMATCH" if has_identity else "DRC_IDENTITY_UNCONFIRMED",
+                    "message": "DRC did not confirm the requested report project and page",
+                })
+            postflight = read_identity()
+            if not official.capture_complete({"evidence": postflight}) or not bound_to_report(postflight):
+                return refuse_identity("postflight", {
+                    "code": "TARGET_MISMATCH",
+                    "message": "cannot confirm the report project and page after DRC",
+                })
+            postflight = identity_receipt()
     checked_at = datetime.now(timezone.utc).isoformat()
     payload = official.build_payload(
         kind=args.kind,
@@ -9571,14 +9591,12 @@ def _checkup_resume_preflight(
         )
     if any(
         not unit.get("boardUuid")
-        and not (
-            unit.get("kind") == CHECKUP_RESUME_PCB_UNIT_KIND and unit.get("title")
-        )
+        and not unit.get("title")
         for unit in units
     ):
         return _checkup_resume_refusal(
             "resume-board-unidentified",
-            "partial 的单元既没有 boardUuid 也没有可用的 PCB 标题（旧版 partial "
+            "partial 的单元既没有 boardUuid 也没有可用的单元标题（旧版 partial "
             "或重复 title）：不按 title 猜 uuid，因此不能续",
         )
     duplicate_keys: list[str] = []
@@ -11391,14 +11409,26 @@ def _cmd_checkup_run(
             (CHECKUP_RESUME_PCB_UNIT_KIND, pcb_resume_key(unit[1], unit[0]))
             for unit in pcb_order_units
         ]
-        done = [
-            (
-                str(unit.get("kind") or CHECKUP_RESUME_UNIT_KIND),
-                str(unit.get("boardUuid") or "")
-                or "title:" + str(unit.get("title") or ""),
-            )
-            for unit in (resume_partial.get("units") or [])
-        ]
+        uuid_by_title: dict[str, str | None] = {}
+        for board_model in getattr(model, "boards", None) or []:
+            title = str(board_model.board.title)
+            uuid = str(board_model.board.uuid)
+            if title in uuid_by_title and uuid_by_title[title] != uuid:
+                uuid_by_title[title] = None
+            else:
+                uuid_by_title[title] = uuid
+
+        def completed_key(unit: dict) -> tuple[str, str]:
+            kind = str(unit.get("kind") or CHECKUP_RESUME_UNIT_KIND)
+            title = str(unit.get("title") or "")
+            board_uuid = str(unit.get("boardUuid") or "")
+            if kind == CHECKUP_RESUME_UNIT_KIND and not board_uuid:
+                mapped = uuid_by_title.get(title)
+                if mapped is not None:
+                    return kind, mapped
+            return kind, board_uuid or "title:" + title
+
+        done = [completed_key(unit) for unit in (resume_partial.get("units") or [])]
         if done != order[: len(done)]:
             message = (
                 "resume-partial-not-prefix — partial 的已完成单元不是本次审查顺序的"

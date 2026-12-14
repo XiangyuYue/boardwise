@@ -20,7 +20,11 @@ import { isAbsolute, join, sep } from 'node:path'
 import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { Context } from '@deepseek-ai/cordis'
-import { Session } from '@deepseek-ai/dsh-session'
+import { checkSessionLog, SessionId } from '@deepseek-ai/dsh-session'
+import type { SessionHeader } from '@deepseek-ai/dsh-session'
+import { ArraySessionData, SessionDataService } from '@deepseek-ai/dsh-session-data'
+import type { SessionData, SessionDataCreateOptions } from '@deepseek-ai/dsh-session-data'
+import { Session } from '@deepseek-ai/dsh-session-store'
 import { createToolResultMessage } from '@deepseek-ai/dsh-llm'
 import { SessionProjectionRegistry } from '@deepseek-ai/dsh-session-projection'
 import { apply } from '../src/index.ts'
@@ -105,9 +109,47 @@ interface Harness {
   fs: DeliveryFileSystem
 }
 
+/** The data service of the harness currently in use; Sessions bind their state cells to it. */
+let dataService: MemorySessionDataService | undefined
+
+/** 0.3: the store's `Session` has a private constructor; build it over array data. */
+function newSession(id: string): InstanceType<typeof Session> {
+  const log = checkSessionLog(SessionId(id), undefined, [], undefined, 'snapshot')
+  return Session.fromData(new ArraySessionData(log, dataService as never), { mode: 'create' })
+}
+
+/**
+ * 0.3: the projection registry keeps its state cells on a `sessionData`
+ * service, so these tests mount the in-memory array provider under that name.
+ */
+class MemorySessionDataService extends SessionDataService {
+  constructor(ctx: Context) {
+    super(ctx, 'sessionData')
+  }
+
+  protected async createData(
+    header: SessionHeader,
+    options: SessionDataCreateOptions,
+  ): Promise<SessionData> {
+    const log = checkSessionLog(
+      header.id,
+      header,
+      options.seed,
+      options.inheritedEventCount,
+      'snapshot',
+    )
+    return new ArraySessionData(log, this)
+  }
+
+  async open(): Promise<never> {
+    throw new Error('MemorySessionDataService.open is not used by these tests')
+  }
+}
+
 /** Register the real plugin on a real registry and capture every listener. */
 async function harness(): Promise<Harness> {
   const cordis = new Context()
+  dataService = new MemorySessionDataService(cordis)
   const projections = new SessionProjectionRegistry(cordis)
   const listeners = new Map<string, Listener[]>()
   const names: string[] = []
@@ -138,7 +180,7 @@ async function harness(): Promise<Harness> {
     projections,
     listeners,
     names,
-    session: id => Session.create(id as never),
+    session: id => newSession(id),
     chain,
     flowState: session => projections.stateOf(session, DATASHEET_FLOW_PROJECTION_KEY),
     fs,
@@ -800,7 +842,7 @@ describe('701B unprovable state fails closed', () => {
   it('refuses a projection state it cannot read, and reads a version-1 one that predates the optional columns', async () => {
     const { dir, report, needs } = reviewDir([{ part: 'U1' }])
     const out = huntDir([part('U1', 'facts-accepted')], false, needs)
-    const session = Session.create('session-df-state' as never)
+    const session = newSession('session-df-state')
     const workingDirectory = { get: () => process.cwd() }
 
     const broken: DatasheetFlowReader = { stateOf: () => ({ version: 0, hunts: [] }) as never }

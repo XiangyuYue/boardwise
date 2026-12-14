@@ -35,6 +35,20 @@ projection 都 ready 后才一次发布 draw、delivery gate 与 stage gate。�
 disposer 仍走原同步路径，不会被误 await 成注销。这是包级兼容验证，不等于桌面安装/profile
 已实测；peer 范围无需因该版本再改。
 
+**0.3.0-rc.1 适配（2026-12-13 改）**：上游 `v0.2.3-alpha.3/session-store-package` 把
+`Session` 值类、`appendPluginRecord`、`pluginRecordOf` 移到
+`@deepseek-ai/dsh-session-store`，`@deepseek-ai/dsh-session` 只保留 `Session` 接口类型。
+只放宽 peer 会在 ESM 链接期因缺失导出失败，所以本版把生产与测试的**值导入**迁到 store，
+`Session` 类型仍从 `dsh-session` 读；四个 DSH peer 统一为
+`>=0.2.3-alpha.4 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0`，`engines.dsh` 同串，
+`zod` 改 `^4.4.0`（实测 4.6.6 满足），`cordis` 保持 `^4.0.1`（实测 4.2.0 满足）。
+**0.2.2 及更早不再声明兼容**：旧包没有 store 值类，继续用旧版 boardwise 即可；要用本包请升级到
+迁移后的 0.2.3-alpha.4+ 或 0.3 线。0.3 下同版依赖 typecheck/build 通过，真实
+`import('./lib/index.js')` 返回 `name=boardwise-dsh` 与四个 inject；真实 cordis / tools /
+session-projection / native-registry 挂载注册 **23 个工具**，离线 `boardwise_arch` 对公开夹具
+返回 exit 0 与 2 轨电源树；0.6.7 候选的完整 Vitest 为 **378 passed / 1 skipped**。
+**桌面 profile 未部署**，本读数只证明包级与隔离测试面，不构成「桌面已生效」。
+
 **541R3 检查点与预算闸**：受管 Session 中，`boardwise_checkup` 必须显式给 `out`。一批完成
 首次深挖后，下一项 checkup/review_evidence 先要求同目录、同 callId 的
 `boardwise_review_finalize(stage=initial|partial)` Session receipt；其它未交付批次也不能靠换 out
@@ -140,7 +154,7 @@ review_read/finalize/doctor 始终可收尾，已派发命令不被取消。541R
   `boardwise_draw_plan` 直接复用保存的页候选，exit 0 / 5有完整JSON才返回，拒绝缺失/坏JSON与其他退出码；
   不再编译，不暴露page/project/instance/apply参数。预检通过不等于已画完、逐脚回读或视觉通过。
   返回的`pageDocument`与`plan.json`同目录；需要当前源码CLI支持`draw plan --layout`，
-  本仓库构建成功不代表已安装到运行中的DSH。原compile/lint接口保留；当前发布包版本为0.6.6。
+  本仓库构建成功不代表已安装到运行中的DSH。原compile/lint接口保留；当前发布包版本为0.6.7。
   `draw compile` 有两种负载：单模块 presentation 返回 `candidates` + `failureRounds`，
   页级 presentation（CLI 标 `document: "page"`，即多模块 / 有 `flow` / 模块自带 `grammarRef` /
   page lock）返回 `pages` + `moduleFailureRounds`；两者都带 `failures` / `categories` /
@@ -222,10 +236,10 @@ npm pack                       # 产出 boardwise-dsh-<version>.tgz
 ### 装进 profile
 
 ```sh
-dsh plugin --profile desktop add file:E:/boardwise/dsh-plugin/boardwise-dsh-0.6.6.tgz
-dsh plugin --profile web add file:E:/boardwise/dsh-plugin/boardwise-dsh-0.6.6.tgz
+dsh plugin --profile desktop add file:E:/boardwise/dsh-plugin/boardwise-dsh-0.6.7.tgz
+dsh plugin --profile web add file:E:/boardwise/dsh-plugin/boardwise-dsh-0.6.7.tgz
 # desktop / web / headless 是**不同** profile，各装一次
-dsh plugin --profile headless add file:E:/boardwise/dsh-plugin/boardwise-dsh-0.6.6.tgz
+dsh plugin --profile headless add file:E:/boardwise/dsh-plugin/boardwise-dsh-0.6.7.tgz
 ```
 
 也可以从 GitHub 装（要求仓库根的 shim 已提交，见下节）：
@@ -355,8 +369,10 @@ dsh plugin add github:xianyuyijinban/boardwise
 
 仓库根现在补了一份**纯 shim** `package.json`（`"name": "boardwise-dsh"`、版本与插件同步、
 `main` / `types` 指进 `dsh-plugin/lib/`、`dsh.bundle.patch` 指向
-`dsh-plugin/cordis.patch.yml`），装上它就能真正挂上 bundle、注册 10 工具。
+`dsh-plugin/cordis.patch.yml`），装上它就能真正挂上 bundle、注册 23 个工具。
 shim **不是** npm 工程：没有 `scripts`、没有 `dependencies`，根目录不跑构建。
+根 shim 与子包的 `engines.dsh` 一致，不支持的旧内核会在安装期被具名拒绝，而不是等
+`dsh-session-store` 导入时才失败。
 
 **shim 必须提交进 HEAD 才会生效**：pnpm 的 git 依赖物化的是**提交树**，
 工作区里未跟踪的改动一律不进安装结果（实测：根目录新建的未跟踪标记文件在装出来的
@@ -404,29 +420,36 @@ npm publish --dry-run           # 只看文件面，不上传
 
 ### 已验证的 dsh 版本
 
+下表前五项是历史兼容证据，**不是 0.6.7 的支持声明**；0.6.7 从
+`0.2.3-alpha.4` 起支持，0.2.2 及更早版本不再兼容。
+
 | dsh | 结果 | 证据 |
 |---|---|---|
-| `0.1.7-rc.2` | ✔ 全通 | 2026-09-29 实测：`plugin add` exit 0、bundle patch 生效、4 工具注册 4/4、`boardwise_arch` 真调 exit 0 |
-| `0.2.0-rc.1` | ✔ 全通 | 同一轮实测，输出与 0.1.7-rc.2 **逐字节相同** |
-| `0.2.1-rc.2` | ✔ 桌面版实读 | 2026-10-24 桌面 profile 实测：`plugin why` 报 1 个版本、`--dump-config` 有 `tool-boardwise`、`boardwise_doctor` 真调 exit 1（daemon 在线、结果非失败）、`boardwise_checkup` 真调 exit 3 且 report.json / report.md / architecture.md / design-intent.md 四件产物均 `[present]` |
-| `0.2.2-rc.1` | ✔ 包级与隔离 CLI profile 通过 | 2026-11-06 同版依赖 typecheck/build + **137 passed / 1 skipped**；隔离 `bw022` 的 `plugin why` 报 1 个版本、`--dump-config` 含 `tool-boardwise`；DSH NEXT 2.0.22 桌面应用尚未实测 |
-| `0.2.2-rc.3` | ✔ 隔离真实 Session 两阶段通过 | 2026-11-16 `boardwise-clean` 同哈希插件、真实 projection/listener：文件收据不解锁、initial/partial 解锁、跨目录欠账与 tool-gap；**169 passed / 1 skipped**；桌面 profile 未部署 |
+| `0.1.7-rc.2` | 历史通过（0.6.7 不支持） | 2026-09-29 实测：`plugin add` exit 0、bundle patch 生效、4 工具注册 4/4、`boardwise_arch` 真调 exit 0 |
+| `0.2.0-rc.1` | 历史通过（0.6.7 不支持） | 同一轮实测，输出与 0.1.7-rc.2 **逐字节相同** |
+| `0.2.1-rc.2` | 历史通过（0.6.7 不支持） | 2026-10-24 桌面 profile 实测：`plugin why` 报 1 个版本、`--dump-config` 有 `tool-boardwise`、`boardwise_doctor` 真调 exit 1（daemon 在线、结果非失败）、`boardwise_checkup` 真调 exit 3 且 report.json / report.md / architecture.md / design-intent.md 四件产物均 `[present]` |
+| `0.2.2-rc.1` | 历史通过（0.6.7 不支持） | 2026-11-06 同版依赖 typecheck/build + **137 passed / 1 skipped**；隔离 `bw022` 的 `plugin why` 报 1 个版本、`--dump-config` 含 `tool-boardwise`；DSH NEXT 2.0.22 桌面应用尚未实测 |
+| `0.2.2-rc.3` | 历史通过（0.6.7 不支持） | 2026-11-16 `boardwise-clean` 同哈希插件、真实 projection/listener：文件收据不解锁、initial/partial 解锁、跨目录欠账与 tool-gap；**169 passed / 1 skipped**；桌面 profile 未部署 |
+| `0.3.0-rc.1` | ✔ 包级与隔离测试通过 | 2026-12-14 同版依赖（cordis 4.2.0 / dsh-tools、session、projection、store 均 `0.3.0-rc.1` / zod 4.6.6）typecheck/build 通过；真实 ESM import、23 工具注册与离线 `boardwise_arch` exit 0；0.6.7 候选完整 Vitest **378 passed / 1 skipped**；桌面 profile 未部署 |
 
 原始日志与结论：`outputs/066_dsh_matrix/VERDICT.md`（零 FAIL 格；`0.2.1-rc.2`
 一行是 2026-10-24 在桌面 profile 上的补读，不是矩阵里那一轮的产物）。
 
-- **peer 范围**：`@deepseek-ai/dsh-tools` peerDep 自 0.1.1 起是三分支范围
-  `>=0.0.1-rc.1 <0.3.0 || >=0.1.7-rc.2 <0.2.0-0 || >=0.2.0-rc.1 <0.3.0-0`
-  （0.1.0 是 `<0.2.0`）。**为什么必须分三段**：node-semver 只放行「范围里存在同
-  major.minor.patch、且自身带预发布标签的比较符」的预发布版本，所以单段 `<0.3.0` 看着宽、
-  实际把 `0.1.7-rc.2` / `0.2.0-rc.1` 静默排除（npm 路径报 `ERESOLVE`）；把这两版的 tuple
-  显式列进 `||` 分支，npm 消费者才装得上。
-- **覆盖表**（npm 自带 semver 实测）：`0.0.1-rc.1` ✔、`0.1.7-rc.2` ✔、`0.2.0-rc.1` ✔、
-  `0.1.7` ✔、`0.2.0` ✔、`0.3.0` ✘。**更老的 rc（`0.1.0-rc.6`、`0.1.5-rc.x` 之类）不在 npm
-  路径覆盖内**——每一版都要自己的同 tuple 分支，而它们从未实跑过；dsh 自己的 profile 安装走
-  pnpm（`autoInstallPeers: false`，不强制 peer），不受这条边界影响。
-- **未验证区间**：低于 `0.1.0-rc.6` 的 dsh 从未实跑过（peerDep 下界 `0.0.1-rc.1` 只是语义边界，
-  不等于实测边界）。`cordis` peerDep `^4.0.1` 未动（实测 4.0.4 类型与插件内完全一致）。
+- **peer 范围（0.3 适配后）**：`dsh-tools`、`dsh-session`、`dsh-session-projection`、
+  `dsh-session-store` 四个 peer 与 `engines.dsh` 同为
+  `>=0.2.3-alpha.4 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0`。两条分支分别覆盖迁移后的
+  0.2.3 线与 0.3 线；`0.2.2` 及更早、以及没有 `dsh-session-store` 值类的迁移前版本不在声明内。
+  **为什么写预发布 tuple**：node-semver 只放行「范围里存在同 major.minor.patch、且自身带
+  预发布标签的比较符」的预发布版本，单段 `<0.3.0-0` 会静默排除 `0.2.3-alpha.4` /
+  `0.3.0-rc.1`；把每个 tuple 显式写进 `||` 分支，npm 消费者才装得上。
+- **本次实测**：registry 查询确认 `0.2.3-alpha.4` 与 `0.3.0-rc.1` 存在；实际物化与运行验证只覆盖
+  `0.3.0-rc.1`，0.2.3 声明区间没有逐版实测。0.2.2 及更早不再声明（旧 boardwise 包的历史证据
+  不冒充新包兼容）。`0.4` 在声明上界之外；更老的 rc 也没有逐版实测，不为它们编造分支。
+  pnpm 物化与 DSH 启动兼容性判定是两层：当前加载器以 `engines.dsh` 判定（未声明它时才看 DSH
+  peer），npm 消费者仍看 peer；**包装上了不等于内核会加载**，不得用 pnpm 安装成功替代加载验证。
+- **依赖面**：`cordis` peerDep 保持 `^4.0.1`（实测 4.2.0），`zod` 从 `4.4.x` 改为 `^4.4.0`
+  （实测 4.6.6）；四个 DSH peer、`@deepseek-ai/dsh-session-data` 与 `zod` 在 devDependencies
+  固定同版，保证 npm 锁文件和类型检查可复现；它们不是新增生产依赖。
 
 ## 开发
 
@@ -471,4 +494,7 @@ dsh SKILL 加载机制与本仓库 SKILL.md 的衔接是后续任务，本插件
   因此「插件不直连外网」不等于「所有工具零访问外部服务」：**只有 `parts hunt --offline` 是零外呼**，
   它仍会读本机缓存（离线豁免网络，不豁免磁盘）。
 - **失败边界**：CLI 非零 exit 原样作为结果返回（不伪装成功）；stdout 超 32KB 截断并标注；token 形状的值一律打码。
-- **依赖**：运行时零依赖（node 内置模块）；`@deepseek-ai/cordis`、`@deepseek-ai/dsh-tools` 为 peerDependencies，由 dsh profile 提供。
+- **依赖**：运行时零依赖（node 内置模块）；`@deepseek-ai/dsh-tools`、`dsh-session`、
+  `dsh-session-projection`、`dsh-session-store`、`@deepseek-ai/cordis` 为 peerDependencies，
+  由 dsh profile 提供；`zod` 是 peer（`^4.4.0`）。devDependencies 固定四个 DSH peer、
+  `@deepseek-ai/dsh-session-data` 与 `zod@4.6.6` 的同版测试组合，不改变运行时 peer 合同。

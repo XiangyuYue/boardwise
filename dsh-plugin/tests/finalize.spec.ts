@@ -17,7 +17,11 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
-import { Session, appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session'
+import { checkSessionLog, SessionId } from '@deepseek-ai/dsh-session'
+import type { SessionHeader } from '@deepseek-ai/dsh-session'
+import { ArraySessionData, SessionDataService } from '@deepseek-ai/dsh-session-data'
+import type { SessionData, SessionDataCreateOptions } from '@deepseek-ai/dsh-session-data'
+import { Session, appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session-store'
 import { SessionProjectionRegistry } from '@deepseek-ai/dsh-session-projection'
 import { apply } from '../src/index.ts'
 import {
@@ -73,8 +77,40 @@ function flagValue(argv: readonly string[], flag: string): string | undefined {
   return index === -1 ? undefined : argv[index + 1]
 }
 
+/** The data service of the harness currently in use; Sessions bind their state cells to it. */
+let dataService: MemorySessionDataService | undefined
+
 function newSession(id: string): InstanceType<typeof Session> {
-  return Session.create(id as never)
+  const log = checkSessionLog(SessionId(id), undefined, [], undefined, 'snapshot')
+  return Session.fromData(new ArraySessionData(log, dataService as never), { mode: 'create' })
+}
+
+/**
+ * 0.3: the projection registry keeps its state cells on a `sessionData`
+ * service, so these tests mount the in-memory array provider under that name.
+ */
+class MemorySessionDataService extends SessionDataService {
+  constructor(ctx: Context) {
+    super(ctx, 'sessionData')
+  }
+
+  protected async createData(
+    header: SessionHeader,
+    options: SessionDataCreateOptions,
+  ): Promise<SessionData> {
+    const log = checkSessionLog(
+      header.id,
+      header,
+      options.seed,
+      options.inheritedEventCount,
+      'snapshot',
+    )
+    return new ArraySessionData(log, this)
+  }
+
+  async open(): Promise<never> {
+    throw new Error('MemorySessionDataService.open is not used by these tests')
+  }
 }
 
 /**
@@ -86,6 +122,7 @@ async function harness(options: { projection?: boolean } = {}): Promise<{
   tools: Map<string, Tool>
 }> {
   const ctx = new Context()
+  dataService = new MemorySessionDataService(ctx)
   const projections = new SessionProjectionRegistry(ctx)
   const tools = new Map<string, Tool>()
   const pluginCtx: Record<string, unknown> = {

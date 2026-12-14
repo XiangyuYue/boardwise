@@ -4188,10 +4188,16 @@ def cross_board_net_section(model, interconnect=None, board_uuids=None) -> dict:
             "（证据级别 E0，仅网名相同），因此未合并；未证明不等于断开"
         )
     else:
-        note = (
-            "已检查：没有网名被多于一块板使用（跨板连通性无从谈起；"
-            "未证明不等于断开）"
-        )
+        if wanted is not None:
+            note = (
+                "所选板范围内没有可判定的跨板网组（未声明或未求值）；"
+                "不据此断言工程内没有跨板同名网，未证明不等于断开"
+            )
+        else:
+            note = (
+                "已检查：没有网名被多于一块板使用（跨板连通性无从谈起；"
+                "未证明不等于断开）"
+            )
     if pages:
         note += (
             f"；另有 {len(pages)} 个页不属于任何板档（non-addressable），"

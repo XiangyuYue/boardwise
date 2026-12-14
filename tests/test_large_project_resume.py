@@ -73,10 +73,13 @@ def _pcb(uuid: str, title: str, board: str) -> list[str]:
     ]
 
 
-def _stream(*, pcb: bool = False, titles: tuple[str, ...] = ("Board A", "Board B")) -> str:
+def _stream(
+    *, pcb: bool = False, titles: tuple[str, ...] = ("Board A", "Board B"),
+    implicit_first: bool = False,
+) -> str:
     records: list[str] = []
     for index, title in enumerate(titles, start=1):
-        board_uuid = f"board-{index}"
+        board_uuid = "" if implicit_first and index == 1 else f"board-{index}"
         page_uuid = f"page-{index}"
         sch_uuid = f"sch-{index}"
         records.extend(
@@ -334,6 +337,40 @@ def test_resume_skips_completed_board_and_matches_uninterrupted(
     assert [unit["title"] for unit in progress["units"]] == ["Board A", "Board B"]
     assert progress["units"][0]["resumed"] is True
     assert progress["units"][1]["resumed"] is False
+
+
+def test_resume_with_an_implicit_board_uuid_matches_uninterrupted(
+    tmp_path, monkeypatch,
+):
+    """An empty BOARD uuid must not turn into a different title fallback on resume."""
+    project = _archive(tmp_path / "two.epro2", _stream(implicit_first=True))
+    out = tmp_path / "resumed"
+    full_out = tmp_path / "full"
+
+    _rules(monkeypatch, _Quiet())
+    full_code, full_report, _ = _run(project, full_out)
+    assert full_code == 3
+
+    _rules(monkeypatch, _interrupt_on("Board B"))
+    code, _, progress = _run(project, out)
+    assert code == cli.CHECKUP_INTERRUPT_EXIT == 130
+    run_id = progress["runId"]
+    partial = _partial(out, run_id)
+    assert partial["units"][0]["boardUuid"] == ""
+    assert partial["units"][0]["title"] == "Board A"
+
+    _rules(monkeypatch, _Quiet())
+    code, report, _progress = _run(project, out, "--resume", run_id)
+    assert code == full_code == 3, "implicit BOARD must resume, not fail the prefix check"
+    assert report is not None
+    assert report["findings"] == full_report["findings"]
+    assert report["modules"] == full_report["modules"]
+    assert report["completion"] == full_report["completion"]
+    reserve = dict(report["source"])
+    resumed = reserve.pop("resume")
+    assert reserve == full_report["source"]
+    assert resumed["resumedUnits"][0]["boardUuid"] == ""
+    assert resumed["boardsRunThisRun"] == ["Board B"]
 
 
 # --------------------------------------------------------------------------

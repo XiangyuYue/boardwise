@@ -292,7 +292,12 @@ def filter_findings_payload(
                 hidden_by_severity += 1
                 continue
         else:
-            unknown_severity += 1
+            # Unknown rows are counted as kept only when they actually survive
+            # the rule filter below. An excluded unknown row is hiddenByRule,
+            # never a row "kept" that the output no longer contains.
+            rule_id = row.get("rule_id")
+            if not (isinstance(rule_id, str) and rule_id in excluded_set):
+                unknown_severity += 1
         rule_id = row.get("rule_id")
         if isinstance(rule_id, str) and rule_id in excluded_set:
             hidden_by_rule += 1

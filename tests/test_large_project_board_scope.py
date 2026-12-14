@@ -697,6 +697,10 @@ def test_a_declaration_is_not_evaluated_when_one_end_is_out_of_scope(tmp_path, m
     # No weld: the reviewed model carries the selected board only.
     assert [b["title"] for b in report["model"]["boards"]] == ["Board A"]
     assert section["count"] == 0 and section["nets"] == []
+    note = section["note"]
+    assert "所选板范围内没有可判定的跨板网组" in note
+    assert "未声明或未求值" in note
+    assert "已检查：没有网名被多于一块板使用" not in note
 
 
 def test_a_declaration_is_evaluated_only_when_both_ends_are_selected(tmp_path, monkeypatch):

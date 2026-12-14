@@ -1907,6 +1907,7 @@ def place_service_tree(
     series: Sequence[SeriesBranch] = (),
     main_paths: Sequence[PresentationPath] = (),
     side_preferences: Mapping[str, str] | None = None,
+    user_locks: Sequence[UserLock] = (),
 ) -> _Placement:
     """Every part beside the pin it serves — the replacement for the ring (`DESIGN` §1.3-§1.4).
 
@@ -2377,6 +2378,17 @@ def place_service_tree(
     # 530B spaced the parts for their **pins**; the host prints a row of text 8-30
     # units off every part's origin as well, and the placement never looked at
     # them. That is the measured defect 531 is for (`evidence/531/report.md` §2).
+    lock_notes = _apply_user_locks(
+        subgraph=subgraph, circuit=circuit, book=book,
+        origins=origins, poses=poses, user_locks=user_locks,
+    )
+    if lock_notes:
+        notes.extend(lock_notes)
+        placed_boxes = {
+            part_id: _part_box(book[circuit.part(part_id).symbol_ref],
+                               poses[part_id], origins[part_id])
+            for part_id in (anchor, *order)
+        }
     hidden_values, row_notes = _clear_text_rows(
         book, circuit, services, [anchor, *order], origins, poses, placed_boxes,
         budget,
@@ -4293,14 +4305,10 @@ def layout_island(
     placement = place_service_tree(
         facts, subgraph, anchor, book=book, circuit=circuit, budget=budget,
         series=series, main_paths=main_paths,
-        side_preferences=side_preferences,
+        side_preferences=side_preferences, user_locks=user_locks,
     )
     origins = placement.origins
     poses = placement.poses
-    lock_notes = _apply_user_locks(
-        subgraph=subgraph, circuit=circuit, book=book,
-        origins=origins, poses=poses, user_locks=user_locks,
-    )
     ring = [anchor, *subgraph.bfs_order(anchor)]
 
     extents = {
@@ -4335,7 +4343,6 @@ def layout_island(
         side=subgraph.side,
     )
     block.notes.extend(placement.notes)
-    block.notes.extend(lock_notes)
     # 530E, `DESIGN` §5.6 L3: an island the clustering derived is **drawn** (a
     # partition is not refused for being unnamed) and the page says where it came
     # from.  The note lives here rather than in the compiler so the block, the page
@@ -5295,10 +5302,7 @@ def _route(
     defect it can.  When no near-zero candidate was dropped the flag is false and
     every T3 route and its note are exactly what they were.
     """
-    candidates: list[list[tuple[float, float]]] = [
-        [start, (end[0], start[1]), end],
-        [start, (start[0], end[1]), end],
-    ]
+    candidates: list[list[tuple[float, float]]] = []
     #: 711C: a detour that lands within `patchpin.SAME_POINT` of the run it
     #: would replace does not bend the wire, it appends a stub — the shape
     #: 711B's `LED_K` drew (`start=(-45,-10)`, `end=(-180,-140.5)`, detour
@@ -5308,6 +5312,17 @@ def _route(
     #: next legal detour stays on offer.  `near_zero_dropped` is what lets the
     #: end of this function tell "nothing was excluded" from "a stub was".
     near_zero_dropped = False
+    for el in (
+        [start, (end[0], start[1]), end],
+        [start, (start[0], end[1]), end],
+    ):
+        tidied = _tidy(el)
+        if tidied is None:
+            continue
+        if _near_zero_end_run(tidied):
+            near_zero_dropped = True
+            continue
+        candidates.append(tidied)
     for detour in detours:
         for zed in (
             [start, (detour, start[1]), (detour, end[1]), end],

@@ -600,7 +600,7 @@ def test_native_netlist_report_cites_only_local_text_and_preserves_the_report(
     assert implicit_result.keys() == explicit_result.keys()
     assert "channel" not in implicit_result and "postflight" not in implicit_result
     assert implicit_result["evidence"] == explicit_result["evidence"]
-    assert drc_runner.calls[:2] == drc_runner.calls[2:]
+    assert drc_runner.calls[:3] == drc_runner.calls[3:]
     current = json.loads(path.read_text(encoding="utf-8"))
     drc_section = current["officialCli"]
     assert drc_section["sources"][0] == row
@@ -608,7 +608,7 @@ def test_native_netlist_report_cites_only_local_text_and_preserves_the_report(
     assert len(drc_section["superseded"]) == 1
     assert drc_section["byMode"]["get-fresh"] == [drc_section["sources"][1]]
     assert drc_section["notAttempted"] == ["render"]
-    assert len(drc_runner.calls) == 4
+    assert len(drc_runner.calls) == 6
 
     artifacts = review_read_section(current, "artifacts")
 
@@ -663,6 +663,40 @@ def test_native_netlist_identity_drift_never_merges(
     answer = json.loads(receipt.read_bytes())
     assert answer["stage"] == when and answer["evidence"] is None
     assert NETLIST_TEXT not in receipt.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("when", ["evidence", "postflight"])
+def test_schematic_drc_identity_drift_never_merges(
+    review_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, when: str,
+) -> None:
+    exe = install_tree(tmp_path / "install")
+    path = write_report(review_dir, synthetic_report())
+    original = path.read_bytes()
+    good_identity = identity_value(page_type="schematic")
+    bad_identity = identity_value(page="page-other", page_type="schematic")
+    good_drc = drc_value(page_type="schematic", payload=[])
+    bad_drc = drc_value(page="page-other", page_type="schematic", payload=[])
+    runner = FakeRunner(
+        page_type="schematic",
+        preflight=good_identity,
+        drc=good_drc if when == "postflight" else bad_drc,
+    )
+
+    def run(argv, timeout):
+        if when == "postflight" and len(runner.calls) == 2:
+            runner.preflight = bad_identity
+        return runner(argv, timeout)
+
+    monkeypatch.setattr(cli, "_LCEDA_CLI_RUNNER", run)
+    receipt = tmp_path / "answer.json"
+    assert run_command(review_dir, exe, "--kind", "schematic", "--json", str(receipt)) == 3
+    assert len(runner.calls) == (3 if when == "postflight" else 2)
+    assert path.read_bytes() == original
+    assert not list(review_dir.glob("lceda-cli-evidence-*.json"))
+    answer = json.loads(receipt.read_bytes())
+    assert answer["evidence"] is None
+    assert answer["complete"] is False
+    assert answer["verifiedAgainstReport"] is False
 
 
 def test_native_netlist_missing_payload_does_not_record_a_complete_reading(

@@ -1,11 +1,14 @@
 {
   "name": "boardwise-dsh",
-  "version": "0.6.6",
+  "version": "0.6.7",
   "description": "DeepSeek Harness tools for boardwise review, shared diagnostics and offline draw compile/lint. Thin CLI/JSON adapters — every judgement stays in Python.",
   "license": "MIT",
   "type": "module",
   "main": "dsh-plugin/lib/index.js",
   "types": "dsh-plugin/lib/types/index.d.ts",
+  "engines": {
+    "dsh": ">=0.2.3-alpha.4 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0"
+  },
   "dsh": {
     "bundle": {
       "patch": "dsh-plugin/cordis.patch.yml"

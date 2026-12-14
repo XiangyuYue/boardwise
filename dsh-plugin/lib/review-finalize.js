@@ -22,7 +22,7 @@
  * @module
  */
 import { defineTool } from '@deepseek-ai/dsh-tools';
-import { appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session';
+import { appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session-store';
 import { isAbsolute, join, resolve } from 'node:path';
 import { z } from 'zod';
 import { STRUCTURED_OUTPUT, describeValue, requireOut, runStructuredCli, text, } from './transport.js';

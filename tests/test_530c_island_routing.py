@@ -196,6 +196,17 @@ def test_only_a_near_zero_detour_is_no_route_rather_than_a_stub() -> None:
         assert not patchpin.same_point(a, b), (a, b)
 
 
+def test_a_near_zero_l_shape_is_not_offered_either() -> None:
+    """711C's endpoint guard covers the two direct L candidates, not only Z detours."""
+    routed = il._route((0.0, 0.0), (0.4, 100.0), _field(), detours=())
+    assert routed is None, "an L whose first or last run is SAME_POINT must not be emitted"
+
+    legal = il._route((0.0, 0.0), (5.0, 100.0), _field(), detours=())
+    assert legal is not None and legal[1] == 1, legal
+    for a, b in zip(legal[0], legal[0][1:]):
+        assert not patchpin.same_point(a, b), (a, b)
+
+
 def test_a_foreign_conductor_a_vertex_lands_on_is_a_tier_two_route_and_is_named() -> None:
     """§6.2's middle tier, and it names the net whose conductor it lands on.
 
