@@ -25,6 +25,8 @@
 
 - **0.6.6 绘制线发布基线**：本批只纳入绘制功能与必要 shared/CLI 支撑，审查报告消费、公开 netlist/render 命令和 701 的 DSH 改动不在本批。多 group assembler 已有两组 LDO/四子岛合成回归与单组几何锚，任意组数/拓扑/CBB/真机视觉不承诺；part-first 偶数步链具名拒绝，decap 首个共享脚的 `sign` 未初始化崩溃已修。内部 `lcedaapply` 的身份、属性、脚数、baseline、runner unknown 与 PNG 校验经六缝审计加固；声明 baseline 因官方 geometry 与 bridge census 不兼容而具名 `UNVERIFIED_BASELINE`，只有空 baseline 离线计划可继续，value 写入具名 `NOT_IMPLEMENTED`。最终 Python 全量 **15979 passed / 113 skipped / 1 xfailed**，候选聚焦 **897 passed / 6 skipped**，Connector **983**、DSH **279/1 skipped**、Rust 全绿；六缝报告在 `outputs/hole066/s1…s6`。下一步是统一官方 geometry 与 census、另批决定内部写传输的公开入口，不把这些边界写成通用能力。
 
+- **2026-12-09 P7 原生落图交接**：test V4 新 P7（`f22507d3d27273da`，A2、95 件）已完成落图、保存、原生渲染和逐脚对账：离线 68/68 网、21/21 NC、shorts 0，原生映射 274 脚/68 网一致且错网负控有效；但独立布局视觉 **fail**，原生 DRC 还有 303 个 warning 组，native symbol art 未验收，**不得写成通过或交付**。真实拒因是 U101 压字、C101/C113 串联错觉、竖排网名、JP/VR/连接器压脚及 S-22 出线，不是继续调岛框能掩盖的。七条新坑在 `docs/pits.md` 54–60，操作清单在 `docs/draw.md`「Native-apply reconciliation and visual acceptance」，绘制线硬纪律在 `boardwise-draw` §5C；失败证据 `evidence/doorlock-a2-engineered/native-v2/`。下一批先修原生文字/旗标/出线，不盲目扩新页。
+- **2026-12-09 十月先例复核**：`PROGRESS.md` 已证明模板＋约束＋硬闸不是新答案——111/111a draw lint、112 正交避障、113–121 反激语法与求解器、134/136/137 标签与布线代价、163/168 闸门、173/175/178/180 地族全部做过；反激整页 `0 candidates`（121b 暂停）、golden 仅 49→47、`place_power` 地旗同形。不得再向岳推荐同名或换皮路线。Boardwise 当前可复用的是审查、证据、受控局部修复与人工认可块的 reference-replay；新的自动整页必须逐案批准并带新证据，不宣称泛化。详见 `docs/pits.md` 60 与 `docs/product-boundary.md` 的 2026-12-09 边界注记。
 - **2026-12-07 主通道口径（覆盖下面 12-05 的 ③ 与下一步 2 的旧说法）**：岳当天决定
   **官方 LCEDA CLI 为主通道**，bridge/API 兼容回退，离线解析与判断层不变、写仍
   预览→授权→回读。命令面 `boardwise lceda status | preflight | drc | netlist | render` 已接顶层 CLI；

@@ -253,7 +253,7 @@ boardwise CLI（`boardwise bridge call …`，短命进程）
 | 51 | `sch.geometry` 的 `netflag.Component.name` 是**字形名**（`Ground-PGND`/`Power-5V`），网名在 `Net`/`Name`/`Global Net Name`——当旗标符号读会误判没落上 |
 | 52 | 器件删除**一次送多个 part id 必 `delete returned false`、同一 id 单发必成**（534：3 件 / 2 件批量 13 ms 全 false，单发就成；按单件发，或失败后单件重试——对照坑 46「超时也可能其实已删」） |
 | 53 | 删除耗时**不是恒 3.7 s/件**（534：首轮 20 根导线 150 s 只走完 10 根 ≈15 s/件，宿主后台续删 10–40 s/件，队列排空后 0.15 s/件；超时先回读、靠计数下降确认，绝不重发） |
-
+| 54 | P7 原生落图与历史复核七坑（54–60：自动改名、标签自动 stub、合并点表、工程级 Protel2、断点续画、原生视觉、十月模板/闸门路线已证伪泛化）——详见 `docs/pits.md` |
 宿主声明 ≠ 宿主实现（`sch_ManufactureData.getPngFile` 声明 v3.2.183 却回 `NOT_IMPLEMENTED`，两台实测互证）；每一节的第一步都是真机 probe，probe 不通就如实降级，**不许照类型包硬写**。
 
 ## 7. 红线（开发/测试，改代码也照办）

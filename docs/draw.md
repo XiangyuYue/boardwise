@@ -668,6 +668,22 @@ compile gains no `delivery` — it keeps its `recovery` and exit 5, because ther
 is no drawing to deliver. `tests/test_592_delivery_p44.py` recomputes P3 and P4
 from the written plan independently and pins the printed lines against the JSON.
 
+#### Native-apply reconciliation and visual acceptance (P7, 2026-12-08)
+
+A completed `apply` and a passing offline plan are only the start of native verification. The P6/P7 runs added these non-negotiable steps; the detailed incidents are `docs/pits.md` rows 54–59.
+
+1. **Establish page identity from the live preflight, not from the plan.** `plan.target.pageUuid` can still name the page an earlier candidate came from. Use `doc.list` / `lceda preflight` for the actual page, and use the plan only for geometry and connectivity intent.
+2. **Save, then re-read designators.** The host may rename every part to keep the project namespace unique. Map expected parts to actual parts by origin, rotation and mirror, then prove the one-to-one relation with each component's `UniqueId` in the Protel2 component records. Do not report missing parts from the pre-save designators.
+3. **Treat an off-wire `createNetLabel` as a conductor-writing operation.** It can create a stub carrying the Name attribute. Plan that carrier with boardwise instead of letting the host choose it blindly. `created` and `missing=0` do not prove that the new stub is clear of another net.
+4. **Do not rebuild wires from adjacent points in a merged native `Line`.** The point table is not necessarily a polyline: a branch can create a diagonal that was never drawn. Use planned endpoints, the mapped native netlist and the native render; an unresolved contact is `unknown`, never a fabricated short or a fabricated pass.
+5. **Filter a project-wide Protel2 netlist to the page's Unique IDs.** Other pages may share net names and contribute pins to the same net section. They are not this page's `extra` pins. Check every expected conducted pin, every NC and every unexpected page pin, and run a wrong-net negative control so the audit cannot be vacuously green.
+6. **Resume from a read-back prefix, not by replaying the plan.** A zero-part continuation is refused by `execute_plan`. Read which wires are actually present, then continue from the failed index through the same guarded single-action applier; never recreate parts or replay confirmed wires.
+7. **Read the native PNG independently.** Offline `hard=[]`, 68/68 nets and 274 mapped conducted pins can coexist with unreadable native text, vertical names, flag collisions and S-22 violations. Native DRC warnings and native symbol-art coverage are separate disclosures. A visual failure remains a failure and the candidate stays in `evidence/`.
+
+**Historical boundary (2026-12-09):** these are evidence and acceptance steps, not a recommendation to build another general layout solver. October already implemented draw lint, orthogonal routing, the flyback grammar and solver, label/spacing/cost rules, gates and ground-family handling. The record includes `0 candidates` for the flyback page and only `49→47` on the golden routing metric. Do not present the same template-plus-constraints-plus-gates route as a new solution. New whole-page automation needs case-by-case approval and fresh evidence; the reusable defaults are review, evidence, guarded local edits and `reference-replay`.
+
+The worked example is `evidence/doorlock-a2-engineered/native-v2/`: its machine reconciliation passed, while `independent-visual.md` records **layout visual fail** and `official-drc-p7.json` records 303 warning groups. It is evidence, not an accepted drawing.
+
 ## Persistence: the facts about a write (M0-P0d, extended 2026-09-18)
 
 "The write API said ok", "the editor's page is right" and "the file kept it" are

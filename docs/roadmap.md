@@ -11,11 +11,13 @@
 
 ---
 
-## 1. 当前在哪（2026-12-08；含历史读数）
+## 1. 当前在哪（2026-12-14 更新审查规划，含历史读数）
+
+- **0.6.8 审查线开发重点（规划）**　让工程师能查清哪些对象已审、哪些风险还没排除，并能在相同条件下复现结果。五项改进和验收样例见 [068Q 审查质量计划](../tasks/review_quality_068.md)。原有[产品安规专题](../tasks/review_safety_068.md)继续独立推进。
 
 - **0.6.6 绘制线发布基线**：多 group archipelago 按组切片、复用单组编译、合并后整页校验；part-first `mainPaths` 只接受奇数步链，偶数步按 path id 具名拒绝。证据限于入库的两组 LDO/四子岛与单组几何锚，任意组数、拓扑、CBB 和真机视觉不承诺。内部 `lcedaapply` 提供封闭写传输，但只有空 baseline 的离线计划可继续，声明 baseline 在官方 geometry 与 bridge census 统一前具名拒绝；value 写入具名 `NOT_IMPLEMENTED`，不注册公开 CLI verb。README 新增 DER-114 A2 原生示例，明确 agent-assisted、非 DRC clean、非生产签核。六缝审计的可复现问题均已修复；最终 Python 全量 **15979 passed / 113 skipped / 1 xfailed**，Connector **983**、DSH **279/1 skipped**、Rust 全绿。详见[绘制手册](draw.md)与[绘制线任务入口](../tasks/draw-line.md)。
 
-- **绘制线当前验收对象是 Test V4 的反激功率级。** 目标是读者从绕组、开关、整流方向和反馈实线一眼认出反激。五岛候选能编译，盲读仍需从网名推断拓扑。四岛试验接通了输出取样实线，整页仍被拒绝。工作树修复、现场图及后续四轮各自的状态见[绘制线计划](../tasks/draw-line.md)和[同一电路的两种布局](../evidence/draw-sample-review/REPORT.md)。
+- **绘制线当前验收对象是 Test V4 的反激功率级。** 目标是读者从绕组、开关、整流方向和反馈实线一眼认出反激。五岛候选能编译，盲读仍需从网名推断拓扑。四岛试验接通了输出取样实线，整页仍被拒绝。2026-12-09 复核：P7 机器对账通过但布局视觉 fail；十月同类模板/约束/闸门路线已有整页 `0 candidates` 与 golden 49→47 的反证，不把旧路线当新方案，后续按 `docs/product-boundary.md` 的 reference-replay、审查/证据与受控局部修复边界派单。工作树修复、现场图及后续四轮各自的状态见[绘制线计划](../tasks/draw-line.md)和[同一电路的两种布局](../evidence/draw-sample-review/REPORT.md)。
 
 - **2026-12-05 现状摘要（分层读：工作树 / 本机 beta / 官方 CLI，别把一层读成另一层）**：
   **工作树**——700AN 跨岛零铜已落规则：页级 `flow.mainPath` 的模块间边由
@@ -128,6 +130,7 @@
 | **v0.6.2**（正式版，2026-11-17 发布） | 离线铜路径、真实网络类、V4/PCB 证据、声明式服务支路与布局修复 | Python 11677 passed / 24 skipped / 2 xfailed；Connector 821；DSH 169/1；Rust 177/4 ignored；ARC 几何、非空网络类和任意自动整页不承诺 |
 | **v0.6.3**（正式版，2026-11-22 发布） | 在线 direct/多跳铜路径、多单元与跨板位号、手册链、保存候选与零候选恢复、页面/局部调整守卫 | 发布前挖洞修复 page lock 二次偏移和 path daemon 超时；Connector/DSH 893/218+1，Rust 177/4 ignored；完整验收与发布件哈希见 Release，未覆盖样本不关闭 |
 | **v0.6.4**（准备中，2026-11-30） | Rust review 切片迁移 + `auto` 默认（621A-E5）、审查线 `654–659`/652/653、绘制线本线域收口 | **未发布**：树内准备（`a9a13e0`）；干净树全量未跑（停在 `23 failed / 14706 passed`，691b 后未复跑），发布闸未过 |
+| **v0.6.8**（规划） | **审查质量与可复现性** · [068Q](../tasks/review_quality_068.md) 覆盖矩阵、可复用检查、误报与漏报评估、设计意图与免审范围、报告首页 | 逐项核对覆盖与缺口，同条件复跑关键证据一致，多项目回归能量化质量与成本，免审可追溯，工程师能在一分钟内找到优先风险与下一步 |
 | **v0.6.x** | 041 跨板网络（DRAFT → 细化）+ **V4 适配** + **Rust strangler**：新工具/引擎默认 Rust，例外登记；旧工具垂直迁移 | 合同对齐 → Rust 默认 → 临时 Python fallback → 删除旧实现；迁移与算法不同批 |
 | **0.6.0 后（独立方向）** | **AI 电路语义编译层**：网表 → 类型化、类 C 的可读语言；AI 读编译后的电路语义，不再直接读原始网表 | **563A/B 首批完成聚焦验收**：统一读取、实例查询、原始事实回验与 two_pin/parallel/series 拓扑投影；合同见 [`docs/circuit-semantics.md`](circuit-semantics.md)。器件功能语义、真实 V3/V4 与真机未新验，后续分批 |
 | **v0.7.0** | Rust 接管全部受支持主流程；connector/DSH 薄适配可留 TS | 验收主流程，不追求逐行翻译全部 Python；无长期双业务实现 |

@@ -105,7 +105,12 @@ from ..core.partkind import (
     PartDeclarations,
     classify_part,
 )
-from ..core.presentationspec import PresentationPath, PresentationSpec, SeriesBranch
+from ..core.presentationspec import (
+    PresentationPath,
+    PresentationSpec,
+    SeriesBranch,
+    UserLock,
+)
 from ..core.symbolprofile import (
     Box,
     FLAG_GLYPH_KIND_GND,
@@ -132,6 +137,10 @@ from ..core.textmetrics import (
 #: not name the same ground two ways — and neither engine imports the rules
 #: layer to do it.
 from ..core.netdomains import domain_of
+#: 711C: the endpoint identity the after-proof uses (`patchpin.SAME_POINT`).
+#: Imported from the engine that owns it rather than restated here — a second
+#: number for "the same point" is how the generator and the proof drift apart.
+from . import patchpin
 
 __all__ = [
     "ISLAND_LAYOUT_KIND",
@@ -1261,6 +1270,21 @@ def _box_hits_segment(
 
 class IslandAttachmentError(ValueError):
     """A declared attachment cannot be seated or wired on its stated side."""
+
+
+class IslandUserLockError(IslandAttachmentError):
+    """A ``userLocks`` entry the island page cannot honour (711H).
+
+    Named rather than dropped: 053 sec.5 scenario 12 makes the engineer's lock
+    the one input the compiler may not quietly ignore, so every lock the island
+    path cannot apply ends the page with the lock's own path in the message.
+
+    It inherits :class:`IslandAttachmentError` for one reason only:
+    ``drawcompiler._try_island_page`` already turns that class into a named
+    ``presentation-poor`` refusal, and this batch may not widen that compiler's
+    catch.  The detail text names ``presentationSpec.userLocks[…]`` itself, so
+    the reader is sent to the lock rather than to ``mainPaths[].attachments``.
+    """
 
 
 def _seat_attachments(
@@ -3368,6 +3392,136 @@ def side_preferences_for(
     return presentation.sides_for_module(module)
 
 
+def _lock_path(lock: UserLock) -> str:
+    """How a refusal names a lock: the path an author finds it under."""
+    scope = "page" if lock.is_page else "module"
+    return f"presentationSpec.userLocks[{lock.part_id}@{scope}]"
+
+
+def _page_lock_message(name: str) -> str:
+    return (
+        f"{name} is page-scoped: an island page draws every island in its own "
+        "frame and the packer then moves each block whole, so a page coordinate "
+        "has no island frame to be measured in. State the lock with scope "
+        "'module' (its x/y are then the island's own coordinates) or drop it"
+    )
+
+
+def _dangling_lock_message(name: str) -> str:
+    return (
+        f"{name} locks a part the CircuitSpec does not declare — the lock has "
+        "nothing to hold; fix the locked part id, or drop the lock"
+    )
+
+
+def _refuse_unheld_locks(
+    circuit: CircuitSpec,
+    subgraphs: Sequence[IslandSubgraph],
+    locks: Sequence[UserLock],
+) -> None:
+    """Locks no island of this document holds are refused, never skipped (711H).
+
+    A module lock is applied by the island that owns its part, so a lock the
+    page path hands to no island has nothing that could honour it.  The three
+    shapes are named separately because the author's repair differs: a page lock
+    has no frame on an island page at all, a lock naming a part the netlist does
+    not have is a typo, and a lock naming a part outside every island asks for a
+    place no island draws.
+    """
+    held = {part for subgraph in subgraphs for part in subgraph.parts}
+    for lock in locks:
+        if lock.part_id in held:
+            continue
+        name = _lock_path(lock)
+        if lock.is_page:
+            raise IslandUserLockError(_page_lock_message(name))
+        if circuit.part(lock.part_id) is None:
+            raise IslandUserLockError(_dangling_lock_message(name))
+        raise IslandUserLockError(
+            f"{name} locks a part that no island of this presentation holds: "
+            "the island page draws exactly the stated islands, so no frame "
+            "could move the part — put the part in an island, or drop the lock"
+        )
+
+
+def _apply_user_locks(
+    *,
+    subgraph: IslandSubgraph,
+    circuit: CircuitSpec,
+    book: Mapping[str, SymbolProfile],
+    origins: dict[str, tuple[float, float]],
+    poses: dict[str, SymbolPose],
+    user_locks: Sequence[UserLock],
+) -> list[str]:
+    """Draw the parts an engineer locked at the point they stated (711H).
+
+    Called between :func:`place_service_tree` and the **first** reader of
+    ``origins``/``poses``: extents, body boxes, ``LayoutPart``, tips, part rows,
+    texts, segments and junctions are all derived after this, so a lock moves
+    one fact and every picture built from it, instead of being a post-hoc
+    coordinate rewrite.  The placement's own dictionaries are moved in place for
+    the same reason — nothing downstream may still read the unlocked seat.
+
+    Only ``scope="module"`` is applied: its ``x``/``y`` are this island's own
+    drawing coordinates (the frame :func:`place_service_tree` produced).  A page
+    lock, a dangling part and a part this island does not hold are refused by
+    name — 053 sec.5 scenario 12's 「reported, never dropped」.  A lock states a
+    rotation and only a rotation, so the **mirroring** stays the placer's: it is
+    kept, and flipped only when the kept one cannot draw the locked rotation at
+    all — the same reading :func:`drawcompiler._lock_pose_failures` records.
+    """
+    if not user_locks:
+        return []
+    island = subgraph.island_id
+    held = set(subgraph.parts)
+    seen: set[str] = set()
+    notes: list[str] = []
+    for lock in user_locks:
+        name = _lock_path(lock)
+        if lock.is_page:
+            raise IslandUserLockError(_page_lock_message(name))
+        if circuit.part(lock.part_id) is None:
+            raise IslandUserLockError(_dangling_lock_message(name))
+        if lock.part_id not in held:
+            raise IslandUserLockError(
+                f"{name} locks a part island {island!r} does not hold: a module "
+                "lock is applied by the island that owns the part, and handing "
+                "it to another island would move a part this drawing does not "
+                "contain — it is refused rather than ignored"
+            )
+        if lock.part_id in seen:
+            raise IslandUserLockError(
+                f"{name} is stated twice for the same part: two coordinates for "
+                "one part are not a decision the drawing can carry — keep one "
+                "lock"
+            )
+        seen.add(lock.part_id)
+        pose = poses[lock.part_id]
+        profile = book[circuit.part(lock.part_id).symbol_ref]
+        rotation = float(lock.rotation)
+        mirror = pose.mirror
+        if not profile.allows(rotation, mirror):
+            if not profile.allows(rotation, not mirror):
+                raise IslandUserLockError(
+                    f"{name} locks the part at rotation {rotation:g}°, which "
+                    f"{profile.symbol_ref!r} does not allow in either mirroring "
+                    "(its poses are "
+                    + ", ".join(item.label() for item in profile.poses)
+                    + "); relax the lock to one of the symbol's poses, or use a "
+                    "symbol that allows the locked orientation"
+                )
+            mirror = not mirror
+        origins[lock.part_id] = (float(lock.x), float(lock.y))
+        poses[lock.part_id] = replace(pose, rotation=rotation, mirror=mirror)
+        notes.append(
+            f"user lock {name}: part {lock.part_id!r} drawn at "
+            f"({lock.x:g}, {lock.y:g}) rotation {rotation:g}°"
+            + (", mirrored" if mirror else "")
+            + " — extents, rows, tips, segments and labels were derived after it"
+        )
+    return notes
+
+
 def island_blocks(
     circuit: CircuitSpec,
     presentation: PresentationSpec,
@@ -3391,12 +3545,20 @@ def island_blocks(
         for island in presentation.effective_islands()
         if island.name
     }
+    subgraphs = list(island_subgraphs(circuit, presentation))
+    # 711H: the document's locks are handed to the island that owns each part —
+    # and a lock no island holds is refused **here**, before any island is laid
+    # out, so the page cannot silently drop one (`_refuse_unheld_locks`).
+    locks = list(presentation.user_locks)
+    _refuse_unheld_locks(circuit, subgraphs, locks)
     blocks: list[IslandBlock] = []
-    for subgraph in island_subgraphs(circuit, presentation):
+    for subgraph in subgraphs:
+        held = set(subgraph.parts)
         block = layout_island(
             circuit, subgraph, book, budget=budget, series=series,
             main_paths=presentation.main_paths,
             side_preferences=side_preferences_for(presentation, subgraph.group),
+            user_locks=[lock for lock in locks if lock.part_id in held],
         )
         name = names.get(subgraph.island_id)
         if name:
@@ -4098,6 +4260,7 @@ def layout_island(
     series: Sequence[SeriesBranch] = (),
     main_paths: Sequence[PresentationPath] = (),
     side_preferences: Mapping[str, str] | None = None,
+    user_locks: Sequence[UserLock] = (),
 ) -> IslandBlock:
     """One island's local picture: every part beside the pin it serves, then wired.
 
@@ -4112,6 +4275,15 @@ def layout_island(
     an anchor with nothing beside it, and an island whose every net crosses is a
     set of one-pin segments — every one of which still gets its own **name**, which
     is what makes it a place on the page rather than a pile of symbols.
+
+    711H: ``user_locks`` are the document's ``presentationSpec.userLocks`` entries
+    for **this island** (``scope="module"``, whose ``x``/``y`` are this island's
+    own coordinates).  They are applied right after :func:`place_service_tree`
+    and before the first reader of ``origins``/``poses``, so the locked point is
+    the one every extent, tip, row, text, segment and label is built from.  A
+    page lock, a dangling part, another island's part, a duplicate lock and a
+    rotation the symbol cannot draw are refused by name; with no lock the block
+    is byte for byte the drawing it was before this parameter existed.
     """
     budget = budget or IslandBudget()
     book = {str(key): value for key, value in profiles.items()}
@@ -4125,6 +4297,10 @@ def layout_island(
     )
     origins = placement.origins
     poses = placement.poses
+    lock_notes = _apply_user_locks(
+        subgraph=subgraph, circuit=circuit, book=book,
+        origins=origins, poses=poses, user_locks=user_locks,
+    )
     ring = [anchor, *subgraph.bfs_order(anchor)]
 
     extents = {
@@ -4159,6 +4335,7 @@ def layout_island(
         side=subgraph.side,
     )
     block.notes.extend(placement.notes)
+    block.notes.extend(lock_notes)
     # 530E, `DESIGN` §5.6 L3: an island the clustering derived is **drawn** (a
     # partition is not refused for being unnamed) and the page says where it came
     # from.  The note lives here rather than in the compiler so the block, the page
@@ -4856,9 +5033,10 @@ def _wire_net(
             )
         if routed is None:
             block.notes.append(
-                f"net {net.net_id}: no Manhattan route between {first} and "
-                f"{second} within S-09's {ROUTE_MAX_BENDS}-bend ceiling, so this "
-                "link is not drawn: the two pins are cut apart and the reader has "
+                f"net {net.net_id}: no route this router can offer between {first} "
+                f"and {second} stays inside S-09's {ROUTE_MAX_BENDS}-bend ceiling "
+                "and clear of the near-zero guard on a candidate's end runs, so "
+                "this link is not drawn: the two pins are cut apart and the reader has "
                 f"to take {net.net_id} from the names at {first} and {second} "
                 "(the degradation S-07 criterion 3 prescribes, recorded rather "
                 "than papered over — this page will read as two nets, and a "
@@ -4969,6 +5147,29 @@ def _detours(
     return unique
 
 
+def _near_zero_end_run(path: Sequence[tuple[float, float]]) -> bool:
+    """Does this candidate begin or end with a run the after-proof reads as one point?
+
+    711C's guard on the **generator**, not a tolerance and not a repair.  The
+    `after` proof compares a path's endpoints with :data:`patchpin.SAME_POINT`
+    (0.5 unit), so a candidate whose first or last run is that short is not a
+    wire with a bend — it is a wire with a stub, and the proof refuses the link
+    before it can look at the route at all.  Measured on 711B's `LED_K`:
+    ``start=(-45,-10)``, ``end=(-180,-140.5)``, detour ``-180.5``, and the Z's
+    last run was exactly 0.5 unit — the distance the proof calls "the same
+    point".  The three repairs that were ruled out are all downstream of this
+    one: dropping the point from `before`, widening `SAME_POINT`, or writing an
+    `after` path by hand.  The candidate must not be offered.
+
+    ``path[0]`` is ``start`` and ``path[-1]`` is ``end`` for every candidate
+    :func:`_route` builds, so these are literally the two endpoint comparisons
+    and the predicate is `patchpin`'s, not a second opinion about "near".
+    """
+    return patchpin.same_point(path[0], path[1]) or patchpin.same_point(
+        path[-2], path[-1]
+    )
+
+
 def _route(
     start: tuple[float, float],
     end: tuple[float, float],
@@ -4981,7 +5182,8 @@ def _route(
 ) -> tuple[list[tuple[float, float]], int, list[str]] | None:
     """The best Manhattan path from ``start`` to ``end``, and what "best" means.
 
-    Two L-shapes and, per detour, two Z-shapes — a candidate family, not a search:
+    Two L-shapes and, per detour that is not a stub, two Z-shapes — a candidate
+    family, not a search:
     this is a local picture of two to eight parts, and a router with a grid of its
     own would be a second `router.py` with a second set of rules to keep in step
     with the first.  The candidates are **filtered in three tiers, then ranked
@@ -5082,16 +5284,39 @@ def _route(
     ``(net name, path)``: the names are carried so a T2/T3 note can name the net
     whose conductor was crossed instead of saying "something".
 
-    ``None`` is returned only when no candidate is Manhattan (:func:`_tidy`) or
-    when every one of them needs more than :data:`ROUTE_MAX_BENDS` bends.
+    ``None`` is returned when no candidate is Manhattan (:func:`_tidy`), when
+    every one of them needs more than :data:`ROUTE_MAX_BENDS` bends, and — 711C —
+    when a **near-zero detour was not offered** (:func:`_near_zero_end_run`) and
+    the best candidate left is a T3 one.  The last case is not a relaxation of
+    the tiers and not a general refusal of T3: the candidate this guard removes
+    is the one the after-proof refuses *before* it reads the route (a 0.5-unit
+    stub is "the same point" to :data:`patchpin.SAME_POINT`), so falling back to
+    a conductor through a part would trade a stub the proof cannot see for a
+    defect it can.  When no near-zero candidate was dropped the flag is false and
+    every T3 route and its note are exactly what they were.
     """
     candidates: list[list[tuple[float, float]]] = [
         [start, (end[0], start[1]), end],
         [start, (start[0], end[1]), end],
     ]
+    #: 711C: a detour that lands within `patchpin.SAME_POINT` of the run it
+    #: would replace does not bend the wire, it appends a stub — the shape
+    #: 711B's `LED_K` drew (`start=(-45,-10)`, `end=(-180,-140.5)`, detour
+    #: `-180.5`, last run 0.5).  Refusing it here is the **generation** end of
+    #: the problem: deleting the point afterwards, widening the tolerance or
+    #: rewriting the path in the `after` proof are all the wrong end, and the
+    #: next legal detour stays on offer.  `near_zero_dropped` is what lets the
+    #: end of this function tell "nothing was excluded" from "a stub was".
+    near_zero_dropped = False
     for detour in detours:
-        candidates.append([start, (detour, start[1]), (detour, end[1]), end])
-        candidates.append([start, (start[0], detour), (end[0], detour), end])
+        for zed in (
+            [start, (detour, start[1]), (detour, end[1]), end],
+            [start, (start[0], detour), (end[0], detour), end],
+        ):
+            if _near_zero_end_run(zed):
+                near_zero_dropped = True
+                continue
+            candidates.append(zed)
 
     mine = {str(key) for key in own}
     mine_parts = {key.partition(".")[0] for key in mine}
@@ -5340,6 +5565,16 @@ def _route(
     if not best:
         return None
     tier = min(best)
+    #: 711C: the one case where the T3 fallback is not drawn.  A near-zero
+    #: detour was dropped above and the best candidate left is T3 — the drawing
+    #: just refused a stub the after-proof reads as the same point, and the only
+    #: remaining picture is a conductor through a part.  Returning ``None`` makes
+    #: `_wire_net` cut the link and name it (S-07 criterion 3) instead of drawing
+    #: either.  The condition is deliberately the conjunction: `near_zero_dropped`
+    #: is false for every call whose detours produced no stub, so every other T3
+    #: route keeps its path, its tier and its note.
+    if near_zero_dropped and tier == 3:
+        return None
     key, path, complaints = best[tier]
     return path, tier, complaints
 

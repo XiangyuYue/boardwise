@@ -20,7 +20,12 @@ The assertions here are about **honesty and reuse**, not about a nicer drawing:
   adapter as through a hand-built live ``sch.geometry`` — one planner, two
   readers;
 * every capability the first version does not have (re-orientation, attachments,
-  declared paths, CBB, a stated board) is refused by name.
+  CBB, a stated board) is refused by name;
+* 711A: a declared ``wirePaths`` is read by the same reader the live lane uses
+  (minus the after-proof pair, which an offline order builds instead of
+  stating), forwarded to the existing ``plan_wires`` and drawn **point for
+  point** — no router call, no inserted bend — while the plan still proves
+  itself after.
 
 The negative controls are numbered as in ``tasks/draw_offline_move_plan.md`` §4.7
 (N1..N6). Each one is a tamper of the *input*, and each must refuse before a plan
@@ -120,15 +125,17 @@ def _before() -> LayoutPlan:
 
 def _write_inputs(
     tmp_path, *, layout=None, profiles=None, page_box=PAGE,
+    circuit=None, presentation=None,
 ) -> aa.LayoutMoveInput:
     """Write the four inputs and load them through the one loader."""
     root = tmp_path
     (layout or _before()).dump(root / "layout.json")
     (root / "circuit.json").write_text(
-        json.dumps(_circuit().to_jsonable()), encoding="utf-8",
+        json.dumps((circuit or _circuit()).to_jsonable()), encoding="utf-8",
     )
     (root / "presentation.json").write_text(
-        json.dumps(_presentation().to_jsonable()), encoding="utf-8",
+        json.dumps((presentation or _presentation()).to_jsonable()),
+        encoding="utf-8",
     )
     book = profiles if profiles is not None else {"profiles": [_resistor_profile().to_jsonable()]}
     (root / "profiles.json").write_text(json.dumps(book), encoding="utf-8")
@@ -150,6 +157,144 @@ def _work(inputs, names=("R1", "R2"), dx=150, dy=0, reason="Free the lane."):
 
 def _plan_file(tmp_path):
     return tmp_path / "plan.json"
+
+
+# --------------------------------------------------------------------------
+# a **boundary** fixture (711A): R3 stands still, so R2.2's leg to it is the
+# wire this move takes off — the one a declared `wirePaths` may name.
+# --------------------------------------------------------------------------
+
+#: The declared run for the boundary leg, after the group has moved by 150 on x.
+#: Deliberately not the straight default: a planner that searched would draw
+#: (450, 350) → (700, 350), so drawing these five points proves the run came
+#: from the order and not from `addcomponent.wire_route`.
+_TAIL_PATH = ((450.0, 350.0), (450.0, 300.0), (650.0, 300.0),
+              (650.0, 350.0), (700.0, 350.0))
+
+
+def _tail_circuit() -> CircuitSpec:
+    return CircuitSpec(
+        parts=[
+            SpecPart(id="R1", symbol_ref=RESISTOR, value="10k"),
+            SpecPart(id="R2", symbol_ref=RESISTOR, value="10k"),
+            SpecPart(id="R3", symbol_ref=RESISTOR, value="10k"),
+        ],
+        nets=[
+            SpecNet(id="A", cls="signal", members=["R1.1", "R2.1"]),
+            SpecNet(id="B", cls="signal", members=["R2.2", "R3.1"]),
+        ],
+    )
+
+
+def _tail_presentation() -> PresentationSpec:
+    return PresentationSpec(
+        modules=[
+            PresentationModule(id="divider", parts=["R1", "R2"], role="divider"),
+            PresentationModule(id="tail", parts=["R3"], role="divider"),
+        ],
+        grammar_ref="voltage-divider",
+    )
+
+
+def _tail_before() -> LayoutPlan:
+    plan = _before()
+    plan.parts.append(LayoutPart(
+        part_id="R3", symbol_ref=RESISTOR, symbol_hash=HASH,
+        x=700.0, y=300.0, rotation=0.0, reference="R3",
+    ))
+    # B leaves the moved group at R2.2 and lands on the standing R3.1.
+    plan.segments[1] = LayoutSegment(
+        net="B", points=[(300.0, 350.0), (700.0, 350.0)],
+    )
+    plan.texts.append(LayoutText(
+        kind="reference", text="R3", part_id="R3",
+        x=730.0, y=370.0, bbox=(720.0, 360.0, 740.0, 380.0),
+    ))
+    return plan
+
+
+def _tail_inputs(tmp_path) -> aa.LayoutMoveInput:
+    return _write_inputs(
+        tmp_path, layout=_tail_before(),
+        circuit=_tail_circuit(), presentation=_tail_presentation(),
+    )
+
+
+def _tail_work(inputs, wire_paths=None):
+    work = aa.propose_layout_move(
+        inputs, ["R1", "R2"], 150, 0,
+        "Free the lane; the R3 leg keeps its far end.",
+    )
+    if wire_paths is not None:
+        work["wirePaths"] = {
+            key: [list(point) for point in points]
+            for key, points in wire_paths.items()
+        }
+    return work
+
+
+#: The declared run for a wire whose far end carries a net label the move keeps.
+_KEEP_PATH = ((250.0, 450.0), (250.0, 500.0), (500.0, 500.0), (500.0, 450.0))
+
+
+def _keep_circuit() -> CircuitSpec:
+    return CircuitSpec(
+        parts=[SpecPart(id="R1", symbol_ref=RESISTOR, value="10k")],
+        nets=[SpecNet(id="X", cls="signal", members=["R1.1"])],
+    )
+
+
+def _keep_presentation() -> PresentationSpec:
+    return PresentationSpec(
+        modules=[PresentationModule(id="solo", parts=["R1"], role="divider")],
+        grammar_ref="voltage-divider",
+    )
+
+
+def _keep_before(*, second_label=False) -> LayoutPlan:
+    labels = [
+        LayoutLabel(net="X", text="X", x=500.0, y=450.0,
+                    bbox=(495.0, 440.0, 515.0, 460.0)),
+    ]
+    if second_label:
+        labels.append(LayoutLabel(
+            net="X", text="X2", x=400.0, y=450.0,
+            bbox=(395.0, 440.0, 415.0, 460.0),
+        ))
+    return LayoutPlan(
+        source=LayoutSource(circuit_sha256=HASH, presentation_sha256=HASH),
+        parts=[LayoutPart(
+            part_id="R1", symbol_ref=RESISTOR, symbol_hash=HASH,
+            x=100.0, y=400.0, rotation=0.0, reference="R1",
+        )],
+        segments=[LayoutSegment(net="X", points=[(100.0, 450.0), (500.0, 450.0)])],
+        labels=labels,
+        texts=[LayoutText(
+            kind="reference", text="R1", part_id="R1",
+            x=130.0, y=470.0, bbox=(120.0, 460.0, 140.0, 480.0),
+        )],
+    )
+
+
+def _keep_inputs(tmp_path, *, second_label=False) -> aa.LayoutMoveInput:
+    return _write_inputs(
+        tmp_path, layout=_keep_before(second_label=second_label),
+        circuit=_keep_circuit(), presentation=_keep_presentation(),
+    )
+
+
+def _keep_work(inputs, *, decisions=None, wire_paths=None):
+    work = aa.propose_layout_move(
+        inputs, ["R1"], 150, 0, "Free the lane; the label stays where it is.",
+    )
+    if wire_paths is not None:
+        work["wirePaths"] = {
+            key: [list(point) for point in points]
+            for key, points in wire_paths.items()
+        }
+    if decisions is not None:
+        work["attachmentDecisions"] = dict(decisions)
+    return work
 
 
 # --------------------------------------------------------------------------
@@ -406,8 +551,6 @@ def test_an_attachment_on_an_affected_wire_is_refused(tmp_path):
 
 @pytest.mark.parametrize("key, value, fragment", [
     ("toRotation", 90.0, "later batch"),
-    ("wirePaths", {"v0": [(0, 0), (1, 0)]}, "later batch"),
-    ("attachmentDecisions", {"L": "keep"}, "later batch"),
     ("recompileWithLocks", [], "later batch"),
 ])
 def test_a_capability_the_first_version_does_not_have_is_refused(
@@ -443,6 +586,203 @@ def test_a_cbb_parameter_is_refused(tmp_path):
     )
     with pytest.raises(ValueError, match="CBB"):
         _work(dataclasses.replace(inputs, circuit=cbb))
+
+
+# --------------------------------------------------------------------------
+# 4b. 711A: a declared wirePaths is drawn point for point, not searched
+# --------------------------------------------------------------------------
+
+
+def test_a_declared_wire_path_is_drawn_point_for_point_without_the_router(
+        tmp_path, monkeypatch):
+    inputs = _tail_inputs(tmp_path)
+    work = _tail_work(inputs, {"layout:seg:1": _TAIL_PATH})
+    # An offline order's after-input is built by the planner, so neither half
+    # of the live pair is stated — and the reader accepts the path without it.
+    assert "attachmentDecisions" not in work and "afterInput" not in work
+    assert aa.wire_paths_of(work) == {"layout:seg:1": _TAIL_PATH}
+
+    searched: list[tuple[tuple[float, float], ...]] = []
+    original = mb.addcomponent.wire_route
+
+    def recording(start, end, **kwargs):
+        searched.append((tuple(start), tuple(end)))
+        return original(start, end, **kwargs)
+
+    monkeypatch.setattr(mb.addcomponent, "wire_route", recording)
+    path = _plan_file(tmp_path)
+    move = aa.plan_layout_move(inputs, work, path)
+
+    rows = {op.primitive_id: op for op in move.plan.change.wire_ops}
+    tail = rows["layout:seg:1"]
+    assert tail.points_before == [(300.0, 350.0), (700.0, 350.0)]
+    assert tail.points_after == [tuple(point) for point in _TAIL_PATH]
+    declared_row = next(
+        item for item in move.wire_moves if item.primitive_id == "layout:seg:1"
+    )
+    assert "declared wirePaths" in declared_row.why
+    # One wire was declared and is drawn as declared; the internal one was
+    # searched in the same pass — so the router was neither called for the
+    # declared leg nor skipped for the rest.
+    assert any(start == (250.0, 450.0) for start, _ in searched)
+    assert not any(start == (450.0, 350.0) for start, _ in searched)
+
+    # The after side is recomputed from the plan, and it lands on R3.1.
+    assert move.after_proof["review"]["ok"] is True, move.after_proof["review"]
+    assert aa.verify_after_proof(move.plan, move.after_proof, path) is None
+    after_segments = {segment.net: tuple(segment.points) for segment in move.after.segments}
+    assert after_segments["B"] == _TAIL_PATH
+    assert [(part.part_id, part.x, part.y) for part in move.after.parts] == [
+        ("R1", 250.0, 400.0), ("R2", 450.0, 400.0), ("R3", 700.0, 300.0),
+    ]
+
+
+def test_a_live_order_still_needs_the_pair_for_a_declared_path():
+    live_order = {
+        "schema": aa.SCHEMA,
+        "delta": {"dx": 150.0, "dy": 0.0},
+        "designators": ["R1", "R2"],
+        "wirePaths": {"v1": [[0.0, 0.0], [0.0, 10.0]]},
+    }
+    with pytest.raises(ValueError, match="attachmentDecisions"):
+        aa.wire_paths_of(live_order)
+
+
+def test_a_v2_offline_order_that_spells_the_after_pair_is_refused(tmp_path):
+    inputs = _tail_inputs(tmp_path)
+    work = _tail_work(inputs, {"layout:seg:1": _TAIL_PATH})
+    work["afterInput"] = "after.json"
+    path = _plan_file(tmp_path)
+    with pytest.raises(ValueError, match="afterInput"):
+        aa.plan_layout_move(inputs, work, path)
+    assert not path.exists()
+    work.pop("afterInput")
+    work["attachmentTargets"] = {"L": [0.0, 0.0]}
+    with pytest.raises(ValueError, match="attachmentTargets"):
+        aa.plan_layout_move(inputs, work, path)
+    assert not path.exists()
+
+
+@pytest.mark.parametrize("paths, fragment", [
+    ({"layout:seg:1": [(450.0, 350.0), (500.0, 500.0)]}, "diagonal"),
+    ({}, "non-empty object"),
+    ({"layout:seg:1": [(450.0, 350.0), (450.0, 350.0)]}, "repeats the point"),
+    ({"layout:seg:1": [(450.0, 350.0)]}, "at least 2"),
+    ({"layout:seg:1": [(450.0, 350.0), (450.0, float("inf"))]}, "finite"),
+    ({"layout:seg:1": [(450.0, 350.0), (450.0, 300.0), (450.0, 350.0)]},
+     "twice"),
+    ({"layout:seg:9": [(450.0, 350.0), (700.0, 350.0)]}, "not touched"),
+    ({"layout:seg:0": [(250.0, 450.0), (450.0, 450.0)]}, "not internal wires"),
+])
+def test_a_declared_path_the_planner_cannot_honour_is_refused(
+        tmp_path, paths, fragment):
+    inputs = _tail_inputs(tmp_path)
+    work = _tail_work(inputs)
+    work["wirePaths"] = {
+        key: [list(point) for point in points] for key, points in paths.items()
+    }
+    path = _plan_file(tmp_path)
+    with pytest.raises(ValueError, match=fragment):
+        aa.plan_layout_move(inputs, work, path)
+    assert not path.exists()
+
+
+def test_a_declared_path_must_start_on_the_moved_pin(tmp_path):
+    inputs = _tail_inputs(tmp_path)
+    wrong = ((400.0, 350.0), (400.0, 300.0), (700.0, 300.0), (700.0, 350.0))
+    work = _tail_work(inputs, {"layout:seg:1": wrong})
+    path = _plan_file(tmp_path)
+    with pytest.raises(ValueError, match="starts at"):
+        aa.plan_layout_move(inputs, work, path)
+    assert not path.exists()
+
+
+# --------------------------------------------------------------------------
+# 4c. 711A (2): the agent's own attachment fates, re-derived by plan_attachments
+# --------------------------------------------------------------------------
+
+
+def test_a_keep_attachment_rides_the_declared_path_and_proves_its_after(tmp_path):
+    inputs = _keep_inputs(tmp_path)
+    work = _keep_work(
+        inputs,
+        wire_paths={"layout:seg:0": _KEEP_PATH},
+        decisions={"layout:label:0": "keep"},
+    )
+    # The decision table is the agent's semantic statement; the after-input is
+    # still not this order's to state.
+    assert "afterInput" not in work
+    assert aa.offline_attachment_decisions_of(work) == {"layout:label:0": "keep"}
+
+    path = _plan_file(tmp_path)
+    move = aa.plan_layout_move(inputs, work, path)
+
+    rows = {op.primitive_id: op for op in move.plan.change.wire_ops}
+    assert rows["layout:seg:0"].points_before == [(100.0, 450.0), (500.0, 450.0)]
+    assert rows["layout:seg:0"].points_after == [
+        tuple(point) for point in _KEEP_PATH
+    ]
+    row = next(
+        item for item in move.wire_moves if item.primitive_id == "layout:seg:0"
+    )
+    assert "declared wirePaths" in row.why
+    assert "keeps" in row.why
+
+    # The after proof recomputes and the label is still where it was.
+    assert move.after_proof["review"]["ok"] is True, move.after_proof["review"]
+    assert aa.verify_after_proof(move.plan, move.after_proof, path) is None
+    labels = {label.text: (label.x, label.y) for label in move.after.labels}
+    assert labels["X"] == (500.0, 450.0)
+
+
+def test_a_decision_table_without_wire_paths_is_refused(tmp_path):
+    inputs = _keep_inputs(tmp_path)
+    work = _keep_work(inputs, decisions={"layout:label:0": "keep"})
+    path = _plan_file(tmp_path)
+    with pytest.raises(ValueError, match="wirePaths"):
+        aa.plan_layout_move(inputs, work, path)
+    assert not path.exists()
+
+
+def test_a_move_to_decision_is_not_part_of_the_offline_order(tmp_path):
+    inputs = _keep_inputs(tmp_path)
+    work = _keep_work(
+        inputs, wire_paths={"layout:seg:0": _KEEP_PATH},
+        decisions={"layout:label:0": "move-to"},
+    )
+    path = _plan_file(tmp_path)
+    with pytest.raises(ValueError, match="move-to"):
+        aa.plan_layout_move(inputs, work, path)
+    assert not path.exists()
+
+
+@pytest.mark.parametrize("decisions, fragment", [
+    ({"layout:label:7": "keep"}, "no decision for"),
+    ({"layout:label:0": "carry"}, "this build reads"),
+    ({}, "non-empty object"),
+])
+def test_a_decision_table_the_planner_cannot_honour_is_refused(
+        tmp_path, decisions, fragment):
+    inputs = _keep_inputs(tmp_path)
+    work = _keep_work(
+        inputs, wire_paths={"layout:seg:0": _KEEP_PATH}, decisions=decisions,
+    )
+    path = _plan_file(tmp_path)
+    with pytest.raises(ValueError, match=fragment):
+        aa.plan_layout_move(inputs, work, path)
+    assert not path.exists()
+
+
+def test_an_attachment_left_out_of_the_table_is_refused(tmp_path):
+    inputs = _keep_inputs(tmp_path, second_label=True)
+    work = _keep_work(
+        inputs, wire_paths={"layout:seg:0": _KEEP_PATH},
+        decisions={"layout:label:0": "keep"},
+    )
+    path = _plan_file(tmp_path)
+    with pytest.raises(ValueError, match="no attachment op accounts"):
+        aa.plan_layout_move(inputs, work, path)
+    assert not path.exists()
 
 
 # --------------------------------------------------------------------------

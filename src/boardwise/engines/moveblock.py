@@ -373,6 +373,67 @@ def _far_endpoint(
     )
 
 
+def _runs_collinear_at(
+    point: tuple[float, float],
+    left: tuple[tuple[float, float], tuple[float, float]],
+    right: tuple[tuple[float, float], tuple[float, float]],
+) -> bool:
+    """Do these two axis-aligned runs lie on **one** line through ``point``?"""
+    (ax, ay), (bx, by) = left
+    (cx, cy), (dx, dy) = right
+    vertical_left = abs(ax - bx) <= 1e-6
+    vertical_right = abs(cx - dx) <= 1e-6
+    if vertical_left != vertical_right:
+        return False
+    if vertical_left:
+        return abs(point[0] - ax) <= 1e-6 and abs(point[0] - cx) <= 1e-6
+    return abs(point[1] - ay) <= 1e-6 and abs(point[1] - cy) <= 1e-6
+
+
+def _internal_tee_points(
+    geometry: Any, wire: _TouchedWire,
+) -> tuple[tuple[float, float], ...]:
+    """Interior points of an **internal** wire an existing same-net run sits on.
+
+    711J: the host exposes no junction primitive here (`sch_PrimitiveJunction`
+    is not readable), so "before already carries a T on this wire" is read from
+    what it does state: one of the wire's own **vertices**, away from its two
+    group pins, lies on another wire's run of the same non-empty net **and the
+    two runs are collinear there**. A 90° crossing derives nothing — the editor
+    draws no junction for it — so it can never excuse a declared path.
+
+    Only an internal declared path needs this reading: a boundary path's own T
+    is the 700AF sibling-vertex relation, judged elsewhere.
+    """
+    ends = tuple(point for _hit, point in wire.hits)
+    others = [
+        segment for segment in patchpin.wire_segments(geometry)
+        if segment.primitive_id != wire.primitive_id
+        and segment.net and segment.net == wire.net
+    ]
+    own_runs = list(zip(wire.points, wire.points[1:]))
+    out: list[tuple[float, float]] = []
+    for point in wire.points:
+        if any(patchpin.same_point(point, end) for end in ends):
+            continue
+        if any(patchpin.same_point(point, known) for known in out):
+            continue
+        touching = [run for run in own_runs if _on_stub(point, *run)]
+        for other in others:
+            if not any(
+                _on_stub(point, start, end)
+                and any(
+                    _runs_collinear_at(point, mine, (start, end))
+                    for mine in touching
+                )
+                for start, end in zip(other.points, other.points[1:])
+            ):
+                continue
+            out.append(point)
+            break
+    return tuple(out)
+
+
 def _ordinary_parts(geometry: Any) -> list[str]:
     """Designators of every ordinary part (a sheet or a net flag is not one)."""
     out: set[str] = set()
@@ -1859,6 +1920,7 @@ def _declared_anchor_problems(
     host_endpoints: Sequence[tuple[str, str, tuple[float, float]]],
     touched_ids: set[str],
     touched_ends: Sequence[tuple[float, float]],
+    trunk_rows: Sequence[_DeclaredAnchor] = (),
 ) -> dict[str, str]:
     """Re-judge the two 700AF anchor exemptions on declared paths only.
 
@@ -1867,7 +1929,9 @@ def _declared_anchor_problems(
 
     * the **start** by an interior vertex of one same-net sibling declared path
       — the shared straight trunk. The dependency must be unambiguous and
-      rooted, with no self-reference and no cycle;
+      rooted, with no self-reference and no cycle. ``trunk_rows`` (711J) are
+      declared **internal** paths: they are trunks only, never branches, because
+      both of their anchors are the two moved group pins;
     * the **end** by an existing endpoint of one unaffected same-net host wire.
       A touched wire's old endpoint is vacated, so it never qualifies; a foreign
       endpoint at the point, or more than one candidate, is refused.
@@ -1900,7 +1964,7 @@ def _declared_anchor_problems(
                     "its own interior vertices — 自引用：一根线不能以自身为共享干线"
                 )
             candidates = [
-                other for other in rows
+                other for other in (*rows, *trunk_rows)
                 if other.wire_id != row.wire_id
                 and row.net and other.net == row.net
                 and _interior_vertex(other.points, row.points[0])
@@ -2170,6 +2234,9 @@ def plan_wires(
                     f"wire_routes[{wire_id}] is {strategy!r}; only 'straight' is allowed"
                 )
     declared_paths: dict[str, tuple[tuple[float, float], ...]] = {}
+    #: 711J: the internal wires whose declared path was accepted, with the T
+    #: points the **before** wire already carries (see `_internal_tee_points`).
+    internal_declared: dict[str, tuple[_TouchedWire, tuple[tuple[float, float], ...]]] = {}
     if wire_paths is not None:
         if attachment_ops is None:
             raise MoveRefused(
@@ -2195,11 +2262,71 @@ def plan_wires(
                     "wire_paths names wires not touched by this move: "
                     + str(wire_id)
                 )
-            if len(touched_by_id[wire_id].hits) >= 2:
+            touched = touched_by_id[wire_id]
+            if len(touched.hits) > 2:
                 raise MoveRefused(
                     f"wire_paths[{wire_id}] is only for boundary wires, not internal wires"
                 )
+            if len(touched.hits) == 2:
+                # 711J: the one internal-wire entry. Both ends are group pins,
+                # both travel by the same delta, and the before run already
+                # carries an existing T; the declared path must take that T
+                # with it, or the after proof cannot re-derive the junction
+                # with the same net and the same participating wires. A plain
+                # internal wire (no T) keeps the old refusal by name.
+                tees = () if repose is not None else _internal_tee_points(
+                    geometry, touched,
+                )
+                if not tees:
+                    raise MoveRefused(
+                        f"wire_paths[{wire_id}] is only for boundary wires, not internal wires"
+                        + (
+                            " — 内部线的窄入口只给 before 已带 junction、两端都是组内脚"
+                            "且本批是一次平移的线；其余内部线仍不接受声明路径"
+                        )
+                    )
+                internal_declared[wire_id] = (touched, tees)
             declared_paths[wire_id] = _declared_wire_path(wire_id, entry)
+
+    # 711J: an accepted internal declaration is judged here, before any sibling
+    # anchor is read off it. The run must be the two **moved** pins' own path and
+    # must carry every existing T at its translated position; a path that drops
+    # or ignores the T would leave the after proof unable to re-derive the
+    # junction, so it is refused by name rather than used as a trunk.
+    for wire_id, (wire, tees) in internal_declared.items():
+        declared = declared_paths[wire_id]
+        start_a = moved(wire.hits[0][1])
+        start_b = moved(wire.hits[1][1])
+        forward = (
+            patchpin.same_point(declared[0], start_a)
+            and patchpin.same_point(declared[-1], start_b)
+        )
+        backward = (
+            patchpin.same_point(declared[0], start_b)
+            and patchpin.same_point(declared[-1], start_a)
+        )
+        if not (forward or backward):
+            raise MoveRefused(
+                f"wire_paths[{wire_id}] runs "
+                f"({declared[0][0]:g}, {declared[0][1]:g}) → "
+                f"({declared[-1][0]:g}, {declared[-1][1]:g}); the internal wire "
+                f"({wire.hits[0][0][0]}.{wire.hits[0][0][1]} ↔ "
+                f"{wire.hits[1][0][0]}.{wire.hits[1][0][1]}) moves its two pins to "
+                f"({start_a[0]:g}, {start_a[1]:g}) and ({start_b[0]:g}, "
+                f"{start_b[1]:g}) — 内部线的声明路径必须正好在平移后的两个组内脚之间"
+            )
+        shifted = [(point[0] + dx, point[1] + dy) for point in tees]
+        missing = [
+            point for point in shifted if not _interior_vertex(declared, point)
+        ]
+        if missing:
+            raise MoveRefused(
+                f"wire_paths[{wire_id}] states no interior vertex at "
+                + ", ".join(f"({point[0]:g}, {point[1]:g})" for point in missing)
+                + " — the before wire already carries a T there, and this move "
+                f"translates it by ({dx:g}, {dy:g}); 只改点列不搬 T 会让 after 的"
+                "同网、同参与导线关系无法重证"
+            )
 
     attachment_ids: set[str] = set()
     ops_by_wire: dict[str, PlanAttachmentOp] = {}
@@ -2229,8 +2356,8 @@ def plan_wires(
             continue
         distinct = list(touched.hits)
         if len(distinct) != 1:
-            # The per-wire loop refuses internal wires by name; there is no
-            # declared start/end pair to judge here.
+            # An internal wire has no boundary start/end pair to judge here; a
+            # 711J declared internal path is judged in the internal branch.
             continue
         action_op = ops_by_wire.get(touched.primitive_id)
         if action_op is not None and action_op.action == "move-with-group":
@@ -2252,12 +2379,30 @@ def plan_wires(
         )
         anchor_rows.append(row)
         anchors_by_id[touched.primitive_id] = row
+    #: 711J: an accepted internal declared path is a **trunk** for the 700AF
+    #: branch-start exemption — the sibling branch may start on its interior
+    #: vertex, which is exactly how the after proof re-derives the junction.
+    trunk_rows: list[_DeclaredAnchor] = [
+        _DeclaredAnchor(
+            wire_id=wire_id,
+            net=wire.net,
+            points=declared_paths[wire_id],
+            start_at=moved(wire.hits[0][1]),
+            target_point=moved(wire.hits[1][1]),
+            pin_label=(
+                f"{wire.hits[0][0][0]}.{wire.hits[0][0][1]} ↔ "
+                f"{wire.hits[1][0][0]}.{wire.hits[1][0][1]}"
+            ),
+        )
+        for wire_id, (wire, _tees) in internal_declared.items()
+    ]
     branch_deps = (
         _declared_anchor_problems(
             anchor_rows,
             host_endpoints=_host_wire_endpoints(geometry),
             touched_ids=touched_ids,
             touched_ends=touched_ends,
+            trunk_rows=trunk_rows,
         )
         if anchor_rows else {}
     )
@@ -2337,14 +2482,29 @@ def plan_wires(
                 raise MoveRefused(
                     f"wire_routes[{segment.primitive_id}] is only for boundary wires, not internal wires"
                 )
-            if wire_paths is not None and segment.primitive_id in wire_paths:
-                raise MoveRefused(
-                    f"wire_paths[{segment.primitive_id}] is only for boundary wires, not internal wires"
-                )
             (name_a, pin_a), point_a = distinct[0]
             (name_b, pin_b), point_b = distinct[1]
             start_a = moved(point_a)
             start_b = moved(point_b)
+            declared = declared_paths.get(segment.primitive_id)
+            if declared is not None:
+                # 711J: the run was judged (moved pins + translated T) before any
+                # sibling anchor was read off it; here it is drawn exactly as
+                # declared — never searched for, never repaired.
+                moves.append(WireMove(
+                    primitive_id=segment.primitive_id, net=segment.net,
+                    points_before=tuple(points), points_after=declared,
+                    why=(
+                        f"internal wire ({name_a}.{pin_a} ↔ {name_b}.{pin_b}): the "
+                        "run is the agent's declared wirePaths, point for point, and "
+                        "it keeps the existing T at its translated position "
+                        + ", ".join(
+                            f"({point[0] + dx:g}, {point[1] + dy:g})"
+                            for point in internal_declared[segment.primitive_id][1]
+                        )
+                    ),
+                ))
+                continue
             # 112: both ends move, so the wire is still redrawn rather than
             # replayed — but now against the page instead of blindly. The group's
             # own origins and both new pin points are excluded, so the search is

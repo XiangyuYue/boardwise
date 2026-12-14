@@ -47,6 +47,7 @@ from boardwise.core.symbolprofile import SymbolProfile
 from boardwise.engines import drawapply
 from boardwise.engines import drawcompiler as dc
 from boardwise.engines import islandlayout as il
+from boardwise.engines import patchpin
 from boardwise.engines import readability as rb
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -144,6 +145,55 @@ def test_a_pin_tip_no_candidate_can_avoid_is_a_tier_three_route_and_is_named() -
     assert any("R9.2" in text for text in complaints), complaints
     assert any("short" in text for text in complaints), complaints
     assert path == [(0.0, 0.0), (100.0, 0.0)]
+
+
+def test_a_near_zero_detour_is_not_offered_and_the_next_legal_one_is_taken() -> None:
+    """711C: a Z whose detour lands within ``SAME_POINT`` of an end run is not a wire.
+
+    Both direct L-shapes are blocked by a body — `B_bottom` cuts the first one's
+    bottom run and `B_left` the second one's left run — so the clean route has to
+    be a Z.  The nearest detour, ``start.x + 0.4`` (which is also
+    ``start.y + 0.4``, so **both** Z families would begin with a 0.4-unit run),
+    is the shape 711B's `LED_K` drew: ``start=(-45,-10)``, ``end=(-180,-140.5)``,
+    detour ``-180.5``, last run 0.5.  The after-proof refuses that at
+    `patchpin.SAME_POINT` before it reads the route, so this batch refuses to
+    offer it; the next legal detour is taken and every run is a real one.
+    """
+    field = _field(bodies=((50.0, 8.0, 70.0, 12.0), (8.0, 70.0, 12.0, 90.0)))
+    start, end = (10.0, 10.0), (110.0, 110.0)
+    stub = [start, (10.4, 10.0), (10.4, 110.0), end]
+    assert patchpin.same_point(stub[0], stub[1]), "this test lost its near-zero case"
+    routed = il._route(start, end, field, detours=(10.4, 40.0))
+    assert routed is not None
+    path, tier, complaints = routed
+    assert tier == 1, (path, tier, complaints)
+    assert path == [(10.0, 10.0), (40.0, 10.0), (40.0, 110.0), (110.0, 110.0)]
+    assert path[0] == start and path[-1] == end
+    for a, b in zip(path, path[1:]):
+        assert (a[0] == b[0]) != (a[1] == b[1]), (a, b)
+        assert not patchpin.same_point(a, b), (a, b)
+
+
+def test_only_a_near_zero_detour_is_no_route_rather_than_a_stub() -> None:
+    """711C: when the stub is the only way around the body, the link is cut.
+
+    The same field with only the nearest detour: every Z spurs off a 0.4-unit
+    run at the start, and both L-shapes cross a body.  The router returns
+    ``None`` so `_wire_net` cuts and names the link (S-07 criterion 3) instead of
+    drawing the stub the after-proof would refuse.  The guard is deliberately
+    *not* a general refusal of T3 and not a re-tiering: the same field with no
+    detour still returns the tier-3 L, and a legal detour still returns tier 1.
+    """
+    field = _field(bodies=((50.0, 8.0, 70.0, 12.0), (8.0, 70.0, 12.0, 90.0)))
+    start, end = (10.0, 10.0), (110.0, 110.0)
+    assert il._route(start, end, field, detours=(10.4,)) is None
+    direct = il._route(start, end, field, detours=())
+    assert direct is not None and direct[1] == 3, direct
+    assert any("crosses" in text for text in direct[2]), direct[2]
+    legal = il._route(start, end, field, detours=(40.0,))
+    assert legal is not None and legal[1] == 1, legal
+    for a, b in zip(legal[0], legal[0][1:]):
+        assert not patchpin.same_point(a, b), (a, b)
 
 
 def test_a_foreign_conductor_a_vertex_lands_on_is_a_tier_two_route_and_is_named() -> None:
