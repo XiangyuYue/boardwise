@@ -46,12 +46,24 @@ one ``series`` chain (or one ``parallel`` group) of the compiled program answers
 ``series`` (``parallel``); otherwise ``none``. An unproven net or a designator
 the view cannot resolve answers ``unknown`` — the same reading ``unknowns``
 already carries — never a connection welded by name.
+
+068Q2e adds one independent, opt-in question the four above do not answer:
+``--protection SPEC.json`` reads one ``.enet`` netlist (strict UTF-8 JSON, never
+an ``.epro2``/``.eprj3`` project) and one declared DC condition, and prints
+``boardwise.protectionPaths/1`` — per declared load, whether the positive feed
+runs through the named protection part, what each single open would do to it,
+and the evidence gaps that leave the answer partial. ``--single-open REF``
+(repeatable, one part each) names the opens to simulate; it is one fault
+roster, never a fifth question mixed with the four. Exit 0 = assessed, 2 =
+partial (the document states its gaps), 2 = parameter misuse, 3 = the netlist
+or condition was refused before any answer. A refusal prints nothing on stdout.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
@@ -66,6 +78,7 @@ from ..core.netlist import (
     UnknownPinError,
     project_netlist_view,
 )
+from ..parsers.enet import components_of, enet_dict_to_model, optional_object, require_object
 
 __all__ = [
     "KINDS",
@@ -75,7 +88,7 @@ __all__ = [
     "run_cli_review_net",
 ]
 
-#: The one schema string this command prints.
+#: Schema for the four original queries.
 SCHEMA = "boardwise.netQuery/1"
 
 KIND_SUMMARY = "circuitSummary"
@@ -88,6 +101,9 @@ KINDS = (KIND_SUMMARY, KIND_NET, KIND_PART, KIND_CONNECTION)
 EXIT_OK = 0
 EXIT_REFUSED = 2
 EXIT_EMPTY_MODEL = 3
+#: 068Q2e: the same two codes as the query branch, named for its own document.
+EXIT_PARTIAL = EXIT_REFUSED
+EXIT_INVALID_INPUT = EXIT_EMPTY_MODEL
 
 
 class _Refused(Exception):
@@ -553,11 +569,198 @@ def _selected_query(args: argparse.Namespace) -> str | Exception:
     return kind
 
 
+# ------------------------------------------------------ the protection branch
+#
+# 068Q2e: one independent question, read before the four. It owns the input
+# contract only — one strict JSON netlist, one strict JSON condition, one model
+# built by the shared parser — and then hands the view to
+# `boardwise.engines.protection`. Nothing here derives a path, so the four
+# queries above keep exactly their old reading.
+
+
+class _InvalidInput(Exception):
+    """A file the protection branch refuses to read at all."""
+
+
+def _strict_json(path: Path, what: str) -> Any:
+    """Read one UTF-8 JSON file, refusing repeated keys and non-finite values."""
+    try:
+        raw = path.read_bytes()
+    except OSError as exc:
+        raise _InvalidInput(f"cannot read the {what} {path}: {exc}") from None
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise _InvalidInput(f"the {what} {path} is not UTF-8: {exc}") from None
+
+    def no_repeated_key(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        seen: dict[str, Any] = {}
+        for key, value in pairs:
+            if key in seen:
+                raise _InvalidInput(
+                    f"the {what} {path} states the key {key!r} twice; a repeated "
+                    "key is refused, never last-won"
+                )
+            seen[key] = value
+        return seen
+
+    def no_non_finite(name: str) -> Any:
+        raise _InvalidInput(
+            f"the {what} {path} states the non-finite JSON constant {name}; a "
+            "condition states finite values only"
+        )
+
+    def finite_float(token: str) -> float:
+        value = float(token)
+        if not math.isfinite(value):
+            no_non_finite(token)
+        return value
+
+    try:
+        return json.loads(
+            text, object_pairs_hook=no_repeated_key,
+            parse_constant=no_non_finite, parse_float=finite_float,
+        )
+    except json.JSONDecodeError as exc:
+        raise _InvalidInput(f"the {what} {path} is not JSON: {exc}") from None
+
+
+def _enet_components(data: Any, path: Path) -> Mapping[str, Any]:
+    """The stated components, checked before ``enet_dict_to_model`` keys them.
+
+    ``enet_dict_to_model`` writes ``model.components[designator]``, so two
+    component ids carrying one ``Designator`` silently collapse to one part. The
+    check is made here, before any evidence is lost: a repeated designator, a
+    repeated pin number and a non-string net are refused, never first-won.
+    """
+    components = components_of(require_object(data, str(path)))
+    owners: dict[str, str] = {}
+    for uid, comp in components.items():
+        where = f"components[{uid!r}]"
+        require_object(comp, where)
+        props = optional_object(comp.get("props"), f"{where}.props")
+        stated = props.get("Designator")
+        if stated is not None and not isinstance(stated, str):
+            raise _InvalidInput(f"{where}.props.Designator must be a string")
+        designator = stated or uid
+        if not designator.strip() or designator.strip() != designator:
+            raise _InvalidInput(f"invalid designator in {where}")
+        if designator in owners:
+            raise _InvalidInput(
+                f"duplicate designator {designator!r} on {owners[designator]!r} and {uid!r}"
+            )
+        owners[designator] = uid
+        pin_info = optional_object(comp.get("pinInfoMap"), f"{where}.pinInfoMap")
+        numbers: set[str] = set()
+        for pin_key, info in pin_info.items():
+            require_object(info, f"{where}.pinInfoMap[{pin_key!r}]")
+            number = info.get("number", pin_key)
+            if (type(number) not in (str, int) or not str(number).strip()
+                    or str(number).strip() != str(number) or "." in str(number)):
+                raise _InvalidInput(f"invalid pin number on {designator!r} at {pin_key!r}")
+            number = str(number)
+            if number in numbers:
+                raise _InvalidInput(f"duplicate pin number {number!r} on {designator!r}")
+            numbers.add(number)
+            if info.get("net") is not None and not isinstance(info["net"], str):
+                raise _InvalidInput(f"{designator}.{number} needs a string or an absent net")
+    return components
+
+
+def _protection_request(args: argparse.Namespace) -> str | None:
+    """The protection branch's own argument check, before any file is read."""
+    protection = getattr(args, "protection", None)
+    singles = getattr(args, "single_opens", None)
+    if protection is None:
+        if singles is not None:
+            return (
+                "--single-open names one part the protection analysis opens; it "
+                "is only meaningful with --protection SPEC.json"
+            )
+        return None
+    if not str(protection).strip():
+        return "--protection needs one SPEC.json path; a blank value names no file"
+    mixed = [
+        name
+        for name, present in (
+            ("--summary", bool(getattr(args, "summary", False))),
+            ("--net", getattr(args, "net", None) is not None),
+            ("--part", getattr(args, "part", None) is not None),
+            (
+                "--from/--to",
+                getattr(args, "from_pin", None) is not None
+                or getattr(args, "to_pin", None) is not None,
+            ),
+            ("--source-id", bool(getattr(args, "source_id", ""))),
+            ("--from-source-id", getattr(args, "from_source_id", None) is not None),
+            ("--to-source-id", getattr(args, "to_source_id", None) is not None),
+            ("--board", getattr(args, "board", None) is not None),
+        )
+        if present
+    ]
+    if mixed:
+        return (
+            "--protection is one independent question: it cannot be combined "
+            "with " + ", ".join(mixed)
+        )
+    if singles is not None:
+        if not singles:
+            return "--single-open needs one reference; give it at least once"
+        if any(not str(item).strip() for item in singles):
+            return "--single-open needs one reference each; a blank value names no part"
+    return None
+
+
+def _run_protection(args: argparse.Namespace) -> int:
+    """Read one ``.enet`` and one condition, print the engine's document."""
+    try:
+        path = Path(str(args.file))
+        if path.suffix.lower() != ".enet":
+            raise _InvalidInput(
+                f"{path} is not an .enet netlist; --protection reads the exported "
+                "NET only (an .epro2/.eprj3 project is the four queries' input)"
+            )
+        data = _strict_json(path, ".enet")
+        components = _enet_components(data, path)
+        model = enet_dict_to_model(data)
+        if len(model.components) != len(components):
+            raise _InvalidInput(
+                f"{path} states {len(components)} component(s) but keys them into "
+                f"{len(model.components)} designator(s); a name two parts answer "
+                "to is refused, never last-won"
+            )
+        view = NetlistView.from_model(model)
+        if not view.part_inventory() and not view.net_names():
+            raise _InvalidInput(
+                f"{path} states no part and no net; an empty netlist answers nothing"
+            )
+        spec = _strict_json(Path(args.protection), "condition")
+        from ..engines.protection import analyze_protection
+
+        payload = analyze_protection(
+            view, spec, single_opens=getattr(args, "single_opens", None)
+        )
+        state = payload["state"]
+        document = json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False)
+        document.encode("utf-8")
+    except (_InvalidInput, ValueError, RecursionError) as exc:
+        print(f"boardwise review-net: {exc}", file=sys.stderr)
+        return EXIT_INVALID_INPUT
+    print(document)
+    return EXIT_OK if state == "assessed" else EXIT_PARTIAL
+
+
 def run_cli_review_net(
     args: argparse.Namespace,
     load_model: Callable[..., tuple[Any, Any]],
 ) -> int:
     """Read the file, ask one question, print one JSON document, exit."""
+    problem = _protection_request(args)
+    if problem is not None:
+        print(f"boardwise review-net: {problem}", file=sys.stderr)
+        return EXIT_REFUSED
+    if getattr(args, "protection", None) is not None:
+        return _run_protection(args)
     kind = _selected_query(args)
     if isinstance(kind, Exception):
         print(f"boardwise review-net: {kind}", file=sys.stderr)
@@ -709,27 +912,39 @@ def register_review_net_parser(sub: Any) -> None:
     review_net = sub.add_parser(
         "review-net",
         help=(
-            "Read-only netlist queries for the review line: --summary, --net, "
-            "--part, or --from/--to. One JSON document "
-            "(boardwise.netQuery/1) per run; no rule is run and nothing is "
-            "written."
+            "Read-only netlist queries (--summary, --net, --part, --from/--to) "
+            "or declared DC paths in an .enet file (--protection)."
         ),
         description=(
-            "Ask one question of a project's schematic netlist and answer it as "
-            "machine JSON: every answer is read out of the shared `NetlistView` "
-            "and the compiled `boardwise.circuitSemantics/1` program, so this "
-            "command owns no rule, no derivation and no write. Exactly one of "
-            "four questions per run — `--summary` (the whole inventory), "
-            "`--net NET` (one net's members), `--part REF` (one part's pins and "
-            "nets), `--from A.PIN --to B.PIN` (how two pins stand to each other: "
-            "same-net, series, parallel, none, or unknown). Output is one JSON "
-            "document with `schema` = boardwise.netQuery/1 and a `kind` naming "
-            "the question; `ok: false` plus `refusal` is a name the model does "
-            "not hold (a designator two instances answer to is refused by name, "
-            "never picked), and an unproven net or unresolvable name answers "
-            "`unknown` instead of a connection welded by name. Exit 0 = "
-            "answered, 2 = the parameters or the queried name were refused, "
-            "3 = the model states no part at all (never quoted as a clean board)."
+            "Ask one read-only question. --summary, --net, --part and --from/--to "
+            "return boardwise.netQuery/1. Pin relations are same-net, series, parallel, "
+            "none or unknown. Exit 0 means answered, 2 means invalid arguments or a "
+            "refused name, and 3 means an empty model. For an exported .enet file, "
+            "use --protection alone or with --single-open to get boardwise.protectionPaths/1. "
+            "Exit 0 means assessed, 2 with JSON means partial, 2 without JSON means "
+            "invalid arguments, and 3 means invalid input."
         ),
     )
     add_query_arguments(review_net)
+    review_net.add_argument(
+        "--protection",
+        default=None,
+        metavar="SPEC.json",
+        help=(
+            "Read a DC condition with source pin, loads, states (open or closed) "
+            "and optional protection part. Requires an .enet file. Omitted states "
+            "are uncertain. Incompatible with other queries and instance or board selectors."
+        ),
+    )
+    review_net.add_argument(
+        "--single-open",
+        dest="single_opens",
+        action="append",
+        default=None,
+        metavar="REF",
+        help=(
+            "Open one link at a time with --protection. Repeat to select several "
+            "links. Defaults to all non-endpoint links. The declared protection "
+            "part is always included."
+        ),
+    )

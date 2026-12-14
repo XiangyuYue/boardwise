@@ -274,8 +274,9 @@ def test_the_scan_sees_the_package():
     # 180 since the official-CLI consumption batch added `engines/officialcli.py`
     # (review): the independent `report.officialCli` evidence section — a pure
     # merge/projection module that makes no subprocess call of its own.
-    assert len(PATHS) == 180, (
-        f"found {len(PATHS)} modules, expected the 180 this batch owns — "
+    # 181 since 068Q2e added declared DC paths in engines/protection.py.
+    assert len(PATHS) == 181, (
+        f"found {len(PATHS)} modules, expected the 181 this batch owns — "
         "a new module needs an owner line in contracts/module-owners.json"
     )
     assert {"core", "parsers", "rules", "engines", "bridge"} <= {

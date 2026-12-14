@@ -57,6 +57,8 @@ import review。Finding、severity、mode 与报告措辞仍归 review；B1–B3
 
 ## 5. 当前任务入口（2026-12-12）
 
+- [068Q2e 逐负载保护路径](review_quality_068q2e.md)已接入 `review-net --protection`，可查旁路、反向回供及单个器件开路的影响。
+
 - **大工程 checkup 与提交前挖洞（2026-12-13，集成验收完成、未发布）**：B01–B11 与 DSH
   参数透传已验收，board/timings/progress 三视图、resume 续跑与 review-read 的 run-state
   过滤同批落地。**B12 暂缓、B13 未做**；**B14 只有一次** 82.752 s「停止到重连」V4 受控

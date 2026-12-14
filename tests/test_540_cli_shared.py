@@ -125,7 +125,8 @@ def test_owner_manifest_covers_the_final_command_modules():
     #: Offline move adds `engines/layoutgeometry.py` (draw) — 178.
     #: 0.6.6 adds `engines/lcedaapply.py` (assembly) — 179.
     #: official-CLI consumption adds `engines/officialcli.py` (review) — 180.
-    assert len(data["modules"]) == 180
+    assert data["modules"]["engines/protection.py"] == "review"  # 068Q2e
+    assert len(data["modules"]) == 181
     assert test_owner_rules.LEGACY_EDGES == frozenset()
 
 

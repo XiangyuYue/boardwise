@@ -121,6 +121,7 @@
     "engines/pcbreview.py": "review",
     "engines/pintable_check.py": "draw",
     "engines/placement.py": "draw",
+    "engines/protection.py": "review",
     "engines/readability.py": "draw",
     "engines/replay.py": "draw",
     "engines/v4circuitspec.py": "shared",
