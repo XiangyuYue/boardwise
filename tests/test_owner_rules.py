@@ -275,8 +275,9 @@ def test_the_scan_sees_the_package():
     # (review): the independent `report.officialCli` evidence section — a pure
     # merge/projection module that makes no subprocess call of its own.
     # 181 since 068Q2e added declared DC paths in engines/protection.py.
-    assert len(PATHS) == 181, (
-        f"found {len(PATHS)} modules, expected the 181 this batch owns — "
+    # Two copper projections, the report front page and nine power review modules.
+    assert len(PATHS) == 193, (
+        f"found {len(PATHS)} modules, expected the 193 this batch owns — "
         "a new module needs an owner line in contracts/module-owners.json"
     )
     assert {"core", "parsers", "rules", "engines", "bridge"} <= {

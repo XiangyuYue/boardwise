@@ -44,6 +44,7 @@ from ..rules.sensebias import SamplingBias
 # reports print the same section; the checkup module already owns the report-level
 # renderers and imports nothing from here, so this edge is one way).
 from .checkup import render_cross_board_nets_markdown
+from .powerreview import render_power_paths
 
 #: Every rule applied by :func:`run_review`, in execution order. The 011c
 #: facts rules sit after the L1 heuristics: they are slower (library loads)
@@ -422,8 +423,15 @@ def render_markdown(findings: list[Finding], model_meta: dict[str, Any]) -> str:
     lines.extend(
         render_cross_board_nets_markdown(model_meta.get("cross_board_nets"))
     )
+    if skipped := model_meta.get("product_exclusions"):
+        lines.extend([f"产品审查已排除 {len(skipped)} 个同时声明不进 BOM 和 PCB 的实例。", ""])
     if not findings:
-        lines.append("No findings.")
+        lines.extend(render_power_paths(model_meta.get("power_paths")))
+        power = (model_meta.get("power_paths") or {}).get("summary", {})
+        if any(power.get(k) for k in ("fuses", "multi_source", "budget", "pcb", "modules")):
+            lines.append("No rule findings. See the separate power path assessment above.")
+        else:
+            lines.append("No findings.")
         lines.append("")
         return "\n".join(lines)
 
@@ -441,9 +449,9 @@ def render_markdown(findings: list[Finding], model_meta: dict[str, Any]) -> str:
             lines.append("## (no board)")
             lines.append("")
             _append_severity_groups(lines, unassigned)
-        return "\n".join(lines)
-
-    _append_severity_groups(lines, findings)
+    else:
+        _append_severity_groups(lines, findings)
+    lines.extend(render_power_paths(model_meta.get("power_paths")))
     return "\n".join(lines)
 
 
@@ -569,7 +577,19 @@ def finding_refs(finding: Finding) -> list[str]:
     return refs
 
 
-def render_json(findings: list[Finding]) -> str:
+def product_exclusions(model) -> list[dict]:
+    """Preserve board scope when exporting ignored placement evidence."""
+    rows = []
+    for unit in getattr(model, "boards", [model]):
+        identity = getattr(unit, "board", None)
+        for record in getattr(unit, "raw", {}).get("productExclusions", []):
+            rows.append({**record, "board": getattr(identity, "title", ""),
+                         "boardUuid": getattr(identity, "uuid", "")})
+    return rows
+
+
+def render_json(findings: list[Finding], *, power_paths: dict | None = None,
+                product_exclusions: list[dict] | None = None) -> str:
     """Render a machine-readable report.
 
     Each finding also carries ``refs`` — the designators its target and its
@@ -585,4 +605,9 @@ def render_json(findings: list[Finding]) -> str:
             {**asdict(finding), "refs": finding_refs(finding)} for finding in findings
         ],
     }
+    if product_exclusions:
+        payload["product_exclusions"] = product_exclusions
+    # An explicit supply scenario is useful even on a board without fuses.
+    if power_paths and any(power_paths["summary"].get(k) for k in ("fuses", "multi_source", "budget", "pcb", "modules")):
+        payload["power_paths"] = power_paths
     return json.dumps(payload, indent=2, ensure_ascii=False) + "\n"

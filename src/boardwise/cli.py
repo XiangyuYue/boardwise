@@ -22,11 +22,13 @@ from typing import Any, Iterable, Iterator, Sequence
 from .engines.review import (
     BUILTIN_RULES,
     finding_refs,
+    product_exclusions,
     render_json,
     render_markdown,
     run_review,
     severity_counts,
 )
+from .engines.powerreview import include_in_review_json, power_headline, power_review
 from .engines.drc import (
     offline_section,
     pcb_section,
@@ -584,7 +586,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _load_model(
-    path: Path, *, view: str = "pcb", parse_stats: ParseStats | None = None
+    path: Path, *, view: str = "pcb", parse_stats: ParseStats | None = None,
+    product_only: bool = False,
 ) -> tuple[object, object | None]:
     """Return ``(DesignModel, BoardGeometry | None)`` for a supported input.
 
@@ -614,6 +617,8 @@ def _load_model(
     suffix = path.suffix.lower()
     from .parsers.eprj3 import looks_like_eprj3
 
+    projection = {"product_only": True} if product_only else {}
+
     if looks_like_eprj3(path):
         # 038F5: a folder project's **pcb** view goes through 038F4's adapter.
         # `pcb/<board>.epcb2` is a complete record stream of its own, so the same
@@ -627,7 +632,7 @@ def _load_model(
         if view != "pcb":
             from .parsers.schematic import build_project_model
 
-            return build_project_model(path, parse_stats=parse_stats), None
+            return build_project_model(path, parse_stats=parse_stats, **projection), None
         from .parsers.eprj3 import load_eprj3_pcb_source
 
         source = load_eprj3_pcb_source(path)
@@ -661,7 +666,7 @@ def _load_model(
             )
         return build_design_model(source), build_board_geometry(source)
     if suffix == ".enet":
-        return parse_enet(path), None
+        return parse_enet(path, **projection), None
     if suffix in (".kicad_pro", ".kicad_sch", ".kicad_pcb"):
         # R3: a KiCad project. The schematic view reads the .kicad_sch, the pcb
         # view the .kicad_pcb (with its geometry). Everything this reader cannot
@@ -678,7 +683,7 @@ def _load_model(
         if view == "schematic":
             from .parsers.schematic import build_project_model
 
-            return build_project_model(path, parse_stats=parse_stats), None
+            return build_project_model(path, parse_stats=parse_stats, **projection), None
         # One parse, two views: geometry and netlist stay consistent because
         # both read the same cached PCB context.
         return build_design_model(source), build_board_geometry(source)
@@ -957,6 +962,7 @@ def _chinese_summary(
     empty_pcb_view: bool = False,
     empty_model_hint: str = "",
     parse_drop_hint: str = "",
+    protection_review: bool = False,
 ) -> str:
     """The Chinese summary section for a set of findings (task 018 §C.3).
 
@@ -997,7 +1003,7 @@ def _chinese_summary(
                 refs=_finding_refs_for_summary(finding, designators),
             )
             for finding in findings
-        ],
+        ] or (["- 常规规则未报错。请另核对下方的供电通路与保护范围。"] if protection_review else []),
         counts,
         hint="\n\n".join(paragraph for paragraph in hints if paragraph),
     )
@@ -1365,7 +1371,7 @@ def _cmd_review(args: argparse.Namespace) -> int:
         # itself is unchanged, so `--json` and every rule's input are byte-for-byte
         # what they were. Only the schematic view fills it — see `_load_model`.
         try:
-            model, board = _load_model(path, view=view, parse_stats=parse_stats)
+            model, board = _load_model(path, view=view, parse_stats=parse_stats, product_only=True)
         except EncryptedProjectError as exc:
             print(f"boardwise: {exc}", file=sys.stderr)
             return 2
@@ -1390,6 +1396,8 @@ def _cmd_review(args: argparse.Namespace) -> int:
 
     rules_errored: list[str] = []
     findings = run_review(model, rules_errored=rules_errored)
+    power_paths = power_review(model, source=path if view == 'schematic' else None)
+    excluded = product_exclusions(model)
     counts = severity_counts(findings)
     # Computed once, read twice: the console line and the Chinese summary line
     # are two renderings of the same fact, and a change to the conditions must
@@ -1456,8 +1464,16 @@ def _cmd_review(args: argparse.Namespace) -> int:
         for finding in findings:
             print(f"[{finding.severity}] {finding.rule_id}: {finding.message}")
 
+    if excluded:
+        print(f"产品审查已排除 {len(excluded)} 个同时声明不进 BOM 和 PCB 的实例。")
+    if power_paths:
+        print("供电路径  " + power_headline(power_paths))
     if args.json_path:
-        Path(args.json_path).write_text(render_json(findings), encoding="utf-8")
+        sections = {"power_paths": power_paths} if include_in_review_json(model, power_paths) else {}
+        if excluded:
+            sections["product_exclusions"] = excluded
+        text = render_json(findings, **sections)
+        Path(args.json_path).write_text(text, encoding="utf-8")
         print(f"JSON report written to {args.json_path}")
     if args.md_path:
         # 041 S2 §3: the positional call shape is kept **exactly** as it was when
@@ -1478,11 +1494,18 @@ def _cmd_review(args: argparse.Namespace) -> int:
             # declaration through the same object, so the two reports cannot
             # disagree about it.
             "cross_board_nets": cross_board_nets,
+            "power_paths": power_paths,
+            **({"product_exclusions": excluded} if excluded else {}),
         }
         summary = _chinese_summary(
             findings,
             counts,
             _model_designators(model),
+            protection_review=bool(power_paths and (
+                power_paths["summary"]["fuses"] or power_paths["summary"].get("multi_source")
+                or power_paths["summary"].get("budget") or power_paths["summary"].get("pcb")
+                or power_paths["summary"].get("modules")
+            )),
             empty_pcb_view=empty_pcb_view,
             empty_model_hint=(
                 EMPTY_MODEL_HINT if empty_model
@@ -4850,7 +4873,10 @@ def _merge_schematic_models(models: list, *, notes: list[str]) -> object:
                 if name not in merged.duplicate_designators:
                     merged.duplicate_designators.append(name)
             for key, value in board_model.raw.items():
-                merged.raw.setdefault(key, value)
+                if key == "productExclusions":
+                    merged.raw.setdefault(key, []).extend(value)
+                else:
+                    merged.raw.setdefault(key, value)
     merged.duplicate_designators.sort()
     for name in merged.cross_page_designators:
         merged.cross_page_designators[name].sort()
@@ -4902,9 +4928,10 @@ def _archive_bytes(payload: object, label: str) -> bytes:
     return base64.b64decode(data)
 
 
-def _parse_archive(path: Path, *, parse_stats: ParseStats | None = None) -> tuple[object, object | None]:
+def _parse_archive(path: Path, *, parse_stats: ParseStats | None = None, product_only: bool = False) -> tuple[object, object | None]:
     """Parse one downloaded archive through the *existing* offline pipeline."""
-    return _load_model(path, view=CHECKUP_VIEW, parse_stats=parse_stats)
+    return _load_model(path, view=CHECKUP_VIEW, parse_stats=parse_stats,
+                       **({"product_only": True} if product_only else {}))
 
 
 def _load_model_online(
@@ -4995,6 +5022,7 @@ async def _checkup_ladder(
     from pathlib import Path as _Path
 
     BridgeError = _bridge_modules()[2]
+    projection = {"product_only": True} if getattr(args, "command", "") in {"review", "checkup"} else {}
 
     async def call(action: str, params: dict):
         return await client.call(action, params, **route_kwargs)
@@ -5055,7 +5083,7 @@ async def _checkup_ladder(
             blob = _archive_bytes(payload, "sys.get_project_file")
             archive = tmpdir / ONLINE_ARCHIVE_NAME
             archive.write_bytes(blob)
-            model, board = _parse_archive(archive, parse_stats=parse_stats)
+            model, board = _parse_archive(archive, parse_stats=parse_stats, **projection)
             attempts.append({
                 "tier": "project-file", "ok": True,
                 "ms": round((time.perf_counter() - started) * 1000, 1),
@@ -5105,7 +5133,7 @@ async def _checkup_ladder(
                         blob = _archive_bytes(payload, f"sys.get_document_file({uuid})")
                         archive = tmpdir / f"page-{uuid}.epro2"
                         archive.write_bytes(blob)
-                        page_model, _ = _parse_archive(archive, parse_stats=parse_stats)
+                        page_model, _ = _parse_archive(archive, parse_stats=parse_stats, **projection)
                         models.append(page_model)
                         page_models[uuid] = page_model
                         reopened.append(uuid)
@@ -5170,7 +5198,7 @@ async def _checkup_ladder(
                 netlist = await call("sch.netlist", {"type": "EasyEDA"})
                 text = netlist.get("text") if isinstance(netlist, dict) else None
                 if isinstance(text, str) and text.strip():
-                    model = candidate_from_netlist(text, netlist.get("type", "EasyEDA"))
+                    model = candidate_from_netlist(text, netlist.get("type", "EasyEDA"), **projection)
             except NetlistFormatError as exc:
                 geometry_problem = f"netlist unusable ({exc})"
             except BridgeError as exc:
@@ -9402,7 +9430,7 @@ def _checkup_resume_identity(args: argparse.Namespace, out_dir: Path) -> dict:
             if getattr(args, "interconnect", None) is not None
             else None
         ),
-        "engine": _checkup_engine_identity(),
+        "engine": {**_checkup_engine_identity(), "productScope": "boardwise.productScope/1"},
         "scope": (
             {"kind": "explicit", "requested": requested} if requested else None
         ),
@@ -9478,7 +9506,7 @@ def _checkup_live_resume_identity(
             if getattr(args, "interconnect", None) is not None
             else None
         ),
-        "engine": _checkup_engine_identity(),
+        "engine": {**_checkup_engine_identity(), "productScope": "boardwise.productScope/1"},
         "scope": (
             {"kind": "explicit", "requested": requested} if requested else None
         ),
@@ -10692,7 +10720,7 @@ def _cmd_checkup_run(
     if args.file:
         path = Path(args.file)
         try:
-            model, board = _load_model(path, view=CHECKUP_VIEW, parse_stats=parse_stats)
+            model, board = _load_model(path, view=CHECKUP_VIEW, parse_stats=parse_stats, product_only=True)
         except EncryptedProjectError as exc:
             timings.measure("model", model_started, status="error", reason=str(exc))
             timings.emit()
@@ -12299,6 +12327,17 @@ def _cmd_checkup_run(
         shelf_missing=shelf is None,
         evidence=evidence_ledger,
     )
+    # Recompute on the scoped input, including when old rule rows were resumed.
+    paired_copper = []
+    if tier == 'file' and pcb_review and len(pcb_review.get('boards', ())) == len(pcb_boards):
+        paired_copper = [(entry.get('boardUuid', ''), copper)
+                         for entry, copper in zip(pcb_review['boards'], pcb_boards)]
+    power_paths = power_review(model, library=shelf, pcb_units=paired_copper, intent=contract,
+                               source=path if tier == 'file' else None)
+    if excluded := product_exclusions(model):
+        report["product_exclusions"] = excluded
+    if power_paths:
+        report["power_paths"] = power_paths
     # issue #69 条 1（机器侧）: the chains are built **before** anything is written,
     # so `report.json`, `report.md` and `review-summary.md` all carry the same rows
     # — three files, one derivation. `modules` is the report's own grouping, so the

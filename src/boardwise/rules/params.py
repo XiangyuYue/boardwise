@@ -23,8 +23,9 @@ has to be a *code field* -- an E-96/厚声 code with its tolerance letter, the
 trade's mid-letter notation in its canonical form, or an EIA three-digit code in
 a token that states a package size -- and a reading without one contradicts the
 board in silence (UNKNOWN, "字符串解码无锚点，低置信"). Matching a declared value
-never requires an anchor: this gate withholds verdicts, it does not tighten
-them.
+never requires an anchor. For ordinary resistors an explicit unit-bearing
+catalogue field on the same device can independently corroborate the sole
+MPN reading. A bare MPN still has to satisfy the original anchor gate.
 
 **Since 091 A2a the direction comes from the design intent where the intent states
 one.** A contract may carry `decisions[].value` for a designator — the quantity the
@@ -43,8 +44,11 @@ an intent states a direction, and grading by intent is A3's.
 from __future__ import annotations
 
 import math
+import re
 
 from ..core.circuitspec import PROVENANCE_USER_STATED, PROVENANCE_VERIFIED
+from ..core.metaparams import crosscheck
+from ..core.parts import resistance_query
 from ..core.designintent import (
     INTENT_MISSING,
     SECTION_DECISIONS,
@@ -471,6 +475,46 @@ def _closest_reading(
     return min(readings, key=lambda item: abs(math.log(item[0] / declared)))
 
 
+def _catalogue_anchor(model, comp, decoded, declared):
+    """Require the same device's *own* explicit and unique ohmic nominal."""
+    ref = comp.designator
+    props = comp.props or {}
+    if (model.components.get(ref) is not comp or ref in model.duplicate_designators
+            or ref in model.cross_page_designators or len(comp.pins) != 2
+            or len({str(p.number or '').strip() for p in comp.pins} - {''}) != 2
+            or not re.fullmatch(r'C[1-9][0-9]{0,15}', str(comp.lcsc_part or ''))
+            or not str(props.get('device_uuid') or '').strip()):
+        return ''
+    provenance = props.get('identity_provenance')
+    if not isinstance(provenance, (list, tuple)) or not all(isinstance(x, str) for x in provenance):
+        return ''
+    for key in ('lcsc_part', 'mpn'):
+        if [x for x in provenance if x.startswith(key + '=')] != [key + '=device']:
+            return ''
+    # A whole catalogue field avoids picking the first number from a range,
+    # a part number, or a sentence describing a different component.
+    name = props.get('LCSC Part Name')
+    family = props.get('Type')
+    if (not isinstance(name, str) or len(name) > 180 or not isinstance(family, str)
+            or not re.fullmatch(r'(?:金属膜|碳膜|厚膜|薄膜|贴片|精密|绕线)?电阻(?:器)?', family)):
+        return ''
+    tokens = name.split()
+    if tokens.count(family) != 1:
+        return ''
+    query = resistance_query(name)
+    if query.ohms is None or not math.isclose(float(query.ohms), decoded, rel_tol=1e-9):
+        return ''
+    value = crosscheck(name, comp.value, comp.mpn, kind='resistor').get('value')
+    if (not value or set(value.agreeing) != {'archive', 'mpn'}
+            or value.readings.get('board') != declared or value.readings.get('mpn') != decoded):
+        return ''
+    unit = value.evidence['archive']
+    if unit not in tokens or any(t not in (unit, family) and not re.fullmatch(
+            r'(?:±\d+(?:\.\d+)?%|\d+(?:\.\d+)?m?W|\d+/\d+W)', t) for t in tokens):
+        return ''
+    return f'{comp.lcsc_part} LCSC Part Name {unit} 与唯一料号读数一致'
+
+
 class ValueMpnMatch(FactsRule):
     """PARAM-4: the board's value field agrees with the MPN's decoded value.
 
@@ -549,8 +593,8 @@ class ValueMpnMatch(FactsRule):
         "a BOM/schematic mismatch, not a hazard. Since 071 §1 C (oracle ruling "
         "2026-09-29) a disagreement is a WARN only when the MPN reading carries "
         "a syntactic anchor (a code field: E-96/厚声 letter, canonical "
-        "mid-letter form, EIA code with package context); an unanchored "
-        "reading is UNKNOWN"
+        "mid-letter form, EIA code with package context) or the same device's "
+        "explicit catalogue resistance independently confirms the single reading"
     )
 
     def __init__(
@@ -790,6 +834,11 @@ class ValueMpnMatch(FactsRule):
                 # reading still *matches* (that is the board's own value agreeing
                 # with it) and still waives an amplitude below the tolerance, but
                 # it may not be the only witness against a BOM line.
+                if (not anchor and kind == 'resistor' and not shunt and not kind_gated
+                        and len(candidates) == 1 and not below):
+                    anchor = _catalogue_anchor(model, comp, decoded, declared)
+                    if anchor:
+                        notation_evidence.append(anchor)
                 if not anchor:
                     rows.append((
                         Outcome(

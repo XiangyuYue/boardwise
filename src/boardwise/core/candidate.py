@@ -25,7 +25,7 @@ from typing import Any
 # `transform_point` lives in this layer (moved out of `parsers.schematic` in
 # 006c): core may not import parsers, and this module needs the transform.
 from boardwise.core.geometry import transform_point as _transform_point
-from boardwise.core.model import Component, DesignModel, Net, Pin
+from boardwise.core.model import Component, DesignModel, Net, Pin, skip_product_entry
 from boardwise.core.netlist import read_netlist_document
 
 
@@ -91,7 +91,9 @@ def _polyline(value: Any) -> list[tuple[float, float]]:
     return points if len(points) >= 2 else []
 
 
-def candidate_from_netlist(text: str, netlist_type: str = "EasyEDA") -> DesignModel:
+def candidate_from_netlist(
+    text: str, netlist_type: str = "EasyEDA", *, product_only: bool = False,
+) -> DesignModel:
     """Build a model from the editor's netlist export.
 
     The EasyEDA Pro flavour (``type: "EasyEDA"``) is a JSON document,
@@ -146,6 +148,10 @@ def candidate_from_netlist(text: str, netlist_type: str = "EasyEDA") -> DesignMo
         if not designator or designator.endswith("?"):
             continue
         props = part.props
+        if product_only and skip_product_entry(
+            model, designator, part.source_id, props, components_raw[part.source_id], part.pins,
+        ):
+            continue
         component = Component(
             # The entry-level ``Unique ID`` wins over the property one, exactly
             # as this projection has always read it; the reader hands both over
@@ -167,6 +173,8 @@ def candidate_from_netlist(text: str, netlist_type: str = "EasyEDA") -> DesignMo
             mpn=str(props.get("Manufacturer Part") or "").strip(),
             datasheet=str(props.get("Datasheet") or "").strip(),
         )
+        if product_only:
+            component.props.update({k: v for k, v in props.items() if k.startswith("Boardwise.")})
         device_name = str(props.get("DeviceName") or "").strip()
         if device_name:
             component.props["device_name"] = device_name
@@ -202,7 +210,7 @@ def candidate_from_netlist(text: str, netlist_type: str = "EasyEDA") -> DesignMo
                     net_obj.pins.append((designator, number))
         model.components[designator] = component
 
-    if not model.components:
+    if not model.components and not model.raw.get("productExclusions"):
         raise NetlistFormatError("netlist JSON yielded no usable components")
 
     # The trailing sections are the same top-level blocks the file-side

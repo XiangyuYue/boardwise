@@ -272,6 +272,53 @@ class DesignModel:
         return sorted(set(self.duplicate_designators) | set(self.cross_page_designators))
 
 
+_OUTPUT_FLAGS = {"addintobom": "bom", "addintopcb": "pcb", "converttopcb": "pcb"}
+
+
+def output_exclusions(attributes: dict) -> dict[str, bool]:
+    """Only unanimous, explicit negatives at this level exclude an output."""
+    result = {}
+    for key, value in attributes.items():
+        flag = _OUTPUT_FLAGS.get(str(key).replace(" ", "").strip().casefold())
+        if flag:
+            negative = value is False or (
+                isinstance(value, str) and value.strip().casefold() in {"no", "false"}
+            )
+            result[flag] = result.get(flag, True) and negative
+    return result
+
+
+def record_product_exclusion(
+    model: DesignModel, ref: str, instance: str, attributes: dict, *, page: str = "",
+    defaults: dict | None = None, origin: str = "device",
+) -> bool:
+    """Product projection v1. Resolve both switches on this occurrence only."""
+    local = output_exclusions(attributes)
+    resolved = {**(defaults or {}), **local}
+    if not (resolved.get("bom") and resolved.get("pcb")):
+        return False
+    model.raw.setdefault("productExclusions", []).append({
+        "designator": ref, "id": instance, "page": page,
+        **{k: "instance" if k in local else origin for k in ("bom", "pcb")},
+    })
+    return True
+
+
+def skip_product_entry(model: DesignModel, ref: str, uid: str, props: dict, entry: dict, pins) -> bool:
+    """Filter one flat netlist entry, tracking any real collision before indexing."""
+    if record_product_exclusion(model, ref, uid, props, defaults=output_exclusions(entry), origin="entry"):
+        return True
+    if ref not in model.components:
+        return False
+    if ref not in model.duplicate_designators:
+        model.duplicate_designators.append(ref)
+    for pin in pins:
+        if pin.net:
+            model.unproven_nets[pin.net] = ()
+            model.unproven_reasons[pin.net] = (TRUNCATED_BY_DESIGNATOR, ref)
+    return True
+
+
 class MultiBoardProjectError(ValueError):
     """A single-board consumer was handed a multi-board project (040b §WI-2).
 

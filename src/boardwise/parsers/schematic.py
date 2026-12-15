@@ -76,6 +76,8 @@ from boardwise.core.model import (
     Net,
     Pin,
     ProjectModel,
+    output_exclusions,
+    record_product_exclusion,
 )
 from boardwise.core.partkind import METADATA_TYPE_KEYS
 
@@ -523,7 +525,7 @@ LIBRARY_CONVERT_KEY = "convert_to_pcb"
 
 
 def _collect_device_meta(
-    records: list[Any], parse_stats: ParseStats | None = None
+    records: list[Any], parse_stats: ParseStats | None = None, *, product_only: bool = False,
 ) -> dict[str, dict[str, Any]]:
     """DEVICE doc uuid -> the library metadata that only the DEVICE has.
 
@@ -578,6 +580,7 @@ def _collect_device_meta(
     """
     out: dict[str, dict[str, Any]] = {}
     uuid = ""
+    conflicting_flags = set()
     # Whether the *current* DEVICE document's first META has already been read:
     # per document, not per uuid, so a second META inside one document is the
     # same "already read" case it always was.
@@ -641,7 +644,11 @@ def _collect_device_meta(
             library_convert = attributes.get("Convert to PCB")
             if library_convert is not None:
                 meta[LIBRARY_CONVERT_KEY] = str(library_convert)
+            if product_only and (flags := output_exclusions(attributes)):
+                meta["output_exclusions"] = flags
         first = out.get(uuid)
+        if product_only and first is not None and first.get("output_exclusions") != meta.get("output_exclusions"):
+            conflicting_flags.add(uuid)
         if first is None:
             out[uuid] = meta
         elif first != meta and parse_stats is not None:
@@ -649,6 +656,8 @@ def _collect_device_meta(
             # is counted (see the docstring — only the model-visible projection
             # is compared, so a re-save that changed nothing readable is 0).
             parse_stats.conflicting_library_documents += 1
+    for key in conflicting_flags:
+        out[key].pop("output_exclusions", None)
     return out
 
 
@@ -880,7 +889,7 @@ def _wire_head_groups(records: list[Any]) -> set[str]:
     return groups
 
 
-def _split_page(records: list[Any], parse_stats: ParseStats | None = None) -> _PageSplit:
+def _split_page(records: list[Any], parse_stats: ParseStats | None = None, *, product_only: bool = False) -> _PageSplit:
     """Group page records into component instances, loose ATTRs, wire segments.
 
     A ``COMPONENT`` record owns the ATTR records that immediately follow it —
@@ -1040,6 +1049,10 @@ def _split_page(records: list[Any], parse_stats: ParseStats | None = None) -> _P
                 loose.append(_LooseAttr(page=page, body=body))
                 continue
             value = body.get("value")
+            if product_only and key in owner.attrs and output_exclusions({key: value}):
+                # Repeated contradictory ATTRs cannot prove an exclusion.
+                if output_exclusions({key: owner.attrs[key]}) != output_exclusions({key: value}):
+                    value = None
             owner.attrs[key] = "" if value is None else str(value)
             # The container id is the common parentId of the instance's own
             # ATTRs, and ``NO_CONNECT`` addresses a pin through it
@@ -2178,7 +2191,7 @@ def collect_part_placements(path: str | Path) -> dict[tuple[float, float], str]:
 
 
 def build_project_model(
-    path: str | Path, *, parse_stats: ParseStats | None = None
+    path: str | Path, *, parse_stats: ParseStats | None = None, product_only: bool = False,
 ) -> ProjectModel:
     """Parse a schematic project into **one :class:`BoardModel` per board**.
 
@@ -2196,9 +2209,9 @@ def build_project_model(
     stats = _stats_for(parse_stats, path, meta)
     records = _iter_schematic_records(text, stats)
 
-    split = _split_page(records, stats)
+    split = _split_page(records, stats, product_only=product_only)
     symbols = _collect_symbols(records, stats, pin_key=_pin_key_for(meta))
-    device_meta = _collect_device_meta(records, stats)
+    device_meta = _collect_device_meta(records, stats, product_only=product_only)
     # No ``stats``: the pass above already resolved this stream (all document
     # types) against it, so handing it here would count every duplicate group
     # twice. The titles are read from the same view either way.
@@ -2214,7 +2227,7 @@ def build_project_model(
         board_model = BoardModel(board=ref)
         _fill_board_model(
             board_model, _board_slice(split, ref.page_uuids), symbols, device_meta,
-            stats, footprint_titles, blocks,
+            stats, footprint_titles, blocks, product_only=product_only,
         )
         project.boards.append(board_model)
 
@@ -2333,6 +2346,7 @@ def _fill_board_model(
     stats: ParseStats,
     footprint_titles: dict[str, str],
     blocks: _BlockCatalogue,
+    *, product_only: bool = False,
 ) -> None:
     """Fill one board's model from the records of its own pages (040b §WI-2).
 
@@ -2393,6 +2407,12 @@ def _fill_board_model(
         local_symbol, block_reason = blocks.reading(inst)
         if local_symbol or block_reason:
             continue
+        meta = device_meta.get((inst.attrs.get("Device") or "").strip(), {})
+        if product_only and designator and record_product_exclusion(
+            model, designator, inst.record_id or inst.part_id, inst.attrs, page=inst.page,
+            defaults=meta.get("output_exclusions"),
+        ):
+            continue
         if not designator or designator.endswith("?"):
             # Power symbols and the title-block frame are not parts — but a
             # placement the *library* says is a part has to be reported when it
@@ -2408,7 +2428,6 @@ def _fill_board_model(
         # components were the symptom: without the symbol document the pins
         # never instantiate, and every connection they make is lost.
         symbol_uuid = _symbol_uuid_of(inst, device_meta)
-        meta = device_meta.get((inst.attrs.get("Device") or "").strip(), {})
         # Joined identity: the instance is the placement, the DEVICE META is
         # the library. See `resolve_component_identity` for why the empty
         # instance field must not shadow a populated library field.
@@ -2478,6 +2497,8 @@ def _fill_board_model(
             component.props["Convert to PCB"] = inst.attrs["Convert to PCB"]
         elif LIBRARY_CONVERT_KEY in meta:
             component.props["Convert to PCB"] = meta[LIBRARY_CONVERT_KEY]
+        if product_only:
+            component.props.update({k: v for k, v in inst.attrs.items() if k.startswith("Boardwise.")})
         # Count placements per page for the repeat classification below. The
         # first placement starts as the designator's root component; 552 later
         # proves same-physical-part units and adds their pins/nets to that root.

@@ -1716,7 +1716,8 @@ def test_the_rulebody_digest_covers_the_pcb_subpackage():
     # **676b1/679b（2026-11-30 全量实测）**：direct f5d1efa7 -> **3761b19d**。
     # `rules/params.py` 的电阻候选写出改为与 `parse_resistance_ohms` 同一读者
     # 对拍，只有会改变读数的拼写才补 `R`；`core/values.py` 不在本配方内。
-    assert old_digest == "3761b19d"
+    # M9 follow-up 1A adds the catalogue evidence check in rules/params.py.
+    assert old_digest == "c5f6bece"
     # **038Y4**：recursive 3f90b257 -> **1cc2bff3**。新文件 `rules/pcb/silkbody.py`
     # （`pcb-silk-under-body`）同样只在 `rules/pcb/` 里：递归口径看得见、直接
     # 口径（d345bfc0）不动。本批没有改动任何既有规则体——recursive 的移动只有
@@ -1759,7 +1760,7 @@ def test_the_rulebody_digest_covers_the_pcb_subpackage():
     # PCB 文档自己的板（新增 `_rule_scope` + `check` 的 scope），判定、阈值、规则集与
     # 文案都没有改；它是 `rules/pcb/` 下的文件，所以只有递归口径移动。指纹算法未改，
     # 新值取自当前这棵工作树（evidence/large-project-b09/REPORT.md §4）。
-    assert recursive == "7942b63e", (
+    assert recursive == "3bf5a05f", (
         "the measured value of the widened recipe over this tree; if a rule body "
         "changed since, update this together with the note in test_017"
     )

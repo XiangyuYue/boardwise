@@ -78,6 +78,25 @@ def analyze_protection(
     non-endpoint link. A declared ``protection`` is always included even when
     the caller did not name it.
     """
+    return _analyze(view, spec, single_opens)
+
+
+def operating_routes(view: NetlistView, spec: dict, entry_states: dict[str, str]) -> dict:
+    """Trace one inlet to every selected destination for each independent open."""
+    return _analyze(view, spec, None, entry_states=entry_states)
+
+
+def operating_traces(view: NetlistView, spec: dict, entry_states: dict[str, str]) -> dict:
+    """Conditional continuity only. Keys are actual entering pads of projected links.
+
+    The reverse trial walks the transposed graph from the same inlet, so all
+    loads can still share one pair of search trees for each independent open.
+    """
+    return {name: _analyze(view, spec, None, entry_states=entry_states, reverse=reverse)
+            for name, reverse in (("forward", False), ("reverse", True))}
+
+
+def _analyze(view, spec, single_opens, *, entry_states=None, reverse=False):
     if not isinstance(view, NetlistView):
         raise TypeError(
             "analyze_protection reads a NetlistView, "
@@ -139,6 +158,9 @@ def analyze_protection(
         name = link["ref"]
         if states.get(name) == "open":
             continue
+        if entry_states is not None:
+            link["entries"] = entry_states
+            link["transpose"] = reverse
         for pin in link["pins"]:
             net = pins[pin]
             if not net or net in unproven:
@@ -162,6 +184,9 @@ def analyze_protection(
                         trees[possible] = _search(adjacency, states, opened, pins[source], possible=possible)
                     if pins[load] in trees[possible]:
                         nets, steps = _walk(trees[possible], pins[load])
+                        if reverse:
+                            nets.reverse()
+                            steps = [{**s, "enter": s["leave"], "leave": s["enter"]} for s in reversed(steps)]
                         gaps.extend("states." + step["ref"] for step in steps if step["state"] == "unknown")
                         reading.update(status="unknown" if gaps else "reachable", nets=nets, steps=steps)
                         break
@@ -173,6 +198,10 @@ def analyze_protection(
                     "after": reading,
                     "impact": _impact(answer["before"]["status"], reading["status"]),
                 }
+
+    if entry_states is not None:
+        # Directed continuity alone does not prove fuse membership or coverage.
+        return loads
 
     # A load's gaps concern coverage. The document also accounts for missing
     # evidence in requested faults that leave this coverage conclusive.
@@ -390,9 +419,6 @@ def _search(
         for item in adjacency.get(net, ()):
             if item["ref"] == opened:
                 continue
-            state = states.get(item["ref"], "unknown")
-            if state == "open" or (state != "closed" and not possible):
-                continue
             first_net, second_net = item["nets"]
             if first_net is None or second_net is None:
                 continue
@@ -402,6 +428,12 @@ def _search(
             elif second_net == net and first_net not in parents:
                 enter, leave, dest = second_pin, first_pin, first_net
             else:
+                continue
+            state = states.get(item["ref"], "unknown")
+            if "entries" in item:
+                pad = leave if item["transpose"] else enter
+                state = item["entries"].get(pad, state)
+            if state == "open" or (state != "closed" and not possible):
                 continue
             parents[dest] = (
                 net,

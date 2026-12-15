@@ -52,6 +52,8 @@ from ..core.parts import (
 # way. The report's own `evidence` section is built in `cli.py` from the values
 # that run actually collected; this module only prints it.
 from .evidence import EVIDENCE_KEY, render_evidence_markdown
+from .reviewfront import evidence_line, front_page, render_front
+from .powerreview import power_headline, render_power_paths
 
 #: How the components were grouped, per module and for the report header.
 MODULE_BASIS_PAGE = "page"
@@ -5995,6 +5997,39 @@ def _drc_baseline(report: dict) -> dict:
     }
 
 
+def review_questions(report: dict) -> list[dict]:
+    """Project open questions from the current report, including after triage."""
+    questions = []
+    for i, board in enumerate((report.get("power_paths") or {}).get("boards", [])):
+        for j, item in enumerate(board["questions"]):
+            target = " / ".join(filter(None, [board["board"], item["target"]]))
+            questions.append({**item, "target": target, "kind": "power",
+                              "source": f"power_paths.boards[{i}].questions[{j}]"})
+    for index, row in enumerate((report.get("intent") or {}).get("required") or []):
+        questions.append({
+            "kind": "intent", "target": row.get("object") or row.get("where"),
+            "request": f"请确认{row.get('label') or row.get('key')}的设计要求",
+            "key": row.get("id"), "source": f"intent.required[{index}]",
+        })
+    for index, row in enumerate(report.get("needs_datasheet") or []):
+        target = [*map(str, row.get("boards") or []), str(row.get("part") or "")]
+        if row.get("pins"):
+            target.append("引脚 " + ", ".join(map(str, row["pins"])))
+        questions.append({
+            "kind": "datasheet", "target": " / ".join(filter(None, target)),
+            "request": "请提供核查依据，" + (row.get("reason") or "缺手册"),
+            "key": row.get("trigger"), "source": f"needs_datasheet[{index}]",
+        })
+    for index, slot in enumerate(report.get("warning_triage") or []):
+        if not triage_slot_is_closed(slot):
+            questions.append({
+                "kind": "triage", "target": slot.get("key") or slot.get("rule_id"),
+                "request": "请核实告警并记录判定依据", "key": slot.get("key"),
+                "source": f"warning_triage[{index}]",
+            })
+    return questions
+
+
 def board_report_section(
     report: dict, *, modules: list[dict] | None = None
 ) -> dict:
@@ -6029,6 +6064,7 @@ def board_report_section(
     """
     module_list = modules if modules is not None else (report.get("modules") or [])
     findings = report.get("findings") or []
+    drc = _drc_baseline(report)
     links = _board_links(report)
     pcb_titles = {link["pcb"] for link in links if link.get("pcb")}
 
@@ -6166,7 +6202,8 @@ def board_report_section(
             "机器细节（完整 message、evidence、定位链、规则等级）留在 `report.json` 的 "
             "findings[]，本表一个字都不新增结论。"
         ),
-        "drc": _drc_baseline(report),
+        "drc": drc,
+        "frontPage": front_page(report, drc),
         "boards": board_sections,
         "unassigned": [
             {
@@ -6181,6 +6218,7 @@ def board_report_section(
             for entry in unassigned
         ],
         "totals": _severity_counts(findings),
+        "questions": review_questions(report),
         "verdict": board_report_verdict(report),
     }
 
@@ -6224,6 +6262,9 @@ def render_board_report(
     verdict = section.get("verdict") or {}
     lines.append(f"### 整工程能不能投板：{verdict.get('line', '（无结论）')}")
     lines.append("")
+    if report.get("power_paths"):
+        lines.extend(["**供电路径**　" + power_headline(report["power_paths"]), ""])
+    lines.extend(render_front(section, report))
     lines.append(f"- 排序依据：{section.get('order', '')}")
     for layer in section.get("readingOrder") or []:
         lines.append(
@@ -6291,8 +6332,10 @@ def render_board_report(
             lines.append("")
             for entry in group.get("findings") or []:
                 lines.append(
-                    f"- **{_cell(entry.get('severity'))}** `{_cell(entry.get('board'))}` · "
+                    f"- <a id=\"review-finding-{entry['index']}\"></a>"
+                    f"**{_cell(entry.get('severity'))}** `{_cell(entry.get('board'))}` · "
                     f"{_cell(entry.get('line'))}"
+                    + evidence_line(entry, report)
                 )
             lines.append("")
     unassigned = section.get("unassigned") or []
@@ -6307,8 +6350,10 @@ def render_board_report(
         for entry in unassigned:
             reason = f"（{_cell(entry.get('why'))}）" if entry.get("why") else ""
             lines.append(
-                f"- **{_cell(entry.get('severity'))}** `{_cell(entry.get('board')) or '工程级'}` · "
+                f"- <a id=\"review-finding-{entry['index']}\"></a>"
+                f"**{_cell(entry.get('severity'))}** `{_cell(entry.get('board')) or '工程级'}` · "
                 f"{_cell(entry.get('line'))}{reason}"
+                + evidence_line(entry, report)
             )
         lines.append("")
     if with_parts:
@@ -6907,6 +6952,8 @@ def _render_report_markdown(lines: list[str], report: dict) -> None:
         + (f"，位号 {'、'.join(model.get('designators') or [])}" if model.get("designators") else ""),
         f"- 计数：{errors} ERROR / {warnings} WARN / {summary.get('infoCount', 0)} INFO",
     ])
+    if skipped := report.get("product_exclusions"):
+        lines.append(f"- 产品审查已排除 {len(skipped)} 个同时声明不进 BOM 和 PCB 的实例。明细见 JSON 的 product_exclusions。")
     if len(boards) > 1:
         # 040b: the totals above are sums over the boards; without this line
         # "155 器件" would read as one netlist's worth.
@@ -7285,6 +7332,8 @@ def _render_report_markdown(lines: list[str], report: dict) -> None:
         lambda: lines.append(render_part_section(report).rstrip()),
     )
     lines.append("")
+    if report.get("power_paths"):
+        _render_guarded(lines, "供电路径", lambda: lines.extend(render_power_paths(report["power_paths"])))
     lines.append(f"## 规则 findings（{len(findings)}）")
     lines.append("")
     if not findings:

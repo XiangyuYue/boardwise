@@ -94,7 +94,19 @@ def test_owner_manifest_covers_review_commands():
     # 0.6.6 adds `engines/lcedaapply.py` (assembly) — 179.
     # official-CLI consumption adds `engines/officialcli.py` (review) — 180.
     assert data["modules"]["engines/protection.py"] == "review"  # 068Q2e
-    assert len(data["modules"]) == 181
+    assert data["modules"]["core/pcbreturn.py"] == "review"
+    assert data["modules"]["core/pcbpower.py"] == "review"  # 068Q2c
+    assert data["modules"]["engines/reviewfront.py"] == "review"
+    assert data["modules"]["engines/powerroles.py"] == "review"
+    assert data["modules"]["engines/powerreview.py"] == "review"
+    assert data["modules"]["engines/powersources.py"] == "review"
+    assert data["modules"]["engines/powerbudget.py"] == "review"
+    assert data["modules"]["engines/powerfacts.py"] == "review"
+    assert data["modules"]["engines/powerpcb.py"] == "review"
+    assert data["modules"]["engines/powerconversion.py"] == "review"
+    assert data["modules"]["engines/powermodules.py"] == "review"
+    assert data["modules"]["engines/powerevents.py"] == "review"
+    assert len(data["modules"]) == 193
     assert test_owner_rules.LEGACY_EDGES == frozenset()
 
 

@@ -378,6 +378,25 @@ def test_resume_with_an_implicit_board_uuid_matches_uninterrupted(
 # --------------------------------------------------------------------------
 
 
+def test_resume_cannot_reuse_pre_product_rows(tmp_path, monkeypatch, capsys):
+    project = _archive(tmp_path / "two.epro2", _stream())
+    out = tmp_path / "out"
+    _rules(monkeypatch, _interrupt_on("Board B"))
+    code, _, progress = _run(project, out)
+    assert code == 130
+    run_id = progress["runId"]
+    path = _partials(out)[0]
+    partial = _partial(out, run_id)
+    assert partial["identity"]["engine"].pop("productScope") == "boardwise.productScope/1"
+    path.write_text(json.dumps(partial), encoding="utf-8")
+    before = _sha(path)
+    capsys.readouterr()
+    _rules(monkeypatch, _Quiet())
+    code, report, _ = _run(project, out, "--resume", run_id)
+    assert code == 2 and report is None and _sha(path) == before
+    assert "identity.engine" in capsys.readouterr().err
+
+
 def test_resume_refuses_changed_input_identity(tmp_path, monkeypatch, capsys):
     project = _archive(tmp_path / "two.epro2", _stream())
     out = tmp_path / "out"

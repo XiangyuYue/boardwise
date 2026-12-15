@@ -24,7 +24,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from ..core.model import Component, DesignModel, Net, Pin
+from ..core.model import Component, DesignModel, Net, Pin, skip_product_entry
 
 __all__ = [
     "RAW_TOP_LEVEL_KEYS",
@@ -137,14 +137,14 @@ def _clean(value: Any) -> Any:
     return "" if value is None else value
 
 
-def parse_enet(path: str | Path) -> DesignModel:
+def parse_enet(path: str | Path, *, product_only: bool = False) -> DesignModel:
     """Parse an ``.enet`` file into a :class:`DesignModel`."""
     text = Path(path).read_text(encoding="utf-8-sig")
     data = json.loads(text)
-    return enet_dict_to_model(data)
+    return enet_dict_to_model(data, product_only=product_only)
 
 
-def enet_dict_to_model(data: dict[str, Any]) -> DesignModel:
+def enet_dict_to_model(data: dict[str, Any], *, product_only: bool = False) -> DesignModel:
     """Build a :class:`DesignModel` from an already-decoded ``.enet`` dict.
 
     Raises :class:`NetlistShapeError` — one sentence with the position — when the
@@ -178,6 +178,8 @@ def enet_dict_to_model(data: dict[str, Any]) -> DesignModel:
                     net=net,
                 )
             )
+        if product_only and skip_product_entry(model, designator, uid, props, comp, pins):
+            continue
         model.components[designator] = Component(
             uid=uid,
             designator=designator,

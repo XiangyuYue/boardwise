@@ -741,6 +741,7 @@ def test_the_report_carries_the_provenance_a_run_has_to_record():
     # what `parts classify` writes. Decision semantics are pinned in
     # `tests/test_527_parts_classify.py` (126a ledger).
     # 187A/187B/189A1's entries live in test_126a only (this note is the pointer).
+    # M9 后续 1A 的归档阻值核对改变规则体，成员不变，实测见 126a。
     # The running ledger with the pinned values is
     # `tests/test_126a_pcb_review_plumbing.py`; this note is the pointer to it.
     # Both are measured, not guessed - `tests/test_126a_pcb_review_plumbing.py`

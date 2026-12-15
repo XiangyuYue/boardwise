@@ -42,8 +42,9 @@ module to them. The measured facts this module depends on:
   synthetic unit assertion only
   (``test_the_pin_transform_is_rotate_then_mirror[90-y-…]``).
   Wires connect at their end points; a junction or a label connects to every
-  wire that passes through its point; same-named power symbols and global
-  labels are one net everywhere, same-named local labels one net on their
+  wire that passes through its point; same-named power input symbols and global
+  labels are one net everywhere. ERC power flags do not name nets.
+  Same-named local labels are one net on their
   sheet. A wire end on another wire's interior with no junction there is
   *not* a connection — the case is reported, never guessed.
 * **Net names** follow KiCad's netlister except for one deliberate change: a
@@ -721,6 +722,8 @@ def schematic_connectivity(path: str | Path) -> SchematicConnectivity:
         unit = int(_num(_arg(sym, "unit", default=1), 1))
         style = int(_num(_arg(sym, "body_style", default=_arg(sym, "convert", default=1)), 1))
         props = _properties(sym)
+        if str(_arg(sym, 'dnp', default='no')).lower() == 'yes':
+            props['kicad_dnp'] = 'yes'
         item = _Placed(
             uuid=str(_arg(sym, "uuid", default="")),
             lib_id=lib_id,
@@ -792,7 +795,11 @@ def schematic_connectivity(path: str | Path) -> SchematicConnectivity:
         if not item.is_power:
             continue
         value = item.props.get("Value", "")
-        for _pin, point in item.pins:
+        for pin, point in item.pins:
+            # A PWR_FLAG declares a driver for ERC on its local wire. Sharing
+            # its display value never shorts separate rails together.
+            if pin.etype == "power_out" or not value.strip():
+                continue
             names.setdefault(uf.find(_key(*point)), []).append((0, value, "power"))
     # Same-named power / global / local labels are one net (one flat sheet).
     by_name: dict[str, Any] = {}
@@ -832,10 +839,33 @@ def schematic_connectivity(path: str | Path) -> SchematicConnectivity:
                                  dangling_tees=sorted(set(dangling)), version=version)
 
 
+def _split_unit_refs(placed: list[_Placed]) -> set[str]:
+    """Recognise disjoint units of one package before detecting collisions."""
+    groups: dict[str, list[_Placed]] = {}
+    for item in placed:
+        if not item.is_power and item.ref and not item.ref.startswith('#'):
+            groups.setdefault(item.ref, []).append(item)
+    result = set()
+    for ref, items in groups.items():
+        first = items[0]
+        if (len(items) < 2 or '?' in ref or not first.props.get('Value')
+                or len({i.uuid for i in items if i.uuid}) != len(items)
+                or any(i.lib_id != first.lib_id or i.props != first.props for i in items)):
+            continue
+        units = [{pin.unit for pin, _ in i.pins} for i in items]
+        if any(len(u) != 1 or 0 in u for u in units) or len(set.union(*units)) != len(items):
+            continue
+        numbers = [pin.number.strip() for i in items for pin, _ in i.pins]
+        if all(numbers) and len(numbers) == len(set(numbers)):
+            result.add(ref)
+    return result
+
+
 def read_kicad_schematic_model(path: str | Path) -> DesignModel:
     """The schematic view of a flat KiCad schematic as a :class:`DesignModel`.
 
-    Repeated designators follow the EasyEDA reader's contract (049 / 105 / 107):
+    Disjoint library units of a single package contribute pins to one component.
+    Other repeated designators follow the EasyEDA reader's contract (049 / 105 / 107):
     the **first** placement in the file is the component, the name lands in
     ``duplicate_designators``, a later placement writes no net member, and every
     net it would have joined is filed in ``unproven_nets`` with the
@@ -848,12 +878,14 @@ def read_kicad_schematic_model(path: str | Path) -> DesignModel:
     nets: dict[str, Net] = {}
     dropped_on: dict[str, list[str]] = {}
     seen: dict[str, int] = {}
+    supply_inputs: dict[str, list[str]] = {}
+    split = _split_unit_refs(solved.placed)
     for index, item in enumerate(solved.placed):
         if item.is_power or not item.ref or item.ref.startswith("#"):
             continue
-        seen[item.ref] = seen.get(item.ref, 0) + 1
-        keep = item.ref not in model.components
-        if keep:
+        seen[item.ref] = 1 if item.ref in split else seen.get(item.ref, 0) + 1
+        keep = item.ref in split or item.ref not in model.components
+        if item.ref not in model.components:
             component = _component(item.uuid, item.ref, item.props)
             component.props["kicad_lib_id"] = item.lib_id
             model.components[item.ref] = component
@@ -861,6 +893,8 @@ def read_kicad_schematic_model(path: str | Path) -> DesignModel:
             net_name = solved.net_of.get((index, pin.number))
             if keep:
                 model.components[item.ref].pins.append(Pin(number=pin.number, name=pin.name, net=net_name))
+                if pin.etype == 'power_in':
+                    supply_inputs.setdefault(item.ref, []).append(pin.number)
             if net_name is None:
                 continue
             net = nets.setdefault(net_name, Net(name=net_name))
@@ -893,6 +927,7 @@ def read_kicad_schematic_model(path: str | Path) -> DesignModel:
         "source": "kicad-schematic",
         "file": str(path),
         "kicadVersion": solved.version,
+        "powerInputPins": supply_inputs,
         "netNamedBy": dict(sorted(solved.named_by.items())),
         "danglingTees": [list(p) for p in solved.dangling_tees],
     }

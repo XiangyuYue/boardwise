@@ -1320,11 +1320,11 @@ def load_board_model(source: str | Path) -> DesignModel:
     if suffix == ".enet":
         from ..parsers.enet import parse_enet
 
-        return parse_enet(path)
+        return parse_enet(path, product_only=True)
     if suffix == ".epro2":
         from ..parsers.schematic import build_project_model
 
-        return build_project_model(path)
+        return build_project_model(path, product_only=True)
     raise ValueError(
         f"{path}: unsupported board source {suffix or '(no suffix)'}; "
         "expected .epro2 or .enet"
