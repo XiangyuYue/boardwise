@@ -13,6 +13,10 @@
 # `tools.differential_compare.write_text_lf`, which writes '\n' explicitly.
 /contracts/**/*.json text eol=lf
 
+# The module-import manifests also hash both copies of the upstream license.
+/contracts/module-import/LICENSE text eol=lf
+/blocklib/modules/upstream/LICENSE text eol=lf
+
 # The symbol book and the module catalog/manifest record SHA-256 of file *bytes*:
 # `index.profileBookSha256` hashes profiles.json whole, and manifest.json pins the
 # digest of every generated module file. With `core.autocrlf=true` (this repo's

@@ -41,11 +41,10 @@ PLUGIN_PKG = REPO / "dsh-plugin" / "package.json"
 PLUGIN_README = REPO / "dsh-plugin" / "README.md"
 ROOT_PLUGIN_PKG = REPO / "package.json"
 
-# 067: peer range and the dsh versions we actually ran, kept in lockstep with
-# dsh-plugin/README.md "已验证的 dsh 版本". Widening/narrowing the range or
-# leaving a stale README is a release judgment — make it a red test instead.
-PEER_RANGE = ">=0.0.1-rc.1 <0.3.0 || >=0.1.7-rc.2 <0.2.0-0 || >=0.2.0-rc.1 <0.3.0-0"
-VERIFIED_DSH = ("0.1.7-rc.2", "0.2.0-rc.1")
+# Since 0.6.7, session-store supplies the runtime values. Historical matrix
+# entries stay documented but do not broaden the current runtime contract.
+DSH_PEER_RANGE = ">=0.2.3-alpha.4 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0"
+VERIFIED_DSH = ("0.1.7-rc.2", "0.2.0-rc.1", "0.3.0-rc.1")
 
 # The fourteen command paths the plugin wrapped when 595 landed, plus 652's
 # two netlist-query doors, 562E's multi-hop `pcb path`, and the five official
@@ -479,13 +478,13 @@ def _plugin_package() -> dict:
 
 
 def test_peer_range_is_the_one_we_tested():
-    """`<0.2.0` hard-fails `npm install` against dsh-tools 0.2.x (066 §2b)."""
-    peers = _plugin_package()["peerDependencies"]
-    assert peers["@deepseek-ai/dsh-tools"] == PEER_RANGE, (
-        f"dsh-tools peer range drifted: {peers['@deepseek-ai/dsh-tools']!r} != "
-        f"{PEER_RANGE!r} — if the range moved deliberately, re-run the dsh matrix "
-        "(outputs/066_dsh_matrix/) and update README 已验证的 dsh 版本 together"
-    )
+    """The loader and npm must enforce the same post-session-store range."""
+    package = _plugin_package()
+    assert package["engines"]["dsh"] == DSH_PEER_RANGE
+    for suffix in ("tools", "session", "session-projection", "session-store"):
+        key = f"@deepseek-ai/dsh-{suffix}"
+        assert package["peerDependencies"][key] == DSH_PEER_RANGE, key
+    assert DSH_PEER_RANGE in PLUGIN_README.read_text(encoding="utf-8")
 
 
 def test_root_shim_declares_the_same_dsh_runtime_requirement():

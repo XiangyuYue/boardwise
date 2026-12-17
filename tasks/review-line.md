@@ -59,15 +59,17 @@ import review。Finding、severity、mode 与报告措辞仍归 review；B1–B3
 
 - [M9 后续复验](../outputs/review/l4_next/acceptance.md)完成历史位号核查、阻值双证据、信号接口、器件工况与串联铜损开发。定向 L2 通过 1,513 项。独立新样本首次执行 8/9，7 项相符，解封后修复回归 9/9。**L4 未通过**，独立高风险真值与实际板况仍缺证。[逐项证据](../outputs/review/l4_next/index.html)和[工程核对清单](../outputs/review/l4_next/engineering.xlsx)可按位号、板和证据状态核对。
 
-- [M4–M9 供电与功能联合审查](l4_usage.md)已接入离线 `review` 和 `checkup`。定向 L2 通过 1086 项，未打包。**L4 未通过**。独立补测执行 8/14，高风险缺陷召回缺少真值。[逐项核对](../outputs/review/l4/index.html)可筛选首次盲测、已见样本回归和独立补测。[验收记录](../outputs/review/l4/acceptance.md)列出定量边界、历史漏检和复跑证据。
+- [M4–M9 供电与功能联合审查](l4_usage.md)已接入离线 `review` 和 `checkup`。定向 L2 通过 1086 项，随 v0.6.8-rc.1 预发布候选打包。**L4 未通过**。独立补测执行 8/14，高风险缺陷召回缺少真值。[逐项核对](../outputs/review/l4/index.html)可筛选首次盲测、已见样本回归和独立补测。[验收记录](../outputs/review/l4/acceptance.md)列出定量边界、历史漏检和复跑证据。
 
-- [多入口供电与切换](power_m2c.md)已完成离线验收。[10 个可切换案例](../outputs/review/power_m2c/index.html)可查看入口间回供、逐负载供电和单点开路。[验收记录](../outputs/review/power_m2c/acceptance.md)列出证据和适用边界。定向 L2 通过 676 项，未打包。
+- [审查线资产索引](../docs/review-assets.md)记录供电与功能审查的模块责任、真实消费路径、扩展器件与工况的改动入口及定向测试。它是源码导航，不替代任务验收或独立留出真值；当前 L4 仍未通过。
 
-- [指定工况下的供电方向与反向回供](power_m2b.md)已完成离线验收。[11 组接线和工况](../outputs/review/power_m2b/index.html)可切换单点开路，核对进出引脚与手册依据。定向 L2 通过 549 项，未打包。
+- [多入口供电与切换](power_m2c.md)已完成离线验收。[10 个可切换案例](../outputs/review/power_m2c/index.html)可查看入口间回供、逐负载供电和单点开路。[验收记录](../outputs/review/power_m2c/acceptance.md)列出证据和适用边界。定向 L2 通过 676 项，纳入 v0.6.8-rc.1。
 
-- [受控供电路径 · 开关与 MOSFET](power_m2a.md)已完成离线验收。[五组接线对照](../outputs/review/power_m2a/index.html)可以查看通流假设、单点开路与保护件所在支路的关系。定向 L2 通过 488 项，未打包。
+- [指定工况下的供电方向与反向回供](power_m2b.md)已完成离线验收。[11 组接线和工况](../outputs/review/power_m2b/index.html)可切换单点开路，核对进出引脚与手册依据。定向 L2 通过 549 项，纳入 v0.6.8-rc.1。
 
-- [第一里程碑 · 主动审查供电路径](power_m1.md)已接入 `review` 和 `checkup`。可查看[三种装配状态的实测结果](../outputs/review/power_m1/index.html)和[验收范围](../outputs/review/power_m1/acceptance.md)。离线验收完成，未发布。
+- [受控供电路径 · 开关与 MOSFET](power_m2a.md)已完成离线验收。[五组接线对照](../outputs/review/power_m2a/index.html)可以查看通流假设、单点开路与保护件所在支路的关系。定向 L2 通过 488 项，纳入 v0.6.8-rc.1。
+
+- [第一里程碑 · 主动审查供电路径](power_m1.md)已接入 `review` 和 `checkup`。可查看[三种装配状态的实测结果](../outputs/review/power_m1/index.html)和[验收范围](../outputs/review/power_m1/acceptance.md)。离线验收完成，随 v0.6.8-rc.1 预发布候选打包。
 
 - [068Q2e 逐负载保护路径](review_quality_068q2e.md)已接入 `review-net --protection`，可查旁路、反向回供及单个器件开路的影响。
 
