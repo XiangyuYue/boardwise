@@ -1,0 +1,41 @@
+{
+  "negative_control": {
+    "kind": "single reported box removed from solids/bodies/flag_walls for this call",
+    "baseline_lead": null,
+    "trials": 152,
+    "hits": [
+      {
+        "removed_box": [
+          134.5,
+          567.5,
+          155.5,
+          587.0
+        ],
+        "mapped_to": [
+          [
+            "flag-wall",
+            "index4",
+            "",
+            ""
+          ]
+        ],
+        "anchor": [
+          180.0,
+          585.0
+        ],
+        "lead": [
+          [
+            120.0,
+            585.0
+          ],
+          [
+            180.0,
+            585.0
+          ]
+        ],
+        "hang": 1.0,
+        "crossings": []
+      }
+    ]
+  }
+}

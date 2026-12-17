@@ -1,0 +1,72 @@
+{
+  "R2_body": [
+    115.5,
+    594.5,
+    124.5,
+    615.5
+  ],
+  "pins": {
+    "R2.1": [
+      120.0,
+      625.0
+    ],
+    "R2.2": [
+      120.0,
+      585.0
+    ],
+    "C5.1": [
+      125.0,
+      585.0
+    ],
+    "C5.2": [
+      125.0,
+      545.0
+    ]
+  },
+  "VCC_lead": [
+    [
+      125.0,
+      585.0
+    ],
+    [
+      125.0,
+      645.0
+    ]
+  ],
+  "R2_body_right_to_VCC_lead_gap": 0.5,
+  "R2_2_to_C5_1_horizontal_gap": 5.0,
+  "R2_1_group": [
+    "R2.1",
+    "U1.12"
+  ],
+  "C5_1_group": [
+    "C1.1",
+    "C2.1",
+    "C3.1",
+    "C4.1",
+    "C5.1",
+    "R1.1",
+    "U1.16",
+    "U1.29",
+    "U1.32",
+    "U1.48",
+    "U1.64"
+  ],
+  "R2_2_group": [
+    "C1.2",
+    "C2.2",
+    "C3.2",
+    "C4.2",
+    "C5.2",
+    "C6.2",
+    "R2.2",
+    "U1.15",
+    "U1.27",
+    "U1.31",
+    "U1.47",
+    "U1.63"
+  ],
+  "zero_width_box_crossing": null,
+  "hard_violations": [],
+  "interpretation": "0.5-unit body-to-wire clearance is visually touching at 4x; no exact box crossing and no electrical short are asserted"
+}

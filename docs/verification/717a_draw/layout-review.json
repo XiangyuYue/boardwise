@@ -1,0 +1,212 @@
+{
+  "ok": true,
+  "candidates": 1,
+  "geometry_sha256": "9f830746ca4b616d26cf0ac8b3cd10e6682cb1cb0eb1562c4c277702ed81bf8d",
+  "saved_grammar_findings": [],
+  "hard_violations": [],
+  "grammar_findings": [],
+  "p44": {
+    "P1": {
+      "R1.2_to_U1.7": 135.0,
+      "R2.2_to_U1.12": 315.0,
+      "status": "unverified"
+    },
+    "P2": {
+      "flags_by_net": {
+        "VCC_3V3": 11,
+        "GND": 1
+      },
+      "status": "unverified"
+    },
+    "P3": {
+      "segments": [
+        {
+          "index": 0,
+          "net": "GND",
+          "path": 790.0,
+          "direct": 480.0,
+          "excess": 310.0
+        },
+        {
+          "index": 1,
+          "net": "GND",
+          "path": 420.0,
+          "direct": 420.0,
+          "excess": 0.0
+        },
+        {
+          "index": 2,
+          "net": "GND",
+          "path": 5.0,
+          "direct": 5.0,
+          "excess": 0.0
+        },
+        {
+          "index": 3,
+          "net": "GND",
+          "path": 60.0,
+          "direct": 60.0,
+          "excess": 0.0
+        },
+        {
+          "index": 4,
+          "net": "GND",
+          "path": 235.0,
+          "direct": 235.0,
+          "excess": 0.0
+        },
+        {
+          "index": 5,
+          "net": "GND",
+          "path": 60.0,
+          "direct": 60.0,
+          "excess": 0.0
+        },
+        {
+          "index": 6,
+          "net": "GND",
+          "path": 110.0,
+          "direct": 110.0,
+          "excess": 0.0
+        },
+        {
+          "index": 7,
+          "net": "GND",
+          "path": 35.0,
+          "direct": 35.0,
+          "excess": 0.0
+        },
+        {
+          "index": 8,
+          "net": "GND",
+          "path": 25.0,
+          "direct": 25.0,
+          "excess": 0.0
+        },
+        {
+          "index": 9,
+          "net": "GND",
+          "path": 55.0,
+          "direct": 55.0,
+          "excess": 0.0
+        },
+        {
+          "index": 10,
+          "net": "GND",
+          "path": 125.0,
+          "direct": 125.0,
+          "excess": 0.0
+        },
+        {
+          "index": 11,
+          "net": "VCC_3V3",
+          "path": 10.0,
+          "direct": 10.0,
+          "excess": 0.0
+        },
+        {
+          "index": 12,
+          "net": "VCC_3V3",
+          "path": 30.0,
+          "direct": 30.0,
+          "excess": 0.0
+        },
+        {
+          "index": 13,
+          "net": "VCC_3V3",
+          "path": 30.0,
+          "direct": 30.0,
+          "excess": 0.0
+        },
+        {
+          "index": 14,
+          "net": "VCC_3V3",
+          "path": 30.0,
+          "direct": 30.0,
+          "excess": 0.0
+        },
+        {
+          "index": 15,
+          "net": "VCC_3V3",
+          "path": 60.0,
+          "direct": 60.0,
+          "excess": 0.0
+        },
+        {
+          "index": 16,
+          "net": "VCC_3V3",
+          "path": 30.0,
+          "direct": 30.0,
+          "excess": 0.0
+        },
+        {
+          "index": 17,
+          "net": "VCC_3V3",
+          "path": 42.5,
+          "direct": 42.5,
+          "excess": 0.0
+        },
+        {
+          "index": 18,
+          "net": "VCC_3V3",
+          "path": 55.0,
+          "direct": 55.0,
+          "excess": 0.0
+        },
+        {
+          "index": 19,
+          "net": "VCC_3V3",
+          "path": 30.0,
+          "direct": 30.0,
+          "excess": 0.0
+        },
+        {
+          "index": 20,
+          "net": "VCC_3V3",
+          "path": 55.0,
+          "direct": 55.0,
+          "excess": 0.0
+        },
+        {
+          "index": 21,
+          "net": "VCC_3V3",
+          "path": 55.0,
+          "direct": 55.0,
+          "excess": 0.0
+        },
+        {
+          "index": 22,
+          "net": "NRST_N",
+          "path": 115.0,
+          "direct": 115.0,
+          "excess": 0.0
+        },
+        {
+          "index": 23,
+          "net": "BOOT0_N",
+          "path": 645.0,
+          "direct": 295.0,
+          "excess": 350.0
+        },
+        {
+          "index": 24,
+          "net": "GND",
+          "path": 55.0,
+          "direct": 55.0,
+          "excess": 0.0
+        }
+      ],
+      "largest_excess": 350.0,
+      "status": "unverified"
+    },
+    "P4": {
+      "origin_span": [
+        390.0,
+        130.0
+      ],
+      "status": "unverified"
+    }
+  },
+  "fixture_source": "tests/fixtures/drawapply/library.json::PWR-OUT fixture alias, not a new host measurement",
+  "visual_review": "required"
+}

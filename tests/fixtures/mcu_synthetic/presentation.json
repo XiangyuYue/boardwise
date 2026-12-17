@@ -1,0 +1,61 @@
+{
+ "kind": "boardwise-presentation-spec",
+ "specVersion": 1,
+ "grammarRef": "ic-periphery",
+ "sidePreferences": {
+  "input": "left",
+  "output": "right",
+  "power": "top",
+  "gnd": "bottom"
+ },
+ "modules": [
+  {
+   "id": "mcu",
+   "parts": [
+    "U1",
+    "C1",
+    "C2",
+    "C3",
+    "C4",
+    "C5",
+    "R1",
+    "R2",
+    "C6"
+   ],
+   "role": "mcu",
+   "core": "U1"
+  }
+ ],
+ "islands": [
+  {
+   "id": "mcu",
+   "role": "control",
+   "parts": [
+    "U1",
+    "C1",
+    "C2",
+    "C3",
+    "C4",
+    "C5",
+    "R1",
+    "R2",
+    "C6"
+   ],
+   "owner": "U1",
+   "kind": "core",
+   "group": "mcu"
+  }
+ ],
+ "mainPaths": [
+  {
+   "id": "nrst",
+   "chain": [
+    "net:VCC_3V3",
+    "part:R1",
+    "net:NRST_N",
+    "part:C6",
+    "net:GND"
+   ]
+  }
+ ]
+}

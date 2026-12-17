@@ -10,35 +10,29 @@ non-MCU counterexample proves the trigger is route structure, not a net name.
 """
 
 from dataclasses import replace
-import json
 from pathlib import Path
 from types import SimpleNamespace
 
-from boardwise.core.circuitspec import CircuitSpec
 from boardwise.core.presentationspec import PresentationSpec
 from boardwise.core.symbolprofile import SymbolPin, SymbolPose, SymbolProfile
 from boardwise.engines import drawcompiler as dc
 from boardwise.engines import readability
 from boardwise.engines.drawapply import load_library
 
+import mcu_synthetic
+
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / ".tmp_068d1/inputs/mcu/boardwise"
 FIXTURE = ROOT / "tests/fixtures/drawapply/library.json"
 
 
 def _compile_original_mcu():
-    circuit = CircuitSpec.load(SOURCE / "circuit.json")
-    raw = json.loads((SOURCE / "presentation.json").read_text(encoding="utf-8-sig"))
+    circuit = mcu_synthetic.circuit()
+    raw = mcu_synthetic.presentation_dict()
     assert "localLabelObligations" not in raw
     raw["textPlacement"] = "native-attr"
     assert "localLabelObligations" not in raw
     presentation = PresentationSpec.from_dict(raw)
-    book = load_library(SOURCE / "profiles.json")
-    book["PWR-VCC_3V3"] = replace(
-        load_library(FIXTURE)["PWR-OUT"],
-        symbol_ref="PWR-VCC_3V3",
-        source="tests/fixtures/drawapply/library.json::PWR-OUT fixture alias",
-    )
+    book = mcu_synthetic.book()
     budget = dc.CompileBudget(page_box=(0, 0, 1170, 825))
     digest_before = presentation.sha256()
     result = dc.compile(circuit, presentation, book, budget)

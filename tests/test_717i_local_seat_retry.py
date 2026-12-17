@@ -14,24 +14,18 @@ ends on a placed branch pin yields a target, and the walk moves only outward,
 only in grid steps, stopping on the first complete build that passes.
 """
 
-from dataclasses import dataclass, replace
-import json
+from dataclasses import dataclass
 import math
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from boardwise.core.circuitspec import CircuitSpec
 from boardwise.core.presentationspec import PresentationSpec
 from boardwise.core.symbolprofile import SymbolPin, SymbolPose, SymbolProfile
 from boardwise.engines import drawcompiler as dc
 from boardwise.engines import readability
-from boardwise.engines.drawapply import load_library
 
-ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / ".tmp_068d1/inputs/mcu/boardwise"
-FIXTURE = ROOT / "tests/fixtures/drawapply/library.json"
+import mcu_synthetic
 
 
 # ------------------------------------------------- generic seat retry
@@ -206,23 +200,16 @@ _CACHE = {}
 def _mcu(explicit):
     if explicit in _CACHE:
         return _CACHE[explicit]
-    circuit = CircuitSpec.load(SOURCE / "circuit.json")
-    raw = json.loads((SOURCE / "presentation.json").read_text(encoding="utf-8-sig"))
+    circuit = mcu_synthetic.circuit()
+    raw = mcu_synthetic.presentation_dict()
     raw["textPlacement"] = "native-attr"
     if explicit:
         raw["localLabelObligations"] = list(raw.get("localLabelObligations", [])) + [{
             "nets": ["BOOT0_N"], "note": "paired labels for the long two-pin signal",
         }]
-    source_raw = json.loads(
-        (SOURCE / "presentation.json").read_text(encoding="utf-8-sig")
-    )
+    source_raw = mcu_synthetic.presentation_dict()
     presentation = PresentationSpec.from_dict(raw)
-    book = load_library(SOURCE / "profiles.json")
-    fixture = load_library(FIXTURE)
-    book["PWR-VCC_3V3"] = replace(
-        fixture["PWR-OUT"], symbol_ref="PWR-VCC_3V3",
-        source="tests/fixtures/drawapply/library.json::PWR-OUT fixture alias",
-    )
+    book = mcu_synthetic.book()
     budget = dc.CompileBudget(page_box=(0, 0, 1170, 825))
     digest_before = presentation.sha256()
     result = dc.compile(circuit, presentation, book, budget)

@@ -1,0 +1,872 @@
+{
+ "profiles": [
+  {
+   "body": [
+    -10.5,
+    -4.5,
+    10.5,
+    4.5
+   ],
+   "pins": [
+    {
+     "number": "1",
+     "name": "1",
+     "tip": [
+      -20.0,
+      0.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "2",
+     "name": "2",
+     "tip": [
+      20.0,
+      0.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    }
+   ],
+   "symbolRef": "SYN-R-2P",
+   "title": "Synthetic two-pin resistor symbol",
+   "texts": [
+    {
+     "kind": "reference",
+     "x": -10.0,
+     "y": 5.0
+    },
+    {
+     "kind": "value",
+     "x": -10.0,
+     "y": -15.0
+    },
+    {
+     "kind": "reference",
+     "x": 7.0,
+     "y": 0.0,
+     "rotation": 90.0,
+     "mirror": false
+    },
+    {
+     "kind": "value",
+     "x": 7.0,
+     "y": -10.0,
+     "rotation": 90.0,
+     "mirror": false
+    },
+    {
+     "kind": "reference",
+     "x": 10.0,
+     "y": 0.0,
+     "rotation": 270.0,
+     "mirror": false
+    },
+    {
+     "kind": "value",
+     "x": 10.0,
+     "y": -10.0,
+     "rotation": 270.0,
+     "mirror": false
+    }
+   ]
+  },
+  {
+   "body": [
+    -5.5,
+    -8.5,
+    5.5,
+    8.5
+   ],
+   "pins": [
+    {
+     "number": "1",
+     "name": "1",
+     "tip": [
+      -15.0,
+      -0.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "2",
+     "name": "2",
+     "tip": [
+      15.0,
+      0.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    }
+   ],
+   "symbolRef": "SYN-C-2P",
+   "title": "Synthetic two-pin capacitor symbol",
+   "texts": [
+    {
+     "kind": "reference",
+     "x": -5.0,
+     "y": 10.0
+    },
+    {
+     "kind": "value",
+     "x": -5.0,
+     "y": -20.0
+    },
+    {
+     "kind": "reference",
+     "x": 15.0,
+     "y": -5.0,
+     "rotation": 90.0,
+     "mirror": false
+    },
+    {
+     "kind": "value",
+     "x": 15.0,
+     "y": -15.0,
+     "rotation": 90.0,
+     "mirror": false
+    }
+   ]
+  },
+  {
+   "body": [
+    -10.0,
+    0.0,
+    10.0,
+    0.0
+   ],
+   "pins": [
+    {
+     "number": "1",
+     "name": "1",
+     "tip": [
+      -20.0,
+      0.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "2",
+     "name": "2",
+     "tip": [
+      20.0,
+      0.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    }
+   ],
+   "symbolRef": "SYN-C-2P-WIDE",
+   "title": "Synthetic two-pin capacitor symbol, wide body"
+  },
+  {
+   "body": [
+    -85.5,
+    -165.5,
+    85.5,
+    165.5
+   ],
+   "kind": "boardwise-symbol-profile",
+   "pinTexts": {
+    "offsets": {},
+    "pins": {}
+   },
+   "pins": [
+    {
+     "number": "1",
+     "name": "VBAT",
+     "tip": [
+      -95.0,
+      155.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "2",
+     "name": "PC13",
+     "tip": [
+      -95.0,
+      145.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "3",
+     "name": "PC14-OSC32_IN",
+     "tip": [
+      -95.0,
+      135.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "4",
+     "name": "PC15-OSC32_OUT",
+     "tip": [
+      -95.0,
+      125.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "5",
+     "name": "PF0-OSC_IN",
+     "tip": [
+      -95.0,
+      115.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "6",
+     "name": "PF1-OSC_OUT",
+     "tip": [
+      -95.0,
+      105.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "7",
+     "name": "PG10-NRST",
+     "tip": [
+      -95.0,
+      95.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "8",
+     "name": "PC0",
+     "tip": [
+      -95.0,
+      85.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "9",
+     "name": "PC1",
+     "tip": [
+      -95.0,
+      75.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "10",
+     "name": "PC2",
+     "tip": [
+      -95.0,
+      65.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "11",
+     "name": "PC3",
+     "tip": [
+      -95.0,
+      55.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "12",
+     "name": "PA0",
+     "tip": [
+      -95.0,
+      45.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "13",
+     "name": "PA1",
+     "tip": [
+      -95.0,
+      35.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "14",
+     "name": "PA2",
+     "tip": [
+      -95.0,
+      25.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "15",
+     "name": "VSS",
+     "tip": [
+      -95.0,
+      15.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "16",
+     "name": "VDD",
+     "tip": [
+      -95.0,
+      5.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "17",
+     "name": "PA3",
+     "tip": [
+      -95.0,
+      -5.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "18",
+     "name": "PA4",
+     "tip": [
+      -95.0,
+      -15.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "19",
+     "name": "PA5",
+     "tip": [
+      -95.0,
+      -25.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "20",
+     "name": "PA6",
+     "tip": [
+      -95.0,
+      -35.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "21",
+     "name": "PA7",
+     "tip": [
+      -95.0,
+      -45.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "22",
+     "name": "PC4",
+     "tip": [
+      -95.0,
+      -55.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "23",
+     "name": "PC5",
+     "tip": [
+      -95.0,
+      -65.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "24",
+     "name": "PB0",
+     "tip": [
+      -95.0,
+      -75.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "25",
+     "name": "PB1",
+     "tip": [
+      -95.0,
+      -85.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "26",
+     "name": "PB2",
+     "tip": [
+      -95.0,
+      -95.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "27",
+     "name": "VSSA",
+     "tip": [
+      -95.0,
+      -105.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "28",
+     "name": "VREF+",
+     "tip": [
+      -95.0,
+      -115.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "29",
+     "name": "VDDA",
+     "tip": [
+      -95.0,
+      -125.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "30",
+     "name": "PB10",
+     "tip": [
+      -95.0,
+      -135.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "31",
+     "name": "VSS",
+     "tip": [
+      -95.0,
+      -145.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "32",
+     "name": "VDD",
+     "tip": [
+      -95.0,
+      -155.0
+     ],
+     "direction": "left",
+     "length": 10.0
+    },
+    {
+     "number": "33",
+     "name": "PB11",
+     "tip": [
+      95.0,
+      -155.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "34",
+     "name": "PB12",
+     "tip": [
+      95.0,
+      -145.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "35",
+     "name": "PB13",
+     "tip": [
+      95.0,
+      -135.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "36",
+     "name": "PB14",
+     "tip": [
+      95.0,
+      -125.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "37",
+     "name": "PB15",
+     "tip": [
+      95.0,
+      -115.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "38",
+     "name": "PC6",
+     "tip": [
+      95.0,
+      -105.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "39",
+     "name": "PC7",
+     "tip": [
+      95.0,
+      -95.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "40",
+     "name": "PC8",
+     "tip": [
+      95.0,
+      -85.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "41",
+     "name": "PC9",
+     "tip": [
+      95.0,
+      -75.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "42",
+     "name": "PA8",
+     "tip": [
+      95.0,
+      -65.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "43",
+     "name": "PA9",
+     "tip": [
+      95.0,
+      -55.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "44",
+     "name": "PA10",
+     "tip": [
+      95.0,
+      -45.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "45",
+     "name": "PA11",
+     "tip": [
+      95.0,
+      -35.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "46",
+     "name": "PA12",
+     "tip": [
+      95.0,
+      -25.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "47",
+     "name": "VSS",
+     "tip": [
+      95.0,
+      -15.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "48",
+     "name": "VDD",
+     "tip": [
+      95.0,
+      -5.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "49",
+     "name": "PA13",
+     "tip": [
+      95.0,
+      5.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "50",
+     "name": "PA14",
+     "tip": [
+      95.0,
+      15.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "51",
+     "name": "PA15",
+     "tip": [
+      95.0,
+      25.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "52",
+     "name": "PC10",
+     "tip": [
+      95.0,
+      35.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "53",
+     "name": "PC11",
+     "tip": [
+      95.0,
+      45.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "54",
+     "name": "PC12",
+     "tip": [
+      95.0,
+      55.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "55",
+     "name": "PD2",
+     "tip": [
+      95.0,
+      65.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "56",
+     "name": "PB3",
+     "tip": [
+      95.0,
+      75.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "57",
+     "name": "PB4",
+     "tip": [
+      95.0,
+      85.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "58",
+     "name": "PB5",
+     "tip": [
+      95.0,
+      95.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "59",
+     "name": "PB6",
+     "tip": [
+      95.0,
+      105.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "60",
+     "name": "PB7",
+     "tip": [
+      95.0,
+      115.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "61",
+     "name": "PB8-BOOT0",
+     "tip": [
+      95.0,
+      125.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "62",
+     "name": "PB9",
+     "tip": [
+      95.0,
+      135.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "63",
+     "name": "VSS",
+     "tip": [
+      95.0,
+      145.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    },
+    {
+     "number": "64",
+     "name": "VDD",
+     "tip": [
+      95.0,
+      155.0
+     ],
+     "direction": "right",
+     "length": 10.0
+    }
+   ],
+   "poseSource": "unrestricted-default",
+   "poses": [
+    {
+     "rotation": 0,
+     "mirror": false
+    },
+    {
+     "rotation": 0,
+     "mirror": true
+    },
+    {
+     "rotation": 90,
+     "mirror": false
+    },
+    {
+     "rotation": 90,
+     "mirror": true
+    },
+    {
+     "rotation": 180,
+     "mirror": false
+    },
+    {
+     "rotation": 180,
+     "mirror": true
+    },
+    {
+     "rotation": 270,
+     "mirror": false
+    },
+    {
+     "rotation": 270,
+     "mirror": true
+    }
+   ],
+   "profileVersion": 1,
+   "symbolRef": "SYN-U-64P",
+   "texts": [],
+   "title": "Synthetic 64-pin MCU symbol",
+   "valueRow": ""
+  },
+  {
+   "body": [
+    -10.5,
+    0.0,
+    10.5,
+    19.5
+   ],
+   "pins": [],
+   "symbolRef": "PWR-GND",
+   "title": "Synthetic ground flag"
+  }
+ ]
+}

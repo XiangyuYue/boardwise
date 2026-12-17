@@ -11,8 +11,9 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-REPLAY_PATH = ROOT / "evidence" / "717k_draw" / "k1_replay.py"
-REVIEW_PATH = ROOT / "evidence" / "717k_draw" / "k1-review.json"
+FIXTURE_DIR = ROOT / "tests" / "fixtures" / "rc_replay"
+REPLAY_PATH = FIXTURE_DIR / "k1_replay.py"
+REVIEW_PATH = FIXTURE_DIR / "k1-review.json"
 
 _spec = importlib.util.spec_from_file_location("boardwise_717k_k1_replay", REPLAY_PATH)
 assert _spec is not None and _spec.loader is not None
@@ -334,8 +335,8 @@ def test_k1_review_file_records_the_same_fresh_arms(runs):
 # 717K-K2 (appended): reservation causality and audit via a narrow in-process
 # spy.  K1 assertions above are unchanged.  No production file is edited.
 # ---------------------------------------------------------------------------
-K2_REPLAY_PATH = ROOT / "evidence" / "717k_draw" / "k2_replay.py"
-K2_REVIEW_PATH = ROOT / "evidence" / "717k_draw" / "k2-review.json"
+K2_REPLAY_PATH = FIXTURE_DIR / "k2_replay.py"
+K2_REVIEW_PATH = FIXTURE_DIR / "k2-review.json"
 
 _k2_spec = importlib.util.spec_from_file_location(
     "boardwise_717k_k2_replay", K2_REPLAY_PATH
@@ -554,8 +555,8 @@ def test_k2_review_file_records_same_fresh_trace_and_k1_evidence_unchanged(
 # 717K-K3 (appended): glyph-aware text envelope and independent render ruler.
 # K1/K2 assertions above are unchanged.  Production is never edited here; K3
 # compiles the frozen T2 inputs afresh and reads the returned LayoutPlans.
-K3_REPLAY_PATH = ROOT / "evidence" / "717k_draw" / "k3_replay.py"
-K3_REVIEW_PATH = ROOT / "evidence" / "717k_draw" / "k3-review.json"
+K3_REPLAY_PATH = FIXTURE_DIR / "k3_replay.py"
+K3_REVIEW_PATH = FIXTURE_DIR / "k3-review.json"
 
 _k3_spec = importlib.util.spec_from_file_location(
     "boardwise_717k_k3_replay", K3_REPLAY_PATH
@@ -779,8 +780,8 @@ def test_k3_review_file_matches_fresh_replay_and_k1_k2_evidence_hashes(k3_fresh)
 # 717K-K4 (appended): OUT expression and visible per-carrier destinations.
 # K1/K2/K3 assertions above are unchanged.  Production is never edited here;
 # K4 compiles T0/T3 afresh and reads the returned LayoutPlans plus a narrow spy.
-K4_REPLAY_PATH = ROOT / "evidence" / "717k_draw" / "k4_replay.py"
-K4_REVIEW_PATH = ROOT / "evidence" / "717k_draw" / "k4-review.json"
+K4_REPLAY_PATH = FIXTURE_DIR / "k4_replay.py"
+K4_REVIEW_PATH = FIXTURE_DIR / "k4-review.json"
 
 _k4_spec = importlib.util.spec_from_file_location(
     "boardwise_717k_k4_replay", K4_REPLAY_PATH
@@ -1010,9 +1011,9 @@ def test_k4_saved_review_matches_fresh_replay_and_baseline(k4_fresh):
 # 717K-K5 (appended): fallback truth, independent P44 recount, negative
 # controls, fresh review comparison and the five-arm diagnostic render manifest.
 # K1-K4 assertions above are unchanged.  Production is never edited here.
-K5_REPLAY_PATH = ROOT / "evidence" / "717k_draw" / "k5_replay.py"
-K5_REVIEW_PATH = ROOT / "evidence" / "717k_draw" / "k5-review.json"
-K5_RENDERS_DIR = ROOT / "evidence" / "717k_draw" / "renders"
+K5_REPLAY_PATH = FIXTURE_DIR / "k5_replay.py"
+K5_REVIEW_PATH = FIXTURE_DIR / "k5-review.json"
+K5_RENDERS_DIR = FIXTURE_DIR / "renders"
 
 _k5_spec = importlib.util.spec_from_file_location(
     "boardwise_717k_k5_replay", K5_REPLAY_PATH
@@ -1335,7 +1336,7 @@ def test_k5_render_manifest_matches_fresh_layout_svg_and_png(k5_fresh):
 # 717K-K6B: optional consumption of real module_plan delivery_wires
 # ---------------------------------------------------------------------------
 
-K6_DIR = ROOT / "evidence" / "717k_draw"
+K6_DIR = FIXTURE_DIR
 K6_REPLAY_PATH = K6_DIR / "k6_replay.py"
 K6_REVIEW_PATH = K6_DIR / "k6-review.json"
 K6_RENDERS_DIR = K6_DIR / "renders" / "k6"

@@ -1,0 +1,106 @@
+{
+ "kind": "boardwise-circuit-spec",
+ "specVersion": 1,
+ "parts": [
+  {
+   "id": "U1",
+   "symbolRef": "SYN-U-64P",
+   "value": "SYN-MCU64"
+  },
+  {
+   "id": "C1",
+   "symbolRef": "SYN-C-2P",
+   "value": "100nF"
+  },
+  {
+   "id": "C2",
+   "symbolRef": "SYN-C-2P",
+   "value": "100nF"
+  },
+  {
+   "id": "C3",
+   "symbolRef": "SYN-C-2P",
+   "value": "100nF"
+  },
+  {
+   "id": "C4",
+   "symbolRef": "SYN-C-2P",
+   "value": "100nF"
+  },
+  {
+   "id": "C5",
+   "symbolRef": "SYN-C-2P-WIDE",
+   "value": "10uF/16V"
+  },
+  {
+   "id": "R1",
+   "symbolRef": "SYN-R-2P",
+   "value": "10k"
+  },
+  {
+   "id": "R2",
+   "symbolRef": "SYN-R-2P",
+   "value": "10k"
+  },
+  {
+   "id": "C6",
+   "symbolRef": "SYN-C-2P",
+   "value": "100nF"
+  }
+ ],
+ "nets": [
+  {
+   "id": "VCC_3V3",
+   "class": "power",
+   "members": [
+    "U1.16",
+    "U1.29",
+    "U1.32",
+    "U1.48",
+    "C1.1",
+    "C2.1",
+    "C3.1",
+    "C4.1",
+    "C5.1",
+    "R1.1"
+   ]
+  },
+  {
+   "id": "GND",
+   "class": "gnd",
+   "members": [
+    "U1.15",
+    "U1.27",
+    "U1.31",
+    "U1.47",
+    "R2.2",
+    "C6.2",
+    "C1.2",
+    "C2.2",
+    "C3.2",
+    "C4.2",
+    "C5.2"
+   ]
+  },
+  {
+   "id": "NRST_N",
+   "class": "signal",
+   "members": [
+    "U1.7",
+    "R1.2",
+    "C6.1"
+   ]
+  },
+  {
+   "id": "BOOT0_N",
+   "class": "signal",
+   "members": [
+    "U1.12",
+    "R2.1"
+   ]
+  }
+ ],
+ "operatingConditions": {
+  "note": "synthetic test fixture; no project or vendor metadata"
+ }
+}

@@ -1,0 +1,616 @@
+{
+  "production_sha": "ba50795340b8edeb61dfc66b8b60c34d3ee57e433b5ae961f64f61f6e26dd0a3",
+  "budget": {
+    "grid": 5.0,
+    "page_box": [
+      0,
+      0,
+      1170,
+      825
+    ]
+  },
+  "frozen_first_placement": {
+    "original_origins": {
+      "U7": [
+        510.0,
+        580.0
+      ],
+      "C1": [
+        355.0,
+        570.0
+      ],
+      "C2": [
+        295.0,
+        570.0
+      ],
+      "C3": [
+        235.0,
+        570.0
+      ],
+      "C4": [
+        175.0,
+        570.0
+      ],
+      "C5": [
+        125.0,
+        565.0
+      ],
+      "C6": [
+        355.0,
+        660.0
+      ],
+      "C_GEN": [
+        120.0,
+        570.0
+      ],
+      "R1": [
+        300.0,
+        695.0
+      ],
+      "R8": [
+        120.0,
+        605.0
+      ]
+    },
+    "original_poses": {
+      "C1": {
+        "rotation": 270,
+        "mirror": false
+      },
+      "C2": {
+        "rotation": 270,
+        "mirror": false
+      },
+      "C3": {
+        "rotation": 270,
+        "mirror": false
+      },
+      "C4": {
+        "rotation": 270,
+        "mirror": false
+      },
+      "C5": {
+        "rotation": 270,
+        "mirror": false
+      },
+      "C6": {
+        "rotation": 270,
+        "mirror": false
+      },
+      "C_GEN": {
+        "rotation": 270,
+        "mirror": false
+      },
+      "R1": {
+        "rotation": 270,
+        "mirror": false
+      },
+      "R8": {
+        "rotation": 270,
+        "mirror": false
+      },
+      "U7": {
+        "rotation": 0,
+        "mirror": false
+      }
+    },
+    "unmoved_parts": [
+      "C1",
+      "C2",
+      "C3",
+      "C4",
+      "C5",
+      "C6",
+      "R1",
+      "U7"
+    ]
+  },
+  "slots": {
+    "C_GEN": {
+      "part_id": "C_GEN",
+      "role": "shunt",
+      "kind": "branch",
+      "axis": "h",
+      "rank": 6,
+      "owner": "U7",
+      "shared_net": "VCC_3V3",
+      "other_net": "GND",
+      "pin_shared": "1",
+      "pin_other": "2",
+      "basis": "pin",
+      "sign": 1,
+      "offset_axis": "",
+      "sign_from_order": false
+    },
+    "R8": {
+      "part_id": "R8",
+      "role": "shunt",
+      "kind": "branch",
+      "axis": "h",
+      "rank": 8,
+      "owner": "U7",
+      "shared_net": "STRAP",
+      "other_net": "GND",
+      "pin_shared": "1",
+      "pin_other": "2",
+      "basis": "pin",
+      "sign": 1,
+      "offset_axis": "",
+      "sign_from_order": true
+    }
+  },
+  "directions": {
+    "C_GEN": [
+      -1.0,
+      0.0
+    ],
+    "R8": [
+      -1.0,
+      0.0
+    ]
+  },
+  "input_counts": {
+    "parts": 10,
+    "nets": 4
+  },
+  "combos": [
+    {
+      "moves": {
+        "C_GEN": 0,
+        "R8": 0
+      },
+      "origins": {
+        "C_GEN": [
+          120.0,
+          570.0
+        ],
+        "R8": [
+          120.0,
+          605.0
+        ]
+      },
+      "other_origins_poses_frozen": true,
+      "geometry": {
+        "pin_point_count": 82,
+        "pin_collisions_including_same_net": [
+          {
+            "a": "C_GEN.1",
+            "a_net": "VCC_3V3",
+            "b": "R8.2",
+            "b_net": "GND",
+            "point": [
+              120.0,
+              585.0
+            ],
+            "same_net": false
+          }
+        ],
+        "foreign_net_pin_collisions": [
+          {
+            "a": "C_GEN.1",
+            "a_net": "VCC_3V3",
+            "b": "R8.2",
+            "b_net": "GND",
+            "point": [
+              120.0,
+              585.0
+            ],
+            "same_net": false
+          }
+        ],
+        "box_conflicts": [
+          {
+            "a": [
+              "C5",
+              "pin-wall",
+              [
+                124.5,
+                575.0,
+                125.5,
+                584.0
+              ]
+            ],
+            "b": [
+              "C_GEN",
+              "part-box",
+              [
+                111.5,
+                555.0,
+                128.5,
+                585.0
+              ]
+            ]
+          },
+          {
+            "a": [
+              "C5",
+              "pin-wall",
+              [
+                124.5,
+                575.0,
+                125.5,
+                584.0
+              ]
+            ],
+            "b": [
+              "C_GEN",
+              "body",
+              [
+                111.5,
+                564.5,
+                128.5,
+                575.5
+              ]
+            ]
+          }
+        ],
+        "geometry_ok": false
+      },
+      "flag_preflight": {
+        "C_GEN.1": {
+          "member": "C_GEN.1",
+          "net": "VCC_3V3",
+          "point": [
+            120.0,
+            585.0
+          ],
+          "legal": false,
+          "refusal_category": "layout-unsat",
+          "refusal_detail": "the pin C_GEN.1 has no clear upright hang for its 'VCC_3V3' flag: every candidate stands on a body, a printed row, a pin lead, a keep-out, a foreign run, a foreign foot's clearance or an earlier flag"
+        },
+        "R8.2": {
+          "member": "R8.2",
+          "net": "GND",
+          "point": [
+            120.0,
+            585.0
+          ],
+          "legal": false,
+          "refusal_category": "layout-unsat",
+          "refusal_detail": "the pin R8.2 has no clear upright hang for its 'GND' flag: every candidate stands on a body, a printed row, a pin lead, a keep-out, a foreign run, a foreign foot's clearance or an earlier flag"
+        }
+      },
+      "flag_boxes_overlap": null,
+      "flags_ok": false,
+      "eligible": false
+    },
+    {
+      "moves": {
+        "C_GEN": 0,
+        "R8": 1
+      },
+      "origins": {
+        "C_GEN": [
+          120.0,
+          570.0
+        ],
+        "R8": [
+          115.0,
+          605.0
+        ]
+      },
+      "other_origins_poses_frozen": true,
+      "geometry": {
+        "pin_point_count": 82,
+        "pin_collisions_including_same_net": [],
+        "foreign_net_pin_collisions": [],
+        "box_conflicts": [
+          {
+            "a": [
+              "C5",
+              "pin-wall",
+              [
+                124.5,
+                575.0,
+                125.5,
+                584.0
+              ]
+            ],
+            "b": [
+              "C_GEN",
+              "part-box",
+              [
+                111.5,
+                555.0,
+                128.5,
+                585.0
+              ]
+            ]
+          },
+          {
+            "a": [
+              "C5",
+              "pin-wall",
+              [
+                124.5,
+                575.0,
+                125.5,
+                584.0
+              ]
+            ],
+            "b": [
+              "C_GEN",
+              "body",
+              [
+                111.5,
+                564.5,
+                128.5,
+                575.5
+              ]
+            ]
+          }
+        ],
+        "geometry_ok": false
+      },
+      "flag_preflight": {
+        "C_GEN.1": {
+          "member": "C_GEN.1",
+          "net": "VCC_3V3",
+          "point": [
+            120.0,
+            585.0
+          ],
+          "legal": true,
+          "anchor": [
+            120.0,
+            685.0
+          ],
+          "rotation": 0.0,
+          "lead": [
+            [
+              120.0,
+              585.0
+            ],
+            [
+              120.0,
+              625.0
+            ],
+            [
+              120.0,
+              685.0
+            ]
+          ],
+          "flag_box": [
+            99.10923560209424,
+            680.0,
+            140.89076439790577,
+            710.5
+          ]
+        },
+        "R8.2": {
+          "member": "R8.2",
+          "net": "GND",
+          "point": [
+            115.0,
+            585.0
+          ],
+          "legal": false,
+          "refusal_category": "layout-unsat",
+          "refusal_detail": "the pin R8.2 has no clear upright hang for its 'GND' flag: every candidate stands on a body, a printed row, a pin lead, a keep-out, a foreign run, a foreign foot's clearance or an earlier flag"
+        }
+      },
+      "flag_boxes_overlap": null,
+      "flags_ok": false,
+      "eligible": false
+    },
+    {
+      "moves": {
+        "C_GEN": 1,
+        "R8": 0
+      },
+      "origins": {
+        "C_GEN": [
+          115.0,
+          570.0
+        ],
+        "R8": [
+          120.0,
+          605.0
+        ]
+      },
+      "other_origins_poses_frozen": true,
+      "geometry": {
+        "pin_point_count": 82,
+        "pin_collisions_including_same_net": [],
+        "foreign_net_pin_collisions": [],
+        "box_conflicts": [],
+        "geometry_ok": true
+      },
+      "flag_preflight": {
+        "C_GEN.1": {
+          "member": "C_GEN.1",
+          "net": "VCC_3V3",
+          "point": [
+            115.0,
+            585.0
+          ],
+          "legal": true,
+          "anchor": [
+            115.0,
+            685.0
+          ],
+          "rotation": 0.0,
+          "lead": [
+            [
+              115.0,
+              585.0
+            ],
+            [
+              115.0,
+              625.0
+            ],
+            [
+              115.0,
+              685.0
+            ]
+          ],
+          "flag_box": [
+            94.10923560209424,
+            680.0,
+            135.89076439790577,
+            710.5
+          ]
+        },
+        "R8.2": {
+          "member": "R8.2",
+          "net": "GND",
+          "point": [
+            120.0,
+            585.0
+          ],
+          "legal": false,
+          "refusal_category": "layout-unsat",
+          "refusal_detail": "the pin R8.2 has no clear upright hang for its 'GND' flag: every candidate stands on a body, a printed row, a pin lead, a keep-out, a foreign run, a foreign foot's clearance or an earlier flag"
+        }
+      },
+      "flag_boxes_overlap": null,
+      "flags_ok": false,
+      "eligible": false
+    },
+    {
+      "moves": {
+        "C_GEN": 1,
+        "R8": 1
+      },
+      "origins": {
+        "C_GEN": [
+          115.0,
+          570.0
+        ],
+        "R8": [
+          115.0,
+          605.0
+        ]
+      },
+      "other_origins_poses_frozen": true,
+      "geometry": {
+        "pin_point_count": 82,
+        "pin_collisions_including_same_net": [
+          {
+            "a": "C_GEN.1",
+            "a_net": "VCC_3V3",
+            "b": "R8.2",
+            "b_net": "GND",
+            "point": [
+              115.0,
+              585.0
+            ],
+            "same_net": false
+          }
+        ],
+        "foreign_net_pin_collisions": [
+          {
+            "a": "C_GEN.1",
+            "a_net": "VCC_3V3",
+            "b": "R8.2",
+            "b_net": "GND",
+            "point": [
+              115.0,
+              585.0
+            ],
+            "same_net": false
+          }
+        ],
+        "box_conflicts": [],
+        "geometry_ok": false
+      },
+      "flag_preflight": {
+        "C_GEN.1": {
+          "member": "C_GEN.1",
+          "net": "VCC_3V3",
+          "point": [
+            115.0,
+            585.0
+          ],
+          "legal": false,
+          "refusal_category": "layout-unsat",
+          "refusal_detail": "the pin C_GEN.1 has no clear upright hang for its 'VCC_3V3' flag: every candidate stands on a body, a printed row, a pin lead, a keep-out, a foreign run, a foreign foot's clearance or an earlier flag"
+        },
+        "R8.2": {
+          "member": "R8.2",
+          "net": "GND",
+          "point": [
+            115.0,
+            585.0
+          ],
+          "legal": false,
+          "refusal_category": "layout-unsat",
+          "refusal_detail": "the pin R8.2 has no clear upright hang for its 'GND' flag: every candidate stands on a body, a printed row, a pin lead, a keep-out, a foreign run, a foreign foot's clearance or an earlier flag"
+        }
+      },
+      "flag_boxes_overlap": null,
+      "flags_ok": false,
+      "eligible": false
+    }
+  ],
+  "build_calls": 0,
+  "build": {
+    "skipped": true,
+    "reason": "joint_set empty; no production _build_one_variant call"
+  },
+  "joint_set": [],
+  "joint_set_size": 0,
+  "negative_controls": {
+    "ignore_flag_preflight": [
+      {
+        "C_GEN": 1,
+        "R8": 0
+      }
+    ],
+    "mask_C_GEN_obstacles_for_R8.2_on_combo_10": {
+      "removed_owner": "C_GEN",
+      "flag_preflight": {
+        "R8.2": {
+          "member": "R8.2",
+          "net": "GND",
+          "point": [
+            120.0,
+            585.0
+          ],
+          "legal": true,
+          "anchor": [
+            120.0,
+            485.0
+          ],
+          "rotation": 0.0,
+          "lead": [
+            [
+              120.0,
+              585.0
+            ],
+            [
+              120.0,
+              545.0
+            ],
+            [
+              120.0,
+              485.0
+            ]
+          ],
+          "flag_box": [
+            104.5,
+            460.5,
+            135.5,
+            490.0
+          ]
+        }
+      },
+      "joint_set_under_mask": [
+        {
+          "C_GEN": 1,
+          "R8": 0
+        }
+      ]
+    },
+    "mask_C5_pin_wall_in_geometry": {
+      "removed_box": [
+        124.5,
+        575.0,
+        125.5,
+        584.0
+      ],
+      "joint_set_under_mask": []
+    }
+  },
+  "preflight_limitation": "Existing _joint_local_flag/_joint_flag_seat is the service-layout joint-flag function. Called with parts-only occupied/solids (no text rows, earlier flag walls or wiring) as a relaxed preflight; the full native-attr flag pipeline is not exposed as this side-effect-free API."
+}

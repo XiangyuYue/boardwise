@@ -114,9 +114,28 @@ def _first_attempt(**settings):
     {'userLocks': [dict(partId='U7', x=510, y=580, rotation=0)]},
     {'sidePreferences': {'input': 'right'}},
 ])
-def test_explicit_layout_keeps_the_original_lane(settings):
+@pytest.mark.parametrize('legacy_clearance', [False, True])
+def test_explicit_layout_keeps_the_original_lane(settings, legacy_clearance, monkeypatch):
+    # 717C changes the first route before the optional 068I repair. Exercise
+    # both the current clearance policy and the original regression geometry.
+    if legacy_clearance:
+        monkeypatch.setattr(dc, '_lead_body_too_close', lambda *args, **kwargs: None)
+    original = dc._build_one_variant
+    first = []
+
+    def capture(*args, **kwargs):
+        assert kwargs.get('placement_override') is None
+        result = original(*args, **kwargs)
+        first.append(result[0].plan.to_jsonable())
+        return result
+
+    monkeypatch.setattr(dc, '_build_one_variant', capture)
     plan = _first_attempt(**settings)
-    assert _wire(plan) == [(120, 625), (100, 625), (100, 775), (410, 775), (410, 625), (415, 625)]
+    assert first == [plan.to_jsonable()]
+    if legacy_clearance:
+        assert _wire(plan) == [(120, 625), (100, 625), (100, 775), (410, 775), (410, 625), (415, 625)]
+    else:
+        assert _wire(plan) == [(120, 625), (120, 775), (410, 775), (410, 625), (415, 625)]
 
 
 def test_rejected_second_build_leaves_the_accepted_plan_untouched(monkeypatch):
@@ -131,6 +150,7 @@ def test_worse_second_build_is_discarded(monkeypatch, obstacle):
 def _check_fallback(monkeypatch, obstacle):
     build = dc._build_one_variant
     accepted = []
+    accepted_bends = []
     refused = []
 
     def reject_trial(ctx, variant, label_fallbacks, **kwargs):
@@ -141,7 +161,8 @@ def _check_fallback(monkeypatch, obstacle):
                 result = build(ctx, variant, label_fallbacks, **kwargs)
                 assert result[0] and result[0].checked.soft_metrics['crossings'] == 0
                 if obstacle == 'bends':
-                    result[0].checked.soft_metrics['bends'] = 21
+                    assert len(accepted_bends) == 1
+                    result[0].checked.soft_metrics['bends'] = accepted_bends[0] + 1
                 elif obstacle == 'reset':
                     reset = next(s for s in result[0].plan.segments if s.net == 'RESET')
                     reset.points.insert(1, (340, 675))
@@ -153,6 +174,7 @@ def _check_fallback(monkeypatch, obstacle):
         result = build(ctx, variant, label_fallbacks, **kwargs)
         if result[0]:
             accepted.append(result[0].plan.to_jsonable())
+            accepted_bends.append(result[0].checked.soft_metrics['bends'])
         return result
 
     monkeypatch.setattr(dc, '_build_one_variant', reject_trial)

@@ -1,0 +1,156 @@
+{
+  "schema": "boardwise.717k-k5-renders/1",
+  "diagnosticOnly": true,
+  "status": "diagnostic-preview-unverified",
+  "warning": "synthetic/offline diagnostic preview; native symbol art, calibrated text anchors and native editor write-back/read-back are not verified",
+  "renderSettings": {
+    "svgWriter": "boardwise.engines.svgpreview.write_preview",
+    "svgRenderer": "boardwise.engines.svgpreview.render_svg",
+    "rasterizer": "PyQt6 QSvgRenderer on QImage ARGB32 via QPainter",
+    "qtPlatform": "offscreen",
+    "fontFamily": "Arial",
+    "loadedFontFiles": [
+      "C:\\Windows\\Fonts\\arial.ttf",
+      "C:\\Windows\\Fonts\\arialbd.ttf",
+      "C:\\Windows\\Fonts\\ariali.ttf",
+      "C:\\Windows\\Fonts\\arialbi.ttf"
+    ],
+    "pageBox": [
+      0.0,
+      0.0,
+      1170.0,
+      825.0
+    ],
+    "scale": 4.0,
+    "pixelSize": [
+      4680,
+      3300
+    ],
+    "background": "#FFFFFFFF"
+  },
+  "arms": {
+    "t0": {
+      "preferredIndex": 0,
+      "geometrySha256": "0bc7c7127c06baec6e7d2cda96116f0a6f7b0063f4c269c6bd0b7abc17a2b307",
+      "files": {
+        "layout": {
+          "path": "t0/t0-preferred.layout.json",
+          "sha256": "ed3c0e2496bab2963ea56daf5ad4dc8c07870687d6c99eeb247466aec2efd148",
+          "bytes": 11894
+        },
+        "svg": {
+          "path": "t0/t0-preferred.svg",
+          "sha256": "2784d1753ac8d0756b28288823ab845c1c2bbf0cde54b8e4be7097938de3658b",
+          "bytes": 13892
+        },
+        "png": {
+          "path": "t0/t0-preferred.png",
+          "sha256": "c17d33841fba3ffedc9d828bcc19f9533a6f25a29b68cf01bc07088856c86eef",
+          "bytes": 167308,
+          "width": 4680,
+          "height": 3300
+        }
+      }
+    },
+    "t1": {
+      "preferredIndex": 0,
+      "geometrySha256": "03095db48b511da8e7dcfdaf3ee68d68cab3c77a08be9a1d79c7026c3acfc16f",
+      "files": {
+        "layout": {
+          "path": "t1/t1-preferred.layout.json",
+          "sha256": "d8ae763de88bb1ee7f2044f0f83e92e0ebbed85bd07c800d4a3ae141014f63a5",
+          "bytes": 11894
+        },
+        "svg": {
+          "path": "t1/t1-preferred.svg",
+          "sha256": "0265360a74428a9112fef956a762a964b72f791e51c91af59654f2a4bce12b86",
+          "bytes": 13892
+        },
+        "png": {
+          "path": "t1/t1-preferred.png",
+          "sha256": "28d675d7c3d5137bec1063e99215da731f1fbb19831f20149e022c1b59f22a29",
+          "bytes": 167665,
+          "width": 4680,
+          "height": 3300
+        }
+      }
+    },
+    "t2a": {
+      "preferredIndex": 0,
+      "geometrySha256": "2a89718b079fb8de1c4ffddb172c90cf2e6b3eb246c05e7298b3e1c2984e2324",
+      "files": {
+        "layout": {
+          "path": "t2a/t2a-preferred.layout.json",
+          "sha256": "227a5bb8e319116d603294fab26e239c3ea221aeb4539dfd1f40f869379f685d",
+          "bytes": 12558
+        },
+        "svg": {
+          "path": "t2a/t2a-preferred.svg",
+          "sha256": "731bbf48a4072503b2dde27ce088e9dee12ff6d982218a29f1834f17f15c5449",
+          "bytes": 14862
+        },
+        "png": {
+          "path": "t2a/t2a-preferred.png",
+          "sha256": "29a17a3aec1ef7fa39bd9725cc4203ad429ee129ec4cf565b2199ceba8c0670e",
+          "bytes": 173544,
+          "width": 4680,
+          "height": 3300
+        }
+      }
+    },
+    "t2b": {
+      "preferredIndex": 0,
+      "geometrySha256": "b8c409191697006947643482e98622bd696eef2e7678455993b81051f46fc06f",
+      "files": {
+        "layout": {
+          "path": "t2b/t2b-preferred.layout.json",
+          "sha256": "15f69c8c2e41163879e1e817f8e0e4799cd340c9be6f9645903296a2781d94db",
+          "bytes": 12666
+        },
+        "svg": {
+          "path": "t2b/t2b-preferred.svg",
+          "sha256": "76adde30fd9d67c3b27eaec1c7ae97a51538fa96aacf38ada804f009d15c4c32",
+          "bytes": 14900
+        },
+        "png": {
+          "path": "t2b/t2b-preferred.png",
+          "sha256": "730aa8950ba136d2a86ec50915e784e841ff8d23a56802ed73a2a2934ce80549",
+          "bytes": 173096,
+          "width": 4680,
+          "height": 3300
+        }
+      }
+    },
+    "t3": {
+      "preferredIndex": 0,
+      "geometrySha256": "0b21d11855f69626e9c785a259e79d0c8ea6f2c4495d5c860a58617346bd77f5",
+      "files": {
+        "layout": {
+          "path": "t3/t3-preferred.layout.json",
+          "sha256": "6c696a347fae8a86d3cabe0e639c7f4c4a3084ce02b803da8497c17d151c7f61",
+          "bytes": 12531
+        },
+        "svg": {
+          "path": "t3/t3-preferred.svg",
+          "sha256": "d69ef18c923d1a1b52d1d753ff9dda7e40d009b8664240705c815902b1cf9e8c",
+          "bytes": 14853
+        },
+        "png": {
+          "path": "t3/t3-preferred.png",
+          "sha256": "a39db6ff562f892a5d4f1e50011857e7276f90d89218acf7995d479af0bfbbfb",
+          "bytes": 175220,
+          "width": 4680,
+          "height": 3300
+        }
+      }
+    }
+  },
+  "limitations": [
+    "synthetic/offline diagnostic preview only; no native symbol art",
+    "host text anchors are not calibrated and renderer uses offline Arial",
+    "no native editor apply/save/read-back was performed",
+    "P44 readings are diagnostics for an independent visual reviewer, not a visual pass",
+    "the flag schema has no mirror field; real flags record mirrorFieldPresent=false",
+    "P3 excess is backtracking beyond endpoint Manhattan distance, not a bend count or threshold"
+  ]
+}

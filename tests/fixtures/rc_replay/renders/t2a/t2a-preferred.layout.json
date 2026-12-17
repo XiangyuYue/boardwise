@@ -1,0 +1,492 @@
+{
+  "kind": "boardwise-layout-plan",
+  "planVersion": 1,
+  "route": "automatic",
+  "provenanceSha256": "8d5d7db6e355239102fc97ff1a5280389e8433e164edf9e40ac53e8fca8c43b3",
+  "source": {
+    "circuitSha256": "7aa21e856f1dc01d2a15d32cda9becc5f0c1723a24f121f9fe90bce8f6730a4d",
+    "presentationSha256": "0b3aca59a99a63470ad4d5d37a0caba5ce8b6bf32f09cc852ab130ca0e317173"
+  },
+  "parts": [
+    {
+      "partId": "C1",
+      "reference": "C1",
+      "symbolRef": "C0402",
+      "symbolHash": "c987d9fffcb183ba5e476084e12d35e59c8ae077cfb77e8efda98cd706db6074",
+      "x": 305.0,
+      "y": 585.0,
+      "rotation": 0.0,
+      "mirror": false
+    },
+    {
+      "partId": "C2",
+      "reference": "C2",
+      "symbolRef": "C0402",
+      "symbolHash": "c987d9fffcb183ba5e476084e12d35e59c8ae077cfb77e8efda98cd706db6074",
+      "x": 165.0,
+      "y": 715.0,
+      "rotation": 90.0,
+      "mirror": true
+    },
+    {
+      "partId": "J1",
+      "reference": "J1",
+      "symbolRef": "J1",
+      "symbolHash": "e436f9facb5f69f9566c853b0ab6cea9a9bbea1d11586687fa40afec7d6c1776",
+      "x": 295.0,
+      "y": 715.0,
+      "rotation": 0.0,
+      "mirror": false
+    },
+    {
+      "partId": "R1",
+      "reference": "R1",
+      "symbolRef": "R0402",
+      "symbolHash": "234ca8a7ff6a800fe421aa7f2dd548874d90550e9dc54fd53216eb5b616f7da0",
+      "x": 360.0,
+      "y": 575.0,
+      "rotation": 0.0,
+      "mirror": false
+    },
+    {
+      "partId": "R2",
+      "reference": "R2",
+      "symbolRef": "R0402",
+      "symbolHash": "234ca8a7ff6a800fe421aa7f2dd548874d90550e9dc54fd53216eb5b616f7da0",
+      "x": 420.0,
+      "y": 575.0,
+      "rotation": 0.0,
+      "mirror": false
+    }
+  ],
+  "segments": [
+    {
+      "net": "VIN",
+      "points": [
+        [
+          205.0,
+          715.0
+        ],
+        [
+          235.0,
+          715.0
+        ]
+      ]
+    },
+    {
+      "net": "GND",
+      "points": [
+        [
+          305.0,
+          545.0
+        ],
+        [
+          305.0,
+          520.0
+        ]
+      ]
+    },
+    {
+      "net": "GND",
+      "points": [
+        [
+          125.0,
+          715.0
+        ],
+        [
+          125.0,
+          690.0
+        ]
+      ]
+    },
+    {
+      "net": "GND",
+      "points": [
+        [
+          295.0,
+          655.0
+        ],
+        [
+          295.0,
+          665.0
+        ]
+      ]
+    },
+    {
+      "net": "GND",
+      "points": [
+        [
+          420.0,
+          525.0
+        ],
+        [
+          420.0,
+          500.0
+        ]
+      ]
+    },
+    {
+      "net": "VIN",
+      "points": [
+        [
+          235.0,
+          715.0
+        ],
+        [
+          235.0,
+          740.0
+        ]
+      ]
+    },
+    {
+      "net": "VIN",
+      "points": [
+        [
+          360.0,
+          625.0
+        ],
+        [
+          360.0,
+          650.0
+        ]
+      ]
+    },
+    {
+      "net": "iiiiii",
+      "points": [
+        [
+          305.0,
+          625.0
+        ],
+        [
+          305.0,
+          630.0
+        ]
+      ]
+    },
+    {
+      "net": "iiiiii",
+      "points": [
+        [
+          360.0,
+          525.0
+        ],
+        [
+          360.0,
+          520.0
+        ]
+      ]
+    },
+    {
+      "net": "iiiiii",
+      "points": [
+        [
+          420.0,
+          625.0
+        ],
+        [
+          420.0,
+          630.0
+        ]
+      ]
+    }
+  ],
+  "junctions": [],
+  "labels": [
+    {
+      "net": "HOST_OUT",
+      "text": "HOST_OUT",
+      "x": 355.0,
+      "y": 715.0,
+      "rotation": 0.0,
+      "bbox": [
+        481.5,
+        710.5,
+        544.5,
+        719.5
+      ],
+      "partId": "J1"
+    },
+    {
+      "net": "iiiiii",
+      "text": "iiiiii",
+      "x": 305.0,
+      "y": 630.0,
+      "rotation": 0.0,
+      "bbox": [
+        294.5,
+        638.0,
+        315.5,
+        647.0
+      ],
+      "partId": "C1",
+      "textMode": "native"
+    },
+    {
+      "net": "iiiiii",
+      "text": "iiiiii",
+      "x": 360.0,
+      "y": 520.0,
+      "rotation": 0.0,
+      "bbox": [
+        349.5,
+        503.0,
+        370.5,
+        512.0
+      ],
+      "partId": "R1",
+      "textMode": "native"
+    },
+    {
+      "net": "iiiiii",
+      "text": "iiiiii",
+      "x": 420.0,
+      "y": 630.0,
+      "rotation": 0.0,
+      "bbox": [
+        409.5,
+        638.0,
+        430.5,
+        647.0
+      ],
+      "partId": "R2",
+      "textMode": "native"
+    }
+  ],
+  "powerSymbols": [
+    {
+      "symbolRef": "PWR-GND",
+      "symbolHash": "cf0b073bf168fc101c5a19d53218fa9f2471b74c976d853894310831ae699deb",
+      "net": "GND",
+      "x": 305.0,
+      "y": 520.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND",
+      "symbolHash": "cf0b073bf168fc101c5a19d53218fa9f2471b74c976d853894310831ae699deb",
+      "net": "GND",
+      "x": 125.0,
+      "y": 690.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND",
+      "symbolHash": "cf0b073bf168fc101c5a19d53218fa9f2471b74c976d853894310831ae699deb",
+      "net": "GND",
+      "x": 295.0,
+      "y": 665.0,
+      "rotation": 180.0
+    },
+    {
+      "symbolRef": "PWR-GND",
+      "symbolHash": "cf0b073bf168fc101c5a19d53218fa9f2471b74c976d853894310831ae699deb",
+      "net": "GND",
+      "x": 420.0,
+      "y": 500.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-VIN",
+      "symbolHash": "06bc430da05f4d0de3f63acd0304e8225fa49ded13cac6df3d2d7fb7f7b3bf3a",
+      "net": "VIN",
+      "x": 235.0,
+      "y": 740.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-VIN",
+      "symbolHash": "06bc430da05f4d0de3f63acd0304e8225fa49ded13cac6df3d2d7fb7f7b3bf3a",
+      "net": "VIN",
+      "x": 360.0,
+      "y": 650.0,
+      "rotation": 0.0
+    }
+  ],
+  "texts": [
+    {
+      "kind": "reference",
+      "text": "C1",
+      "partId": "C1",
+      "x": 328.5,
+      "y": 592.0,
+      "rotation": 0.0,
+      "bbox": [
+        321.0,
+        587.5,
+        336.0,
+        596.5
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "100n",
+      "partId": "C1",
+      "x": 335.5,
+      "y": 578.0,
+      "rotation": 0.0,
+      "bbox": [
+        321.0,
+        573.5,
+        350.0,
+        582.5
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "C2",
+      "partId": "C2",
+      "x": 109.5,
+      "y": 722.0,
+      "rotation": 0.0,
+      "bbox": [
+        102.0,
+        717.5,
+        117.0,
+        726.5
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "100n",
+      "partId": "C2",
+      "x": 102.5,
+      "y": 708.0,
+      "rotation": 0.0,
+      "bbox": [
+        88.0,
+        703.5,
+        117.0,
+        712.5
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "J1",
+      "partId": "J1",
+      "x": 369.75,
+      "y": 707.0,
+      "rotation": 0.0,
+      "bbox": [
+        363.0,
+        702.5,
+        376.5,
+        711.5
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "3-pin interface",
+      "partId": "J1",
+      "x": 411.5,
+      "y": 693.0,
+      "rotation": 0.0,
+      "bbox": [
+        363.0,
+        688.5,
+        460.0,
+        697.5
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "R1",
+      "partId": "R1",
+      "x": 385.5,
+      "y": 582.0,
+      "rotation": 0.0,
+      "bbox": [
+        378.0,
+        577.5,
+        393.0,
+        586.5
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "10k",
+      "partId": "R1",
+      "x": 389.0,
+      "y": 568.0,
+      "rotation": 0.0,
+      "bbox": [
+        378.0,
+        563.5,
+        400.0,
+        572.5
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "R2",
+      "partId": "R2",
+      "x": 445.5,
+      "y": 582.0,
+      "rotation": 0.0,
+      "bbox": [
+        438.0,
+        577.5,
+        453.0,
+        586.5
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "10k",
+      "partId": "R2",
+      "x": 449.0,
+      "y": 568.0,
+      "rotation": 0.0,
+      "bbox": [
+        438.0,
+        563.5,
+        460.0,
+        572.5
+      ]
+    }
+  ],
+  "target": {
+    "projectUuid": "",
+    "boardUuid": "",
+    "pageUuid": "",
+    "hostVersion": "",
+    "connectorVersion": "",
+    "snapshotSha256": ""
+  },
+  "evidence": {
+    "checker": "boardwise-readability/1",
+    "hardViolations": [],
+    "grammarFindings": [],
+    "softMetrics": {
+      "crossings": 0.0,
+      "bends": 0.0,
+      "wire_length": 180.0,
+      "unaligned_part_pairs": 8.0,
+      "min_text_gap": 0.0,
+      "occupied_ratio": 0.012731236181567768,
+      "whitespace_ratio": 0.9872687638184322
+    },
+    "softReasons": {
+      "wire_length": "10 segment(s); longest segments[0] = 30 units | 10 segment(s); longest segments[1] = 25 units | 10 segment(s); longest segments[2] = 25 units",
+      "unaligned_part_pairs": "modules[rc]: parts[R1] and parts[C1] share neither x nor y (dx=55, dy=-10, grid=5) | modules[rc]: parts[R1] and parts[C2] share neither x nor y (dx=195, dy=-140, grid=5) | modules[rc]: parts[R1] and parts[J1] share neither x nor y (dx=65, dy=-140, grid=5) | modules[rc]: parts[R2] and parts[C1] share neither x nor y (dx=115, dy=-10, grid=5) | modules[rc]: parts[R2] and parts[C2] share neither x nor y (dx=255, dy=-140, grid=5) | modules[rc]: parts[R2] and parts[J1] share neither x nor y (dx=125, dy=-140, grid=5) | modules[rc]: parts[C1] and parts[C2] share neither x nor y (dx=140, dy=-130, grid=5) | modules[rc]: parts[C1] and parts[J1] share neither x nor y (dx=10, dy=-130, grid=5)",
+      "min_text_gap": "closest pair labels[1] and segments[7]: 0 units apart (canvas units, edge to edge) | 3 text box pair(s) genuinely intersect — see this run's text-overlap violations",
+      "whitespace_ratio": "page 1170 x 825 = 965250 units^2; 30 box(es) cover 12288.8 units^2 = 1.27% | whitespace = 1 - 0.0127 = 0.9873"
+    },
+    "notes": [
+      "candidate from boardwise-drawcompiler/1 variant spacing=2.2 pose-variant=0"
+    ]
+  },
+  "verdict": "pass",
+  "geometrySha256": "2a89718b079fb8de1c4ffddb172c90cf2e6b3eb246c05e7298b3e1c2984e2324",
+  "notes": [
+    "compiled by boardwise-drawcompiler/1: spacing=2.2 pose-variant=0; axis row, grid 5",
+    "references are the CircuitSpec's own ids: an offline plan has not landed, so the designator is assigned when it does",
+    "net VIN: the ground's 2 clusters are each wired on their own, with no run between them (535)",
+    "net GND: a ground rail is stated by one symbol of its own — hung at (305, 520) by a 25-unit vertical run off the rail at its far end beside C1.2 (201A sec.1, 088b sec.1); the pads are joined by the rail, so no pad needs a mark of its own [535: cluster 1/4 of a split ground, with no run to the other clusters]",
+    "net GND: a ground rail is stated by one symbol of its own — hung at (125, 690) by a 25-unit vertical run off the rail at its far end beside C2.2 (201A sec.1, 088b sec.1); the pads are joined by the rail, so no pad needs a mark of its own [535: cluster 2/4 of a split ground, with no run to the other clusters]",
+    "net GND: a ground rail is stated by one symbol of its own — hung at (295, 665) by a 25-unit vertical run off the rail at its far end beside J1.1 (201A sec.1, 088b sec.1); the pads are joined by the rail, so no pad needs a mark of its own [535: cluster 3/4 of a split ground, with no run to the other clusters]",
+    "net GND: a ground rail is stated by one symbol of its own — hung at (420, 500) by a 25-unit vertical run off the rail at its far end beside R2.2 (201A sec.1, 088b sec.1); the pads are joined by the rail, so no pad needs a mark of its own [535: cluster 4/4 of a split ground, with no run to the other clusters]",
+    "net VIN: a power net carries its own flag — hung at (235, 740) by a 25-unit vertical run off the rail its pin J1.3 supplies (069 sec.7); a rail named by text alone would be found by chasing names [535: cluster 1/2 of a split ground, with no run to the other clusters]",
+    "net VIN: a power net carries its own flag — hung at (360, 650) by a 25-unit vertical run off the rail its pin R1.1 supplies (069 sec.7); a rail named by text alone would be found by chasing names [535: cluster 2/2 of a split ground, with no run to the other clusters]"
+  ]
+}

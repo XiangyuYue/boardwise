@@ -7,35 +7,19 @@ empty. The minimal counterexample exercises the same clearance ruler on an
 unrelated geometry with no part names, nets or coordinates from that page.
 """
 
-from dataclasses import replace
-import json
-from pathlib import Path
-
-from boardwise.core.circuitspec import CircuitSpec
 from boardwise.core.presentationspec import PresentationSpec
 from boardwise.engines import drawcompiler as dc
 from boardwise.engines import readability
-from boardwise.engines.drawapply import load_library
 
-ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / ".tmp_068d1/inputs/mcu/boardwise"
-FIXTURE = ROOT / "tests/fixtures/drawapply/library.json"
+import mcu_synthetic
 
 
 def _compile_mcu():
-    circuit = CircuitSpec.load(SOURCE / "circuit.json")
-    presentation_data = json.loads(
-        (SOURCE / "presentation.json").read_text(encoding="utf-8-sig")
-    )
+    circuit = mcu_synthetic.circuit()
+    presentation_data = mcu_synthetic.presentation_dict()
     presentation_data["textPlacement"] = "native-attr"
     presentation = PresentationSpec.from_dict(presentation_data)
-    book = load_library(SOURCE / "profiles.json")
-    fixture = load_library(FIXTURE)
-    book["PWR-VCC_3V3"] = replace(
-        fixture["PWR-OUT"],
-        symbol_ref="PWR-VCC_3V3",
-        source="tests/fixtures/drawapply/library.json::PWR-OUT fixture alias",
-    )
+    book = mcu_synthetic.book()
     budget = dc.CompileBudget(page_box=(0, 0, 1170, 825))
     result = dc.compile(circuit, presentation, book, budget)
     return circuit, presentation, book, budget, result

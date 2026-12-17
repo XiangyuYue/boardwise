@@ -1,0 +1,188 @@
+{
+  "ldo": {
+    "returncode": 0,
+    "ok": true,
+    "candidates": 1,
+    "failures": [],
+    "command": [
+      "<local>/boardwise\\.venv\\Scripts\\python.exe",
+      "-B",
+      "-X",
+      "utf8",
+      "-m",
+      "boardwise.cli",
+      "draw",
+      "compile",
+      "--circuit",
+      "<local>/boardwise\\.tmp_713a_draw\\parallel-inputs-v3\\ldo\\circuit.json",
+      "--presentation",
+      "<local>/boardwise\\.tmp_713a_draw\\parallel-inputs-v3\\ldo\\presentation.json",
+      "--profiles",
+      "<local>/boardwise\\.tmp_068d1\\inputs\\ldo\\boardwise\\profiles.json",
+      "--page-box",
+      "0,0,1170,825",
+      "--out",
+      "<local>/boardwise\\.tmp_713a_draw\\parallel-runs-v3\\ldo\\candidates",
+      "--json",
+      "<local>/boardwise\\.tmp_713a_draw\\parallel-runs-v3\\ldo\\compile.json"
+    ],
+    "hard": [],
+    "grammar": [],
+    "soft": {
+      "crossings": 1.0,
+      "bends": 7.0,
+      "wire_length": 1080.0,
+      "unaligned_part_pairs": 7.0,
+      "min_text_gap": 0.0,
+      "occupied_ratio": 0.008689295315892173,
+      "whitespace_ratio": 0.9913107046841079
+    },
+    "moved": [
+      "R1"
+    ],
+    "metrics": {
+      "crossings": 1.0,
+      "bends": 7.0,
+      "wire_length": 1080.0,
+      "unaligned_part_pairs": 7.0,
+      "min_text_gap": 0.0,
+      "occupied_ratio": 0.008689295315892173,
+      "whitespace_ratio": 0.9913107046841079
+    },
+    "new_part": [
+      330.0,
+      620.0
+    ],
+    "source_part": [
+      240.0,
+      620.0
+    ]
+  },
+  "mcu": {
+    "returncode": 5,
+    "ok": false,
+    "candidates": 0,
+    "failures": [
+      {
+        "category": "layout-unsat",
+        "detail": "net 'GND' has no room for a flag lead on C1.2 at (370, 555). The symbol's value row '100nF' at (365, 550)-(385.266, 560) strictly encloses the pin tip. Every lead would start inside the text box. — and the name had nowhere to go either: 1 net(s) were already downgraded from a wire to a name at each pin (GND) because the router could not join them, and this drawing was still refused on top of that, so neither the long wire nor the name has a way out on this page — 8 variant(s) were built and refused inside the budget (a finite search says 'not found inside the budget', never 'no solution')",
+        "action": "If the host supports attribute moves, use textPlacement: native-attr to let the compiler find space for this part's text."
+      }
+    ],
+    "command": [
+      "<local>/boardwise\\.venv\\Scripts\\python.exe",
+      "-B",
+      "-X",
+      "utf8",
+      "-m",
+      "boardwise.cli",
+      "draw",
+      "compile",
+      "--circuit",
+      "<local>/boardwise\\.tmp_713a_draw\\parallel-inputs-v3\\mcu\\circuit.json",
+      "--presentation",
+      "<local>/boardwise\\.tmp_713a_draw\\parallel-inputs-v3\\mcu\\presentation.json",
+      "--profiles",
+      "<local>/boardwise\\.tmp_068d1\\inputs\\mcu\\boardwise\\profiles.json",
+      "--page-box",
+      "0,0,1170,825",
+      "--out",
+      "<local>/boardwise\\.tmp_713a_draw\\parallel-runs-v3\\mcu\\candidates",
+      "--json",
+      "<local>/boardwise\\.tmp_713a_draw\\parallel-runs-v3\\mcu\\compile.json"
+    ]
+  },
+  "opto": {
+    "returncode": 0,
+    "ok": true,
+    "candidates": 1,
+    "failures": [],
+    "command": [
+      "<local>/boardwise\\.venv\\Scripts\\python.exe",
+      "-B",
+      "-X",
+      "utf8",
+      "-m",
+      "boardwise.cli",
+      "draw",
+      "compile",
+      "--circuit",
+      "<local>/boardwise\\.tmp_713a_draw\\parallel-inputs-v3\\opto\\circuit.json",
+      "--presentation",
+      "<local>/boardwise\\.tmp_713a_draw\\parallel-inputs-v3\\opto\\presentation.json",
+      "--profiles",
+      "<local>/boardwise\\.tmp_068d1\\inputs\\opto\\boardwise\\profiles.json",
+      "--page-box",
+      "0,0,1170,825",
+      "--out",
+      "<local>/boardwise\\.tmp_713a_draw\\parallel-runs-v3\\opto\\candidates",
+      "--json",
+      "<local>/boardwise\\.tmp_713a_draw\\parallel-runs-v3\\opto\\compile.json"
+    ],
+    "hard": [],
+    "grammar": [],
+    "soft": {
+      "crossings": 0.0,
+      "bends": 5.0,
+      "wire_length": 615.0,
+      "unaligned_part_pairs": 9.0,
+      "min_text_gap": 0.0,
+      "occupied_ratio": 0.009086886731005408,
+      "whitespace_ratio": 0.9909131132689946
+    },
+    "moved": [
+      "R3"
+    ],
+    "metrics": {
+      "crossings": 0.0,
+      "bends": 5.0,
+      "wire_length": 615.0,
+      "unaligned_part_pairs": 9.0,
+      "min_text_gap": 0.0,
+      "occupied_ratio": 0.009086886731005408,
+      "whitespace_ratio": 0.9909131132689946
+    },
+    "new_part": [
+      385.0,
+      725.0
+    ],
+    "source_part": [
+      295.0,
+      725.0
+    ]
+  },
+  "flyback": {
+    "returncode": 5,
+    "ok": false,
+    "candidates": 0,
+    "failures": [
+      {
+        "category": "layout-unsat",
+        "detail": "island page: 21 hard violation(s), first [netlist-partition-mismatch] circuitSpec.nets[SEC_12V] + pins[C11.1] + pins[C13.1] + pins[C_GEN.1] + pins[D3.1] + pins[R7.1] + pins[R9.1]. Also 2 soft floor breach(es), first S-11: 5 crossing(s) in 58 wire segment(s) (8.62%) — the style spec allows 2% (2 here) — 1 variant(s) were built and refused inside the budget (a finite search says 'not found inside the budget', never 'no solution')",
+        "action": "a local picture is what has to move — the packing only translates blocks, so the finding belongs to the island the objects are in"
+      }
+    ],
+    "command": [
+      "<local>/boardwise\\.venv\\Scripts\\python.exe",
+      "-B",
+      "-X",
+      "utf8",
+      "-m",
+      "boardwise.cli",
+      "draw",
+      "compile",
+      "--circuit",
+      "<local>/boardwise\\.tmp_713a_draw\\parallel-inputs-v3\\flyback\\circuit.json",
+      "--presentation",
+      "<local>/boardwise\\.tmp_713a_draw\\parallel-inputs-v3\\flyback\\presentation.json",
+      "--profiles",
+      "<local>/boardwise\\.tmp_068d1\\inputs\\flyback\\boardwise\\profiles.json",
+      "--page-box",
+      "0,0,1170,825",
+      "--out",
+      "<local>/boardwise\\.tmp_713a_draw\\parallel-runs-v3\\flyback\\candidates",
+      "--json",
+      "<local>/boardwise\\.tmp_713a_draw\\parallel-runs-v3\\flyback\\compile.json"
+    ]
+  }
+}

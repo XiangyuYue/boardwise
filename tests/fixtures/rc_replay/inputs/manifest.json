@@ -1,0 +1,73 @@
+{
+  "schema": "boardwise.717k-k1-inputs/1",
+  "files": [
+    {
+      "role": "circuit-out",
+      "path": "out.circuit.json",
+      "fileSha256": "b4803ae461558d3b7dc9ef1839fb4fd0d626fa8e814ca3cfc473241566631284",
+      "normalizedSpecSha256": "74045269684a075469c0d5ce500da8456805546b43f00177965e1e30f0c96787",
+      "specKind": "CircuitSpec"
+    },
+    {
+      "role": "circuit-ascii",
+      "path": "ascii.circuit.json",
+      "fileSha256": "91b5b2190596d7c0d9a500f32c7744817ab4681872d109ea95ff6c3c6a1ea5ed",
+      "normalizedSpecSha256": "7aa21e856f1dc01d2a15d32cda9becc5f0c1723a24f121f9fe90bce8f6730a4d",
+      "specKind": "CircuitSpec"
+    },
+    {
+      "role": "circuit-cjk",
+      "path": "cjk.circuit.json",
+      "fileSha256": "a816c44b4fd662894634bc97dc3c1ef82cb64c6b3b6f4aafad5c22d5e4ae0dd4",
+      "normalizedSpecSha256": "f67d3d7928d52ebaad66885c4ee6f6c978dd215bf178ec452fdc35b49f36364c",
+      "specKind": "CircuitSpec"
+    },
+    {
+      "role": "presentation-t0",
+      "path": "t0.presentation.json",
+      "fileSha256": "22d31921830e76df559eeb417827eb4807e1e104645fee367556ff5cc9535839",
+      "normalizedSpecSha256": "02fe26da82408db50e2c22bd3609dbc7c2b36672f7de47bda1d8aa7d070a8c37",
+      "specKind": "PresentationSpec"
+    },
+    {
+      "role": "presentation-t1",
+      "path": "t1.presentation.json",
+      "fileSha256": "8993464004f3333b1133262ed19151a5dea3392a207827f6ba45a72d032c5d77",
+      "normalizedSpecSha256": "2294d2867aebac935cd86c7649144fa68558939c891598efc20d9e21dc89fc40",
+      "specKind": "PresentationSpec"
+    },
+    {
+      "role": "presentation-t2a",
+      "path": "t2a.presentation.json",
+      "fileSha256": "dd50c896f5c4f48a55410b52c527e1454fa9b19fa54a0351e37a2dd081c3e01f",
+      "normalizedSpecSha256": "0b3aca59a99a63470ad4d5d37a0caba5ce8b6bf32f09cc852ab130ca0e317173",
+      "specKind": "PresentationSpec"
+    },
+    {
+      "role": "presentation-t2b",
+      "path": "t2b.presentation.json",
+      "fileSha256": "49fe4b6d9e653344f21862cf4b48c223af39720c4aa86a15cbe171bc24ce32fc",
+      "normalizedSpecSha256": "de63dec5120cc5ebf8c468ad8f993bf88d3fa7ca062585fb64fc60b90f6c82a3",
+      "specKind": "PresentationSpec"
+    },
+    {
+      "role": "presentation-t3",
+      "path": "t3.presentation.json",
+      "fileSha256": "afb5ec7a970d22cf282e1e1b5a01ecb2090745f33ab607960b382bbedd72ac30",
+      "normalizedSpecSha256": "8247c0d1595201c7672da6c3b558d6dcfcad24bb92e6894e673cd4419e5fa70d",
+      "specKind": "PresentationSpec"
+    },
+    {
+      "role": "profiles",
+      "path": "profiles.json",
+      "fileSha256": "fb89569545d9bd90480d52cd38338ed9643b6ea7d87dc522762aa8568d947491",
+      "normalizedSpecSha256": null,
+      "specKind": "SymbolProfileBook"
+    }
+  ],
+  "notes": [
+    "fileSha256 is the digest of the UTF-8 bytes on disk.",
+    "normalizedSpecSha256 is the digest after production from_dict parsing; it is distinct from fileSha256.",
+    "Profiles are synthetic/existing offline geometry with no calibrated text anchors and no native identity guarantee."
+  ]
+}

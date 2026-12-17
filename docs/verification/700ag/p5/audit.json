@@ -1,0 +1,217 @@
+{
+  "hardSoftBefore": {
+    "tag": "before",
+    "ok": false,
+    "hard": [
+      "[text-overlap] texts[2] + labels[3]: texts[2] 'U5' [580, 295, 589.136, 305] and labels[3] 'LED_A' [588, 295, 610.646, 305] intersect — overlapping text is unreadable whichever of the two it hides",
+      "[text-overlap] texts[2] + segments[5]: texts[2] 'U5' [580, 295, 589.136, 305] and segments[5] 'LED_A' [570, 300, 592.646, 310] intersect — overlapping text is unreadable whichever of the two it hides"
+    ],
+    "hardKinds": [
+      "text-overlap"
+    ],
+    "soft": {
+      "crossings": 1.0,
+      "bends": 5.0,
+      "wire_length": 1234.0,
+      "unaligned_part_pairs": 56.0,
+      "min_text_gap": 0.0,
+      "occupied_ratio": 0.022842312416300678,
+      "whitespace_ratio": 0.9771576875836994
+    },
+    "softReasons": {
+      "crossings": [
+        "segments[25] x segments[28] at (1025, 330.5)"
+      ],
+      "bends": [
+        "segments[5] (net 'LED_A'): 1 bend(s)",
+        "segments[23] (net 'SEC_GND'): 1 bend(s)",
+        "segments[25] (net 'FB_SENSE'): 2 bend(s)",
+        "segments[28] (net 'LED_K'): 1 bend(s)"
+      ],
+      "wire_length": [
+        "30 segment(s); longest segments[23] = 195 units",
+        "30 segment(s); longest segments[28] = 65 units",
+        "30 segment(s); longest segments[7] = 62 units"
+      ],
+      "unaligned_part_pairs": [
+        "modules[flyback]: parts[T1] and parts[Q1] share neither x nor y (dx=295, dy=-30, grid=5)",
+        "modules[flyback]: parts[T1] and parts[R5] share neither x nor y (dx=295, dy=15, grid=5)",
+        "modules[flyback]: parts[T1] and parts[D3] share neither x nor y (dx=-500, dy=65, grid=5)",
+        "modules[flyback]: parts[T1] and parts[C11] share neither x nor y (dx=-560, dy=65, grid=5)",
+        "modules[flyback]: parts[T1] and parts[R7] share neither x nor y (dx=-480, dy=-60, grid=5)",
+        "modules[flyback]: parts[T1] and parts[R8] share neither x nor y (dx=-620, dy=-60, grid=5)",
+        "modules[flyback]: parts[T1] and parts[U4] share neither x nor y (dx=-555, dy=-115, grid=5)",
+        "modules[flyback]: parts[T1] and parts[R9] share neither x nor y (dx=-435, dy=-60, grid=5)",
+        "modules[flyback]: parts[T1] and parts[D7] share neither x nor y (dx=330, dy=-120, grid=5)",
+        "modules[flyback]: parts[T1] and parts[C7] share neither x nor y (dx=280, dy=-120, grid=5)",
+        "modules[flyback]: parts[Q1] and parts[D3] share neither x nor y (dx=-795, dy=95, grid=5)",
+        "modules[flyback]: parts[Q1] and parts[C11] share neither x nor y (dx=-855, dy=95, grid=5)",
+        "modules[flyback]: parts[Q1] and parts[R7] share neither x nor y (dx=-775, dy=-30, grid=5)",
+        "modules[flyback]: parts[Q1] and parts[R8] share neither x nor y (dx=-915, dy=-30, grid=5)",
+        "modules[flyback]: parts[Q1] and parts[U4] share neither x nor y (dx=-850, dy=-85, grid=5)",
+        "modules[flyback]: parts[Q1] and parts[R9] share neither x nor y (dx=-730, dy=-30, grid=5)",
+        "modules[flyback]: parts[Q1] and parts[U5] share neither x nor y (dx=-435, dy=30, grid=5)",
+        "modules[flyback]: parts[Q1] and parts[D7] share neither x nor y (dx=35, dy=-90, grid=5)",
+        "modules[flyback]: parts[Q1] and parts[C7] share neither x nor y (dx=-15, dy=-90, grid=5)",
+        "modules[flyback]: parts[R5] and parts[D3] share neither x nor y (dx=-795, dy=50, grid=5)",
+        "modules[flyback]: parts[R5] and parts[C11] share neither x nor y (dx=-855, dy=50, grid=5)",
+        "modules[flyback]: parts[R5] and parts[R7] share neither x nor y (dx=-775, dy=-75, grid=5)",
+        "modules[flyback]: parts[R5] and parts[R8] share neither x nor y (dx=-915, dy=-75, grid=5)",
+        "modules[flyback]: parts[R5] and parts[U4] share neither x nor y (dx=-850, dy=-130, grid=5)",
+        "modules[flyback]: parts[R5] and parts[R9] share neither x nor y (dx=-730, dy=-75, grid=5)",
+        "modules[flyback]: parts[R5] and parts[U5] share neither x nor y (dx=-435, dy=-15, grid=5)",
+        "modules[flyback]: parts[R5] and parts[D7] share neither x nor y (dx=35, dy=-135, grid=5)",
+        "modules[flyback]: parts[R5] and parts[C7] share neither x nor y (dx=-15, dy=-135, grid=5)",
+        "modules[flyback]: parts[D3] and parts[R7] share neither x nor y (dx=20, dy=-125, grid=5)",
+        "modules[flyback]: parts[D3] and parts[R8] share neither x nor y (dx=-120, dy=-125, grid=5)",
+        "modules[flyback]: parts[D3] and parts[U4] share neither x nor y (dx=-55, dy=-180, grid=5)",
+        "modules[flyback]: parts[D3] and parts[R9] share neither x nor y (dx=65, dy=-125, grid=5)",
+        "modules[flyback]: parts[D3] and parts[U5] share neither x nor y (dx=360, dy=-65, grid=5)",
+        "modules[flyback]: parts[D3] and parts[D7] share neither x nor y (dx=830, dy=-185, grid=5)",
+        "modules[flyback]: parts[D3] and parts[C7] share neither x nor y (dx=780, dy=-185, grid=5)",
+        "modules[flyback]: parts[C11] and parts[R7] share neither x nor y (dx=80, dy=-125, grid=5)",
+        "modules[flyback]: parts[C11] and parts[R8] share neither x nor y (dx=-60, dy=-125, grid=5)",
+        "modules[flyback]: parts[C11] and parts[R9] share neither x nor y (dx=125, dy=-125, grid=5)",
+        "modules[flyback]: parts[C11] and parts[U5] share neither x nor y (dx=420, dy=-65, grid=5)",
+        "modules[flyback]: parts[C11] and parts[D7] share neither x nor y (dx=890, dy=-185, grid=5)",
+        "modules[flyback]: parts[C11] and parts[C7] share neither x nor y (dx=840, dy=-185, grid=5)",
+        "modules[flyback]: parts[R7] and parts[U4] share neither x nor y (dx=-75, dy=-55, grid=5)",
+        "modules[flyback]: parts[R7] and parts[U5] share neither x nor y (dx=340, dy=60, grid=5)",
+        "modules[flyback]: parts[R7] and parts[D7] share neither x nor y (dx=810, dy=-60, grid=5)",
+        "modules[flyback]: parts[R7] and parts[C7] share neither x nor y (dx=760, dy=-60, grid=5)",
+        "modules[flyback]: parts[R8] and parts[U4] share neither x nor y (dx=65, dy=-55, grid=5)",
+        "modules[flyback]: parts[R8] and parts[U5] share neither x nor y (dx=480, dy=60, grid=5)",
+        "modules[flyback]: parts[R8] and parts[D7] share neither x nor y (dx=950, dy=-60, grid=5)",
+        "modules[flyback]: parts[R8] and parts[C7] share neither x nor y (dx=900, dy=-60, grid=5)",
+        "modules[flyback]: parts[U4] and parts[R9] share neither x nor y (dx=120, dy=55, grid=5)",
+        "modules[flyback]: parts[U4] and parts[U5] share neither x nor y (dx=415, dy=115, grid=5)",
+        "modules[flyback]: parts[R9] and parts[U5] share neither x nor y (dx=295, dy=60, grid=5)",
+        "modules[flyback]: parts[R9] and parts[D7] share neither x nor y (dx=765, dy=-60, grid=5)",
+        "modules[flyback]: parts[R9] and parts[C7] share neither x nor y (dx=715, dy=-60, grid=5)",
+        "modules[flyback]: parts[U5] and parts[D7] share neither x nor y (dx=470, dy=-120, grid=5)",
+        "modules[flyback]: parts[U5] and parts[C7] share neither x nor y (dx=420, dy=-120, grid=5)"
+      ],
+      "min_text_gap": [
+        "closest pair texts[2] and labels[3]: 0 units apart (canvas units, edge to edge)",
+        "1 text box pair(s) touch edge to edge (gap 0, no shared area) — touching is not overlapping and is not a text-overlap violation",
+        "4 text box pair(s) genuinely intersect — see this run's text-overlap violations"
+      ],
+      "whitespace_ratio": [
+        "page 1170 x 825 = 965250 units^2; 68 box(es) cover 22048.5 units^2 = 2.28%",
+        "whitespace = 1 - 0.0228 = 0.9772"
+      ]
+    },
+    "softFloor": [],
+    "grammar": [],
+    "collinear": []
+  },
+  "hardSoftAfter": {
+    "tag": "after",
+    "ok": false,
+    "hard": [
+      "[text-overlap] texts[2] + labels[3]: texts[2] 'U5' [580, 295, 589.136, 305] and labels[3] 'LED_A' [588, 295, 610.646, 305] intersect — overlapping text is unreadable whichever of the two it hides",
+      "[text-overlap] texts[2] + segments[5]: texts[2] 'U5' [580, 295, 589.136, 305] and segments[5] 'LED_A' [570, 300, 592.646, 310] intersect — overlapping text is unreadable whichever of the two it hides"
+    ],
+    "hardKinds": [
+      "text-overlap"
+    ],
+    "soft": {
+      "crossings": 1.0,
+      "bends": 7.0,
+      "wire_length": 1155.0,
+      "unaligned_part_pairs": 59.0,
+      "min_text_gap": 0.0,
+      "occupied_ratio": 0.023255205541403208,
+      "whitespace_ratio": 0.9767447944585967
+    },
+    "softReasons": {
+      "crossings": [
+        "segments[24] x segments[28] at (1010, 300)"
+      ],
+      "bends": [
+        "segments[5] (net 'LED_A'): 1 bend(s)",
+        "segments[23] (net 'SEC_GND'): 2 bend(s)",
+        "segments[24] (net 'FB_SENSE'): 2 bend(s)",
+        "segments[28] (net 'LED_K'): 2 bend(s)"
+      ],
+      "wire_length": [
+        "30 segment(s); longest segments[24] = 90 units",
+        "30 segment(s); longest segments[25] = 80 units",
+        "30 segment(s); longest segments[23] = 75 units"
+      ],
+      "unaligned_part_pairs": [
+        "modules[flyback]: parts[T1] and parts[Q1] share neither x nor y (dx=295, dy=-30, grid=5)",
+        "modules[flyback]: parts[T1] and parts[R5] share neither x nor y (dx=295, dy=15, grid=5)",
+        "modules[flyback]: parts[T1] and parts[D3] share neither x nor y (dx=-500, dy=65, grid=5)",
+        "modules[flyback]: parts[T1] and parts[C11] share neither x nor y (dx=-560, dy=65, grid=5)",
+        "modules[flyback]: parts[T1] and parts[R7] share neither x nor y (dx=-480, dy=-60, grid=5)",
+        "modules[flyback]: parts[T1] and parts[R8] share neither x nor y (dx=-620, dy=-60, grid=5)",
+        "modules[flyback]: parts[T1] and parts[U4] share neither x nor y (dx=-610, dy=-20, grid=5)",
+        "modules[flyback]: parts[T1] and parts[R9] share neither x nor y (dx=-435, dy=-60, grid=5)",
+        "modules[flyback]: parts[T1] and parts[D7] share neither x nor y (dx=330, dy=-120, grid=5)",
+        "modules[flyback]: parts[T1] and parts[C7] share neither x nor y (dx=280, dy=-120, grid=5)",
+        "modules[flyback]: parts[Q1] and parts[D3] share neither x nor y (dx=-795, dy=95, grid=5)",
+        "modules[flyback]: parts[Q1] and parts[C11] share neither x nor y (dx=-855, dy=95, grid=5)",
+        "modules[flyback]: parts[Q1] and parts[R7] share neither x nor y (dx=-775, dy=-30, grid=5)",
+        "modules[flyback]: parts[Q1] and parts[R8] share neither x nor y (dx=-915, dy=-30, grid=5)",
+        "modules[flyback]: parts[Q1] and parts[U4] share neither x nor y (dx=-905, dy=10, grid=5)",
+        "modules[flyback]: parts[Q1] and parts[R9] share neither x nor y (dx=-730, dy=-30, grid=5)",
+        "modules[flyback]: parts[Q1] and parts[U5] share neither x nor y (dx=-435, dy=30, grid=5)",
+        "modules[flyback]: parts[Q1] and parts[D7] share neither x nor y (dx=35, dy=-90, grid=5)",
+        "modules[flyback]: parts[Q1] and parts[C7] share neither x nor y (dx=-15, dy=-90, grid=5)",
+        "modules[flyback]: parts[R5] and parts[D3] share neither x nor y (dx=-795, dy=50, grid=5)",
+        "modules[flyback]: parts[R5] and parts[C11] share neither x nor y (dx=-855, dy=50, grid=5)",
+        "modules[flyback]: parts[R5] and parts[R7] share neither x nor y (dx=-775, dy=-75, grid=5)",
+        "modules[flyback]: parts[R5] and parts[R8] share neither x nor y (dx=-915, dy=-75, grid=5)",
+        "modules[flyback]: parts[R5] and parts[U4] share neither x nor y (dx=-905, dy=-35, grid=5)",
+        "modules[flyback]: parts[R5] and parts[R9] share neither x nor y (dx=-730, dy=-75, grid=5)",
+        "modules[flyback]: parts[R5] and parts[U5] share neither x nor y (dx=-435, dy=-15, grid=5)",
+        "modules[flyback]: parts[R5] and parts[D7] share neither x nor y (dx=35, dy=-135, grid=5)",
+        "modules[flyback]: parts[R5] and parts[C7] share neither x nor y (dx=-15, dy=-135, grid=5)",
+        "modules[flyback]: parts[D3] and parts[R7] share neither x nor y (dx=20, dy=-125, grid=5)",
+        "modules[flyback]: parts[D3] and parts[R8] share neither x nor y (dx=-120, dy=-125, grid=5)",
+        "modules[flyback]: parts[D3] and parts[U4] share neither x nor y (dx=-110, dy=-85, grid=5)",
+        "modules[flyback]: parts[D3] and parts[R9] share neither x nor y (dx=65, dy=-125, grid=5)",
+        "modules[flyback]: parts[D3] and parts[U5] share neither x nor y (dx=360, dy=-65, grid=5)",
+        "modules[flyback]: parts[D3] and parts[D7] share neither x nor y (dx=830, dy=-185, grid=5)",
+        "modules[flyback]: parts[D3] and parts[C7] share neither x nor y (dx=780, dy=-185, grid=5)",
+        "modules[flyback]: parts[C11] and parts[R7] share neither x nor y (dx=80, dy=-125, grid=5)",
+        "modules[flyback]: parts[C11] and parts[R8] share neither x nor y (dx=-60, dy=-125, grid=5)",
+        "modules[flyback]: parts[C11] and parts[U4] share neither x nor y (dx=-50, dy=-85, grid=5)",
+        "modules[flyback]: parts[C11] and parts[R9] share neither x nor y (dx=125, dy=-125, grid=5)",
+        "modules[flyback]: parts[C11] and parts[U5] share neither x nor y (dx=420, dy=-65, grid=5)",
+        "modules[flyback]: parts[C11] and parts[D7] share neither x nor y (dx=890, dy=-185, grid=5)",
+        "modules[flyback]: parts[C11] and parts[C7] share neither x nor y (dx=840, dy=-185, grid=5)",
+        "modules[flyback]: parts[R7] and parts[U4] share neither x nor y (dx=-130, dy=40, grid=5)",
+        "modules[flyback]: parts[R7] and parts[U5] share neither x nor y (dx=340, dy=60, grid=5)",
+        "modules[flyback]: parts[R7] and parts[D7] share neither x nor y (dx=810, dy=-60, grid=5)",
+        "modules[flyback]: parts[R7] and parts[C7] share neither x nor y (dx=760, dy=-60, grid=5)",
+        "modules[flyback]: parts[R8] and parts[U4] share neither x nor y (dx=10, dy=40, grid=5)",
+        "modules[flyback]: parts[R8] and parts[U5] share neither x nor y (dx=480, dy=60, grid=5)",
+        "modules[flyback]: parts[R8] and parts[D7] share neither x nor y (dx=950, dy=-60, grid=5)",
+        "modules[flyback]: parts[R8] and parts[C7] share neither x nor y (dx=900, dy=-60, grid=5)",
+        "modules[flyback]: parts[U4] and parts[R9] share neither x nor y (dx=175, dy=-40, grid=5)",
+        "modules[flyback]: parts[U4] and parts[U5] share neither x nor y (dx=470, dy=20, grid=5)",
+        "modules[flyback]: parts[U4] and parts[D7] share neither x nor y (dx=940, dy=-100, grid=5)",
+        "modules[flyback]: parts[U4] and parts[C7] share neither x nor y (dx=890, dy=-100, grid=5)",
+        "modules[flyback]: parts[R9] and parts[U5] share neither x nor y (dx=295, dy=60, grid=5)",
+        "modules[flyback]: parts[R9] and parts[D7] share neither x nor y (dx=765, dy=-60, grid=5)",
+        "modules[flyback]: parts[R9] and parts[C7] share neither x nor y (dx=715, dy=-60, grid=5)",
+        "modules[flyback]: parts[U5] and parts[D7] share neither x nor y (dx=470, dy=-120, grid=5)",
+        "modules[flyback]: parts[U5] and parts[C7] share neither x nor y (dx=420, dy=-120, grid=5)"
+      ],
+      "min_text_gap": [
+        "closest pair texts[2] and labels[3]: 0 units apart (canvas units, edge to edge)",
+        "3 text box pair(s) touch edge to edge (gap 0, no shared area) — touching is not overlapping and is not a text-overlap violation",
+        "4 text box pair(s) genuinely intersect — see this run's text-overlap violations"
+      ],
+      "whitespace_ratio": [
+        "page 1170 x 825 = 965250 units^2; 76 box(es) cover 22447.1 units^2 = 2.33%",
+        "whitespace = 1 - 0.0233 = 0.9767"
+      ]
+    },
+    "softFloor": [],
+    "grammar": [],
+    "collinear": []
+  }
+}

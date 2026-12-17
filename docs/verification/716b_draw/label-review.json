@@ -1,0 +1,43 @@
+{
+  "declared_members": [
+    "R1.2",
+    "U1.1"
+  ],
+  "label_count": 0,
+  "continuous_segment_count": 1,
+  "segments": [
+    [
+      [
+        115.0,
+        740.0
+      ],
+      [
+        65.0,
+        740.0
+      ],
+      [
+        65.0,
+        645.0
+      ],
+      [
+        200.0,
+        645.0
+      ],
+      [
+        200.0,
+        665.0
+      ]
+    ]
+  ],
+  "AN_group": [
+    "R1.2",
+    "U1.1"
+  ],
+  "R2.2_group": [
+    "C1.1",
+    "R2.2",
+    "R3.1",
+    "U1.4"
+  ],
+  "S12_interpretation": "continuous local net; a label is not required merely because the net has a name"
+}

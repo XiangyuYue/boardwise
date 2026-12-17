@@ -109,9 +109,9 @@ def check(root: Path, *, full: bool, components: set[str], targets: list[str]) -
 
     required = []
     if selected('doc_claims', 'test_repose_v2_docs_match_the_contract_and_fake_only_boundary'):
-        required.extend(['evidence/700v2/MAIN-REVIEW.md', 'evidence/700v3a/MAIN-REVIEW.md'])
+        required.extend(['docs/verification/700v2/MAIN-REVIEW.md', 'docs/verification/700v3a/MAIN-REVIEW.md'])
     if selected('doc_claims', 'test_700al_group_shared_t_is_documented_with_its_proof_boundary'):
-        required.extend(['evidence/700al/' + name for name in ('MAIN-REVIEW.md', 'after.svg', 'after.png')])
+        required.extend(['docs/verification/700al/' + name for name in ('MAIN-REVIEW.md', 'after.svg', 'after.png')])
     if (selected('115_flyback_page', 'test_098_scene08_refusal_is_byte_identical_to_the_recorded_baseline')
             and (root / 'outputs/114/previews/098/098_scene08_narrow_refused.txt').is_file()):
         required.extend(['.venv/Scripts/python.exe', 'tools/098_previews.py'])

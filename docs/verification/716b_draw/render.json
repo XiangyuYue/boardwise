@@ -1,0 +1,18 @@
+{
+  "layout_geometry_sha256": "0f255c2357ee8113d3f1fb1d5b77d6b3156e4321e8a2df4f037babbe5672fcd6",
+  "native_art_sha256": "e29317ae15c977f862e61784490134771364d312037394bf0f7ad4380ec03c95",
+  "primitive": "edf504493cf779d2",
+  "captured_pose": {
+    "rotation": 0.0,
+    "mirror": false
+  },
+  "pin_count": 4,
+  "svg_sha256": "b320c97fe3327b9924741474bb380ac81712278ef64be974ff1da49ab1943ec9",
+  "png_sha256": "1fa0e4ce85cc7add1facecfbd3ca134901d0898dd0cbcbf3cdd9c11fba5c8a8c",
+  "crop_size": [
+    2200,
+    1100
+  ],
+  "saved_grammar_findings": [],
+  "visual_review": "required"
+}

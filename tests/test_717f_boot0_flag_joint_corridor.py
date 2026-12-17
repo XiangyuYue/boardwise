@@ -8,20 +8,12 @@ lets a vertical flag lead ask the existing S-22 lateral selector for a clear
 column when another net's reserved lane crosses the straight one.
 """
 
-from dataclasses import replace
-import json
-from pathlib import Path
-
-from boardwise.core.circuitspec import CircuitSpec
 from boardwise.core.presentationspec import PresentationSpec
 from boardwise.core.symbolprofile import SymbolPose
 from boardwise.engines import drawcompiler as dc
 from boardwise.engines import readability
-from boardwise.engines.drawapply import load_library
 
-ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / ".tmp_068d1/inputs/mcu/boardwise"
-FIXTURE = ROOT / "tests/fixtures/drawapply/library.json"
+import mcu_synthetic
 
 
 def test_generic_label_box_booking_blocks_a_foreign_flag_room():
@@ -52,19 +44,14 @@ def test_generic_label_box_booking_blocks_a_foreign_flag_room():
 
 
 def _compile_mcu():
-    circuit = CircuitSpec.load(SOURCE / "circuit.json")
-    raw = json.loads((SOURCE / "presentation.json").read_text(encoding="utf-8-sig"))
+    circuit = mcu_synthetic.circuit()
+    raw = mcu_synthetic.presentation_dict()
     raw["textPlacement"] = "native-attr"
     raw["localLabelObligations"] = [
         {"nets": ["BOOT0_N"], "note": "paired labels for the long signal"}
     ]
     presentation = PresentationSpec.from_dict(raw)
-    book = load_library(SOURCE / "profiles.json")
-    book["PWR-VCC_3V3"] = replace(
-        load_library(FIXTURE)["PWR-OUT"],
-        symbol_ref="PWR-VCC_3V3",
-        source="tests/fixtures/drawapply/library.json::PWR-OUT fixture alias",
-    )
+    book = mcu_synthetic.book()
     budget = dc.CompileBudget(page_box=(0, 0, 1170, 825))
     result = dc.compile(circuit, presentation, book, budget)
     return circuit, presentation, book, budget, result

@@ -1,0 +1,6467 @@
+{
+  "schema": "boardwise.717k-k3-review/1",
+  "recordedBaselineHead": "60e2276da096f942b0f9ff71919ce5f0c52eb73c",
+  "baseline": {
+    "recordedBaselineHead": "60e2276da096f942b0f9ff71919ce5f0c52eb73c",
+    "drawcompilerPath": "src/boardwise/engines/drawcompiler.py",
+    "drawcompilerSha256": "047cdfcd78ca6d241d21218bee84729de966948e8c9d8317df8b2fed8a2a00fe",
+    "testSha256": "b7d0f4f8c690848cf019d8a50c0a5aa911181d964c5f4248f415975adce51433",
+    "k1ReplaySha256": "9bf8fdd3c04968020d06c8727935d00ac506ab6ba70c07ef6b26a10f8ddeaaf1",
+    "k1ReviewSha256": "9470592d4a1a508bee31391843f8db4273cb37bc14acda45cdb0c09ebf8009a7",
+    "k2ReplaySha256": "72bb733375ac04821c39f81398fbf6949737ea8a1fee2451960cb7e88ccd7fe4",
+    "k2ReviewSha256": "661f9bfdb67fc06388ec24b8f765c128796863f247b099ebd26b710bc7e5aaff",
+    "inputsManifestSha256": "c73b95cf541e3755f687649147cf355e379d5e46287f15e344234a0aeca28b9e",
+    "pageBox": [
+      0.0,
+      0.0,
+      1170.0,
+      825.0
+    ],
+    "productionCompile": "boardwise.engines.drawcompiler.compile(CompileBudget(page_box=(0,0,1170,825)))",
+    "expectedOutLabelCountForMeasurement": 3,
+    "predictedTextWidths": {
+      "t2a": 21.0,
+      "t2b": 48.0
+    },
+    "predictedRenderWidths": {
+      "t2a": 9.52159162303665,
+      "t2b": 47.17905759162304
+    }
+  },
+  "declarationEquivalence": {
+    "t2aOutNet": "iiiiii",
+    "t2bOutNet": "隔离反馈节点",
+    "codePointCounts": {
+      "t2a": 6,
+      "t2b": 6
+    },
+    "members": {
+      "t2a": [
+        "R1.2",
+        "R2.1",
+        "C1.1"
+      ],
+      "t2b": [
+        "R1.2",
+        "R2.1",
+        "C1.1"
+      ]
+    },
+    "outMembersExactCharacterMatch": true,
+    "outMemberCount": 3,
+    "normalizedCircuitSha256": {
+      "t2a": "9483be274ea08e6b1f0387f41102f53b3bff41de076ed6426fd61f6d29fbf828",
+      "t2b": "9483be274ea08e6b1f0387f41102f53b3bff41de076ed6426fd61f6d29fbf828"
+    },
+    "normalizedPresentationSha256": {
+      "t2a": "b7581023f6b1491f2e7dcd46cdd0b7a99a83c316514912b369eb8ae15e5e7988",
+      "t2b": "b7581023f6b1491f2e7dcd46cdd0b7a99a83c316514912b369eb8ae15e5e7988"
+    },
+    "circuitDeclarationsEqualIgnoringOutName": true,
+    "presentationDeclarationsEqualIgnoringOutName": true,
+    "fileDigests": {
+      "t2a": {
+        "circuit": "91b5b2190596d7c0d9a500f32c7744817ab4681872d109ea95ff6c3c6a1ea5ed",
+        "presentation": "dd50c896f5c4f48a55410b52c527e1454fa9b19fa54a0351e37a2dd081c3e01f"
+      },
+      "t2b": {
+        "circuit": "a816c44b4fd662894634bc97dc3c1ef82cb64c6b3b6f4aafad5c22d5e4ae0dd4",
+        "presentation": "49fe4b6d9e653344f21862cf4b48c223af39720c4aa86a15cbe171bc24ce32fc"
+      }
+    },
+    "parsedNormalizedDigests": {
+      "t2a": {
+        "circuit": "7aa21e856f1dc01d2a15d32cda9becc5f0c1723a24f121f9fe90bce8f6730a4d",
+        "presentation": "0b3aca59a99a63470ad4d5d37a0caba5ce8b6bf32f09cc852ab130ca0e317173"
+      },
+      "t2b": {
+        "circuit": "f67d3d7928d52ebaad66885c4ee6f6c978dd215bf178ec452fdc35b49f36364c",
+        "presentation": "de63dec5120cc5ebf8c468ad8f993bf88d3fa7ca062585fb64fc60b90f6c82a3"
+      }
+    }
+  },
+  "rulers": {
+    "t2a": {
+      "outNet": "iiiiii",
+      "codePointCount": 6,
+      "textWidthNow": 21.0,
+      "fontTextBoxWidthNow": 21.0,
+      "renderWidthNow": 9.52159162303665
+    },
+    "t2b": {
+      "outNet": "隔离反馈节点",
+      "codePointCount": 6,
+      "textWidthNow": 48.0,
+      "fontTextBoxWidthNow": 48.0,
+      "renderWidthNow": 47.17905759162304
+    }
+  },
+  "arms": {
+    "t2a": {
+      "arm": "t2a",
+      "outNet": "iiiiii",
+      "inputFileDigests": {
+        "circuit": "91b5b2190596d7c0d9a500f32c7744817ab4681872d109ea95ff6c3c6a1ea5ed",
+        "presentation": "dd50c896f5c4f48a55410b52c527e1454fa9b19fa54a0351e37a2dd081c3e01f"
+      },
+      "parsedNormalizedDigests": {
+        "circuit": "7aa21e856f1dc01d2a15d32cda9becc5f0c1723a24f121f9fe90bce8f6730a4d",
+        "presentation": "0b3aca59a99a63470ad4d5d37a0caba5ce8b6bf32f09cc852ab130ca0e317173"
+      },
+      "compileOk": true,
+      "candidateCount": 3,
+      "failures": [],
+      "candidates": [
+        {
+          "index": 0,
+          "geometrySha256": "2a89718b079fb8de1c4ffddb172c90cf2e6b3eb246c05e7298b3e1c2984e2324",
+          "provenanceSha256": "8d5d7db6e355239102fc97ff1a5280389e8433e164edf9e40ac53e8fca8c43b3",
+          "source": {
+            "circuitSha256": "7aa21e856f1dc01d2a15d32cda9becc5f0c1723a24f121f9fe90bce8f6730a4d",
+            "presentationSha256": "0b3aca59a99a63470ad4d5d37a0caba5ce8b6bf32f09cc852ab130ca0e317173",
+            "matchesParsedInputFiles": true
+          },
+          "saved": {
+            "hard": [],
+            "grammar": []
+          },
+          "independent": {
+            "ok": true,
+            "hard": [],
+            "grammar": [],
+            "softMetrics": {
+              "crossings": 0.0,
+              "bends": 0.0,
+              "wire_length": 180.0,
+              "unaligned_part_pairs": 8.0,
+              "min_text_gap": 0.0,
+              "occupied_ratio": 0.012731236181567768,
+              "whitespace_ratio": 0.9872687638184322
+            }
+          },
+          "pinAudit": {
+            "ok": true,
+            "nameCheck": "non-empty derived names must equal the source net id; an unnamed partition-correct node is allowed (K1 partition audit, not K4 visibility)",
+            "declaredPinCount": 11,
+            "derivedPinCount": 11,
+            "missing": [],
+            "extra": [],
+            "unwired": [],
+            "counts": {
+              "VIN": {
+                "expected": 3,
+                "declared": 3,
+                "landedCorrectly": 3
+              },
+              "iiiiii": {
+                "expected": 3,
+                "declared": 3,
+                "landedCorrectly": 3
+              },
+              "GND": {
+                "expected": 4,
+                "declared": 4,
+                "landedCorrectly": 4
+              },
+              "HOST_OUT": {
+                "expected": 1,
+                "declared": 1,
+                "landedCorrectly": 1
+              }
+            },
+            "expectedGroups": {
+              "VIN": [
+                "C2.1",
+                "J1.3",
+                "R1.1"
+              ],
+              "iiiiii": [
+                "C1.1",
+                "R1.2",
+                "R2.1"
+              ],
+              "GND": [
+                "C1.2",
+                "C2.2",
+                "J1.1",
+                "R2.2"
+              ],
+              "HOST_OUT": [
+                "J1.2"
+              ]
+            },
+            "derivedGroups": [
+              [
+                "C1.1",
+                "R1.2",
+                "R2.1"
+              ],
+              [
+                "C1.2",
+                "C2.2",
+                "J1.1",
+                "R2.2"
+              ],
+              [
+                "C2.1",
+                "J1.3",
+                "R1.1"
+              ],
+              [
+                "J1.2"
+              ]
+            ],
+            "perPin": [
+              {
+                "pin": "C1.1",
+                "expectedNet": "iiiiii",
+                "expectedGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "actualGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "expectedNames": [
+                  "iiiiii"
+                ],
+                "actualNames": [
+                  "iiiiii"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "C1.2",
+                "expectedNet": "GND",
+                "expectedGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "actualGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "expectedNames": [
+                  "GND"
+                ],
+                "actualNames": [
+                  "GND"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "C2.1",
+                "expectedNet": "VIN",
+                "expectedGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "actualGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "expectedNames": [
+                  "VIN"
+                ],
+                "actualNames": [
+                  "VIN"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "C2.2",
+                "expectedNet": "GND",
+                "expectedGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "actualGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "expectedNames": [
+                  "GND"
+                ],
+                "actualNames": [
+                  "GND"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "J1.1",
+                "expectedNet": "GND",
+                "expectedGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "actualGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "expectedNames": [
+                  "GND"
+                ],
+                "actualNames": [
+                  "GND"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "J1.2",
+                "expectedNet": "HOST_OUT",
+                "expectedGroup": [
+                  "J1.2"
+                ],
+                "actualGroup": [
+                  "J1.2"
+                ],
+                "expectedNames": [
+                  "HOST_OUT"
+                ],
+                "actualNames": [
+                  "HOST_OUT"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "J1.3",
+                "expectedNet": "VIN",
+                "expectedGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "actualGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "expectedNames": [
+                  "VIN"
+                ],
+                "actualNames": [
+                  "VIN"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "R1.1",
+                "expectedNet": "VIN",
+                "expectedGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "actualGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "expectedNames": [
+                  "VIN"
+                ],
+                "actualNames": [
+                  "VIN"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "R1.2",
+                "expectedNet": "iiiiii",
+                "expectedGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "actualGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "expectedNames": [
+                  "iiiiii"
+                ],
+                "actualNames": [
+                  "iiiiii"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "R2.1",
+                "expectedNet": "iiiiii",
+                "expectedGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "actualGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "expectedNames": [
+                  "iiiiii"
+                ],
+                "actualNames": [
+                  "iiiiii"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "R2.2",
+                "expectedNet": "GND",
+                "expectedGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "actualGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "expectedNames": [
+                  "GND"
+                ],
+                "actualNames": [
+                  "GND"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              }
+            ],
+            "failures": []
+          },
+          "collisionLedger": {
+            "coverage": {
+              "objectCount": 38,
+              "pairCount": 703,
+              "byKind": {
+                "flag-glyph": 6,
+                "flag-name": 2,
+                "label": 4,
+                "layout-text": 10,
+                "pin-channel": 11,
+                "placed-body": 5
+              },
+              "requiredKinds": {
+                "placed-body": 5,
+                "pin-channel": 11,
+                "flag-glyph": 6,
+                "flag-name": 2,
+                "label": 4,
+                "layout-text": 10
+              },
+              "hiddenLabelsExcludedFromInk": 0,
+              "wireNameAliasesFolded": 3
+            },
+            "objects": [
+              {
+                "id": "parts[C1].body",
+                "kind": "placed-body",
+                "bbox": [
+                  297.0,
+                  573.0,
+                  313.0,
+                  597.0
+                ],
+                "partId": "C1"
+              },
+              {
+                "id": "parts[C1].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  304.0,
+                  624.0,
+                  306.0,
+                  626.0
+                ],
+                "partId": "C1",
+                "pin": "1",
+                "tip": [
+                  305.0,
+                  625.0
+                ]
+              },
+              {
+                "id": "parts[C1].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  304.0,
+                  544.0,
+                  306.0,
+                  546.0
+                ],
+                "partId": "C1",
+                "pin": "2",
+                "tip": [
+                  305.0,
+                  545.0
+                ]
+              },
+              {
+                "id": "parts[C2].body",
+                "kind": "placed-body",
+                "bbox": [
+                  153.0,
+                  707.0,
+                  177.0,
+                  723.0
+                ],
+                "partId": "C2"
+              },
+              {
+                "id": "parts[C2].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  204.0,
+                  714.0,
+                  206.0,
+                  716.0
+                ],
+                "partId": "C2",
+                "pin": "1",
+                "tip": [
+                  205.0,
+                  715.0
+                ]
+              },
+              {
+                "id": "parts[C2].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  124.0,
+                  714.0,
+                  126.0,
+                  716.0
+                ],
+                "partId": "C2",
+                "pin": "2",
+                "tip": [
+                  125.0,
+                  715.0
+                ]
+              },
+              {
+                "id": "parts[J1].body",
+                "kind": "placed-body",
+                "bbox": [
+                  255.0,
+                  685.0,
+                  335.0,
+                  745.0
+                ],
+                "partId": "J1"
+              },
+              {
+                "id": "parts[J1].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  294.0,
+                  654.0,
+                  296.0,
+                  656.0
+                ],
+                "partId": "J1",
+                "pin": "1",
+                "tip": [
+                  295.0,
+                  655.0
+                ]
+              },
+              {
+                "id": "parts[J1].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  354.0,
+                  714.0,
+                  356.0,
+                  716.0
+                ],
+                "partId": "J1",
+                "pin": "2",
+                "tip": [
+                  355.0,
+                  715.0
+                ]
+              },
+              {
+                "id": "parts[J1].pins[3].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  234.0,
+                  714.0,
+                  236.0,
+                  716.0
+                ],
+                "partId": "J1",
+                "pin": "3",
+                "tip": [
+                  235.0,
+                  715.0
+                ]
+              },
+              {
+                "id": "parts[R1].body",
+                "kind": "placed-body",
+                "bbox": [
+                  350.0,
+                  555.0,
+                  370.0,
+                  595.0
+                ],
+                "partId": "R1"
+              },
+              {
+                "id": "parts[R1].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  359.0,
+                  624.0,
+                  361.0,
+                  626.0
+                ],
+                "partId": "R1",
+                "pin": "1",
+                "tip": [
+                  360.0,
+                  625.0
+                ]
+              },
+              {
+                "id": "parts[R1].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  359.0,
+                  524.0,
+                  361.0,
+                  526.0
+                ],
+                "partId": "R1",
+                "pin": "2",
+                "tip": [
+                  360.0,
+                  525.0
+                ]
+              },
+              {
+                "id": "parts[R2].body",
+                "kind": "placed-body",
+                "bbox": [
+                  410.0,
+                  555.0,
+                  430.0,
+                  595.0
+                ],
+                "partId": "R2"
+              },
+              {
+                "id": "parts[R2].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  419.0,
+                  624.0,
+                  421.0,
+                  626.0
+                ],
+                "partId": "R2",
+                "pin": "1",
+                "tip": [
+                  420.0,
+                  625.0
+                ]
+              },
+              {
+                "id": "parts[R2].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  419.0,
+                  524.0,
+                  421.0,
+                  526.0
+                ],
+                "partId": "R2",
+                "pin": "2",
+                "tip": [
+                  420.0,
+                  525.0
+                ]
+              },
+              {
+                "id": "texts[0]",
+                "kind": "layout-text",
+                "bbox": [
+                  321.0,
+                  587.5,
+                  336.0,
+                  596.5
+                ],
+                "owner": "C1",
+                "text": "C1"
+              },
+              {
+                "id": "texts[1]",
+                "kind": "layout-text",
+                "bbox": [
+                  321.0,
+                  573.5,
+                  350.0,
+                  582.5
+                ],
+                "owner": "C1",
+                "text": "100n"
+              },
+              {
+                "id": "texts[2]",
+                "kind": "layout-text",
+                "bbox": [
+                  102.0,
+                  717.5,
+                  117.0,
+                  726.5
+                ],
+                "owner": "C2",
+                "text": "C2"
+              },
+              {
+                "id": "texts[3]",
+                "kind": "layout-text",
+                "bbox": [
+                  88.0,
+                  703.5,
+                  117.0,
+                  712.5
+                ],
+                "owner": "C2",
+                "text": "100n"
+              },
+              {
+                "id": "texts[4]",
+                "kind": "layout-text",
+                "bbox": [
+                  363.0,
+                  702.5,
+                  376.5,
+                  711.5
+                ],
+                "owner": "J1",
+                "text": "J1"
+              },
+              {
+                "id": "texts[5]",
+                "kind": "layout-text",
+                "bbox": [
+                  363.0,
+                  688.5,
+                  460.0,
+                  697.5
+                ],
+                "owner": "J1",
+                "text": "3-pin interface"
+              },
+              {
+                "id": "texts[6]",
+                "kind": "layout-text",
+                "bbox": [
+                  378.0,
+                  577.5,
+                  393.0,
+                  586.5
+                ],
+                "owner": "R1",
+                "text": "R1"
+              },
+              {
+                "id": "texts[7]",
+                "kind": "layout-text",
+                "bbox": [
+                  378.0,
+                  563.5,
+                  400.0,
+                  572.5
+                ],
+                "owner": "R1",
+                "text": "10k"
+              },
+              {
+                "id": "texts[8]",
+                "kind": "layout-text",
+                "bbox": [
+                  438.0,
+                  577.5,
+                  453.0,
+                  586.5
+                ],
+                "owner": "R2",
+                "text": "R2"
+              },
+              {
+                "id": "texts[9]",
+                "kind": "layout-text",
+                "bbox": [
+                  438.0,
+                  563.5,
+                  460.0,
+                  572.5
+                ],
+                "owner": "R2",
+                "text": "10k"
+              },
+              {
+                "id": "labels[0]",
+                "kind": "label",
+                "bbox": [
+                  481.5,
+                  710.5,
+                  544.5,
+                  719.5
+                ],
+                "owner": "J1",
+                "text": "HOST_OUT"
+              },
+              {
+                "id": "labels[1]",
+                "kind": "label",
+                "bbox": [
+                  294.5,
+                  638.0,
+                  315.5,
+                  647.0
+                ],
+                "owner": "C1",
+                "text": "iiiiii"
+              },
+              {
+                "id": "labels[2]",
+                "kind": "label",
+                "bbox": [
+                  349.5,
+                  503.0,
+                  370.5,
+                  512.0
+                ],
+                "owner": "R1",
+                "text": "iiiiii"
+              },
+              {
+                "id": "labels[3]",
+                "kind": "label",
+                "bbox": [
+                  409.5,
+                  638.0,
+                  430.5,
+                  647.0
+                ],
+                "owner": "R2",
+                "text": "iiiiii"
+              },
+              {
+                "id": "powerSymbols[0]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  299.0,
+                  502.0,
+                  311.0,
+                  520.0
+                ],
+                "owner": "powerSymbols[0]",
+                "text": "GND"
+              },
+              {
+                "id": "powerSymbols[1]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  119.0,
+                  672.0,
+                  131.0,
+                  690.0
+                ],
+                "owner": "powerSymbols[1]",
+                "text": "GND"
+              },
+              {
+                "id": "powerSymbols[2]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  289.0,
+                  665.0,
+                  301.0,
+                  683.0
+                ],
+                "owner": "powerSymbols[2]",
+                "text": "GND"
+              },
+              {
+                "id": "powerSymbols[3]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  414.0,
+                  482.0,
+                  426.0,
+                  500.0
+                ],
+                "owner": "powerSymbols[3]",
+                "text": "GND"
+              },
+              {
+                "id": "powerSymbols[4]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  229.0,
+                  740.0,
+                  241.0,
+                  758.0
+                ],
+                "owner": "powerSymbols[4]",
+                "text": "VIN"
+              },
+              {
+                "id": "powerSymbols[4] name",
+                "kind": "flag-name",
+                "bbox": [
+                  229.04185689354276,
+                  758.0,
+                  240.95814310645724,
+                  768.0
+                ],
+                "owner": "powerSymbols[4]",
+                "text": "VIN"
+              },
+              {
+                "id": "powerSymbols[5]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  354.0,
+                  650.0,
+                  366.0,
+                  668.0
+                ],
+                "owner": "powerSymbols[5]",
+                "text": "VIN"
+              },
+              {
+                "id": "powerSymbols[5] name",
+                "kind": "flag-name",
+                "bbox": [
+                  354.0418568935428,
+                  668.0,
+                  365.9581431064572,
+                  678.0
+                ],
+                "owner": "powerSymbols[5]",
+                "text": "VIN"
+              }
+            ],
+            "collisionPairs": [],
+            "limitations": [
+              "Box-pair account only: placed bodies, readability-derived pin-tip channel footprints, and readability._text_boxes (LayoutText, visible LayoutLabel, flag glyphs/names, measured pin rows, wire-name rows). Conductors, junctions and page keep-outs are not pairwise objects here; readability.check independently checks the production hard set.",
+              "Profiles are synthetic/existing offline geometry. No calibrated text anchors, native symbol art or host-font ink identity is guaranteed; compiler text boxes are not a native landing render.",
+              "The fixture profiles carry no drawn pin length or pinTexts. Pin-channel coverage is a square of half-extent drawcompiler.PIN_TEXT_WALL around each readability-derived pin tip, not a measured inward lead; pin-text rows are absent (0).",
+              "Hidden labels ('native-hidden') print no ink and are excluded by readability._text_boxes; their count is reported separately.",
+              "A wire-name row whose box and text are identical to a visible LayoutLabel row (the native-attribute alias of the same printed name) is folded into that label object, so one printed row is not compared with itself. The folded count is reported separately.",
+              "Ground flags intentionally print no separate name row in the existing readability model; only non-ground flags contribute flag-name objects.",
+              "Overlap means readability._overlap: a strictly positive shared area greater than readability.TOL. Touching edges are not collisions. This is not a visual, native, full-DRC or full-coverage verdict."
+            ]
+          },
+          "allLabelCount": 4,
+          "allLabelTextModes": {
+            "native": 3,
+            "plain": 1
+          },
+          "outLabelCount": 3,
+          "outLabels": [
+            {
+              "labelIndex": 1,
+              "net": "iiiiii",
+              "text": "iiiiii",
+              "anchor": [
+                305.0,
+                630.0
+              ],
+              "bbox": [
+                294.5,
+                638.0,
+                315.5,
+                647.0
+              ],
+              "bboxCenter": [
+                305.0,
+                642.5
+              ],
+              "bboxCenterMinusAnchor": [
+                0.0,
+                12.5
+              ],
+              "width": 21.0,
+              "height": 9.0,
+              "textMode": "native",
+              "rotation": 0.0,
+              "partId": "C1",
+              "stub": "auto",
+              "stubMin": 0.0,
+              "rowModel": "anchored",
+              "textWidthNow": 21.0,
+              "fontTextBoxNow": [
+                294.5,
+                638.0,
+                315.5,
+                647.0
+              ],
+              "widthMatchesLiveTextWidth": true,
+              "boxMatchesLiveFontTextBox": true,
+              "heightMatchesTextSize": true,
+              "renderWidthNow": 9.52159162303665,
+              "boxMarginOverRenderWidth": 11.47840837696335,
+              "boxCoversRenderWidth": true
+            },
+            {
+              "labelIndex": 2,
+              "net": "iiiiii",
+              "text": "iiiiii",
+              "anchor": [
+                360.0,
+                520.0
+              ],
+              "bbox": [
+                349.5,
+                503.0,
+                370.5,
+                512.0
+              ],
+              "bboxCenter": [
+                360.0,
+                507.5
+              ],
+              "bboxCenterMinusAnchor": [
+                0.0,
+                -12.5
+              ],
+              "width": 21.0,
+              "height": 9.0,
+              "textMode": "native",
+              "rotation": 0.0,
+              "partId": "R1",
+              "stub": "auto",
+              "stubMin": 0.0,
+              "rowModel": "anchored",
+              "textWidthNow": 21.0,
+              "fontTextBoxNow": [
+                349.5,
+                503.0,
+                370.5,
+                512.0
+              ],
+              "widthMatchesLiveTextWidth": true,
+              "boxMatchesLiveFontTextBox": true,
+              "heightMatchesTextSize": true,
+              "renderWidthNow": 9.52159162303665,
+              "boxMarginOverRenderWidth": 11.47840837696335,
+              "boxCoversRenderWidth": true
+            },
+            {
+              "labelIndex": 3,
+              "net": "iiiiii",
+              "text": "iiiiii",
+              "anchor": [
+                420.0,
+                630.0
+              ],
+              "bbox": [
+                409.5,
+                638.0,
+                430.5,
+                647.0
+              ],
+              "bboxCenter": [
+                420.0,
+                642.5
+              ],
+              "bboxCenterMinusAnchor": [
+                0.0,
+                12.5
+              ],
+              "width": 21.0,
+              "height": 9.0,
+              "textMode": "native",
+              "rotation": 0.0,
+              "partId": "R2",
+              "stub": "auto",
+              "stubMin": 0.0,
+              "rowModel": "anchored",
+              "textWidthNow": 21.0,
+              "fontTextBoxNow": [
+                409.5,
+                638.0,
+                430.5,
+                647.0
+              ],
+              "widthMatchesLiveTextWidth": true,
+              "boxMatchesLiveFontTextBox": true,
+              "heightMatchesTextSize": true,
+              "renderWidthNow": 9.52159162303665,
+              "boxMarginOverRenderWidth": 11.47840837696335,
+              "boxCoversRenderWidth": true
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "geometrySha256": "76c0ac912443b3ca584f9a8d5a0bff03c30fbcc6b3a189055cdc34cae0e735fa",
+          "provenanceSha256": "6cc1b003c129483dfee5637f978187105911854793935422ad562d3e6d0ffa04",
+          "source": {
+            "circuitSha256": "7aa21e856f1dc01d2a15d32cda9becc5f0c1723a24f121f9fe90bce8f6730a4d",
+            "presentationSha256": "0b3aca59a99a63470ad4d5d37a0caba5ce8b6bf32f09cc852ab130ca0e317173",
+            "matchesParsedInputFiles": true
+          },
+          "saved": {
+            "hard": [],
+            "grammar": []
+          },
+          "independent": {
+            "ok": true,
+            "hard": [],
+            "grammar": [],
+            "softMetrics": {
+              "crossings": 0.0,
+              "bends": 2.0,
+              "wire_length": 170.0,
+              "unaligned_part_pairs": 8.0,
+              "min_text_gap": 0.0,
+              "occupied_ratio": 0.01273123618156777,
+              "whitespace_ratio": 0.9872687638184322
+            }
+          },
+          "pinAudit": {
+            "ok": true,
+            "nameCheck": "non-empty derived names must equal the source net id; an unnamed partition-correct node is allowed (K1 partition audit, not K4 visibility)",
+            "declaredPinCount": 11,
+            "derivedPinCount": 11,
+            "missing": [],
+            "extra": [],
+            "unwired": [],
+            "counts": {
+              "VIN": {
+                "expected": 3,
+                "declared": 3,
+                "landedCorrectly": 3
+              },
+              "iiiiii": {
+                "expected": 3,
+                "declared": 3,
+                "landedCorrectly": 3
+              },
+              "GND": {
+                "expected": 4,
+                "declared": 4,
+                "landedCorrectly": 4
+              },
+              "HOST_OUT": {
+                "expected": 1,
+                "declared": 1,
+                "landedCorrectly": 1
+              }
+            },
+            "expectedGroups": {
+              "VIN": [
+                "C2.1",
+                "J1.3",
+                "R1.1"
+              ],
+              "iiiiii": [
+                "C1.1",
+                "R1.2",
+                "R2.1"
+              ],
+              "GND": [
+                "C1.2",
+                "C2.2",
+                "J1.1",
+                "R2.2"
+              ],
+              "HOST_OUT": [
+                "J1.2"
+              ]
+            },
+            "derivedGroups": [
+              [
+                "C1.1",
+                "R1.2",
+                "R2.1"
+              ],
+              [
+                "C1.2",
+                "C2.2",
+                "J1.1",
+                "R2.2"
+              ],
+              [
+                "C2.1",
+                "J1.3",
+                "R1.1"
+              ],
+              [
+                "J1.2"
+              ]
+            ],
+            "perPin": [
+              {
+                "pin": "C1.1",
+                "expectedNet": "iiiiii",
+                "expectedGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "actualGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "expectedNames": [
+                  "iiiiii"
+                ],
+                "actualNames": [
+                  "iiiiii"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "C1.2",
+                "expectedNet": "GND",
+                "expectedGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "actualGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "expectedNames": [
+                  "GND"
+                ],
+                "actualNames": [
+                  "GND"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "C2.1",
+                "expectedNet": "VIN",
+                "expectedGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "actualGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "expectedNames": [
+                  "VIN"
+                ],
+                "actualNames": [
+                  "VIN"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "C2.2",
+                "expectedNet": "GND",
+                "expectedGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "actualGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "expectedNames": [
+                  "GND"
+                ],
+                "actualNames": [
+                  "GND"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "J1.1",
+                "expectedNet": "GND",
+                "expectedGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "actualGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "expectedNames": [
+                  "GND"
+                ],
+                "actualNames": [
+                  "GND"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "J1.2",
+                "expectedNet": "HOST_OUT",
+                "expectedGroup": [
+                  "J1.2"
+                ],
+                "actualGroup": [
+                  "J1.2"
+                ],
+                "expectedNames": [
+                  "HOST_OUT"
+                ],
+                "actualNames": [
+                  "HOST_OUT"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "J1.3",
+                "expectedNet": "VIN",
+                "expectedGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "actualGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "expectedNames": [
+                  "VIN"
+                ],
+                "actualNames": [
+                  "VIN"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "R1.1",
+                "expectedNet": "VIN",
+                "expectedGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "actualGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "expectedNames": [
+                  "VIN"
+                ],
+                "actualNames": [
+                  "VIN"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "R1.2",
+                "expectedNet": "iiiiii",
+                "expectedGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "actualGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "expectedNames": [
+                  "iiiiii"
+                ],
+                "actualNames": [
+                  "iiiiii"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "R2.1",
+                "expectedNet": "iiiiii",
+                "expectedGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "actualGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "expectedNames": [
+                  "iiiiii"
+                ],
+                "actualNames": [
+                  "iiiiii"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "R2.2",
+                "expectedNet": "GND",
+                "expectedGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "actualGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "expectedNames": [
+                  "GND"
+                ],
+                "actualNames": [
+                  "GND"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              }
+            ],
+            "failures": []
+          },
+          "collisionLedger": {
+            "coverage": {
+              "objectCount": 38,
+              "pairCount": 703,
+              "byKind": {
+                "flag-glyph": 6,
+                "flag-name": 2,
+                "label": 4,
+                "layout-text": 10,
+                "pin-channel": 11,
+                "placed-body": 5
+              },
+              "requiredKinds": {
+                "placed-body": 5,
+                "pin-channel": 11,
+                "flag-glyph": 6,
+                "flag-name": 2,
+                "label": 4,
+                "layout-text": 10
+              },
+              "hiddenLabelsExcludedFromInk": 0,
+              "wireNameAliasesFolded": 3
+            },
+            "objects": [
+              {
+                "id": "parts[C1].body",
+                "kind": "placed-body",
+                "bbox": [
+                  297.0,
+                  603.0,
+                  313.0,
+                  627.0
+                ],
+                "partId": "C1"
+              },
+              {
+                "id": "parts[C1].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  304.0,
+                  654.0,
+                  306.0,
+                  656.0
+                ],
+                "partId": "C1",
+                "pin": "1",
+                "tip": [
+                  305.0,
+                  655.0
+                ]
+              },
+              {
+                "id": "parts[C1].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  304.0,
+                  574.0,
+                  306.0,
+                  576.0
+                ],
+                "partId": "C1",
+                "pin": "2",
+                "tip": [
+                  305.0,
+                  575.0
+                ]
+              },
+              {
+                "id": "parts[C2].body",
+                "kind": "placed-body",
+                "bbox": [
+                  153.0,
+                  707.0,
+                  177.0,
+                  723.0
+                ],
+                "partId": "C2"
+              },
+              {
+                "id": "parts[C2].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  204.0,
+                  714.0,
+                  206.0,
+                  716.0
+                ],
+                "partId": "C2",
+                "pin": "1",
+                "tip": [
+                  205.0,
+                  715.0
+                ]
+              },
+              {
+                "id": "parts[C2].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  124.0,
+                  714.0,
+                  126.0,
+                  716.0
+                ],
+                "partId": "C2",
+                "pin": "2",
+                "tip": [
+                  125.0,
+                  715.0
+                ]
+              },
+              {
+                "id": "parts[J1].body",
+                "kind": "placed-body",
+                "bbox": [
+                  255.0,
+                  685.0,
+                  335.0,
+                  745.0
+                ],
+                "partId": "J1"
+              },
+              {
+                "id": "parts[J1].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  294.0,
+                  654.0,
+                  296.0,
+                  656.0
+                ],
+                "partId": "J1",
+                "pin": "1",
+                "tip": [
+                  295.0,
+                  655.0
+                ]
+              },
+              {
+                "id": "parts[J1].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  354.0,
+                  714.0,
+                  356.0,
+                  716.0
+                ],
+                "partId": "J1",
+                "pin": "2",
+                "tip": [
+                  355.0,
+                  715.0
+                ]
+              },
+              {
+                "id": "parts[J1].pins[3].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  234.0,
+                  714.0,
+                  236.0,
+                  716.0
+                ],
+                "partId": "J1",
+                "pin": "3",
+                "tip": [
+                  235.0,
+                  715.0
+                ]
+              },
+              {
+                "id": "parts[R1].body",
+                "kind": "placed-body",
+                "bbox": [
+                  350.0,
+                  585.0,
+                  370.0,
+                  625.0
+                ],
+                "partId": "R1"
+              },
+              {
+                "id": "parts[R1].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  359.0,
+                  654.0,
+                  361.0,
+                  656.0
+                ],
+                "partId": "R1",
+                "pin": "1",
+                "tip": [
+                  360.0,
+                  655.0
+                ]
+              },
+              {
+                "id": "parts[R1].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  359.0,
+                  554.0,
+                  361.0,
+                  556.0
+                ],
+                "partId": "R1",
+                "pin": "2",
+                "tip": [
+                  360.0,
+                  555.0
+                ]
+              },
+              {
+                "id": "parts[R2].body",
+                "kind": "placed-body",
+                "bbox": [
+                  410.0,
+                  585.0,
+                  430.0,
+                  625.0
+                ],
+                "partId": "R2"
+              },
+              {
+                "id": "parts[R2].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  419.0,
+                  654.0,
+                  421.0,
+                  656.0
+                ],
+                "partId": "R2",
+                "pin": "1",
+                "tip": [
+                  420.0,
+                  655.0
+                ]
+              },
+              {
+                "id": "parts[R2].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  419.0,
+                  554.0,
+                  421.0,
+                  556.0
+                ],
+                "partId": "R2",
+                "pin": "2",
+                "tip": [
+                  420.0,
+                  555.0
+                ]
+              },
+              {
+                "id": "texts[0]",
+                "kind": "layout-text",
+                "bbox": [
+                  321.0,
+                  617.5,
+                  336.0,
+                  626.5
+                ],
+                "owner": "C1",
+                "text": "C1"
+              },
+              {
+                "id": "texts[1]",
+                "kind": "layout-text",
+                "bbox": [
+                  321.0,
+                  603.5,
+                  350.0,
+                  612.5
+                ],
+                "owner": "C1",
+                "text": "100n"
+              },
+              {
+                "id": "texts[2]",
+                "kind": "layout-text",
+                "bbox": [
+                  102.0,
+                  717.5,
+                  117.0,
+                  726.5
+                ],
+                "owner": "C2",
+                "text": "C2"
+              },
+              {
+                "id": "texts[3]",
+                "kind": "layout-text",
+                "bbox": [
+                  88.0,
+                  703.5,
+                  117.0,
+                  712.5
+                ],
+                "owner": "C2",
+                "text": "100n"
+              },
+              {
+                "id": "texts[4]",
+                "kind": "layout-text",
+                "bbox": [
+                  363.0,
+                  702.5,
+                  376.5,
+                  711.5
+                ],
+                "owner": "J1",
+                "text": "J1"
+              },
+              {
+                "id": "texts[5]",
+                "kind": "layout-text",
+                "bbox": [
+                  363.0,
+                  688.5,
+                  460.0,
+                  697.5
+                ],
+                "owner": "J1",
+                "text": "3-pin interface"
+              },
+              {
+                "id": "texts[6]",
+                "kind": "layout-text",
+                "bbox": [
+                  378.0,
+                  607.5,
+                  393.0,
+                  616.5
+                ],
+                "owner": "R1",
+                "text": "R1"
+              },
+              {
+                "id": "texts[7]",
+                "kind": "layout-text",
+                "bbox": [
+                  378.0,
+                  593.5,
+                  400.0,
+                  602.5
+                ],
+                "owner": "R1",
+                "text": "10k"
+              },
+              {
+                "id": "texts[8]",
+                "kind": "layout-text",
+                "bbox": [
+                  438.0,
+                  607.5,
+                  453.0,
+                  616.5
+                ],
+                "owner": "R2",
+                "text": "R2"
+              },
+              {
+                "id": "texts[9]",
+                "kind": "layout-text",
+                "bbox": [
+                  438.0,
+                  593.5,
+                  460.0,
+                  602.5
+                ],
+                "owner": "R2",
+                "text": "10k"
+              },
+              {
+                "id": "labels[0]",
+                "kind": "label",
+                "bbox": [
+                  481.5,
+                  710.5,
+                  544.5,
+                  719.5
+                ],
+                "owner": "J1",
+                "text": "HOST_OUT"
+              },
+              {
+                "id": "labels[1]",
+                "kind": "label",
+                "bbox": [
+                  368.5,
+                  655.5,
+                  389.5,
+                  664.5
+                ],
+                "owner": "C1",
+                "text": "iiiiii"
+              },
+              {
+                "id": "labels[2]",
+                "kind": "label",
+                "bbox": [
+                  349.5,
+                  533.0,
+                  370.5,
+                  542.0
+                ],
+                "owner": "R1",
+                "text": "iiiiii"
+              },
+              {
+                "id": "labels[3]",
+                "kind": "label",
+                "bbox": [
+                  409.5,
+                  668.0,
+                  430.5,
+                  677.0
+                ],
+                "owner": "R2",
+                "text": "iiiiii"
+              },
+              {
+                "id": "powerSymbols[0]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  299.0,
+                  532.0,
+                  311.0,
+                  550.0
+                ],
+                "owner": "powerSymbols[0]",
+                "text": "GND"
+              },
+              {
+                "id": "powerSymbols[1]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  119.0,
+                  672.0,
+                  131.0,
+                  690.0
+                ],
+                "owner": "powerSymbols[1]",
+                "text": "GND"
+              },
+              {
+                "id": "powerSymbols[2]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  289.0,
+                  627.0,
+                  301.0,
+                  645.0
+                ],
+                "owner": "powerSymbols[2]",
+                "text": "GND"
+              },
+              {
+                "id": "powerSymbols[3]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  414.0,
+                  512.0,
+                  426.0,
+                  530.0
+                ],
+                "owner": "powerSymbols[3]",
+                "text": "GND"
+              },
+              {
+                "id": "powerSymbols[4]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  229.0,
+                  740.0,
+                  241.0,
+                  758.0
+                ],
+                "owner": "powerSymbols[4]",
+                "text": "VIN"
+              },
+              {
+                "id": "powerSymbols[4] name",
+                "kind": "flag-name",
+                "bbox": [
+                  229.04185689354276,
+                  758.0,
+                  240.95814310645724,
+                  768.0
+                ],
+                "owner": "powerSymbols[4]",
+                "text": "VIN"
+              },
+              {
+                "id": "powerSymbols[5]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  349.0,
+                  665.0,
+                  361.0,
+                  683.0
+                ],
+                "owner": "powerSymbols[5]",
+                "text": "VIN"
+              },
+              {
+                "id": "powerSymbols[5] name",
+                "kind": "flag-name",
+                "bbox": [
+                  349.0418568935428,
+                  683.0,
+                  360.9581431064572,
+                  693.0
+                ],
+                "owner": "powerSymbols[5]",
+                "text": "VIN"
+              }
+            ],
+            "collisionPairs": [],
+            "limitations": [
+              "Box-pair account only: placed bodies, readability-derived pin-tip channel footprints, and readability._text_boxes (LayoutText, visible LayoutLabel, flag glyphs/names, measured pin rows, wire-name rows). Conductors, junctions and page keep-outs are not pairwise objects here; readability.check independently checks the production hard set.",
+              "Profiles are synthetic/existing offline geometry. No calibrated text anchors, native symbol art or host-font ink identity is guaranteed; compiler text boxes are not a native landing render.",
+              "The fixture profiles carry no drawn pin length or pinTexts. Pin-channel coverage is a square of half-extent drawcompiler.PIN_TEXT_WALL around each readability-derived pin tip, not a measured inward lead; pin-text rows are absent (0).",
+              "Hidden labels ('native-hidden') print no ink and are excluded by readability._text_boxes; their count is reported separately.",
+              "A wire-name row whose box and text are identical to a visible LayoutLabel row (the native-attribute alias of the same printed name) is folded into that label object, so one printed row is not compared with itself. The folded count is reported separately.",
+              "Ground flags intentionally print no separate name row in the existing readability model; only non-ground flags contribute flag-name objects.",
+              "Overlap means readability._overlap: a strictly positive shared area greater than readability.TOL. Touching edges are not collisions. This is not a visual, native, full-DRC or full-coverage verdict."
+            ]
+          },
+          "allLabelCount": 4,
+          "allLabelTextModes": {
+            "native": 3,
+            "plain": 1
+          },
+          "outLabelCount": 3,
+          "outLabels": [
+            {
+              "labelIndex": 1,
+              "net": "iiiiii",
+              "text": "iiiiii",
+              "anchor": [
+                305.0,
+                660.0
+              ],
+              "bbox": [
+                368.5,
+                655.5,
+                389.5,
+                664.5
+              ],
+              "bboxCenter": [
+                379.0,
+                660.0
+              ],
+              "bboxCenterMinusAnchor": [
+                74.0,
+                0.0
+              ],
+              "width": 21.0,
+              "height": 9.0,
+              "textMode": "native",
+              "rotation": 0.0,
+              "partId": "C1",
+              "stub": "auto",
+              "stubMin": 0.0,
+              "rowModel": "anchored",
+              "textWidthNow": 21.0,
+              "fontTextBoxNow": [
+                368.5,
+                655.5,
+                389.5,
+                664.5
+              ],
+              "widthMatchesLiveTextWidth": true,
+              "boxMatchesLiveFontTextBox": true,
+              "heightMatchesTextSize": true,
+              "renderWidthNow": 9.52159162303665,
+              "boxMarginOverRenderWidth": 11.47840837696335,
+              "boxCoversRenderWidth": true
+            },
+            {
+              "labelIndex": 2,
+              "net": "iiiiii",
+              "text": "iiiiii",
+              "anchor": [
+                360.0,
+                550.0
+              ],
+              "bbox": [
+                349.5,
+                533.0,
+                370.5,
+                542.0
+              ],
+              "bboxCenter": [
+                360.0,
+                537.5
+              ],
+              "bboxCenterMinusAnchor": [
+                0.0,
+                -12.5
+              ],
+              "width": 21.0,
+              "height": 9.0,
+              "textMode": "native",
+              "rotation": 0.0,
+              "partId": "R1",
+              "stub": "auto",
+              "stubMin": 0.0,
+              "rowModel": "anchored",
+              "textWidthNow": 21.0,
+              "fontTextBoxNow": [
+                349.5,
+                533.0,
+                370.5,
+                542.0
+              ],
+              "widthMatchesLiveTextWidth": true,
+              "boxMatchesLiveFontTextBox": true,
+              "heightMatchesTextSize": true,
+              "renderWidthNow": 9.52159162303665,
+              "boxMarginOverRenderWidth": 11.47840837696335,
+              "boxCoversRenderWidth": true
+            },
+            {
+              "labelIndex": 3,
+              "net": "iiiiii",
+              "text": "iiiiii",
+              "anchor": [
+                420.0,
+                660.0
+              ],
+              "bbox": [
+                409.5,
+                668.0,
+                430.5,
+                677.0
+              ],
+              "bboxCenter": [
+                420.0,
+                672.5
+              ],
+              "bboxCenterMinusAnchor": [
+                0.0,
+                12.5
+              ],
+              "width": 21.0,
+              "height": 9.0,
+              "textMode": "native",
+              "rotation": 0.0,
+              "partId": "R2",
+              "stub": "auto",
+              "stubMin": 0.0,
+              "rowModel": "anchored",
+              "textWidthNow": 21.0,
+              "fontTextBoxNow": [
+                409.5,
+                668.0,
+                430.5,
+                677.0
+              ],
+              "widthMatchesLiveTextWidth": true,
+              "boxMatchesLiveFontTextBox": true,
+              "heightMatchesTextSize": true,
+              "renderWidthNow": 9.52159162303665,
+              "boxMarginOverRenderWidth": 11.47840837696335,
+              "boxCoversRenderWidth": true
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "geometrySha256": "e6aac2ca41c27a89964a8eb6d88ce6f41a1fe1828dd63f1fb6bed398c1de2008",
+          "provenanceSha256": "ead28141da8404bfc9923c8986cfa54b32329fb964d17bf94cbb60e539934047",
+          "source": {
+            "circuitSha256": "7aa21e856f1dc01d2a15d32cda9becc5f0c1723a24f121f9fe90bce8f6730a4d",
+            "presentationSha256": "0b3aca59a99a63470ad4d5d37a0caba5ce8b6bf32f09cc852ab130ca0e317173",
+            "matchesParsedInputFiles": true
+          },
+          "saved": {
+            "hard": [],
+            "grammar": []
+          },
+          "independent": {
+            "ok": true,
+            "hard": [],
+            "grammar": [],
+            "softMetrics": {
+              "crossings": 0.0,
+              "bends": 4.0,
+              "wire_length": 250.0,
+              "unaligned_part_pairs": 8.0,
+              "min_text_gap": 0.0,
+              "occupied_ratio": 0.012731236181567771,
+              "whitespace_ratio": 0.9872687638184322
+            }
+          },
+          "pinAudit": {
+            "ok": true,
+            "nameCheck": "non-empty derived names must equal the source net id; an unnamed partition-correct node is allowed (K1 partition audit, not K4 visibility)",
+            "declaredPinCount": 11,
+            "derivedPinCount": 11,
+            "missing": [],
+            "extra": [],
+            "unwired": [],
+            "counts": {
+              "VIN": {
+                "expected": 3,
+                "declared": 3,
+                "landedCorrectly": 3
+              },
+              "iiiiii": {
+                "expected": 3,
+                "declared": 3,
+                "landedCorrectly": 3
+              },
+              "GND": {
+                "expected": 4,
+                "declared": 4,
+                "landedCorrectly": 4
+              },
+              "HOST_OUT": {
+                "expected": 1,
+                "declared": 1,
+                "landedCorrectly": 1
+              }
+            },
+            "expectedGroups": {
+              "VIN": [
+                "C2.1",
+                "J1.3",
+                "R1.1"
+              ],
+              "iiiiii": [
+                "C1.1",
+                "R1.2",
+                "R2.1"
+              ],
+              "GND": [
+                "C1.2",
+                "C2.2",
+                "J1.1",
+                "R2.2"
+              ],
+              "HOST_OUT": [
+                "J1.2"
+              ]
+            },
+            "derivedGroups": [
+              [
+                "C1.1",
+                "R1.2",
+                "R2.1"
+              ],
+              [
+                "C1.2",
+                "C2.2",
+                "J1.1",
+                "R2.2"
+              ],
+              [
+                "C2.1",
+                "J1.3",
+                "R1.1"
+              ],
+              [
+                "J1.2"
+              ]
+            ],
+            "perPin": [
+              {
+                "pin": "C1.1",
+                "expectedNet": "iiiiii",
+                "expectedGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "actualGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "expectedNames": [
+                  "iiiiii"
+                ],
+                "actualNames": [
+                  "iiiiii"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "C1.2",
+                "expectedNet": "GND",
+                "expectedGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "actualGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "expectedNames": [
+                  "GND"
+                ],
+                "actualNames": [
+                  "GND"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "C2.1",
+                "expectedNet": "VIN",
+                "expectedGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "actualGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "expectedNames": [
+                  "VIN"
+                ],
+                "actualNames": [
+                  "VIN"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "C2.2",
+                "expectedNet": "GND",
+                "expectedGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "actualGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "expectedNames": [
+                  "GND"
+                ],
+                "actualNames": [
+                  "GND"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "J1.1",
+                "expectedNet": "GND",
+                "expectedGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "actualGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "expectedNames": [
+                  "GND"
+                ],
+                "actualNames": [
+                  "GND"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "J1.2",
+                "expectedNet": "HOST_OUT",
+                "expectedGroup": [
+                  "J1.2"
+                ],
+                "actualGroup": [
+                  "J1.2"
+                ],
+                "expectedNames": [
+                  "HOST_OUT"
+                ],
+                "actualNames": [
+                  "HOST_OUT"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "J1.3",
+                "expectedNet": "VIN",
+                "expectedGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "actualGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "expectedNames": [
+                  "VIN"
+                ],
+                "actualNames": [
+                  "VIN"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "R1.1",
+                "expectedNet": "VIN",
+                "expectedGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "actualGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "expectedNames": [
+                  "VIN"
+                ],
+                "actualNames": [
+                  "VIN"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "R1.2",
+                "expectedNet": "iiiiii",
+                "expectedGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "actualGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "expectedNames": [
+                  "iiiiii"
+                ],
+                "actualNames": [
+                  "iiiiii"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "R2.1",
+                "expectedNet": "iiiiii",
+                "expectedGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "actualGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "expectedNames": [
+                  "iiiiii"
+                ],
+                "actualNames": [
+                  "iiiiii"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "R2.2",
+                "expectedNet": "GND",
+                "expectedGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "actualGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "expectedNames": [
+                  "GND"
+                ],
+                "actualNames": [
+                  "GND"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              }
+            ],
+            "failures": []
+          },
+          "collisionLedger": {
+            "coverage": {
+              "objectCount": 38,
+              "pairCount": 703,
+              "byKind": {
+                "flag-glyph": 6,
+                "flag-name": 2,
+                "label": 4,
+                "layout-text": 10,
+                "pin-channel": 11,
+                "placed-body": 5
+              },
+              "requiredKinds": {
+                "placed-body": 5,
+                "pin-channel": 11,
+                "flag-glyph": 6,
+                "flag-name": 2,
+                "label": 4,
+                "layout-text": 10
+              },
+              "hiddenLabelsExcludedFromInk": 0,
+              "wireNameAliasesFolded": 3
+            },
+            "objects": [
+              {
+                "id": "parts[C1].body",
+                "kind": "placed-body",
+                "bbox": [
+                  297.0,
+                  623.0,
+                  313.0,
+                  647.0
+                ],
+                "partId": "C1"
+              },
+              {
+                "id": "parts[C1].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  304.0,
+                  674.0,
+                  306.0,
+                  676.0
+                ],
+                "partId": "C1",
+                "pin": "1",
+                "tip": [
+                  305.0,
+                  675.0
+                ]
+              },
+              {
+                "id": "parts[C1].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  304.0,
+                  594.0,
+                  306.0,
+                  596.0
+                ],
+                "partId": "C1",
+                "pin": "2",
+                "tip": [
+                  305.0,
+                  595.0
+                ]
+              },
+              {
+                "id": "parts[C2].body",
+                "kind": "placed-body",
+                "bbox": [
+                  153.0,
+                  707.0,
+                  177.0,
+                  723.0
+                ],
+                "partId": "C2"
+              },
+              {
+                "id": "parts[C2].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  204.0,
+                  714.0,
+                  206.0,
+                  716.0
+                ],
+                "partId": "C2",
+                "pin": "1",
+                "tip": [
+                  205.0,
+                  715.0
+                ]
+              },
+              {
+                "id": "parts[C2].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  124.0,
+                  714.0,
+                  126.0,
+                  716.0
+                ],
+                "partId": "C2",
+                "pin": "2",
+                "tip": [
+                  125.0,
+                  715.0
+                ]
+              },
+              {
+                "id": "parts[J1].body",
+                "kind": "placed-body",
+                "bbox": [
+                  255.0,
+                  685.0,
+                  335.0,
+                  745.0
+                ],
+                "partId": "J1"
+              },
+              {
+                "id": "parts[J1].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  294.0,
+                  654.0,
+                  296.0,
+                  656.0
+                ],
+                "partId": "J1",
+                "pin": "1",
+                "tip": [
+                  295.0,
+                  655.0
+                ]
+              },
+              {
+                "id": "parts[J1].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  354.0,
+                  714.0,
+                  356.0,
+                  716.0
+                ],
+                "partId": "J1",
+                "pin": "2",
+                "tip": [
+                  355.0,
+                  715.0
+                ]
+              },
+              {
+                "id": "parts[J1].pins[3].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  234.0,
+                  714.0,
+                  236.0,
+                  716.0
+                ],
+                "partId": "J1",
+                "pin": "3",
+                "tip": [
+                  235.0,
+                  715.0
+                ]
+              },
+              {
+                "id": "parts[R1].body",
+                "kind": "placed-body",
+                "bbox": [
+                  350.0,
+                  605.0,
+                  370.0,
+                  645.0
+                ],
+                "partId": "R1"
+              },
+              {
+                "id": "parts[R1].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  359.0,
+                  674.0,
+                  361.0,
+                  676.0
+                ],
+                "partId": "R1",
+                "pin": "1",
+                "tip": [
+                  360.0,
+                  675.0
+                ]
+              },
+              {
+                "id": "parts[R1].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  359.0,
+                  574.0,
+                  361.0,
+                  576.0
+                ],
+                "partId": "R1",
+                "pin": "2",
+                "tip": [
+                  360.0,
+                  575.0
+                ]
+              },
+              {
+                "id": "parts[R2].body",
+                "kind": "placed-body",
+                "bbox": [
+                  410.0,
+                  605.0,
+                  430.0,
+                  645.0
+                ],
+                "partId": "R2"
+              },
+              {
+                "id": "parts[R2].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  419.0,
+                  674.0,
+                  421.0,
+                  676.0
+                ],
+                "partId": "R2",
+                "pin": "1",
+                "tip": [
+                  420.0,
+                  675.0
+                ]
+              },
+              {
+                "id": "parts[R2].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  419.0,
+                  574.0,
+                  421.0,
+                  576.0
+                ],
+                "partId": "R2",
+                "pin": "2",
+                "tip": [
+                  420.0,
+                  575.0
+                ]
+              },
+              {
+                "id": "texts[0]",
+                "kind": "layout-text",
+                "bbox": [
+                  321.0,
+                  637.5,
+                  336.0,
+                  646.5
+                ],
+                "owner": "C1",
+                "text": "C1"
+              },
+              {
+                "id": "texts[1]",
+                "kind": "layout-text",
+                "bbox": [
+                  321.0,
+                  623.5,
+                  350.0,
+                  632.5
+                ],
+                "owner": "C1",
+                "text": "100n"
+              },
+              {
+                "id": "texts[2]",
+                "kind": "layout-text",
+                "bbox": [
+                  102.0,
+                  717.5,
+                  117.0,
+                  726.5
+                ],
+                "owner": "C2",
+                "text": "C2"
+              },
+              {
+                "id": "texts[3]",
+                "kind": "layout-text",
+                "bbox": [
+                  88.0,
+                  703.5,
+                  117.0,
+                  712.5
+                ],
+                "owner": "C2",
+                "text": "100n"
+              },
+              {
+                "id": "texts[4]",
+                "kind": "layout-text",
+                "bbox": [
+                  363.0,
+                  702.5,
+                  376.5,
+                  711.5
+                ],
+                "owner": "J1",
+                "text": "J1"
+              },
+              {
+                "id": "texts[5]",
+                "kind": "layout-text",
+                "bbox": [
+                  363.0,
+                  688.5,
+                  460.0,
+                  697.5
+                ],
+                "owner": "J1",
+                "text": "3-pin interface"
+              },
+              {
+                "id": "texts[6]",
+                "kind": "layout-text",
+                "bbox": [
+                  378.0,
+                  627.5,
+                  393.0,
+                  636.5
+                ],
+                "owner": "R1",
+                "text": "R1"
+              },
+              {
+                "id": "texts[7]",
+                "kind": "layout-text",
+                "bbox": [
+                  378.0,
+                  613.5,
+                  400.0,
+                  622.5
+                ],
+                "owner": "R1",
+                "text": "10k"
+              },
+              {
+                "id": "texts[8]",
+                "kind": "layout-text",
+                "bbox": [
+                  438.0,
+                  627.5,
+                  453.0,
+                  636.5
+                ],
+                "owner": "R2",
+                "text": "R2"
+              },
+              {
+                "id": "texts[9]",
+                "kind": "layout-text",
+                "bbox": [
+                  438.0,
+                  613.5,
+                  460.0,
+                  622.5
+                ],
+                "owner": "R2",
+                "text": "10k"
+              },
+              {
+                "id": "labels[0]",
+                "kind": "label",
+                "bbox": [
+                  481.5,
+                  710.5,
+                  544.5,
+                  719.5
+                ],
+                "owner": "J1",
+                "text": "HOST_OUT"
+              },
+              {
+                "id": "labels[1]",
+                "kind": "label",
+                "bbox": [
+                  368.5,
+                  675.5,
+                  389.5,
+                  684.5
+                ],
+                "owner": "C1",
+                "text": "iiiiii"
+              },
+              {
+                "id": "labels[2]",
+                "kind": "label",
+                "bbox": [
+                  349.5,
+                  553.0,
+                  370.5,
+                  562.0
+                ],
+                "owner": "R1",
+                "text": "iiiiii"
+              },
+              {
+                "id": "labels[3]",
+                "kind": "label",
+                "bbox": [
+                  391.0,
+                  675.5,
+                  412.0,
+                  684.5
+                ],
+                "owner": "R2",
+                "text": "iiiiii"
+              },
+              {
+                "id": "powerSymbols[0]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  299.0,
+                  552.0,
+                  311.0,
+                  570.0
+                ],
+                "owner": "powerSymbols[0]",
+                "text": "GND"
+              },
+              {
+                "id": "powerSymbols[1]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  119.0,
+                  672.0,
+                  131.0,
+                  690.0
+                ],
+                "owner": "powerSymbols[1]",
+                "text": "GND"
+              },
+              {
+                "id": "powerSymbols[2]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  284.0,
+                  607.0,
+                  296.0,
+                  625.0
+                ],
+                "owner": "powerSymbols[2]",
+                "text": "GND"
+              },
+              {
+                "id": "powerSymbols[3]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  414.0,
+                  532.0,
+                  426.0,
+                  550.0
+                ],
+                "owner": "powerSymbols[3]",
+                "text": "GND"
+              },
+              {
+                "id": "powerSymbols[4]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  229.0,
+                  740.0,
+                  241.0,
+                  758.0
+                ],
+                "owner": "powerSymbols[4]",
+                "text": "VIN"
+              },
+              {
+                "id": "powerSymbols[4] name",
+                "kind": "flag-name",
+                "bbox": [
+                  229.04185689354276,
+                  758.0,
+                  240.95814310645724,
+                  768.0
+                ],
+                "owner": "powerSymbols[4]",
+                "text": "VIN"
+              },
+              {
+                "id": "powerSymbols[5]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  344.0,
+                  735.0,
+                  356.0,
+                  753.0
+                ],
+                "owner": "powerSymbols[5]",
+                "text": "VIN"
+              },
+              {
+                "id": "powerSymbols[5] name",
+                "kind": "flag-name",
+                "bbox": [
+                  344.0418568935428,
+                  753.0,
+                  355.9581431064572,
+                  763.0
+                ],
+                "owner": "powerSymbols[5]",
+                "text": "VIN"
+              }
+            ],
+            "collisionPairs": [],
+            "limitations": [
+              "Box-pair account only: placed bodies, readability-derived pin-tip channel footprints, and readability._text_boxes (LayoutText, visible LayoutLabel, flag glyphs/names, measured pin rows, wire-name rows). Conductors, junctions and page keep-outs are not pairwise objects here; readability.check independently checks the production hard set.",
+              "Profiles are synthetic/existing offline geometry. No calibrated text anchors, native symbol art or host-font ink identity is guaranteed; compiler text boxes are not a native landing render.",
+              "The fixture profiles carry no drawn pin length or pinTexts. Pin-channel coverage is a square of half-extent drawcompiler.PIN_TEXT_WALL around each readability-derived pin tip, not a measured inward lead; pin-text rows are absent (0).",
+              "Hidden labels ('native-hidden') print no ink and are excluded by readability._text_boxes; their count is reported separately.",
+              "A wire-name row whose box and text are identical to a visible LayoutLabel row (the native-attribute alias of the same printed name) is folded into that label object, so one printed row is not compared with itself. The folded count is reported separately.",
+              "Ground flags intentionally print no separate name row in the existing readability model; only non-ground flags contribute flag-name objects.",
+              "Overlap means readability._overlap: a strictly positive shared area greater than readability.TOL. Touching edges are not collisions. This is not a visual, native, full-DRC or full-coverage verdict."
+            ]
+          },
+          "allLabelCount": 4,
+          "allLabelTextModes": {
+            "native": 3,
+            "plain": 1
+          },
+          "outLabelCount": 3,
+          "outLabels": [
+            {
+              "labelIndex": 1,
+              "net": "iiiiii",
+              "text": "iiiiii",
+              "anchor": [
+                305.0,
+                680.0
+              ],
+              "bbox": [
+                368.5,
+                675.5,
+                389.5,
+                684.5
+              ],
+              "bboxCenter": [
+                379.0,
+                680.0
+              ],
+              "bboxCenterMinusAnchor": [
+                74.0,
+                0.0
+              ],
+              "width": 21.0,
+              "height": 9.0,
+              "textMode": "native",
+              "rotation": 0.0,
+              "partId": "C1",
+              "stub": "auto",
+              "stubMin": 0.0,
+              "rowModel": "anchored",
+              "textWidthNow": 21.0,
+              "fontTextBoxNow": [
+                368.5,
+                675.5,
+                389.5,
+                684.5
+              ],
+              "widthMatchesLiveTextWidth": true,
+              "boxMatchesLiveFontTextBox": true,
+              "heightMatchesTextSize": true,
+              "renderWidthNow": 9.52159162303665,
+              "boxMarginOverRenderWidth": 11.47840837696335,
+              "boxCoversRenderWidth": true
+            },
+            {
+              "labelIndex": 2,
+              "net": "iiiiii",
+              "text": "iiiiii",
+              "anchor": [
+                360.0,
+                570.0
+              ],
+              "bbox": [
+                349.5,
+                553.0,
+                370.5,
+                562.0
+              ],
+              "bboxCenter": [
+                360.0,
+                557.5
+              ],
+              "bboxCenterMinusAnchor": [
+                0.0,
+                -12.5
+              ],
+              "width": 21.0,
+              "height": 9.0,
+              "textMode": "native",
+              "rotation": 0.0,
+              "partId": "R1",
+              "stub": "auto",
+              "stubMin": 0.0,
+              "rowModel": "anchored",
+              "textWidthNow": 21.0,
+              "fontTextBoxNow": [
+                349.5,
+                553.0,
+                370.5,
+                562.0
+              ],
+              "widthMatchesLiveTextWidth": true,
+              "boxMatchesLiveFontTextBox": true,
+              "heightMatchesTextSize": true,
+              "renderWidthNow": 9.52159162303665,
+              "boxMarginOverRenderWidth": 11.47840837696335,
+              "boxCoversRenderWidth": true
+            },
+            {
+              "labelIndex": 3,
+              "net": "iiiiii",
+              "text": "iiiiii",
+              "anchor": [
+                420.0,
+                680.0
+              ],
+              "bbox": [
+                391.0,
+                675.5,
+                412.0,
+                684.5
+              ],
+              "bboxCenter": [
+                401.5,
+                680.0
+              ],
+              "bboxCenterMinusAnchor": [
+                -18.5,
+                0.0
+              ],
+              "width": 21.0,
+              "height": 9.0,
+              "textMode": "native",
+              "rotation": 0.0,
+              "partId": "R2",
+              "stub": "auto",
+              "stubMin": 0.0,
+              "rowModel": "anchored",
+              "textWidthNow": 21.0,
+              "fontTextBoxNow": [
+                391.0,
+                675.5,
+                412.0,
+                684.5
+              ],
+              "widthMatchesLiveTextWidth": true,
+              "boxMatchesLiveFontTextBox": true,
+              "heightMatchesTextSize": true,
+              "renderWidthNow": 9.52159162303665,
+              "boxMarginOverRenderWidth": 11.47840837696335,
+              "boxCoversRenderWidth": true
+            }
+          ]
+        }
+      ]
+    },
+    "t2b": {
+      "arm": "t2b",
+      "outNet": "隔离反馈节点",
+      "inputFileDigests": {
+        "circuit": "a816c44b4fd662894634bc97dc3c1ef82cb64c6b3b6f4aafad5c22d5e4ae0dd4",
+        "presentation": "49fe4b6d9e653344f21862cf4b48c223af39720c4aa86a15cbe171bc24ce32fc"
+      },
+      "parsedNormalizedDigests": {
+        "circuit": "f67d3d7928d52ebaad66885c4ee6f6c978dd215bf178ec452fdc35b49f36364c",
+        "presentation": "de63dec5120cc5ebf8c468ad8f993bf88d3fa7ca062585fb64fc60b90f6c82a3"
+      },
+      "compileOk": true,
+      "candidateCount": 3,
+      "failures": [],
+      "candidates": [
+        {
+          "index": 0,
+          "geometrySha256": "b8c409191697006947643482e98622bd696eef2e7678455993b81051f46fc06f",
+          "provenanceSha256": "03cd53ccca8aac0c0758474ce2263ea77f7997272d543d66d3f03c8069acc6c3",
+          "source": {
+            "circuitSha256": "f67d3d7928d52ebaad66885c4ee6f6c978dd215bf178ec452fdc35b49f36364c",
+            "presentationSha256": "de63dec5120cc5ebf8c468ad8f993bf88d3fa7ca062585fb64fc60b90f6c82a3",
+            "matchesParsedInputFiles": true
+          },
+          "saved": {
+            "hard": [],
+            "grammar": []
+          },
+          "independent": {
+            "ok": true,
+            "hard": [],
+            "grammar": [],
+            "softMetrics": {
+              "crossings": 0.0,
+              "bends": 0.0,
+              "wire_length": 180.0,
+              "unaligned_part_pairs": 8.0,
+              "min_text_gap": 0.0,
+              "occupied_ratio": 0.013486480936812522,
+              "whitespace_ratio": 0.9865135190631875
+            }
+          },
+          "pinAudit": {
+            "ok": true,
+            "nameCheck": "non-empty derived names must equal the source net id; an unnamed partition-correct node is allowed (K1 partition audit, not K4 visibility)",
+            "declaredPinCount": 11,
+            "derivedPinCount": 11,
+            "missing": [],
+            "extra": [],
+            "unwired": [],
+            "counts": {
+              "VIN": {
+                "expected": 3,
+                "declared": 3,
+                "landedCorrectly": 3
+              },
+              "隔离反馈节点": {
+                "expected": 3,
+                "declared": 3,
+                "landedCorrectly": 3
+              },
+              "GND": {
+                "expected": 4,
+                "declared": 4,
+                "landedCorrectly": 4
+              },
+              "HOST_OUT": {
+                "expected": 1,
+                "declared": 1,
+                "landedCorrectly": 1
+              }
+            },
+            "expectedGroups": {
+              "VIN": [
+                "C2.1",
+                "J1.3",
+                "R1.1"
+              ],
+              "隔离反馈节点": [
+                "C1.1",
+                "R1.2",
+                "R2.1"
+              ],
+              "GND": [
+                "C1.2",
+                "C2.2",
+                "J1.1",
+                "R2.2"
+              ],
+              "HOST_OUT": [
+                "J1.2"
+              ]
+            },
+            "derivedGroups": [
+              [
+                "C1.1",
+                "R1.2",
+                "R2.1"
+              ],
+              [
+                "C1.2",
+                "C2.2",
+                "J1.1",
+                "R2.2"
+              ],
+              [
+                "C2.1",
+                "J1.3",
+                "R1.1"
+              ],
+              [
+                "J1.2"
+              ]
+            ],
+            "perPin": [
+              {
+                "pin": "C1.1",
+                "expectedNet": "隔离反馈节点",
+                "expectedGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "actualGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "expectedNames": [
+                  "隔离反馈节点"
+                ],
+                "actualNames": [
+                  "隔离反馈节点"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "C1.2",
+                "expectedNet": "GND",
+                "expectedGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "actualGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "expectedNames": [
+                  "GND"
+                ],
+                "actualNames": [
+                  "GND"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "C2.1",
+                "expectedNet": "VIN",
+                "expectedGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "actualGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "expectedNames": [
+                  "VIN"
+                ],
+                "actualNames": [
+                  "VIN"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "C2.2",
+                "expectedNet": "GND",
+                "expectedGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "actualGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "expectedNames": [
+                  "GND"
+                ],
+                "actualNames": [
+                  "GND"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "J1.1",
+                "expectedNet": "GND",
+                "expectedGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "actualGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "expectedNames": [
+                  "GND"
+                ],
+                "actualNames": [
+                  "GND"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "J1.2",
+                "expectedNet": "HOST_OUT",
+                "expectedGroup": [
+                  "J1.2"
+                ],
+                "actualGroup": [
+                  "J1.2"
+                ],
+                "expectedNames": [
+                  "HOST_OUT"
+                ],
+                "actualNames": [
+                  "HOST_OUT"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "J1.3",
+                "expectedNet": "VIN",
+                "expectedGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "actualGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "expectedNames": [
+                  "VIN"
+                ],
+                "actualNames": [
+                  "VIN"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "R1.1",
+                "expectedNet": "VIN",
+                "expectedGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "actualGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "expectedNames": [
+                  "VIN"
+                ],
+                "actualNames": [
+                  "VIN"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "R1.2",
+                "expectedNet": "隔离反馈节点",
+                "expectedGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "actualGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "expectedNames": [
+                  "隔离反馈节点"
+                ],
+                "actualNames": [
+                  "隔离反馈节点"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "R2.1",
+                "expectedNet": "隔离反馈节点",
+                "expectedGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "actualGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "expectedNames": [
+                  "隔离反馈节点"
+                ],
+                "actualNames": [
+                  "隔离反馈节点"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "R2.2",
+                "expectedNet": "GND",
+                "expectedGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "actualGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "expectedNames": [
+                  "GND"
+                ],
+                "actualNames": [
+                  "GND"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              }
+            ],
+            "failures": []
+          },
+          "collisionLedger": {
+            "coverage": {
+              "objectCount": 38,
+              "pairCount": 703,
+              "byKind": {
+                "flag-glyph": 6,
+                "flag-name": 2,
+                "label": 4,
+                "layout-text": 10,
+                "pin-channel": 11,
+                "placed-body": 5
+              },
+              "requiredKinds": {
+                "placed-body": 5,
+                "pin-channel": 11,
+                "flag-glyph": 6,
+                "flag-name": 2,
+                "label": 4,
+                "layout-text": 10
+              },
+              "hiddenLabelsExcludedFromInk": 0,
+              "wireNameAliasesFolded": 3
+            },
+            "objects": [
+              {
+                "id": "parts[C1].body",
+                "kind": "placed-body",
+                "bbox": [
+                  297.0,
+                  573.0,
+                  313.0,
+                  597.0
+                ],
+                "partId": "C1"
+              },
+              {
+                "id": "parts[C1].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  304.0,
+                  624.0,
+                  306.0,
+                  626.0
+                ],
+                "partId": "C1",
+                "pin": "1",
+                "tip": [
+                  305.0,
+                  625.0
+                ]
+              },
+              {
+                "id": "parts[C1].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  304.0,
+                  544.0,
+                  306.0,
+                  546.0
+                ],
+                "partId": "C1",
+                "pin": "2",
+                "tip": [
+                  305.0,
+                  545.0
+                ]
+              },
+              {
+                "id": "parts[C2].body",
+                "kind": "placed-body",
+                "bbox": [
+                  153.0,
+                  707.0,
+                  177.0,
+                  723.0
+                ],
+                "partId": "C2"
+              },
+              {
+                "id": "parts[C2].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  204.0,
+                  714.0,
+                  206.0,
+                  716.0
+                ],
+                "partId": "C2",
+                "pin": "1",
+                "tip": [
+                  205.0,
+                  715.0
+                ]
+              },
+              {
+                "id": "parts[C2].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  124.0,
+                  714.0,
+                  126.0,
+                  716.0
+                ],
+                "partId": "C2",
+                "pin": "2",
+                "tip": [
+                  125.0,
+                  715.0
+                ]
+              },
+              {
+                "id": "parts[J1].body",
+                "kind": "placed-body",
+                "bbox": [
+                  255.0,
+                  685.0,
+                  335.0,
+                  745.0
+                ],
+                "partId": "J1"
+              },
+              {
+                "id": "parts[J1].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  294.0,
+                  654.0,
+                  296.0,
+                  656.0
+                ],
+                "partId": "J1",
+                "pin": "1",
+                "tip": [
+                  295.0,
+                  655.0
+                ]
+              },
+              {
+                "id": "parts[J1].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  354.0,
+                  714.0,
+                  356.0,
+                  716.0
+                ],
+                "partId": "J1",
+                "pin": "2",
+                "tip": [
+                  355.0,
+                  715.0
+                ]
+              },
+              {
+                "id": "parts[J1].pins[3].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  234.0,
+                  714.0,
+                  236.0,
+                  716.0
+                ],
+                "partId": "J1",
+                "pin": "3",
+                "tip": [
+                  235.0,
+                  715.0
+                ]
+              },
+              {
+                "id": "parts[R1].body",
+                "kind": "placed-body",
+                "bbox": [
+                  350.0,
+                  555.0,
+                  370.0,
+                  595.0
+                ],
+                "partId": "R1"
+              },
+              {
+                "id": "parts[R1].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  359.0,
+                  624.0,
+                  361.0,
+                  626.0
+                ],
+                "partId": "R1",
+                "pin": "1",
+                "tip": [
+                  360.0,
+                  625.0
+                ]
+              },
+              {
+                "id": "parts[R1].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  359.0,
+                  524.0,
+                  361.0,
+                  526.0
+                ],
+                "partId": "R1",
+                "pin": "2",
+                "tip": [
+                  360.0,
+                  525.0
+                ]
+              },
+              {
+                "id": "parts[R2].body",
+                "kind": "placed-body",
+                "bbox": [
+                  410.0,
+                  555.0,
+                  430.0,
+                  595.0
+                ],
+                "partId": "R2"
+              },
+              {
+                "id": "parts[R2].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  419.0,
+                  624.0,
+                  421.0,
+                  626.0
+                ],
+                "partId": "R2",
+                "pin": "1",
+                "tip": [
+                  420.0,
+                  625.0
+                ]
+              },
+              {
+                "id": "parts[R2].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  419.0,
+                  524.0,
+                  421.0,
+                  526.0
+                ],
+                "partId": "R2",
+                "pin": "2",
+                "tip": [
+                  420.0,
+                  525.0
+                ]
+              },
+              {
+                "id": "texts[0]",
+                "kind": "layout-text",
+                "bbox": [
+                  321.0,
+                  587.5,
+                  336.0,
+                  596.5
+                ],
+                "owner": "C1",
+                "text": "C1"
+              },
+              {
+                "id": "texts[1]",
+                "kind": "layout-text",
+                "bbox": [
+                  321.0,
+                  573.5,
+                  350.0,
+                  582.5
+                ],
+                "owner": "C1",
+                "text": "100n"
+              },
+              {
+                "id": "texts[2]",
+                "kind": "layout-text",
+                "bbox": [
+                  102.0,
+                  717.5,
+                  117.0,
+                  726.5
+                ],
+                "owner": "C2",
+                "text": "C2"
+              },
+              {
+                "id": "texts[3]",
+                "kind": "layout-text",
+                "bbox": [
+                  88.0,
+                  703.5,
+                  117.0,
+                  712.5
+                ],
+                "owner": "C2",
+                "text": "100n"
+              },
+              {
+                "id": "texts[4]",
+                "kind": "layout-text",
+                "bbox": [
+                  363.0,
+                  702.5,
+                  376.5,
+                  711.5
+                ],
+                "owner": "J1",
+                "text": "J1"
+              },
+              {
+                "id": "texts[5]",
+                "kind": "layout-text",
+                "bbox": [
+                  363.0,
+                  688.5,
+                  460.0,
+                  697.5
+                ],
+                "owner": "J1",
+                "text": "3-pin interface"
+              },
+              {
+                "id": "texts[6]",
+                "kind": "layout-text",
+                "bbox": [
+                  378.0,
+                  577.5,
+                  393.0,
+                  586.5
+                ],
+                "owner": "R1",
+                "text": "R1"
+              },
+              {
+                "id": "texts[7]",
+                "kind": "layout-text",
+                "bbox": [
+                  378.0,
+                  563.5,
+                  400.0,
+                  572.5
+                ],
+                "owner": "R1",
+                "text": "10k"
+              },
+              {
+                "id": "texts[8]",
+                "kind": "layout-text",
+                "bbox": [
+                  438.0,
+                  577.5,
+                  453.0,
+                  586.5
+                ],
+                "owner": "R2",
+                "text": "R2"
+              },
+              {
+                "id": "texts[9]",
+                "kind": "layout-text",
+                "bbox": [
+                  438.0,
+                  563.5,
+                  460.0,
+                  572.5
+                ],
+                "owner": "R2",
+                "text": "10k"
+              },
+              {
+                "id": "labels[0]",
+                "kind": "label",
+                "bbox": [
+                  481.5,
+                  710.5,
+                  544.5,
+                  719.5
+                ],
+                "owner": "J1",
+                "text": "HOST_OUT"
+              },
+              {
+                "id": "labels[1]",
+                "kind": "label",
+                "bbox": [
+                  249.0,
+                  625.5,
+                  297.0,
+                  634.5
+                ],
+                "owner": "C1",
+                "text": "隔离反馈节点"
+              },
+              {
+                "id": "labels[2]",
+                "kind": "label",
+                "bbox": [
+                  336.0,
+                  503.0,
+                  384.0,
+                  512.0
+                ],
+                "owner": "R1",
+                "text": "隔离反馈节点"
+              },
+              {
+                "id": "labels[3]",
+                "kind": "label",
+                "bbox": [
+                  364.0,
+                  625.5,
+                  412.0,
+                  634.5
+                ],
+                "owner": "R2",
+                "text": "隔离反馈节点"
+              },
+              {
+                "id": "powerSymbols[0]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  299.0,
+                  502.0,
+                  311.0,
+                  520.0
+                ],
+                "owner": "powerSymbols[0]",
+                "text": "GND"
+              },
+              {
+                "id": "powerSymbols[1]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  119.0,
+                  672.0,
+                  131.0,
+                  690.0
+                ],
+                "owner": "powerSymbols[1]",
+                "text": "GND"
+              },
+              {
+                "id": "powerSymbols[2]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  289.0,
+                  665.0,
+                  301.0,
+                  683.0
+                ],
+                "owner": "powerSymbols[2]",
+                "text": "GND"
+              },
+              {
+                "id": "powerSymbols[3]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  414.0,
+                  482.0,
+                  426.0,
+                  500.0
+                ],
+                "owner": "powerSymbols[3]",
+                "text": "GND"
+              },
+              {
+                "id": "powerSymbols[4]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  229.0,
+                  740.0,
+                  241.0,
+                  758.0
+                ],
+                "owner": "powerSymbols[4]",
+                "text": "VIN"
+              },
+              {
+                "id": "powerSymbols[4] name",
+                "kind": "flag-name",
+                "bbox": [
+                  229.04185689354276,
+                  758.0,
+                  240.95814310645724,
+                  768.0
+                ],
+                "owner": "powerSymbols[4]",
+                "text": "VIN"
+              },
+              {
+                "id": "powerSymbols[5]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  354.0,
+                  650.0,
+                  366.0,
+                  668.0
+                ],
+                "owner": "powerSymbols[5]",
+                "text": "VIN"
+              },
+              {
+                "id": "powerSymbols[5] name",
+                "kind": "flag-name",
+                "bbox": [
+                  354.0418568935428,
+                  668.0,
+                  365.9581431064572,
+                  678.0
+                ],
+                "owner": "powerSymbols[5]",
+                "text": "VIN"
+              }
+            ],
+            "collisionPairs": [],
+            "limitations": [
+              "Box-pair account only: placed bodies, readability-derived pin-tip channel footprints, and readability._text_boxes (LayoutText, visible LayoutLabel, flag glyphs/names, measured pin rows, wire-name rows). Conductors, junctions and page keep-outs are not pairwise objects here; readability.check independently checks the production hard set.",
+              "Profiles are synthetic/existing offline geometry. No calibrated text anchors, native symbol art or host-font ink identity is guaranteed; compiler text boxes are not a native landing render.",
+              "The fixture profiles carry no drawn pin length or pinTexts. Pin-channel coverage is a square of half-extent drawcompiler.PIN_TEXT_WALL around each readability-derived pin tip, not a measured inward lead; pin-text rows are absent (0).",
+              "Hidden labels ('native-hidden') print no ink and are excluded by readability._text_boxes; their count is reported separately.",
+              "A wire-name row whose box and text are identical to a visible LayoutLabel row (the native-attribute alias of the same printed name) is folded into that label object, so one printed row is not compared with itself. The folded count is reported separately.",
+              "Ground flags intentionally print no separate name row in the existing readability model; only non-ground flags contribute flag-name objects.",
+              "Overlap means readability._overlap: a strictly positive shared area greater than readability.TOL. Touching edges are not collisions. This is not a visual, native, full-DRC or full-coverage verdict."
+            ]
+          },
+          "allLabelCount": 4,
+          "allLabelTextModes": {
+            "native": 3,
+            "plain": 1
+          },
+          "outLabelCount": 3,
+          "outLabels": [
+            {
+              "labelIndex": 1,
+              "net": "隔离反馈节点",
+              "text": "隔离反馈节点",
+              "anchor": [
+                305.0,
+                630.0
+              ],
+              "bbox": [
+                249.0,
+                625.5,
+                297.0,
+                634.5
+              ],
+              "bboxCenter": [
+                273.0,
+                630.0
+              ],
+              "bboxCenterMinusAnchor": [
+                -32.0,
+                0.0
+              ],
+              "width": 48.0,
+              "height": 9.0,
+              "textMode": "native",
+              "rotation": 0.0,
+              "partId": "C1",
+              "stub": "auto",
+              "stubMin": 0.0,
+              "rowModel": "anchored",
+              "textWidthNow": 48.0,
+              "fontTextBoxNow": [
+                249.0,
+                625.5,
+                297.0,
+                634.5
+              ],
+              "widthMatchesLiveTextWidth": true,
+              "boxMatchesLiveFontTextBox": true,
+              "heightMatchesTextSize": true,
+              "renderWidthNow": 47.17905759162304,
+              "boxMarginOverRenderWidth": 0.8209424083769576,
+              "boxCoversRenderWidth": true
+            },
+            {
+              "labelIndex": 2,
+              "net": "隔离反馈节点",
+              "text": "隔离反馈节点",
+              "anchor": [
+                360.0,
+                520.0
+              ],
+              "bbox": [
+                336.0,
+                503.0,
+                384.0,
+                512.0
+              ],
+              "bboxCenter": [
+                360.0,
+                507.5
+              ],
+              "bboxCenterMinusAnchor": [
+                0.0,
+                -12.5
+              ],
+              "width": 48.0,
+              "height": 9.0,
+              "textMode": "native",
+              "rotation": 0.0,
+              "partId": "R1",
+              "stub": "auto",
+              "stubMin": 0.0,
+              "rowModel": "anchored",
+              "textWidthNow": 48.0,
+              "fontTextBoxNow": [
+                336.0,
+                503.0,
+                384.0,
+                512.0
+              ],
+              "widthMatchesLiveTextWidth": true,
+              "boxMatchesLiveFontTextBox": true,
+              "heightMatchesTextSize": true,
+              "renderWidthNow": 47.17905759162304,
+              "boxMarginOverRenderWidth": 0.8209424083769576,
+              "boxCoversRenderWidth": true
+            },
+            {
+              "labelIndex": 3,
+              "net": "隔离反馈节点",
+              "text": "隔离反馈节点",
+              "anchor": [
+                420.0,
+                630.0
+              ],
+              "bbox": [
+                364.0,
+                625.5,
+                412.0,
+                634.5
+              ],
+              "bboxCenter": [
+                388.0,
+                630.0
+              ],
+              "bboxCenterMinusAnchor": [
+                -32.0,
+                0.0
+              ],
+              "width": 48.0,
+              "height": 9.0,
+              "textMode": "native",
+              "rotation": 0.0,
+              "partId": "R2",
+              "stub": "auto",
+              "stubMin": 0.0,
+              "rowModel": "anchored",
+              "textWidthNow": 48.0,
+              "fontTextBoxNow": [
+                364.0,
+                625.5,
+                412.0,
+                634.5
+              ],
+              "widthMatchesLiveTextWidth": true,
+              "boxMatchesLiveFontTextBox": true,
+              "heightMatchesTextSize": true,
+              "renderWidthNow": 47.17905759162304,
+              "boxMarginOverRenderWidth": 0.8209424083769576,
+              "boxCoversRenderWidth": true
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "geometrySha256": "777f48d8dbfae7a94ccfdb70780ee538d129b2a9caeca9bac8308df21e2224cd",
+          "provenanceSha256": "25019e30b4d3e21804939ed71096d1fcb200b5f1295e38a3764f66d2eda7e60b",
+          "source": {
+            "circuitSha256": "f67d3d7928d52ebaad66885c4ee6f6c978dd215bf178ec452fdc35b49f36364c",
+            "presentationSha256": "de63dec5120cc5ebf8c468ad8f993bf88d3fa7ca062585fb64fc60b90f6c82a3",
+            "matchesParsedInputFiles": true
+          },
+          "saved": {
+            "hard": [],
+            "grammar": []
+          },
+          "independent": {
+            "ok": true,
+            "hard": [],
+            "grammar": [],
+            "softMetrics": {
+              "crossings": 0.0,
+              "bends": 2.0,
+              "wire_length": 170.0,
+              "unaligned_part_pairs": 8.0,
+              "min_text_gap": 0.0,
+              "occupied_ratio": 0.013486480936812522,
+              "whitespace_ratio": 0.9865135190631875
+            }
+          },
+          "pinAudit": {
+            "ok": true,
+            "nameCheck": "non-empty derived names must equal the source net id; an unnamed partition-correct node is allowed (K1 partition audit, not K4 visibility)",
+            "declaredPinCount": 11,
+            "derivedPinCount": 11,
+            "missing": [],
+            "extra": [],
+            "unwired": [],
+            "counts": {
+              "VIN": {
+                "expected": 3,
+                "declared": 3,
+                "landedCorrectly": 3
+              },
+              "隔离反馈节点": {
+                "expected": 3,
+                "declared": 3,
+                "landedCorrectly": 3
+              },
+              "GND": {
+                "expected": 4,
+                "declared": 4,
+                "landedCorrectly": 4
+              },
+              "HOST_OUT": {
+                "expected": 1,
+                "declared": 1,
+                "landedCorrectly": 1
+              }
+            },
+            "expectedGroups": {
+              "VIN": [
+                "C2.1",
+                "J1.3",
+                "R1.1"
+              ],
+              "隔离反馈节点": [
+                "C1.1",
+                "R1.2",
+                "R2.1"
+              ],
+              "GND": [
+                "C1.2",
+                "C2.2",
+                "J1.1",
+                "R2.2"
+              ],
+              "HOST_OUT": [
+                "J1.2"
+              ]
+            },
+            "derivedGroups": [
+              [
+                "C1.1",
+                "R1.2",
+                "R2.1"
+              ],
+              [
+                "C1.2",
+                "C2.2",
+                "J1.1",
+                "R2.2"
+              ],
+              [
+                "C2.1",
+                "J1.3",
+                "R1.1"
+              ],
+              [
+                "J1.2"
+              ]
+            ],
+            "perPin": [
+              {
+                "pin": "C1.1",
+                "expectedNet": "隔离反馈节点",
+                "expectedGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "actualGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "expectedNames": [
+                  "隔离反馈节点"
+                ],
+                "actualNames": [
+                  "隔离反馈节点"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "C1.2",
+                "expectedNet": "GND",
+                "expectedGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "actualGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "expectedNames": [
+                  "GND"
+                ],
+                "actualNames": [
+                  "GND"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "C2.1",
+                "expectedNet": "VIN",
+                "expectedGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "actualGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "expectedNames": [
+                  "VIN"
+                ],
+                "actualNames": [
+                  "VIN"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "C2.2",
+                "expectedNet": "GND",
+                "expectedGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "actualGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "expectedNames": [
+                  "GND"
+                ],
+                "actualNames": [
+                  "GND"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "J1.1",
+                "expectedNet": "GND",
+                "expectedGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "actualGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "expectedNames": [
+                  "GND"
+                ],
+                "actualNames": [
+                  "GND"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "J1.2",
+                "expectedNet": "HOST_OUT",
+                "expectedGroup": [
+                  "J1.2"
+                ],
+                "actualGroup": [
+                  "J1.2"
+                ],
+                "expectedNames": [
+                  "HOST_OUT"
+                ],
+                "actualNames": [
+                  "HOST_OUT"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "J1.3",
+                "expectedNet": "VIN",
+                "expectedGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "actualGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "expectedNames": [
+                  "VIN"
+                ],
+                "actualNames": [
+                  "VIN"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "R1.1",
+                "expectedNet": "VIN",
+                "expectedGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "actualGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "expectedNames": [
+                  "VIN"
+                ],
+                "actualNames": [
+                  "VIN"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "R1.2",
+                "expectedNet": "隔离反馈节点",
+                "expectedGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "actualGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "expectedNames": [
+                  "隔离反馈节点"
+                ],
+                "actualNames": [
+                  "隔离反馈节点"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "R2.1",
+                "expectedNet": "隔离反馈节点",
+                "expectedGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "actualGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "expectedNames": [
+                  "隔离反馈节点"
+                ],
+                "actualNames": [
+                  "隔离反馈节点"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "R2.2",
+                "expectedNet": "GND",
+                "expectedGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "actualGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "expectedNames": [
+                  "GND"
+                ],
+                "actualNames": [
+                  "GND"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              }
+            ],
+            "failures": []
+          },
+          "collisionLedger": {
+            "coverage": {
+              "objectCount": 38,
+              "pairCount": 703,
+              "byKind": {
+                "flag-glyph": 6,
+                "flag-name": 2,
+                "label": 4,
+                "layout-text": 10,
+                "pin-channel": 11,
+                "placed-body": 5
+              },
+              "requiredKinds": {
+                "placed-body": 5,
+                "pin-channel": 11,
+                "flag-glyph": 6,
+                "flag-name": 2,
+                "label": 4,
+                "layout-text": 10
+              },
+              "hiddenLabelsExcludedFromInk": 0,
+              "wireNameAliasesFolded": 3
+            },
+            "objects": [
+              {
+                "id": "parts[C1].body",
+                "kind": "placed-body",
+                "bbox": [
+                  297.0,
+                  603.0,
+                  313.0,
+                  627.0
+                ],
+                "partId": "C1"
+              },
+              {
+                "id": "parts[C1].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  304.0,
+                  654.0,
+                  306.0,
+                  656.0
+                ],
+                "partId": "C1",
+                "pin": "1",
+                "tip": [
+                  305.0,
+                  655.0
+                ]
+              },
+              {
+                "id": "parts[C1].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  304.0,
+                  574.0,
+                  306.0,
+                  576.0
+                ],
+                "partId": "C1",
+                "pin": "2",
+                "tip": [
+                  305.0,
+                  575.0
+                ]
+              },
+              {
+                "id": "parts[C2].body",
+                "kind": "placed-body",
+                "bbox": [
+                  153.0,
+                  707.0,
+                  177.0,
+                  723.0
+                ],
+                "partId": "C2"
+              },
+              {
+                "id": "parts[C2].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  204.0,
+                  714.0,
+                  206.0,
+                  716.0
+                ],
+                "partId": "C2",
+                "pin": "1",
+                "tip": [
+                  205.0,
+                  715.0
+                ]
+              },
+              {
+                "id": "parts[C2].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  124.0,
+                  714.0,
+                  126.0,
+                  716.0
+                ],
+                "partId": "C2",
+                "pin": "2",
+                "tip": [
+                  125.0,
+                  715.0
+                ]
+              },
+              {
+                "id": "parts[J1].body",
+                "kind": "placed-body",
+                "bbox": [
+                  255.0,
+                  685.0,
+                  335.0,
+                  745.0
+                ],
+                "partId": "J1"
+              },
+              {
+                "id": "parts[J1].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  294.0,
+                  654.0,
+                  296.0,
+                  656.0
+                ],
+                "partId": "J1",
+                "pin": "1",
+                "tip": [
+                  295.0,
+                  655.0
+                ]
+              },
+              {
+                "id": "parts[J1].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  354.0,
+                  714.0,
+                  356.0,
+                  716.0
+                ],
+                "partId": "J1",
+                "pin": "2",
+                "tip": [
+                  355.0,
+                  715.0
+                ]
+              },
+              {
+                "id": "parts[J1].pins[3].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  234.0,
+                  714.0,
+                  236.0,
+                  716.0
+                ],
+                "partId": "J1",
+                "pin": "3",
+                "tip": [
+                  235.0,
+                  715.0
+                ]
+              },
+              {
+                "id": "parts[R1].body",
+                "kind": "placed-body",
+                "bbox": [
+                  350.0,
+                  585.0,
+                  370.0,
+                  625.0
+                ],
+                "partId": "R1"
+              },
+              {
+                "id": "parts[R1].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  359.0,
+                  654.0,
+                  361.0,
+                  656.0
+                ],
+                "partId": "R1",
+                "pin": "1",
+                "tip": [
+                  360.0,
+                  655.0
+                ]
+              },
+              {
+                "id": "parts[R1].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  359.0,
+                  554.0,
+                  361.0,
+                  556.0
+                ],
+                "partId": "R1",
+                "pin": "2",
+                "tip": [
+                  360.0,
+                  555.0
+                ]
+              },
+              {
+                "id": "parts[R2].body",
+                "kind": "placed-body",
+                "bbox": [
+                  410.0,
+                  585.0,
+                  430.0,
+                  625.0
+                ],
+                "partId": "R2"
+              },
+              {
+                "id": "parts[R2].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  419.0,
+                  654.0,
+                  421.0,
+                  656.0
+                ],
+                "partId": "R2",
+                "pin": "1",
+                "tip": [
+                  420.0,
+                  655.0
+                ]
+              },
+              {
+                "id": "parts[R2].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  419.0,
+                  554.0,
+                  421.0,
+                  556.0
+                ],
+                "partId": "R2",
+                "pin": "2",
+                "tip": [
+                  420.0,
+                  555.0
+                ]
+              },
+              {
+                "id": "texts[0]",
+                "kind": "layout-text",
+                "bbox": [
+                  321.0,
+                  617.5,
+                  336.0,
+                  626.5
+                ],
+                "owner": "C1",
+                "text": "C1"
+              },
+              {
+                "id": "texts[1]",
+                "kind": "layout-text",
+                "bbox": [
+                  321.0,
+                  603.5,
+                  350.0,
+                  612.5
+                ],
+                "owner": "C1",
+                "text": "100n"
+              },
+              {
+                "id": "texts[2]",
+                "kind": "layout-text",
+                "bbox": [
+                  102.0,
+                  717.5,
+                  117.0,
+                  726.5
+                ],
+                "owner": "C2",
+                "text": "C2"
+              },
+              {
+                "id": "texts[3]",
+                "kind": "layout-text",
+                "bbox": [
+                  88.0,
+                  703.5,
+                  117.0,
+                  712.5
+                ],
+                "owner": "C2",
+                "text": "100n"
+              },
+              {
+                "id": "texts[4]",
+                "kind": "layout-text",
+                "bbox": [
+                  363.0,
+                  702.5,
+                  376.5,
+                  711.5
+                ],
+                "owner": "J1",
+                "text": "J1"
+              },
+              {
+                "id": "texts[5]",
+                "kind": "layout-text",
+                "bbox": [
+                  363.0,
+                  688.5,
+                  460.0,
+                  697.5
+                ],
+                "owner": "J1",
+                "text": "3-pin interface"
+              },
+              {
+                "id": "texts[6]",
+                "kind": "layout-text",
+                "bbox": [
+                  378.0,
+                  607.5,
+                  393.0,
+                  616.5
+                ],
+                "owner": "R1",
+                "text": "R1"
+              },
+              {
+                "id": "texts[7]",
+                "kind": "layout-text",
+                "bbox": [
+                  378.0,
+                  593.5,
+                  400.0,
+                  602.5
+                ],
+                "owner": "R1",
+                "text": "10k"
+              },
+              {
+                "id": "texts[8]",
+                "kind": "layout-text",
+                "bbox": [
+                  438.0,
+                  607.5,
+                  453.0,
+                  616.5
+                ],
+                "owner": "R2",
+                "text": "R2"
+              },
+              {
+                "id": "texts[9]",
+                "kind": "layout-text",
+                "bbox": [
+                  438.0,
+                  593.5,
+                  460.0,
+                  602.5
+                ],
+                "owner": "R2",
+                "text": "10k"
+              },
+              {
+                "id": "labels[0]",
+                "kind": "label",
+                "bbox": [
+                  481.5,
+                  710.5,
+                  544.5,
+                  719.5
+                ],
+                "owner": "J1",
+                "text": "HOST_OUT"
+              },
+              {
+                "id": "labels[1]",
+                "kind": "label",
+                "bbox": [
+                  185.0,
+                  655.5,
+                  233.0,
+                  664.5
+                ],
+                "owner": "C1",
+                "text": "隔离反馈节点"
+              },
+              {
+                "id": "labels[2]",
+                "kind": "label",
+                "bbox": [
+                  336.0,
+                  533.0,
+                  384.0,
+                  542.0
+                ],
+                "owner": "R1",
+                "text": "隔离反馈节点"
+              },
+              {
+                "id": "labels[3]",
+                "kind": "label",
+                "bbox": [
+                  364.0,
+                  655.5,
+                  412.0,
+                  664.5
+                ],
+                "owner": "R2",
+                "text": "隔离反馈节点"
+              },
+              {
+                "id": "powerSymbols[0]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  299.0,
+                  532.0,
+                  311.0,
+                  550.0
+                ],
+                "owner": "powerSymbols[0]",
+                "text": "GND"
+              },
+              {
+                "id": "powerSymbols[1]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  119.0,
+                  672.0,
+                  131.0,
+                  690.0
+                ],
+                "owner": "powerSymbols[1]",
+                "text": "GND"
+              },
+              {
+                "id": "powerSymbols[2]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  289.0,
+                  627.0,
+                  301.0,
+                  645.0
+                ],
+                "owner": "powerSymbols[2]",
+                "text": "GND"
+              },
+              {
+                "id": "powerSymbols[3]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  414.0,
+                  512.0,
+                  426.0,
+                  530.0
+                ],
+                "owner": "powerSymbols[3]",
+                "text": "GND"
+              },
+              {
+                "id": "powerSymbols[4]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  229.0,
+                  740.0,
+                  241.0,
+                  758.0
+                ],
+                "owner": "powerSymbols[4]",
+                "text": "VIN"
+              },
+              {
+                "id": "powerSymbols[4] name",
+                "kind": "flag-name",
+                "bbox": [
+                  229.04185689354276,
+                  758.0,
+                  240.95814310645724,
+                  768.0
+                ],
+                "owner": "powerSymbols[4]",
+                "text": "VIN"
+              },
+              {
+                "id": "powerSymbols[5]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  349.0,
+                  665.0,
+                  361.0,
+                  683.0
+                ],
+                "owner": "powerSymbols[5]",
+                "text": "VIN"
+              },
+              {
+                "id": "powerSymbols[5] name",
+                "kind": "flag-name",
+                "bbox": [
+                  349.0418568935428,
+                  683.0,
+                  360.9581431064572,
+                  693.0
+                ],
+                "owner": "powerSymbols[5]",
+                "text": "VIN"
+              }
+            ],
+            "collisionPairs": [],
+            "limitations": [
+              "Box-pair account only: placed bodies, readability-derived pin-tip channel footprints, and readability._text_boxes (LayoutText, visible LayoutLabel, flag glyphs/names, measured pin rows, wire-name rows). Conductors, junctions and page keep-outs are not pairwise objects here; readability.check independently checks the production hard set.",
+              "Profiles are synthetic/existing offline geometry. No calibrated text anchors, native symbol art or host-font ink identity is guaranteed; compiler text boxes are not a native landing render.",
+              "The fixture profiles carry no drawn pin length or pinTexts. Pin-channel coverage is a square of half-extent drawcompiler.PIN_TEXT_WALL around each readability-derived pin tip, not a measured inward lead; pin-text rows are absent (0).",
+              "Hidden labels ('native-hidden') print no ink and are excluded by readability._text_boxes; their count is reported separately.",
+              "A wire-name row whose box and text are identical to a visible LayoutLabel row (the native-attribute alias of the same printed name) is folded into that label object, so one printed row is not compared with itself. The folded count is reported separately.",
+              "Ground flags intentionally print no separate name row in the existing readability model; only non-ground flags contribute flag-name objects.",
+              "Overlap means readability._overlap: a strictly positive shared area greater than readability.TOL. Touching edges are not collisions. This is not a visual, native, full-DRC or full-coverage verdict."
+            ]
+          },
+          "allLabelCount": 4,
+          "allLabelTextModes": {
+            "native": 3,
+            "plain": 1
+          },
+          "outLabelCount": 3,
+          "outLabels": [
+            {
+              "labelIndex": 1,
+              "net": "隔离反馈节点",
+              "text": "隔离反馈节点",
+              "anchor": [
+                305.0,
+                660.0
+              ],
+              "bbox": [
+                185.0,
+                655.5,
+                233.0,
+                664.5
+              ],
+              "bboxCenter": [
+                209.0,
+                660.0
+              ],
+              "bboxCenterMinusAnchor": [
+                -96.0,
+                0.0
+              ],
+              "width": 48.0,
+              "height": 9.0,
+              "textMode": "native",
+              "rotation": 0.0,
+              "partId": "C1",
+              "stub": "auto",
+              "stubMin": 0.0,
+              "rowModel": "anchored",
+              "textWidthNow": 48.0,
+              "fontTextBoxNow": [
+                185.0,
+                655.5,
+                233.0,
+                664.5
+              ],
+              "widthMatchesLiveTextWidth": true,
+              "boxMatchesLiveFontTextBox": true,
+              "heightMatchesTextSize": true,
+              "renderWidthNow": 47.17905759162304,
+              "boxMarginOverRenderWidth": 0.8209424083769576,
+              "boxCoversRenderWidth": true
+            },
+            {
+              "labelIndex": 2,
+              "net": "隔离反馈节点",
+              "text": "隔离反馈节点",
+              "anchor": [
+                360.0,
+                550.0
+              ],
+              "bbox": [
+                336.0,
+                533.0,
+                384.0,
+                542.0
+              ],
+              "bboxCenter": [
+                360.0,
+                537.5
+              ],
+              "bboxCenterMinusAnchor": [
+                0.0,
+                -12.5
+              ],
+              "width": 48.0,
+              "height": 9.0,
+              "textMode": "native",
+              "rotation": 0.0,
+              "partId": "R1",
+              "stub": "auto",
+              "stubMin": 0.0,
+              "rowModel": "anchored",
+              "textWidthNow": 48.0,
+              "fontTextBoxNow": [
+                336.0,
+                533.0,
+                384.0,
+                542.0
+              ],
+              "widthMatchesLiveTextWidth": true,
+              "boxMatchesLiveFontTextBox": true,
+              "heightMatchesTextSize": true,
+              "renderWidthNow": 47.17905759162304,
+              "boxMarginOverRenderWidth": 0.8209424083769576,
+              "boxCoversRenderWidth": true
+            },
+            {
+              "labelIndex": 3,
+              "net": "隔离反馈节点",
+              "text": "隔离反馈节点",
+              "anchor": [
+                420.0,
+                660.0
+              ],
+              "bbox": [
+                364.0,
+                655.5,
+                412.0,
+                664.5
+              ],
+              "bboxCenter": [
+                388.0,
+                660.0
+              ],
+              "bboxCenterMinusAnchor": [
+                -32.0,
+                0.0
+              ],
+              "width": 48.0,
+              "height": 9.0,
+              "textMode": "native",
+              "rotation": 0.0,
+              "partId": "R2",
+              "stub": "auto",
+              "stubMin": 0.0,
+              "rowModel": "anchored",
+              "textWidthNow": 48.0,
+              "fontTextBoxNow": [
+                364.0,
+                655.5,
+                412.0,
+                664.5
+              ],
+              "widthMatchesLiveTextWidth": true,
+              "boxMatchesLiveFontTextBox": true,
+              "heightMatchesTextSize": true,
+              "renderWidthNow": 47.17905759162304,
+              "boxMarginOverRenderWidth": 0.8209424083769576,
+              "boxCoversRenderWidth": true
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "geometrySha256": "f0ff79ae88d168998f9f8c2dea90a7941dd9f514d207e7789456034cd4a18e52",
+          "provenanceSha256": "f8a483691dc77ece09506e061dd408d27d69325f477a5304289dc6545d350403",
+          "source": {
+            "circuitSha256": "f67d3d7928d52ebaad66885c4ee6f6c978dd215bf178ec452fdc35b49f36364c",
+            "presentationSha256": "de63dec5120cc5ebf8c468ad8f993bf88d3fa7ca062585fb64fc60b90f6c82a3",
+            "matchesParsedInputFiles": true
+          },
+          "saved": {
+            "hard": [],
+            "grammar": []
+          },
+          "independent": {
+            "ok": true,
+            "hard": [],
+            "grammar": [],
+            "softMetrics": {
+              "crossings": 0.0,
+              "bends": 4.0,
+              "wire_length": 250.0,
+              "unaligned_part_pairs": 8.0,
+              "min_text_gap": 0.0,
+              "occupied_ratio": 0.013486480936812527,
+              "whitespace_ratio": 0.9865135190631875
+            }
+          },
+          "pinAudit": {
+            "ok": true,
+            "nameCheck": "non-empty derived names must equal the source net id; an unnamed partition-correct node is allowed (K1 partition audit, not K4 visibility)",
+            "declaredPinCount": 11,
+            "derivedPinCount": 11,
+            "missing": [],
+            "extra": [],
+            "unwired": [],
+            "counts": {
+              "VIN": {
+                "expected": 3,
+                "declared": 3,
+                "landedCorrectly": 3
+              },
+              "隔离反馈节点": {
+                "expected": 3,
+                "declared": 3,
+                "landedCorrectly": 3
+              },
+              "GND": {
+                "expected": 4,
+                "declared": 4,
+                "landedCorrectly": 4
+              },
+              "HOST_OUT": {
+                "expected": 1,
+                "declared": 1,
+                "landedCorrectly": 1
+              }
+            },
+            "expectedGroups": {
+              "VIN": [
+                "C2.1",
+                "J1.3",
+                "R1.1"
+              ],
+              "隔离反馈节点": [
+                "C1.1",
+                "R1.2",
+                "R2.1"
+              ],
+              "GND": [
+                "C1.2",
+                "C2.2",
+                "J1.1",
+                "R2.2"
+              ],
+              "HOST_OUT": [
+                "J1.2"
+              ]
+            },
+            "derivedGroups": [
+              [
+                "C1.1",
+                "R1.2",
+                "R2.1"
+              ],
+              [
+                "C1.2",
+                "C2.2",
+                "J1.1",
+                "R2.2"
+              ],
+              [
+                "C2.1",
+                "J1.3",
+                "R1.1"
+              ],
+              [
+                "J1.2"
+              ]
+            ],
+            "perPin": [
+              {
+                "pin": "C1.1",
+                "expectedNet": "隔离反馈节点",
+                "expectedGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "actualGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "expectedNames": [
+                  "隔离反馈节点"
+                ],
+                "actualNames": [
+                  "隔离反馈节点"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "C1.2",
+                "expectedNet": "GND",
+                "expectedGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "actualGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "expectedNames": [
+                  "GND"
+                ],
+                "actualNames": [
+                  "GND"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "C2.1",
+                "expectedNet": "VIN",
+                "expectedGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "actualGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "expectedNames": [
+                  "VIN"
+                ],
+                "actualNames": [
+                  "VIN"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "C2.2",
+                "expectedNet": "GND",
+                "expectedGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "actualGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "expectedNames": [
+                  "GND"
+                ],
+                "actualNames": [
+                  "GND"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "J1.1",
+                "expectedNet": "GND",
+                "expectedGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "actualGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "expectedNames": [
+                  "GND"
+                ],
+                "actualNames": [
+                  "GND"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "J1.2",
+                "expectedNet": "HOST_OUT",
+                "expectedGroup": [
+                  "J1.2"
+                ],
+                "actualGroup": [
+                  "J1.2"
+                ],
+                "expectedNames": [
+                  "HOST_OUT"
+                ],
+                "actualNames": [
+                  "HOST_OUT"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "J1.3",
+                "expectedNet": "VIN",
+                "expectedGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "actualGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "expectedNames": [
+                  "VIN"
+                ],
+                "actualNames": [
+                  "VIN"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "R1.1",
+                "expectedNet": "VIN",
+                "expectedGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "actualGroup": [
+                  "C2.1",
+                  "J1.3",
+                  "R1.1"
+                ],
+                "expectedNames": [
+                  "VIN"
+                ],
+                "actualNames": [
+                  "VIN"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "R1.2",
+                "expectedNet": "隔离反馈节点",
+                "expectedGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "actualGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "expectedNames": [
+                  "隔离反馈节点"
+                ],
+                "actualNames": [
+                  "隔离反馈节点"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "R2.1",
+                "expectedNet": "隔离反馈节点",
+                "expectedGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "actualGroup": [
+                  "C1.1",
+                  "R1.2",
+                  "R2.1"
+                ],
+                "expectedNames": [
+                  "隔离反馈节点"
+                ],
+                "actualNames": [
+                  "隔离反馈节点"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              },
+              {
+                "pin": "R2.2",
+                "expectedNet": "GND",
+                "expectedGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "actualGroup": [
+                  "C1.2",
+                  "C2.2",
+                  "J1.1",
+                  "R2.2"
+                ],
+                "expectedNames": [
+                  "GND"
+                ],
+                "actualNames": [
+                  "GND"
+                ],
+                "wired": true,
+                "unnamed": false,
+                "groupOk": true,
+                "nameOk": true,
+                "ok": true
+              }
+            ],
+            "failures": []
+          },
+          "collisionLedger": {
+            "coverage": {
+              "objectCount": 38,
+              "pairCount": 703,
+              "byKind": {
+                "flag-glyph": 6,
+                "flag-name": 2,
+                "label": 4,
+                "layout-text": 10,
+                "pin-channel": 11,
+                "placed-body": 5
+              },
+              "requiredKinds": {
+                "placed-body": 5,
+                "pin-channel": 11,
+                "flag-glyph": 6,
+                "flag-name": 2,
+                "label": 4,
+                "layout-text": 10
+              },
+              "hiddenLabelsExcludedFromInk": 0,
+              "wireNameAliasesFolded": 3
+            },
+            "objects": [
+              {
+                "id": "parts[C1].body",
+                "kind": "placed-body",
+                "bbox": [
+                  297.0,
+                  623.0,
+                  313.0,
+                  647.0
+                ],
+                "partId": "C1"
+              },
+              {
+                "id": "parts[C1].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  304.0,
+                  674.0,
+                  306.0,
+                  676.0
+                ],
+                "partId": "C1",
+                "pin": "1",
+                "tip": [
+                  305.0,
+                  675.0
+                ]
+              },
+              {
+                "id": "parts[C1].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  304.0,
+                  594.0,
+                  306.0,
+                  596.0
+                ],
+                "partId": "C1",
+                "pin": "2",
+                "tip": [
+                  305.0,
+                  595.0
+                ]
+              },
+              {
+                "id": "parts[C2].body",
+                "kind": "placed-body",
+                "bbox": [
+                  153.0,
+                  707.0,
+                  177.0,
+                  723.0
+                ],
+                "partId": "C2"
+              },
+              {
+                "id": "parts[C2].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  204.0,
+                  714.0,
+                  206.0,
+                  716.0
+                ],
+                "partId": "C2",
+                "pin": "1",
+                "tip": [
+                  205.0,
+                  715.0
+                ]
+              },
+              {
+                "id": "parts[C2].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  124.0,
+                  714.0,
+                  126.0,
+                  716.0
+                ],
+                "partId": "C2",
+                "pin": "2",
+                "tip": [
+                  125.0,
+                  715.0
+                ]
+              },
+              {
+                "id": "parts[J1].body",
+                "kind": "placed-body",
+                "bbox": [
+                  255.0,
+                  685.0,
+                  335.0,
+                  745.0
+                ],
+                "partId": "J1"
+              },
+              {
+                "id": "parts[J1].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  294.0,
+                  654.0,
+                  296.0,
+                  656.0
+                ],
+                "partId": "J1",
+                "pin": "1",
+                "tip": [
+                  295.0,
+                  655.0
+                ]
+              },
+              {
+                "id": "parts[J1].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  354.0,
+                  714.0,
+                  356.0,
+                  716.0
+                ],
+                "partId": "J1",
+                "pin": "2",
+                "tip": [
+                  355.0,
+                  715.0
+                ]
+              },
+              {
+                "id": "parts[J1].pins[3].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  234.0,
+                  714.0,
+                  236.0,
+                  716.0
+                ],
+                "partId": "J1",
+                "pin": "3",
+                "tip": [
+                  235.0,
+                  715.0
+                ]
+              },
+              {
+                "id": "parts[R1].body",
+                "kind": "placed-body",
+                "bbox": [
+                  350.0,
+                  605.0,
+                  370.0,
+                  645.0
+                ],
+                "partId": "R1"
+              },
+              {
+                "id": "parts[R1].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  359.0,
+                  674.0,
+                  361.0,
+                  676.0
+                ],
+                "partId": "R1",
+                "pin": "1",
+                "tip": [
+                  360.0,
+                  675.0
+                ]
+              },
+              {
+                "id": "parts[R1].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  359.0,
+                  574.0,
+                  361.0,
+                  576.0
+                ],
+                "partId": "R1",
+                "pin": "2",
+                "tip": [
+                  360.0,
+                  575.0
+                ]
+              },
+              {
+                "id": "parts[R2].body",
+                "kind": "placed-body",
+                "bbox": [
+                  410.0,
+                  605.0,
+                  430.0,
+                  645.0
+                ],
+                "partId": "R2"
+              },
+              {
+                "id": "parts[R2].pins[1].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  419.0,
+                  674.0,
+                  421.0,
+                  676.0
+                ],
+                "partId": "R2",
+                "pin": "1",
+                "tip": [
+                  420.0,
+                  675.0
+                ]
+              },
+              {
+                "id": "parts[R2].pins[2].channel",
+                "kind": "pin-channel",
+                "bbox": [
+                  419.0,
+                  574.0,
+                  421.0,
+                  576.0
+                ],
+                "partId": "R2",
+                "pin": "2",
+                "tip": [
+                  420.0,
+                  575.0
+                ]
+              },
+              {
+                "id": "texts[0]",
+                "kind": "layout-text",
+                "bbox": [
+                  321.0,
+                  637.5,
+                  336.0,
+                  646.5
+                ],
+                "owner": "C1",
+                "text": "C1"
+              },
+              {
+                "id": "texts[1]",
+                "kind": "layout-text",
+                "bbox": [
+                  321.0,
+                  623.5,
+                  350.0,
+                  632.5
+                ],
+                "owner": "C1",
+                "text": "100n"
+              },
+              {
+                "id": "texts[2]",
+                "kind": "layout-text",
+                "bbox": [
+                  102.0,
+                  717.5,
+                  117.0,
+                  726.5
+                ],
+                "owner": "C2",
+                "text": "C2"
+              },
+              {
+                "id": "texts[3]",
+                "kind": "layout-text",
+                "bbox": [
+                  88.0,
+                  703.5,
+                  117.0,
+                  712.5
+                ],
+                "owner": "C2",
+                "text": "100n"
+              },
+              {
+                "id": "texts[4]",
+                "kind": "layout-text",
+                "bbox": [
+                  363.0,
+                  702.5,
+                  376.5,
+                  711.5
+                ],
+                "owner": "J1",
+                "text": "J1"
+              },
+              {
+                "id": "texts[5]",
+                "kind": "layout-text",
+                "bbox": [
+                  363.0,
+                  688.5,
+                  460.0,
+                  697.5
+                ],
+                "owner": "J1",
+                "text": "3-pin interface"
+              },
+              {
+                "id": "texts[6]",
+                "kind": "layout-text",
+                "bbox": [
+                  378.0,
+                  627.5,
+                  393.0,
+                  636.5
+                ],
+                "owner": "R1",
+                "text": "R1"
+              },
+              {
+                "id": "texts[7]",
+                "kind": "layout-text",
+                "bbox": [
+                  378.0,
+                  613.5,
+                  400.0,
+                  622.5
+                ],
+                "owner": "R1",
+                "text": "10k"
+              },
+              {
+                "id": "texts[8]",
+                "kind": "layout-text",
+                "bbox": [
+                  438.0,
+                  627.5,
+                  453.0,
+                  636.5
+                ],
+                "owner": "R2",
+                "text": "R2"
+              },
+              {
+                "id": "texts[9]",
+                "kind": "layout-text",
+                "bbox": [
+                  438.0,
+                  613.5,
+                  460.0,
+                  622.5
+                ],
+                "owner": "R2",
+                "text": "10k"
+              },
+              {
+                "id": "labels[0]",
+                "kind": "label",
+                "bbox": [
+                  481.5,
+                  710.5,
+                  544.5,
+                  719.5
+                ],
+                "owner": "J1",
+                "text": "HOST_OUT"
+              },
+              {
+                "id": "labels[1]",
+                "kind": "label",
+                "bbox": [
+                  185.0,
+                  675.5,
+                  233.0,
+                  684.5
+                ],
+                "owner": "C1",
+                "text": "隔离反馈节点"
+              },
+              {
+                "id": "labels[2]",
+                "kind": "label",
+                "bbox": [
+                  336.0,
+                  553.0,
+                  384.0,
+                  562.0
+                ],
+                "owner": "R1",
+                "text": "隔离反馈节点"
+              },
+              {
+                "id": "labels[3]",
+                "kind": "label",
+                "bbox": [
+                  364.0,
+                  675.5,
+                  412.0,
+                  684.5
+                ],
+                "owner": "R2",
+                "text": "隔离反馈节点"
+              },
+              {
+                "id": "powerSymbols[0]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  299.0,
+                  552.0,
+                  311.0,
+                  570.0
+                ],
+                "owner": "powerSymbols[0]",
+                "text": "GND"
+              },
+              {
+                "id": "powerSymbols[1]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  119.0,
+                  672.0,
+                  131.0,
+                  690.0
+                ],
+                "owner": "powerSymbols[1]",
+                "text": "GND"
+              },
+              {
+                "id": "powerSymbols[2]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  284.0,
+                  607.0,
+                  296.0,
+                  625.0
+                ],
+                "owner": "powerSymbols[2]",
+                "text": "GND"
+              },
+              {
+                "id": "powerSymbols[3]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  414.0,
+                  532.0,
+                  426.0,
+                  550.0
+                ],
+                "owner": "powerSymbols[3]",
+                "text": "GND"
+              },
+              {
+                "id": "powerSymbols[4]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  229.0,
+                  740.0,
+                  241.0,
+                  758.0
+                ],
+                "owner": "powerSymbols[4]",
+                "text": "VIN"
+              },
+              {
+                "id": "powerSymbols[4] name",
+                "kind": "flag-name",
+                "bbox": [
+                  229.04185689354276,
+                  758.0,
+                  240.95814310645724,
+                  768.0
+                ],
+                "owner": "powerSymbols[4]",
+                "text": "VIN"
+              },
+              {
+                "id": "powerSymbols[5]",
+                "kind": "flag-glyph",
+                "bbox": [
+                  344.0,
+                  735.0,
+                  356.0,
+                  753.0
+                ],
+                "owner": "powerSymbols[5]",
+                "text": "VIN"
+              },
+              {
+                "id": "powerSymbols[5] name",
+                "kind": "flag-name",
+                "bbox": [
+                  344.0418568935428,
+                  753.0,
+                  355.9581431064572,
+                  763.0
+                ],
+                "owner": "powerSymbols[5]",
+                "text": "VIN"
+              }
+            ],
+            "collisionPairs": [],
+            "limitations": [
+              "Box-pair account only: placed bodies, readability-derived pin-tip channel footprints, and readability._text_boxes (LayoutText, visible LayoutLabel, flag glyphs/names, measured pin rows, wire-name rows). Conductors, junctions and page keep-outs are not pairwise objects here; readability.check independently checks the production hard set.",
+              "Profiles are synthetic/existing offline geometry. No calibrated text anchors, native symbol art or host-font ink identity is guaranteed; compiler text boxes are not a native landing render.",
+              "The fixture profiles carry no drawn pin length or pinTexts. Pin-channel coverage is a square of half-extent drawcompiler.PIN_TEXT_WALL around each readability-derived pin tip, not a measured inward lead; pin-text rows are absent (0).",
+              "Hidden labels ('native-hidden') print no ink and are excluded by readability._text_boxes; their count is reported separately.",
+              "A wire-name row whose box and text are identical to a visible LayoutLabel row (the native-attribute alias of the same printed name) is folded into that label object, so one printed row is not compared with itself. The folded count is reported separately.",
+              "Ground flags intentionally print no separate name row in the existing readability model; only non-ground flags contribute flag-name objects.",
+              "Overlap means readability._overlap: a strictly positive shared area greater than readability.TOL. Touching edges are not collisions. This is not a visual, native, full-DRC or full-coverage verdict."
+            ]
+          },
+          "allLabelCount": 4,
+          "allLabelTextModes": {
+            "native": 3,
+            "plain": 1
+          },
+          "outLabelCount": 3,
+          "outLabels": [
+            {
+              "labelIndex": 1,
+              "net": "隔离反馈节点",
+              "text": "隔离反馈节点",
+              "anchor": [
+                305.0,
+                680.0
+              ],
+              "bbox": [
+                185.0,
+                675.5,
+                233.0,
+                684.5
+              ],
+              "bboxCenter": [
+                209.0,
+                680.0
+              ],
+              "bboxCenterMinusAnchor": [
+                -96.0,
+                0.0
+              ],
+              "width": 48.0,
+              "height": 9.0,
+              "textMode": "native",
+              "rotation": 0.0,
+              "partId": "C1",
+              "stub": "auto",
+              "stubMin": 0.0,
+              "rowModel": "anchored",
+              "textWidthNow": 48.0,
+              "fontTextBoxNow": [
+                185.0,
+                675.5,
+                233.0,
+                684.5
+              ],
+              "widthMatchesLiveTextWidth": true,
+              "boxMatchesLiveFontTextBox": true,
+              "heightMatchesTextSize": true,
+              "renderWidthNow": 47.17905759162304,
+              "boxMarginOverRenderWidth": 0.8209424083769576,
+              "boxCoversRenderWidth": true
+            },
+            {
+              "labelIndex": 2,
+              "net": "隔离反馈节点",
+              "text": "隔离反馈节点",
+              "anchor": [
+                360.0,
+                570.0
+              ],
+              "bbox": [
+                336.0,
+                553.0,
+                384.0,
+                562.0
+              ],
+              "bboxCenter": [
+                360.0,
+                557.5
+              ],
+              "bboxCenterMinusAnchor": [
+                0.0,
+                -12.5
+              ],
+              "width": 48.0,
+              "height": 9.0,
+              "textMode": "native",
+              "rotation": 0.0,
+              "partId": "R1",
+              "stub": "auto",
+              "stubMin": 0.0,
+              "rowModel": "anchored",
+              "textWidthNow": 48.0,
+              "fontTextBoxNow": [
+                336.0,
+                553.0,
+                384.0,
+                562.0
+              ],
+              "widthMatchesLiveTextWidth": true,
+              "boxMatchesLiveFontTextBox": true,
+              "heightMatchesTextSize": true,
+              "renderWidthNow": 47.17905759162304,
+              "boxMarginOverRenderWidth": 0.8209424083769576,
+              "boxCoversRenderWidth": true
+            },
+            {
+              "labelIndex": 3,
+              "net": "隔离反馈节点",
+              "text": "隔离反馈节点",
+              "anchor": [
+                420.0,
+                680.0
+              ],
+              "bbox": [
+                364.0,
+                675.5,
+                412.0,
+                684.5
+              ],
+              "bboxCenter": [
+                388.0,
+                680.0
+              ],
+              "bboxCenterMinusAnchor": [
+                -32.0,
+                0.0
+              ],
+              "width": 48.0,
+              "height": 9.0,
+              "textMode": "native",
+              "rotation": 0.0,
+              "partId": "R2",
+              "stub": "auto",
+              "stubMin": 0.0,
+              "rowModel": "anchored",
+              "textWidthNow": 48.0,
+              "fontTextBoxNow": [
+                364.0,
+                675.5,
+                412.0,
+                684.5
+              ],
+              "widthMatchesLiveTextWidth": true,
+              "boxMatchesLiveFontTextBox": true,
+              "heightMatchesTextSize": true,
+              "renderWidthNow": 47.17905759162304,
+              "boxMarginOverRenderWidth": 0.8209424083769576,
+              "boxCoversRenderWidth": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "measurementScope": "Every production candidate and every OUT-net LayoutLabel returned by compile is read.  The three-label count is measurement coverage only, not the K4 visible-origin decision.  Compiler boxes are not host ink.",
+  "notDone": [
+    "K4 separate-run visibility and per-carrier visible-origin decision",
+    "K5 local fallback, P44, independent visual and native writeback",
+    "Chinese host-font native ink or a host-rendered visual comparison",
+    "Production mutations (the lead runs M2 independently)",
+    "Full/L3 suite, real project access, editor/bridge/daemon interaction"
+  ]
+}

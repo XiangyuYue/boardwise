@@ -1,0 +1,26 @@
+{
+  "reviewOk": false,
+  "visual": "unverified",
+  "softFloor": [],
+  "collinear": [],
+  "junctionsAfter": [
+    [
+      "FB_SENSE",
+      985.0,
+      335.0
+    ]
+  ],
+  "l10After": {
+    "anchor": [
+      990.0,
+      305.0
+    ],
+    "net": "LED_K",
+    "textBox": [
+      959.3540523560209,
+      300.0,
+      982.0,
+      310.0
+    ]
+  }
+}

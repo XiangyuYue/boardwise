@@ -1,0 +1,34 @@
+{
+  "head": "60e2276da096f942b0f9ff71919ce5f0c52eb73c",
+  "production_sha": "ba50795340b8edeb61dfc66b8b60c34d3ee57e433b5ae961f64f61f6e26dd0a3",
+  "base": {
+    "ok": true,
+    "candidates": 1,
+    "rejected": 5,
+    "elapsed_s": 2.44,
+    "first_rejection": "the relation left-of(C6, U7) is not honoured by the shape of U7's own symbol — the pin the branch hangs off, U7.15 on net GND, sits at (320, 595), which is not to the left of U7's origin (225, 580), so the branch this symbol allows lands on the wrong side of it: measured (380, 660) and (225, 580), and the constraint's own reason is \"098 sec.2: C6 hangs off its own pin of U7, and the symbol draws that pin left-ward (SymbolProfile 'HOST': the core's pin 7 (7→RESET) leaves left, so C6 hangs off that pin on the left) — the part reads on the side its pin leaves by, which is also the drawing's orientation: the cross-module signals of this group leave on their declared sides, and a core turned round would carry them to the other side. Measured: without this statement the compiler's own two mirror variants both survive (the label of a one-pin net is put at its pin, and that side follows the pose)\""
+  },
+  "add": {
+    "ok": false,
+    "candidates": 0,
+    "rejected": 7,
+    "elapsed_s": 16.08,
+    "first_rejection": "net 'VCC_3V3' is named by a flag of its own on C_GEN.1 at (120, 585) (069 sec.1), and no lead fits anywhere around that pad: every direction the ladder tries — the pad's own escape side first, then up, down and both across — lands the flag's glyph, its name row and their clearance on a part, a text row, another net's wire or the page's edge. The flag is not drawn on the pin instead: standing there its glyph opens across the run that leaves the pin and its name row prints over whatever is beside it, which is the shape 岳 read as a short on the landed page — and the name had nowhere to go either: 1 net(s) were already downgraded from a wire to a name at each pin (GND) because the router could not join them, and this drawing was still refused on top of that, so neither the long wire nor the name has a way out on this page"
+  },
+  "add_placement": {
+    "C_GEN_origin": [
+      120.0,
+      570.0
+    ],
+    "C_GEN_rotation": 270,
+    "C_GEN.1": [
+      120.0,
+      585.0
+    ],
+    "R8.2": [
+      120.0,
+      585.0
+    ]
+  }
+}
+C_GEN.1=(120.0, 585.0) R8.2=(120.0, 585.0)

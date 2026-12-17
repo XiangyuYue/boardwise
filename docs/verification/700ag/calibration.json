@@ -1,0 +1,104 @@
+{
+  "symbols": {
+    "SOT23-3-TL431": {
+      "svg": "<local>/boardwise\\evidence\\700q\\native-art\\SOT23-3-TL431.r0.m0.svg",
+      "sha256": "1b174bf3b9f52126392480cfffb5843a2a29ed7cd073321f9e31a37a8160b6b2",
+      "offsets": {
+        "name": [
+          13.700000000000045,
+          -5.914980000000014
+        ],
+        "number": [
+          9.5,
+          -0.9149800000000141
+        ]
+      },
+      "pins": {
+        "1": [
+          "name",
+          "number"
+        ],
+        "2": [
+          "name",
+          "number"
+        ],
+        "3": [
+          "name",
+          "number"
+        ]
+      },
+      "rows": [
+        {
+          "pin": "1",
+          "number": null,
+          "name": "REF",
+          "kind": "name",
+          "offset": [
+            13.700000000000045,
+            -5.914980000000014
+          ]
+        },
+        {
+          "pin": "1",
+          "number": "1",
+          "name": null,
+          "kind": "number",
+          "offset": [
+            9.5,
+            -0.9149800000000141
+          ]
+        },
+        {
+          "pin": "2",
+          "number": null,
+          "name": "CATHODE",
+          "kind": "name",
+          "offset": [
+            13.700000000000045,
+            -5.914980000000014
+          ]
+        },
+        {
+          "pin": "2",
+          "number": "2",
+          "name": null,
+          "kind": "number",
+          "offset": [
+            9.5,
+            -0.9149800000000141
+          ]
+        },
+        {
+          "pin": "3",
+          "number": null,
+          "name": "ANODE",
+          "kind": "name",
+          "offset": [
+            13.700000000000045,
+            -5.914980000000014
+          ]
+        },
+        {
+          "pin": "3",
+          "number": "3",
+          "name": null,
+          "kind": "number",
+          "offset": [
+            9.5,
+            -0.9149800000000141
+          ]
+        }
+      ]
+    },
+    "R0603": {
+      "svg": "<local>/boardwise\\evidence\\700q\\native-art\\R0603.r0.m0.svg",
+      "sha256": "7fc3735631e2f3e86358856f9465de5dcfe93f273663904f387ed7ca54a4462a",
+      "status": "unavailable-no-pin-text-in-native-capture"
+    },
+    "RES-TH-17K8": {
+      "svg": "<local>/boardwise\\evidence\\700q\\native-art\\RES-TH-17K8.r0.m0.svg",
+      "sha256": "10ff1016bdabdde49a2d6519203f9ea6f8948799f2e2b0087b14bcfef0be4624",
+      "status": "unavailable-no-pin-text-in-native-capture"
+    }
+  }
+}

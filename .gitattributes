@@ -33,3 +33,6 @@
 # other JSON in this repository is none of this contract's business.
 /blocklib/symbols/*.json text eol=lf
 /blocklib/modules/**/*.json text eol=lf
+
+# Frozen replay inputs, scripts and outputs are fingerprinted byte-for-byte.
+/tests/fixtures/rc_replay/** -text

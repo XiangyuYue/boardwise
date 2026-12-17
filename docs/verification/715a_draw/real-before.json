@@ -1,0 +1,11 @@
+{
+  "ldo_sha256": "15d141b06e9aec09428eea700df876e7992007d8d08898c4b4510a406c6e3f82",
+  "ok": false,
+  "candidates": 0,
+  "failures": [
+    "GrammarFailure(category='facts-missing', detail='no part maps VIN/VOUT/GND onto three different connected nets, so nothing on the page reads as a regulator core (page: C1(C0603, GND/VCC_5V), C2(C0603, GND/VCC_3V3), R1(R0603, GND/VCC_3V3), U1(b1a0ad60c8f1bde3, GND/VCC_3V3/VCC_5V))', action=\"check that the profile's VIN/VOUT/GND pins are the symbol's real supply pins and that each is connected in the CircuitSpec — or, if the circuit is not a regulator, choose another grammar\", subject='')"
+  ],
+  "binding_ok": false,
+  "symbol_title": "LDO3",
+  "symbol_ref": "b1a0ad60c8f1bde3"
+}

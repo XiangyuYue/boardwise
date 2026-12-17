@@ -1,0 +1,90 @@
+{
+  "production_sha256": "9148dd9b603429c2ef0d545ab9e04a0999ab418192354124d7f1c92579ac4bfd",
+  "stopped": true,
+  "original_auto": {
+    "ok": true,
+    "candidates": 1,
+    "BOOT0_segments": [
+      [
+        [
+          120.0,
+          625.0
+        ],
+        [
+          120.0,
+          780.0
+        ],
+        [
+          410.0,
+          780.0
+        ],
+        [
+          410.0,
+          625.0
+        ],
+        [
+          415.0,
+          625.0
+        ]
+      ]
+    ],
+    "BOOT0_label_count": 0,
+    "label_fallbacks": [],
+    "note": "derived label compile failed; original over-bent wire retained"
+  },
+  "explicit_label": {
+    "ok": false,
+    "candidates": 0,
+    "failures": [
+      "spacing=1 pose-variant=0: the independent readability checker refused 2 hard violation(s) — [flag-body-on-wire] powerSymbols[4] + segments[14]: segments[14] (net VCC_3V3) passes 4 units from the glyph of the VCC_3V3 flag powerSymbols[4] (PWR-VCC_3V3, rotation 0, box [179, 585, 191, 603]) near (175, 600) — inside the 5-unit clearance a flag's artwork needs, which is what the reader sees as a conductor across it; this is the flag's own net, which `_flag_room` already refuses to thread — 7 variant(s) were built and refused inside the budget (a finite search says 'not found inside the budget', never 'no solution')"
+    ]
+  },
+  "rejected_old_C5_path": [
+    [
+      125.0,
+      585.0
+    ],
+    [
+      125.0,
+      590.0
+    ],
+    [
+      95.0,
+      590.0
+    ],
+    [
+      95.0,
+      595.0
+    ]
+  ],
+  "R2_2_pin_walls": [
+    [
+      119.5,
+      586.0,
+      120.5,
+      595.0
+    ]
+  ],
+  "old_path_pin_wall_hits": [
+    {
+      "edge": [
+        [
+          125.0,
+          590.0
+        ],
+        [
+          95.0,
+          590.0
+        ]
+      ],
+      "wall": [
+        119.5,
+        586.0,
+        120.5,
+        595.0
+      ]
+    }
+  ],
+  "next_gap": "a generic legal first-leg/lateral-row path satisfying span and foreign pin walls together",
+  "visual_review": "stopped; earlier auto candidate is not accepted"
+}

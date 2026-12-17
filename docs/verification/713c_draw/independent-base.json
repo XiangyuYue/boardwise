@@ -1,0 +1,228 @@
+{
+  "negative_control": {
+    "kind": "single_reported_box_removed_from_solids_and_bodies_for_one_call",
+    "baseline_lead": null,
+    "trials": 124,
+    "hits": [
+      {
+        "removed_box": [
+          424.5,
+          414.5,
+          595.5,
+          745.5
+        ],
+        "anchor": [
+          445.0,
+          610.0
+        ],
+        "lead": [
+          [
+            415.0,
+            585.0
+          ],
+          [
+            445.0,
+            585.0
+          ],
+          [
+            445.0,
+            610.0
+          ]
+        ],
+        "hang": 1.0,
+        "crossings": []
+      }
+    ]
+  },
+  "result": {
+    "ok": false,
+    "candidate_count": 0,
+    "rejected_count": 8,
+    "failures": [
+      {
+        "category": "layout-unsat",
+        "detail": "net 'GND' has no room for a flag lead on C1.2 at (355, 555). The symbol's value row '100nF' at (350, 550)-(370.266, 560) strictly encloses the pin tip. Every lead would start inside the text box. — and the name had nowhere to go either: 1 net(s) were already downgraded from a wire to a name at each pin (GND) because the router could not join them, and this drawing was still refused on top of that, so neither the long wire nor the name has a way out on this page — 8 variant(s) were built and refused inside the budget (a finite search says 'not found inside the budget', never 'no solution')",
+        "action": "If the host supports attribute moves, use textPlacement: native-attr to let the compiler find space for this part's text.",
+        "subject": "GND"
+      }
+    ],
+    "rejected": [
+      {
+        "variant": "spacing=1 pose-variant=0",
+        "reason": "net 'GND' has no room for a flag lead on C1.2 at (355, 555). The symbol's value row '100nF' at (350, 550)-(370.266, 560) strictly encloses the pin tip. Every lead would start inside the text box. — and the name had nowhere to go either: 1 net(s) were already downgraded from a wire to a name at each pin (GND) because the router could not join them, and this drawing was still refused on top of that, so neither the long wire nor the name has a way out on this page",
+        "violations": [],
+        "failure": {
+          "category": "layout-unsat",
+          "detail": "net 'GND' has no room for a flag lead on C1.2 at (355, 555). The symbol's value row '100nF' at (350, 550)-(370.266, 560) strictly encloses the pin tip. Every lead would start inside the text box. — and the name had nowhere to go either: 1 net(s) were already downgraded from a wire to a name at each pin (GND) because the router could not join them, and this drawing was still refused on top of that, so neither the long wire nor the name has a way out on this page",
+          "action": "If the host supports attribute moves, use textPlacement: native-attr to let the compiler find space for this part's text.",
+          "subject": "GND"
+        },
+        "label_fallbacks": [
+          {
+            "net": "GND",
+            "members": [
+              "C1.2",
+              "C2.2",
+              "C3.2",
+              "C4.2",
+              "C5.2",
+              "C6.2",
+              "C_GEN.2",
+              "R8.2",
+              "U7.15",
+              "U7.27",
+              "U7.31",
+              "U7.47",
+              "U7.63"
+            ],
+            "promised": "wire",
+            "role": "a ground is a **rail**, not a mark per pad (201A sec.1): its pins are joined by a wire and read as one return, and the net is stated by exactly one ground symbol — 岳's own 底轨 (088b sec.1), and the answer to 「GND 标识重复该合并」. One symbol per ground net, not one per pin: connectivity is the wire's, the flag is the annotation saying where this net meets reference ground",
+            "stage": "trunk",
+            "reason": "no free run between the net's two ends (415, 435) and (605, 725): neither a one-bend route nor the lattice search found a path that crosses no body, no text box and no foreign connection inside the corridor this net was given",
+            "gave_up": "a conductor between its pins — what a reader of this page gets is the net's **flag** at each of those pins, not a wire that shows them joined (岳's ground rule: grounds are flags, never net labels). The netlist still reads them as one node, so the drawing is electrically what the spec says; it is the picture that is weaker",
+            "note": "downgrade: net GND: its expression was promised as a **wire**, and the router could not join its 13 pin(s) — no free run between the net's two ends (415, 435) and (605, 725): neither a one-bend route nor the lattice search found a path that crosses no body, no text box and no foreign connection inside the corridor this net was given. It is expressed by its **flag** at each of its pins instead (岳's ground rule: a ground is named by a flag, never by a net label). What this gives up: a conductor between its pins — what a reader of this page gets is the net's **flag** at each of those pins, not a wire that shows them joined (岳's ground rule: grounds are flags, never net labels). The netlist still reads them as one node, so the drawing is electrically what the spec says; it is the picture that is weaker. Why the net was promised a wire in the first place, as the compiler read it: a ground is a **rail**, not a mark per pad (201A sec.1): its pins are joined by a wire and read as one return, and the net is stated by exactly one ground symbol — 岳's own 底轨 (088b sec.1), and the answer to 「GND 标识重复该合并」. One symbol per ground net, not one per pin: connectivity is the wire's, the flag is the annotation saying where this net meets reference ground"
+          }
+        ]
+      },
+      {
+        "variant": "spacing=1 pose-variant=1",
+        "reason": "the relation left-of(C6, U7) is not honoured by the shape of U7's own symbol — the pin the branch hangs off, U7.15 on net GND, sits at (320, 595), which is not to the left of U7's origin (225, 580), so the branch this symbol allows lands on the wrong side of it: measured (380, 660) and (225, 580), and the constraint's own reason is \"098 sec.2: C6 hangs off its own pin of U7, and the symbol draws that pin left-ward (SymbolProfile 'HOST': the core's pin 7 (7→RESET) leaves left, so C6 hangs off that pin on the left) — the part reads on the side its pin leaves by, which is also the drawing's orientation: the cross-module signals of this group leave on their declared sides, and a core turned round would carry them to the other side. Measured: without this statement the compiler's own two mirror variants both survive (the label of a one-pin net is put at its pin, and that side follows the pose)\"",
+        "violations": [],
+        "failure": {
+          "category": "presentation-poor",
+          "detail": "the relation left-of(C6, U7) is not honoured by the shape of U7's own symbol — the pin the branch hangs off, U7.15 on net GND, sits at (320, 595), which is not to the left of U7's origin (225, 580), so the branch this symbol allows lands on the wrong side of it: measured (380, 660) and (225, 580), and the constraint's own reason is \"098 sec.2: C6 hangs off its own pin of U7, and the symbol draws that pin left-ward (SymbolProfile 'HOST': the core's pin 7 (7→RESET) leaves left, so C6 hangs off that pin on the left) — the part reads on the side its pin leaves by, which is also the drawing's orientation: the cross-module signals of this group leave on their declared sides, and a core turned round would carry them to the other side. Measured: without this statement the compiler's own two mirror variants both survive (the label of a one-pin net is put at its pin, and that side follows the pose)\"",
+          "action": "change the presentation's side preferences so the drawing runs the way this symbol's pins actually leave it, or use a symbol whose pin leaves on the side the relation asks for (053 sec.2 forbids renumbering pins to fit the layout); if a legal drawing is expected from this symbol as it is, report the run — a compiler that refuses every variant has not found a legal drawing, not proven that none exists",
+          "subject": "C6"
+        },
+        "label_fallbacks": []
+      },
+      {
+        "variant": "spacing=1.5 pose-variant=0",
+        "reason": "the relation near(C5, U7) is not honoured by the placement this variant chose (no lock is involved) — U7 and C5 are not where the relation asks: measured (115, 585) and (435, 585), and the constraint's own reason is \"098 sec.2: C5 hangs off its own pin of U7 and reads as this IC's local topology — beside the part it belongs to, not across a module boundary (052 sec.5)\"",
+        "violations": [],
+        "failure": {
+          "category": "presentation-poor",
+          "detail": "the relation near(C5, U7) is not honoured by the placement this variant chose (no lock is involved) — U7 and C5 are not where the relation asks: measured (115, 585) and (435, 585), and the constraint's own reason is \"098 sec.2: C5 hangs off its own pin of U7 and reads as this IC's local topology — beside the part it belongs to, not across a module boundary (052 sec.5)\"",
+          "action": "change the presentation's side preferences so the drawing runs the way this symbol's pins actually leave it, or use a symbol whose pin leaves on the side the relation asks for (053 sec.2 forbids renumbering pins to fit the layout); if a legal drawing is expected from this symbol as it is, report the run — a compiler that refuses every variant has not found a legal drawing, not proven that none exists",
+          "subject": "C5"
+        },
+        "label_fallbacks": []
+      },
+      {
+        "variant": "spacing=1.5 pose-variant=1",
+        "reason": "the relation near(C5, U7) is not honoured by the placement this variant chose (no lock is involved) — U7 and C5 are not where the relation asks: measured (640, 585) and (320, 585), and the constraint's own reason is \"098 sec.2: C5 hangs off its own pin of U7 and reads as this IC's local topology — beside the part it belongs to, not across a module boundary (052 sec.5)\"",
+        "violations": [],
+        "failure": {
+          "category": "presentation-poor",
+          "detail": "the relation near(C5, U7) is not honoured by the placement this variant chose (no lock is involved) — U7 and C5 are not where the relation asks: measured (640, 585) and (320, 585), and the constraint's own reason is \"098 sec.2: C5 hangs off its own pin of U7 and reads as this IC's local topology — beside the part it belongs to, not across a module boundary (052 sec.5)\"",
+          "action": "change the presentation's side preferences so the drawing runs the way this symbol's pins actually leave it, or use a symbol whose pin leaves on the side the relation asks for (053 sec.2 forbids renumbering pins to fit the layout); if a legal drawing is expected from this symbol as it is, report the run — a compiler that refuses every variant has not found a legal drawing, not proven that none exists",
+          "subject": "C5"
+        },
+        "label_fallbacks": []
+      },
+      {
+        "variant": "spacing=2.2 pose-variant=0",
+        "reason": "the relation near(C4, U7) is not honoured by the placement this variant chose (no lock is involved) — U7 and C4 are not where the relation asks: measured (165, 585) and (475, 585), and the constraint's own reason is \"098 sec.2: C4 hangs off its own pin of U7 and reads as this IC's local topology — beside the part it belongs to, not across a module boundary (052 sec.5)\"",
+        "violations": [],
+        "failure": {
+          "category": "presentation-poor",
+          "detail": "the relation near(C4, U7) is not honoured by the placement this variant chose (no lock is involved) — U7 and C4 are not where the relation asks: measured (165, 585) and (475, 585), and the constraint's own reason is \"098 sec.2: C4 hangs off its own pin of U7 and reads as this IC's local topology — beside the part it belongs to, not across a module boundary (052 sec.5)\"",
+          "action": "change the presentation's side preferences so the drawing runs the way this symbol's pins actually leave it, or use a symbol whose pin leaves on the side the relation asks for (053 sec.2 forbids renumbering pins to fit the layout); if a legal drawing is expected from this symbol as it is, report the run — a compiler that refuses every variant has not found a legal drawing, not proven that none exists",
+          "subject": "C4"
+        },
+        "label_fallbacks": []
+      },
+      {
+        "variant": "spacing=2.2 pose-variant=1",
+        "reason": "the relation near(C4, U7) is not honoured by the placement this variant chose (no lock is involved) — U7 and C4 are not where the relation asks: measured (630, 585) and (320, 585), and the constraint's own reason is \"098 sec.2: C4 hangs off its own pin of U7 and reads as this IC's local topology — beside the part it belongs to, not across a module boundary (052 sec.5)\"",
+        "violations": [],
+        "failure": {
+          "category": "presentation-poor",
+          "detail": "the relation near(C4, U7) is not honoured by the placement this variant chose (no lock is involved) — U7 and C4 are not where the relation asks: measured (630, 585) and (320, 585), and the constraint's own reason is \"098 sec.2: C4 hangs off its own pin of U7 and reads as this IC's local topology — beside the part it belongs to, not across a module boundary (052 sec.5)\"",
+          "action": "change the presentation's side preferences so the drawing runs the way this symbol's pins actually leave it, or use a symbol whose pin leaves on the side the relation asks for (053 sec.2 forbids renumbering pins to fit the layout); if a legal drawing is expected from this symbol as it is, report the run — a compiler that refuses every variant has not found a legal drawing, not proven that none exists",
+          "subject": "C4"
+        },
+        "label_fallbacks": []
+      },
+      {
+        "variant": "topology-search",
+        "reason": "net 'GND' has no room for a flag lead on C1.2 at (440, 515). The symbol's value row '100nF' at (435, 510)-(455.266, 520) strictly encloses the pin tip. Every lead would start inside the text box. — and the name had nowhere to go either: 1 net(s) were already downgraded from a wire to a name at each pin (GND) because the router could not join them, and this drawing was still refused on top of that, so neither the long wire nor the name has a way out on this page",
+        "violations": [],
+        "failure": {
+          "category": "layout-unsat",
+          "detail": "net 'GND' has no room for a flag lead on C1.2 at (440, 515). The symbol's value row '100nF' at (435, 510)-(455.266, 520) strictly encloses the pin tip. Every lead would start inside the text box. — and the name had nowhere to go either: 1 net(s) were already downgraded from a wire to a name at each pin (GND) because the router could not join them, and this drawing was still refused on top of that, so neither the long wire nor the name has a way out on this page",
+          "action": "If the host supports attribute moves, use textPlacement: native-attr to let the compiler find space for this part's text.",
+          "subject": "GND"
+        },
+        "label_fallbacks": [
+          {
+            "net": "GND",
+            "members": [
+              "C1.2",
+              "C2.2",
+              "C3.2",
+              "C4.2",
+              "C5.2",
+              "C6.2",
+              "C_GEN.2",
+              "R8.2",
+              "U7.15",
+              "U7.27",
+              "U7.31",
+              "U7.47",
+              "U7.63"
+            ],
+            "promised": "wire",
+            "role": "a ground is a **rail**, not a mark per pad (201A sec.1): its pins are joined by a wire and read as one return, and the net is stated by exactly one ground symbol — 岳's own 底轨 (088b sec.1), and the answer to 「GND 标识重复该合并」. One symbol per ground net, not one per pin: connectivity is the wire's, the flag is the annotation saying where this net meets reference ground",
+            "stage": "attachment",
+            "reason": "nothing reaches the pin at (220, 490) from this net's own wiring: every one-bend run from it is blocked, and the lattice search found no path from that point to any point already on the net",
+            "gave_up": "a conductor between its pins — what a reader of this page gets is the net's **flag** at each of those pins, not a wire that shows them joined (岳's ground rule: grounds are flags, never net labels). The netlist still reads them as one node, so the drawing is electrically what the spec says; it is the picture that is weaker",
+            "note": "downgrade: net GND: its expression was promised as a **wire**, and the router could not join its 13 pin(s) — nothing reaches the pin at (220, 490) from this net's own wiring: every one-bend run from it is blocked, and the lattice search found no path from that point to any point already on the net. It is expressed by its **flag** at each of its pins instead (岳's ground rule: a ground is named by a flag, never by a net label). What this gives up: a conductor between its pins — what a reader of this page gets is the net's **flag** at each of those pins, not a wire that shows them joined (岳's ground rule: grounds are flags, never net labels). The netlist still reads them as one node, so the drawing is electrically what the spec says; it is the picture that is weaker. Why the net was promised a wire in the first place, as the compiler read it: a ground is a **rail**, not a mark per pad (201A sec.1): its pins are joined by a wire and read as one return, and the net is stated by exactly one ground symbol — 岳's own 底轨 (088b sec.1), and the answer to 「GND 标识重复该合并」. One symbol per ground net, not one per pin: connectivity is the wire's, the flag is the annotation saying where this net meets reference ground"
+          }
+        ]
+      },
+      {
+        "variant": "spacing=1 pose-variant=0 covered pad rows",
+        "reason": "net 'VCC_3V3' is named by a flag of its own on C_GEN.1 at (120, 585) (069 sec.1), and no lead fits anywhere around that pad: every direction the ladder tries — the pad's own escape side first, then up, down and both across — lands the flag's glyph, its name row and their clearance on a part, a text row, another net's wire or the page's edge. The flag is not drawn on the pin instead: standing there its glyph opens across the run that leaves the pin and its name row prints over whatever is beside it, which is the shape 岳 read as a short on the landed page",
+        "violations": [],
+        "failure": {
+          "category": "layout-unsat",
+          "detail": "net 'VCC_3V3' is named by a flag of its own on C_GEN.1 at (120, 585) (069 sec.1), and no lead fits anywhere around that pad: every direction the ladder tries — the pad's own escape side first, then up, down and both across — lands the flag's glyph, its name row and their clearance on a part, a text row, another net's wire or the page's edge. The flag is not drawn on the pin instead: standing there its glyph opens across the run that leaves the pin and its name row prints over whatever is beside it, which is the shape 岳 read as a short on the landed page",
+          "action": "enlarge the region, move the neighbouring part that crowds this pad, or move the pad's own run — a pad whose flag nobody could hang is refused rather than drawn on top of the wiring",
+          "subject": "VCC_3V3"
+        },
+        "label_fallbacks": [
+          {
+            "net": "GND",
+            "members": [
+              "C1.2",
+              "C2.2",
+              "C3.2",
+              "C4.2",
+              "C5.2",
+              "C6.2",
+              "C_GEN.2",
+              "R8.2",
+              "U7.15",
+              "U7.27",
+              "U7.31",
+              "U7.47",
+              "U7.63"
+            ],
+            "promised": "wire",
+            "role": "a ground is a **rail**, not a mark per pad (201A sec.1): its pins are joined by a wire and read as one return, and the net is stated by exactly one ground symbol — 岳's own 底轨 (088b sec.1), and the answer to 「GND 标识重复该合并」. One symbol per ground net, not one per pin: connectivity is the wire's, the flag is the annotation saying where this net meets reference ground",
+            "stage": "trunk",
+            "reason": "no free run between the net's two ends (415, 435) and (605, 725): neither a one-bend route nor the lattice search found a path that crosses no body, no text box and no foreign connection inside the corridor this net was given",
+            "gave_up": "a conductor between its pins — what a reader of this page gets is the net's **flag** at each of those pins, not a wire that shows them joined (岳's ground rule: grounds are flags, never net labels). The netlist still reads them as one node, so the drawing is electrically what the spec says; it is the picture that is weaker",
+            "note": "downgrade: net GND: its expression was promised as a **wire**, and the router could not join its 13 pin(s) — no free run between the net's two ends (415, 435) and (605, 725): neither a one-bend route nor the lattice search found a path that crosses no body, no text box and no foreign connection inside the corridor this net was given. It is expressed by its **flag** at each of its pins instead (岳's ground rule: a ground is named by a flag, never by a net label). What this gives up: a conductor between its pins — what a reader of this page gets is the net's **flag** at each of those pins, not a wire that shows them joined (岳's ground rule: grounds are flags, never net labels). The netlist still reads them as one node, so the drawing is electrically what the spec says; it is the picture that is weaker. Why the net was promised a wire in the first place, as the compiler read it: a ground is a **rail**, not a mark per pad (201A sec.1): its pins are joined by a wire and read as one return, and the net is stated by exactly one ground symbol — 岳's own 底轨 (088b sec.1), and the answer to 「GND 标识重复该合并」. One symbol per ground net, not one per pin: connectivity is the wire's, the flag is the annotation saying where this net meets reference ground"
+          }
+        ]
+      }
+    ],
+    "notes": [
+      "boardwise-drawcompiler/1: lattice 5 units; spacing ladder 1x, 1.5x, 2.2x",
+      "the two-dimensional seat round also found nothing: the same 6 variant(s) were walked with one row per sibling branch and refused again (first: net 'GND' has no room for a flag lead on C1.2 at (175, 515). The symbol's value row '100nF' at (170, 510)-(190.266, 520) strictly encloses the pin tip. Every lead would start inside the text box. — and the name had nowhere to go either: 1 n)",
+      "no candidate from the 6 constructive variant(s) (left-of(C6, U7)), so the topology search was run: one optimisation over the whole drawing instead of a rung of the spacing ladder (052 sec.4's constructive model cannot trade one part's position against another's, and a pin-level relation needs exactly that)"
+    ]
+  }
+}

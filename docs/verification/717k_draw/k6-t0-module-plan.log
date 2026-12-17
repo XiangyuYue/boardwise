@@ -1,0 +1,7 @@
+change_type ChangePlan
+fields ['change', 'expected_postcondition', 'plan_version', 'preconditions', 'route', 'source', 'target']
+change_fields ['after', 'after_net', 'attachment', 'attachment_ops', 'attribute_moves', 'baseline_findings', 'before', 'before_net', 'candidate', 'circuit_sha256', 'connections', 'draw_baseline', 'draw_downgrades', 'draw_flags', 'draw_keep_names', 'draw_notes', 'draw_parts', 'draw_wires', 'islands', 'kind', 'layout_sha256', 'moves', 'part', 'parts', 'presentation_sha256', 'profile_hashes', 'recipe_source', 'template', 'wire_ops']
+HOST_OUT_WIRE PlanDrawWire(net='HOST_OUT', points=[(355.0, 715.0), (365.0, 715.0)], from_pin='J1.2', purpose='name stub (057: stands in for a label this host cannot place)')
+notes []
+downgrades ["net HOST_OUT: the compiler drew a net label at (355, 715) — this host cannot place one (`sch.place_netlabel` is measured unusable, 029); no planned wire of HOST_OUT reaches that point, so a 10-unit stub (355, 715) → (365, 715) carries the name instead — without it the pin would sit on an unnamed net and the page's same-named nets would never merge in the editor's project-wide netlist (057 sec.4)"]
+native_stub_rows None

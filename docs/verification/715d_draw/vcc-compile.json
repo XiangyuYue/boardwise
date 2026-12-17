@@ -1,0 +1,102 @@
+{
+  "ok": true,
+  "candidates": 1,
+  "failures": [],
+  "net_names": [
+    "VCC_5V",
+    "VCC_3V3",
+    "GND"
+  ],
+  "fixture_sources": {
+    "PWR-VCC_5V": "tests/fixtures/drawapply/library.json::PWR-VIN geometry alias PWR-VCC_5V; existing fixture, not a new host measurement",
+    "PWR-VCC_3V3": "tests/fixtures/drawapply/library.json::PWR-OUT geometry alias PWR-VCC_3V3; existing fixture, not a new host measurement"
+  },
+  "geometry_sha256": "2608c6c359b3b3c774d2bdd421ba62509295a3fa91000cd44dd3e186dc835d72",
+  "saved_verdict": "pass",
+  "saved_grammar_findings": [],
+  "hard_violations": [],
+  "grammar_findings": [],
+  "wired_pin_count": 9,
+  "groups": {
+    "U1.3": [
+      "C1.1",
+      "U1.3"
+    ],
+    "C1.1": [
+      "C1.1",
+      "U1.3"
+    ],
+    "U1.2": [
+      "C2.1",
+      "R1.1",
+      "U1.2"
+    ],
+    "C2.1": [
+      "C2.1",
+      "R1.1",
+      "U1.2"
+    ],
+    "R1.1": [
+      "C2.1",
+      "R1.1",
+      "U1.2"
+    ],
+    "U1.1": [
+      "C1.2",
+      "C2.2",
+      "R1.2",
+      "U1.1"
+    ],
+    "C1.2": [
+      "C1.2",
+      "C2.2",
+      "R1.2",
+      "U1.1"
+    ],
+    "C2.2": [
+      "C1.2",
+      "C2.2",
+      "R1.2",
+      "U1.1"
+    ],
+    "R1.2": [
+      "C1.2",
+      "C2.2",
+      "R1.2",
+      "U1.1"
+    ]
+  },
+  "conductor_groups": [
+    [
+      "C1.1",
+      "U1.3"
+    ],
+    [
+      "C2.1",
+      "R1.1",
+      "U1.2"
+    ],
+    [
+      "C1.2",
+      "C2.2",
+      "R1.2",
+      "U1.1"
+    ]
+  ],
+  "flags": {
+    "VCC_5V": 1,
+    "VCC_3V3": 1,
+    "GND": 1
+  },
+  "notes": [
+    "compiled by boardwise-drawcompiler/1: spacing=1.5 pose-variant=0 covered pad rows; axis row, grid 5",
+    "references are the CircuitSpec's own ids: an offline plan has not landed, so the designator is assigned when it does",
+    "net VCC_5V: collinear trunk: one straight wire, no bend",
+    "net VCC_3V3: trunk between the two farthest pins, then L-attachments",
+    "net GND: trunk between the two farthest pins, then L-attachments",
+    "net VCC_5V: a power net carries its own flag — hung at (210, 705) by a 25-unit vertical run off the rail its pin U1.3 supplies (069 sec.7); a rail named by text alone would be found by chasing names",
+    "net VCC_3V3: a power net carries its own flag — hung at (310, 755) by a 25-unit vertical run off the rail its pin U1.2 supplies (069 sec.7); a rail named by text alone would be found by chasing names",
+    "net GND: a ground rail is stated by one symbol of its own — hung at (490, 665) by a 25-unit vertical run off the rail at its far end beside R1.2 (201A sec.1, 088b sec.1); the pads are joined by the rail, so no pad needs a mark of its own",
+    "Re-seated reference and value rows covering both pads of C1, C2"
+  ]
+}

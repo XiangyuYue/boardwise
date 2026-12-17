@@ -1883,7 +1883,7 @@ def test_700af_shared_junction_docs_match_code_and_the_offline_p5_receipt():
     assert "700AF's two narrow" in agentadjusted
     assert (REPO / "tests" / "test_700af_shared_wire_junctions.py").is_file()
 
-    result = json.loads((REPO / "evidence" / "700af" / "p5" / "result.json").read_text(encoding="utf-8"))
+    result = json.loads((REPO / "docs/verification" / "700af" / "p5" / "result.json").read_text(encoding="utf-8"))
     assert result["reviewOk"] is True and result["verify"] == "PASSED"
     assert result["hardViolations"] == [] and result["softFloor"] == []
     assert result["collinear"] == [] and result["crossings"] == []
@@ -1920,15 +1920,15 @@ def test_700ag_measured_text_docs_match_code_calibration_and_baseline_boundary()
     assert 'kind == "pinNumber"' in preview
     assert "measured.get(str(pin.number), ())" in preview
 
-    calibration = json.loads((REPO / "evidence" / "700ag" / "calibration.json").read_text(encoding="utf-8"))
+    calibration = json.loads((REPO / "docs/verification" / "700ag" / "calibration.json").read_text(encoding="utf-8"))
     u4 = calibration["symbols"]["SOT23-3-TL431"]
     assert u4["offsets"]["name"][0] == pytest.approx(13.7)
     assert u4["offsets"]["number"][0] == pytest.approx(9.5)
     assert u4["pins"] == {"1": ["name", "number"], "2": ["name", "number"], "3": ["name", "number"]}
     assert calibration["symbols"]["R0603"]["status"] == "unavailable-no-pin-text-in-native-capture"
 
-    result = json.loads((REPO / "evidence" / "700ag" / "p5" / "result.json").read_text(encoding="utf-8"))
-    audit = json.loads((REPO / "evidence" / "700ag" / "p5" / "audit.json").read_text(encoding="utf-8"))
+    result = json.loads((REPO / "docs/verification" / "700ag" / "p5" / "result.json").read_text(encoding="utf-8"))
+    audit = json.loads((REPO / "docs/verification" / "700ag" / "p5" / "audit.json").read_text(encoding="utf-8"))
     assert result["reviewOk"] is False and result["visual"] == "unverified"
     assert result["softFloor"] == [] and result["collinear"] == []
     assert result["junctionsAfter"] == [["FB_SENSE", 985.0, 335.0]]
@@ -1938,7 +1938,7 @@ def test_700ag_measured_text_docs_match_code_calibration_and_baseline_boundary()
     assert before == after and len(after) == 2
     assert all("texts[2]" in row and ("labels[3]" in row or "segments[5]" in row) for row in after)
     assert not any("segments[28]" in row or "parts[U4]" in row or "parts[R8]" in row for row in after)
-    verdict = (REPO / "evidence" / "700ag" / "independent-visual" / "VERDICT.md").read_text(encoding="utf-8")
+    verdict = (REPO / "docs/verification" / "700ag" / "independent-visual" / "VERDICT.md").read_text(encoding="utf-8")
     assert "反馈岛视觉通过（整页基线未清）" in verdict
     assert "native" in verdict and "apply" in verdict
 
@@ -1954,7 +1954,7 @@ def test_700ah_u5_shift_docs_match_the_offline_receipt_and_scope():
                  "不是所有岛的自由搬移", "U4/SEC_GND"):
         assert text in assets, f"资产盘的 700AH 边界丢失 {text!r}"
 
-    result = json.loads((REPO / "evidence" / "700ah" / "result.json").read_text(encoding="utf-8"))
+    result = json.loads((REPO / "docs/verification" / "700ah" / "result.json").read_text(encoding="utf-8"))
     assert result["reviewOk"] is True and result["verify"] == "PASSED"
     assert result["hardViolations"] == [] and result["identityDifferences"] == []
     assert len(result["hardBefore"]) == 2 and result["hardAfter"] == []
@@ -1969,7 +1969,7 @@ def test_700ah_u5_shift_docs_match_the_offline_receipt_and_scope():
         assert row["points"][0][1] == row["points"][1][1]
     assert len(result["controls"]) == 7
     assert all(row["refused"] for row in result["controls"].values())
-    verdict = (REPO / "evidence" / "700ah" / "independent-visual" / "VERDICT.md").read_text(encoding="utf-8")
+    verdict = (REPO / "docs/verification" / "700ah" / "independent-visual" / "VERDICT.md").read_text(encoding="utf-8")
     assert "U5通过但整页拒绝" in verdict
     assert "native" in verdict and "apply" in verdict
 
@@ -2509,54 +2509,54 @@ def test_068d_drawing_roadmap_routes_to_measurable_tasks():
 
 
 def test_713a_generalization_evidence_and_docs_keep_their_boundaries():
-    probe = json.loads((REPO / "evidence/713a_draw/probe.json").read_text(encoding="utf-8"))
+    probe = json.loads((REPO / "docs/verification/713a_draw/probe.json").read_text(encoding="utf-8"))
     assert set(probe) == {"ldo", "mcu", "opto", "flyback"}
     assert all(row[mode]["ok"] and row[mode]["returncode"] == 0
                for row in probe.values() for mode in ("base", "anonymous"))
-    parallel = json.loads((REPO / "evidence/713a_draw/parallel-v3.json").read_text(encoding="utf-8"))
+    parallel = json.loads((REPO / "docs/verification/713a_draw/parallel-v3.json").read_text(encoding="utf-8"))
     assert [case for case, row in parallel.items() if row["ok"]] == ["ldo", "opto"]
     assert parallel["mcu"]["returncode"] == 5 and parallel["flyback"]["returncode"] == 5
     for path in ("docs/roadmap.md", "docs/draw-agent-assets.md", "docs/handoff.md",
                  "tasks/SCHEDULE.md", "tasks/TASKMAP.md", "tasks/draw-line.md"):
         text = (REPO / path).read_text(encoding="utf-8")
         assert "713A" in text and "713B" in text, path
-    report = (REPO / "evidence/713a_draw/REPORT.md").read_text(encoding="utf-8")
+    report = (REPO / "docs/verification/713a_draw/REPORT.md").read_text(encoding="utf-8")
     assert "没有修改生产代码" in report and "视觉或真机验收" in report
     boundary = (REPO / "docs/product-boundary.md").read_text(encoding="utf-8")
     assert "2026-12-16 岳明确授权" in boundary and "不承诺任意电路" in boundary
-    stopped = (REPO / "evidence/713b_draw/REPORT.md").read_text(encoding="utf-8")
+    stopped = (REPO / "docs/verification/713b_draw/REPORT.md").read_text(encoding="utf-8")
     assert "停止，未验收，没有生产修复" in stopped
     assert "ba50795340b8edeb61dfc66b8b60c34d3ee57e433b5ae961f64f61f6e26dd0a3" in stopped
-    blockers = json.loads((REPO / "evidence/713c_draw/independent-base.json").read_text(encoding="utf-8"))
+    blockers = json.loads((REPO / "docs/verification/713c_draw/independent-base.json").read_text(encoding="utf-8"))
     negative = blockers["negative_control"]
     assert negative["trials"] == 124 and len(negative["hits"]) == 1
     assert negative["hits"][0]["removed_box"] == [424.5, 414.5, 595.5, 745.5]
     assert blockers["result"]["candidate_count"] == 0
-    added = json.loads((REPO / "evidence/713d_draw/independent-add.json").read_text(encoding="utf-8"))
+    added = json.loads((REPO / "docs/verification/713d_draw/independent-add.json").read_text(encoding="utf-8"))
     assert added["negative_control"]["trials"] == 152
     assert added["negative_control"]["hits"][0]["removed_box"] == [134.5, 567.5, 155.5, 587.0]
-    owner = (REPO / "evidence/713e_draw/REPORT.md").read_text(encoding="utf-8")
+    owner = (REPO / "docs/verification/713e_draw/REPORT.md").read_text(encoding="utf-8")
     assert "C4.2" in owner and "C_GEN.1 与既有 R8.2 的脚点还重合于 `(120,585)`" in owner
     assert (REPO / "tasks/713f_foreign_pin_tip_repair.md").is_file()
-    reproduction = (REPO / "evidence/713f_draw/independent-repro.log").read_text(encoding="utf-8")
+    reproduction = (REPO / "docs/verification/713f_draw/independent-repro.log").read_text(encoding="utf-8")
     assert '"ok": true' in reproduction and '"ok": false' in reproduction
     assert "C_GEN.1=(120.0, 585.0) R8.2=(120.0, 585.0)" in reproduction
-    handoff = (REPO / "evidence/713f_draw/REPORT.md").read_text(encoding="utf-8")
+    handoff = (REPO / "docs/verification/713f_draw/REPORT.md").read_text(encoding="utf-8")
     assert "复现完成，实施未开始" in handoff and "继续同一 713F，不换批号" in handoff
-    candidate = json.loads((REPO / "evidence/713f_draw/candidate-blocker.json").read_text(encoding="utf-8"))
+    candidate = json.loads((REPO / "docs/verification/713f_draw/candidate-blocker.json").read_text(encoding="utf-8"))
     assert candidate["negative"]["trials"] == 136 and candidate["negative"]["hits"] == []
     assert not candidate["built"]
-    joint = json.loads((REPO / "evidence/713g_draw/independent.json").read_text(encoding="utf-8"))
+    joint = json.loads((REPO / "docs/verification/713g_draw/independent.json").read_text(encoding="utf-8"))
     assert joint["joint_set_size"] == 0 and joint["build_calls"] == 0
     assert len(joint["combos"]) == 4 and "parts-only" in joint["preflight_limitation"]
-    isolated = json.loads((REPO / "evidence/714a_draw/probe.json").read_text(encoding="utf-8"))
+    isolated = json.loads((REPO / "docs/verification/714a_draw/probe.json").read_text(encoding="utf-8"))
     assert isolated["ok"] and isolated["candidates"] == 1
     assert isolated["groups"]["GND_PRI"]["U1.2"] == ["U1.2"]
     assert set(isolated["groups"]["GND_SEC"]["U1.3"]) == {"U1.3", "R3.2", "C1.2"}
     assert {row["net"] for row in isolated["power_symbols"]} == {"GND_PRI", "GND_SEC"}
-    focused = json.loads((REPO / "evidence/714a_draw/focused.json").read_text(encoding="utf-8"))
+    focused = json.loads((REPO / "docs/verification/714a_draw/focused.json").read_text(encoding="utf-8"))
     assert focused["pytest"] == {"failed": [], "passed": 37, "skipped": 0, "unverified": []}
-    mutations = json.loads((REPO / "evidence/714a_draw/mutations.json").read_text(encoding="utf-8"))
+    mutations = json.loads((REPO / "docs/verification/714a_draw/mutations.json").read_text(encoding="utf-8"))
     assert all(row["red"] and row["restored_green"] for row in mutations.values())
     assert set(mutations) == {"merged_ground", "swapped_ground_membership"}
 
@@ -2638,8 +2638,8 @@ def test_repose_v2_docs_match_the_contract_and_fake_only_boundary():
         "tests/test_700v2_repose_after.py",
         "tests/test_700v3_repose_live.py",
         "tests/test_700v3a_sibling_routes.py",
-        "evidence/700v2/MAIN-REVIEW.md",
-        "evidence/700v3a/MAIN-REVIEW.md",
+        "docs/verification/700v2/MAIN-REVIEW.md",
+        "docs/verification/700v3a/MAIN-REVIEW.md",
     ):
         assert (REPO / relative).is_file(), f"missing repose evidence: {relative}"
 
@@ -2830,9 +2830,9 @@ def test_700al_group_shared_t_is_documented_with_its_proof_boundary():
     assert "两个移动器件 R1/R2" in task
     assert "同参与导线关系唯一重证" in task
     for relative in (
-        "evidence/700al/MAIN-REVIEW.md",
-        "evidence/700al/after.svg",
-        "evidence/700al/after.png",
+        "docs/verification/700al/MAIN-REVIEW.md",
+        "docs/verification/700al/after.svg",
+        "docs/verification/700al/after.png",
     ):
         assert (REPO / relative).is_file(), f"missing 700AL evidence {relative}"
 
@@ -3343,7 +3343,7 @@ def test_close_parallel_routing_claim_distinguishes_preference_and_page_acceptan
     assets = (REPO / "docs" / "draw-agent-assets.md").read_text(encoding="utf-8")
     row = next(line for line in assets.splitlines() if line.startswith("| 混合功能岛内的异网贴线与绕行 |"))
     assert "`mixed-island`" in row and "三格是布线偏好" in row
-    assert "test_draw_close_parallel_runs.py" in row and "evidence/draw-close-runs/" in row
+    assert "test_draw_close_parallel_runs.py" in row and "(verification/draw-close-runs/verification.md)" in row
     assert "真机文字及整页视觉待验" in row
 
 
@@ -3498,8 +3498,8 @@ def test_ldo_supply_alias_docs_match_local_implementation_and_real_evidence():
     assert "aliases = {'IN': 'VIN', 'OUT': 'VOUT'}" in source
     assert "ground_profile is not original" in source
     assert (REPO / "tests/test_715a_ldo_supply_aliases.py").is_file()
-    real = json.loads((REPO / "evidence/715a_draw/real-after.json").read_text(encoding="utf-8"))
-    before = json.loads((REPO / "evidence/715a_draw/real-before.json").read_text(encoding="utf-8"))
+    real = json.loads((REPO / "docs/verification/715a_draw/real-after.json").read_text(encoding="utf-8"))
+    before = json.loads((REPO / "docs/verification/715a_draw/real-before.json").read_text(encoding="utf-8"))
     assert before["ok"] is False and before["candidates"] == 0
     assert real["ok"] is True and real["candidates"] == 1
     assert real["wired_pin_count"] == 9 and len(real["conductor_groups"]) == 3
@@ -3508,7 +3508,7 @@ def test_ldo_supply_alias_docs_match_local_implementation_and_real_evidence():
     for relative in (
         "docs/roadmap.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/handoff.md",
         "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
-        "tasks/715a_ldo_supply_aliases.md", "evidence/715a_draw/REPORT.md",
+        "tasks/715a_ldo_supply_aliases.md", "docs/verification/715a_draw/REPORT.md",
     ):
         text = (REPO / relative).read_text(encoding="utf-8")
         assert "715A" in text and "IN" in text and "OUT" in text, relative
@@ -3522,12 +3522,12 @@ def test_ldo_same_net_duplicate_docs_and_mutation_evidence():
     test_text = (REPO / "tests/test_715a_ldo_supply_aliases.py").read_text(encoding="utf-8")
     assert test_text.count("test_alias_and_existing_supply_role_on_same_net_is_one_node") == 1
     assert "one role, one node" in test_text and "LDO supply alias IN→VIN" in test_text
-    mutations = json.loads((REPO / "evidence/715b_draw/mutations.json").read_text(encoding="utf-8"))
+    mutations = json.loads((REPO / "docs/verification/715b_draw/mutations.json").read_text(encoding="utf-8"))
     assert set(mutations["mutations"]) == {"remove-in", "remove-out"}
     for row in mutations["mutations"].values():
         assert row["returncode"] == 1 and row["restored_sha256"] == expected
     for name in ("remove-in", "remove-out"):
-        log = (REPO / f"evidence/715b_draw/mutation-{name}.log").read_text(encoding="utf-8")
+        log = (REPO / f"docs/verification/715b_draw/mutation-{name}.log").read_text(encoding="utf-8")
         assert "5 failed, 3 passed" in log
         failed_nodes = [line for line in log.splitlines() if line.startswith("FAILED ")]
         assert sum("test_alias_and_existing_supply_role_on_same_net_is_one_node" in line
@@ -3535,106 +3535,106 @@ def test_ldo_same_net_duplicate_docs_and_mutation_evidence():
     for relative in (
         "docs/roadmap.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/handoff.md",
         "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
-        "tasks/715b_ldo_duplicate_supply_pins.md", "evidence/715b_draw/REPORT.md",
+        "tasks/715b_ldo_duplicate_supply_pins.md", "docs/verification/715b_draw/REPORT.md",
     ):
         assert "715B" in (REPO / relative).read_text(encoding="utf-8"), relative
 
 
 def test_ldo_visual_review_keeps_saved_findings_separate_from_checker_and_verdict():
     """护 715C 的视觉 fail 与证据分层，防止用 checker 空列表或 verdict 洗白。"""
-    review = json.loads((REPO / "evidence/715c_draw/layout-review.json").read_text(encoding="utf-8"))
+    review = json.loads((REPO / "docs/verification/715c_draw/layout-review.json").read_text(encoding="utf-8"))
     assert len(review["saved_grammar_findings"]) == 2
     assert review["readability_grammar_findings"] == []
     assert review["saved_verdict"] == "pass"
     assert review["p44"]["P2"]["flags_by_net"] == {"GND": 1}
     assert review["p44"]["P2"]["missing_power_flags"] == ["VCC_5V", "VCC_3V3"]
     assert review["p44"]["P4"]["origin_span"] == [370.0, 20.0]
-    report = (REPO / "evidence/715c_draw/REPORT.md").read_text(encoding="utf-8")
+    report = (REPO / "docs/verification/715c_draw/REPORT.md").read_text(encoding="utf-8")
     assert "离线视觉 fail，未验收，不端图" in report
     assert "U1.1=GND、U1.3=IN" in report
-    blind = (REPO / "evidence/715c_draw/blind_reply.txt").read_text(encoding="utf-8")
+    blind = (REPO / "docs/verification/715c_draw/blind_reply.txt").read_text(encoding="utf-8")
     assert "结论：fail" in blind
     for relative in (
         "docs/roadmap.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/handoff.md",
         "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
-        "tasks/715c_ldo_visual_review.md", "evidence/715a_draw/ADDENDUM-715C.md",
+        "tasks/715c_ldo_visual_review.md", "docs/verification/715a_draw/ADDENDUM-715C.md",
     ):
         assert "715C" in (REPO / relative).read_text(encoding="utf-8"), relative
 
 
 def test_ldo_power_flag_comparison_keeps_visual_failure_and_fixture_provenance():
     """护 715D 的补旗读数与视觉 fail，禁止把 saved finding 归零写成可交付。"""
-    compile_c = json.loads((REPO / "evidence/715d_draw/vcc-compile.json").read_text(encoding="utf-8"))
+    compile_c = json.loads((REPO / "docs/verification/715d_draw/vcc-compile.json").read_text(encoding="utf-8"))
     assert compile_c["ok"] is True and compile_c["candidates"] == 1
     assert compile_c["saved_grammar_findings"] == []
     assert compile_c["flags"] == {"VCC_5V": 1, "VCC_3V3": 1, "GND": 1}
     assert compile_c["wired_pin_count"] == 9 and len(compile_c["conductor_groups"]) == 3
     assert all("not a new host measurement" in value for value in compile_c["fixture_sources"].values())
-    review = json.loads((REPO / "evidence/715d_draw/vcc-layout-review.json").read_text(encoding="utf-8"))
+    review = json.loads((REPO / "docs/verification/715d_draw/vcc-layout-review.json").read_text(encoding="utf-8"))
     assert review["p44"]["P3"]["largest_excess"] == 30.0
     assert review["p44"]["P4"]["origin_span"] == [370.0, 20.0]
-    blind = (REPO / "evidence/715d_draw/blind-abc-reply.txt").read_text(encoding="utf-8")
+    blind = (REPO / "docs/verification/715d_draw/blind-abc-reply.txt").read_text(encoding="utf-8")
     assert "故fail（三图中相对最可读）" in blind
-    report = (REPO / "evidence/715d_draw/REPORT.md").read_text(encoding="utf-8")
+    report = (REPO / "docs/verification/715d_draw/REPORT.md").read_text(encoding="utf-8")
     assert "C 相对最可读，但三候选均视觉 fail，未验收，不端图" in report
     for relative in (
         "docs/roadmap.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/handoff.md",
         "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
-        "tasks/715d_ldo_power_flags.md", "evidence/715c_draw/ADDENDUM-715D.md",
+        "tasks/715d_ldo_power_flags.md", "docs/verification/715c_draw/ADDENDUM-715D.md",
     ):
         assert "715D" in (REPO / relative).read_text(encoding="utf-8"), relative
 
 
 def test_ldo_left_detail_pass_does_not_become_whole_page_acceptance():
     """护 715E 的左区通过边界，防止小图误读或局部 pass 被写成整页交付。"""
-    geometry = json.loads((REPO / "evidence/715e_draw/left-geometry.json").read_text(encoding="utf-8"))
+    geometry = json.loads((REPO / "docs/verification/715e_draw/left-geometry.json").read_text(encoding="utf-8"))
     assert geometry["pins"]["U1.1"] != geometry["pins"]["U1.3"]
     assert set(geometry["groups"]["U1.1"]).isdisjoint(geometry["groups"]["U1.3"])
-    assert (REPO / "evidence/715e_draw/left-detail.png").is_file()
-    note = (REPO / "evidence/715e_draw/geometry-note.md").read_text(encoding="utf-8")
+    assert (REPO / "docs/verification/715e_draw/left-detail.png").is_file()
+    note = (REPO / "docs/verification/715e_draw/geometry-note.md").read_text(encoding="utf-8")
     assert "1500×900" in note and "不是 1300×800" in note
-    blind = (REPO / "evidence/715e_draw/blind_reply.txt").read_text(encoding="utf-8")
+    blind = (REPO / "docs/verification/715e_draw/blind_reply.txt").read_text(encoding="utf-8")
     assert "本裁图左半部命名与可追踪连通 pass" in blind
     assert "此前小图的疑点在此分辨率下可判为误读" in blind
-    report = (REPO / "evidence/715e_draw/REPORT.md").read_text(encoding="utf-8")
+    report = (REPO / "docs/verification/715e_draw/REPORT.md").read_text(encoding="utf-8")
     assert "整页仍未验收" in report and "不宣称整页视觉通过" in report
     for relative in (
         "docs/roadmap.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/handoff.md",
         "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
-        "tasks/715e_ldo_left_return_detail.md", "evidence/715d_draw/ADDENDUM-715E.md",
+        "tasks/715e_ldo_left_return_detail.md", "docs/verification/715d_draw/ADDENDUM-715E.md",
     ):
         assert "715E" in (REPO / relative).read_text(encoding="utf-8"), relative
 
 
 def test_ldo_full_visual_pass_keeps_three_gates_and_native_boundary():
     """护 715F 的离线三关通过，防止把局部视觉或夹具预览写成真机交付。"""
-    geometry = json.loads((REPO / "evidence/715f_draw/whole-geometry.json").read_text(encoding="utf-8"))
+    geometry = json.loads((REPO / "docs/verification/715f_draw/whole-geometry.json").read_text(encoding="utf-8"))
     assert set(geometry["parts"]) == {"C1", "U1", "C2", "R1"}
     assert {row["net"] for row in geometry["flags"]} == {"VCC_5V", "VCC_3V3", "GND"}
     assert geometry["crop_size"] == [2500, 1000]
-    blind = (REPO / "evidence/715f_draw/blind_reply.txt").read_text(encoding="utf-8")
+    blind = (REPO / "docs/verification/715f_draw/blind_reply.txt").read_text(encoding="utf-8")
     assert "范围内为 PASS" in blind
     assert "R1 只是该网上的本地支路" in blind
-    report = (REPO / "evidence/715f_draw/REPORT.md").read_text(encoding="utf-8")
+    report = (REPO / "docs/verification/715f_draw/REPORT.md").read_text(encoding="utf-8")
     assert "离线三关均满足" in report and "主审另逐根完成 S-22 检查" in report
     assert "原生符号、宿主保存回读、原生 PNG、真机与其它拓扑未验收" in report
     for relative in (
         "docs/roadmap.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/handoff.md",
         "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
-        "tasks/715f_ldo_full_visual.md", "evidence/715c_draw/ADDENDUM-715F.md",
+        "tasks/715f_ldo_full_visual.md", "docs/verification/715c_draw/ADDENDUM-715F.md",
     ):
         assert "715F" in (REPO / relative).read_text(encoding="utf-8"), relative
 
 
 def test_opto_visual_failure_preserves_netlist_corrections_and_real_rejections():
     """护 716A 的真实拒因，禁止把盲读误认的 AN/无正电源写成网表事实。"""
-    review = json.loads((REPO / "evidence/716a_draw/layout-review.json").read_text(encoding="utf-8"))
+    review = json.loads((REPO / "docs/verification/716a_draw/layout-review.json").read_text(encoding="utf-8"))
     assert review["saved_grammar_findings"] == []
     assert review["wired_pin_count"] == 12
     assert review["p44"]["P2"]["flags_by_net"] == {"GND_PRI": 1, "VCC_5V": 1, "GND_SEC": 1}
     assert review["p44"]["P3"]["largest_excess"] == 140.0
     assert review["p44"]["P4"]["origin_span"] == [225.0, 65.0]
-    report = (REPO / "evidence/716a_draw/REPORT.md").read_text(encoding="utf-8")
+    report = (REPO / "docs/verification/716a_draw/REPORT.md").read_text(encoding="utf-8")
     assert "整页视觉 fail，未验收，不端图" in report
     assert "R2.2=OPT_OUT" in report and "R2.1 接 VCC_5V" in report
     assert "不能作为拒因" in report
@@ -3648,18 +3648,18 @@ def test_opto_visual_failure_preserves_netlist_corrections_and_real_rejections()
 
 def test_opto_native_art_pass_keeps_an_label_rule_and_source_boundary():
     """护 716B 的原生图元、AN 连续短网与离线通过边界，不把历史捕获当新实测。"""
-    render = json.loads((REPO / "evidence/716b_draw/render.json").read_text(encoding="utf-8"))
+    render = json.loads((REPO / "docs/verification/716b_draw/render.json").read_text(encoding="utf-8"))
     assert render["native_art_sha256"] == "e29317ae15c977f862e61784490134771364d312037394bf0f7ad4380ec03c95"
     assert render["primitive"] == "edf504493cf779d2"
     assert render["captured_pose"] == {"rotation": 0.0, "mirror": False}
     assert render["pin_count"] == 4 and render["saved_grammar_findings"] == []
-    labels = json.loads((REPO / "evidence/716b_draw/label-review.json").read_text(encoding="utf-8"))
+    labels = json.loads((REPO / "docs/verification/716b_draw/label-review.json").read_text(encoding="utf-8"))
     assert labels["label_count"] == 0 and labels["continuous_segment_count"] == 1
     assert set(labels["AN_group"]) == {"R1.2", "U1.1"}
     assert labels["R2.2_group"] == ["C1.1", "R2.2", "R3.1", "U1.4"]
-    followup = (REPO / "evidence/716b_draw/label-followup.txt").read_text(encoding="utf-8")
+    followup = (REPO / "docs/verification/716b_draw/label-followup.txt").read_text(encoding="utf-8")
     assert "「AN 无文字」不应判 fail" in followup
-    report = (REPO / "evidence/716b_draw/REPORT.md").read_text(encoding="utf-8")
+    report = (REPO / "docs/verification/716b_draw/REPORT.md").read_text(encoding="utf-8")
     assert "A（方框）fail，B（同布局原生图元）离线三关通过" in report
     assert "不证明原生编辑器写入、当前宿主重开" in report
     for relative in (
@@ -3672,18 +3672,18 @@ def test_opto_native_art_pass_keeps_an_label_rule_and_source_boundary():
 
 def test_mcu_visual_failure_keeps_unmentioned_boot0_and_ground_boundaries():
     """护 717A 的未提及脚、R2 下拉与长绕线边界。"""
-    audit = json.loads((REPO / "evidence/717a_draw/pin-audit.json").read_text(encoding="utf-8"))
-    contract = json.loads((REPO / "evidence/717d_draw/nc-contract.json").read_text(encoding="utf-8"))
+    audit = json.loads((REPO / "docs/verification/717a_draw/pin-audit.json").read_text(encoding="utf-8"))
+    contract = json.loads((REPO / "docs/verification/717d_draw/nc-contract.json").read_text(encoding="utf-8"))
     assert audit["wired_pin_count"] == 28
     assert audit["nc_count"] == contract["unmentioned_count"] == 52  # legacy field, see ERRATUM-717D
     assert contract["explicit_nc_count"] == 0
     assert audit["implicit_supply"] == {"GND": ["U1.63"], "VCC_3V3": ["U1.64"]}
-    review = json.loads((REPO / "evidence/717a_draw/layout-review.json").read_text(encoding="utf-8"))
+    review = json.loads((REPO / "docs/verification/717a_draw/layout-review.json").read_text(encoding="utf-8"))
     assert review["saved_grammar_findings"] == []
     assert review["p44"]["P2"]["flags_by_net"] == {"VCC_3V3": 11, "GND": 1}
     assert review["p44"]["P3"]["largest_excess"] == 350.0
     assert review["p44"]["P4"]["origin_span"] == [390.0, 130.0]
-    report = (REPO / "evidence/717a_draw/REPORT.md").read_text(encoding="utf-8")
+    report = (REPO / "docs/verification/717a_draw/REPORT.md").read_text(encoding="utf-8")
     assert "整页视觉 fail，未验收，不端图" in report
     assert "R2.1=BOOT0_N、R2.2=GND" in report
     assert "native-attr" in report
@@ -3697,14 +3697,14 @@ def test_mcu_visual_failure_keeps_unmentioned_boot0_and_ground_boundaries():
 
 def test_mcu_r2_ground_detail_separates_visual_clearance_from_short():
     """护 717B 的 0.5 单位贴线：无电气短接不等于局部可读。"""
-    evidence = json.loads((REPO / "evidence/717b_draw/r2-clearance.json").read_text(encoding="utf-8"))
+    evidence = json.loads((REPO / "docs/verification/717b_draw/r2-clearance.json").read_text(encoding="utf-8"))
     assert evidence["R2_body_right_to_VCC_lead_gap"] == 0.5
     assert evidence["R2_2_to_C5_1_horizontal_gap"] == 5.0
     assert evidence["R2_1_group"] == ["R2.1", "U1.12"]
     assert "C5.2" in evidence["R2_2_group"] and "R2.2" in evidence["R2_2_group"]
     assert "R2.1" not in evidence["C5_1_group"] and "R2.2" not in evidence["C5_1_group"]
     assert evidence["zero_width_box_crossing"] is None and evidence["hard_violations"] == []
-    report = (REPO / "evidence/717b_draw/REPORT.md").read_text(encoding="utf-8")
+    report = (REPO / "docs/verification/717b_draw/REPORT.md").read_text(encoding="utf-8")
     assert "局部视觉 fail" in report and "没有据此断言电气短接" in report
     assert "本体到异网导线仅 0.5 单位" in report
     for relative in (
@@ -3717,15 +3717,15 @@ def test_mcu_r2_ground_detail_separates_visual_clearance_from_short():
 
 def test_mcu_clearance_fix_preserves_s22_and_visual_boundary():
     """护 717C 的局部修复、S-22 首段和整页未验收边界。"""
-    evidence = json.loads((REPO / "evidence/717c_draw/clearance.json").read_text(encoding="utf-8"))
+    evidence = json.loads((REPO / "docs/verification/717c_draw/clearance.json").read_text(encoding="utf-8"))
     assert evidence["minimum_R2_body_gap"] >= evidence["required_gap"] == 2.0
     assert evidence["S22_first_segment"] == [[125.0, 585.0], [125.0, 590.0]]
-    contract = json.loads((REPO / "evidence/717d_draw/nc-contract.json").read_text(encoding="utf-8"))
+    contract = json.loads((REPO / "docs/verification/717d_draw/nc-contract.json").read_text(encoding="utf-8"))
     assert evidence["wired_pin_count"] == 28
     assert evidence["nc_count"] == contract["unmentioned_count"] == 52  # legacy field
     assert contract["explicit_nc_count"] == 0
     assert evidence["hard_violations"] == [] and evidence["saved_grammar_findings"] == []
-    report = (REPO / "evidence/717c_draw/REPORT.md").read_text(encoding="utf-8")
+    report = (REPO / "docs/verification/717c_draw/REPORT.md").read_text(encoding="utf-8")
     assert "局部缺口修复并通过独立视觉" in report
     assert "MCU 整页仍未验收" in report and "90 项关联 focused，不是全量" in report
     assert "(125,585)→(125,590)→(145,590)→(145,645)" in report
@@ -3739,7 +3739,7 @@ def test_mcu_clearance_fix_preserves_s22_and_visual_boundary():
 
 def test_nc_contract_does_not_turn_unmentioned_pins_into_explicit_nc():
     """护 717D：未提及不是 NC，旧计数只能经勘误读取。"""
-    evidence = json.loads((REPO / "evidence/717d_draw/nc-contract.json").read_text(encoding="utf-8"))
+    evidence = json.loads((REPO / "docs/verification/717d_draw/nc-contract.json").read_text(encoding="utf-8"))
     assert evidence["wired_pin_count"] == 28
     assert evidence["explicit_nc_count"] == 0 and evidence["explicit_nc_pins"] == []
     assert evidence["unmentioned_count"] == 52 and len(evidence["unmentioned_pins"]) == 52
@@ -3748,7 +3748,7 @@ def test_nc_contract_does_not_turn_unmentioned_pins_into_explicit_nc():
     assert not evidence["preview_accepts_explicit_nc"]
     assert not evidence["marker_authorized_for_current_mcu"]
     for batch in ("717a_draw", "717b_draw", "717c_draw"):
-        erratum = (REPO / f"evidence/{batch}/ERRATUM-717D.md").read_text(encoding="utf-8")
+        erratum = (REPO / f"docs/verification/{batch}/ERRATUM-717D.md").read_text(encoding="utf-8")
         assert "未提及脚" in erratum and "CircuitSpec" in erratum
     for relative in (
         "docs/roadmap.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/handoff.md",
@@ -3762,7 +3762,7 @@ def test_nc_contract_does_not_turn_unmentioned_pins_into_explicit_nc():
 
 def test_boot0_label_ab_preserves_zero_candidate_and_joint_corridor_boundary():
     """护 717E：标签声明失败不得写成自动长网修复或全局无解。"""
-    evidence = json.loads((REPO / "evidence/717e_draw/declaration-review.json").read_text(encoding="utf-8"))
+    evidence = json.loads((REPO / "docs/verification/717e_draw/declaration-review.json").read_text(encoding="utf-8"))
     assert not evidence["candidate_found"] and not evidence["production_changed"]
     assert [row["mode"] for row in evidence["attempts"]] == ["default", "reserved-auto", "reserved-straight"]
     for row in evidence["attempts"]:
@@ -3780,7 +3780,7 @@ def test_boot0_label_ab_preserves_zero_candidate_and_joint_corridor_boundary():
 
 def test_boot0_joint_corridor_preserves_s22_and_declaration_boundary():
     """护 717F 的同轴成对标签、联合通道与非自动策略边界。"""
-    evidence = json.loads((REPO / "evidence/717f_draw/joint-review-v2.json").read_text(encoding="utf-8"))
+    evidence = json.loads((REPO / "docs/verification/717f_draw/joint-review-v2.json").read_text(encoding="utf-8"))
     assert evidence["ok"] and evidence["candidates"] == 1
     assert len(evidence["BOOT0_labels"]) == 2
     assert [row["path"] for row in evidence["BOOT0_carriers"]] == [5.0, 5.0]
@@ -3793,7 +3793,7 @@ def test_boot0_joint_corridor_preserves_s22_and_declaration_boundary():
     assert evidence["wired_pin_count"] == 28 and evidence["unmentioned_count"] == 52
     assert evidence["explicit_nc_count"] == 0 and evidence["declaration_only_not_auto_policy"]
     assert evidence["saved_grammar_findings"] == [] and evidence["hard_violations"] == []
-    report = (REPO / "evidence/717f_draw/REPORT.md").read_text(encoding="utf-8")
+    report = (REPO / "docs/verification/717f_draw/REPORT.md").read_text(encoding="utf-8")
     assert "三项独立视觉均 pass" in report and "自动长网策略" in report
     assert "v1 盲读虽给 pass" in report and "未用于验收" in report
     for relative in (
@@ -3806,7 +3806,7 @@ def test_boot0_joint_corridor_preserves_s22_and_declaration_boundary():
 
 def test_auto_label_stop_preserves_pin_wall_and_current_red_state():
     """护 717G 停止态：pin-wall guard 不得被旧自动标签 pass 覆盖。"""
-    evidence = json.loads((REPO / "evidence/717g_draw/current-state.json").read_text(encoding="utf-8"))
+    evidence = json.loads((REPO / "docs/verification/717g_draw/current-state.json").read_text(encoding="utf-8"))
     assert evidence["stopped"]
     assert evidence["production_sha256"] == "9148dd9b603429c2ef0d545ab9e04a0999ab418192354124d7f1c92579ac4bfd"
     assert evidence["original_auto"]["BOOT0_label_count"] == 0
@@ -3815,7 +3815,7 @@ def test_auto_label_stop_preserves_pin_wall_and_current_red_state():
     assert not evidence["explicit_label"]["ok"] and evidence["explicit_label"]["candidates"] == 0
     assert evidence["old_path_pin_wall_hits"]
     assert evidence["visual_review"] == "stopped; earlier auto candidate is not accepted"
-    report = (REPO / "evidence/717g_draw/REPORT.md").read_text(encoding="utf-8")
+    report = (REPO / "docs/verification/717g_draw/REPORT.md").read_text(encoding="utf-8")
     assert "停止/未验收" in report and "2 failed, 6 passed" in report
     assert "不得删除 guard" in report and "历史 SHA" in report
     for relative in (
@@ -3828,11 +3828,16 @@ def test_auto_label_stop_preserves_pin_wall_and_current_red_state():
 
 def test_lateral_row_stop_rejects_far_anchor_and_keeps_current_baseline():
     """护 717H：70 外轴已撤回，停止证据不能写成修复交付。"""
-    report = (REPO / "evidence/717h_draw/REPORT.md").read_text(encoding="utf-8")
+    report = (REPO / "docs/verification/717h_draw/REPORT.md").read_text(encoding="utf-8")
     assert "停止/未交付，本批无生产改动" in report
     assert "9148DD9B603429C2EF0D545AB9E04A0999AB418192354124D7F1C92579AC4BFD" in report
     assert "2 failed, 23 passed" in report and "3 passed in 0.54s" in report
-    source = (REPO / ".tmp_717h_draw/drawcompiler.py.bak").read_bytes()
+    # 717I was four pure insertions relative to the 717H receipt. Reverse
+    # them in memory on the same frozen source checked by 717K below.
+    lines = (REPO / "src/boardwise/engines/drawcompiler.py").read_bytes().splitlines(True)
+    for start, count in ((26569, 15), (20810, 156), (3415, 6), (2148, 5)):
+        del lines[start - 1:start - 1 + count]
+    source = b''.join(lines)
     assert hashlib.sha256(source).hexdigest() == "9148dd9b603429c2ef0d545ab9e04a0999ab418192354124d7f1c92579ac4bfd"
     test_text = (REPO / "tests/test_717h_legal_lateral_row.py").read_text(encoding="utf-8")
     assert "test_generic_lateral_never_wanders_past_flag_lead_limit" in test_text
@@ -3848,7 +3853,7 @@ def test_lateral_row_stop_rejects_far_anchor_and_keeps_current_baseline():
 
 def test_local_seat_retry_is_automatic_bounded_and_not_reference_replay():
     """护 717I 的自动换座、墙钟预算、pin-wall 与非模板化边界。"""
-    evidence = json.loads((REPO / "evidence/717i_draw/auto-review.json").read_text(encoding="utf-8"))
+    evidence = json.loads((REPO / "docs/verification/717i_draw/auto-review.json").read_text(encoding="utf-8"))
     assert evidence["ok"] and evidence["candidates"] == 1
     assert evidence["origins"]["C5"] == [115.0, 565.0]
     assert evidence["origins"]["R2"] == [120.0, 605.0]
@@ -3863,7 +3868,7 @@ def test_local_seat_retry_is_automatic_bounded_and_not_reference_replay():
     assert hashlib.sha256(source).hexdigest() == "047cdfcd78ca6d241d21218bee84729de966948e8c9d8317df8b2fed8a2a00fe"
     test_text = (REPO / "tests/test_717i_local_seat_retry.py").read_text(encoding="utf-8")
     assert "test_generic_seat_retry_checks_wall_clock_before_every_build" in test_text
-    report = (REPO / "evidence/717i_draw/REPORT.md").read_text(encoding="utf-8")
+    report = (REPO / "docs/verification/717i_draw/REPORT.md").read_text(encoding="utf-8")
     assert "独立视觉均 pass" in report and "36 passed" in report
     assert "参考电路只作反例与测量尺，不作布局模板" in report
     for relative in (
@@ -3876,11 +3881,11 @@ def test_local_seat_retry_is_automatic_bounded_and_not_reference_replay():
 
 def test_mechanism_study_combines_first_fit_text_metrics_and_unseen_experiment():
     """护 717J：学机制而非图片模板，717K 必须是未见拓扑的可证伪试验。"""
-    mapping = (REPO / "evidence/717j_draw/MECHANISM-MAP.md").read_text(encoding="utf-8")
+    mapping = (REPO / "docs/verification/717j_draw/MECHANISM-MAP.md").read_text(encoding="utf-8")
     assert "首次适配" in mapping and "成功登记" in mapping
     assert "实际文字包络" in mapping and "不能宣称竞品有全局联合求解" in mapping
     assert "唯一接入方式" in mapping and "_Placement" in mapping
-    experiment = (REPO / "evidence/717j_draw/NEXT-EXPERIMENT.md").read_text(encoding="utf-8")
+    experiment = (REPO / "docs/verification/717j_draw/NEXT-EXPERIMENT.md").read_text(encoding="utf-8")
     assert "非 MCU、非参考样板" in experiment
     assert "R1、R2、C1、C2" in experiment and "三成员 signal 网" in experiment
     assert "预注册读数与判伪" in experiment and "P44" in experiment
@@ -3895,7 +3900,7 @@ def test_mechanism_study_combines_first_fit_text_metrics_and_unseen_experiment()
 
 def test_717k_k1_frozen_inputs_pin_audit_and_mutation_boundaries():
     """护 717K-K1：五臂、11 脚、负控与未做边界都必须可重算。"""
-    review = json.loads((REPO / "evidence/717k_draw/k1-review.json").read_text(encoding="utf-8"))
+    review = json.loads((REPO / "tests/fixtures/rc_replay/k1-review.json").read_text(encoding="utf-8"))
     assert review["schema"] == "boardwise.717k-k1-review/1"
     assert set(review["arms"]) == {"t0", "t1", "t2a", "t2b", "t3"}
     required = {"placed-body", "pin-channel", "flag-glyph", "flag-name", "label", "layout-text"}
@@ -3915,17 +3920,17 @@ def test_717k_k1_frozen_inputs_pin_audit_and_mutation_boundaries():
             assert ledger["coverage"]["objectCount"] > 0
             assert required <= set(ledger["coverage"]["requiredKinds"])
             assert all(ledger["coverage"]["byKind"][kind] > 0 for kind in required)
-    manifest = json.loads((REPO / "evidence/717k_draw/inputs/manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((REPO / "tests/fixtures/rc_replay/inputs/manifest.json").read_text(encoding="utf-8"))
     for row in manifest["files"]:
-        raw = (REPO / "evidence/717k_draw/inputs" / row["path"]).read_bytes()
+        raw = (REPO / "tests/fixtures/rc_replay/inputs" / row["path"]).read_bytes()
         assert hashlib.sha256(raw).hexdigest() == row["fileSha256"]
     compiler = (REPO / "src/boardwise/engines/drawcompiler.py").read_bytes()
     assert hashlib.sha256(compiler).hexdigest() == review["baseline"]["drawcompilerSha256"]
-    assert "9 passed" in (REPO / "evidence/717k_draw/k1-main-focused.log").read_text(encoding="utf-8")
+    assert "9 passed" in (REPO / "docs/verification/717k_draw/k1-main-focused.log").read_text(encoding="utf-8")
     for name in ("k1-m1-group-mutation.log", "k1-m2-collision-mutation.log"):
-        assert "1 failed, 8 passed" in (REPO / "evidence/717k_draw" / name).read_text(encoding="utf-8")
+        assert "1 failed, 8 passed" in (REPO / "docs/verification/717k_draw" / name).read_text(encoding="utf-8")
     for name in ("k1-m1-restored.log", "k1-m2-restored.log"):
-        assert "1 passed" in (REPO / "evidence/717k_draw" / name).read_text(encoding="utf-8")
+        assert "1 passed" in (REPO / "docs/verification/717k_draw" / name).read_text(encoding="utf-8")
     for relative in (
         "docs/roadmap.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/handoff.md",
         "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
@@ -3937,7 +3942,7 @@ def test_717k_k1_frozen_inputs_pin_audit_and_mutation_boundaries():
 
 def test_717k_k2_pre_group_local_first_and_geometry_digest_boundaries():
     """护 717K-K2：pre-group 真相、local_first 因果与对象/hash 口径。"""
-    review = json.loads((REPO / "evidence/717k_draw/k2-review.json").read_text(encoding="utf-8"))
+    review = json.loads((REPO / "tests/fixtures/rc_replay/k2-review.json").read_text(encoding="utf-8"))
     assert review["schema"] == "boardwise.717k-k2-review/1"
     t0 = review["arms"]["t0"]
     t1 = review["arms"]["t1"]
@@ -3972,17 +3977,17 @@ def test_717k_k2_pre_group_local_first_and_geometry_digest_boundaries():
         assert host["localFirstObserved"] == ["HOST_OUT"]
     for left, right in zip(t0["candidates"], t1["candidates"]):
         assert left["geometrySha256"] != right["geometrySha256"]
-    compare = (REPO / "evidence/717k_draw/k2-geometry-compare.log").read_text(encoding="utf-8")
+    compare = (REPO / "docs/verification/717k_draw/k2-geometry-compare.log").read_text(encoding="utf-8")
     assert "parts True" in compare and "segments True" in compare
     assert "labels True" in compare and "junctions True" in compare
     assert "source.presentationSha256" in compare and "diff_count 3" in compare
-    erratum = (REPO / "evidence/717k_draw/ERRATUM-K2.md").read_text(encoding="utf-8")
+    erratum = (REPO / "docs/verification/717k_draw/ERRATUM-K2.md").read_text(encoding="utf-8")
     assert "对象相同、hash 不同" in erratum and "不能据此断言布局不同" in erratum
-    assert "15 passed" in (REPO / "evidence/717k_draw/k2-main-focused.log").read_text(encoding="utf-8")
-    assert "5 failed, 10 passed" in (REPO / "evidence/717k_draw/k2-m1-switch-mutation.log").read_text(encoding="utf-8")
-    assert "4 failed, 11 passed" in (REPO / "evidence/717k_draw/k2-m2-local-first-mutation.log").read_text(encoding="utf-8")
-    assert "5 passed" in (REPO / "evidence/717k_draw/k2-m1-restored.log").read_text(encoding="utf-8")
-    assert "4 passed" in (REPO / "evidence/717k_draw/k2-m2-restored.log").read_text(encoding="utf-8")
+    assert "15 passed" in (REPO / "docs/verification/717k_draw/k2-main-focused.log").read_text(encoding="utf-8")
+    assert "5 failed, 10 passed" in (REPO / "docs/verification/717k_draw/k2-m1-switch-mutation.log").read_text(encoding="utf-8")
+    assert "4 failed, 11 passed" in (REPO / "docs/verification/717k_draw/k2-m2-local-first-mutation.log").read_text(encoding="utf-8")
+    assert "5 passed" in (REPO / "docs/verification/717k_draw/k2-m1-restored.log").read_text(encoding="utf-8")
+    assert "4 passed" in (REPO / "docs/verification/717k_draw/k2-m2-restored.log").read_text(encoding="utf-8")
     for relative in (
         "docs/roadmap.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/handoff.md",
         "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
@@ -3993,7 +3998,7 @@ def test_717k_k2_pre_group_local_first_and_geometry_digest_boundaries():
 
 def test_717k_k3_glyph_envelope_two_rulers_and_mutation_boundaries():
     """护 717K-K3：18 个盒、双尺、11 脚与两类字宽变异。"""
-    review = json.loads((REPO / "evidence/717k_draw/k3-review.json").read_text(encoding="utf-8"))
+    review = json.loads((REPO / "tests/fixtures/rc_replay/k3-review.json").read_text(encoding="utf-8"))
     assert review["schema"] == "boardwise.717k-k3-review/1"
     equivalence = review["declarationEquivalence"]
     assert equivalence["codePointCounts"] == {"t2a": 6, "t2b": 6}
@@ -4026,11 +4031,11 @@ def test_717k_k3_glyph_envelope_two_rulers_and_mutation_boundaries():
     assert label_count == 18
     compiler = (REPO / "src/boardwise/engines/drawcompiler.py").read_bytes()
     assert hashlib.sha256(compiler).hexdigest() == review["baseline"]["drawcompilerSha256"]
-    assert "21 passed" in (REPO / "evidence/717k_draw/k3-main-focused.log").read_text(encoding="utf-8")
-    assert "6 failed, 15 passed" in (REPO / "evidence/717k_draw/k3-m1-char-count-mutation.log").read_text(encoding="utf-8")
-    assert "7 failed, 14 passed" in (REPO / "evidence/717k_draw/k3-m2-fixed-box-mutation.log").read_text(encoding="utf-8")
-    assert "6 passed" in (REPO / "evidence/717k_draw/k3-m1-restored.log").read_text(encoding="utf-8")
-    assert "7 passed" in (REPO / "evidence/717k_draw/k3-m2-restored.log").read_text(encoding="utf-8")
+    assert "21 passed" in (REPO / "docs/verification/717k_draw/k3-main-focused.log").read_text(encoding="utf-8")
+    assert "6 failed, 15 passed" in (REPO / "docs/verification/717k_draw/k3-m1-char-count-mutation.log").read_text(encoding="utf-8")
+    assert "7 failed, 14 passed" in (REPO / "docs/verification/717k_draw/k3-m2-fixed-box-mutation.log").read_text(encoding="utf-8")
+    assert "6 passed" in (REPO / "docs/verification/717k_draw/k3-m1-restored.log").read_text(encoding="utf-8")
+    assert "7 passed" in (REPO / "docs/verification/717k_draw/k3-m2-restored.log").read_text(encoding="utf-8")
     for relative in (
         "docs/roadmap.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/handoff.md",
         "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
@@ -4041,7 +4046,7 @@ def test_717k_k3_glyph_envelope_two_rulers_and_mutation_boundaries():
 
 def test_717k_k4_visible_carriers_reservations_and_mutation_boundaries():
     """护 717K-K4：逐组件可见、同构建预约与两类生产变异。"""
-    review = json.loads((REPO / "evidence/717k_draw/k4-review.json").read_text(encoding="utf-8"))
+    review = json.loads((REPO / "tests/fixtures/rc_replay/k4-review.json").read_text(encoding="utf-8"))
     assert review["schema"] == "boardwise.717k-k4-review/1"
     expected_pins = ["C1.1", "R1.2", "R2.1"]
     for candidate in review["arms"]["t0"]["candidates"]:
@@ -4076,11 +4081,11 @@ def test_717k_k4_visible_carriers_reservations_and_mutation_boundaries():
     for candidate in m4["candidates"]:
         assert candidate["outReservationCellCounts"]
         assert set(candidate["outReservationCellCounts"]) == {0}
-    assert "28 passed" in (REPO / "evidence/717k_draw/k4-main-focused.log").read_text(encoding="utf-8")
+    assert "28 passed" in (REPO / "docs/verification/717k_draw/k4-main-focused.log").read_text(encoding="utf-8")
     for name in ("k4-m3-separate-runs-mutation.log", "k4-m4-empty-reservation-mutation.log"):
-        assert "7 failed, 21 passed" in (REPO / "evidence/717k_draw" / name).read_text(encoding="utf-8")
+        assert "7 failed, 21 passed" in (REPO / "docs/verification/717k_draw" / name).read_text(encoding="utf-8")
     for name in ("k4-m3-restored.log", "k4-m4-restored.log"):
-        assert "7 passed" in (REPO / "evidence/717k_draw" / name).read_text(encoding="utf-8")
+        assert "7 passed" in (REPO / "docs/verification/717k_draw" / name).read_text(encoding="utf-8")
     test_source = (REPO / "tests/test_717k_rc_mechanism_experiment.py").read_text(encoding="utf-8")
     assert test_source.count("_review_without_test_version") >= 3
     for relative in (
@@ -4091,9 +4096,19 @@ def test_717k_k4_visible_carriers_reservations_and_mutation_boundaries():
         assert "717K" in (REPO / relative).read_text(encoding="utf-8"), relative
 
 
+def test_rc_previews_match_independent_offline_render_archive():
+    # A regenerated manifest alone also accepts a blank PNG of the right size.
+    # Freeze the original seven Qt rasters independently of the replay writer.
+    root = REPO / 'tests/fixtures/rc_replay/renders'
+    files = sorted(root.rglob('*.png'), key=lambda p: p.relative_to(root).as_posix())
+    assert len(files) == 7
+    digests = b''.join(hashlib.sha256(p.read_bytes()).digest() for p in files)
+    assert hashlib.sha256(digests).hexdigest() == '29dfa2d15753179b9e5f3c572837c825e879ac71159d4cc82087af85afe1876a'
+
+
 def test_717k_k5_p44_complete_but_visual_and_topology_claims_are_not_overstated():
     """护 717K-K5：P44 完整与视觉判废、拓扑勘误必须同时存在。"""
-    review = json.loads((REPO / "evidence/717k_draw/k5-review.json").read_text(encoding="utf-8"))
+    review = json.loads((REPO / "tests/fixtures/rc_replay/k5-review.json").read_text(encoding="utf-8"))
     assert set(review["arms"]) == {"t0", "t1", "t2a", "t2b", "t3"}
     candidate_count = 0
     for arm, row in review["arms"].items():
@@ -4114,12 +4129,12 @@ def test_717k_k5_p44_complete_but_visual_and_topology_claims_are_not_overstated(
     assert controls["P4Translation"]["spanUnchanged"] is True
     assert controls["P4ArtificialOrigin"]["spanChanged"] is True
     assert controls["P2SameShapeFlag"]["allCasesIdentified"] is True
-    assert "33 passed" in (REPO / "evidence/717k_draw/k5-main-focused.log").read_text(encoding="utf-8")
-    blind = (REPO / "evidence/717k_draw/blind-visual.md").read_text(encoding="utf-8")
+    assert "33 passed" in (REPO / "docs/verification/717k_draw/k5-main-focused.log").read_text(encoding="utf-8")
+    blind = (REPO / "docs/verification/717k_draw/blind-visual.md").read_text(encoding="utf-8")
     assert "全部 FAIL" in blind and "五臂不通过" in blind
     assert "HOST_OUT 标签悬空" in blind and "GND 旗形不同向" in blind
     assert "R1.2 与 R2.1 在引脚尖端立刻横向拐走" in blind
-    erratum = (REPO / "evidence/717k_draw/ERRATUM-K5-TOPOLOGY.md").read_text(encoding="utf-8")
+    erratum = (REPO / "docs/verification/717k_draw/ERRATUM-K5-TOPOLOGY.md").read_text(encoding="utf-8")
     assert "R1 是 VIN→OUT 的串联件" in erratum
     assert "C2 是 VIN→GND 的输入旁路" in erratum
     assert "R2 与 C1 是 OUT→GND 的并联" in erratum
@@ -4134,14 +4149,14 @@ def test_717k_k5_p44_complete_but_visual_and_topology_claims_are_not_overstated(
 
 def test_717k_k6_host_out_recon_distinguishes_preview_gap_from_delivery_refusal():
     """护 717K-K6A：交付 stub 已存在，预览缺口与 T3 拒绝不得混写。"""
-    report = (REPO / "evidence/717k_draw/K6-HOST-OUT-RECON.md").read_text(encoding="utf-8")
+    report = (REPO / "docs/verification/717k_draw/K6-HOST-OUT-RECON.md").read_text(encoding="utf-8")
     assert "三种最小改法" in report and "预测读数" in report
     assert "delivery_wires" in report and "delivery_wires=()" in report
     assert "不改 LayoutPlan" in report
-    t0 = (REPO / "evidence/717k_draw/k6-t0-module-plan.log").read_text(encoding="utf-8")
+    t0 = (REPO / "docs/verification/717k_draw/k6-t0-module-plan.log").read_text(encoding="utf-8")
     assert "HOST_OUT_WIRE" in t0 and "(355.0, 715.0), (365.0, 715.0)" in t0
     assert "10-unit stub" in t0
-    t3 = (REPO / "evidence/717k_draw/k6-t3-module-plan.log").read_text(encoding="utf-8")
+    t3 = (REPO / "docs/verification/717k_draw/k6-t3-module-plan.log").read_text(encoding="utf-8")
     assert "DrawPlanError" in t3 and "not on the" in t3
     assert "wire[7]" in t3 and "wire[9]" in t3
     for relative in (
@@ -4154,7 +4169,7 @@ def test_717k_k6_host_out_recon_distinguishes_preview_gap_from_delivery_refusal(
 
 def test_717k_k6_delivery_preview_passes_only_host_out_visual_item():
     """护 717K-K6B：交付预览只关闭 HOST_OUT，不能外推整页通过。"""
-    review = json.loads((REPO / "evidence/717k_draw/k6-review.json").read_text(encoding="utf-8"))
+    review = json.loads((REPO / "tests/fixtures/rc_replay/k6-review.json").read_text(encoding="utf-8"))
     for arm in ("t0", "t1"):
         row = review["arms"][arm]
         assert row["suppliedDeliveryWireCount"] == 10
@@ -4171,12 +4186,12 @@ def test_717k_k6_delivery_preview_passes_only_host_out_visual_item():
         assert len(facts["hostOutTexts"]) == 1
     assert review["t3"]["status"] == "rejected"
     assert "not on the y 625..630 run of wire[7]" in review["t3"]["message"]
-    assert "126 passed" in (REPO / "evidence/717k_draw/k6-main-focused.log").read_text(encoding="utf-8")
-    assert "6 failed, 120 passed" in (REPO / "evidence/717k_draw/k6-m1-drop-wire-mutation.log").read_text(encoding="utf-8")
-    assert "4 failed, 119 passed, 3 errors" in (REPO / "evidence/717k_draw/k6-m2-ignore-row-mutation.log").read_text(encoding="utf-8")
-    assert "6 passed" in (REPO / "evidence/717k_draw/k6-m1-restored.log").read_text(encoding="utf-8")
-    assert "7 passed" in (REPO / "evidence/717k_draw/k6-m2-restored.log").read_text(encoding="utf-8")
-    blind = (REPO / "evidence/717k_draw/k6-blind-visual.md").read_text(encoding="utf-8")
+    assert "126 passed" in (REPO / "docs/verification/717k_draw/k6-main-focused.log").read_text(encoding="utf-8")
+    assert "6 failed, 120 passed" in (REPO / "docs/verification/717k_draw/k6-m1-drop-wire-mutation.log").read_text(encoding="utf-8")
+    assert "4 failed, 119 passed, 3 errors" in (REPO / "docs/verification/717k_draw/k6-m2-ignore-row-mutation.log").read_text(encoding="utf-8")
+    assert "6 passed" in (REPO / "docs/verification/717k_draw/k6-m1-restored.log").read_text(encoding="utf-8")
+    assert "7 passed" in (REPO / "docs/verification/717k_draw/k6-m2-restored.log").read_text(encoding="utf-8")
+    blind = (REPO / "docs/verification/717k_draw/k6-blind-visual.md").read_text(encoding="utf-8")
     assert "T0 PASS；T1 PASS" in blind
     assert "绿色短横线" in blind and "不是整页验收" in blind
     for relative in (
