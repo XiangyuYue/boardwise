@@ -274,10 +274,14 @@ def test_the_scan_sees_the_package():
     # 180 since the official-CLI consumption batch added `engines/officialcli.py`
     # (review): the independent `report.officialCli` evidence section — a pure
     # merge/projection module that makes no subprocess call of its own.
-    # 181 since 068Q2e added declared DC paths in engines/protection.py.
-    # Two copper projections, the report front page and nine power review modules.
-    assert len(PATHS) == 193, (
-        f"found {len(PATHS)} modules, expected the 193 this batch owns — "
+    # 181 since 068B added the product safety plan in `engines/reviewsafety.py` (review).
+    # 182 since 068Q2b added `core/pcbreturn.py` (review: the fill-dependence
+    # evidence for one net, a pure projection with no bridge and no file).
+    # 183 since 068Q2c added the review-owned DC estimate in core/pcbpower.py.
+    # 184 since 068Q2d added cross-net edge evidence in engines/pcbspacing.py.
+    # Include reviewfront and the three automatic power review modules.
+    assert len(PATHS) == 195, (
+        f"found {len(PATHS)} modules, expected the 195 this batch owns — "
         "a new module needs an owner line in contracts/module-owners.json"
     )
     assert {"core", "parsers", "rules", "engines", "bridge"} <= {

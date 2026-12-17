@@ -2,39 +2,37 @@
 
 English | [中文](#中文)
 
-An agent harness for hardware engineers.
+Review a schematic with your AI assistant, trace power from source to load,
+and check proposed edits before applying them in EasyEDA Pro.
 
 Current development version: **0.6.7**. Published packages are in
-[Releases](https://github.com/xianyuyijinban/boardwise/releases).
+[Releases](https://github.com/XiangyuYue/boardwise/releases).
 
-It lets an AI assistant (Claude Code, DeepSeek, Kimi Code — any of them)
-actually read your schematic — components, nets, pins, not screenshots —
-and do real work on it: review the board, mark the problems, edit with
-your sign-off, export the fab files. EasyEDA Pro is the platform we know
-inside-out today; KiCad is next, and the architecture has been
-multi-platform from day one.
+Boardwise gives coding agents such as Claude Code, Codex and Kimi Code access
+to components, pins and nets directly from design files. You can
+[try an offline review](#try-an-offline-power-review) with a sample from this
+repository, or connect to an open EasyEDA Pro project. KiCad support covers
+offline review of flat, single-sheet schematics and PCB files.
 
 ## What it does
 
-**Review.** With the editor open, one command:
+**Review.** With the EasyEDA Pro connector running and your project open, run
 
 ```bash
 boardwise checkup
 ```
 
-You get a report: ERC/DRC, 23 design rules, which parts
-still lack datasheets, and every finding pointing at a concrete
-component, pin and net — with markers drawn on the canvas where the
-problems are. On real boards it has caught things the designer had
-missed — a current-sense circuit with no bias, that kind of problem.
-You don't find those by matching rules against a netlist; you have to
-check whether the architecture makes sense together. When a rail's
-voltage lives only in your head, `intent audit` lists those nets and
-asks once; the answer lands in a design-intent contract
-(`intent set-rail`) and is never asked again. The PCB review stages
-already landed have flagged real layout defects on real boards — a
-motor driver's exposed pad whose copper pour was left as a thermal
-island on a four-layer FOC driver, that class of problem.
+The report brings together 23 design rules, available editor checks and
+missing datasheets. Follow a finding back to the relevant components, pins
+and nets. Use `review-mark` to mark findings on the active page. If a rail's
+target voltage is missing, `intent audit` lists the gap and `intent set-rail`
+records the design requirement for future reviews.
+
+**Power and function.** Trace which loads depend on a fuse, which could lose
+power during a source change and where a signal connects. With the operating
+conditions supplied, the report can estimate current demand, voltage drop and
+converter losses. Estimating resistance from PCB tracks also requires copper
+thickness and an unambiguous series path through both supply and return.
 
 **Edit.** Find a problem, get a change preview; nothing moves until you
 approve; afterwards it reads back and re-reviews to confirm the problem
@@ -57,6 +55,31 @@ before any wire, save, and a render of the result. Several modules
 compose onto one page: what is already on the page becomes keep-outs,
 your locked placements are honoured, every rail gets a flag, and one
 `draw discard` takes a landed page back off.
+
+### Try an offline power review
+
+From the repository root, install the current source with `python -m pip install -e .`
+in a virtual environment. This example uses the bundled parts library and needs
+no editor or connector. Run either command independently.
+
+```bash
+boardwise review reviewsets/injected/ldo-no-headroom.epro2
+boardwise checkup --file reviewsets/injected/ldo-no-headroom.epro2 --out outputs/review/ldo-demo
+```
+
+**Expect exit code `1` from both commands.** The sample ties regulator U5's input
+and output to the same 3.3 V rail. The `path-ldo-dropout` rule reports **0 mV**
+of headroom where the regulator needs **400 mV**.
+
+`review` prints the finding. `checkup` also writes `report.md` and `report.json`
+under `outputs/review/ldo-demo`. In `power_paths.boards[]`, follow `paths` from
+`U5.5` to `U1.16`, then read `questions`. The wiring identifies the load, but
+the engineer still needs to confirm its operating mode (`Boardwise.SupplyMode`).
+
+For your own project, replace the sample path and choose a fresh output directory.
+See the [power review guide (Chinese)](tasks/l4_usage.md) for operating conditions,
+missing evidence and the limits of the estimates. Verify startup, protection
+and temperature on hardware before sign-off.
 
 ### Example: a full A2 schematic in EasyEDA Pro
 
@@ -86,6 +109,10 @@ Newer pieces worth knowing:
 - **`parts accept-unknown`** — an engineer puts on record that a part's unknowns
   are acceptable, so the datasheet gate stops owing it; it is **not** a pass, and
   the conclusion still counts the accepted parts.
+- **[Product scope](tasks/product_scope.md)** — EasyEDA schematic and netlist review
+  excludes a placement only when both BOM and PCB inclusion are explicitly
+  disabled. `product_exclusions` records the affected placements and reasons.
+  A DNP flag alone does not trigger this exclusion.
 - **KiCad bare net ids** — a `(net 3)` with no name is read (as `net#3`) instead
   of the whole board being refused for carrying no net names.
 - **V4 and cross-board evidence** — archived V4 projects can review multiple PCBs
@@ -156,7 +183,7 @@ offline engine      parse · review rules · drawing compiler · change plans
   ▼
 daemon + editor extension      reads design data; writes go preview → approve → readback
   ▼
-EasyEDA Pro (today) · KiCad (planned)
+EasyEDA Pro editor (available) · KiCad editor integration (planned)
 ```
 
 Standing rules: the checks and the delivery validation live in tools;
@@ -168,11 +195,12 @@ retries.
 | Stage | Status |
 |---|---|
 | Schematic review (rule families + datasheet gate + eval harness) | Usable, in maintenance |
+| Power and functional review | Available in the source tree. [Independent L4 acceptance](tasks/l4_m9.md) remains open. High-risk defect recall still lacks enough independently verified cases |
 | Review-to-local-edit (preview / authorize / readback / re-review) | Usable |
 | Drawing compiler (divider / RC / LDO / IC periphery / power entry) | Flyback, CH343 and CH340 example pages have passed their stated connectivity, lint and visual checks; CH343 also passed close/reopen persistence. Arbitrary circuits and CH340 persistence are not claimed |
 | PCB review (DRC closure → module-by-module layout → device checks) | Stages A–E done, including device checks and integrated reports; V4 archives support per-PCB review. Real multi-board + library projects and live PCB bitmaps remain uncovered |
 | Full schematic capture → PCB generation → SPICE simulation | In that order |
-| KiCad platform | Planned |
+| KiCad | Offline `.kicad_sch` (flat, single sheet) and `.kicad_pcb` review available. Live editor integration planned |
 
 One sentence on how the review rules are scored: the annotated eval
 sets are signed and split into a tuning pile and an acceptance pile,
@@ -181,16 +209,16 @@ scores — `--split` defaults to `dev` and holdout records enter no
 denominator. Two tuning constants predate the split discipline; their
 comments declare their evidence boards, and
 `tests/test_doc_claims.py` keeps this paragraph honest.
-Details in `outputs/017_generalization.md`.
+See the [evaluation tests](tests/test_017_eval_metrics.py) for the scoring rules.
 
 ## Install & supported environments
 
-Three artifacts in [Releases](https://github.com/xianyuyijinban/boardwise/releases):
+Three artifacts in [Releases](https://github.com/XiangyuYue/boardwise/releases):
 
 | File | For |
 |---|---|
 | `boardwise.exe` | Anyone who doesn't want Python: single-file CLI, part library embedded |
-| `boardwise-connector-x.x.x.eext` | Everyone: the extension you import into EasyEDA |
+| `boardwise-connector-x.x.x.eext` | Import this extension for live EasyEDA Pro access. Offline review works without it |
 | `boardwise-dsh-x.x.x.tgz` | DeepSeek users: the dsh plugin, optional |
 
 Environment: Windows. Python ≥ 3.10 (source installs only; 3.9 and
@@ -199,9 +227,9 @@ are all verified on real machines; older versions are not guaranteed.
 macOS/Linux are untested — the offline review probably runs, the bridge
 is unverified.
 
-Fastest path: [`docs/install.md`](docs/install.md) (Chinese — every
-step says what you should see). For the impatient: `pip install .` →
-import the `.eext` in the editor → `boardwise doctor` all green →
+The [installation guide](docs/install.md) walks through each step in Chinese.
+For live review from source, run `python -m pip install -e .` in the repository
+root, import the `.eext` in EasyEDA Pro, then run `boardwise doctor` before
 `boardwise checkup`.
 
 Getting the review checklist into your AI: `boardwise install-skill`
@@ -251,9 +279,10 @@ checklist — nothing to install.
   off.
 - **A `.eprj2` file holds no drawing** — it's just the project shell.
   Read live through the bridge, or export an `.epro2` backup.
-- **Exit code 3 is not "the board is clean"** — it means the online
-  state could not be stated. Whatever could not run is marked
-  `{checked: false}` with no counts.
+- **Review exit codes** — `1` means an ERROR was found. `3` means the review
+  was incomplete, which can also happen offline when datasheets are missing.
+  `0` can still leave open items. Check `completion.verdict` and the evidence
+  in `report.json` before signing off.
 - **It always previews before touching your drawing.** Don't skip the
   confirmation out of habit — the readback after your yes is the point,
   not the ceremony.
@@ -281,32 +310,32 @@ MIT
 
 ## 中文
 
-硬件工程师的 Agent Harness。
+让 AI 助手读原理图、从电源入口追到负载，在立创 EDA 专业版里预览并按你的授权改图。
 
 当前开发版本：**0.6.7**。已发布安装包见
-[Releases](https://github.com/xianyuyijinban/boardwise/releases)。
+[Releases](https://github.com/XiangyuYue/boardwise/releases)。
 
-让 AI 助手（Claude Code、DeepSeek、Kimi Code……哪个都行）真正读懂你的
-原理图——器件、网络、引脚，不是截图——然后替你干活：审板子、标问题、
-按你的授权改图、导出制板文件。目前吃透的是立创 EDA 专业版，KiCad 是
-下一个平台，架构从一开始就按多平台设计。
+boardwise 让 Claude Code、Codex、Kimi Code 等助手直接读取设计文件中的器件、引脚和网络。可以用仓库自带的样例
+[试跑离线供电审查](#试跑离线供电审查)，也可以连接已打开的立创 EDA 专业版工程。
+KiCad 目前支持离线审查单页非分层原理图和 PCB 文件。
 
 ### 它能做什么
 
-**审板子。** 编辑器开着，一条命令：
+**审板子。** 连接立创 EDA 专业版扩展、打开工程后，运行下面的命令。
 
 ```bash
 boardwise checkup
 ```
 
-输出一份报告：ERC/DRC、23 条设计规则、哪些器件还缺数据手册、每条问题
-各自指着具体的器件、引脚和网络；顺手把问题标记在画布上。它在真板子上
-抓到过设计者自己没注意到的问题——比如一个该做偏置而没做的电流采样
-电路。这类问题不是查规则书能查出来的，得先理解整个架构自不自洽。
-有些电源网的电压只在你脑子里——`intent audit` 会把这些网列出来问一次，
-答案用 `intent set-rail` 写进设计意图契约，以后不再问。PCB 审查已落地的
-阶段也在真板子上抓到过真缺陷：一块四层 FOC 驱动板上，电机驱动器的
-散热焊盘铺铜成了孤岛。
+报告汇总 23 条设计规则、编辑器实际完成的检查和缺少数据手册的器件。
+可以从问题追到相关器件、引脚和网络，用 `review-mark` 在当前页标记。
+电源网缺少目标电压时，先用 `intent audit` 找出缺项，再用 `intent set-rail`
+记录设计要求，供后续审查使用。
+
+**查供电与功能。** 一只保险丝断开会影响哪些负载？两个电源切换时，哪些引脚
+可能断供？接口信号接到了哪里？报告会列出能从接线确认的路径。补充工作电流、
+电压等工况后，还能估算电流需求、压降和转换损耗。要从 PCB 走线估算铜阻，
+还需知道铜厚，并确认供电与回流构成无分支的串联回路。
 
 **改图。** 发现问题后，它给修改预览，你点头它才动，动完自己回读、再跑
 一遍审查确认问题真的消失。已经支持的改法：改器件值、补一颗缺失的器件、
@@ -322,6 +351,28 @@ boardwise checkup
 拉线前先回读引脚、保存、再出一张渲染图。多个模块能组合进同一页：
 页上已有的图元自动变成禁布区、你锁定的位置被尊重、每条电源轨都有
 旗标，一条 `draw discard` 能把落好的整页撤下来。
+
+### 试跑离线供电审查
+
+在仓库根目录激活虚拟环境，用 `python -m pip install -e .` 安装当前源码。
+样例使用仓库自带的器件库，无需打开编辑器或连接扩展。下面两条命令可以单独运行。
+
+```bash
+boardwise review reviewsets/injected/ldo-no-headroom.epro2
+boardwise checkup --file reviewsets/injected/ldo-no-headroom.epro2 --out outputs/review/ldo-demo
+```
+
+**两条命令都应返回 `1`。** 样例故意把稳压器 U5 的输入和输出接在同一条 3.3 V
+电源轨上。`path-ldo-dropout` 报出输入输出压差只有 **0 mV**，而这颗稳压器需要 **400 mV**。
+
+`review` 在终端列出问题。`checkup` 还会在 `outputs/review/ldo-demo` 下生成
+`report.md` 和 `report.json`。在 JSON 的 `power_paths.boards[]` 中，先看 `paths`
+里从 `U5.5` 到 `U1.16` 的通路，再看 `questions`。接线能确认 U1 的供电脚，
+但要判断它在该工况下需要多大电流，仍需工程师确认工作模式 `Boardwise.SupplyMode`。
+
+审自己的板时，替换样例路径并指定新的输出目录。工况怎么填、缺证项怎么核对、
+估算有哪些限制，见[供电与功能联合审查指南](tasks/l4_usage.md)。上电时序、保护动作
+和温升仍需实板验证。
 
 ### 示范：立创 EDA 专业版里的完整 A2 原理图
 
@@ -345,6 +396,9 @@ P7 候选在独立原生视觉复核中被判废，仅保留为拒收证据。
   视窗、finding 高亮）；它是按归档几何**画**出来的，不是截图。
 - **`parts accept-unknown`**——工程师当面记下「这颗器件的未知我接受」，数据手册闸
   不再欠它；它**不是审过**，结论里照样数着这些被接受的器件。
+- **[产品审查范围](tasks/product_scope.md)**　审查立创 EDA 原理图和网表时，只有明确
+  同时排除在 BOM 和 PCB 之外的实例才会跳过。`product_exclusions` 记录排除的实例和依据。
+  单独标记 DNP 不会触发这项排除。
 - **KiCad 裸网序号**——没有名字的 `(net 3)` 照读（记成 `net#3`），不再因为一块板
   网名全丢就整盘读不出来。
 - **V4 与跨板证据**——V4 归档工程可逐块 PCB 审查，重复 PCB 和分歧库副本会明确拒绝。
@@ -387,7 +441,7 @@ AI 助手
   ▼
 daemon + 编辑器扩展      读工程数据，写之前先预览、你授权、它回读
   ▼
-立创 EDA 专业版（现在） · KiCad（规划）
+立创 EDA 专业版编辑器（已支持） · KiCad 编辑器联动（规划中）
 ```
 
 规矩就几条：**检查与交付校验**住在工具里；**尚未形成硬闸的编排约束**在 SOP 里明确
@@ -399,35 +453,36 @@ daemon + 编辑器扩展      读工程数据，写之前先预览、你授权�
 | 阶段 | 状态 |
 |---|---|
 | 原理图审查（规则族 + 数据手册闸 + 评测体系） | 可用，维护中 |
+| 供电与功能联合审查 | 当前源码可用。[L4 独立验收](tasks/l4_m9.md)尚未通过，评估高风险缺陷召回率还缺少经独立核实的案例 |
 | 审查到局部修改（预览/授权/回读/复查） | 可用 |
 | 画法编译器（分压/RC/LDO/IC 外围/电源入口） | 反激、CH343 与 CH340 示例页已通过各自声明的连通、lint 和视觉验收；CH343 另通过关闭重开持久化。任意电路与 CH340 持久化不作承诺 |
 | PCB 审查（DRC 闭环 → 按模块布局 → 器件检查） | A–E 阶段完成，含器件检查与整合报告；V4 归档可逐块 PCB 审查。真实多板＋库工程和实时 PCB 位图仍未覆盖 |
 | 完整原理图绘制 → PCB 生成 → SPICE 仿真 | 按序推进 |
-| KiCad 平台 | 规划中 |
+| KiCad | 支持离线审查单页非分层 `.kicad_sch` 和 `.kicad_pcb`，编辑器联动仍在规划中 |
 
 审查规则的评测方式说一句人话：我们有一套签名标注过的评测集，分成
 调参用和验收用两摞；harness 在结构上堵死验收摞混进分数——`--split` 默认
 `dev`，验收摞不进任何分母。有两条调参常量先于分堆制度诞生，它们的注释
 里写明了取证板，`tests/test_doc_claims.py` 盯着这段话不许它过期。
-细节在 `outputs/017_generalization.md`。
+计分规则见[评测测试](tests/test_017_eval_metrics.py)。
 
 ### 安装包和环境支持
 
-[Releases](https://github.com/xianyuyijinban/boardwise/releases) 里三样：
+[Releases](https://github.com/XiangyuYue/boardwise/releases) 里三样：
 
 | 文件 | 给谁 |
 |---|---|
 | `boardwise.exe` | 不想装 Python 的人：单文件 CLI，器件库已内嵌 |
-| `boardwise-connector-x.x.x.eext` | 所有人：立创 EDA 里导入的扩展 |
+| `boardwise-connector-x.x.x.eext` | 连接立创 EDA 专业版时导入，离线审查无需安装 |
 | `boardwise-dsh-x.x.x.tgz` | DeepSeek 用户：dsh 插件，可选 |
 
 环境：Windows；Python ≥ 3.10（仅开发/源码安装需要，3.10 以下不支持）；
 立创 EDA 专业版 **3.2.149 / 3.2.186 / 4.1.60 / 4.1.93** 都真机验证过，更低版本
 不保证。macOS/Linux 没测过——理论上离线审查能跑，桥没验证。
 
-最快的路：`docs/install.md`（给朋友看的版本，全程中文，每步写了
-"应该看到什么"）。熟手：`pip install .` → 编辑器导入 `.eext` →
-`boardwise doctor` 全绿 → `boardwise checkup`。
+按[中文安装指南](docs/install.md)可以逐步核对安装结果。使用源码连接编辑器时，
+先在仓库根目录运行 `python -m pip install -e .`，再到立创 EDA 专业版导入 `.eext`。
+用 `boardwise doctor` 确认连接正常后，运行 `boardwise checkup`。
 
 把审查清单装进你的 AI：`boardwise install-skill` 给 Kimi Code 和 Claude Code 装上
 （只装一侧加 `--harness kimi` 或 `--harness claude`；目标位置已有别的版本会先备份成

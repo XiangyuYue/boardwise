@@ -1,0 +1,125 @@
+{
+  "version": "1.0",
+  "components": {
+    "J8": {
+      "props": {
+        "Designator": "J8",
+        "Value": "Header"
+      },
+      "pinInfoMap": {
+        "1": {
+          "net": "3V3"
+        },
+        "2": {
+          "net": "GND"
+        },
+        "3": {
+          "net": "SIG"
+        }
+      }
+    },
+    "C21": {
+      "props": {
+        "Designator": "C21",
+        "Value": "100nF"
+      },
+      "pinInfoMap": {
+        "1": {
+          "net": "3V3"
+        },
+        "2": {
+          "net": "GND"
+        }
+      }
+    },
+    "U9": {
+      "props": {
+        "Designator": "U9",
+        "Value": "Sensor"
+      },
+      "pinInfoMap": {
+        "1": {
+          "net": "XT_A"
+        },
+        "2": {
+          "net": "XT_B"
+        },
+        "3": {
+          "net": "3V3"
+        },
+        "4": {
+          "net": "GND"
+        },
+        "5": {
+          "net": "SIG"
+        },
+        "6": {
+          "net": "RST_N"
+        }
+      }
+    },
+    "X5": {
+      "props": {
+        "Designator": "X5",
+        "Value": "16MHz"
+      },
+      "pinInfoMap": {
+        "1": {
+          "net": "XT_A"
+        },
+        "2": {
+          "net": "GND"
+        },
+        "3": {
+          "net": "XT_B"
+        },
+        "4": {
+          "net": "GND"
+        }
+      }
+    },
+    "C12": {
+      "props": {
+        "Designator": "C12",
+        "Value": "12pF"
+      },
+      "pinInfoMap": {
+        "1": {
+          "net": "XT_A"
+        },
+        "2": {
+          "net": ""
+        }
+      }
+    },
+    "C13": {
+      "props": {
+        "Designator": "C13",
+        "Value": "12pF"
+      },
+      "pinInfoMap": {
+        "1": {
+          "net": "XT_B"
+        },
+        "2": {
+          "net": "GND"
+        }
+      }
+    },
+    "R9": {
+      "props": {
+        "Designator": "R9",
+        "Value": "10k",
+        "Manufacturer Part": "FRC0805J103"
+      },
+      "pinInfoMap": {
+        "1": {
+          "net": "3V3"
+        },
+        "2": {
+          "net": "RST_N"
+        }
+      }
+    }
+  }
+}

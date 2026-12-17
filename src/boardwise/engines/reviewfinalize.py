@@ -75,6 +75,8 @@ from .checkup import (
     ENVIRONMENT_HEADING,
     REVIEW_SUMMARY_BLANK_ADVICE,
     REVIEW_SUMMARY_BLANK_ANALYSIS,
+    SAFETY_DEFAULT,
+    SAFETY_HEADING,
     VERDICT_COMPLETE,
     chain_text,
     disambiguate_triage_keys,
@@ -2665,10 +2667,11 @@ def _merge_table_block(block: str, human: list[tuple[str, str]]) -> str:
         cells = split_markdown_row(line)
         if cells is None or len(cells) != TABLE_COLUMNS:
             continue
-        cells[ANALYSIS_COLUMN] = _cell(human[row][0])
-        cells[ADVICE_COLUMN] = _cell(human[row][1])
+        # split_markdown_row unescapes even the machine columns. Encode each
+        # cell once, or a literal pipe breaks the next merge's seven-column read.
+        cells[ANALYSIS_COLUMN], cells[ADVICE_COLUMN] = human[row]
         ending = line[len(line.rstrip("\r\n")) :]
-        lines[position] = "| " + " | ".join(cells) + " |" + ending
+        lines[position] = "| " + " | ".join(map(_cell, cells)) + " |" + ending
     return "".join(lines)
 
 
@@ -2717,6 +2720,33 @@ def _current_preamble(report: dict, current: str) -> str:
     return "".join(lines)
 
 
+SAFETY_HISTORY_HEADING = "## 产品安规（历史记录，非本轮）"
+
+
+def _reset_safety_section(text: str, newline: str) -> str:
+    """Keep one current prompt and retire every filled copy, even if appended."""
+    default = _to_newline(SAFETY_DEFAULT, newline)
+    parts = []
+    cursor = 0
+    for heading, start, end in _section_spans(text):
+        if heading != SAFETY_HEADING.removeprefix("## "):
+            continue
+        block = text[start:end]
+        untouched = _to_newline(block, "\n").rstrip("\n") == SAFETY_DEFAULT.rstrip("\n")
+        parts.append(text[cursor:start])
+        if cursor == 0:
+            parts.append(block if untouched else default + newline)
+        if not untouched:
+            # Only change the title; preserve risks, line endings and adjoining notes.
+            first_line = block.splitlines()[0]
+            parts.append(SAFETY_HISTORY_HEADING + block[len(first_line):])
+        cursor = end
+    if cursor == 0:
+        return text + (newline if text.endswith(newline) else newline * 2) + default
+    parts.append(text[cursor:])
+    return "".join(parts)
+
+
 def merge_review_summary(
     old_summary: str | None,
     old_report: dict | None,
@@ -2747,6 +2777,8 @@ def merge_review_summary(
       this function splices three machine-owned regions (the preamble, the
       section-2 table and its 2b archive) and re-renders environment/evidence
       through :func:`synchronize_review_summary_sections`;
+    * filled current-round safety blocks become history, never evidence for
+      the new run; one new prompt occupies the first such slot or the end;
     * ``old_summary`` absent ⇒ the plain ``render_review_summary`` skeleton;
       nothing to merge, nothing invented.
 
@@ -2945,6 +2977,8 @@ def merge_review_summary(
         # Nothing is disappeared any more: the machine section earns no empty
         # table, and the next merge would produce it again if something did.
         text = text[: archive_span[0]] + text[archive_span[1] :]
+
+    text = _reset_safety_section(text, newline)
 
     # (4) environment / evidence: the current report's own rendering, through the
     # one function that owns both formats. A heading the old file never had is

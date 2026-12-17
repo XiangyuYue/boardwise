@@ -172,7 +172,9 @@ def test_the_command_has_no_through_layer_json_or_project_options() -> None:
         for action in net_path._actions  # noqa: SLF001
         for option in action.option_strings
     }
-    assert options == {"-h", "--help", "--from", "--to", "--board"}
+    # 068Q2b: `--return-evidence` is the one flag this batch adds — an opt-in
+    # second section on the same payload, never a new verdict.
+    assert options == {"-h", "--help", "--from", "--to", "--board", "--return-evidence"}
 
 
 # ---------------------------------------------------------------------------
@@ -405,6 +407,30 @@ def test_synthetic_folder_project_with_two_boards_requires_board(tmp_path: Path)
     assert code == 3  # no pads on the synthetic board, but the board was chosen
     assert report["source"]["boardCount"] == 2
     assert report["source"]["title"] == "PCB2"
+
+
+def test_return_evidence_preserves_folder_selection_and_refusals(tmp_path: Path) -> None:
+    for second_title in ('PCB1', 'PCB2'):
+        project = _write_folder_project(
+            tmp_path / second_title,
+            boards={
+                'pcb/PCB1.epcb2': _pcb_stream(uuid='pcb-1', title='PCB1'),
+                'pcb/PCB2.epcb2': _pcb_stream(uuid='pcb-2', title=second_title),
+            },
+            titles={'pcb-1': 'PCB1', 'pcb-2': second_title},
+        )
+        args = ['pcb', 'net-path', str(project), '--from', 'U1.1', '--to', 'U1.2']
+        for selection in ([], ['--board', 'missing'], ['--board', second_title]):
+            before = _run([*args, *selection])
+            after = _run([*args, *selection, '--return-evidence'])
+            assert before[0] == after[0] == 3
+            if selection == ['--board', 'PCB2']:
+                report = json.loads(after[1])
+                assert report.pop('returnEvidence')['reason'] == 'unresolved_query'
+                assert report == json.loads(before[1])
+                assert report['source']['title'] == 'PCB2'
+            else:
+                assert before == after and after[2]
 
 
 def test_a_folder_without_its_index_is_refused(tmp_path: Path) -> None:

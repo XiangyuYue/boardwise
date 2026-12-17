@@ -62,7 +62,7 @@ that really hang on the output. Nothing here guesses a divider.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Mapping
 
 from ...core.circuitspec import CircuitSpec, SpecPart
@@ -485,6 +485,59 @@ def grammar(profiles: Mapping[str, SymbolProfile] | None = None) -> LdoGrammar:
 # ------------------------------------------------------------- the judgment
 
 
+def _fixed_ground_profile(part: SpecPart, profile: SymbolProfile, circuit: CircuitSpec) -> SymbolProfile:
+    """Resolve the shared ADJ/GND name only for a corroborated fixed package.
+
+    The SOT-223 AMS1117-3.3 pin table is recorded in power_ams1117_3v3.
+    Use a local copy so no other grammar or part inherits this decision.
+    """
+    model = 'AMS1117-3.3'
+    if (part.symbol_ref.upper() != model or profile.symbol_ref.upper() != model
+            or (part.mpn and part.mpn.upper() != model)
+            or (part.lcsc and part.lcsc.upper() not in ('C2891839', 'C6186'))
+            or not profile.title.upper().startswith(model + ' ')
+            or 'SOT-223' not in profile.title.upper()
+            or 'ADJ' in profile.title.upper() or 'ADJ' in part.value.upper()):
+        return profile
+    pins = {pin.number: pin for pin in profile.pins}
+    expected = {'1': 'ADJ(GND)', '2': 'VOUT', '3': 'VIN', '4': 'VOUT'}
+    if (len(profile.pins) != 4 or pins.keys() != expected.keys()
+            or any(pins[n].name.strip().upper() != name for n, name in expected.items())
+            or pins['1'].electrical_role
+            or any(pins[n].electrical_role not in ('', expected[n]) for n in ('2', '3', '4'))):
+        return profile
+    ground = [net for net in circuit.nets if f'{part.id}.1' in net.members]
+    if len(ground) != 1 or ground[0].cls != 'gnd':
+        return profile
+    return replace(profile, pins=[replace(pin, electrical_role='GND') if pin.number == '1' else pin
+                                  for pin in profile.pins])
+
+
+def _supply_role_profile(profile: SymbolProfile) -> tuple[SymbolProfile, tuple[str, ...]]:
+    """Normalize LDO's directional IN/OUT spellings in a local profile copy.
+
+    The shared role table intentionally keeps IN/OUT directional. Only this
+    grammar reads them as supply roles, and only when no explicit conflicting
+    electrical role exists. Existing VIN/VOUT pins remain in the same local
+    profile, so role_pins_connected still refuses split nodes below.
+    """
+    aliases = {'IN': 'VIN', 'OUT': 'VOUT'}
+    pins = []
+    notes = []
+    for pin in profile.pins:
+        name = pin.name.strip().upper()
+        target = aliases.get(name)
+        current = (pin.electrical_role or '').strip().upper()
+        if target is None or current not in ('', name):
+            pins.append(pin)
+            continue
+        pins.append(replace(pin, electrical_role=target))
+        notes.append(f'LDO supply alias {name}→{target} on pin {pin.number or pin.name}')
+    if not notes:
+        return profile, ()
+    return replace(profile, pins=pins), tuple(notes)
+
+
 def _core_from(
     part: SpecPart,
     profile: SymbolProfile,
@@ -506,6 +559,9 @@ def _core_from(
     other is either NC or not mentioned at all. Reading only the id-sorted first
     pin reported such a core as "the spec states no connection".
     """
+    original = profile
+    ground_profile = _fixed_ground_profile(part, original, circuit)
+    profile, supply_notes = _supply_role_profile(ground_profile)
     roles = role_pins(profile)
     if any(role not in roles for role in CORE_PIN_ROLES):
         return None, None
@@ -596,7 +652,8 @@ def _core_from(
                 (role, resolved[role].token, resolved[role].how)
                 for role in CORE_PIN_ROLES
             ),
-            role_notes=tuple(
+            role_notes=(("fixed AMS1117-3.3 SOT-223 pin 1 ADJ(GND) on declared ground",)
+                        if ground_profile is not original else ()) + supply_notes + tuple(
                 note for note in (
                     resolved[role].note() for role in CORE_PIN_ROLES
                 ) if note

@@ -1,5 +1,6 @@
 """Test configuration: make ``src/`` importable without installing the package."""
 
+import os
 import sys
 from pathlib import Path
 
@@ -88,10 +89,28 @@ def pytest_load_initial_conftests(early_config, parser, args):
     _process_guards.apply_guards(list(args))
 
 
+def _require_release_runner(config):
+    """Route root-wide runs through the persistent budget before xdist starts."""
+    if config.option.collectonly or config.option.keyword or hasattr(config, 'workerinput'):
+        return
+    root = SRC.parent
+    if not any(Path(arg).resolve() in (root, root / 'tests') for arg in config.args):
+        return  # An explicit file, node or smaller directory (including _guard_probe).
+    run = Path(os.environ.get('BOARDWISE_RELEASE_RUN', ''))
+    if (config.pluginmanager.hasplugin('tools.release_check') and run.name.startswith('full-')
+            and (run / 'start.json').is_file() and not (run / 'result.json').exists()):
+        return
+    raise pytest.UsageError(
+        '全量请先取得明确授权，再用 python tools/release_check.py full。'
+        '环境修复后用 retry-failed <轮次> 或点名测试文件，禁止自动复跑全量。'
+    )
+
+
 def pytest_configure(config):
     """193 §A: the hook that does fire — before ``pytest_sessionstart``, where
     xdist spawns its workers, so the concurrency slot covers the whole suite.
     """
+    _require_release_runner(config)
     invocation = getattr(config, "invocation_params", None)
     argv = list(invocation.args[1:]) if invocation is not None else sys.argv[1:]
     if argv and Path(argv[0]).name in _PROGRAM_NAMES:
@@ -110,4 +129,3 @@ def pytest_configure(config):
         numprocesses_value=typed if typed is not None else getattr(option, "numprocesses", None),
         maxprocesses=getattr(option, "maxprocesses", None),
     )
-

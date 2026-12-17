@@ -1,0 +1,16 @@
+{
+  "board": "reserve_05",
+  "source": "reviewsets/068q3/holdout/reserve_05.enet",
+  "schema": "boardwise-review-annotations/1",
+  "split_default": "holdout",
+  "items": [
+    {
+      "kind": "defect",
+      "ref": "X5",
+      "rule_hint": "xtal-load-caps",
+      "note": "P1。XT_A 侧 C12 的回地端悬空，缺有效负载。",
+      "severity": "WARN"
+    }
+  ],
+  "notes": "Synthetic 068Q3 reserve. Independent review pending."
+}

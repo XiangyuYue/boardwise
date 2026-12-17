@@ -1,15 +1,34 @@
 # 供电与功能联合审查使用说明
 
-从仓库根目录运行。示例输出位置可以换成新的工作目录。
+以下示例使用当前源码。在仓库根目录激活虚拟环境，运行 `python -m pip install -e .`。首次试用可以直接运行 [README 中的稳压器样例](../README.md#试跑离线供电审查)，无需安装编辑器扩展。
+
+## 审查自己的工程
+
+将 `path/to/design.epro2` 换成未加密的工程备份。`review` 适合快速定位问题，`checkup` 会生成包含各板证据和待确认项的报告。两条命令可以单独运行。复查时换一个输出目录以保留上轮结果。
 
 ```powershell
-& .venv/Scripts/boardwise.exe review path/to/design.epro2 --json evidence/demo.json --md evidence/demo.md
-& .venv/Scripts/boardwise.exe checkup --file path/to/design.epro2 --out evidence/demo-checkup
+New-Item -ItemType Directory -Path outputs/review/demo -Force
+boardwise review path/to/design.epro2 --json outputs/review/demo/review.json --md outputs/review/demo/review.md
+boardwise checkup --file path/to/design.epro2 --out outputs/review/demo/checkup
 ```
 
 有供电证据时，`review` 的 Markdown 和 `checkup` 的 `report.md` 可显示结果。`checkup` 的 `report.json` 以 `power_paths.boards[]` 记录各板。多板工程没有保险丝、多入口声明或 `Boardwise.` 属性时，轻量 `review --json` 可能省略自动推导的供电段，完整数据请看 `checkup`。缺少供电端点、相关声明和可报告证据的纯信号页可能没有该段。这种情况要单独核对功能和接口。
 
-供电分析本身只提供证据。KiCad 解析器同时修正了 `PWR_FLAG` 跨网合并、同页多单元封装误判重号、原生 DNP 与供电脚类型丢失，原有规则可能因此改变发现和退出结果。详见[解析与回归记录](l4_m9_regression.md)。单页结果不能外推到整个分层工程。
+## 如何区分报错和待确认项
+
+以仓库里的 `reviewsets/injected/ldo-no-headroom.epro2` 为例，打开 `checkup` 生成的 `report.json`。
+
+| 先看哪里 | 这个样例显示什么 | 工程师接下来核对什么 |
+|---|---|---|
+| `findings[]` | `path-ldo-dropout` 报告 U5 输入输出压差为 0 mV，低于所需的 400 mV | 对照原理图核实 U5 输入脚和输出脚为何都接到 VCC |
+| `power_paths.boards[].paths` | U5.5 到 U1.16 有通路 | 查看这条通路上有哪些串接件，以及单件开路会影响哪些负载 |
+| `power_paths.boards[].questions` | U1.16 的工作模式还不能唯一确定 | 核对实物接线和手册，确认后再填 `Boardwise.SupplyMode` |
+
+这里两条命令都因发现 ERROR 返回 `1`。报告可以同时存在未完成项。若没有 ERROR 但审查不完整，退出码为 `3`。即使返回 `0`，也要查看 `completion.verdict` 和待确认项。供电分析本身只提供证据，不单独改变规则结论。
+
+KiCad 解析器修正了 `PWR_FLAG` 跨网合并、同页多单元封装误判重号、原生 DNP 与供电脚类型丢失，原有规则可能因此改变发现和退出结果。详见[解析与回归记录](l4_m9_regression.md)。单页结果不能外推到整个分层工程。
+
+## 如何补充已知工况
 
 已有网表不需要添加属性才能读取识别结果。下表的属性用于补充已确认的工况，填入对应器件的自定义属性，每个键都以 `Boardwise.` 开头。缺值留空。填 `0Ω` 表示明确按零铜阻假设计算。
 
@@ -41,9 +60,13 @@
 - `budget.evidence` 中 `decision=reference` 只供比对工况。例如 CH340N 工作态的 12 mA 限于 25 °C、V3 与 VCC 同接 3.3 V，且不包含 USB 总线引脚。它不会填充 `PeakCurrent`。TLV9062 需核对负电源脚接地，LM5164 的输入推荐范围不能用于推断输出电压。SN65HVD231 的 1 µA 睡眠上限要求 RS、D 同接 VCC，不能用于正常通信。
 - `pcb.paths[].supply[]` 及回流见证里的 `straight_tracks` 列明逐条直线走线的长度、宽度及方块数。它们可能落在分支或多个见证中，不能直接相加。只有整条回路通过几何与身份核对才能估算铜阻。串接器件自身的电阻仍需单独声明。
 
-本轮可从[证据浏览页](../outputs/review/l4_next/index.html)切换首次评分和修复回归，或查看[本轮复跑命令](../outputs/review/l4_next/acceptance.md)。下节保留 M9 当时的复跑步骤。
+## 验收状态
 
-## 验收复跑
+**L4 独立验收尚未通过。** 仍缺少足够的独立高风险缺陷标注来核算召回率。工程师复核后，请记录设计版本、板名、位号和引脚，并附上实际工况、预期行为、实测结果或手册页码。把已确认的缺陷、允许的例外和暂时缺证的项目分开记录。已用于修复的案例只计入回归。
+
+仓库内可查阅[独立复验协议](l4_m9.md)、[补测说明](l4_supplement.md)和[修复记录](l4_next_followup.md)。首次评分、复跑记录和外部样本保存在本地，未随源码分发。保留了本轮产物的工作区可以打开 `outputs/review/l4_next/index.html` 和 `outputs/review/l4_next/acceptance.md`。
+
+## 维护者复跑 M9 验收
 
 先核实当前代码与首次冻结清单。复跑时用新目录，保留首次结果。M9 标注和外部样本只在本机隔离目录中使用。历史回放输入和盲测样本分开。新目录须为空且尚未创建。
 
@@ -67,4 +90,4 @@ $env:PYTHONPATH=(Resolve-Path '.tmp_l4_review/verified/src').Path
 & .venv/Scripts/python.exe -B .tmp_l4_review/verified/tools/review_l4_supplement.py evidence/l4_review/recheck-second .tmp_l4_second/manifest.json da7537777656036899a8f5e4c946739e42be2cb0b4fd76d05fdb4f6ae164053d
 ```
 
-如需复跑首轮或修复后回归，在上例中选对应副本并同时切换 `PYTHONPATH` 与脚本路径。先把相应的 `first/version.json` 或 `post/version.json` 复制到新建目录，调用该副本内的 `tools/review_l4_acceptance.py blind`，传入新目录及首轮 `--manifest` 参数。脚本在开始和结束时均校验版本。重复运行只算回归。原始摘要及判定见[验收记录](../outputs/review/l4/acceptance.md)，[逐项核对](../outputs/review/l4/index.html)可查看位号、引脚、判据和来源。
+如需复跑首轮或修复后回归，在上例中选对应副本并同时切换 `PYTHONPATH` 与脚本路径。先把相应的 `first/version.json` 或 `post/version.json` 复制到新建目录，调用该副本内的 `tools/review_l4_acceptance.py blind`，传入新目录及首轮 `--manifest` 参数。脚本在开始和结束时均校验版本。重复运行只算回归。原始摘要及判定保存在本机 `outputs/review/l4/acceptance.md`，`outputs/review/l4/index.html` 可查看位号、引脚、判据和来源。

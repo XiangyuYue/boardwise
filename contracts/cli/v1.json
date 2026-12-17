@@ -58,7 +58,7 @@
             "description": null,
             "epilog": null,
             "helpWidth": 80,
-            "help": "usage: boardwise review [-h] [--latest [DIR]] [--json PATH] [--md PATH]\n                        [--view {pcb,schematic}] [--live] [--interconnect PATH]\n                        [--out DIR] [--strict-partial]\n                        [file]\n\npositional arguments:\n  file                  Path to the .enet netlist or .epro2 project backup. Omit\n                        it when using --latest.\n\noptions:\n  -h, --help            show this help message and exit\n  --latest [DIR]        Review the most recently modified .epro2 in DIR (one\n                        level of subdirectories included) instead of naming a\n                        file. Without DIR, the defaults are scanned:\n                        ~/Downloads, ~/Desktop, E:\\LC Project (only the ones\n                        that exist). Mutually exclusive with the file argument.\n  --json PATH           Write a JSON report.\n  --md PATH             Write a Markdown report.\n  --view {pcb,schematic}\n                        Which model of a .epro2 backup to review: schematic (the\n                        parsed schematic — **the default**, and the view the 011\n                        review rules are written against) or pcb (the PCB\n                        netlist view, for board-level content: pads, tracks,\n                        vias). The schematic is the default because the pcb view\n                        reads the PCB document's own copy of the design, which\n                        goes stale whenever the schematic changed and the board\n                        was not re-synced — a review of such a file reports\n                        parts of a design that is no longer there (017). With\n                        --live the view is always schematic: the live data path\n                        yields pages.\n  --live                Review the project open in the editor instead of a file\n                        (025 batch 2): the same offline rules over a model\n                        loaded through checkup's tier ladder (project archive →\n                        per-page archives → netlist). Mutually exclusive with a\n                        file argument and with --latest. Exit 3 when the online\n                        state cannot be stated, and also when the model it did\n                        obtain is empty (0 components and 0 nets) — a live\n                        reading with nothing in it is not a pass either, and\n                        checkup answers 3 for it.\n  --interconnect PATH   The explicit cross-board declaration to read and\n                        disclose (041 S2): a JSON file naming which net on which\n                        board is tied to which net on another board. Only a file\n                        review (`review <file>` / `--latest`) reads it;\n                        `--live`, `--view pcb` and `review finalize` refuse it\n                        rather than answering from a model that has no such\n                        endpoints. The path is the only file ever opened —\n                        nothing is discovered next to the project — and a\n                        declaration is disclosed in `--md`, never merged into\n                        the netlist nor added to the findings.\n  --out DIR             **Only for `review finalize`** (537D2a2). The review\n                        directory to validate: `boardwise review finalize --out\n                        DIR` recomputes `report.json` in memory, verifies the\n                        artifacts it cites, folds the triage sidecar back in and\n                        checks the filled `review-summary.md` — and re-syncs\n                        `report.json` / `report.md` / `board-report.md` only\n                        when the delivery validates. On success it also re-\n                        renders the summary's environment/evidence machine\n                        sections from the recomputed report; the human content\n                        around them is never touched. It then signs\n                        `finalize.json`, a deterministic CLI delivery receipt\n                        (`scope: delivery-content`) of the final files and cited\n                        evidence — not a board pass, and a DSH Session still\n                        needs D3. A plain file review ignores this flag.\n  --strict-partial      **Only for `review finalize`** (541 R4). Also require\n                        the four-class evidence disclosure: a `partial` delivery\n                        must carry `partialVersion=1` and `partialCategories`\n                        with all four classes (`confirmed` / `suspected` /\n                        `unverified` / `uncovered`), each `count` equal to its\n                        `items` length, every class equal to what the channel\n                        rows derive, every required disclosure placed exactly\n                        once, and the summary must name `needs-manual` / an open\n                        item. A `complete` delivery must carry no such field.\n                        This is a disclosure gate only — it never raises\n                        `report.conclusion`, so exit 0 is still not a board\n                        pass. Off by default: old partial reports validate as\n                        before. A plain file review ignores this flag.\n",
+            "help": "usage: boardwise review [-h] [--latest [DIR]] [--json PATH] [--md PATH]\n                        [--strict-resistors] [--view {pcb,schematic}] [--live]\n                        [--interconnect PATH] [--out DIR] [--strict-partial]\n                        [--safety-gap TABLE] [--safety-plan PLAN]\n                        [--safety-source DOC]\n                        [file]\n\npositional arguments:\n  file                  Path to the .enet netlist or .epro2 project backup. Omit\n                        it when using --latest.\n\noptions:\n  -h, --help            show this help message and exit\n  --latest [DIR]        Review the most recently modified .epro2 in DIR (one\n                        level of subdirectories included) instead of naming a\n                        file. Without DIR, the defaults are scanned:\n                        ~/Downloads, ~/Desktop, E:\\LC Project (only the ones\n                        that exist). Mutually exclusive with the file argument.\n  --json PATH           Write a JSON report.\n  --md PATH             Write a Markdown report.\n  --strict-resistors    Offline review only. Check ordinary resistor nominal\n                        values against anchored MPN readings even below the\n                        usual 3x alert threshold. Shunt and capacitor thresholds\n                        are unchanged.\n  --view {pcb,schematic}\n                        Which model of a .epro2 backup to review: schematic (the\n                        parsed schematic — **the default**, and the view the 011\n                        review rules are written against) or pcb (the PCB\n                        netlist view, for board-level content: pads, tracks,\n                        vias). The schematic is the default because the pcb view\n                        reads the PCB document's own copy of the design, which\n                        goes stale whenever the schematic changed and the board\n                        was not re-synced — a review of such a file reports\n                        parts of a design that is no longer there (017). With\n                        --live the view is always schematic: the live data path\n                        yields pages.\n  --live                Review the project open in the editor instead of a file\n                        (025 batch 2): the same offline rules over a model\n                        loaded through checkup's tier ladder (project archive →\n                        per-page archives → netlist). Mutually exclusive with a\n                        file argument and with --latest. Exit 3 when the online\n                        state cannot be stated, and also when the model it did\n                        obtain is empty (0 components and 0 nets) — a live\n                        reading with nothing in it is not a pass either, and\n                        checkup answers 3 for it.\n  --interconnect PATH   The explicit cross-board declaration to read and\n                        disclose (041 S2): a JSON file naming which net on which\n                        board is tied to which net on another board. Only a file\n                        review (`review <file>` / `--latest`) reads it;\n                        `--live`, `--view pcb` and `review finalize` refuse it\n                        rather than answering from a model that has no such\n                        endpoints. The path is the only file ever opened —\n                        nothing is discovered next to the project — and a\n                        declaration is disclosed in `--md`, never merged into\n                        the netlist nor added to the findings.\n  --out DIR             **Only for `review finalize`** (537D2a2). The review\n                        directory to validate: `boardwise review finalize --out\n                        DIR` recomputes `report.json` in memory, verifies the\n                        artifacts it cites, folds the triage sidecar back in and\n                        checks the filled `review-summary.md` — and re-syncs\n                        `report.json` / `report.md` / `board-report.md` only\n                        when the delivery validates. On success it also re-\n                        renders the summary's environment/evidence machine\n                        sections from the recomputed report; the human content\n                        around them is never touched. It then signs\n                        `finalize.json`, a deterministic CLI delivery receipt\n                        (`scope: delivery-content`) of the final files and cited\n                        evidence — not a board pass, and a DSH Session still\n                        needs D3. A plain file review ignores this flag.\n  --strict-partial      **Only for `review finalize`** (541 R4). Also require\n                        the four-class evidence disclosure: a `partial` delivery\n                        must carry `partialVersion=1` and `partialCategories`\n                        with all four classes (`confirmed` / `suspected` /\n                        `unverified` / `uncovered`), each `count` equal to its\n                        `items` length, every class equal to what the channel\n                        rows derive, every required disclosure placed exactly\n                        once, and the summary must name `needs-manual` / an open\n                        item. A `complete` delivery must carry no such field.\n                        This is a disclosure gate only — it never raises\n                        `report.conclusion`, so exit 0 is still not a board\n                        pass. Off by default: old partial reports validate as\n                        before. A plain file review ignores this flag.\n  --safety-gap TABLE    Instead of a normal review, screen same-layer copper\n                        gaps on a single PCB in FILE.epro2. Give one JSON table:\n                        schema=boardwise.safetyGap/1, source, groupA and groupB\n                        (net name arrays), minimumMm (positive). JSON to stdout\n                        or --json NEW_PATH. Exit 0 meets the supplied limit, 1\n                        below limit, 2 invalid input/output, 3 unknown. Not a\n                        creepage, air clearance or product compliance\n                        assessment.\n  --safety-plan PLAN    Preview a boardwise.safetyPlan/1 JSON plan without FILE;\n                        supply FILE.epro2 to measure only selected, confirmed\n                        same-layer gap items after checkup. Returns JSON\n                        including summaryMarkdown; does not edit reports. Exit 0\n                        off or selected limits met, 1 shortfall, 2 invalid\n                        input/output, 3 pending, preview or unknown. Not a\n                        compliance verdict.\n  --safety-source DOC   Extract candidate same-layer copper gap limits from one\n                        local PDF, TXT, MD or CSV. With this option --safety-\n                        plan takes a boardwise.safetySelection/1 JSON file:\n                        preview the selection, then confirm its digest before\n                        supplying FILE.epro2. Exit 3 for candidates, preview or\n                        unknown, 2 invalid input/output, 1 shortfall, 0 selected\n                        limits met. Not a compliance verdict.\n",
             "actions": [
               {
                 "optionStrings": [
@@ -131,6 +131,20 @@
               },
               {
                 "optionStrings": [
+                  "--strict-resistors"
+                ],
+                "dest": "strict_resistors",
+                "nargs": "0",
+                "const": "True",
+                "default": "'==SUPPRESS=='",
+                "type": null,
+                "required": false,
+                "help": "Offline review only. Check ordinary resistor nominal values against anchored MPN readings even below the usual 3x alert threshold. Shunt and capacitor thresholds are unchanged.",
+                "metavar": "None",
+                "choices": "None"
+              },
+              {
+                "optionStrings": [
                   "--view"
                 ],
                 "dest": "view",
@@ -198,6 +212,48 @@
                 "help": "**Only for `review finalize`** (541 R4). Also require the four-class evidence disclosure: a `partial` delivery must carry `partialVersion=1` and `partialCategories` with all four classes (`confirmed` / `suspected` / `unverified` / `uncovered`), each `count` equal to its `items` length, every class equal to what the channel rows derive, every required disclosure placed exactly once, and the summary must name `needs-manual` / an open item. A `complete` delivery must carry no such field. This is a disclosure gate only — it never raises `report.conclusion`, so exit 0 is still not a board pass. Off by default: old partial reports validate as before. A plain file review ignores this flag.",
                 "metavar": "None",
                 "choices": "None"
+              },
+              {
+                "optionStrings": [
+                  "--safety-gap"
+                ],
+                "dest": "safety_gap",
+                "nargs": "None",
+                "const": "None",
+                "default": "'==SUPPRESS=='",
+                "type": null,
+                "required": false,
+                "help": "Instead of a normal review, screen same-layer copper gaps on a single PCB in FILE.epro2. Give one JSON table: schema=boardwise.safetyGap/1, source, groupA and groupB (net name arrays), minimumMm (positive). JSON to stdout or --json NEW_PATH. Exit 0 meets the supplied limit, 1 below limit, 2 invalid input/output, 3 unknown. Not a creepage, air clearance or product compliance assessment.",
+                "metavar": "'TABLE'",
+                "choices": "None"
+              },
+              {
+                "optionStrings": [
+                  "--safety-plan"
+                ],
+                "dest": "safety_plan",
+                "nargs": "None",
+                "const": "None",
+                "default": "'==SUPPRESS=='",
+                "type": null,
+                "required": false,
+                "help": "Preview a boardwise.safetyPlan/1 JSON plan without FILE; supply FILE.epro2 to measure only selected, confirmed same-layer gap items after checkup. Returns JSON including summaryMarkdown; does not edit reports. Exit 0 off or selected limits met, 1 shortfall, 2 invalid input/output, 3 pending, preview or unknown. Not a compliance verdict.",
+                "metavar": "'PLAN'",
+                "choices": "None"
+              },
+              {
+                "optionStrings": [
+                  "--safety-source"
+                ],
+                "dest": "safety_source",
+                "nargs": "None",
+                "const": "None",
+                "default": "'==SUPPRESS=='",
+                "type": null,
+                "required": false,
+                "help": "Extract candidate same-layer copper gap limits from one local PDF, TXT, MD or CSV. With this option --safety-plan takes a boardwise.safetySelection/1 JSON file: preview the selection, then confirm its digest before supplying FILE.epro2. Exit 3 for candidates, preview or unknown, 2 invalid input/output, 1 shortfall, 0 selected limits met. Not a compliance verdict.",
+                "metavar": "'DOC'",
+                "choices": "None"
               }
             ]
           },
@@ -206,7 +262,7 @@
             "description": null,
             "epilog": null,
             "helpWidth": 80,
-            "help": "usage: boardwise checkup [-h] [--file PATH] [--board UUID] [--interconnect PATH]\n                         [--project PROJECT] [--instance INSTANCE] [--out DIR]\n                         [--port PORT] [--library LIBRARY] [--intent PATH]\n                         [--strict] [--resume RUN_ID] [--new-evidence REASON]\n                         [--aesthetics | --no-aesthetics] [--timings]\n\noptions:\n  -h, --help            show this help message and exit\n  --file PATH           Offline fallback: an exported .epro2 to report on, with\n                        no editor and no daemon involved. Mutually exclusive\n                        with --project/--instance.\n  --board UUID          Review just the board whose container-declared BOARD\n                        uuid is this value. Repeat for several boards; the order\n                        is the argv order. The value is matched verbatim — a\n                        title, a page uuid or a position is not an address. An\n                        explicit scope always leaves the project incomplete\n                        (`completion.verdict: incomplete`, exit 3 when no\n                        ERROR), because only the selected boards were read, not\n                        the whole project. Supported offline (`--file`) and on\n                        the live **project-file** tier (B11A: the downloaded\n                        whole-project archive carries BOARD uuids and each\n                        BoardRef's page_uuids); the live per-page and netlist\n                        tiers are refused by name (`board-unsupported-tier`)\n                        because their page/netlist models prove no board\n                        identity. Under a scope only the selected pages are\n                        opened/rendered for DRC and canvas, and only the PCB\n                        document the archive links to the selected board is read\n                        — never a title match and never the first PCB in the\n                        list. Without this flag the whole project is reviewed\n                        exactly as before and no `scope` key is written.\n  --interconnect PATH   The explicit cross-board declaration to read and\n                        disclose (041 S2): a JSON file naming which net on which\n                        board is tied to which net on another board. Only the\n                        offline `--file` path reads it — the online paths refuse\n                        it rather than answering from a project with no stable\n                        model to check it against. `source.crossBoardNets` and\n                        `report.md` then carry the same `provenCount`/`proven`\n                        disclosure `review --md` prints; no finding, severity or\n                        verdict moves.\n  --project PROJECT     Which editor window to read, by project name or uuid\n                        (023). Needed only when several windows are connected\n                        and none can be named by the daemon's default.\n  --instance INSTANCE   The same choice spelled as the window key `bridge\n                        status` prints — the way to reach one window when no\n                        project can be read yet.\n  --out DIR             Directory for report.json (created if missing). Default:\n                        checkup.\n  --port PORT           Daemon port (default 61190).\n  --library LIBRARY     The curated shelf the facts-driven sections read\n                        (default: blocklib/parts.json). `未审器件` uses it to say\n                        which facts a part is missing, and whether the LCSC\n                        channel has a datasheet link.\n  --intent PATH         The DesignIntent contract to read (090 A1) — what the\n                        board is *for*: rail voltages/currents, each chain's\n                        polarity and closure, the blocks and the decisions\n                        behind them. Default: ~/.boardwise/design-\n                        intent/<projectUuid>.json when that file exists. checkup\n                        only **reads** it (regeneration is `boardwise arch\n                        --intent`), and the report's `intent` section names\n                        every slot it still owes.\n  --strict              Opt-in re-computation guard for the offline path (541\n                        R2): before this run reads a model, take an output lock\n                        or write a report, compare the frozen `run.json`\n                        baseline in `--out` (project archive + library +\n                        interconnect digests, the engine's ruleset/rulebody\n                        fingerprints and the DesignIntent contract) with the one\n                        this invocation would use. No manifest yet → run. Same\n                        baseline → the run is **refused** with exit 2 (`reject-\n                        use-existing`; `reject-needs-new-evidence` once that\n                        baseline already has two reviews) instead of re-deciding\n                        the same board. New evidence → new run, and `run-\n                        diff.json` says which variable moved. Only `checkup\n                        --file` supports it: the online tiers refuse it with\n                        exit 2 before reaching the daemon, and without this flag\n                        nothing is read or written differently.\n  --resume RUN_ID       Continue an interrupted review from the partial left by\n                        an aborted run in the same `--out`. The value is the\n                        32-hex runId printed at the interrupt (the partial's\n                        file-name stem), matched verbatim. Only a previous run\n                        that was `aborted` may be resumed: the completed\n                        schematic boards are carried verbatim and marked\n                        `resumed`, a completed PCB unit is carried with the full\n                        checkpoint its partial froze (section entry, finding\n                        rows, rule errors) while only its geometry is read again\n                        for the canvas, and the merged report is the same one an\n                        uninterrupted run of the same input, rules and board\n                        scope would have produced (plus the additive\n                        `source.resume` provenance). A partial whose PCB unit\n                        has no checkpoint is refused by name rather than\n                        guessed. Two paths only: `--file` (B10A/B10B, offline)\n                        and the live `project-file` tier (B11B,\n                        `sys.get_project_file`). A live partial is `scope=live-\n                        project-file` and freezes the downloaded archive's\n                        SHA-256/bytes plus the host projectUuid, the engine\n                        fingerprints, library / intent / interconnect digests\n                        and the explicit board scope; those are compared\n                        **after** the download and **before** DRC, and any\n                        change refuses the splice with exit 2 without writing a\n                        report or touching the old partial. A live run whose\n                        DRC/render stage answers NO_CONNECTOR stops as an\n                        interrupt (exit 3, `interrupt.type=NO_CONNECTOR`) and\n                        leaves a resumable partial. The per-page and netlist\n                        tiers, and a live invocation with no such partial, are\n                        refused by name without contacting the daemon. The old\n                        partial is never rewritten; the progress runId is always\n                        new.\n  --new-evidence REASON\n                        Declare why this `--strict` run is new evidence over the\n                        previous one (541 R2). Only `archive-bytes-changed`\n                        exists: the project archive was re-exported. The\n                        declaration is **checked**, never trusted — the current\n                        file's SHA-256 must differ from the previous run's,\n                        otherwise the run is refused with exit 2 (`reject-\n                        evidence-not-new`). Requires `--strict`; any other\n                        reason is refused by the argument parser.\n  --aesthetics          Turn the layout aesthetics section on for this run only\n                        (five axes, 1-5 + evidence each). Overrides `config`'s\n                        review.aesthetics; the section is absent when the switch\n                        is off.\n  --no-aesthetics       Turn it off for this run only, whatever the\n                        configuration says.\n  --timings             Opt-in stage timing (B03), off by default. With the\n                        flag, one JSON line per stage (model / drc /\n                        architecture / rules / pcb / canvas / write) goes to\n                        stderr and `report.json` gains an additive `timing`\n                        section; a stage that did not run is `skipped`, a failed\n                        one is `error`, never a successful 0 ms. Without the\n                        flag nothing is measured, printed or written:\n                        report.json, the console and the exit code are exactly\n                        the ones this command had before. Observation only — no\n                        phase is re-ordered or optimised, and `write` is the one\n                        stage whose duration is stderr-only because report.json\n                        is that stage's own product (the report says `not-\n                        recorded`, it does not estimate).\n",
+            "help": "usage: boardwise checkup [-h] [--file PATH] [--safety-plan PLAN] [--board UUID]\n                         [--interconnect PATH] [--project PROJECT]\n                         [--instance INSTANCE] [--out DIR] [--port PORT]\n                         [--library LIBRARY] [--intent PATH]\n                         [--waive-selection-once REF REASON] [--strict]\n                         [--resume RUN_ID] [--new-evidence REASON]\n                         [--aesthetics | --no-aesthetics] [--timings]\n\noptions:\n  -h, --help            show this help message and exit\n  --file PATH           Offline fallback: an exported .epro2 to report on, with\n                        no editor and no daemon involved. Mutually exclusive\n                        with --project/--instance.\n  --safety-plan PLAN    核对一份已确认的安规计划，并把原始 boardwise.safetyPlanResult/1 写入本次\n                        report.json 的 safetyPlan 节；只支持离线 --file，不能与\n                        --strict、--resume、--board\n                        或覆盖本次输出机器文件的路径合用。计划缺失时保持默认安规提示。\n  --board UUID          Review just the board whose container-declared BOARD\n                        uuid is this value. Repeat for several boards; the order\n                        is the argv order. The value is matched verbatim — a\n                        title, a page uuid or a position is not an address. An\n                        explicit scope always leaves the project incomplete\n                        (`completion.verdict: incomplete`, exit 3 when no\n                        ERROR), because only the selected boards were read, not\n                        the whole project. Supported offline (`--file`) and on\n                        the live **project-file** tier (B11A: the downloaded\n                        whole-project archive carries BOARD uuids and each\n                        BoardRef's page_uuids); the live per-page and netlist\n                        tiers are refused by name (`board-unsupported-tier`)\n                        because their page/netlist models prove no board\n                        identity. Under a scope only the selected pages are\n                        opened/rendered for DRC and canvas, and only the PCB\n                        document the archive links to the selected board is read\n                        — never a title match and never the first PCB in the\n                        list. Without this flag the whole project is reviewed\n                        exactly as before and no `scope` key is written.\n  --interconnect PATH   The explicit cross-board declaration to read and\n                        disclose (041 S2): a JSON file naming which net on which\n                        board is tied to which net on another board. Only the\n                        offline `--file` path reads it — the online paths refuse\n                        it rather than answering from a project with no stable\n                        model to check it against. `source.crossBoardNets` and\n                        `report.md` then carry the same `provenCount`/`proven`\n                        disclosure `review --md` prints; no finding, severity or\n                        verdict moves.\n  --project PROJECT     Which editor window to read, by project name or uuid\n                        (023). Needed only when several windows are connected\n                        and none can be named by the daemon's default.\n  --instance INSTANCE   The same choice spelled as the window key `bridge\n                        status` prints — the way to reach one window when no\n                        project can be read yet.\n  --out DIR             Directory for report.json (created if missing). Default:\n                        checkup.\n  --port PORT           Daemon port (default 61190).\n  --library LIBRARY     The curated shelf the facts-driven sections read\n                        (default: blocklib/parts.json). `未审器件` uses it to say\n                        which facts a part is missing, and whether the LCSC\n                        channel has a datasheet link.\n  --intent PATH         The DesignIntent contract to read (090 A1) — what the\n                        board is *for*: rail voltages/currents, each chain's\n                        polarity and closure, the blocks and the decisions\n                        behind them. Default: ~/.boardwise/design-\n                        intent/<projectUuid>.json when that file exists. checkup\n                        only **reads** it (regeneration is `boardwise arch\n                        --intent`), and the report's `intent` section names\n                        every slot it still owes.\n  --waive-selection-once REF REASON\n                        For this offline run only, waive automatic selection\n                        requests for a unique designator. Repeat for other\n                        parts. Does not change the intent contract, electrical\n                        checks or reviewer marks.\n  --strict              Opt-in re-computation guard for the offline path (541\n                        R2): before this run reads a model, take an output lock\n                        or write a report, compare the frozen `run.json`\n                        baseline in `--out` (project archive + library +\n                        interconnect digests, the engine's ruleset/rulebody\n                        fingerprints and the DesignIntent contract) with the one\n                        this invocation would use. No manifest yet → run. Same\n                        baseline → the run is **refused** with exit 2 (`reject-\n                        use-existing`; `reject-needs-new-evidence` once that\n                        baseline already has two reviews) instead of re-deciding\n                        the same board. New evidence → new run, and `run-\n                        diff.json` says which variable moved. Only `checkup\n                        --file` supports it: the online tiers refuse it with\n                        exit 2 before reaching the daemon, and without this flag\n                        nothing is read or written differently.\n  --resume RUN_ID       Continue an interrupted review from the partial left by\n                        an aborted run in the same `--out`. The value is the\n                        32-hex runId printed at the interrupt (the partial's\n                        file-name stem), matched verbatim. Only a previous run\n                        that was `aborted` may be resumed: the completed\n                        schematic boards are carried verbatim and marked\n                        `resumed`, a completed PCB unit is carried with the full\n                        checkpoint its partial froze (section entry, finding\n                        rows, rule errors) while only its geometry is read again\n                        for the canvas, and the merged report is the same one an\n                        uninterrupted run of the same input, rules and board\n                        scope would have produced (plus the additive\n                        `source.resume` provenance). A partial whose PCB unit\n                        has no checkpoint is refused by name rather than\n                        guessed. Two paths only: `--file` (B10A/B10B, offline)\n                        and the live `project-file` tier (B11B,\n                        `sys.get_project_file`). A live partial is `scope=live-\n                        project-file` and freezes the downloaded archive's\n                        SHA-256/bytes plus the host projectUuid, the engine\n                        fingerprints, library / intent / interconnect digests\n                        and the explicit board scope; those are compared\n                        **after** the download and **before** DRC, and any\n                        change refuses the splice with exit 2 without writing a\n                        report or touching the old partial. A live run whose\n                        DRC/render stage answers NO_CONNECTOR stops as an\n                        interrupt (exit 3, `interrupt.type=NO_CONNECTOR`) and\n                        leaves a resumable partial. The per-page and netlist\n                        tiers, and a live invocation with no such partial, are\n                        refused by name without contacting the daemon. The old\n                        partial is never rewritten; the progress runId is always\n                        new.\n  --new-evidence REASON\n                        Declare why this `--strict` run is new evidence over the\n                        previous one (541 R2). Only `archive-bytes-changed`\n                        exists: the project archive was re-exported. The\n                        declaration is **checked**, never trusted — the current\n                        file's SHA-256 must differ from the previous run's,\n                        otherwise the run is refused with exit 2 (`reject-\n                        evidence-not-new`). Requires `--strict`; any other\n                        reason is refused by the argument parser.\n  --aesthetics          Turn the layout aesthetics section on for this run only\n                        (five axes, 1-5 + evidence each). Overrides `config`'s\n                        review.aesthetics; the section is absent when the switch\n                        is off.\n  --no-aesthetics       Turn it off for this run only, whatever the\n                        configuration says.\n  --timings             Opt-in stage timing (B03), off by default. With the\n                        flag, one JSON line per stage (model / drc /\n                        architecture / rules / pcb / canvas / write) goes to\n                        stderr and `report.json` gains an additive `timing`\n                        section; a stage that did not run is `skipped`, a failed\n                        one is `error`, never a successful 0 ms. Without the\n                        flag nothing is measured, printed or written:\n                        report.json, the console and the exit code are exactly\n                        the ones this command had before. Observation only — no\n                        phase is re-ordered or optimised, and `write` is the one\n                        stage whose duration is stderr-only because report.json\n                        is that stage's own product (the report says `not-\n                        recorded`, it does not estimate).\n",
             "actions": [
               {
                 "optionStrings": [
@@ -235,6 +291,20 @@
                 "required": false,
                 "help": "Offline fallback: an exported .epro2 to report on, with no editor and no daemon involved. Mutually exclusive with --project/--instance.",
                 "metavar": "'PATH'",
+                "choices": "None"
+              },
+              {
+                "optionStrings": [
+                  "--safety-plan"
+                ],
+                "dest": "safety_plan",
+                "nargs": "None",
+                "const": "None",
+                "default": "'==SUPPRESS=='",
+                "type": null,
+                "required": false,
+                "help": "核对一份已确认的安规计划，并把原始 boardwise.safetyPlanResult/1 写入本次 report.json 的 safetyPlan 节；只支持离线 --file，不能与 --strict、--resume、--board 或覆盖本次输出机器文件的路径合用。计划缺失时保持默认安规提示。",
+                "metavar": "'PLAN'",
                 "choices": "None"
               },
               {
@@ -347,6 +417,20 @@
                 "required": false,
                 "help": "The DesignIntent contract to read (090 A1) — what the board is *for*: rail voltages/currents, each chain's polarity and closure, the blocks and the decisions behind them. Default: ~/.boardwise/design-intent/<projectUuid>.json when that file exists. checkup only **reads** it (regeneration is `boardwise arch --intent`), and the report's `intent` section names every slot it still owes.",
                 "metavar": "'PATH'",
+                "choices": "None"
+              },
+              {
+                "optionStrings": [
+                  "--waive-selection-once"
+                ],
+                "dest": "waive_selection_once",
+                "nargs": "2",
+                "const": "None",
+                "default": "'==SUPPRESS=='",
+                "type": null,
+                "required": false,
+                "help": "For this offline run only, waive automatic selection requests for a unique designator. Repeat for other parts. Does not change the intent contract, electrical checks or reviewer marks.",
+                "metavar": "('REF', 'REASON')",
                 "choices": "None"
               },
               {
@@ -5000,7 +5084,7 @@
             "description": null,
             "epilog": null,
             "helpWidth": 80,
-            "help": "usage: boardwise pcb [-h] {gate,net-path,connection,path} ...\n\npositional arguments:\n  {gate,net-path,connection,path}\n    gate                Run the host PCB DRC and a fresh checkup against the\n                        active board and report one verdict (0 GREEN / 2 RED / 3\n                        cannot be stated).\n    net-path            Offline copper-path evidence between two pads of one\n                        board (0 CONNECTED / 2 NOT_PROVEN / 3 INDETERMINATE or\n                        refused).\n    connection          Online, read-only host evidence that two pads sit on the\n                        same copper (0 CONNECTED / 2 NOT_PROVEN / 3\n                        INDETERMINATE or refused).\n    path                Online, read-only multi-hop copper path between two pads\n                        (0 CONNECTED / 2 NOT_PROVEN / 3 INDETERMINATE or\n                        refused).\n\noptions:\n  -h, --help            show this help message and exit\n",
+            "help": "usage: boardwise pcb [-h]\n                     {gate,net-path,connection,path,power-loop,net-clearance} ...\n\npositional arguments:\n  {gate,net-path,connection,path,power-loop,net-clearance}\n    gate                Run the host PCB DRC and a fresh checkup against the\n                        active board and report one verdict (0 GREEN / 2 RED / 3\n                        cannot be stated).\n    net-path            Offline copper-path evidence between two pads of one\n                        board (0 CONNECTED / 2 NOT_PROVEN / 3 INDETERMINATE or\n                        refused).\n    connection          Online, read-only host evidence that two pads sit on the\n                        same copper (0 CONNECTED / 2 NOT_PROVEN / 3\n                        INDETERMINATE or refused).\n    path                Online, read-only multi-hop copper path between two pads\n                        (0 CONNECTED / 2 NOT_PROVEN / 3 INDETERMINATE or\n                        refused).\n    power-loop          Offline DC estimate of a declared supply/sense/return\n                        loop (0 estimated / 2 partial / 3 refused).\n    net-clearance       Offline closest cross-net copper of one declared pair (0\n                        measured / 2 partial / 3 refused).\n\noptions:\n  -h, --help            show this help message and exit\n",
             "actions": [
               {
                 "optionStrings": [
@@ -5113,7 +5197,7 @@
                     "description": "Read-only, offline, no report file: is there an ordered chain of the copper primitives this batch supports (pad, straight track, via) that physically joins these two pads of this net on this board? The answer is machine JSON on stdout and one of three verdicts. CONNECTED means a path was walked; every hop shares a copper layer and the pair's copper bodies meet under the repository's own measurement, and a net *name* is never the evidence. NOT_PROVEN means the supported graph had no path **and** nothing unknown could change that — it says 「this batch's copper inventory did not prove a connection」, not 「开路」: copper pour, PLANE layers and ARC copper are outside the graph (see `ignored` and `scope`), so read the JSON's `scope` before quoting a negative. INDETERMINATE means the input does not hold (a reference that is not REF.PAD, an unknown or ambiguous pad, two nets, or an unreadable layer table) or some evidence gap could overturn a negative answer. `FILE` must be an .epro2 archive or an .eprj3 folder project — KiCad, a lone .epcb2 and the live editor are refused by name, because this batch reads archives only. A container with several boards needs `--board`, matched verbatim against the title or board uuid the review runner reports; the first board is never assumed. This batch does not expose --through, --layer, --json or --project: order and measurement are the core batch's next step, and a loose flag would promise evidence that is not there.",
                     "epilog": null,
                     "helpWidth": 80,
-                    "help": "usage: boardwise pcb net-path [-h] --from REF.PAD --to REF.PAD\n                              [--board TITLE_OR_UUID]\n                              FILE\n\nRead-only, offline, no report file: is there an ordered chain of the copper\nprimitives this batch supports (pad, straight track, via) that physically joins\nthese two pads of this net on this board? The answer is machine JSON on stdout\nand one of three verdicts. CONNECTED means a path was walked; every hop shares a\ncopper layer and the pair's copper bodies meet under the repository's own\nmeasurement, and a net *name* is never the evidence. NOT_PROVEN means the\nsupported graph had no path **and** nothing unknown could change that — it says\n「this batch's copper inventory did not prove a connection」, not 「开路」: copper\npour, PLANE layers and ARC copper are outside the graph (see `ignored` and\n`scope`), so read the JSON's `scope` before quoting a negative. INDETERMINATE\nmeans the input does not hold (a reference that is not REF.PAD, an unknown or\nambiguous pad, two nets, or an unreadable layer table) or some evidence gap\ncould overturn a negative answer. `FILE` must be an .epro2 archive or an .eprj3\nfolder project — KiCad, a lone .epcb2 and the live editor are refused by name,\nbecause this batch reads archives only. A container with several boards needs\n`--board`, matched verbatim against the title or board uuid the review runner\nreports; the first board is never assumed. This batch does not expose --through,\n--layer, --json or --project: order and measurement are the core batch's next\nstep, and a loose flag would promise evidence that is not there.\n\npositional arguments:\n  FILE                  An .epro2 archive or an .eprj3 folder project (read-\n                        only).\n\noptions:\n  -h, --help            show this help message and exit\n  --from REF.PAD        Start pad as DESIGNATOR.PAD, for example U9.2.\n  --to REF.PAD          Destination pad as DESIGNATOR.PAD, for example CN3.1.\n  --board TITLE_OR_UUID\n                        Which board to ask about, by title or board uuid.\n                        Required when the container holds more than one board; a\n                        name that matches nothing or several boards is refused,\n                        never resolved by position.\n",
+                    "help": "usage: boardwise pcb net-path [-h] --from REF.PAD --to REF.PAD\n                              [--board TITLE_OR_UUID] [--return-evidence]\n                              FILE\n\nRead-only, offline, no report file: is there an ordered chain of the copper\nprimitives this batch supports (pad, straight track, via) that physically joins\nthese two pads of this net on this board? The answer is machine JSON on stdout\nand one of three verdicts. CONNECTED means a path was walked; every hop shares a\ncopper layer and the pair's copper bodies meet under the repository's own\nmeasurement, and a net *name* is never the evidence. NOT_PROVEN means the\nsupported graph had no path **and** nothing unknown could change that — it says\n「this batch's copper inventory did not prove a connection」, not 「开路」: copper\npour, PLANE layers and ARC copper are outside the graph (see `ignored` and\n`scope`), so read the JSON's `scope` before quoting a negative. INDETERMINATE\nmeans the input does not hold (a reference that is not REF.PAD, an unknown or\nambiguous pad, two nets, or an unreadable layer table) or some evidence gap\ncould overturn a negative answer. `FILE` must be an .epro2 archive or an .eprj3\nfolder project — KiCad, a lone .epcb2 and the live editor are refused by name,\nbecause this batch reads archives only. A container with several boards needs\n`--board`, matched verbatim against the title or board uuid the review runner\nreports; the first board is never assumed. This batch does not expose --through,\n--layer, --json or --project: order and measurement are the core batch's next\nstep, and a loose flag would promise evidence that is not there.\n\npositional arguments:\n  FILE                  An .epro2 archive or an .eprj3 folder project (read-\n                        only).\n\noptions:\n  -h, --help            show this help message and exit\n  --from REF.PAD        Start pad as DESIGNATOR.PAD, for example U9.2.\n  --to REF.PAD          Destination pad as DESIGNATOR.PAD, for example CN3.1.\n  --board TITLE_OR_UUID\n                        Which board to ask about, by title or board uuid.\n                        Required when the container holds more than one board; a\n                        name that matches nothing or several boards is refused,\n                        never resolved by position.\n  --return-evidence     Add returnEvidence on via and poured copper dependence\n                        without changing the verdict or exit code.\n",
                     "actions": [
                       {
                         "optionStrings": [
@@ -5182,6 +5266,20 @@
                         "required": false,
                         "help": "Which board to ask about, by title or board uuid. Required when the container holds more than one board; a name that matches nothing or several boards is refused, never resolved by position.",
                         "metavar": "'TITLE_OR_UUID'",
+                        "choices": "None"
+                      },
+                      {
+                        "optionStrings": [
+                          "--return-evidence"
+                        ],
+                        "dest": "return_evidence",
+                        "nargs": "0",
+                        "const": "True",
+                        "default": "False",
+                        "type": null,
+                        "required": false,
+                        "help": "Add returnEvidence on via and poured copper dependence without changing the verdict or exit code.",
+                        "metavar": "None",
                         "choices": "None"
                       }
                     ]
@@ -5384,6 +5482,176 @@
                         "required": false,
                         "help": "Write the same JSON to PATH instead of stdout, through a temporary file in the same directory and an atomic replace. The parent directory may be created; a failed write exits 3 without printing a state and names the temporary file it left behind.",
                         "metavar": "'PATH'",
+                        "choices": "None"
+                      }
+                    ]
+                  },
+                  "power-loop": {
+                    "prog": "boardwise pcb power-loop",
+                    "description": "Read a declared DC loop offline and print boardwise.pcbPowerLoop/1 JSON. Each leg requires a single-layer chain of straight tracks. The unloaded sense tap must share the start and a prefix of the supply path. The 20 °C estimate covers track copper only. Vias, pours and uncertain current splits prevent estimation. Exit 0 for an estimate, 2 for partial evidence and 3 for rejected input or board selection.",
+                    "epilog": null,
+                    "helpWidth": 80,
+                    "help": "usage: boardwise pcb power-loop [-h] --conditions FILE [--board TITLE_OR_UUID]\n                                FILE\n\nRead a declared DC loop offline and print boardwise.pcbPowerLoop/1 JSON. Each\nleg requires a single-layer chain of straight tracks. The unloaded sense tap\nmust share the start and a prefix of the supply path. The 20 °C estimate covers\ntrack copper only. Vias, pours and uncertain current splits prevent estimation.\nExit 0 for an estimate, 2 for partial evidence and 3 for rejected input or board\nselection.\n\npositional arguments:\n  FILE                  An .epro2 archive or an .eprj3 folder project (read-\n                        only).\n\noptions:\n  -h, --help            show this help message and exit\n  --conditions FILE     UTF-8 JSON object with supply, sense and return REF.PAD\n                        pairs, positive current_a and copper_um, and\n                        sense_current_a set to 0.\n  --board TITLE_OR_UUID\n                        Select one board by exact title or board UUID. Required\n                        for multiple boards.\n",
+                    "actions": [
+                      {
+                        "optionStrings": [
+                          "-h",
+                          "--help"
+                        ],
+                        "dest": "help",
+                        "nargs": "0",
+                        "const": "None",
+                        "default": "'==SUPPRESS=='",
+                        "type": null,
+                        "required": false,
+                        "help": "show this help message and exit",
+                        "metavar": "None",
+                        "choices": "None"
+                      },
+                      {
+                        "optionStrings": [],
+                        "dest": "file",
+                        "nargs": "None",
+                        "const": "None",
+                        "default": "None",
+                        "type": null,
+                        "required": true,
+                        "help": "An .epro2 archive or an .eprj3 folder project (read-only).",
+                        "metavar": "'FILE'",
+                        "choices": "None"
+                      },
+                      {
+                        "optionStrings": [
+                          "--conditions"
+                        ],
+                        "dest": "conditions",
+                        "nargs": "None",
+                        "const": "None",
+                        "default": "None",
+                        "type": null,
+                        "required": true,
+                        "help": "UTF-8 JSON object with supply, sense and return REF.PAD pairs, positive current_a and copper_um, and sense_current_a set to 0.",
+                        "metavar": "'FILE'",
+                        "choices": "None"
+                      },
+                      {
+                        "optionStrings": [
+                          "--board"
+                        ],
+                        "dest": "board",
+                        "nargs": "None",
+                        "const": "None",
+                        "default": "''",
+                        "type": null,
+                        "required": false,
+                        "help": "Select one board by exact title or board UUID. Required for multiple boards.",
+                        "metavar": "'TITLE_OR_UUID'",
+                        "choices": "None"
+                      }
+                    ]
+                  },
+                  "net-clearance": {
+                    "prog": "boardwise pcb net-clearance",
+                    "description": "Measure two nets on one offline board. The JSON (boardwise.pcbNetClearance/1) reports same-layer and projected distances separately. Edge coordinates require supported rectangular pads. Missing product conditions leave the optional gap screen pending. Check screen.status and ipc.status independently. Exit 0 means complete evidence, even for a failed screen. Exit 2 means partial evidence or a usage error. Exit 3 means refused input. This is a planar measurement only.",
+                    "epilog": null,
+                    "helpWidth": 80,
+                    "help": "usage: boardwise pcb net-clearance [-h] --net-a NET --net-b NET\n                                   [--conditions FILE] [--safety-gap FILE]\n                                   [--board TITLE_OR_UUID]\n                                   FILE\n\nMeasure two nets on one offline board. The JSON (boardwise.pcbNetClearance/1)\nreports same-layer and projected distances separately. Edge coordinates require\nsupported rectangular pads. Missing product conditions leave the optional gap\nscreen pending. Check screen.status and ipc.status independently. Exit 0 means\ncomplete evidence, even for a failed screen. Exit 2 means partial evidence or a\nusage error. Exit 3 means refused input. This is a planar measurement only.\n\npositional arguments:\n  FILE                  An .epro2 archive or an .eprj3 folder project (read-\n                        only).\n\noptions:\n  -h, --help            show this help message and exit\n  --net-a NET           One net of the pair, by its exact net name (for example\n                        HV).\n  --net-b NET           The other net of the pair, by its exact net name (for\n                        example LV).\n  --conditions FILE     UTF-8 JSON with conditions (workingVoltageV,\n                        pollutionDegree, insulationType, altitudeM) and rails\n                        (net names mapped to numeric volts). Omitted fields\n                        leave the screen pending.\n  --safety-gap FILE     UTF-8 JSON boardwise.safetyGap/1 table (groupA, groupB,\n                        minimumMm) for the same pair. The minimum is the\n                        caller's; none is supplied here.\n  --board TITLE_OR_UUID\n                        Which board to ask about, by title or board uuid.\n                        Required when the container holds more than one board; a\n                        name that matches nothing or several boards is refused,\n                        never resolved by position.\n",
+                    "actions": [
+                      {
+                        "optionStrings": [
+                          "-h",
+                          "--help"
+                        ],
+                        "dest": "help",
+                        "nargs": "0",
+                        "const": "None",
+                        "default": "'==SUPPRESS=='",
+                        "type": null,
+                        "required": false,
+                        "help": "show this help message and exit",
+                        "metavar": "None",
+                        "choices": "None"
+                      },
+                      {
+                        "optionStrings": [],
+                        "dest": "file",
+                        "nargs": "None",
+                        "const": "None",
+                        "default": "None",
+                        "type": null,
+                        "required": true,
+                        "help": "An .epro2 archive or an .eprj3 folder project (read-only).",
+                        "metavar": "'FILE'",
+                        "choices": "None"
+                      },
+                      {
+                        "optionStrings": [
+                          "--net-a"
+                        ],
+                        "dest": "net_a",
+                        "nargs": "None",
+                        "const": "None",
+                        "default": "None",
+                        "type": null,
+                        "required": true,
+                        "help": "One net of the pair, by its exact net name (for example HV).",
+                        "metavar": "'NET'",
+                        "choices": "None"
+                      },
+                      {
+                        "optionStrings": [
+                          "--net-b"
+                        ],
+                        "dest": "net_b",
+                        "nargs": "None",
+                        "const": "None",
+                        "default": "None",
+                        "type": null,
+                        "required": true,
+                        "help": "The other net of the pair, by its exact net name (for example LV).",
+                        "metavar": "'NET'",
+                        "choices": "None"
+                      },
+                      {
+                        "optionStrings": [
+                          "--conditions"
+                        ],
+                        "dest": "conditions",
+                        "nargs": "None",
+                        "const": "None",
+                        "default": "None",
+                        "type": null,
+                        "required": false,
+                        "help": "UTF-8 JSON with conditions (workingVoltageV, pollutionDegree, insulationType, altitudeM) and rails (net names mapped to numeric volts). Omitted fields leave the screen pending.",
+                        "metavar": "'FILE'",
+                        "choices": "None"
+                      },
+                      {
+                        "optionStrings": [
+                          "--safety-gap"
+                        ],
+                        "dest": "safety_gap",
+                        "nargs": "None",
+                        "const": "None",
+                        "default": "None",
+                        "type": null,
+                        "required": false,
+                        "help": "UTF-8 JSON boardwise.safetyGap/1 table (groupA, groupB, minimumMm) for the same pair. The minimum is the caller's; none is supplied here.",
+                        "metavar": "'FILE'",
+                        "choices": "None"
+                      },
+                      {
+                        "optionStrings": [
+                          "--board"
+                        ],
+                        "dest": "board",
+                        "nargs": "None",
+                        "const": "None",
+                        "default": "''",
+                        "type": null,
+                        "required": false,
+                        "help": "Which board to ask about, by title or board uuid. Required when the container holds more than one board; a name that matches nothing or several boards is refused, never resolved by position.",
+                        "metavar": "'TITLE_OR_UUID'",
                         "choices": "None"
                       }
                     ]
@@ -5952,7 +6220,7 @@
                     "description": "191A: the datasheet gate's second exit. A part the shelf cannot judge stops the review (`unreviewed_parts` → `verdict: incomplete`); the other way out is to **state that it need not be judged**. The acceptance is written into the DesignIntent contract (`acceptedUnknown[]`: part / reason / who / when / board), which is the file `checkup` already reads — so the next run moves that part out of `unreviewed_parts` into the report's `accepted_unknown[]`, stops being `incomplete` because of it, and still says 「另有 N 颗工程师接受未审」 in the quotable conclusion. `--reason` is mandatory (an acceptance with no reason would be a silent pass); `--revoke` takes one back. A contract entry whose part the drawing no longer has is kept and marked `stale` rather than deleted. Exit 0 written / 2 unusable input, a missing `--reason`, or a `--revoke` with nothing to revoke.",
                     "epilog": null,
                     "helpWidth": 80,
-                    "help": "usage: boardwise parts accept-unknown [-h] [--reason TEXT] [--board 名]\n                                      [--revoke] [--file PATH] [--intent PATH]\n                                      [--who WHO] [--library LIBRARY]\n                                      [--json PATH]\n                                      part\n\n191A: the datasheet gate's second exit. A part the shelf cannot judge stops the\nreview (`unreviewed_parts` → `verdict: incomplete`); the other way out is to\n**state that it need not be judged**. The acceptance is written into the\nDesignIntent contract (`acceptedUnknown[]`: part / reason / who / when / board),\nwhich is the file `checkup` already reads — so the next run moves that part out\nof `unreviewed_parts` into the report's `accepted_unknown[]`, stops being\n`incomplete` because of it, and still says 「另有 N 颗工程师接受未审」 in the quotable\nconclusion. `--reason` is mandatory (an acceptance with no reason would be a\nsilent pass); `--revoke` takes one back. A contract entry whose part the drawing\nno longer has is kept and marked `stale` rather than deleted. Exit 0 written / 2\nunusable input, a missing `--reason`, or a `--revoke` with nothing to revoke.\n\npositional arguments:\n  part               MPN 或位号（checkup 的未审清单用这两个键认件）。\n\noptions:\n  -h, --help         show this help message and exit\n  --reason TEXT      这颗的哪些未知被接受、为什么。接受时**必填**（撤销不需要）：没有理由的接受就是静默变绿，本通道不准。\n  --board 名          只在这个板上接受（多板工程用；单板工程可省，省了就是全板）。\n  --revoke           撤销接受：从合同里删掉这条记录。合同里没有它 → exit 2（目标缺失就停，不算已撤销）。\n  --file PATH        工程（.epro2 / .eprj3 目录）——只读：用它解析合同默认路径（和 checkup\n                     同一份），并核对令牌是否真在这块板上。\n  --intent PATH      显式指定合同路径（优先于 --file 推出的默认路径）。\n  --who WHO          谁接受的（默认取本机用户名，纯审计字段）。\n  --library LIBRARY  解析默认合同路径时用的货架（默认 blocklib/parts.json）。\n  --json PATH        Write the machine-readable result（`-` = stdout）。\n",
+                    "help": "usage: boardwise parts accept-unknown [-h] [--save-selection] [--reason TEXT]\n                                      [--board 名] [--revoke] [--file PATH]\n                                      [--intent PATH] [--who WHO]\n                                      [--library LIBRARY] [--json PATH]\n                                      part\n\n191A: the datasheet gate's second exit. A part the shelf cannot judge stops the\nreview (`unreviewed_parts` → `verdict: incomplete`); the other way out is to\n**state that it need not be judged**. The acceptance is written into the\nDesignIntent contract (`acceptedUnknown[]`: part / reason / who / when / board),\nwhich is the file `checkup` already reads — so the next run moves that part out\nof `unreviewed_parts` into the report's `accepted_unknown[]`, stops being\n`incomplete` because of it, and still says 「另有 N 颗工程师接受未审」 in the quotable\nconclusion. `--reason` is mandatory (an acceptance with no reason would be a\nsilent pass); `--revoke` takes one back. A contract entry whose part the drawing\nno longer has is kept and marked `stale` rather than deleted. Exit 0 written / 2\nunusable input, a missing `--reason`, or a `--revoke` with nothing to revoke.\n\npositional arguments:\n  part               MPN 或位号（checkup 的未审清单用这两个键认件）。\n\noptions:\n  -h, --help         show this help message and exit\n  --save-selection   Explicitly save a project-scoped selection waiver in\n                     --intent for a designator in --file. Reuse requires the\n                     same project, board, part and pin connections. Combine with\n                     --revoke to withdraw it.\n  --reason TEXT      这颗的哪些未知被接受、为什么。接受时**必填**（撤销不需要）：没有理由的接受就是静默变绿，本通道不准。\n  --board 名          只在这个板上接受（多板工程用；单板工程可省，省了就是全板）。\n  --revoke           撤销接受：从合同里删掉这条记录。合同里没有它 → exit 2（目标缺失就停，不算已撤销）。\n  --file PATH        工程（.epro2 / .eprj3 目录）——只读：用它解析合同默认路径（和 checkup\n                     同一份），并核对令牌是否真在这块板上。\n  --intent PATH      显式指定合同路径（优先于 --file 推出的默认路径）。\n  --who WHO          谁接受的（默认取本机用户名，纯审计字段）。\n  --library LIBRARY  解析默认合同路径时用的货架（默认 blocklib/parts.json）。\n  --json PATH        Write the machine-readable result（`-` = stdout）。\n",
                     "actions": [
                       {
                         "optionStrings": [
@@ -5978,6 +6246,20 @@
                         "type": null,
                         "required": true,
                         "help": "MPN 或位号（checkup 的未审清单用这两个键认件）。",
+                        "metavar": "None",
+                        "choices": "None"
+                      },
+                      {
+                        "optionStrings": [
+                          "--save-selection"
+                        ],
+                        "dest": "save_selection",
+                        "nargs": "0",
+                        "const": "True",
+                        "default": "'==SUPPRESS=='",
+                        "type": null,
+                        "required": false,
+                        "help": "Explicitly save a project-scoped selection waiver in --intent for a designator in --file. Reuse requires the same project, board, part and pin connections. Combine with --revoke to withdraw it.",
                         "metavar": "None",
                         "choices": "None"
                       },

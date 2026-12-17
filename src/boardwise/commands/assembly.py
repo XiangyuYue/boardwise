@@ -413,6 +413,15 @@ def register_pcb_parser(sub: Any) -> None:
             "several boards is refused, never resolved by position."
         ),
     )
+    net_path.add_argument(
+        "--return-evidence",
+        dest="return_evidence",
+        action="store_true",
+        help=(
+            "Add returnEvidence on via and poured copper dependence without "
+            "changing the verdict or exit code."
+        ),
+    )
 
     connection = pcb_sub.add_parser(
         "connection",
@@ -574,6 +583,111 @@ def register_pcb_parser(sub: Any) -> None:
         ),
     )
 
+    power_loop = pcb_sub.add_parser(
+        "power-loop",
+        help=(
+            "Offline DC estimate of a declared supply/sense/return loop "
+            "(0 estimated / 2 partial / 3 refused)."
+        ),
+        description=(
+            "Read a declared DC loop offline and print boardwise.pcbPowerLoop/1 JSON. "
+            "Each leg requires a single-layer chain of straight tracks. The unloaded "
+            "sense tap must share the start and a prefix of the supply path. "
+            "The 20 °C estimate covers track copper only. Vias, pours and uncertain "
+            "current splits prevent estimation. Exit 0 for an estimate, 2 for partial "
+            "evidence and 3 for rejected input or board selection."
+        ),
+    )
+    power_loop.add_argument(
+        "file",
+        metavar="FILE",
+        help="An .epro2 archive or an .eprj3 folder project (read-only).",
+    )
+    power_loop.add_argument(
+        "--conditions",
+        required=True,
+        metavar="FILE",
+        help=(
+            "UTF-8 JSON object with supply, sense and return REF.PAD pairs, "
+            "positive current_a and copper_um, and sense_current_a set to 0."
+        ),
+    )
+    power_loop.add_argument(
+        "--board",
+        default="",
+        metavar="TITLE_OR_UUID",
+        help=(
+            "Select one board by exact title or board UUID. Required for multiple boards."
+        ),
+    )
+
+    clearance = pcb_sub.add_parser(
+        "net-clearance",
+        help=(
+            "Offline closest cross-net copper of one declared pair "
+            "(0 measured / 2 partial / 3 refused)."
+        ),
+        description=(
+            "Measure two nets on one offline board. The JSON "
+            "(boardwise.pcbNetClearance/1) reports same-layer and projected distances "
+            "separately. Edge coordinates require supported rectangular pads. Missing "
+            "product conditions leave the optional gap screen pending. Check "
+            "screen.status and ipc.status independently. Exit 0 means complete "
+            "evidence, even for a failed screen. Exit 2 means partial evidence or a "
+            "usage error. Exit 3 means refused input. This is a planar measurement "
+            "only."
+        ),
+    )
+    clearance.add_argument(
+        "file",
+        metavar="FILE",
+        help="An .epro2 archive or an .eprj3 folder project (read-only).",
+    )
+    clearance.add_argument(
+        "--net-a",
+        dest="net_a",
+        required=True,
+        metavar="NET",
+        help="One net of the pair, by its exact net name (for example HV).",
+    )
+    clearance.add_argument(
+        "--net-b",
+        dest="net_b",
+        required=True,
+        metavar="NET",
+        help="The other net of the pair, by its exact net name (for example LV).",
+    )
+    clearance.add_argument(
+        "--conditions",
+        default=None,
+        metavar="FILE",
+        help=(
+            "UTF-8 JSON with conditions (workingVoltageV, pollutionDegree, "
+            "insulationType, altitudeM) and rails (net names mapped to numeric "
+            "volts). Omitted fields leave the screen pending."
+        ),
+    )
+    clearance.add_argument(
+        "--safety-gap",
+        dest="safety_gap",
+        default=None,
+        metavar="FILE",
+        help=(
+            "UTF-8 JSON boardwise.safetyGap/1 table (groupA, groupB, minimumMm) for "
+            "the same pair. The minimum is the caller's; none is supplied here."
+        ),
+    )
+    clearance.add_argument(
+        "--board",
+        default="",
+        metavar="TITLE_OR_UUID",
+        help=(
+            "Which board to ask about, by title or board uuid. Required when the "
+            "container holds more than one board; a name that matches nothing or "
+            "several boards is refused, never resolved by position."
+        ),
+    )
+
 
 def dispatch_pcb(
     args: argparse.Namespace,
@@ -593,6 +707,14 @@ def dispatch_pcb(
         from .. import pcb_netpath
 
         return pcb_netpath.run_cli_net_path(args)
+    if getattr(args, "pcb_command", "") == "power-loop":
+        from .. import pcb_netpath
+
+        return pcb_netpath.run_cli_power_loop(args)
+    if getattr(args, "pcb_command", "") == "net-clearance":
+        from .. import pcb_netpath
+
+        return pcb_netpath.run_cli_net_clearance(args)
     return dispatch_pcb_gate(args, checkup=checkup, bridge=bridge)
 
 

@@ -660,8 +660,8 @@ def test_the_assembly_router_keeps_the_other_three_on_their_own_paths(
 def test_path_registers_after_connection_and_the_old_three_keep_their_order() -> None:
     top = _subparsers(cli.build_parser())
     assert list(_subparsers(top.choices["pcb"]).choices) == [
-        "gate", "net-path", "connection", "path",
-    ], "the new subcommand appends; the historical three do not move"
+        "gate", "net-path", "connection", "path", "power-loop", "net-clearance",
+    ], "068Q2d appends net-clearance after the five historical commands"
 
 
 def test_the_offline_and_direct_only_neighbours_are_unchanged() -> None:

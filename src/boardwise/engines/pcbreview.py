@@ -36,14 +36,21 @@ rules themselves arrive in 126b/126c.
 from __future__ import annotations
 
 import copy
+import json
 import math
 import time
+from dataclasses import replace
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
+from zipfile import BadZipFile
 
+from ..core import measure, measuremath, reviewmath
 from ..core.geometry import (
     FRAGMENT_KIND_EXTRA_RECORDS,
     FRAGMENT_KIND_STROKE_PIECE,
+    MIL_TO_MM,
+    BoardGeometry,
     Point,
 )
 from ..core.measure import read_stackup
@@ -1665,6 +1672,179 @@ def review_units(source_path: str | Path) -> list[tuple[str, str, Any, Any]]:
     (:func:`run_pcb_review`), whose behaviour is unchanged.
     """
     return _review_units(source_path)
+
+
+def parse_safety_json(raw: bytes) -> Any:
+    """A repeated key must not change the selected scope or the supplied limit."""
+    def unique_fields(pairs):
+        row = dict(pairs)
+        if len(row) != len(pairs):
+            raise ValueError("duplicate JSON key in safety input")
+        return row
+
+    try:
+        return json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_fields)
+    except RecursionError as exc:
+        raise ValueError("safety input nested too deeply") from exc
+
+
+def validate_safety_gap_table(table: object) -> dict:
+    fields = {"schema", "source", "groupA", "groupB", "minimumMm"}
+    if (not isinstance(table, dict) or table.keys() != fields
+            or table["schema"] != "boardwise.safetyGap/1"):
+        raise ValueError("safety-gap: expected exactly the fields of boardwise.safetyGap/1")
+    if not isinstance(table["source"], str) or not table["source"].strip():
+        raise ValueError("safety-gap: source must be non-empty")
+    for key in ("groupA", "groupB"):
+        names = table[key]
+        if (not isinstance(names, list) or not names
+                or any(not isinstance(n, str) or not n.strip() for n in names)
+                or len(set(names)) != len(names)):
+            raise ValueError(f"safety-gap: {key} must list distinct non-empty net names")
+    a, b = table["groupA"], table["groupB"]
+    if not set(a).isdisjoint(b):
+        raise ValueError("safety-gap: groupA and groupB must be disjoint")
+    if len(a) * len(b) > measuremath.MAX_OUTPUT_QUERIES:
+        raise ValueError(f"safety-gap: more than {measuremath.MAX_OUTPUT_QUERIES} pairs")
+    limit = table["minimumMm"]
+    if (type(limit) not in (int, float) or limit <= 0
+            or (isinstance(limit, float) and not math.isfinite(limit))):
+        raise ValueError("safety-gap: minimumMm must be a positive finite number")
+    return table
+
+
+def _safety_gap_copper(
+    board: BoardGeometry, names: list[str],
+) -> tuple[BoardGeometry, dict[str, list[str]]]:
+    """Exclude unproven shapes *before* minimisation so they cannot hide a known fail."""
+    layers = {
+        i: info for i, info in board.layers.items()
+        if type(i) is int and i > 0 and info.layer_id == i
+    }
+    view = replace(board, layers=layers, nets=board.nets.copy())
+    copper = {info.layer_id for info in read_stackup(view).copper_layers}
+    # Without a layer table only explicit EasyEDA face ids are evidence, not a via span.
+    allowed = copper if board.layers else {1, 2}
+    issues = {}
+    for name in names:
+        net = board.net(name)
+        reasons = issues[name] = []
+        if not net.element_count and not net.arcs:
+            reasons.append(f"{name}: no copper")
+        if net.arcs:
+            reasons.append(f"{name}: unmeasured ARC")
+        if net.pours:
+            # The kernel skips containment pairs. A different, distant pair cannot
+            # establish a lower bound. A POUR outline alone is not actual copper.
+            reasons.append(f"{name}: incomplete pour coverage")
+        tracks = [t for t in net.tracks if type(t.layer_id) is int and t.layer_id in allowed]
+        pours = [p for p in net.pours if type(p.layer_id) is int and p.layer_id in allowed]
+        pads = []
+        unknown_layer = len(tracks) != len(net.tracks) or len(pours) != len(net.pours)
+        for pad in net.pads:
+            ids = pad.effective_layer_ids
+            if ids is None:
+                ids = [pad.footprint_layer_id] if not pad.has_hole else [None]
+            known = [i for i in ids if type(i) is int and i in allowed]
+            if known != ids:
+                unknown_layer = True
+            if known:
+                pads.append(replace(pad, effective_layer_ids=known))
+        if unknown_layer or (net.vias and not copper):
+            reasons.append(f"{name}: unknown copper layer")
+        view.nets[name] = replace(
+            net, tracks=tracks, pads=pads,
+            pours=[p for p in pours if p.kind in ("fill", "poly", "poured") and len(p.points) >= 3],
+        )
+    return view, issues
+
+
+def run_safety_gap(source_path: str | Path, table_path: str | Path) -> dict:
+    """Screen one user-specified gap on one offline PCB, independently of review."""
+    try:
+        table = validate_safety_gap_table(parse_safety_json(Path(table_path).read_bytes()))
+    except OSError as exc:
+        raise ValueError(f"safety-gap: cannot read table: {exc}") from exc
+    return screen_safety_gap(*read_safety_board(source_path), table)
+
+
+def read_safety_board(source_path: str | Path) -> tuple[str, str, BoardGeometry]:
+    """Resolve a single PCB once, even when a plan has multiple gap items."""
+    if Path(source_path).suffix.lower() != ".epro2" or not Path(source_path).is_file():
+        raise ValueError("safety-gap: expected an offline .epro2 file")
+    try:
+        units = review_units(source_path)
+        if len(units) != 1:
+            raise ValueError(f"safety-gap: expected exactly one PCB, found {len(units)}")
+        title, uuid, read, _ = units[0]
+        return title, uuid, read()
+    except (OSError, BadZipFile) as exc:
+        raise ValueError(f"safety-gap: cannot read PCB: {exc}") from exc
+
+
+def screen_safety_gap(title: str, uuid: str, board: BoardGeometry, table: dict) -> dict:
+    """Measure a validated table; each item works on its own filtered view."""
+    a, b = table["groupA"], table["groupB"]
+    board, issues = _safety_gap_copper(board, a + b)
+    queries = [
+        measuremath.ClearanceQuery(left, right, same_layer_only=True, ignore_within_component=False)
+        for left in a for right in b
+    ]
+    answers = reviewmath.rust_or_python(
+        reviewmath.backend_mode(),
+        lambda: measuremath.clearances(board, queries),
+        lambda: {
+            q: measure.net_clearance(
+                board, q.net_a, q.net_b, same_layer_only=q.same_layer_only,
+                ignore_within_component=q.ignore_within_component,
+            ) for q in queries
+        },
+        slice_name="safety-gap",
+    )
+    # Compare in decimal mm before serializing. Binary 3 * 0.0254 falls just
+    # below 0.0762; an epsilon would also accept a genuinely larger limit.
+    mm_per_mil = Decimal(str(MIL_TO_MM))
+    minimum_mm = Decimal(str(table["minimumMm"]))
+    # A dropped record has no reliable net attribution. Do not treat the
+    # minimum of the remaining records as proof that any pair is clear.
+    archive_gaps = []
+    if board.stats.malformed_records:
+        archive_gaps.append(f"malformed archive records: {board.stats.malformed_records}")
+    if board.stats.consistency_unresolved:
+        archive_gaps.append(f"unresolved record conflicts: {board.stats.consistency_unresolved}")
+    summary = {"pass": 0, "fail": 0, "unknown": 0}
+    checks = []
+    for q in queries:
+        result = answers[q]
+        reasons = archive_gaps + issues[q.net_a] + issues[q.net_b]
+        if result is None or not result.shared_layer_ids or not math.isfinite(result.distance):
+            result = None
+            reasons.append("no measurable same-layer copper pair")
+            mm = None
+            status = "unknown"
+        else:
+            measured_mm = Decimal(str(result.distance)) * mm_per_mil
+            mm = float(measured_mm)
+            if measured_mm >= minimum_mm:
+                status = "unknown" if reasons else "pass"
+            else:
+                status = "fail"
+                reasons.append("below minimumMm")
+        summary[status] += 1
+        checks.append({
+            "netA": q.net_a, "netB": q.net_b, "status": status,
+            "distanceMil": result.distance if result else None, "distanceMm": mm,
+            "sharedLayerIds": result.shared_layer_ids if result else [],
+            "elementA": result.element_a if result else None,
+            "elementB": result.element_b if result else None,
+            "reasons": reasons,
+        })
+    return {
+        "schema": "boardwise.safetyGapResult/1", "scope": "same-layer-copper-gap",
+        "source": table["source"], "board": {"title": title, "boardUuid": uuid},
+        "minimumMm": table["minimumMm"], "checks": checks, "summary": summary,
+        "limitations": ["仅筛查同层可测铜间距，非空气间隙、非爬电距离，不作整机安规结论。"],
+    }
 
 
 def review_unit_identities(source_path: str | Path) -> list[tuple[str, str, str]]:

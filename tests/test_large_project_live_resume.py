@@ -154,7 +154,7 @@ class _PcbInterruptOn:
 
 
 def _install(monkeypatch, pcb_rules) -> None:
-    monkeypatch.setattr(review_engine, "_rules_for", lambda intent: [_Quiet()])
+    monkeypatch.setattr(review_engine, "_rules_for", lambda intent, *, strict_resistors=False: [_Quiet()])
     monkeypatch.setattr(pcbreview_engine, "BUILTIN_PCB_RULES", list(pcb_rules))
 
 

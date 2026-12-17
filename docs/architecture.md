@@ -55,7 +55,10 @@ and transport are kept as evidence (`boardwise.lceda-cli-evidence/1`); an absent
 or incomplete host answer is never read as an empty DRC. The top-level command
 surface is `boardwise lceda status | preflight | drc | netlist | render`. DSH
 exposes these five tools and a sixth, `boardwise_review_official_evidence`,
-which attaches native DRC only. Neither export is implicitly merged. The
+which attaches native DRC by default or cites the schematic Protel2 capture
+on an explicit `--channel netlist` request. The netlist text stays in its local
+capture; the report carries the identity, coverage, size and digests. Neither
+export is implicitly merged, and render has no report integration yet. The
 adapter does not open, stop, close, switch or focus a window.
 
 The netlist reader switched to the File API on 2026-12-09. For a multi-page
@@ -148,6 +151,14 @@ tests remain authoritative. For the consumer and extension map, see the
 [review asset index](review-assets.md).
 
 Four things the guard has to get right, each with a test of its own:
+
+The table names examples rather than replacing the exhaustive contract. In
+particular, `core/power_domains.py` is shared, while the power review algorithms
+and the copper power/return evidence projections are review-owned. The draw
+grammar module `engines/grammar/power_entry.py` is separate; similar names do
+not make it part of the review path. The machine-readable owner manifest and its
+tests remain authoritative. For the consumer and extension map, see the
+[review asset index](review-assets.md).
 
 1. **Depth.** A module-level import and a function-local one are the same
    violation, so nothing is skipped for being out of sight. B0.1's function-local

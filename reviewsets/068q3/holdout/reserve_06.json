@@ -1,0 +1,15 @@
+{
+  "board": "reserve_06",
+  "source": "reviewsets/068q3/holdout/reserve_06.enet",
+  "schema": "boardwise-review-annotations/1",
+  "split_default": "holdout",
+  "items": [
+    {
+      "kind": "exception",
+      "ref": "X5",
+      "rule_hint": "xtal-load-caps",
+      "note": "P1。两侧均有接地负载，另两脚为接地外壳，接法符合本合成设计。"
+    }
+  ],
+  "notes": "Synthetic 068Q3 reserve. Independent review pending."
+}

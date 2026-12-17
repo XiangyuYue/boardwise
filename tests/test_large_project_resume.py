@@ -173,7 +173,11 @@ def _home(tmp_path, monkeypatch):
 
 
 def _rules(monkeypatch, rule) -> None:
-    monkeypatch.setattr(review_engine, "_rules_for", lambda intent: [rule])
+    def selected_rules(intent, strict_resistors=False):
+        assert strict_resistors is False
+        return [rule]
+
+    monkeypatch.setattr(review_engine, "_rules_for", selected_rules)
 
 
 def _pcb_rules(monkeypatch, rule) -> None:

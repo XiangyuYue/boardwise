@@ -30,5 +30,5 @@
 
 - `review` 适合快速查看 finding 与路径摘要；`checkup --file` 还会输出逐板报告、完整供电 JSON、问题来源和完成状态。使用办法、属性例子和工程师应核实的问题见 [`l4_usage.md`](../tasks/l4_usage.md)。
 - `ERROR` 表示已观察到问题；待确认项、未审手册、未知工作模式或覆盖不足不是“没有问题”。`review` 返回 0 不等于 checkup 可定稿；退出 3 必须连同 `report.json` 的 `completion.verdict` 解释。模型/规则扫描结果也不代替工程师核实高风险缺陷。
-- 日常定向开发先读[测试与发布要求](testing-doctrine.md)，再由所改资产选点名测试。关键消费链至少涉及 `powerroles`、`powerreview`、`review`/`checkup`；跨 owner 的 core、parser、CLI 改动另服从 [`tasks/shared-platform.md`](../tasks/shared-platform.md) 的集成锁。
+- 日常定向开发先读 [`tools/release_check.py report` 说明及级别](testing-doctrine.md#发布闸)，再由所改资产选点名测试。关键消费链至少涉及 `powerroles`、`powerreview`、`review`/`checkup`；跨 owner 的 core、parser、CLI 改动另服从 [`tasks/shared-platform.md`](../tasks/shared-platform.md) 的集成锁。
 - 历史留出与验收结果仍以 [`review-line.md` 任务索引](../tasks/review-line.md) 引用的验收记录为准。**M4–M9 的 L4 未通过**，独立补测只执行 8/14，高风险缺陷召回仍缺独立真值；本索引及普通回归通过都不构成 L4 通过。

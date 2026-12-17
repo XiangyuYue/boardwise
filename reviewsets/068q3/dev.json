@@ -1,0 +1,60 @@
+{
+  "schema": "068Q3-dev/1",
+  "split": "dev",
+  "revision": "2026-12-14.1",
+  "reviewed": false,
+  "intent": "Q1b 至 Q1f 原合成工况。按对象核对规则与证据，未授权免审。阈值诊断不计分。",
+  "b": {
+    "osc_grounded": ["oscillator", "xtal-load-caps", "X1", "P1", "exception", "双负载及外壳接地"],
+    "osc_open": ["oscillator", "xtal-load-caps", "X1", "P1", "defect", "C2.2 悬空，OSC_OUT 缺少接地负载"],
+    "led_matched": ["indicator", "param-value-mpn-match", "R1", "P2", "exception", "标值和型号均为 470 Ω"],
+    "led_mismatch": ["indicator", "param-value-mpn-match", "R1", "P2", "defect", "1 kΩ 与型号的 470 Ω 不符"],
+    "led_no_mpn": ["indicator", "param-value-mpn-match", "R1", "P2", "query", "缺型号，不能判断阻值一致性"]
+  },
+  "return_path": {"trace": "CONNECTED", "pour": "NOT_PROVEN", "missing": "NOT_PROVEN"},
+  "c": {
+    "rules": ["pwr-supply-on-known-domain", "pwr-domain-vs-range", "conn-nc-and-must-connect"],
+    "intent": "U1.1 要求电压可知且不超过 4 V，U1.2 必须接 GND。缺型号时只核对器件。",
+    "cases": {
+      "mcu_ok": ["exception", "exception", "exception"],
+      "mcu_overvoltage": ["exception", "defect", "exception"],
+      "mcu_unknown_rail": ["query", "query", "exception"],
+      "mcu_miswired": ["exception", "exception", "defect"],
+      "mcu_open": ["exception", "exception", "defect"],
+      "mcu_no_mpn": ["query", "query", "query"]
+    }
+  },
+  "d": {
+    "intent": "限定串联线段，采样支路无负载。路径、铜颈和铜损均为测量对照，缺工况暂停估算。",
+    "cases": {
+      "nominal": [], "thin_tap": [], "main_neck": [], "moved_neck": [], "return_neck": [],
+      "no_current": ["loss"], "no_thickness": ["loss"],
+      "gap": ["supply", "neck", "loss"], "return_gap": ["return", "neck", "loss"]
+    }
+  },
+  "e": {
+    "intent": "两网同层最近铜边。独立合成筛查下限 5 mil，已知电压规则下限 4 mil。异层投影只核对几何。",
+    "columns": ["screen", "ipc"],
+    "cases": {
+      "nominal": ["defect", "defect"], "moved": ["exception", "exception"],
+      "moved_tight": ["defect", "defect"], "ipc_equal": ["defect", "exception"],
+      "diagonal": ["exception", "exception"], "touch": ["defect", "defect"],
+      "masked": ["exception", "exception"], "cross_only": ["query", "query"],
+      "no_insulation": ["query", "defect"], "no_voltage": ["defect", "query"],
+      "bottom_pair": ["defect", "defect"], "masked_tight": ["defect", "defect"]
+    }
+  },
+  "f": {
+    "intent": "仅 J1.1 至两个负载的正向供电。入口关系和理想网络推演分列。各串依次表示原态、F1、R1、R2、R3、R4、JP1 各自开路。R 可达，A 原无路或开路后无路，? 缺证。无保护角色时不判定保护覆盖。",
+    "cases": {
+      "nominal": ["RAARRRR", "RARARRR"], "branch_bypass": ["RRARRRR", "RARARRR"],
+      "direct": ["RRRRRRR", "RARARRR"], "parallel": ["RRARRRR", "RRRARRR"],
+      "backfeed": ["RRRRRRR", "RRRARRR"], "partial": ["RRRRAAA", "RARARRR"],
+      "unknown_bypass": ["R?ARRRR", "R?RARRR"], "unknown_branch": ["RAARRRR", "?A?A???"],
+      "missing_load": ["RAARRRR", "???????"], "open_branch": ["RAARRRR", "AAAAAAA"],
+      "open_fuse": ["AAAAAAA", "AAAAAAA"], "unknown_fuse": ["?AA????", "?A?A???"],
+      "bypass_unknown_fuse": ["RRAR???", "RRRA???"], "missing_role": ["RAARRRR", "RARARRR"],
+      "same_net": ["AAAAAAA", "AAAAAAA"], "strapped": ["RAARRRR", "RARARRR"]
+    }
+  }
+}

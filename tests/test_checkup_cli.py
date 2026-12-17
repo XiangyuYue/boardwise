@@ -1386,6 +1386,23 @@ def _registry_case(rule_id: str):
             {"U2": _part("U2", mpn="LDO1", pins=[("1", "+5V"), ("2", "VCC")])},
             {"+5V": [("U2", "1")], "VCC": [("U2", "2")]},
         )
+    if rule_id == "xtal-load-caps":
+        # 068Q1b: the load-capacitor question is read off the crystal's pin
+        # nets — which capacitors sit there and where their far ends go — so a
+        # welded (or truncated) name can neither prove a capacitor nor prove its
+        # absence. No capacitor is drawn on purpose: the old boolean would have
+        # called this a missing load, which is exactly the conclusion the merge
+        # does not support.
+        from boardwise.rules.connectivity import CrystalLoadCaps
+
+        return CrystalLoadCaps(), model_of(
+            {
+                "X1": _part(
+                    "X1", value="12MHz", pins=[("1", "OSC_IN"), ("2", "OSC_OUT")]
+                )
+            },
+            {"OSC_IN": [("X1", "1")], "OSC_OUT": [("X1", "2")]},
+        )
     raise AssertionError(
         f"no registry case for {rule_id!r} — add one with the rule, so the sweep "
         "stays as wide as the registry"

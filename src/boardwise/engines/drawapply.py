@@ -43,7 +43,7 @@ import hashlib
 import json
 import math
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
@@ -72,10 +72,12 @@ from ..core.geometry import transform_point
 from ..core import textmetrics
 from ..core.layoutplan import (
     DOWNGRADE_NOTE_PREFIX,
+    ROUTE_AUTOMATIC,
     TEXT_MODE_NATIVE,
     TEXT_MODE_NATIVE_HIDDEN,
     LayoutPart,
     LayoutPlan,
+    LayoutText,
     label_wire_indices,
 )
 from ..core.model import is_ground_net
@@ -1983,7 +1985,7 @@ def module_plan(
     attribute_moves = (
         _native_attribute_moves(layout, built, presentation, book)
         if getattr(presentation, "text_placement", "") == TEXT_PLACEMENT_NATIVE
-        else []
+        else _automatic_pad_moves(layout, circuit, built, presentation, book)
     )
     if layout.junctions:
         built.notes.append(
@@ -2952,6 +2954,58 @@ def native_carrier_problems(
     return problems
 
 
+def _declared_row_moved(
+    profile: SymbolProfile,
+    part: LayoutPart,
+    text: LayoutText,
+) -> bool:
+    """Compare lower-left anchors at the placed part's actual rotation and mirror.
+
+    A profile can declare anchors for only some poses. Keep the existing
+    no-write behavior when the current row has no measured anchor.
+    """
+    for kind, _text, box in textmetrics.symbol_rows(
+        profile, (part.x, part.y),
+        reference=text.text if text.kind == "reference" else "",
+        value=text.text if text.kind == "value" else "",
+        pose=part,
+    ):
+        if kind != text.kind:
+            continue
+        return (
+            abs(float(box[0]) - float(text.bbox[0])) > 1e-6
+            or abs(float(box[1]) - float(text.bbox[1])) > 1e-6
+        )
+    return False
+
+
+def _automatic_pad_moves(
+    layout: LayoutPlan, circuit: CircuitSpec, built: "_Built",
+    presentation: PresentationSpec, book: Mapping[str, SymbolProfile],
+) -> list[PlanAttributeMove]:
+    """Recheck the original two covered tips after layout serialization.
+
+    Restrict the native pass to moved part attributes. This cannot introduce
+    label moves or reinterpret a replayed drawing as a compiler repair.
+    """
+    from .drawcompiler import _allows_pad_repair, _both_pads_covered
+
+    if not (layout.route_declared and layout.route == ROUTE_AUTOMATIC
+            and _allows_pad_repair(presentation)):
+        return []
+    affected = set()
+    for part in layout.parts:
+        spec = circuit.part(part.part_id)
+        profile = book.get(part.symbol_ref)
+        if (spec and profile and _both_pads_covered(
+                profile, part, (part.x, part.y), part.part_id, spec.value)):
+            affected.add(part.part_id)
+    if not affected:
+        return []
+    rows = [text for text in layout.texts if text.part_id in affected]
+    return _native_attribute_moves(replace(layout, texts=rows, labels=[]), built, presentation, book)
+
+
 def _native_attribute_moves(
     layout: LayoutPlan,
     built: "_Built",
@@ -2962,13 +3016,8 @@ def _native_attribute_moves(
 
     Two kinds, both targets the layout already reserved:
 
-    * a part's ``reference``/``value`` row — but only where the compiler **did
-      not** simply read the symbol's own anchors. A part whose profile declares
-      its text rows and whose side the document does not state is already drawn
-      by the host where the layout says; a move to that same point would be a
-      write nobody asked for. A stated side (053d) or a profile with no declared
-      rows puts the row on the compiler's own ladder, and that is the row that
-      has to be written.
+    * a part's ``reference``/``value`` row on a stated side, a profile without
+      declared rows, or a declared row moved off its measured anchor (068E).
     * a label's net name — the wire the plan lands as the label (`is_label_wire`)
       that the label's anchor lies on. The target is the label box's centre,
       which is where the compiler reserved room for the name.
@@ -2987,14 +3036,16 @@ def _native_attribute_moves(
     or bend anything; the caller keeps the plan and the page untouched.
     """
     stated = presentation.part_texts
-    symbol_of = {part.part_id: part.symbol_ref for part in layout.parts}
+    placed = {part.part_id: part for part in layout.parts}
     moves: list[PlanAttributeMove] = []
     for text in layout.texts:
         if text.kind not in ("reference", "value") or not text.part_id:
             continue
-        profile = book.get(symbol_of.get(text.part_id, ""))
-        declares_rows = bool(profile is not None and profile.texts)
-        if declares_rows and text.part_id not in stated:
+        part = placed.get(text.part_id)
+        profile = book.get(part.symbol_ref) if part is not None else None
+        if (part is not None and profile is not None and profile.texts
+                and text.part_id not in stated
+                and not _declared_row_moved(profile, part, text)):
             continue
         # 543I-6I: the host prints a part's row **from the ATTR's X/Y as the
         # row's lower-left corner** (`textmetrics.host_row_box`'s own contract,
