@@ -133,7 +133,7 @@ from boardwise.core.layoutplan import (
 from boardwise.core import textmetrics
 from boardwise.core.presentationspec import (
     LABEL_LABEL, LABEL_STUB_STRAIGHT, TEXT_PLACEMENT_NATIVE,
-    FlagShareGroups, PresentationSpec, main_path_wire,
+    FlagShareGroups, LocalLabelObligation, PresentationSpec, main_path_wire,
 )
 #: 540B1: the isolation-domain word list now lives in the shared vocabulary
 #: (``core/netdomains.py``), so the drawing chain and the reviewer read one copy
@@ -141,6 +141,7 @@ from boardwise.core.presentationspec import (
 #: is a pure name test, and importing it here does not make this engine a rules
 #: consumer — the rules import set below is empty by construction.
 from boardwise.core.netdomains import domain_of
+from boardwise.core.values import parse_resistance_ohms
 from boardwise.core.symbolprofile import (
     FLAG_GLYPH_KIND_GND,
     FLAG_GLYPH_ROTATION_OFFSETS,
@@ -340,6 +341,15 @@ GND_LOCAL_RADIUS = 100.0
 #: — measured on `test/P1`, where SW's run went through the HVDC flag's name row
 #: in exactly that gap (`_flag_box`).
 FLAG_CLEARANCE = 5.0
+
+#: How far a flag's **lead** stays from the drawn body of a part other than the
+#: one whose pin it leaves, in canvas units. The wire and body strokes are about
+#: one unit wide (``svgpreview`` draws both at that weight); a lead 0.5 units
+#: from a body outline prints on top of it (717C's VCC lead beside R2), while
+#: two units leave visible white space between the strokes. This is a
+#: preference in the pin-lead ladder, not a box-clearance: dense pin rows that
+#: have no roomier rung keep their old legal seat rather than refusing a page.
+LEAD_BODY_CLEARANCE = 2.0
 
 #: 175/B-2: how far one flag's **lead** must stay from another net's flag lead,
 #: in canvas units. A preference inside the ladder, never a refusal — see
@@ -1800,7 +1810,7 @@ def _with_panel_groups(
 
 # --------------------------------------------------------------------- entry
 
-def compile(  # noqa: A001 - the name 053 sec.4 fixes for the entry point
+def _compile_once(  # noqa: A001 - the core of the 053 sec.4 compile entry
     circuit_spec: CircuitSpec,
     presentation_spec: PresentationSpec,
     profiles: Mapping[str, SymbolProfile] | None = None,
@@ -2155,6 +2165,205 @@ def compile(  # noqa: A001 - the name 053 sec.4 fixes for the entry point
         "compares its layers without summing them"
     )
     return result
+
+
+#: S-09's single-root upper bound: a continuous conductor needing more bends
+#: than this is the structure rule's own "改用标签切断" case, not a length
+#: threshold.  It is the style spec's stated upper limit (2), never a new
+#: page-specific distance constant.
+S09_MAX_ROUTE_BENDS = 2
+AUTO_LOCAL_LABEL_NOTE_PREFIX = "auto-local-label: "
+AUTO_LOCAL_LABEL_STAGE = "route-bends"
+
+
+def _route_bend_count(points: Sequence[tuple[float, float]]) -> int:
+    """Direction changes along one drawn polyline, ignoring zero-length legs."""
+    changes = 0
+    previous: tuple[int, int] | None = None
+    for start, end in zip(points, points[1:]):
+        dx = end[0] - start[0]
+        dy = end[1] - start[1]
+        if abs(dx) <= 1e-9 and abs(dy) <= 1e-9:
+            continue
+        if abs(dy) <= 1e-9:
+            direction = (1 if dx > 0 else -1, 0)
+        elif abs(dx) <= 1e-9:
+            direction = (0, 1 if dy > 0 else -1)
+        else:
+            direction = (0, 0)
+        if previous is not None and direction != previous:
+            changes += 1
+        previous = direction
+    return changes
+
+
+def _auto_local_label_targets(
+    result: CompileResult,
+    circuit_spec: CircuitSpec,
+    presentation_spec: PresentationSpec,
+) -> list[dict[str, Any]]:
+    """Two-pin signal wires whose **drawn route** exceeds S-09's bend limit.
+
+    The trigger is the finished candidate's own geometry, never a net name,
+    part id, coordinate or length threshold: a local signal net is promised a
+    wire by 053 sec.7, and S-09's upper bound cuts that wire into names only
+    when the single conductor actually needs more than
+    :data:`S09_MAX_ROUTE_BENDS` direction changes.  A straight or one/two-bend
+    short net stays a continuous wire.  Explicit promises
+    (``localLabelObligations`` / ``direct-wire`` obligations) and rails or
+    grounds are left to their own owners.
+    """
+    if not result.candidates:
+        return []
+    plan = result.candidates[0]
+    local = local_label_nets(presentation_spec)
+    obligated: set[str] = set()
+    grammar = getattr(result, "grammar", None)
+    for item in getattr(grammar, "obligations", ()) or ():
+        if getattr(item, "kind", "") == DIRECT_WIRE:
+            obligated.update(getattr(item, "nets", ()) or ())
+    for item in getattr(presentation_spec, "direct_wiring_obligations", ()) or ():
+        obligated.update(item.nets)
+    labelled = {label.net for label in plan.labels} | {
+        symbol.net for symbol in plan.power_symbols
+    }
+    by_net: dict[str, list[LayoutSegment]] = {}
+    for segment in plan.segments:
+        by_net.setdefault(segment.net, []).append(segment)
+    targets: list[dict[str, Any]] = []
+    for net_id in sorted(by_net):
+        if net_id in local or net_id in obligated or net_id in labelled:
+            continue
+        net = circuit_spec.net(net_id)
+        if net is None or net.cls != "signal":
+            continue
+        members = tuple(sorted(set(net.members)))
+        if len(members) != 2:
+            continue
+        segments = by_net[net_id]
+        if len(segments) != 1:
+            continue
+        bends = _route_bend_count(segments[0].points)
+        if bends <= S09_MAX_ROUTE_BENDS:
+            continue
+        targets.append({
+            "net": net_id,
+            "members": members,
+            "bends": bends,
+            "points": tuple(segments[0].points),
+        })
+    return targets
+
+
+def compile(  # noqa: A001 - the name 053 sec.4 fixes for the entry point
+    circuit_spec: CircuitSpec,
+    presentation_spec: PresentationSpec,
+    profiles: Mapping[str, SymbolProfile] | None = None,
+    budget: CompileBudget | None = None,
+    *,
+    intent: IntentSource | DesignIntent | None = None,
+    page_ground_domains: frozenset[str] | None = None,
+    page_net_members: Mapping[str, int] | None = None,
+    spec_path: str | None = None,
+) -> CompileResult:
+    """Compile a drawing, adding automatic S-09 local-label derivation.
+
+    The ordinary 053 sec.4 pipeline runs unchanged first (see
+    :func:`_compile_once`).  If its winning candidate draws a two-pin local
+    signal net as one wire whose actual route exceeds S-09's single-root bend
+    upper limit, the net's existing local-label expression is derived for a
+    second run through the **same** variant ladder, reselection, fallbacks and
+    717F joint corridor.  The caller's PresentationSpec is never mutated: the
+    derived obligations live only in an in-memory copy, every plan keeps the
+    original presentation digest, and each derived decision is recorded in
+    ``notes`` and ``label_fallbacks``.
+    """
+    result = _compile_once(
+        circuit_spec, presentation_spec, profiles, budget,
+        intent=intent, page_ground_domains=page_ground_domains,
+        page_net_members=page_net_members, spec_path=spec_path,
+    )
+    if not result.ok:
+        return result
+    targets = _auto_local_label_targets(result, circuit_spec, presentation_spec)
+    if not targets:
+        return result
+    original_digest = presentation_spec.sha256()
+    derived_obligations = [
+        *presentation_spec.local_label_obligations,
+        *[
+            LocalLabelObligation(
+                nets=[item["net"]],
+                note=(
+                    "auto-derived from the S-09 route structure of the original "
+                    f"presentation (sha256 {original_digest})"
+                ),
+            )
+            for item in targets
+        ],
+    ]
+    derived_presentation = replace(
+        presentation_spec, local_label_obligations=derived_obligations
+    )
+    retry = _compile_once(
+        circuit_spec, derived_presentation, profiles, budget,
+        intent=intent, page_ground_domains=page_ground_domains,
+        page_net_members=page_net_members, spec_path=spec_path,
+    )
+    if not retry.ok:
+        result.notes.append(
+            AUTO_LOCAL_LABEL_NOTE_PREFIX
+            + "the S-09 route structure asked for local labels on "
+            + ", ".join(item["net"] for item in targets)
+            + ", but that expression found no legal candidate; kept the "
+            "original continuous-wire candidate"
+        )
+        return result
+    fallbacks: list[LabelFallback] = []
+    for item in targets:
+        net_id = item["net"]
+        members = item["members"]
+        bends = item["bends"]
+        points = item["points"]
+        note = (
+            f"{AUTO_LOCAL_LABEL_NOTE_PREFIX}net {net_id}: the drawn continuous "
+            f"wire {points} needs {bends} bends, above the S-09 single-root "
+            f"upper limit of {S09_MAX_ROUTE_BENDS}; the original presentation "
+            f"(sha256 {original_digest}) states no localLabelObligations for "
+            "this net, so the compiler derived the existing local-label "
+            "expression for both pins from the actual route structure; the "
+            "original presentation digest is retained and this decision is "
+            "recorded in label_fallbacks"
+        )
+        fallbacks.append(LabelFallback(
+            net=net_id,
+            members=members,
+            promised="wire",
+            role=(
+                "a local signal topology is drawn as a wire (053 sec.7; "
+                "labelPolicy.local is 'wire')"
+            ),
+            stage=AUTO_LOCAL_LABEL_STAGE,
+            reason=(
+                f"single continuous route {points} needs {bends} bends > "
+                f"S-09 single-root upper limit {S09_MAX_ROUTE_BENDS}"
+            ),
+            gave_up=(
+                f"the continuous wire between {', '.join(members)}; each pin "
+                "is named by a short same-axis carrier instead"
+            ),
+            note=note,
+        ))
+        retry.notes.append(note)
+        for plan in retry.candidates:
+            plan.notes.append(note)
+    for plan in retry.candidates:
+        plan.source.presentation_sha256 = original_digest
+    for candidate in retry.ranked:
+        candidate.plan.source.presentation_sha256 = original_digest
+        candidate.label_fallbacks = list(candidate.label_fallbacks) + fallbacks
+    retry.label_fallbacks = list(retry.label_fallbacks) + fallbacks
+    return retry
 
 
 # -------------------------------------------------------------------- budget
@@ -4823,6 +5032,9 @@ class _Placement:
     #: so the seats, the flags and the router all see them. Empty on every page
     #: that declares no `serviceGroups`.
     service_group_ports: tuple["_JointSeatPort", ...] = ()
+    # Set only on the local pull-down trial. Its body and return foot are
+    # known before the flag reservations and the ground tree are built.
+    return_shunt: str = ""
 
 
 def _part_box(
@@ -22951,6 +23163,8 @@ class _Built:
     #: the historical one-build path, so a page with nothing to choose says
     #: nothing extra.
     series_trials: tuple[str, ...] = ()
+    # Only a successful local pull-down repair knows the exact return foot.
+    shunt_seed: tuple[_Placement, tuple[float, float]] | None = None
 
 
 def _series_candidate_placements(
@@ -23102,6 +23316,158 @@ def _joint_lane_combinations(
     return [entry for _key, _order, entry in combinations[:max(1, limit)]][:limit]
 
 
+def _plain_native_periphery(ctx: _Context) -> bool:
+    """Only an ordinary single core or its redundant parts list."""
+    spec = ctx.presentation
+    if (
+        spec.grammar_ref != "ic-periphery"
+        or len(ctx.chain) != 1 or ctx.lane_groups or ctx.topology is not None
+        or len(spec.modules) > 1 or spec.user_locks
+        or spec.stated_side_preferences
+        or replace(spec, modules=[]) != PresentationSpec(
+            grammar_ref="ic-periphery", text_placement=TEXT_PLACEMENT_NATIVE,
+        )
+    ):
+        return False
+    if spec.modules:
+        module = spec.modules[0]
+        if (set(module.parts) != set(ctx.slots) or module.role or module.core
+                or module.grammar_ref or module.side_preferences or module.attach
+                or module.branch_order or module.free_parts):
+            return False
+    return True
+
+
+def _ground_shunt_repair(
+    ctx: _Context,
+    variant: _Variant,
+    built: _Built,
+) -> _Built | None:
+    """Try one nearby return pin without moving the anchored page."""
+    if built.tolerated or built.checked.hard_violations or not _plain_native_periphery(ctx):
+        return None
+    host = ctx.chain[0]
+    detoured = []
+    for part_id, slot in ctx.slots.items():
+        if (
+            slot.kind != "branch" or slot.role != "shunt" or slot.owner != host
+            or len(ctx.profile(part_id).pins) != 2
+            or _net_class(ctx, slot.shared_net) != "signal"
+            or ctx.net_members.get(slot.shared_net) != 2
+            or _net_class(ctx, slot.other_net) != "gnd"
+            or not parse_resistance_ohms(ctx.circuit.part(part_id).value or "")
+        ):
+            continue
+        runs = [s.points for s in built.plan.segments if s.net == slot.shared_net]
+        if len(runs) == 1 and len(runs[0]) > 2:
+            detoured.append((part_id, slot, runs[0]))
+    if len(detoured) != 1:
+        return None
+    part_id, slot, old_run = detoured[0]
+    placed, failure = _place(ctx, variant)
+    if placed is None or failure is not None:
+        return None
+    signal_tip = _branch_anchor(ctx, slot, placed.poses, placed.origins)
+    old_tip = _pin_point(ctx, part_id, slot.pin_shared, placed.poses, placed.origins)
+    if ({old_run[0], old_run[-1]} != {signal_tip, old_tip}
+            or _points_on_one_run(signal_tip, old_tip, old_run)):
+        return None
+    direction = _branch_offset_direction(ctx, slot, placed.poses, placed.origins)
+    ground_feet = []
+    for token, net_id in _part_nets(ctx.circuit, host).items():
+        if net_id != slot.other_net:
+            continue
+        facing = _pin_direction(ctx, slot.owner, token, placed.poses)
+        tip = _pin_point(ctx, slot.owner, token, placed.poses, placed.origins)
+        if (
+            facing is None or tip is None
+            or not _close(facing[0], direction[0])
+            or not _close(facing[1], direction[1])
+        ):
+            continue
+        ground_feet.append((math.dist(tip, signal_tip), tip))
+    if not ground_feet:
+        return None
+    ground_feet.sort()
+    if (
+        len(ground_feet) > 1
+        and _close(ground_feet[0][0], ground_feet[1][0])
+    ):
+        return None
+    ground_tip = ground_feet[0][1]
+    local_other = _pin_local(ctx, part_id, slot.pin_other, placed.poses)
+    if local_other is None:
+        return None
+    target = (
+        ground_tip[0] + direction[0] * ctx.budget.stub - local_other[0],
+        ground_tip[1] + direction[1] * ctx.budget.stub - local_other[1],
+    )
+    if (
+        not _close(_snap(target[0], ctx.budget.grid, placed.residue[0]), target[0])
+        or not _close(_snap(target[1], ctx.budget.grid, placed.residue[1]), target[1])
+    ):
+        return None
+    candidate = replace(
+        placed, origins=dict(placed.origins), poses=dict(placed.poses), return_shunt=part_id,
+    )
+    candidate.origins[part_id] = target
+    if _relation_failures(ctx, candidate):
+        return None
+    if (ctx.time_budget_started is not None and ctx.budget.time_budget_s is not None
+            and time.monotonic() - ctx.time_budget_started >= ctx.budget.time_budget_s):
+        return None
+    candidate_fallbacks: list[LabelFallback] = []
+    retry, failure, violations = _build_one_variant(
+        ctx, variant, candidate_fallbacks, placement_override=candidate,
+    )
+    if (retry is None or failure or violations or candidate_fallbacks
+            or retry.tolerated or retry.checked.hard_violations):
+        return None
+    old_metrics = built.checked.soft_metrics
+    new_metrics = retry.checked.soft_metrics
+    for name in ("crossings", "bends", "wire_length"):
+        old_value = old_metrics.get(name, 0.0)
+        new_value = new_metrics.get(name, 0.0)
+        if new_value > old_value and not _close(new_value, old_value):
+            return None
+
+    # A horizontal flag reach can turn between lattice columns. Recheck the
+    # continuous lead against the completed wires, including later returns.
+    anchors = {(f.net, (f.x, f.y)) for f in retry.plan.power_symbols}
+    for s in retry.plan.segments:
+        if not any((s.net, p) in anchors for p in s.points):
+            continue
+        if any(_proper_crossing(a, b, c, d) is not None
+               for other in retry.plan.segments if other.net != s.net
+               for a, b in zip(s.points, s.points[1:])
+               for c, d in zip(other.points, other.points[1:])):
+            return None
+
+    runs = [s.points for s in retry.plan.segments if s.net == slot.shared_net]
+    new_tip = _pin_point(ctx, part_id, slot.pin_shared, candidate.poses, candidate.origins)
+    if (len(runs) != 1 or len(runs[0]) < 2
+            or {runs[0][0], runs[0][-1]} != {signal_tip, new_tip}
+            or _seat_first_path_length([(part_id, tuple(runs[0]))])
+            >= _seat_first_path_length([(part_id, tuple(old_run))])):
+        return None
+
+    # A load leaving the bank can free a shorter power flag lead. Other
+    # signals (including reset) and the remaining devices must stay put.
+    protected = {n.id for n in ctx.circuit.nets if n.cls == "signal" and n.id != slot.shared_net}
+
+    def untouched(plan: LayoutPlan) -> tuple:
+        return (
+            [p for p in plan.parts if p.part_id != part_id], plan.labels,
+            [s for s in plan.segments if s.net in protected],
+            [j for j in plan.junctions if j.net in protected],
+            sorted(s.net for s in plan.power_symbols),
+        )
+
+    if untouched(retry.plan) != untouched(built.plan):
+        return None
+    return replace(retry, shunt_seed=(candidate, ground_tip))
+
+
 def _build_candidate(
     ctx: _Context,
     variant: _Variant,
@@ -23130,7 +23496,8 @@ def _build_candidate(
     independent readability check — is the candidate. A refusal is the input to
     the next plan, never a reason to weaken a check, and the plans that failed
     are recorded on the delivered candidate (`_Built.series_trials`). A page
-    with no arm, or with one, and no service groups builds exactly once. A
+    with no arm, or with one, and no service groups builds once, with one
+    optional measured retry for a detoured pull-down (068I). A
     declared joint service seat keeps those historical attempts first, then
     offers its real host-foot rows to this same complete build chain only after
     refusal. Joint service builds share one context budget across variants and
@@ -23144,6 +23511,8 @@ def _build_candidate(
             "keep the measured refusals; no legal page was found in the budget"), []
     if len(ctx.presentation.series_branches) < 2 and not has_service_groups:
         built, failure, violations = _build_one_variant(ctx, variant, fallbacks)
+        if built is not None and not fallbacks:
+            built = _ground_shunt_repair(ctx, variant, built) or built
         return built, _refusal_after_downgrade(failure, fallbacks), violations
     placed, placement_failure = _place(
         ctx, variant, seat_service_groups=not has_service_groups)
@@ -24280,6 +24649,8 @@ def _build_one_variant(
     #: still avoids them). 069 sec.11: a text is typography, and treating it as a wall
     #: pushed a clean flag position aside for grazing the core's own value by 1.5.
     bodies: list[Box] = list(ctx.budget.keepouts)
+    shunt = ctx.slots[placed.return_shunt] if placed.return_shunt else None
+    return_walls: list[Box] = []
     for part_id in sorted(placed.origins):
         profile = ctx.profile(part_id)
         pose = placed.poses[part_id]
@@ -24303,6 +24674,15 @@ def _build_one_variant(
         if body is not None:
             solids.append(body)
             bodies.append(body)
+            # Both edges of the local return channel need room for ink.
+            # Flag and text placement already reserve their own margins.
+            if shunt:
+                neighbour = ctx.slots[part_id]
+                if (neighbour.role == "shunt" and neighbour.owner == shunt.owner
+                        and neighbour.other_net == shunt.other_net
+                        and math.dist(origin, placed.origins[shunt.part_id]) <= 2 * ctx.budget.stub):
+                    return_walls.append((body[0] - FLAG_CLEARANCE, body[1] - FLAG_CLEARANCE,
+                                         body[2] + FLAG_CLEARANCE, body[3] + FLAG_CLEARANCE))
         text_walls.extend(_text_walls(profile, pose, origin))
         # 147: every pin's drawn lead is an obstacle for the router as well.
         # `_text_walls` already builds those boxes ("each pin as the segment that
@@ -24602,6 +24982,8 @@ def _build_one_variant(
         # its trunk through the flag's glyph (0 units), the gate refused the page,
         # and the page fell to the placement search, which has no `serviceLayout`.
         router.boxes = [*solids, *router.flag_walls]
+        if shunt and net_id == shunt.other_net:
+            router.boxes.extend(return_walls)
         # 548D3B: the arm's own channel goes down as **this net's** runs, checked
         # with the same free-run and vertex tests the router's one-bend path uses.
         # A leg the page cannot draw is a named refusal: a reservation nobody can
@@ -27240,6 +27622,10 @@ def _rail_flag_seat(
     #: because the pad sits ten units from the body edge and the glyph is 22.8
     #: wide — a page that cannot be drawn, stated as what it is.
     stops: dict[Box, int] = {}
+    foreign_bodies = _foreign_part_bodies(ctx, placed, member, bodies)
+    body_fallback: tuple[
+        tuple[float, float], float, tuple[tuple[float, float], ...]
+    ] | None = None
     for hang in (natural, -natural):
         def fits(anchor: tuple[float, float], _hang: float = hang) -> bool:
             rotation = _flag_rotation((0.0, _hang), family)
@@ -27261,6 +27647,10 @@ def _rail_flag_seat(
             strict=_service_channels(ctx),
         )
         if lead is not None:
+            if _lead_body_too_close(lead, foreign_bodies) is not None:
+                if body_fallback is None:
+                    body_fallback = (anchor, placed_hang, lead)
+                continue
             return (
                 anchor, _flag_rotation((0.0, placed_hang), family), lead, None,
             )
@@ -27269,6 +27659,13 @@ def _rail_flag_seat(
     )
     crossings.extend(more)
     if lead is not None:
+        if _lead_body_too_close(lead, foreign_bodies) is not None:
+            if body_fallback is None:
+                body_fallback = (anchor, hang, lead)
+        else:
+            return anchor, _flag_rotation((0.0, hang), family), lead, None
+    if body_fallback is not None:
+        anchor, hang, lead = body_fallback
         return anchor, _flag_rotation((0.0, hang), family), lead, None
     if crossings:
         return (
@@ -29176,6 +29573,206 @@ def _flag_pins_seats(
     return None
 
 
+def _foreign_part_bodies(
+    ctx: _Context,
+    placed: _Placement,
+    member: str,
+    bodies: Sequence[Box] | None,
+) -> tuple[Box, ...]:
+    """Every drawn part body except that of the part whose pin ``member`` names.
+
+    A flag's own lead leaves the pin of its own part, so that part's body is
+    the one box the lead may pass close to by construction (the pin tip sits
+    just outside it). Every other part body is foreign geometry the lead must
+    not graze; ``bodies`` is the same table the ladder already tests for
+    crossings, so this adds no second obstacle model.
+    """
+    if not bodies:
+        return ()
+    part_id = member.partition(".")[0]
+    origin = placed.origins.get(part_id)
+    pose = placed.poses.get(part_id)
+    own = None
+    if origin is not None and pose is not None:
+        own = _body_box(ctx.profile(part_id), pose, origin)
+    return tuple(body for body in bodies if body != own)
+
+
+def _foreign_pin_lead_walls(
+    ctx: _Context,
+    placed: _Placement,
+    member: str,
+) -> tuple[Box, ...]:
+    """Every placed pin's drawn lead wall except ``member``'s own pin.
+
+    A flag lead starts on its own pin, so that one drawn stroke is the only
+    pin lead it may legitimately touch.  Every other pin wall — including the
+    other pins of the same part — is foreign ink: reuses :func:`_pin_walls`
+    and the placed poses/origins, with no part name or coordinate constant.
+    """
+    own_part, _, own_token = member.partition(".")
+    walls: list[Box] = []
+    for part_id in sorted(placed.poses):
+        pose = placed.poses.get(part_id)
+        origin = placed.origins.get(part_id)
+        if pose is None or origin is None:
+            continue
+        profile = ctx.profile(part_id)
+        own_pin = (
+            _pin_of_token(profile, own_token) if part_id == own_part else None
+        )
+        for pin in profile.pins:
+            if pin is own_pin:
+                continue
+            walls.extend(
+                _pin_walls(replace(profile, pins=(pin,)), pose, origin)
+            )
+    return tuple(walls)
+
+
+def _lead_hits_pin_wall(
+    lead: Sequence[tuple[float, float]],
+    walls: Sequence[Box],
+) -> bool:
+    """Does any straight leg of ``lead`` cross a foreign pin's drawn lead?"""
+    return any(
+        _segment_hits_box(start, end, box)
+        for start, end in zip(lead, lead[1:])
+        for box in walls
+    )
+
+
+def _lead_body_too_close(
+    lead: Sequence[tuple[float, float]],
+    bodies: Sequence[Box],
+) -> str | None:
+    """The first foreign body this flag lead would run closer than the clearance.
+
+    Measured with :func:`readability._polyline_box_gap`, the same straight-run
+    to box distance the flag glyph clearance uses: 0 when the run meets the
+    body outline and the sideways gap when it only passes alongside it.
+    """
+    if not bodies:
+        return None
+    for body in bodies:
+        gap = readability._polyline_box_gap(lead, body)
+        if gap < LEAD_BODY_CLEARANCE:
+            return (
+                f"its lead {_point_text(lead[0])}-{_point_text(lead[-1])} comes "
+                f"{gap:g} units from a foreign part body "
+                f"({body[0]:g}, {body[1]:g})-({body[2]:g}, {body[3]:g}), inside "
+                f"the {LEAD_BODY_CLEARANCE:g}-unit clearance a flag lead keeps "
+                "from a part it does not belong to"
+            )
+    return None
+
+
+def _lateral_flag_path(
+    point: tuple[float, float],
+    anchor: tuple[float, float],
+    step: float,
+    grid: float,
+) -> tuple[tuple[float, float], ...] | None:
+    """The S-22 leg order for a vertically shifted flag lead.
+
+    The pin leaves along its own outward axis for one full lattice step before
+    any turn, then shifts sideways at that row, then drops/rises parallel to
+    the original axis to the anchor height. The sideways row never reaches or
+    passes the original anchor; a straight run too short to hold the first leg
+    returns ``None``. Pure geometry so the leg contract can be tested apart
+    from the page.
+    """
+    if abs(anchor[0] - point[0]) > 1e-9 or abs(anchor[1] - point[1]) <= 1e-9:
+        return None
+    if grid <= 0.0 or abs(anchor[1] - point[1]) <= grid + 1e-9:
+        return None
+    direction = 1.0 if anchor[1] > point[1] else -1.0
+    bend_y = point[1] + direction * grid
+    return (
+        point,
+        (point[0], bend_y),
+        (point[0] + step, bend_y),
+        (point[0] + step, anchor[1]),
+    )
+
+
+def _lateral_flag_lead(
+    ctx: _Context,
+    placed: _Placement,
+    net_id: str,
+    profile: SymbolProfile,
+    member: str,
+    point: tuple[float, float],
+    anchor: tuple[float, float],
+    hang: float,
+    router: _Router,
+    blocked: set[tuple[float, float]],
+    bodies: Sequence[Box] | None,
+    foreign_bodies: Sequence[Box],
+    fits: Callable[[tuple[float, float], float], bool],
+) -> tuple[tuple[float, float], tuple[tuple[float, float], ...]] | None:
+    """A vertical flag lead shifted sideways off a foreign part body.
+
+    Only a straight vertical lead is bent here, and only when that lead fails
+    :func:`_lead_body_too_close` on a foreign body. S-22 is kept: the pin first
+    leaves along its own vertical axis by one ``router.grid`` step
+    (:func:`_lateral_flag_path`), then shifts sideways by a grid multiple on
+    that row, then runs vertically to the original anchor height without
+    passing the original anchor. Every existing lead guard is asked on all
+    three legs: blocked vertices, unbroken span, the flag's own box room and
+    wire ruler, foreign wire crossings, and the body/sibling clearances. No
+    length or endpoint is invented outside the grid the ladder already uses.
+    """
+    if abs(anchor[0] - point[0]) > 1e-9 or abs(anchor[1] - point[1]) <= 1e-9:
+        return None
+    grid = router.grid
+    if grid <= 0.0:
+        return None
+    foreign_pin_walls = _foreign_pin_lead_walls(ctx, placed, member)
+    span_boxes = (
+        (*bodies, *router.flag_walls) if router.flag_walls else bodies
+    )
+    family = flag_glyph_kind(profile)
+    if _lateral_flag_path(point, anchor, grid, grid) is None:
+        return None
+    reach = max(2, int(round(FLAG_LEAD / grid)))
+    steps = [index * grid for index in range(1, reach + 1)]
+    for step in (*steps, *(-value for value in steps)):
+        raw = _lateral_flag_path(point, anchor, step, grid)
+        if raw is None:
+            continue
+        lead = tuple(_rounded(item) for item in raw)
+        first_bend, side_bend, new_anchor = lead[1], lead[2], lead[3]
+        if (
+            _key(first_bend) in blocked
+            or _key(side_bend) in blocked
+            or _key(new_anchor) in blocked
+        ):
+            continue
+        if not all(
+            _vertex_clear(router, vertex)
+            for vertex in (first_bend, side_bend, new_anchor)
+        ):
+            continue
+        if not all(
+            _span_free(router, start, end, blocked, span_boxes, wire=False)
+            for start, end in zip(lead, lead[1:])
+        ):
+            continue
+        if _lead_hits_pin_wall(lead, foreign_pin_walls):
+            continue
+        if not fits(new_anchor, hang):
+            continue
+        if _lead_crossing(router, lead) is not None:
+            continue
+        if _lead_too_close(router, net_id, family, lead) is not None:
+            continue
+        if _lead_body_too_close(lead, foreign_bodies) is not None:
+            continue
+        return new_anchor, lead
+    return None
+
+
 def _flag_pin_lead(
     ctx: _Context,
     placed: _Placement,
@@ -29212,6 +29809,12 @@ def _flag_pin_lead(
     still has one that keeps ``SIBLING_LEAD_CLEARANCE``, and the ladder's own
     answer is what it falls back on when there is none. Everything else about the
     rung list is unchanged, 074's crossing refusal included.
+
+    717C adds a second preference of the same kind: a rung whose lead runs
+    within :data:`LEAD_BODY_CLEARANCE` of a **foreign part's drawn body** is
+    remembered and passed over while another direction has a clear lead. The
+    remembered rung is still the fallback when every direction is crowded, so a
+    tight page keeps its old drawing rather than losing the flag.
     """
     blocked = blocked | _flag_ghosts(router)
     inner = None
@@ -29239,11 +29842,32 @@ def _flag_pin_lead(
 
     def fits(anchor: tuple[float, float], _hang: float) -> bool:
         rotation = _flag_rotation((0.0, _hang), family)
+        glyph_box = _flag_box(profile, rotation, anchor, net_id, margin=0.0)
         return room(
-            _flag_box(profile, rotation, anchor, net_id, margin=0.0),
-            _flag_box(profile, rotation, anchor, net_id),
+            glyph_box, _flag_box(profile, rotation, anchor, net_id)
         ) and ruler(anchor, rotation)
 
+    leads = (SIBLING_LEAD, 40.0) if stub else ()
+    if (getattr(placed, "return_shunt", "") and not stub and escape[0] and only_length is None
+            and family != FLAG_GLYPH_KIND_GND):
+        slot = ctx.slots[placed.return_shunt]
+        foot = _pin_point(ctx, slot.part_id, slot.pin_other, placed.poses, placed.origins)
+        if (part_id == slot.owner and foot is not None
+                and _close(foot[0], point[0] + escape[0] * FLAG_LEAD)
+                and abs(foot[1] - point[1]) < FLAG_JOG):
+            # The ordinary bend sits directly in line with the return pin.
+            # Try the nearest reach that clears the host pin column with the
+            # full flag and its margin. Keep the standard ladder as fallback.
+            held = _flag_box(profile, 0, point, net_id)
+            reach = max(point[0] - held[0], held[2] - point[0])
+            step = router.grid / 2
+            shorter = (math.floor(reach / step) + 1) * step
+            if 0 < shorter <= FLAG_LEAD - FLAG_CLEARANCE:
+                leads = (shorter,)
+    foreign_bodies = _foreign_part_bodies(ctx, placed, member, bodies)
+    body_fallback: tuple[
+        tuple[float, float], tuple[tuple[float, float], ...], float
+    ] | None = None
     crossings: list[str] = []
     for direction in [
         escape,
@@ -29268,7 +29892,7 @@ def _flag_pin_lead(
             # (:func:`_stub_label`) keeps 069's single rung: a label box is
             # one text line, not a glyph plus a name, and 074 measured all
             # six of its calls answered by the pad's own direction.
-            leads=(SIBLING_LEAD, 40.0) if stub else (),
+            leads=leads if direction == escape or stub else (),
             only_length=only_length,
             fits=fits,
             up=natural,
@@ -29287,8 +29911,55 @@ def _flag_pin_lead(
             ),
             limit=ctx.budget.flag_lead_limit,
         )
-        if lead is not None:
-            return anchor, lead, hang, crossings
+        if lead is None:
+            # 717F: a straight vertical lead can be refused by a lane the
+            # local-label carriers booked first.  The lane belongs to another
+            # net but the corridor is shared: ask the existing S-22 lateral
+            # selector for the same anchor heights before giving the direction
+            # up.  The first leg still leaves along the pin's own axis, and
+            # every leg is measured by that selector against the same reserved
+            # nodes, so this changes which lane is chosen, never the strict
+            # clearance or the ladder thresholds.
+            if direction[0] == 0.0 and local_label_nets(ctx.presentation):
+                lateral_hang = math.copysign(1.0, direction[1])
+                lateral_lengths = (
+                    *leads, FLAG_LEAD, router.grid * 2.0,
+                    2.0 * FLAG_LEAD, 4.0 * FLAG_LEAD,
+                )
+                seen_lengths: set[float] = set()
+                for length in lateral_lengths:
+                    if (
+                        length <= 1e-9
+                        or length > ctx.budget.flag_lead_limit
+                        or any(abs(length - item) <= 1e-9 for item in seen_lengths)
+                    ):
+                        continue
+                    seen_lengths.add(length)
+                    lateral = _lateral_flag_lead(
+                        ctx, placed, net_id, profile, member, point,
+                        _rounded((point[0], point[1] + direction[1] * length)),
+                        lateral_hang, router, blocked, bodies, foreign_bodies,
+                        fits,
+                    )
+                    if lateral is not None:
+                        new_anchor, new_lead = lateral
+                        return new_anchor, new_lead, lateral_hang, crossings
+            continue
+        if _lead_body_too_close(lead, foreign_bodies) is not None:
+            if body_fallback is None:
+                body_fallback = (anchor, lead, hang)
+            lateral = _lateral_flag_lead(
+                ctx, placed, net_id, profile, member, point, anchor, hang,
+                router, blocked, bodies, foreign_bodies, fits,
+            )
+            if lateral is not None:
+                new_anchor, new_lead = lateral
+                return new_anchor, new_lead, hang, crossings
+            continue
+        return anchor, lead, hang, crossings
+    if body_fallback is not None:
+        anchor, lead, hang = body_fallback
+        return anchor, lead, hang, crossings
     return _rounded(point), None, natural, crossings
 
 
