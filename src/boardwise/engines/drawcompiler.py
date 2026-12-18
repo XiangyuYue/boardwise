@@ -106,7 +106,7 @@ from __future__ import annotations
 
 import math
 import time
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import partial
 from heapq import heappop, heappush
@@ -692,9 +692,11 @@ class CompileBudget:
     #: ceiling would make the page's real cost depend on how long the ladder
     #: happens to be, so "the same input got slower because a wider pose ladder
     #: was added" would silently multiply the ceiling the caller thought it had
-    #: set. The stop is checked **before** each variant is built (a variant
-    #: already started is never chopped in half) and is reported as a named
-    #: ``layout-unsat`` refusal, never as a silent empty table.
+    #: set. The stop is checked **before** each variant is built and, through
+    #: the P3-T2c cooperative checkpoints, between real placement iterations
+    #: and router heap pops; an interrupted search is never cached. It is
+    #: reported as a named ``layout-unsat`` refusal, never as a silent empty
+    #: table.
     time_budget_s: float | None = None
 
 
@@ -784,6 +786,14 @@ class RejectedCandidate:
     #: "neither the wire nor the name has anywhere to go here" case, and this is
     #: where that stays visible per variant.
     label_fallbacks: list[LabelFallback] = field(default_factory=list)
+
+
+class _ArrangementOverflow(GrammarFailure):
+    """A measured region refusal, with no field added to the public carrier."""
+
+
+class _HardConflict(GrammarFailure):
+    """A real hard-gate refusal, with no field added to the public carrier."""
 
 
 @dataclass
@@ -879,6 +889,13 @@ class CompileResult:
     #: This is the countable half of the ruling: a caller asks `label_fallbacks`
     #: (or :meth:`summarize_label_fallbacks`) instead of grepping `notes`.
     label_fallbacks: list[LabelFallback] = field(default_factory=list)
+    #: P3 T1a: the time-budget checkpoint that cut this call short, if any.
+    #: Structured ``stage/elapsed/limit/done/planned`` data, alongside the
+    #: legacy failure and note text. ``None`` when no budget checkpoint fired.
+    stop: dict[str, Any] | None = None
+    #: Whether a time-budget stop cut this compile short. Explicit even when a
+    #: verified candidate was preserved.
+    truncated: bool = False
 
     @property
     def ok(self) -> bool:
@@ -908,6 +925,123 @@ class CompileResult:
                  "presentation-poor")
         found = {item.category for item in self.failures}
         return [name for name in order if name in found]
+
+    def diagnosis(self) -> list[str]:
+        """Stable, evidence-based diagnostic lines for a compile answer.
+
+        This is an additive view: the four legacy categories, failure text,
+        rounds and JSON shapes do not change.  A budget stop and a verified
+        success lead; refusals with their own recorded source follow in search
+        order.  A plain layout-unsat object is only an unsupported local
+        refusal, never a measured hard conflict or a proof of no solution.
+        """
+        lines: list[str] = []
+        seen: set[str] = set()
+
+        def add(line: str) -> None:
+            if line not in seen:
+                seen.add(line)
+                lines.append(line)
+
+        if self.truncated:
+            add(self._budget_diagnosis())
+        if self.ok:
+            add(f"accepted: {len(self.candidates)} legal candidate(s) verified")
+
+        rejected_failures = [
+            item.failure for item in self.rejected if item.failure is not None
+        ]
+        use_top_level = False
+        if rejected_failures:
+            evidence = list(rejected_failures)
+            for round_item in self.failure_rounds:
+                if not any(
+                    self._same_failure(round_item.failure, prior)
+                    for prior in evidence
+                ):
+                    evidence.append(round_item.failure)
+        elif self.failure_rounds:
+            evidence = [item.failure for item in self.failure_rounds]
+        else:
+            evidence = list(self.failures)
+            use_top_level = True
+
+        for failure in evidence:
+            if self.truncated and use_top_level and self._is_timeout_failure(failure):
+                continue
+            add(self._diagnosis_line(failure))
+        if not lines:
+            add("unmeasured")
+        return lines
+
+    @staticmethod
+    def _same_failure(left: GrammarFailure, right: GrammarFailure) -> bool:
+        return (
+            left.category, left.detail, left.action, left.subject
+        ) == (
+            right.category, right.detail, right.action, right.subject
+        )
+
+    def _is_timeout_failure(self, failure: GrammarFailure) -> bool:
+        stop = self.stop
+        if not isinstance(stop, dict):
+            return False
+        try:
+            expected = _TimeBudgetStop(
+                str(stop["stage"]), int(stop["done"]), stop.get("planned"),
+                float(stop["elapsed"]), float(stop["limit"]),
+            ).failure()
+        except (KeyError, TypeError, ValueError):
+            return False
+        return self._same_failure(failure, expected)
+
+    def _budget_diagnosis(self) -> str:
+        stop = self.stop
+        if isinstance(stop, dict):
+            try:
+                sentence = _TimeBudgetStop(
+                    str(stop["stage"]), int(stop["done"]), stop.get("planned"),
+                    float(stop["elapsed"]), float(stop["limit"]),
+                ).sentence()
+            except (KeyError, TypeError, ValueError):
+                sentence = "the compile was stopped by the time budget"
+        else:
+            sentence = "the compile was stopped by the time budget"
+        if self.ok:
+            return (
+                f"budget-truncated: {sentence}; {len(self.candidates)} verified "
+                "candidate(s) were retained"
+            )
+        return (
+            f"budget-truncated: {sentence}; no verified candidate was retained "
+            "(0 verified candidate(s))"
+        )
+
+    def _diagnosis_line(self, failure: GrammarFailure) -> str:
+        if failure.category in (
+            FAILURE_CIRCUIT_INVALID, FAILURE_PRESENTATION_POOR,
+        ):
+            name = "invalid-spec"
+        elif failure.category == FAILURE_FACTS_MISSING:
+            grammar = self.grammar
+            bound_refusal = (
+                grammar is not None and not grammar.ok
+                and any(
+                    self._same_failure(failure, item)
+                    for item in grammar.failures
+                )
+            )
+            name = "grammar-inapplicable" if bound_refusal else "facts-missing"
+        elif isinstance(failure, _ArrangementOverflow):
+            name = "arrangement-overflow"
+        elif isinstance(failure, _HardConflict):
+            name = "hard-conflict"
+        else:
+            name = "layout-refused"
+        line = f"{name}: {failure.detail}"
+        if failure.action:
+            line += f" — try: {failure.action}"
+        return line
 
     def render_failures(self) -> str:
         """One line per failure: ``[category] detail — try: action``."""
@@ -1810,6 +1944,9 @@ def _with_panel_groups(
 
 # --------------------------------------------------------------------- entry
 
+_UNSET_TIME_BUDGET_START = object()
+
+
 def _compile_once(  # noqa: A001 - the core of the 053 sec.4 compile entry
     circuit_spec: CircuitSpec,
     presentation_spec: PresentationSpec,
@@ -1820,6 +1957,7 @@ def _compile_once(  # noqa: A001 - the core of the 053 sec.4 compile entry
     page_ground_domains: frozenset[str] | None = None,
     page_net_members: Mapping[str, int] | None = None,
     spec_path: str | None = None,
+    _time_budget_started: float | None | object = _UNSET_TIME_BUDGET_START,
 ) -> CompileResult:
     """Compile a drawing, or say why there is none.
 
@@ -1880,11 +2018,13 @@ def _compile_once(  # noqa: A001 - the core of the 053 sec.4 compile entry
             "ignored"
         )
     budget = budget or CompileBudget()
-    _check_budget(budget)
-    # 694: the wall clock the caller may spend on **this call** starts here, so
-    # binding and preparation are inside the bound too. `None` (no budget) starts
-    # nothing and the geometry stages never read a clock.
-    time_budget_started = _start_time_budget(budget)
+    # 694: the public entry validates and starts the one wall clock before this
+    # core runs; a direct private call keeps its old self-contained behaviour.
+    if _time_budget_started is _UNSET_TIME_BUDGET_START:
+        _check_budget(budget)
+        time_budget_started = _start_time_budget(budget)
+    else:
+        time_budget_started = _time_budget_started
     # 548M: the document's own `railClustering.radius` travels into the budget
     # **here**, at the entry every compile goes through. The page path already
     # carries `gndClustering` module by module (pagecompiler), but the
@@ -2050,11 +2190,12 @@ def _compile_once(  # noqa: A001 - the core of the 053 sec.4 compile entry
     # part and checks it before the gate. A legacy implicit single island is still
     # `False` here and keeps its own path, byte for byte.
     # 694: every variant-building round below sits inside this `try`. The
-    # wall-clock checkpoint in `_order_baseline` runs *inside* a variant build, so
-    # the stop has to travel out to this frame — the only one holding the result —
-    # where it becomes a named `layout-unsat` refusal when no candidate was found,
-    # and a note only when one was (a candidate in hand is still the answer the
-    # caller asked for, and the budget may only cost variants never tried).
+    # wall-clock checkpoint in `_order_baseline` runs *inside* a variant build,
+    # and P3-T2c's placement/router checkpoints deeper still, so the stop has to
+    # travel out to this frame — the only one holding the result — where it
+    # becomes a named `layout-unsat` refusal when no candidate was found, and a
+    # note only when one was (a candidate in hand is still the answer the caller
+    # asked for, and the budget may cost only work that was not done).
     try:
         multi_island = len(presentation_spec.effective_islands()) > 1
         if multi_island:
@@ -2108,10 +2249,10 @@ def _compile_once(  # noqa: A001 - the core of the 053 sec.4 compile entry
                                   presentation_spec, book, budget, intent)
                 finally:
                     ctx.two_dimensional_seats = False
-                if rescue.ranked:
-                    result.ranked.extend(rescue.ranked)
-                    result.notes.extend(rescue.notes)
-                else:
+                    if rescue.ranked:
+                        result.ranked.extend(rescue.ranked)
+                        result.notes.extend(rescue.notes)
+                if not rescue.ranked:
                     first = rescue.rejected[0].reason if rescue.rejected else ""
                     result.notes.append(
                         "the two-dimensional seat round also found nothing: the same "
@@ -2133,8 +2274,16 @@ def _compile_once(  # noqa: A001 - the core of the 053 sec.4 compile entry
         # 694: the same 口径 as the failure, so a caller that reads only `notes`
         # still sees how far the search got, how long it took and what the budget
         # was. Never a silent empty table: the branch below names the refusal.
+        result.stop = stop.as_dict()
+        result.truncated = True
+        deep = stop.stage.startswith(("placement ", "routing "))
         result.notes.append(
-            stop.sentence() + "; the remaining variant(s) were not tried"
+            stop.sentence()
+            + (
+                "; the interrupted search left no cached answer"
+                if deep
+                else "; the remaining variant(s) were not tried"
+            )
         )
         if not result.ranked:
             result.failures = [stop.failure()]
@@ -2278,17 +2427,38 @@ def compile(  # noqa: A001 - the name 053 sec.4 fixes for the entry point
     original presentation digest, and each derived decision is recorded in
     ``notes`` and ``label_fallbacks``.
     """
+    budget = budget or CompileBudget()
+    _check_budget(budget)
+    time_budget_started = _start_time_budget(budget)
     result = _compile_once(
         circuit_spec, presentation_spec, profiles, budget,
         intent=intent, page_ground_domains=page_ground_domains,
         page_net_members=page_net_members, spec_path=spec_path,
+        _time_budget_started=time_budget_started,
     )
-    if not result.ok:
+    if not result.ok or result.truncated:
         return result
     targets = _auto_local_label_targets(result, circuit_spec, presentation_spec)
     if not targets:
         return result
     original_digest = presentation_spec.sha256()
+    time_limit = budget.time_budget_s
+    if time_limit is not None and time_budget_started is not None:
+        elapsed = time.monotonic() - time_budget_started
+        if elapsed >= time_limit:
+            stop = _TimeBudgetStop(
+                "auto local-label derivation", 0, 1, elapsed, float(time_limit),
+            )
+            result.stop = stop.as_dict()
+            result.truncated = True
+            result.notes.append(
+                AUTO_LOCAL_LABEL_NOTE_PREFIX
+                + "the S-09 route structure asked for local labels on "
+                + ", ".join(item["net"] for item in targets)
+                + "; the derived compile was cut short: " + stop.sentence()
+                + "; kept the original continuous-wire candidate"
+            )
+            return result
     derived_obligations = [
         *presentation_spec.local_label_obligations,
         *[
@@ -2309,15 +2479,32 @@ def compile(  # noqa: A001 - the name 053 sec.4 fixes for the entry point
         circuit_spec, derived_presentation, profiles, budget,
         intent=intent, page_ground_domains=page_ground_domains,
         page_net_members=page_net_members, spec_path=spec_path,
+        _time_budget_started=time_budget_started,
     )
     if not retry.ok:
-        result.notes.append(
-            AUTO_LOCAL_LABEL_NOTE_PREFIX
-            + "the S-09 route structure asked for local labels on "
-            + ", ".join(item["net"] for item in targets)
-            + ", but that expression found no legal candidate; kept the "
-            "original continuous-wire candidate"
-        )
+        if retry.truncated and retry.stop is not None:
+            result.stop = dict(retry.stop)
+            result.truncated = True
+            stopped = _TimeBudgetStop(
+                retry.stop["stage"], retry.stop["done"], retry.stop["planned"],
+                retry.stop["elapsed"], retry.stop["limit"],
+            )
+            result.notes.append(
+                AUTO_LOCAL_LABEL_NOTE_PREFIX
+                + "the S-09 route structure asked for local labels on "
+                + ", ".join(item["net"] for item in targets)
+                + "; the derived compile was cut short: "
+                + stopped.sentence()
+                + "; kept the original continuous-wire candidate"
+            )
+        else:
+            result.notes.append(
+                AUTO_LOCAL_LABEL_NOTE_PREFIX
+                + "the S-09 route structure asked for local labels on "
+                + ", ".join(item["net"] for item in targets)
+                + ", but that expression found no legal candidate; kept the "
+                "original continuous-wire candidate"
+            )
         return result
     fallbacks: list[LabelFallback] = []
     for item in targets:
@@ -2374,16 +2561,16 @@ class _TimeBudgetStop(Exception):
 
     An exception rather than a returned ``GrammarFailure`` because the pass that
     notices is not always the pass that can answer: the checkpoint inside
-    :func:`_order_baseline` runs **inside** a variant build, several frames below
-    the only function that holds the :class:`CompileResult`. Letting that pass
-    return an empty answer on its own would be exactly the silent empty table
-    053 sec.4 forbids, so the stop travels out to :func:`compile`, which is the
-    one frame that can either name the refusal or keep a candidate it already
-    found.
+    :func:`_order_baseline` runs **inside** a variant build, and P3-T2c's
+    placement/router checkpoints run several frames below it. Letting those
+    passes return an empty answer on their own would be exactly the silent
+    empty table 053 sec.4 forbids, so the stop travels out to :func:`compile`,
+    which is the one frame that can either name the refusal or keep a candidate
+    it already found.
     """
 
     def __init__(
-        self, stage: str, done: int, planned: int, elapsed: float, limit: float
+        self, stage: str, done: int, planned: int | None, elapsed: float, limit: float
     ) -> None:
         super().__init__(stage)
         self.stage = stage
@@ -2391,26 +2578,54 @@ class _TimeBudgetStop(Exception):
         self.planned = planned
         self.elapsed = elapsed
         self.limit = limit
+        self.preserved_built: _Built | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "stage": self.stage, "elapsed": self.elapsed, "limit": self.limit,
+            "done": self.done, "planned": self.planned,
+        }
 
     def sentence(self) -> str:
         """The measured stop — the one 口径 the failure detail and the note share."""
+        if self.stage.startswith("placement "):
+            work = f"with {self.done} of {self.planned} iteration(s) done"
+        elif self.stage.startswith("routing "):
+            work = (
+                f"after {self.done} heap pop(s)"
+                if self.planned is None
+                else f"with {self.done} of {self.planned} heap pop(s) done"
+            )
+        else:
+            return (
+                f"the {self.stage} stopped with {self.done} of {self.planned} "
+                f"variant(s) done: {self.elapsed:.2f} s elapsed against "
+                f"time_budget_s={self.limit:g}s for the whole compile"
+            )
         return (
-            f"the {self.stage} stopped with {self.done} of {self.planned} "
-            f"variant(s) done: {self.elapsed:.2f} s elapsed against "
-            f"time_budget_s={self.limit:g}s for the whole compile"
+            f"the {self.stage} stopped {work}: {self.elapsed:.2f} s elapsed "
+            f"against time_budget_s={self.limit:g}s for the whole compile"
         )
 
     def failure(self) -> GrammarFailure:
         """:data:`FAILURE_LAYOUT_UNSAT`: a search cut short, not a document error."""
+        deep = self.stage.startswith(("placement ", "routing "))
         return GrammarFailure(
             category=FAILURE_LAYOUT_UNSAT,
             subject="",
             detail=(
                 f"{self.sentence()} — the search was cut short, so this is 'not "
                 "found inside the budget' and never 'no solution': the input may "
-                "well be drawable given more time. The check runs before each "
-                "variant is built, so the stop costs the variants that were not "
-                "tried, never a half-built plan"
+                "well be drawable given more time. "
+                + (
+                    "The check runs between real search iterations, so the stop "
+                    "costs the work that was not done, never keeps a half-built "
+                    "placement or route"
+                    if deep
+                    else "The check runs before each variant is built, so the "
+                    "stop costs the variants that were not tried, never a "
+                    "half-built plan"
+                )
             ),
             action=(
                 f"raise `CompileBudget.time_budget_s` (now {self.limit:g}s), or "
@@ -2436,13 +2651,37 @@ def _start_time_budget(budget: CompileBudget) -> float | None:
     return time.monotonic()
 
 
-def _time_budget_gate(ctx: _Context, stage: str, done: int, planned: int) -> None:
-    """694: stop **before building the next variant** if the budget is spent.
+def _search_checkpoint(
+    ctx: _Context, prefix: str = ""
+) -> Callable[[str, int, int | None], None] | None:
+    """P3-T2c: one cooperative stop hook for the placement/router inner loops.
 
-    Called at the top of each variant loop, before that variant's own build, for
-    two reasons: a variant already started is never chopped in half (a half-built
-    plan is a drawing nobody measured), and the only thing a spent budget may
-    cost is variants that were never tried.
+    ``None`` — and no clock read — until a wall-clock budget is armed
+    (``time_budget_started`` is not ``None``); ``getattr`` keeps a context from
+    an older namespace without the attribute on that same no-budget path. The
+    hook only relays a search's own counter to :func:`_time_budget_gate`, which
+    alone reads the clock and raises.
+    """
+    if getattr(ctx, "time_budget_started", None) is None:
+        return None
+
+    def checkpoint(stage: str, done: int, planned: int | None) -> None:
+        _time_budget_gate(ctx, prefix + stage, done, planned)
+
+    return checkpoint
+
+
+def _time_budget_gate(
+    ctx: _Context, stage: str, done: int, planned: int | None
+) -> None:
+    """694: stop the search if the compile's **total** budget is spent.
+
+    Called before each variant rung is built and from the cooperative
+    checkpoints inside the placement anneal/repair passes and the router's two
+    heaps (P3-T2c). A rung not yet started is skipped, and a deep search is
+    interrupted between real iterations or heap pops, so no partial variant or
+    half-built placement/route is kept. ``planned`` is ``None`` where the total
+    is not known (a heap's size is not fixed).
 
     ``_Context`` is defined further down; the annotation is a string because
     ``from __future__ import annotations`` is in force at the top of the module.
@@ -5656,6 +5895,9 @@ def _topology_placement(ctx: _Context) -> _Placement | GrammarFailure:
         )
         ctx.topology = answer
         return answer
+    checkpoint = _search_checkpoint(ctx, "placement ")
+    if checkpoint is not None:
+        request = replace(request, checkpoint=checkpoint)
     result = placement.place(request)
     # 548D3D-T1: the search answers a **scatter** where the constructive round
     # answers a column — four keys at 0/180/90 degrees, two rows, and a common
@@ -6969,7 +7211,7 @@ def _placement_hard_failure(
     ]
     if not problems:
         return None
-    return GrammarFailure(
+    return _HardConflict(
         category=FAILURE_LAYOUT_UNSAT,
         subject="$.placement",
         detail="the placement search returned an answer whose part bodies share "
@@ -13823,6 +14065,7 @@ def _seat_first_router(
         bounds=_search_bounds(
             ctx, solids, [point for _member, point in points if point is not None],
         ),
+        checkpoint=_search_checkpoint(ctx),
     )
     router.blocked = blocked
     router.reserved_exempt = net_id
@@ -14229,6 +14472,7 @@ def _service_channel_claim(
         grid=ctx.budget.grid, residue=placed.residue, boxes=[],
         bounds=_search_bounds(
             ctx, (), [point for run in runs for point in run]),
+        checkpoint=_search_checkpoint(ctx),
     )
     owner_of: dict[str, str] = {}
     for _share, group, members in groups:
@@ -17130,6 +17374,7 @@ def _seat_first_port_columns(
         boxes=list(seek),
         bounds=_search_bounds(
             ctx, seek, [point for _net, _member, point, _label in moves]),
+        checkpoint=_search_checkpoint(ctx),
     )
     failure = _local_label_carriers(
         ctx, placed, router, segments, label_list, [], occupied, list(solids),
@@ -20468,7 +20713,8 @@ def _try_variants(
     # 694: the compile's total wall clock, checked **before** this variant is
     # built. It has to be the total rather than a per-variant ceiling (a wider
     # ladder must not widen the page's bound), and it has to be before the build
-    # rather than after it (a variant already started is never chopped in half).
+    # rather than after it; P3-T2c's checkpoints inside `_build_candidate` stop
+    # between real search iterations/pops, never by keeping a half-built variant.
     for index, variant in enumerate(variants):
         _time_budget_gate(ctx, "variant build ladder", index, len(variants))
         if scale is not None and variant.scale != scale:
@@ -20486,7 +20732,15 @@ def _try_variants(
             previous_rung, this_rung = this_rung, {}
         scale = variant.scale
         fallbacks: list[LabelFallback] = []
-        built, failure, violations = _build_candidate(ctx, variant, fallbacks)
+        try:
+            built, failure, violations = _build_candidate(ctx, variant, fallbacks)
+        except _TimeBudgetStop as stop:
+            if stop.preserved_built is not None:
+                _record_built_candidate(
+                    ctx, result, seen, variant, stop.preserved_built, fallbacks,
+                    circuit_spec, presentation_spec, book, budget, intent,
+                )
+            raise
         if built is None:
             this_rung[variant.pose_index] = _refusal_signature(violations, failure)
             result.rejected.append(RejectedCandidate(
@@ -20829,6 +21083,7 @@ def _try_island_variants(
     """
     from . import islandlayout as island_layout
 
+    _time_budget_gate(ctx, "island page build", 0, 1)
     keepouts = _island_keepouts(budget)
     try:
         page = island_layout.island_page(
@@ -21088,7 +21343,7 @@ def _try_island_variants(
             variant=f"island-page ({len(page.blocks)} islands)",
             reason=reason,
             violations=[item.render() for item in refusing] + list(soft_floor),
-            failure=GrammarFailure(
+            failure=_HardConflict(
                 category=FAILURE_LAYOUT_UNSAT,
                 subject="islands",
                 detail=detail,
@@ -21155,9 +21410,8 @@ def _refusal_after_downgrade(
     if failure is None or not fallbacks:
         return failure
     nets = ", ".join(item.net for item in fallbacks)
-    return GrammarFailure(
-        category=failure.category,
-        subject=failure.subject,
+    return replace(
+        failure,
         detail=(
             f"{failure.detail} — and the name had nowhere to go either: "
             f"{len(fallbacks)} net(s) were already downgraded from a wire to a "
@@ -21165,7 +21419,6 @@ def _refusal_after_downgrade(
             "and this drawing was still refused on top of that, so neither the "
             "long wire nor the name has a way out on this page"
         ),
-        action=failure.action,
     )
 
 
@@ -23344,6 +23597,7 @@ def _ground_shunt_repair(
     built: _Built,
 ) -> _Built | None:
     """Try one nearby return pin without moving the anchored page."""
+    _time_budget_gate(ctx, "ground shunt repair", 0, 1)
     if built.tolerated or built.checked.hard_violations or not _plain_native_periphery(ctx):
         return None
     host = ctx.chain[0]
@@ -23413,10 +23667,8 @@ def _ground_shunt_repair(
     candidate.origins[part_id] = target
     if _relation_failures(ctx, candidate):
         return None
-    if (ctx.time_budget_started is not None and ctx.budget.time_budget_s is not None
-            and time.monotonic() - ctx.time_budget_started >= ctx.budget.time_budget_s):
-        return None
     candidate_fallbacks: list[LabelFallback] = []
+    _time_budget_gate(ctx, "ground shunt repair", 0, 1)
     retry, failure, violations = _build_one_variant(
         ctx, variant, candidate_fallbacks, placement_override=candidate,
     )
@@ -23512,7 +23764,11 @@ def _build_candidate(
     if len(ctx.presentation.series_branches) < 2 and not has_service_groups:
         built, failure, violations = _build_one_variant(ctx, variant, fallbacks)
         if built is not None and not fallbacks:
-            built = _ground_shunt_repair(ctx, variant, built) or built
+            try:
+                built = _ground_shunt_repair(ctx, variant, built) or built
+            except _TimeBudgetStop as stop:
+                stop.preserved_built = built
+                raise
         return built, _refusal_after_downgrade(failure, fallbacks), violations
     placed, placement_failure = _place(
         ctx, variant, seat_service_groups=not has_service_groups)
@@ -23646,13 +23902,12 @@ def _build_candidate(
         if first is None:
             first, first_violations = failure, violations
     if first is not None and len(trials) > 1:
-        first = GrammarFailure(
-            category=first.category, subject=first.subject,
+        first = replace(
+            first,
             detail=(
                 f"{first.detail} — every bound seat this variant was built with "
                 f"was refused ({len(trials)}): " + "; ".join(trials)
             ),
-            action=first.action,
         )
     return None, _refusal_after_downgrade(first, fallbacks), first_violations
 
@@ -24551,6 +24806,82 @@ def _yield_panel_foreign_parts(ctx: _Context, placed: _Placement) -> GrammarFail
     return None
 
 
+def _native_rail_stems(
+    ctx: _Context,
+    placed: _Placement,
+    expressions: dict[str, _Expression],
+    excluded: set[str],
+) -> dict[str, list[LayoutSegment]]:
+    """Reserve a real toe-to-grid segment before choosing the seat and rows.
+
+    Only the local wire/flag expression moves to the shared end. Part poses,
+    profile pins and the circuit continue to describe the actual pad. Explicit
+    conductors and grouped or detached rails keep their own routing policy.
+    """
+    if (ctx.presentation.text_placement != "native-attr"
+            or ctx.presentation.service_layout is not None or placed.panel_plans):
+        return {}
+    stems: dict[str, list[LayoutSegment]] = {}
+    for net_id, expression in expressions.items():
+        if (expression.style != "wire" or len(expression.points) < 2
+                or expression.clusters or expression.detached or net_id in excluded
+                or _flag_grouping_for_net(ctx, net_id)
+                or not _net_needs_flag(ctx, net_id, ())):
+            continue
+        flag, _ref = _flag_plan(ctx, net_id, _net_class(ctx, net_id))
+        if flag is None or len(flag.pins) != 1:
+            continue
+        flag_pin, = flag.pins
+        if (flag_pin.direction_source != "pin-record" or not flag_pin.length
+                or flag_pin.length <= 0):
+            continue
+        points = []
+        runs = {}
+        for member, tip in expression.points:
+            part, _, token = member.partition(".")
+            pin = _pin_of_token(ctx.profile(part), token)
+            if (pin is None or pin.direction_source != "pin-record"
+                    or pin.direction not in ("left", "right", "up", "down")
+                    or not pin.length or pin.length <= 0):
+                break  # No guessed axis, and no partly shifted expression.
+            axis = _pin_direction(ctx, part, token, placed.poses)
+            if axis is None:
+                break
+            q = _rounded((tip[0] + axis[0] * ctx.budget.grid,
+                          tip[1] + axis[1] * ctx.budget.grid))
+            points.append((member, q))
+            runs[_key(tip), _key(q)] = LayoutSegment(net=net_id, points=[tip, q])
+        else:
+            stems[net_id] = list(runs.values())
+            expressions[net_id] = replace(expression, points=tuple(points))
+    return stems
+
+
+def _rail_lead_tail(
+    lead: Sequence[tuple[float, float]],
+    edges: Sequence[tuple[tuple[float, float], tuple[float, float]]],
+) -> list[tuple[float, float]] | None:
+    """Skip only a continuous prefix already drawn by this rail, never a gap.
+
+    The full reserved lead was checked before this step. Each advance either
+    consumes a leg or reaches a strictly nearer endpoint on that same leg.
+    """
+    points = list(lead)
+    while len(points) > 1:
+        start, end = points[:2]
+        for a, b in edges:
+            if not _collinear_overlap(start, end, a, b) or not _on_polyline(start, (a, b)):
+                continue
+            if _on_polyline(end, (a, b)):
+                points.pop(0)
+            else:
+                points[0] = a if _strictly_on_segment(a, start, end) else b
+            break
+        else:
+            return points
+    return None
+
+
 def _build_one_variant(
     ctx: _Context,
     variant: _Variant,
@@ -24703,6 +25034,15 @@ def _build_one_variant(
     # not a second one. A page with no such pad adds nothing and keeps `text_walls`
     # exactly as it was handed over.
     expressions = _expressions(ctx, placed)
+    tap_nets = _tap_axis_by_net(ctx.circuit, ctx.binding)
+    one_conductor = _one_conductor_nets(ctx.presentation, ctx.circuit)
+    channels = _series_channels(ctx, placed)
+    rail_stems = _native_rail_stems(
+        ctx, placed, expressions, set(tap_nets) | set(channels) | set(one_conductor),
+    )
+    for runs in rail_stems.values():
+        for stem in runs:
+            text_walls.extend(_run_boxes(stem.points))
     # 548D3D-H6: **which** pad each wire-style rail will hang its symbol on is a
     # decision, not a preference, and it is taken here — before the rows — by
     # running the seat ladder on the page as it stands (parts and pin walls). The
@@ -24781,13 +25121,9 @@ def _build_one_variant(
         # search would hit first. 053 sec.5 scenario 10: 空间不足 + 可选动作, and
         # the text is never squeezed to make it fit.
         return None, early, []
-    tap_nets = _tap_axis_by_net(ctx.circuit, ctx.binding)
-    #: 543I: tap nets the document promises as one island-local conductor — no
-    #: stub, no printed name (see :func:`_one_conductor_nets`).
-    one_conductor = _one_conductor_nets(ctx.presentation, ctx.circuit)
     labels: list[LayoutLabel] = []
     symbols: list[LayoutPowerSymbol] = []
-    segments: list[LayoutSegment] = []
+    segments = [stem for runs in rail_stems.values() for stem in runs]
     notes: list[str] = []
     #: 534: every bare label the per-net loop put on a `localLabelObligations`
     #: pin, remembered as ``(net, member, pin point, label)``. The carrier pass
@@ -24805,6 +25141,7 @@ def _build_one_variant(
             [point for expression in expressions.values()
              for _, point in expression.points],
         ),
+        checkpoint=_search_checkpoint(ctx),
     )
     #: 548D3D-H6: the seats the text pass reserved a corridor for, by seat group
     #: (see `_wire_flag_seat_plan`). `_seat_wire_flags` reads it off the router so
@@ -24927,7 +25264,6 @@ def _build_one_variant(
         # silent straight stub -- the drawing must not keep a 10-unit pair quietly.
         return None, local_label_reservation_failure, []
     router.boxes = [*solids, *router.flag_walls]
-    channels = _series_channels(ctx, placed)
     # lock-p1-flags-first: the per-net loop walks the flag expressions first, so a
     # label's `_label_for(..., _service_label_avoid(...))` already sees the flag
     # glyph/name rows beside it instead of colliding with a box that is computed
@@ -24984,6 +25320,20 @@ def _build_one_variant(
         router.boxes = [*solids, *router.flag_walls]
         if shunt and net_id == shunt.other_net:
             router.boxes.extend(return_walls)
+        # A stem is a real wire, checked against the *current* walls and lanes.
+        # Only q is an attachment point. Do not let an elbow or the lattice
+        # search go back through a tip, including another tip of this same net.
+        stems = rail_stems.get(net_id, ())
+        blocked.update(_key(stem.points[0]) for stem in stems)
+        for stem in stems:
+            tip, q = stem.points
+            if (_key(q) in blocked or _point_in_boxes(q, router.boxes)
+                    or not _vertex_clear(router, q) or not _span_free(router, tip, q, blocked)):
+                return None, GrammarFailure(
+                    category=FAILURE_LAYOUT_UNSAT, subject=net_id,
+                    detail=f"rail {net_id!r}: outward pin run {tip} -> {q} is blocked",
+                    action="move the obstructing seat or part to clear the pin exit",
+                ), []
         # 548D3B: the arm's own channel goes down as **this net's** runs, checked
         # with the same free-run and vertex tests the router's one-bend path uses.
         # A leg the page cannot draw is a named refusal: a reservation nobody can
@@ -25036,7 +25386,9 @@ def _build_one_variant(
             # routes with. Nothing joins two clusters: 岳's 不拉跨簇母线 is the
             # absence of a segment between them, and no pass here adds one.
             split = _gnd_cluster_expressions(expression)
-            existing = [item for item in segments if item.net == net_id]
+            # Independent stems are not a connected trunk. They stay on the
+            # page but must not satisfy _connect_net's already-attached test.
+            existing = [item for item in segments if item.net == net_id and item not in stems]
             drawn: Any = None
             if split:
                 merged_segments: list[LayoutSegment] = []
@@ -25207,7 +25559,7 @@ def _build_one_variant(
                 drawn_segments, why = drawn
                 segments = [
                     item for item in segments if item.net != net_id
-                ] + list(drawn_segments)
+                ] + list(stems) + list(drawn_segments)
                 if drawn_segments:
                     notes.append(f"net {net_id}: {why}")
         if expression.style == "wire" and expression.detached:
@@ -25392,10 +25744,13 @@ def _build_one_variant(
             router.reserved_exempt = net_id
             _set_foreign_edges(router, segments, net_id)
             blocked = _blocked_points(ctx, placed, net_id, labels, symbols, segments)
+            stems = rail_stems.get(net_id, ())
+            blocked.update(_key(stem.points[0]) for stem in stems)
             router.blocked = blocked
             anchor, failure = _rail_flag(
                 ctx, placed, net_id, rail_expression, pin, profile, ref, router,
                 segments, symbols, occupied, solids, blocked, bodies,
+                shared_stem=bool(stems),
                 cluster=(_gnd_cluster_phrase(cluster_label, pin[1])
                          if splits else ""),
             )
@@ -26251,7 +26606,7 @@ def _gate_failure(
                 "compiler's search"
             ),
         )
-    return GrammarFailure(
+    return _HardConflict(
         category=FAILURE_LAYOUT_UNSAT,
         subject="gate",
         detail=head,
@@ -26286,20 +26641,23 @@ def _overflow(ctx: _Context, plan: LayoutPlan) -> GrammarFailure | None:
         and box[2] <= inner[2] + 1e-6 and box[3] <= inner[3] + 1e-6
     ):
         return None
-    return GrammarFailure(
+    return _ArrangementOverflow(
         category=FAILURE_LAYOUT_UNSAT,
         subject="region",
         detail=(
-            "the smallest legal layout of this circuit is "
+            "the current arrangement of this circuit spans "
             f"{box[2] - box[0]:g} x {box[3] - box[1]:g} canvas units, and the "
             f"stated region is {page[2] - page[0]:g} x {page[3] - page[1]:g} with "
             f"a {PAGE_MARGIN:g}-unit margin on each side — the text is not squeezed "
-            "to fit and the pitches are already at the geometric minimum"
+            "to fit and the pitches are already at the geometric minimum. This "
+            "measurement of the current arrangement is not a proof of the "
+            "smallest legal layout"
         ),
         action=(
-            f"enlarge the region to at least "
+            "enlarge the region to hold this arrangement — its measured "
+            "current span plus margins is "
             f"{box[2] - box[0] + 2 * PAGE_MARGIN:g} x "
-            f"{box[3] - box[1] + 2 * PAGE_MARGIN:g} canvas units, move the "
+            f"{box[3] - box[1] + 2 * PAGE_MARGIN:g} canvas units — move the "
             "keep-out that takes the room, or move the lock that pushes the "
             "drawing out of it"
         ),
@@ -26324,22 +26682,25 @@ def _region_failure(ctx: _Context, boxes: Sequence[Box]) -> GrammarFailure | Non
     available_h = (page[3] - page[1]) - 2 * PAGE_MARGIN
     if width <= available_w + 1e-6 and height <= available_h + 1e-6:
         return None
-    return GrammarFailure(
+    return _ArrangementOverflow(
         category=FAILURE_LAYOUT_UNSAT,
         subject="region",
         detail=(
-            "the smallest legal layout of this circuit is at least "
+            "the current arrangement of this circuit spans "
             f"{width:g} x {height:g} canvas units (parts and their text, at the "
             "font-metric size and the symbols' own pin spans), and the stated "
             f"region is {page[2] - page[0]:g} x {page[3] - page[1]:g} with a "
             f"{PAGE_MARGIN:g}-unit margin on each side — the text is not squeezed "
-            "to fit and the pitches are already at the geometric minimum"
+            "to fit and the pitches are already at the geometric minimum. This "
+            "measurement of the current arrangement is not a proof of the "
+            "smallest legal layout"
         ),
         action=(
-            f"enlarge the region to at least "
+            "enlarge the region to hold this arrangement — its measured "
+            "current span plus margins is "
             f"{width + 2 * PAGE_MARGIN:g} x {height + 2 * PAGE_MARGIN:g} canvas "
-            "units, move the keep-out that takes the room, or move the lock that "
-            "pushes the drawing out of it"
+            "units — move the keep-out that takes the room, or move the lock "
+            "that pushes the drawing out of it"
         ),
     )
 
@@ -26359,6 +26720,9 @@ def _flag_anchor(
     limit: float = FLAG_LEAD_LIMIT,
     strict: bool = False,
     only_length: float | None = None,
+    lead_ok: Callable[
+        [tuple[float, float], Sequence[tuple[float, float]], float], bool
+    ] | None = None,
 ) -> tuple[tuple[float, float], tuple[tuple[float, float], ...] | None, float]:
     """Where a flag's anchor goes, the lead that reaches it, and which way it hangs.
 
@@ -26510,6 +26874,14 @@ def _flag_anchor(
                             continue
                     if fits is not None and not fits(anchor, hang):
                         continue
+                    # P3-G2b1: a caller that knows the flag being proposed may
+                    # grade its **whole** lead here.  This is a hard refusal of
+                    # the rung, asked before the crowding preference and its
+                    # fallback, so a lead through its own glyph or a foreign pin
+                    # stroke can never be remembered and drawn later.  The
+                    # default leaves existing callers (labels included) alone.
+                    if lead_ok is not None and not lead_ok(anchor, lead, hang):
+                        continue
                     # 074: the last word, and only over rungs that pass everything
                     # else — see the docstring. Recorded, never drawn.
                     crossed = _lead_crossing(router, lead)
@@ -26609,10 +26981,11 @@ def _flag_wire_ruler(
     model was happy and the gate refused it at 1 unit, so the page compiled to
     no candidate at all.
 
-    Every run counts, `router.own_edges` included: a flag's own trunk is not a
-    lead and is not exempt (the gate says the same). Only a run that *is* this
-    flag's lead — an endpoint on the anchor, heading away from the glyph, the
-    rest still a full clearance off it — passes, and that decision is
+    Every run counts.  `router.edges` are foreign by construction and their
+    occupancy never earns the lead exemption; `router.own_edges` carry this
+    flag's own net but its trunk is still not a lead. Only a run that *is* this
+    flag's lead — an outward endpoint on the anchor, the rest still a full
+    clearance off it — passes, and that decision is
     :func:`readability._flag_lead_exempt`'s, called through the one function.
 
     An unmeasurable glyph is not refused here either: `flag_glyph_box` returns
@@ -26631,9 +27004,16 @@ def _flag_wire_ruler(
         glyph = flag_glyph_box(profile, rotation=rotation, anchor=anchor)
         if glyph is None:
             return True
-        for start, end in (*router.edges, *router.own_edges):
+        for start, end in router.edges:
+            # The list's ownership is known even when the router carries no net
+            # metadata: an explicit empty name cannot be mistaken for our own.
             if readability._flag_body_offence(
-                net_id, anchor, [start, end], glyph
+                net_id, anchor, [start, end], glyph, wire_net="",
+            ) is not None:
+                return False
+        for start, end in router.own_edges:
+            if readability._flag_body_offence(
+                net_id, anchor, [start, end], glyph, wire_net=net_id,
             ) is not None:
                 return False
         return True
@@ -26733,6 +27113,8 @@ def _grid_local_seat(
     lead: Sequence[tuple[float, float]],
     solids: Sequence[Box],
     blocked: set[tuple[float, float]],
+    *,
+    pin_walls: Sequence[Box] | None = None,
 ) -> tuple[tuple[float, float], Sequence[tuple[float, float]], GrammarFailure | None]:
     """Move **one** off-lattice flag onto the nearest lattice node (543I-4B).
 
@@ -26827,6 +27209,18 @@ def _grid_local_seat(
         if _lead_crossing(router, moved) is not None:
             reasons.append(f"the lead to {_point_text(candidate)} crosses another net")
             continue
+        # Production supplies the actual pin walls, including an empty set.
+        # A measured single-pin flag also has a known lead side when called
+        # directly. Keep pinless, geometry-only 543I probes independent of it.
+        if pin_walls is not None or len(profile.pins) == 1:
+            refused = _flag_lead_refusal(
+                ctx, net_id, profile, candidate, rotation, moved, pin_walls or (),
+            )
+            if refused is not None:
+                reasons.append(
+                    f"the lead to {_point_text(candidate)} is refused ({refused})"
+                )
+                continue
         return candidate, moved, None
     return anchor, lead, GrammarFailure(
         category=FAILURE_LAYOUT_UNSAT,
@@ -26874,6 +27268,7 @@ def _place_flag(
     occupied: list[Box],
     solids: list[Box],
     router: _Router | None = None,
+    native: bool = False,
 ) -> None:
     """Record one flag: the symbol, the lead that reaches it, and the box it takes.
 
@@ -26927,10 +27322,22 @@ def _place_flag(
         # the forced three-island page, where the replay's own symbol carried
         # `wire-through-body segments[2] + powerSymbols[1]`. `flag_walls` is the
         # list every rebuild carries, so the box lands where the router reads it;
-        # nothing is relaxed and no second router is built.
-        router.flag_walls.append(glyph)
-        if flag != glyph:
-            router.flag_walls.append(flag)
+        # nothing is relaxed and no second router is built. A native flag
+        # reserves its original glyph/name/clearance box as one wall; the tight
+        # glyph and margin-0 boxes above remain the occupied/solids contract.
+        if native:
+            held = _flag_box(profile, rotation, anchor, net_id)
+            router.flag_walls.append(held)
+            # Only these exact walls are known to have *already* received
+            # clearance on top of the ink in solids. Service walls and
+            # pending reservations may have the very same coordinates.
+            if not hasattr(router, "drawn_flag_walls"):
+                router.drawn_flag_walls = {}
+            router.drawn_flag_walls[id(held)] = held
+        else:
+            router.flag_walls.append(glyph)
+            if flag != glyph:
+                router.flag_walls.append(flag)
 
 
 def _flag_crossing_failure(
@@ -26996,6 +27403,8 @@ def _rail_flag(
     blocked: set[tuple[float, float]],
     bodies: Sequence[Box] | None = None,
     cluster: str = "",
+    *,
+    shared_stem: bool = False,
 ) -> tuple[tuple[float, float] | None, GrammarFailure | None]:
     """Hang a rail's own flag from the rail, by a short **vertical** run.
 
@@ -27045,6 +27454,13 @@ def _rail_flag(
             if seat is not None:
                 pin = other
                 break
+    if seat is not None and _native_text_placement(ctx):
+        anchor, rotation, lead = seat
+        if _flag_seat_replay_refusals(
+            ctx, placed, net_id, profile, pin[0], pin[1], anchor, rotation,
+            lead, router, solids, blocked, occupied, bodies,
+        ):
+            seat = None
     if seat is None:
         anchor, rotation, lead, failure = _rail_flag_seat(
             ctx, placed, net_id, pin[0], pin[1], profile, router, blocked,
@@ -27055,16 +27471,23 @@ def _rail_flag(
         seat = (anchor, rotation, lead)
     anchor, rotation, lead = seat
     if _grid_local_enabled(ctx):
+        pin_walls = (
+            _foreign_pin_lead_walls(ctx, placed, pin[0])
+            if _native_text_placement(ctx) else None
+        )
         anchor, lead, grid_failure = _grid_local_seat(
             ctx, router, net_id, profile, anchor, rotation, lead, solids, blocked,
+            pin_walls=pin_walls,
         )
         if grid_failure is not None:
             return None, grid_failure
         if lead is not None:
             router.flag_seats[(net_id, pin[0])] = (anchor, rotation, lead)
+    if shared_stem and lead:
+        lead = _rail_lead_tail(lead, router.own_edges)
     _place_flag(
         net_id, profile, ref, anchor, rotation, lead,
-        segments, symbols, occupied, solids, router,
+        segments, symbols, occupied, solids, router, _native_text_placement(ctx),
     )
     return anchor, None
 
@@ -27246,6 +27669,7 @@ def _wire_flag_seat_plan(
         residue=placed.residue,
         boxes=list(solids),
         bounds=_search_bounds(ctx, list(solids), points),
+        checkpoint=_search_checkpoint(ctx),
     )
     plan: dict[str, _WireFlagSeat] = {}
     for net_id, member, point, profile, ref, cls, vertical, seat_key in (
@@ -27612,7 +28036,8 @@ def _rail_flag_seat(
             page[0] + PAGE_MARGIN, page[1] + PAGE_MARGIN,
             page[2] - PAGE_MARGIN, page[3] - PAGE_MARGIN,
         )
-    room = _flag_room(router, solids, inner, blocked)
+    native = _native_text_placement(ctx)
+    room = _flag_room(router, (*solids, *router.flag_walls) if native else solids, inner, blocked)
     ruler = _flag_wire_ruler(ctx, net_id, profile, router)
     crossings: list[str] = []
     #: 548D3D cross-side: the boxes that actually stopped a rung, in the order the
@@ -27623,29 +28048,69 @@ def _rail_flag_seat(
     #: wide — a page that cannot be drawn, stated as what it is.
     stops: dict[Box, int] = {}
     foreign_bodies = _foreign_part_bodies(ctx, placed, member, bodies)
+    foreign_pin_walls = (
+        _foreign_pin_lead_walls(ctx, placed, member) if native else ()
+    )
+    part_id, _, token = member.partition(".")
+    escape = _pin_direction(ctx, part_id, token, placed.poses) if native else None
     body_fallback: tuple[
         tuple[float, float], float, tuple[tuple[float, float], ...]
     ] | None = None
     for hang in (natural, -natural):
+        rejects: set[str] = set()
+
         def fits(anchor: tuple[float, float], _hang: float = hang) -> bool:
             rotation = _flag_rotation((0.0, _hang), family)
             margin_box = _flag_box(profile, rotation, anchor, net_id, margin=0.0)
-            if not room(
+            room_ok = room(
                 margin_box, _flag_box(profile, rotation, anchor, net_id),
-            ):
+            )
+            if not room_ok:
                 for candidate in (*solids, *getattr(router, "boxes", ())):
                     if _overlaps(margin_box, candidate):
                         stops[candidate] = stops.get(candidate, 0) + 1
                         break
-                return False
-            return ruler(anchor, rotation)
+            ruler_ok = ruler(anchor, rotation)
+            if native and not ruler_ok:
+                rejects.add("wire")
+            return room_ok and ruler_ok
+
+        lead_ok = (
+            _flag_lead_check(
+                ctx, net_id, profile, family, foreign_pin_walls, rejects,
+            ) if native else None
+        )
 
         anchor, lead, placed_hang = _flag_anchor(
             router, point, (0.0, hang), blocked,
-            leads=(FLAG_JOG,), fits=fits, up=natural > 0.0, boxes=bodies,
+            leads=(FLAG_JOG,), fits=fits, up=natural > 0.0,
+            boxes=_flag_lead_boxes(router, bodies) if native else bodies,
             crossings=crossings, limit=ctx.budget.flag_lead_limit,
             strict=_service_channels(ctx),
+            lead_ok=lead_ok,
         )
+        if _axis_lateral_needed(ctx, escape, (0.0, hang), rejects, lead is None):
+            # The straight vertical rungs were refused by a neighbouring pin
+            # stroke or by a wire close to the glyph: reuse the existing S-22
+            # lateral selector (still the pin's own outward first leg) before
+            # settling for a farther straight run or the general direction
+            # ladder.
+            lateral = _lateral_flag_seat(
+                ctx, placed, net_id, profile, member, point, hang,
+                router, blocked, bodies, foreign_bodies, fits,
+                (
+                    FLAG_JOG, FLAG_LEAD, router.grid * 2.0,
+                    2.0 * FLAG_LEAD, 4.0 * FLAG_LEAD,
+                ),
+                pin_walls=foreign_pin_walls,
+            )
+            if lateral is not None:
+                new_anchor, new_lead = lateral
+                return (
+                    new_anchor,
+                    _flag_rotation((0.0, hang), family),
+                    new_lead, None,
+                )
         if lead is not None:
             if _lead_body_too_close(lead, foreign_bodies) is not None:
                 if body_fallback is None:
@@ -27726,6 +28191,10 @@ def _seat_wire_flags(
     pass existed. Nothing is taken away.
     """
     walls: list[Box] = []
+    #: P3-G2b2: the exact reservation box each promised seat contributed to
+    #: ``flag_walls``.  A replay may exempt only that object for that same
+    #: ``(net, member)``; another wall at the same coordinates stays a wall.
+    router.flag_seat_walls = {}
     #: 201A: a **ground** rail carries exactly one symbol, so the first pad of its
     #: ladder that yields a seat takes the symbol and the rest of that net's
     #: candidates are passed over (`_flag_seat_pins`). 520B2: a **rail** is the
@@ -27792,6 +28261,7 @@ def _seat_wire_flags(
         _remember_lead(router, net_id, flag_glyph_kind(profile), lead)
         router.flag_seats[(net_id, member)] = (anchor, rotation, lead)
         walls.append(box)
+        router.flag_seat_walls[(net_id, member)] = box
         if vertical:
             seated_nets.add(seat_key)
     return walls
@@ -29467,6 +29937,7 @@ def _flag_pins_seats(
                     net_id, profile, ref, anchor,
                     _flag_rotation((0.0, hang), family), lead,
                     segments, symbols, occupied, solids, router,
+                    _native_text_placement(ctx),
                 )
                 continue
         if seat is not None and ordinary and stub:
@@ -29474,74 +29945,13 @@ def _flag_pins_seats(
             # to 069 sec.1's reaching stub: reusing it there would draw the seat's
             # lead on a shape the reservation never promised.
             seat = None
-        if seat is not None and ordinary:
-            # 534 fix r3: the reservation was decided before the wires and the flag
-            # walls were on the page, so it is re-checked against **this** picture
-            # before it is replayed. Everything asked here is the placement's own
-            # question (`_flag_pin_lead`'s `fits` plus its crossing refusal), never a
-            # looser one.
+        if seat is not None and (ordinary or _native_text_placement(ctx)):
             anchor, rotation, lead = seat
-            why: list[str] = []
-            # The stricter replay is an explicit native-attr feature, not a
-            # default behaviour change for every reserved seat. Other pages keep
-            # the legacy reservation check and their old seats.
-            strict_replay = bool(router.flag_walls) and (
-                ctx.presentation.text_placement == "native-attr"
+            why = _flag_seat_replay_refusals(
+                ctx, placed, net_id, profile, member, point, anchor, rotation,
+                lead, router, solids, blocked, occupied, bodies,
+                drawn_from=drawn_from, solids_from=solids_from,
             )
-            blocked_here = blocked | _flag_ghosts(router) if strict_replay else blocked
-            inner = None
-            room = None
-            ruler = None
-            if strict_replay and ctx.budget.page_box is not None:
-                page = ctx.budget.page_box
-                if _inside((point[0], point[1], point[0], point[1]), page):
-                    inner = (
-                        page[0] + PAGE_MARGIN, page[1] + PAGE_MARGIN,
-                        page[2] - PAGE_MARGIN, page[3] - PAGE_MARGIN,
-                    )
-            if strict_replay:
-                room = _flag_room(router, solids, inner, blocked_here)
-                ruler = _flag_wire_ruler(ctx, net_id, profile, router)
-            boxes = (
-                (*bodies, *router.flag_walls) if router.flag_walls else bodies
-            )
-            if _key(anchor) in blocked_here:
-                why.append(
-                    f"its anchor {_point_text(anchor)} is no longer clear")
-            for start, end in zip(lead, lead[1:]):
-                free = (
-                    _span_free(router, start, end, blocked_here, boxes, wire=False)
-                    if strict_replay else
-                    _span_free(router, start, end, blocked, wire=False)
-                )
-                if not free:
-                    why.append(f"its lead run {_point_text(start)}-{_point_text(end)} "
-                               "is no longer free")
-            crossing = _lead_crossing(router, lead)
-            if crossing is not None:
-                why.append(crossing)
-            for vertex in (anchor, *lead):
-                if not _vertex_clear(router, vertex):
-                    why.append(f"its vertex {_point_text(vertex)} is no longer clear")
-            box = _flag_box(profile, rotation, anchor, net_id)
-            # 548D3D-T1: the picture this seat is replayed against includes the
-            # **siblings this call already drew** — they live in `occupied` /
-            # `solids`, not in `router.boxes`, and a replay that cannot see them
-            # is how two flags came to stand in one room.
-            for other in (*router.boxes, *occupied[drawn_from:], *solids[solids_from:]):
-                if _overlaps(box, other):
-                    why.append(
-                        "its flag box "
-                        f"({box[0]:g}, {box[1]:g})-({box[2]:g}, {box[3]:g}) overlaps "
-                        f"({other[0]:g}, {other[1]:g})-({other[2]:g}, {other[3]:g})")
-                    break
-            if strict_replay and not room(_flag_box(profile, rotation, anchor, net_id, margin=0.0), box):
-                why.append(
-                    "its flag box "
-                    f"({box[0]:g}, {box[1]:g})-({box[2]:g}, {box[3]:g}) is no longer free")
-            if strict_replay and not ruler(anchor, rotation):
-                why.append(
-                    f"its flag glyph at {_point_text(anchor)} is no longer clear of a wire")
             if why:
                 if notes is not None:
                     notes.append(
@@ -29568,7 +29978,7 @@ def _flag_pins_seats(
         anchor, rotation, lead = seat
         _place_flag(
             net_id, profile, ref, anchor, rotation, lead,
-            segments, symbols, occupied, solids, router,
+            segments, symbols, occupied, solids, router, _native_text_placement(ctx),
         )
     return None
 
@@ -29633,13 +30043,57 @@ def _foreign_pin_lead_walls(
 def _lead_hits_pin_wall(
     lead: Sequence[tuple[float, float]],
     walls: Sequence[Box],
+    *,
+    touching: bool = False,
 ) -> bool:
-    """Does any straight leg of ``lead`` cross a foreign pin's drawn lead?"""
+    """Does any straight leg of ``lead`` touch a foreign pin's drawn lead?
+
+    The historical drawing question is the interior clip: a run lying along
+    the outline or only meeting a corner is not crossing the wall.  Native
+    placement asks the stricter printed-ink question, using the readability
+    ruler's zero gap for edge and corner contact alike.
+    """
+    if touching:
+        return any(
+            readability._edge_box_gap(start, end, box) <= 0.0
+            for start, end in zip(lead, lead[1:])
+            for box in walls
+        )
     return any(
         _segment_hits_box(start, end, box)
         for start, end in zip(lead, lead[1:])
         for box in walls
     )
+
+
+def _flag_lead_refusal(
+    ctx: _Context,
+    net_id: str,
+    profile: SymbolProfile,
+    anchor: tuple[float, float],
+    rotation: float,
+    lead: Sequence[tuple[float, float]],
+    pin_walls: Sequence[Box],
+) -> str | None:
+    """P3-G2b1: why a proposed native flag lead is refused, else ``None``.
+
+    One judge for the whole proposed polyline: the gate's own
+    :func:`readability._flag_body_offence` against this flag's profile and
+    rotation, with the run named as this same net (not anonymous own or
+    foreign), and every foreign drawn pin stroke.  Only the flag's own pin is
+    omitted from ``pin_walls``; same-named pins elsewhere stay foreign.  A
+    non-native drawing keeps the old permissive answer.
+    """
+    if not _native_text_placement(ctx):
+        return None
+    glyph = flag_glyph_box(profile, rotation=rotation, anchor=anchor)
+    if glyph is not None and readability._flag_body_offence(
+        net_id, anchor, lead, glyph, wire_net=net_id,
+    ) is not None:
+        return "own-glyph"
+    if _lead_hits_pin_wall(lead, pin_walls, touching=True):
+        return "pin-wall"
+    return None
 
 
 def _lead_body_too_close(
@@ -29696,6 +30150,176 @@ def _lateral_flag_path(
     )
 
 
+def _flag_lead_check(
+    ctx: _Context,
+    net_id: str,
+    profile: SymbolProfile,
+    family: str,
+    pin_walls: Sequence[Box],
+    rejects: set[str],
+) -> Callable[[tuple[float, float], Sequence[tuple[float, float]], float], bool]:
+    """The native whole-lead gate shared by the rail and pin flag ladders."""
+    def lead_ok(anchor, lead, hang):
+        refused = _flag_lead_refusal(
+            ctx, net_id, profile, anchor,
+            _flag_rotation((0.0, hang), family), lead, pin_walls,
+        )
+        if refused is not None:
+            rejects.add(refused)
+            return False
+        return True
+
+    return lead_ok
+
+
+def _flag_lead_boxes(
+    router: _Router,
+    bodies: Sequence[Box] | None,
+) -> Sequence[Box] | None:
+    """Existing ladder boxes, keeping ``bodies=None`` as all of ``router.boxes``."""
+    if bodies is None:
+        return (*router.boxes, *router.flag_walls) if router.flag_walls else None
+    return (*bodies, *router.flag_walls) if router.flag_walls else bodies
+
+
+def _axis_lateral_needed(ctx, axis, direction, rejects: set[str], no_lead: bool) -> bool:
+    """Only the native checks populate rejects. Prefer a short detour to a
+    farther straight seat after a wire refusal; keep the old pin-wall fallback.
+    """
+    return (
+        ("wire" in rejects or (no_lead and "pin-wall" in rejects))
+        and axis == direction and direction[0] == 0.0
+        and "own-glyph" not in rejects and not _service_channels(ctx)
+    )
+
+
+def _flag_seat_replay_refusals(
+    ctx: _Context,
+    placed: _Placement,
+    net_id: str,
+    profile: SymbolProfile,
+    member: str,
+    point: tuple[float, float],
+    anchor: tuple[float, float],
+    rotation: float,
+    lead: Sequence[tuple[float, float]] | None,
+    router: _Router,
+    solids: Sequence[Box],
+    blocked: set[tuple[float, float]],
+    occupied: Sequence[Box],
+    bodies: Sequence[Box] | None,
+    *,
+    drawn_from: int = 0,
+    solids_from: int = 0,
+) -> list[str]:
+    """Why a promised seat cannot be replayed on this native/legacy picture.
+
+    Native placement asks the drawing's own whole-lead ruler and the foreign
+    pin walls of ``member`` even when no walls have been drawn yet.  The exact
+    reservation box recorded for this same seat is omitted by object identity;
+    any other wall, even one with equal coordinates, stays an obstacle.
+    """
+    if lead is None:
+        return ["it has no lead"]
+    why: list[str] = []
+    native = _native_text_placement(ctx)
+    box = _flag_box(profile, rotation, anchor, net_id)
+    own = None
+    span_boxes = None
+    if native:
+        if len(lead) < 2 or _key(lead[0]) != _key(point) or _key(lead[-1]) != _key(anchor):
+            return ["its lead no longer joins this pin to the flag anchor"]
+        own = getattr(router, "flag_seat_walls", {}).get((net_id, member))
+        if own != box:
+            own = None
+        blocked = blocked | _flag_ghosts(router)
+        span_boxes = _flag_lead_boxes(router, bodies)
+        if own is not None and span_boxes is not None:
+            span_boxes = tuple(wall for wall in span_boxes if wall is not own)
+    if _key(anchor) in blocked:
+        why.append(f"its anchor {_point_text(anchor)} is no longer clear")
+    for start, end in zip(lead, lead[1:]):
+        if not _span_free(router, start, end, blocked, span_boxes, wire=False):
+            why.append(
+                f"its lead run {_point_text(start)}-{_point_text(end)} "
+                "is no longer free"
+            )
+    crossing = _lead_crossing(router, lead)
+    if crossing is not None:
+        why.append(crossing)
+    for vertex in (anchor, *lead):
+        if not _vertex_clear(router, vertex):
+            why.append(f"its vertex {_point_text(vertex)} is no longer clear")
+    walls = router.flag_walls if native else ()
+    drawn = getattr(router, "drawn_flag_walls", {}) if native else {}
+    tight = _flag_box(profile, rotation, anchor, net_id, margin=0.0) if native else box
+    for other in (*router.boxes, *walls, *occupied[drawn_from:], *solids[solids_from:]):
+        # The same held wall may also be in router.boxes after a net change.
+        # Compare ink vs clearance once, never two wire-clearance envelopes.
+        extent = tight if drawn.get(id(other)) is other else box
+        if other is not own and _overlaps(extent, other):
+            why.append(
+                "its flag box "
+                f"({extent[0]:g}, {extent[1]:g})-({extent[2]:g}, {extent[3]:g}) overlaps "
+                f"({other[0]:g}, {other[1]:g})-({other[2]:g}, {other[3]:g})"
+            )
+            break
+    if native:
+        inner = None
+        page = ctx.budget.page_box
+        if page is not None and _inside((*point, *point), page):
+            inner = (page[0] + PAGE_MARGIN, page[1] + PAGE_MARGIN,
+                     page[2] - PAGE_MARGIN, page[3] - PAGE_MARGIN)
+        room = _flag_room(router, solids, inner, blocked)
+        if not room(tight, box):
+            why.append(f"its flag box at {_point_text(anchor)} is no longer free")
+        if not _flag_wire_ruler(ctx, net_id, profile, router)(anchor, rotation):
+            why.append(f"its flag glyph at {_point_text(anchor)} is no longer clear of a wire")
+        refused = _flag_lead_refusal(
+            ctx, net_id, profile, anchor, rotation, lead,
+            _foreign_pin_lead_walls(ctx, placed, member),
+        )
+        if refused is not None:
+            why.append(f"its proposed lead is refused ({refused})")
+    return why
+
+
+def _lateral_flag_seat(
+    ctx: _Context,
+    placed: _Placement,
+    net_id: str,
+    profile: SymbolProfile,
+    member: str,
+    point: tuple[float, float],
+    hang: float,
+    router: _Router,
+    blocked: set[tuple[float, float]],
+    bodies: Sequence[Box] | None,
+    foreign_bodies: Sequence[Box],
+    fits: Callable[[tuple[float, float], float], bool],
+    lengths: Sequence[float],
+    *,
+    pin_walls: Sequence[Box] | None,
+) -> tuple[tuple[float, float], tuple[tuple[float, float], ...]] | None:
+    """Try the given stated reaches in order with the existing lateral rung."""
+    seen: list[float] = []
+    for length in lengths:
+        if length <= 1e-9 or length > ctx.budget.flag_lead_limit:
+            continue
+        if any(abs(length - item) <= 1e-9 for item in seen):
+            continue
+        seen.append(length)
+        lateral = _lateral_flag_lead(
+            ctx, placed, net_id, profile, member, point,
+            _rounded((point[0], point[1] + hang * length)), hang,
+            router, blocked, bodies, foreign_bodies, fits,
+            pin_walls=pin_walls,
+        )
+        if lateral is not None:
+            return lateral
+    return None
+
+
 def _lateral_flag_lead(
     ctx: _Context,
     placed: _Placement,
@@ -29710,6 +30334,8 @@ def _lateral_flag_lead(
     bodies: Sequence[Box] | None,
     foreign_bodies: Sequence[Box],
     fits: Callable[[tuple[float, float], float], bool],
+    *,
+    pin_walls: Sequence[Box] | None = None,
 ) -> tuple[tuple[float, float], tuple[tuple[float, float], ...]] | None:
     """A vertical flag lead shifted sideways off a foreign part body.
 
@@ -29728,10 +30354,11 @@ def _lateral_flag_lead(
     grid = router.grid
     if grid <= 0.0:
         return None
-    foreign_pin_walls = _foreign_pin_lead_walls(ctx, placed, member)
-    span_boxes = (
-        (*bodies, *router.flag_walls) if router.flag_walls else bodies
+    foreign_pin_walls = (
+        pin_walls if pin_walls is not None
+        else _foreign_pin_lead_walls(ctx, placed, member)
     )
+    span_boxes = _flag_lead_boxes(router, bodies)
     family = flag_glyph_kind(profile)
     if _lateral_flag_path(point, anchor, grid, grid) is None:
         return None
@@ -29759,7 +30386,14 @@ def _lateral_flag_lead(
             for start, end in zip(lead, lead[1:])
         ):
             continue
-        if _lead_hits_pin_wall(lead, foreign_pin_walls):
+        if _lead_hits_pin_wall(
+            lead, foreign_pin_walls, touching=_native_text_placement(ctx),
+        ):
+            continue
+        if _flag_lead_refusal(
+            ctx, net_id, profile, new_anchor,
+            _flag_rotation((0.0, hang), family), lead, (),
+        ) is not None:
             continue
         if not fits(new_anchor, hang):
             continue
@@ -29832,20 +30466,28 @@ def _flag_pin_lead(
                 page[2] - PAGE_MARGIN, page[3] - PAGE_MARGIN,
             )
     family = flag_glyph_kind(profile)
+    native = _native_text_placement(ctx)
+    foreign_pin_walls = (
+        _foreign_pin_lead_walls(ctx, placed, member) if native else ()
+    )
     natural = family != FLAG_GLYPH_KIND_GND
-    room = _flag_room(router, solids, inner, blocked)
+    room = _flag_room(router, (*solids, *router.flag_walls) if native else solids, inner, blocked)
     ruler = _flag_wire_ruler(ctx, net_id, profile, router)
     part_id, _, token = member.partition(".")
-    escape = _pin_direction(
-        ctx, part_id, token, placed.poses,
-    ) or (0.0, -1.0)
+    # The historic ladder's default is not evidence of an outward pin axis.
+    pin_axis = _pin_direction(ctx, part_id, token, placed.poses)
+    escape = pin_axis or (0.0, -1.0)
 
     def fits(anchor: tuple[float, float], _hang: float) -> bool:
         rotation = _flag_rotation((0.0, _hang), family)
         glyph_box = _flag_box(profile, rotation, anchor, net_id, margin=0.0)
-        return room(
+        room_ok = room(
             glyph_box, _flag_box(profile, rotation, anchor, net_id)
-        ) and ruler(anchor, rotation)
+        )
+        ruler_ok = ruler(anchor, rotation)
+        if native and not ruler_ok:
+            rejects.add("wire")
+        return room_ok and ruler_ok
 
     leads = (SIBLING_LEAD, 40.0) if stub else ()
     if (getattr(placed, "return_shunt", "") and not stub and escape[0] and only_length is None
@@ -29877,6 +30519,14 @@ def _flag_pin_lead(
             if other != escape
         ),
     ]:
+        rejects: set[str] = set()
+
+        lead_ok = (
+            _flag_lead_check(
+                ctx, net_id, profile, family, foreign_pin_walls, rejects,
+            ) if native else None
+        )
+
         anchor, lead, hang = _flag_anchor(
             router, point, direction, blocked,
             strict=_service_channels(ctx),
@@ -29904,14 +30554,17 @@ def _flag_pin_lead(
             # own lead ran through the `GND` flag's glyph at 0 units
             # (`flag-body-on-wire`, four hard violations), which is what sent the
             # page to the placement search and lost the stated service interval.
-            boxes=(*bodies, *router.flag_walls) if router.flag_walls else bodies,
+            boxes=_flag_lead_boxes(router, bodies),
             crossings=crossings,
             near=lambda lead, _net=net_id, _kind=flag_glyph_kind(profile): (
                 _lead_too_close(router, _net, _kind, lead)
             ),
             limit=ctx.budget.flag_lead_limit,
+            lead_ok=lead_ok,
         )
-        if lead is None:
+        if _axis_lateral_needed(ctx, pin_axis, direction, rejects, lead is None) or (
+            lead is None and direction[0] == 0.0 and local_label_nets(ctx.presentation)
+        ):
             # 717F: a straight vertical lead can be refused by a lane the
             # local-label carriers booked first.  The lane belongs to another
             # net but the corridor is shared: ask the existing S-22 lateral
@@ -29920,30 +30573,25 @@ def _flag_pin_lead(
             # every leg is measured by that selector against the same reserved
             # nodes, so this changes which lane is chosen, never the strict
             # clearance or the ladder thresholds.
-            if direction[0] == 0.0 and local_label_nets(ctx.presentation):
-                lateral_hang = math.copysign(1.0, direction[1])
-                lateral_lengths = (
+            lateral_hang = math.copysign(1.0, direction[1])
+            lateral_lengths = (
+                (only_length,)
+                if native and only_length is not None
+                else (
                     *leads, FLAG_LEAD, router.grid * 2.0,
                     2.0 * FLAG_LEAD, 4.0 * FLAG_LEAD,
                 )
-                seen_lengths: set[float] = set()
-                for length in lateral_lengths:
-                    if (
-                        length <= 1e-9
-                        or length > ctx.budget.flag_lead_limit
-                        or any(abs(length - item) <= 1e-9 for item in seen_lengths)
-                    ):
-                        continue
-                    seen_lengths.add(length)
-                    lateral = _lateral_flag_lead(
-                        ctx, placed, net_id, profile, member, point,
-                        _rounded((point[0], point[1] + direction[1] * length)),
-                        lateral_hang, router, blocked, bodies, foreign_bodies,
-                        fits,
-                    )
-                    if lateral is not None:
-                        new_anchor, new_lead = lateral
-                        return new_anchor, new_lead, lateral_hang, crossings
+            )
+            lateral = _lateral_flag_seat(
+                ctx, placed, net_id, profile, member, point, lateral_hang,
+                router, blocked, bodies, foreign_bodies, fits,
+                lateral_lengths,
+                pin_walls=foreign_pin_walls if native else None,
+            )
+            if lateral is not None:
+                new_anchor, new_lead = lateral
+                return new_anchor, new_lead, lateral_hang, crossings
+        if lead is None:
             continue
         if _lead_body_too_close(lead, foreign_bodies) is not None:
             if body_fallback is None:
@@ -29951,6 +30599,7 @@ def _flag_pin_lead(
             lateral = _lateral_flag_lead(
                 ctx, placed, net_id, profile, member, point, anchor, hang,
                 router, blocked, bodies, foreign_bodies, fits,
+                pin_walls=foreign_pin_walls if native else None,
             )
             if lateral is not None:
                 new_anchor, new_lead = lateral
@@ -30806,6 +31455,28 @@ def _junctions(segments: Sequence[LayoutSegment]) -> list[LayoutJunction]:
                 out.append(LayoutJunction(
                     net=segment.net, x=point[0], y=point[1],
                 ))
+    # A three-way meeting whose segments all end at the same point is a tee
+    # too: the interior-vertex loop above cannot see it because no one run
+    # passes through the shared endpoint.  Count distinct incident directions.
+    directions: dict[tuple[str, tuple[float, float]], set[tuple[float, float]]] = {}
+    for segment in segments:
+        for start, end in zip(segment.points, segment.points[1:]):
+            dx, dy = end[0] - start[0], end[1] - start[1]
+            length = math.hypot(dx, dy)
+            if length <= 1e-12:
+                continue
+            ux, uy = dx / length, dy / length
+            for point, direction in (
+                (start, (ux, uy)), (end, (-ux, -uy)),
+            ):
+                directions.setdefault((segment.net, _key(point)), set()).add(
+                    (round(direction[0], 6), round(direction[1], 6))
+                )
+    for (net, key), seen_directions in directions.items():
+        if len(seen_directions) < 3 or key in seen:
+            continue
+        seen.add(key)
+        out.append(LayoutJunction(net=net, x=key[0], y=key[1]))
     return out
 
 
@@ -31075,15 +31746,13 @@ def _no_candidate_failures(
     first = failures[0]
     tried = len(result.rejected)
     stopped = _ladder_stopped(result, budget)
-    return [GrammarFailure(
-        category=first.category,
-        subject=first.subject,
+    return [replace(
+        first,
         detail=(
             f"{first.detail} — {tried} variant(s) were built and refused inside "
             "the budget (a finite search says 'not found inside the budget', "
             "never 'no solution')" + stopped
         ),
-        action=first.action,
     )]
 
 
@@ -31279,12 +31948,14 @@ def check_grammar(
         layout_plan, circuit_spec, binding, book, settings,
         one_conductor=_one_conductor_nets(presentation_spec, circuit_spec),
     ))
-    out.extend(_power_flag_findings(layout_plan, circuit_spec))
     return out
 
 
 def _power_flag_findings(
-    layout_plan: LayoutPlan, circuit_spec: CircuitSpec
+    layout_plan: LayoutPlan,
+    circuit_spec: CircuitSpec,
+    book: Mapping[str, SymbolProfile],
+    derived: readability.DerivedNetlist | None,
 ) -> list[GrammarFinding]:
     """069 sec.7: a rail the plan draws carries a power flag of its own.
 
@@ -31296,7 +31967,10 @@ def _power_flag_findings(
     placed for is out of scope: there is no drawing to mark.
     """
     placed = {part.part_id for part in layout_plan.parts}
-    flagged = {symbol.net for symbol in layout_plan.power_symbols if symbol.net}
+    named_flags: dict[str, list[LayoutPowerSymbol]] = {}
+    for symbol in layout_plan.power_symbols:
+        if symbol.net:
+            named_flags.setdefault(symbol.net, []).append(symbol)
     out: list[GrammarFinding] = []
     for net in circuit_spec.nets:
         # 572A-H2: a **ground** is the net 岳's rule names first (530A: 「GND … 必须
@@ -31304,9 +31978,31 @@ def _power_flag_findings(
         # with five `port.GND` labels and no flag at all was the only net that got
         # no finding, while its two power siblings each got one. Both classes are
         # flag obligations; the check is the same, the sentence names the rule.
-        if net.cls not in ("power", "gnd") or net.id in flagged:
+        if net.cls not in ("power", "gnd"):
             continue
         if not any(member.partition(".")[0] in placed for member in net.members):
+            continue
+        named = named_flags.get(net.id, [])
+        if named:
+            # Without profiles contact is not measurable. Keep the existing
+            # missing-profile findings rather than inventing a disconnected pin.
+            if derived is None:
+                continue
+            members = {readability._canonical_pin(circuit_spec, book, m) for m in net.members}
+            if any(_power_flag_contacts_member(layout_plan, derived, flag, members)
+                   for flag in named):
+                continue
+            family = "ground" if net.cls == "gnd" else "power"
+            out.append(GrammarFinding(
+                kind=KIND_OBLIGATION_MISSING,
+                objects=(f"circuitSpec.nets[{net.id}]",),
+                detail=(
+                    f"{family} net {net.id!r} carries a {family} flag of that name, "
+                    "but no flag anchor touches one of its placed member pins or "
+                    "a conductor carrying one — attach the flag to the rail, "
+                    "not to an isolated name"
+                ),
+            ))
             continue
         if net.cls == "gnd":
             # Name the labels that stand where the flag should be: "no flag" is
@@ -31343,6 +32039,30 @@ def _power_flag_findings(
             ),
         ))
     return out
+
+
+def _power_flag_contacts_member(
+    layout_plan: LayoutPlan,
+    derived: readability.DerivedNetlist,
+    symbol: LayoutPowerSymbol,
+    members: set[str],
+) -> bool:
+    """Does this flag anchor touch a real member pin or its conductor?
+
+    ``derived`` is the existing readability node partition: pin_points gives
+    the placed pin tips and conductor_pins/segment_conductors read metal only.
+    Names never turn a remote flag into contact.
+    """
+    anchor = (symbol.x, symbol.y)
+    for pin in members:
+        point = derived.pin_points.get(pin)
+        if point is not None and readability._same_point(anchor, point):
+            return True
+    return any(
+        readability._on_polyline(anchor, segment.points)
+        and not members.isdisjoint(derived.conductor_pins[derived.segment_conductors[index]])
+        for index, segment in enumerate(layout_plan.segments)
+    )
 
 
 def _checker_book(
@@ -31630,6 +32350,9 @@ def _obligation_findings(
     """
     out: list[GrammarFinding] = []
     derived = derive_netlist(layout_plan, book) if book else None
+    flag_findings = {
+        f.objects: f for f in _power_flag_findings(layout_plan, circuit_spec, book, derived)
+    }
     tap_axis = _tap_axis_by_net(circuit_spec, binding)
     for item in binding.obligations:
         if item.kind == DIRECT_WIRE:
@@ -31657,12 +32380,18 @@ def _obligation_findings(
             for net_id in item.nets:
                 finding = _uniform_gnd_finding(layout_plan, circuit_spec, net_id)
                 if finding is not None:
+                    # Preserve a mixed-style refusal even when the flag is
+                    # disconnected, without reporting the same ground twice.
+                    contact = flag_findings.pop(finding.objects, None)
+                    if contact is not None:
+                        finding = replace(finding, detail=f"{finding.detail}; {contact.detail}")
                     out.append(finding)
         elif item.kind == GND_OUTLET:
             for net_id in item.nets:
                 finding = _gnd_outlet_finding(layout_plan, net_id)
                 if finding is not None:
                     out.append(finding)
+    out.extend(flag_findings.values())
     return out
 
 
@@ -33727,6 +34456,7 @@ def _joint_route_group(
     router = _Router(
         grid=ctx.budget.grid, residue=placed.residue, boxes=list(boxes),
         bounds=_search_bounds(ctx, boxes, points),
+        checkpoint=_search_checkpoint(ctx),
     )
     # Every run this group has already decided lives in one list of
     # `LayoutSegment`s, so each later route sees the page as it will be drawn:
@@ -33886,7 +34616,8 @@ def _final_joint_rails(
     points = [point for segment in plan.segments for point in segment.points]
     router = _Router(
         grid=ctx.budget.grid, residue=placed.residue, boxes=list(boxes),
-        bounds=_search_bounds(ctx, boxes, points))
+        bounds=_search_bounds(ctx, boxes, points),
+        checkpoint=_search_checkpoint(ctx))
     written = list(plan.segments)
     records: list[_JointSeatGroup] = []
     for record in placed.service_group_plans:
@@ -34565,6 +35296,7 @@ def _joint_open_far(
     router = _Router(
         grid=grid, residue=(0.0, 0.0), boxes=boxes,
         bounds=_search_bounds(ctx, boxes, [point, *targets]),
+        checkpoint=_search_checkpoint(ctx),
     )
     route = router.route(point, targets[0], targets=targets)
     if route is None:
@@ -34614,6 +35346,7 @@ def _joint_route_net(
     router = _Router(
         grid=ctx.budget.grid, residue=placed.residue, boxes=list(solids),
         bounds=_search_bounds(ctx, list(occupied), points),
+        checkpoint=_search_checkpoint(ctx),
     )
     current = points[0]
     for target in points[1:]:

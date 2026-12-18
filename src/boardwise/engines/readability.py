@@ -5249,23 +5249,49 @@ def _polyline_box_nearest(
     return best if best is not None else (0.0, (box[0], box[1]))
 
 
+_FLAG_KNOWN_OWN_NET = object()
+
+
+def _flag_owns_run(net: str, wire_net: object) -> bool:
+    """An actual segment needs a name; only known-own callers omit it."""
+    return wire_net is _FLAG_KNOWN_OWN_NET or (
+        isinstance(wire_net, str) and bool(wire_net) and wire_net == net
+    )
+
+
+def _flag_anchor_conflict(
+    net: str, anchor: tuple[float, float],
+    points: Sequence[tuple[float, float]], wire_net: object,
+) -> bool:
+    """A foreign terminal contact is electrical, not a glyph clearance issue."""
+    return not _flag_owns_run(net, wire_net) and _on_polyline(anchor, points)
+
+
 def _flag_lead_exempt(
     net: str,
     anchor: tuple[float, float],
     points: Sequence[tuple[float, float]],
     glyph: Box,
     clearance: float = FLAG_BODY_CLEARANCE,
+    *,
+    wire_net: object = _FLAG_KNOWN_OWN_NET,
 ) -> bool:
     """Is this run the flag's **own lead** leaving the anchor into open space?
 
-    The one exemption of this check, and it is narrow on purpose: same net, an
-    endpoint exactly on the anchor, the first step pointing **away** from the
-    glyph, and the rest of the run at least `clearance` from the box. A lead that
-    heads outward and then runs back along the artwork fails the last clause and
-    is reported like any other conductor; a same-net trunk that merely passes
-    near the anchor is not an endpoint there and is reported too.
+    The one exemption of this check, and it is narrow on purpose: an actual
+    conductor must state its own `wire_net` and it must equal the flag's non-empty
+    net exactly.  The four-argument legacy form belongs only to a caller that
+    already knows the run is the flag's own; an explicit empty/unknown name is
+    not that form.  An endpoint must lie exactly on the anchor, the first step
+    must leave the box through an outward boundary **and** still point away
+    from the glyph's centre (the old centre-dot condition; an eccentric glyph
+    cannot trade it for a boundary exit alone), and the rest of the run must
+    stay at least `clearance` from the box. A run that heads outward and then
+    comes back along the artwork fails the last clause and is reported like any
+    other conductor; a trunk that merely passes near the anchor is not an
+    endpoint there and is reported too.
     """
-    if not net or not points:
+    if not net or not _flag_owns_run(net, wire_net) or not points:
         return False
     points = list(points)
     if len(points) < 2:
@@ -5276,10 +5302,32 @@ def _flag_lead_exempt(
         rest, step = points[:-1], (points[-1], points[-2])
     else:
         return False
-    centre = ((glyph[0] + glyph[2]) / 2.0, (glyph[1] + glyph[3]) / 2.0)
-    outward = (anchor[0] - centre[0], anchor[1] - centre[1])
     heading = (step[1][0] - step[0][0], step[1][1] - step[0][1])
-    if outward[0] * heading[0] + outward[1] * heading[1] <= 0:
+    if abs(heading[0]) <= TOL and abs(heading[1]) <= TOL:
+        return False
+    x0, y0, x2, y2 = glyph
+    if (
+        x0 + TOL < anchor[0] < x2 - TOL
+        and y0 + TOL < anchor[1] < y2 - TOL
+    ):
+        return False
+    centre = ((x0 + x2) / 2.0, (y0 + y2) / 2.0)
+    if (
+        (anchor[0] - centre[0]) * heading[0]
+        + (anchor[1] - centre[1]) * heading[1]
+        <= 0.0
+    ):
+        return False
+    leaves_box = False
+    if anchor[0] <= x0 + TOL:
+        leaves_box = leaves_box or heading[0] < -TOL
+    elif anchor[0] >= x2 - TOL:
+        leaves_box = leaves_box or heading[0] > TOL
+    if anchor[1] <= y0 + TOL:
+        leaves_box = leaves_box or heading[1] < -TOL
+    elif anchor[1] >= y2 - TOL:
+        leaves_box = leaves_box or heading[1] > TOL
+    if not leaves_box:
         return False
     return _polyline_box_gap(rest, glyph) >= clearance
 
@@ -5290,20 +5338,30 @@ def _flag_body_offence(
     points: Sequence[tuple[float, float]],
     glyph: Box,
     clearance: float = FLAG_BODY_CLEARANCE,
+    *,
+    wire_net: object = _FLAG_KNOWN_OWN_NET,
 ) -> tuple[float, tuple[float, float]] | None:
     """The gap and a contact point when a run is too close to a flag, else None.
 
     The **single** decision this batch adds: `_check_flag_body_on_wire` reports
     it and `pagecompiler` both detects collisions and re-checks a candidate move
     with it, so a page can never be clear for the compiler and colliding for the
-    gate.
+    gate.  Callers holding an actual segment pass its `wire_net`; omitting that
+    keyword keeps the old four-argument meaning, a run already known to be the
+    flag's own.  An explicit `None` or empty string is an unnamed run and never
+    earns the exemption.  A foreign or unnamed run that occupies the anchor —
+    endpoint or span, measured with `_on_polyline` — is an offence even when
+    its glyph gap is at least `clearance`, so a pin-less bar anchored far from
+    its artwork cannot be occupied by another net.
     """
-    if _flag_lead_exempt(net, anchor, points, glyph, clearance):
+    if _flag_lead_exempt(
+        net, anchor, points, glyph, clearance, wire_net=wire_net,
+    ):
         return None
     gap, near = _polyline_box_nearest(points, glyph)
-    if gap >= clearance:
-        return None
-    return gap, near
+    if gap < clearance or _flag_anchor_conflict(net, anchor, points, wire_net):
+        return gap, near
+    return None
 
 
 def _check_flag_body_on_wire(
@@ -5351,26 +5409,44 @@ def _check_flag_body_on_wire(
         anchor = (symbol.x, symbol.y)
         for wire_index, segment in enumerate(layout_plan.segments):
             offence = _flag_body_offence(
-                symbol.net, anchor, list(segment.points), glyph
+                symbol.net, anchor, list(segment.points), glyph,
+                wire_net=segment.net,
             )
             if offence is None:
                 continue
             gap, hit = offence
-            own = bool(segment.net) and segment.net == symbol.net
+            own = _flag_owns_run(symbol.net, segment.net)
+            if gap >= FLAG_BODY_CLEARANCE:  # only a foreign anchor can fail here
+                evidence = (
+                    f"segments[{wire_index}] (net {segment.net or 'unnamed'}) "
+                    f"occupies the anchor ({anchor[0]:g}, {anchor[1]:g}) of the "
+                    f"{symbol.net or 'unnamed'} flag powerSymbols[{index}] "
+                    f"({symbol.symbol_ref}, rotation {symbol.rotation:g}, box "
+                    f"{_box_text(glyph)}) — a foreign or unnamed conductor "
+                    "connected at the flag's terminal; the run stays "
+                    f"{gap:g} units from the glyph (outside the "
+                    f"{FLAG_BODY_CLEARANCE:g}-unit clearance), but only the "
+                    "flag's own outward lead may occupy its anchor"
+                )
+            else:
+                evidence = (
+                    f"segments[{wire_index}] (net {segment.net or 'unnamed'}) "
+                    f"passes {gap:g} units from the glyph of the "
+                    f"{symbol.net or 'unnamed'} flag powerSymbols[{index}] "
+                    f"({symbol.symbol_ref}, rotation {symbol.rotation:g}, box "
+                    f"{_box_text(glyph)}) near ({hit[0]:g}, {hit[1]:g}) — "
+                    f"inside the {FLAG_BODY_CLEARANCE:g}-unit clearance a "
+                    "flag's artwork needs, which is what the reader sees as a "
+                    "conductor across it"
+                    + (
+                        "; this is the flag's own net, which `_flag_room` "
+                        "already refuses to thread"
+                        if own else ""
+                    )
+                )
             out.append(HardViolation(
                 KIND_FLAG_BODY_ON_WIRE,
                 (f"powerSymbols[{index}]", f"segments[{wire_index}]"),
-                f"segments[{wire_index}] (net {segment.net or 'unnamed'}) passes "
-                f"{gap:g} units from the glyph of the {symbol.net or 'unnamed'} "
-                f"flag powerSymbols[{index}] ({symbol.symbol_ref}, rotation "
-                f"{symbol.rotation:g}, box {_box_text(glyph)}) near "
-                f"({hit[0]:g}, {hit[1]:g}) — inside the "
-                f"{FLAG_BODY_CLEARANCE:g}-unit clearance a flag's artwork needs, "
-                "which is what the reader sees as a conductor across it"
-                + (
-                    "; this is the flag's own net, which `_flag_room` already "
-                    "refuses to thread"
-                    if own else ""
-                ),
+                evidence,
             ))
     return out

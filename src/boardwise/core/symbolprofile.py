@@ -684,9 +684,12 @@ def flag_glyph_box(
 ) -> Box | None:
     """The page box a rail/ground **flag**'s glyph occupies, or ``None``.
 
-    A flag profile is a symbol with no pins: its origin *is* the connection point
-    (a pin-less profile is how the compiler identifies a flag), and its ``body``
-    is 053B's convention — the glyph's extent taken **away from the pin** the
+    The caller has already selected a flag. A native one-pin SYMBOL has a
+    measured connection tip and its artwork is already oriented in that frame;
+    :func:`_native_one_pin_flag_box` therefore applies only the stated rotation.
+
+    A conventional pinless flag's origin *is* the connection point. Its ``body``
+    follows 053B's convention — the glyph's extent taken **away from the pin** the
     flag names. Every library this repo ships states it that way, and 147
     corrected the numbers to the extent the host really draws (``PWR-GND``
     ``(-10, 0, 10, 19)``: a 10-unit leader then 20-wide bars; every ``PWR-<rail>``
@@ -697,7 +700,7 @@ def flag_glyph_box(
     The editor's own power symbols do not all hang that way, and that is the fact
     this function exists for. Read out of an export's own SYMBOL documents (see
     :func:`flag_glyph_kind` for the two BBOXes), the two families hang on
-    opposite sides — so the box a drawing must reserve is not the profile's box
+    opposite sides — so for the conventional library the box is not the profile's box
     at the rotation the editor is given, but the box that hangs away from the
     pin, turned by **that family's own** offset
     (:data:`FLAG_GLYPH_ROTATION_OFFSETS`). The same offset is what
@@ -711,9 +714,48 @@ def flag_glyph_box(
     Since 147 the fold itself is :func:`pose_box` — the one rigid transform a
     placed symbol's box goes through anywhere in this repo.
     """
+    if profile.body is not None and len(profile.pins) == 1:
+        return _native_one_pin_flag_box(
+            profile.body, profile.pins[0], rotation=rotation, anchor=anchor,
+        )
     return pose_box(
         profile.body,
         rotation=rotation + FLAG_GLYPH_ROTATION_OFFSETS[flag_glyph_kind(profile)],
+        mirror=False,
+        ox=anchor[0],
+        oy=anchor[1],
+    )
+
+
+def _native_one_pin_flag_box(
+    body: Box, pin: SymbolPin, *, rotation: float, anchor: tuple[float, float],
+) -> Box | None:
+    """The envelope of a native one-pin flag, relative to its unique tip.
+
+    A parsed one-pin flag is still in the SYMBOL document's own coordinates:
+    ``body`` and ``pin.tip`` share that frame. In this explicit flag call the
+    sole tip is the connection, so the measured body and the drawn pin line are
+    first expressed about that tip — the tip itself is always included, and the
+    inward end is included only when both a usable direction and a positive
+    measured length exist. The resulting local envelope then goes through the
+    one rigid :func:`pose_box` at the given rotation; no family offset is added.
+    """
+    tip_x, tip_y = pin.tip
+    x0, y0, x1, y1 = body
+    xs = [x0 - tip_x, x1 - tip_x, 0.0]
+    ys = [y0 - tip_y, y1 - tip_y, 0.0]
+    inward = {
+        "up": (0.0, -1.0),
+        "down": (0.0, 1.0),
+        "left": (1.0, 0.0),
+        "right": (-1.0, 0.0),
+    }.get(pin.direction)
+    if inward is not None and pin.length is not None and pin.length > 0.0:
+        xs.append(inward[0] * pin.length)
+        ys.append(inward[1] * pin.length)
+    return pose_box(
+        (min(xs), min(ys), max(xs), max(ys)),
+        rotation=rotation,
         mirror=False,
         ox=anchor[0],
         oy=anchor[1],

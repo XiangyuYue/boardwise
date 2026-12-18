@@ -1459,6 +1459,14 @@ class PlacementInput:
     #: 548P143: root-page net membership used only to decide whether a net
     #: endpoint is geometrically unique. Empty means this request's own nets.
     net_members: Mapping[str, int] = field(default_factory=dict)
+    #: P3-T2a: optional synchronous cooperative checkpoint. It receives the
+    #: stage (``"anneal"`` for a normal restart, ``"repair"`` for the pin-tip
+    #: second pass), the number of completed iteration attempts, and the
+    #: request's iteration ceiling. One iteration can evaluate more than once,
+    #: so ``done`` is not an evaluation count; this hook is not a service
+    #: deadline promise. A callback may return or raise; ``None`` never reads
+    #: a clock or changes the trajectory.
+    checkpoint: Callable[[str, int, int], None] | None = field(default=None, compare=False, repr=False)
 
     def __post_init__(self) -> None:
         if not self.parts:
@@ -6165,7 +6173,11 @@ def _anneal_with_seed(
     accepted = 0
     stall = 0
     iterations = 0
+    checkpoint = request.checkpoint
+    stage = "repair" if request.pin_clearance else "anneal"
     for iterations in range(1, request.iterations + 1):
+        if checkpoint is not None and (iterations - 1) % 32 == 0:
+            checkpoint(stage, iterations - 1, request.iterations)
         candidate = _State(dict(current.origins), dict(current.poses))
         roll = rng.random()
         if roll < 0.30 or not ids:

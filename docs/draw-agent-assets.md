@@ -73,6 +73,7 @@ sch.netlist + draw lint + export.render + 独立逐岛视觉
 | **`draw explain`** | [`commands/drawexplain.py`](../src/boardwise/commands/drawexplain.py)、[`test_652_draw_explain.py`](../tests/test_652_draw_explain.py) | 离线只读 `--summary`、`--net`、`--part`、`--from/--to`；查询同网/串联/并联/无关系/未知，支持 source-id 与多板 `--board` | 是 agent 的事实查询，不是布局决策器。`unknown` 和 unproven 不得被改写成已连通 |
 | **`draw v4-facts`** | [`engines/v4facts.py`](../src/boardwise/engines/v4facts.py)、[`cli.py`](../src/boardwise/cli.py) | 从 V4 folder project 提取页证据、电源轨、接口、开放问题，可派生 CircuitSpec、PresentationSpec seed、profile book | seed **不是功能分岛**；跨页连通、方向、电压和总线成员仍需 agent 判断，不能自动补齐 |
 | **P1 原生证据（离线 API）** | [单元与图元](../tasks/p1_units.md)、[旗标与页内事实](../tasks/p1_page_facts.md) | `native_unit_bindings` 逐放置核对；`flag_facts_from_board` 供 `enrich_circuit_spec` 使用；`collect_page_layout` 保留每页图幅、零段及标签锚点 | 多符号不代选，多放置不压平；缺图幅不补 A4。单元匹配不是姿态校准，也不证明可画、可写回 |
+| **P3 旗标占位与求解预算（离线 API）** | [单脚投影](../tasks/p3_native_flag_projection.md)、[预约与改尾](../tasks/p3_flag_replay.md)、[旗脚实接](../tasks/p3_rail_contact.md)、[多脚轨首段](../tasks/p3_rail_stems.md)、[编译预算](../tasks/p3_draw_budget.md)、[拒因](../tasks/p3_diagnosis.md) | `flag_glyph_box` 按原生脚尖投影；`drawcompiler` 用现有旗位梯子复核引线、余量和现场预约。先看 `CompileResult.truncated` 与 `stop`，再看 `ok` 和已验候选 | 同形地旗不等于同网，同名也不能证明实接。预算是协作式停止，不是响应时限；截断不等于无解，当前排列超框也不是全局下界。机器通过不能代替逐脚和视觉验收 |
 
 ### 当前主路径应优先复用哪一个？
 

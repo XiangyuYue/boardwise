@@ -1,0 +1,8 @@
+# P3 终审范围（仅离线、点名）
+
+对应开发计划 43–47。工作树 ca5cf37 多线，P2 已本地提交，不再写 git。每批按前置预像核读、独立变异、cp 与 SHA 恢复。常规入口 `BOARDWISE_NO_AUTO_DAEMON=1 .venv/Scripts/python.exe -B -X utf8 tools/release_check.py`；下列仅是任务书，不是通过记录。
+
+- G2b2 / G2b3 `focused`：`tests/test_p3_flag_replay.py`、`tests/test_p3_flag_lead_occupancy.py`、`tests/test_p3_flag_finish.py`（G2b3 以后）、`test_p5_flag_alternates`、`test_520b2_flag_seat_ladder`、`test_548p70_zero_tail`、`test_717h_legal_lateral_row`、`test_201a_flags`、`test_145a_walls` 的 `test_the_reserved_flag_lane_is_replayed_and_the_page_has_no_crossing` 及 `p3_flag_replay.md` 的其余点名节点。543i 取 `test_543i_flag_grid`，`test_543i_edge_guards` 取 `test_the_single_axis_nearest_node_is_still_the_seat`、`test_a_half_along_the_last_leg_with_no_free_node_is_refused_by_name`、`test_the_grid_seat_never_aims_the_last_leg_off_its_axis`。534W、P43 见下。
+- T2c `focused`：本批 `test_p3_compile_checkpoints`、`test_p3_budget_preservation`、`test_p3_placement_checkpoint`、`test_p3_router_checkpoint`、`test_694_variant_time_budget`、`test_717i_local_seat_retry::test_generic_seat_retry_checks_wall_clock_before_every_build`；T1b 见 `p3_diagnosis.md`。
+- `release` 只取上述涉及的 P3 新测十项文件（含诊断、投影、归属；以下按文件名展开为准）及受影响的关联回归：G1 的 143F、P48、068J、owner/layer；G2a 的 068D、143C、534W、548P124、714B；G2b1 的 717C/F/G 三组 generic、717H、175、548D；G2b2/3 上述旧节点；T1a/T2a/T2b 的 548C6、694、717I generic、717G generic 路由、571C、622、201F、201B 的两个节点（见 `T2a.md`），T1b 的 551A。只用实际有输入的节点；保留原有 V45 两个本地探针的 skip 读数，不将缺件记为通过。禁止全量、直接 pytest、CI、安装、清理、联网与真机。
+- 可视证据：单脚双地双电源正图与五个负控、附带 714B 多脚原拒例，复核页和局部图、逐脚、首段、真实电气重证、错地桥接。实题仅在合成单脚可读且实质修改后，各按 D0 原输入、原指标一次生成；按存档再作核验、出图与统计，不能为取得好读数再编。保持 5 秒协作预算；不以一张附带图掩盖另一张的视觉拒例。需要按实测明确解释地类来源、电源歧义与未选、未做真机、未签字、不可中断阶段以及分位样本。
