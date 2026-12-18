@@ -33,7 +33,7 @@ Pro 3.2.149):
   ``parentId``) is a positioned power flag: its ``(x, y)`` is a connection
   point carrying that net name.
 - ``NO_CONNECT`` ATTRs mark pins as intentionally unconnected; their
-  ``parentId`` is ``"<symbol uuid>-e<pin zIndex>"``.
+  ``parentId`` names a page-local container and a format-specific pin key.
 
 Net names are resolved in this order: explicit ``NET`` label, power net
 (symbol instance or standalone flag), then a deterministic fallback
@@ -46,9 +46,6 @@ Known v0 limitations, recorded rather than hidden:
 - Connectivity is endpoint-exact: a wire that *crosses* another, or that
   terminates in the middle of one (a T junction without a shared endpoint),
   is not detected. EasyEDA draws real junctions as shared endpoints.
-- ``NO_CONNECT`` is keyed by symbol uuid, so if the same symbol is placed
-  twice with different NC pins, both instances get the union. Not the case
-  on this board.
 """
 
 from __future__ import annotations
@@ -195,6 +192,9 @@ class _LooseAttr:
     body: dict[str, Any]
 
 
+_PageKey = tuple[str, str]  # (SCH_PAGE uuid, local element id)
+
+
 @dataclass
 class _PageSplit:
     """One walk of the schematic records, ready for a page-scoped build.
@@ -205,17 +205,22 @@ class _PageSplit:
     groups allowed to join a net (040 §WI-2; measured on the 毕设 board, where a
     header symbol's bracket graphic otherwise shorted three pins into one).
 
-    ``pages`` maps a line group to its ``SCH_PAGE`` uuid, which is what lets
-    the connectivity pass key its coordinate index by page. Group ids are
-    uuids and every fixture measured carries each group on exactly one page, so
-    the two structures cannot disagree.
+    A copied page can reuse every group id of the original. Scope *before*
+    collecting segments, classifying wires or slicing boards: one board can
+    itself contain multiple such pages.
     """
 
     instances: list[_Instance] = field(default_factory=list)
     loose: list[_LooseAttr] = field(default_factory=list)
-    segments: dict[str, list[tuple[Point, Point]]] = field(default_factory=dict)
-    wire_groups: set[str] = field(default_factory=set)
-    pages: dict[str, str] = field(default_factory=dict)
+    segments: dict[_PageKey, list[tuple[Point, Point]]] = field(default_factory=dict)
+    wire_groups: set[_PageKey] = field(default_factory=set)
+
+    def net_labels(self) -> Iterable[tuple[_PageKey, str]]:
+        """Explicit names in source order, including empty values."""
+        for item in self.loose:
+            body = item.body
+            if body.get("key") == "NET" and body.get("parentId"):
+                yield (item.page, str(body["parentId"])), str(body.get("value") or "").strip()
 
 
 def page_y(stored: Any) -> float:
@@ -833,7 +838,25 @@ def resolve_component_identity(
     return fields, provenance
 
 
+def _records_with_page(records: list[Any]) -> Iterable[tuple[str, Any]]:
+    """A library DOCHEAD can interrupt a folder page without ending it.
+
+    Emit every head (even an unreadable one) so it still ends pending runs;
+    only a SCH_PAGE head changes the coordinate system and local id scope.
+    """
+    page = ""
+    for record in records:
+        if record.type == "DOCHEAD" and (record.body or {}).get("docType") == "SCH_PAGE":
+            page = str(record.body.get("uuid") or "")
+        yield page, record
+
+
 def _wire_head_groups(records: list[Any]) -> set[str]:
+    """Flat raw id inventory for fixture measurements, not for connectivity."""
+    return {group for _page, group in _page_wire_groups(records)}
+
+
+def _page_wire_groups(records: list[Any]) -> set[_PageKey]:
     """The line groups that are **wires**: the groups a ``WIRE`` record names.
 
     Measured 2026-09-26 (040 §WI-2) on all nine page-streams of the fixture set:
@@ -860,18 +883,17 @@ def _wire_head_groups(records: list[Any]) -> set[str]:
     synthetic eprj3 page (``tests/fixtures/eprj3_synth``) stores the page's own
     elements after a ``SYMBOL`` section within the same glued stream, and a
     doc-type filter drops that page's only wire (measured: the 038 model test
-    goes red). Nothing in this judgement needs the document — a head names its
-    group wherever it sits.
+    goes red). A head names a group only in the enclosing page's scope.
     """
-    groups: set[str] = set()
+    groups: set[_PageKey] = set()
     pending = False
-    for record in records:
+    for page, record in _records_with_page(records):
         if record.type == "DOCHEAD":
             pending = False
             continue
         if record.type == "WIRE":
             if record.id:
-                groups.add(str(record.id))  # a head names its own group
+                groups.add((page, str(record.id)))  # a head names its own group
             pending = True
             continue
         if record.type != "LINE":
@@ -885,7 +907,7 @@ def _wire_head_groups(records: list[Any]) -> set[str]:
             pending = False
             group = str(record.body.get("lineGroup") or "")
             if group:
-                groups.add(group)
+                groups.add((page, group))
     return groups
 
 
@@ -942,22 +964,17 @@ def _split_page(records: list[Any], parse_stats: ParseStats | None = None, *, pr
     uuid there.
     """
     split = _PageSplit()
-    split.wire_groups = _wire_head_groups(records)
+    split.wire_groups = _page_wire_groups(records)
     instances = split.instances
     loose = split.loose
     segments = split.segments
-    page = ""
 
     # --- pass 1: every COMPONENT, so pass 2 can resolve a record id in either
     # direction. (The incremental save writes a displaced block *after* its
     # component as measured, but nothing in the format promises that, and a
     # lookup that only worked backwards would be a second silent drop.)
-    for record in records:
+    for page, record in _records_with_page(records):
         body = record.body
-        if record.type == "DOCHEAD":
-            if body is not None and body.get("docType") == "SCH_PAGE":
-                page = str(body.get("uuid") or "")
-            continue
         if record.type != "COMPONENT" or body is None:
             continue
         instance = _Instance(
@@ -972,13 +989,12 @@ def _split_page(records: list[Any], parse_stats: ParseStats | None = None, *, pr
         )
         instances.append(instance)
 
-    by_record_id: dict[str, _Instance] = {}
+    by_record_id: dict[_PageKey, _Instance] = {}
     for instance in instances:
         if instance.record_id:
-            by_record_id.setdefault(instance.record_id, instance)
+            by_record_id.setdefault((instance.page, instance.record_id), instance)
 
     # --- pass 2: the walk itself, unchanged except for step 3 above.
-    page = ""
     current: _Instance | None = None
     next_instance = 0
 
@@ -1000,30 +1016,9 @@ def _split_page(records: list[Any], parse_stats: ParseStats | None = None, *, pr
             return parent in (current.part_id, current.container_id)
         return True
 
-    for record in records:
+    for page, record in _records_with_page(records):
         body = record.body
-        if record.type == "DOCHEAD":
-            # A new SCH_PAGE: its uuid is the page every record after it belongs
-            # to (the grouper also ends the attribute run, as it always did).
-            #
-            # Any *other* document leaves the page as it is, deliberately. A
-            # library document can sit **inside** a page's record run — measured
-            # 2026-09-26 on the folder format, where a page file is
-            # ``SCH_PAGE`` + the symbols it uses + the page's own components and
-            # wires, and on all seven real ``.epro2`` fixtures the reverse also
-            # holds (no ``COMPONENT`` and no grouped ``LINE`` ever sits in a
-            # ``SYMBOL``/``DEVICE`` document). Blanking the page there would
-            # orphan those instances from the page they are drawn on, which is
-            # exactly what the board filter then sees as "this board has no
-            # parts".
-            # The body may be missing — pass 1 guards the same record the same
-            # way (101 #5): a head with no readable body is not a page head, so
-            # the page in hand is left as it is.
-            if body is not None and body.get("docType") == "SCH_PAGE":
-                page = str(body.get("uuid") or "")
-            current = None
-            continue
-        if body is None:
+        if record.type == "DOCHEAD" or body is None:
             current = None
             continue
         if record.type == "COMPONENT":
@@ -1034,12 +1029,8 @@ def _split_page(records: list[Any], parse_stats: ParseStats | None = None, *, pr
             key = str(body.get("key"))
             named: _Instance | None = None
             if key not in ("NET", "NO_CONNECT", "Global Net Name"):
-                candidate = by_record_id.get(str(body.get("parentId") or ""))
-                if (
-                    candidate is not None
-                    and candidate.page == page
-                    and candidate.z_index is not None
-                ):
+                candidate = by_record_id.get((page, str(body.get("parentId") or "")))
+                if candidate is not None and candidate.z_index is not None:
                     named = candidate
             if named is not None:
                 owner = named
@@ -1078,8 +1069,7 @@ def _split_page(records: list[Any], parse_stats: ParseStats | None = None, *, pr
                          round(_page_y(body.get("startY")), COORD_PRECISION))
                 end = (round(float(body.get("endX") or 0), COORD_PRECISION),
                        round(_page_y(body.get("endY")), COORD_PRECISION))
-                segments.setdefault(str(group), []).append((start, end))
-                split.pages.setdefault(str(group), page)
+                segments.setdefault((page, str(group)), []).append((start, end))
             continue
         # Any other element ends the current attribute run.
         current = None
@@ -2249,17 +2239,8 @@ def _board_slice(split: _PageSplit, page_uuids: tuple[str, ...]) -> _PageSplit:
     return _PageSplit(
         instances=[inst for inst in split.instances if inst.page in pages],
         loose=[item for item in split.loose if item.page in pages],
-        segments={
-            group: segs
-            for group, segs in split.segments.items()
-            if split.pages.get(group) in pages
-        },
-        wire_groups={
-            group for group in split.wire_groups if split.pages.get(group) in pages
-        },
-        pages={
-            group: page for group, page in split.pages.items() if page in pages
-        },
+        segments={key: segs for key, segs in split.segments.items() if key[0] in pages},
+        wire_groups={key for key in split.wire_groups if key[0] in pages},
     )
 
 
@@ -2374,7 +2355,11 @@ def _fill_board_model(
     are reported.
     """
     instances, segments = split.instances, split.segments
-    loose = [item.body for item in split.loose]
+    # Connectivity reads the first NET attribute per group, as net_labels_of
+    # does on a single page. Keep the page in the lookup even within one board.
+    wire_labels: dict[_PageKey, str] = {}
+    for wire_key, value in split.net_labels():
+        wire_labels.setdefault(wire_key, value)
 
     components: dict[str, Component] = {}
     # designator -> {page uuid: placements seen}, so a designator that repeats
@@ -2547,9 +2532,8 @@ def _fill_board_model(
     # drawing — a placed symbol's own graphics — is not copper, and one such
     # segment (the 毕设 board's 46-unit vertical between its +24V and PGND
     # rails) was shorting a whole capacitor bank.
-    for group in sorted(split.wire_groups):
-        segs = segments.get(group) or []
-        page = split.pages.get(group, "")
+    for page, group in sorted(split.wire_groups):
+        segs = segments.get((page, group)) or []
         for index, (start, end) in enumerate(segs):
             start_node = ("w", page, group, index, "s")
             end_node = ("w", page, group, index, "e")
@@ -2585,19 +2569,20 @@ def _fill_board_model(
         for page in (*getattr(model.board, "page_uuids", ()),
                      *(inst.page for inst in instances))
     }
-    for group in sorted(split.wire_groups):
-        page = split.pages.get(group, "")
-        wires_by_page.setdefault(page, []).extend(segments.get(group) or [])
+    for page, group in sorted(split.wire_groups):
+        wires_by_page.setdefault(page, []).extend(segments.get((page, group)) or [])
     # --- no-connect pins: ``NO_CONNECT`` parents are
     # ``"<instance container id>-e<pin element id>"``; the container id is the
     # common parentId of that instance's trailing attributes.
-    nc_set: set[tuple[str, str]] = set()
-    for body in loose:
+    nc_set: set[tuple[str, str, str]] = set()
+    for item in split.loose:
+        body = item.body
         if body.get("key") == "NO_CONNECT":
             parent = str(body.get("parentId") or "")
             if "-e" in parent:
                 container, ez = parent.rsplit("-e", 1)
-                nc_set.add((container, f"e{ez}"))
+                if container and ez:
+                    nc_set.add((item.page, container, f"e{ez}"))
 
     pin_nodes: dict[tuple[str, str, str], Any] = {}
     for placement, (inst, component, pins) in enumerate(placed):
@@ -2615,7 +2600,7 @@ def _fill_board_model(
             node = key + (placement,)
             pin_nodes[key] = node
             uf.find(node)
-            if (inst.container_id, ez) in nc_set:
+            if (inst.page, inst.container_id, ez) in nc_set:
                 continue  # NC pins stay off the connectivity graph
             touching = point_index.get((inst.page, point))
             if touching:
@@ -2701,7 +2686,7 @@ def _fill_board_model(
                 if not any(node in real_pin_nodes for node in members):
                     continue
                 bucket.extend(sorted(
-                    {net_labels_of(segments, loose, node[2])
+                    {wire_labels.get((node[1], node[2]), "")
                      for node in members if node[0] == "w"} - {""},
                 ))
 
@@ -2785,9 +2770,9 @@ def _fill_board_model(
     short_alias_labels: dict[Any, set[str]] = {}
     for root, nodes in clusters.items():
         # explicit NET label on any wire group of the cluster (the wire node is
-        # ("w", page, group, index, end), so the group id is node[2])
+        # ("w", page, group, index, end), so its key includes both page and group)
         group_labels = sorted(
-            {net_labels_of(segments, loose, g) for g in (n[2] for n in nodes if n[0] == "w")}
+            {wire_labels.get((n[1], n[2]), "") for n in nodes if n[0] == "w"}
             - {""},
         )
         pin_labels = short_pin_labels.get(root)
@@ -2912,7 +2897,7 @@ def _fill_board_model(
         for index in indexes:
             inst, _component, pins = placed[index]
             for number, _point, ez, _pin_name in pins:
-                if (inst.container_id, ez) in nc_set:
+                if (inst.page, inst.container_id, ez) in nc_set:
                     readings.setdefault(number, []).append(None)
                     continue
                 readings.setdefault(number, []).append(
@@ -2975,7 +2960,7 @@ def _fill_board_model(
             # same node the union pass above attached.
             node = (inst.page, component.designator, number, placement)
             name = labels.get(uf.find(node), "")
-            is_nc = (inst.container_id, ez) in nc_set
+            is_nc = (inst.page, inst.container_id, ez) in nc_set
             # One pin per number: the units of one part may agree on a power pin,
             # and a number written twice would make ``pins`` ambiguous for every
             # consumer that looks a pin up by number.
@@ -3147,7 +3132,7 @@ def _block_port_net_hits(
     point_index: dict[tuple[str, Point], list[Any]],
     uf: _UnionFind,
     labels: dict[Any, str],
-    nc_set: set[tuple[str, str]],
+    nc_set: set[tuple[str, str, str]],
 ) -> dict[str, tuple[set[str], list[_BlockPortHit]]]:
     """``net name -> (pages, [(primitive id, block, port, page), ...])``.
 
@@ -3180,7 +3165,7 @@ def _block_port_net_hits(
             continue
         label = (inst.attrs.get("Designator") or "").strip() or inst.record_id
         for number, (point, ez) in sorted(symbol_def.pins.items()):
-            if (inst.container_id, ez) in nc_set:
+            if (inst.page, inst.container_id, ez) in nc_set:
                 continue  # an NC port is not drawn on the net, same rule as a pin
             page_point = _transform_point(
                 point[0], point[1], rotation=inst.rotation,
@@ -3462,8 +3447,7 @@ def collect_page_layout(path: str | Path) -> PageLayout:
     records = _iter_schematic_records(text, stats)
     split = _split_page(records)
     instances, segments = split.instances, split.segments
-    # The layout is read as drawn geometry, so it takes the loose attributes as
-    # plain bodies; only the connectivity pass needs their page (040 §WI-1).
+    # Visible label anchors and sheet attributes do not need a group lookup.
     loose = [item.body for item in split.loose]
     device_titles = _collect_device_titles(records)
 
@@ -3509,23 +3493,19 @@ def collect_page_layout(path: str | Path) -> PageLayout:
         )
 
     # --- wire groups: owned by a WIRE head (see the section comment)
-    net_by_group = {
-        str(body.get("parentId")): str(body.get("value") or "").strip()
-        for body in loose
-        if body.get("key") == "NET" and body.get("parentId")
-    }
+    net_by_group = dict(split.net_labels())  # replay keeps the last spelling
     # The same judgement the connectivity pass makes (040 §WI-2): a group is a
     # wire when a WIRE head owns it. Reused rather than re-derived, so a wire
     # can never be a wire for one reader and a graphic for the other.
-    wire_groups: set[str] = set(split.wire_groups)
+    wire_groups = set(split.wire_groups)
     wire_groups.update(net_by_group)
 
-    for group in sorted(wire_groups):
-        raw = segments.get(group) or []
+    for key in sorted(wire_groups):
+        raw = segments.get(key) or []
         if not raw:
             continue
         for run in _chain_segments(raw):
-            layout.wires.append(WireRun(group=group, net=net_by_group.get(group, ""), points=run))
+            layout.wires.append(WireRun(group=key[1], net=net_by_group.get(key, ""), points=run))
     if len(layout.wires) < len(wire_groups):
         layout.notes.append(
             f"{len(wire_groups) - len(layout.wires)} wire group(s) produced no polyline"
