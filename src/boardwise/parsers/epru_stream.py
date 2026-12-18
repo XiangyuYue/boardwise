@@ -698,6 +698,102 @@ _UNREADABLE_HINT = (
     "encrypted, re-export it with that option disabled and try again."
 )
 
+#: The suffix of a **single page** schematic stream saved on its own — the file
+#: an eprj3 folder keeps under ``sch/<schematic>/``, handed over as ``P1.esch2``
+#: instead of as a folder. Compared lower-cased: Windows does not distinguish
+#: ``.ESCH2`` from ``.esch2``, and the export dialog's casing is not a property
+#: of the format.
+STANDALONE_SCHEMATIC_SUFFIX = ".esch2"
+
+#: The document type a standalone page must **actually declare**. The suffix is
+#: a filename, not evidence (709B): an empty file, an arbitrary JSON file and a
+#: JSON file that merely *mentions* a page are all called ``.esch2`` by someone,
+#: and reading one as a page would put "0 器件 0 网" in front of an engineer as
+#: if that were the board. The record stream has to say it.
+SCH_PAGE_DOC_TYPE = "SCH_PAGE"
+
+
+def _declares_exactly_one_schematic_page(text: str) -> bool:
+    """Does this stream really carry **one** ``SCH_PAGE`` document — no more?
+
+    Read through the **same** framing layer every other reader uses
+    (:func:`iter_epru_records`), so "this is a record stream" means exactly what
+    it means elsewhere in this module — one decoded record per line, malformed
+    lines skipped — and not "the text contains the string ``SCH_PAGE``". A
+    ``DOCHEAD`` whose body has no readable ``docType`` declares nothing.
+
+    **Exactly one**, not "at least one" (709B follow-up). A lone ``.esch2`` file
+    is one saved page and carries **no project index**, so nothing here can say
+    which of two pages a designator, a net or a coordinate belongs to: the
+    folder reader answers that from ``profile.sheets``/``profile.schematics``,
+    and this container has no such statement. Gluing two pages into one stream
+    would silently weld two sheets' designators and nets together — the exact
+    "two boards read as one" failure the multi-board work exists to prevent —
+    so a file declaring two pages is refused rather than merged. The refusal is
+    the caller's original one, unchanged.
+    """
+    found = 0
+    for record in iter_epru_records(text):
+        if (
+            record.type == "DOCHEAD"
+            and (record.body or {}).get("docType") == SCH_PAGE_DOC_TYPE
+        ):
+            found += 1
+            if found > 1:
+                return False
+    return found == 1
+
+
+def _load_standalone_schematic_page(path: Path) -> tuple[str, dict[str, Any]] | None:
+    """The record stream of a hand-saved ``.esch2`` page, or ``None``.
+
+    ``None`` is "this file is not that container", never a reading: the caller
+    keeps its own refusal for everything else, so a non-page ``.esch2`` is
+    refused with the message it was always refused with.
+
+    The page is transformed by :func:`boardwise.parsers.eprj3.transform_text` —
+    the very function the folder reader applies to this same file — so a page
+    saved in the cartesian ``up`` frame is read in the one canvas frame every
+    consumer works in. Without it the same page would build a different model
+    depending on whether it arrived inside a folder or on its own.
+
+    The metadata is **only** what this container can honestly state: the format
+    the pin-attribute key is chosen by (``_pin_key_for`` reads ``eprj3`` for
+    ``pin_id``), the path it came from, and the fact that it is a standalone
+    page. There is no project index here, so no name, uuid, board chain or
+    editor version is invented — an empty ``profile`` reads as the implicit
+    single board, which is exactly what one page is.
+    """
+    if path.suffix.lower() != STANDALONE_SCHEMATIC_SUFFIX:
+        return None
+    if not path.is_file():
+        return None
+    try:
+        # ``read_text`` and not ``read_bytes().decode()``, for the same two
+        # reasons the folder reader (:func:`boardwise.parsers.eprj3.load_eprj3_text`)
+        # uses it: ``utf-8-sig`` is the container's BOM, and universal newlines
+        # turn a CRLF page into the ``\n`` record separator the framing layer
+        # splits on. Decoding bytes directly left every line ending in ``\r``,
+        # so no record decoded at all and a perfectly good page read as "not a
+        # page" on Windows.
+        text = path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        text = path.read_text(encoding="utf-8-sig", errors="replace")
+    except OSError:
+        # Unreadable is not proof of "not a page": leave the caller's original
+        # refusal to say it, rather than guessing at a container we could not open.
+        return None
+    from .eprj3 import transform_text
+
+    text = transform_text(text)
+    if not _declares_exactly_one_schematic_page(text):
+        return None
+    return text, {
+        "format": "eprj3",
+        "sourcePath": str(path),
+        "standalone": True,
+    }
+
 def read_project_meta(path: str | Path) -> dict[str, Any]:
     """Read ``project2.json`` from an ``.epro2`` archive.
 
@@ -731,17 +827,38 @@ def read_project_meta(path: str | Path) -> dict[str, Any]:
 def load_epru_text(path: str | Path) -> tuple[str, dict[str, Any]]:
     """The project's record stream and metadata — **whatever container it is in**.
 
-    One seam, three containers: a ``.epro2`` ZIP (one ``.epru`` stream inside it),
-    and — since 038 — an **eprj3 folder** (one file per document, glued back into a
-    single stream by :mod:`boardwise.parsers.eprj3`). Every caller above this line
-    keeps taking ``(text, meta)`` and never learns which one it got, which is what
-    made the V4 read-only tier a pure increment instead of eight call-site edits.
+    One seam, three containers, tried in this order:
+
+    * an **eprj3 folder** (since 038) — one file per document, glued back into a
+      single stream by :mod:`boardwise.parsers.eprj3`;
+    * a ``.epro2`` ZIP — one ``.epru`` stream inside it;
+    * since 709B, a **standalone ``.esch2`` page**: the one file a folder project
+      keeps per page, saved out on its own. That is the file the reference
+      harness could already read while this seam refused it as "not a ZIP", and
+      the reason the branch sits *after* the ZIP test rather than beside it: a
+      ZIP is a ZIP whatever it is called, so an archive named ``.esch2`` keeps
+      its archive reading, and an encrypted or damaged archive is still refused
+      rather than retried as text (:func:`_load_standalone_schematic_page`).
+      It only answers for a file that **really declares exactly one**
+      ``SCH_PAGE`` document — no page, or two pages and no index to tell them
+      apart, keeps the refusal below, verbatim.
+
+    Every caller above this line keeps taking ``(text, meta)`` and never learns
+    which one it got, which is what made the V4 read-only tier a pure increment
+    instead of eight call-site edits. A standalone page reports
+    ``meta["format"] == "eprj3"`` because the **pin-attribute key** is a property
+    of the eprj3 family it belongs to (``_pin_key_for`` reads it to key PIN rows
+    by their own id) — not a claim that a lone page carries a project identity,
+    an index, a board chain or an editor version. It carries none, and the
+    metadata says so instead of filling them in.
 
     Raises :class:`EncryptedProjectError` — with advice to re-export without
     the encryption option — when the file is not a readable ZIP, when its
-    entries are flagged encrypted, or when nothing decodes. An eprj3 folder that
-    cannot be read raises the same class from the reader (one refusal type for
-    "this input is not readable", whatever the reason).
+    entries are flagged encrypted, or when nothing decodes. A ``.esch2`` that is
+    not a page — empty, arbitrary JSON, no ``SCH_PAGE`` document — raises it with
+    the *same* message as before 709B. An eprj3 folder that cannot be read raises
+    the same class from the reader (one refusal type for "this input is not
+    readable", whatever the reason).
     """
     source_path = Path(path)
     from .eprj3 import Eprj3Error, load_eprj3_text, looks_like_eprj3
@@ -753,6 +870,9 @@ def load_epru_text(path: str | Path) -> tuple[str, dict[str, Any]]:
             raise EncryptedProjectError(str(exc)) from exc
     hint = _UNREADABLE_HINT
     if not zipfile.is_zipfile(source_path):
+        standalone = _load_standalone_schematic_page(source_path)
+        if standalone is not None:
+            return standalone
         raise EncryptedProjectError(
             f"{source_path}: not an EasyEDA .epro2 archive (not a ZIP file). {hint}"
         )

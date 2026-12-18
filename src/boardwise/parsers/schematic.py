@@ -1091,6 +1091,122 @@ def _split_page(records: list[Any], parse_stats: ParseStats | None = None, *, pr
     return split
 
 
+@dataclass(frozen=True)
+class PlacedAttribute:
+    """One ``ATTR`` that a page draws, with the component record it names.
+
+    This is the *geometry* half of a component's attributes: ``_Instance.attrs``
+    keeps only the string value, so ``Designator``/``Name`` text could be read
+    but never located. The record here is one ATTR row as the file wrote it —
+    every key, source order, duplicates and all — not a merged attribute bag.
+
+    ``parent`` is the ``id`` of the ``COMPONENT`` record the row names, never
+    the instance's container id: ``container_id`` belongs to ``NO_CONNECT``
+    (``"<container>-e<pin>"``) and is a different identifier even when both
+    rows sit next to the same placement. ``page`` is the ``SCH_PAGE`` uuid,
+    because the same record id on two pages is two facts (040 §WI-1); a reader
+    that dropped the page would merge two boards' text.
+
+    ``value`` is the file's own scalar — ``""``, ``"  "`` and a missing value
+    stay distinguishable here, since the raw record is what a fidelity check
+    compares. ``x``/``y`` are the row's anchor in **canvas** coordinates (the
+    stored y negated exactly once by :func:`page_y`, both rounded like every
+    other coordinate); a malformed coordinate stays verbatim, exactly as
+    :func:`_pin_text_record` keeps it, so a caller can name the bad row instead
+    of being handed a silent zero. ``font_size``/``align``/``value_visible``
+    are the row's ``fontSize``/``align``/``valueVisible``, each as stated — no
+    consumer in this batch, kept so the projection does not have to be reopened
+    for them.
+    """
+
+    page: str
+    parent: str
+    key: str
+    value: Any
+    x: Any
+    y: Any
+    rotation: Any
+    font_size: Any = None
+    align: Any = None
+    value_visible: Any = None
+
+
+def _placed_coordinate(stored: Any, *, negate: bool = False) -> Any:
+    """One placed ATTR coordinate: rounded canvas value, or the raw scalar."""
+    number = _normalized_pin_field(stored)
+    if number is None:
+        return stored
+    return round(page_y(number) if negate else number, COORD_PRECISION)
+
+
+def collect_placed_attributes(path: str | Path) -> list[PlacedAttribute]:
+    """Every drawn component ``ATTR`` of a page, in stream order.
+
+    *Placed* is strict and has exactly two halves: the row states an ``x``
+    (``x is not None``, so a zero anchor is placed and a missing one is not),
+    and its ``parentId`` names a ``COMPONENT`` **record id** drawn on the
+    **same page**. Both halves matter. ``parentId`` is not ``partId`` and not
+    the common container id the value attributes carry — those name a library
+    template or a placement container, and using them here would sweep a
+    neighbouring row onto the wrong part. The page half is what keeps a
+    record id that repeats across pages from being filed to the first page.
+
+    The grouping is :func:`_split_page`, the proven one: this reader asks it
+    which ``(page, record id)`` pairs are placements and then walks the same
+    records in stream order for the attributes, so it adds no second container
+    or page parser. The ATTR stream is not taken from ``_Instance.attrs``
+    either — that bag has already dropped the geometry this projection exists
+    to keep.
+
+    No key is filtered (a page frame's own text and a power flag's
+    ``Global Net Name`` are placed attributes too), duplicates are **not**
+    deduplicated by ``(parent, key)``: one ATTR row is one fact, and merging
+    two rows would splice one row's value onto another's geometry.
+    ``NET``/``NO_CONNECT``/pin rows never match, because their ``parentId`` is
+    a wire group, a symbol pin or ``"<container>-e<pin>"``, not a component
+    record id.
+    """
+    text, meta = load_epru_text(Path(path))
+    stats = ParseStats(source=str(path), editor_version=meta.get("editorVersion"))
+    records = _iter_schematic_records(text, stats)
+    owners = {
+        (instance.page, instance.record_id)
+        for instance in _split_page(records).instances
+        if instance.record_id
+    }
+
+    out: list[PlacedAttribute] = []
+    page = ""
+    for record in records:
+        body = record.body
+        if record.type == "DOCHEAD":
+            if body is not None and body.get("docType") == "SCH_PAGE":
+                page = str(body.get("uuid") or "")
+            continue
+        if record.type != "ATTR" or body is None:
+            continue
+        if body.get("x") is None:
+            continue
+        parent = str(body.get("parentId") or "")
+        if (page, parent) not in owners:
+            continue
+        out.append(
+            PlacedAttribute(
+                page=page,
+                parent=parent,
+                key=str(body.get("key")),
+                value=body.get("value"),
+                x=_placed_coordinate(body.get("x")),
+                y=_placed_coordinate(body.get("y"), negate=True),
+                rotation=body.get("rotation"),
+                font_size=body.get("fontSize"),
+                align=body.get("align"),
+                value_visible=body.get("valueVisible"),
+            )
+        )
+    return out
+
+
 #: The three ATTR keys that describe one pin. Everything else a SYMBOL document
 #: carries (``Device``, ``Value``, ``Add into BOM``, the ``ELE_PLACEHOLDER``
 #: twins) describes the symbol or an element, not a pin.
@@ -1186,6 +1302,22 @@ def _symbol_definition(symbol: _SymbolDef) -> tuple[Any, ...]:
             for part_id, unit in sorted(symbol.parts.items())
         ),
     )
+
+
+def _normalized_pin_field(value: Any) -> float | None:
+    """A PIN row's ``length``/``rotation`` as the number two copies are compared by.
+
+    ``None`` means this copy states **no usable value** — the field is missing,
+    non-numeric or non-finite. Comparing the numbers (not their spellings) is
+    also what makes ``1`` and ``1.0`` the same measurement.
+    """
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
 
 
 def _commit_symbol(
