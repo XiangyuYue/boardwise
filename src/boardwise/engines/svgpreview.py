@@ -193,6 +193,72 @@ def _text(value: object) -> str:
     return escape(_text_safe(value))
 
 
+_Point = tuple[float, float]
+
+
+def _finite(value: object) -> float:
+    if type(value) in (int, float):
+        try:
+            if math.isfinite(value):
+                return float(value)
+        except OverflowError:
+            pass
+    raise ValueError("invalid drawing coordinate or dimension")
+
+
+def _quarter_turn(value: object) -> int:
+    angle = _finite(value)
+    if angle % 90:
+        raise ValueError("source preview requires a cardinal rotation")
+    return int(angle % 360) // 90
+
+
+def _source_text(
+    value: object, anchor: _Point, *, align: str, turns: int, mirror: bool,
+    font_size: object, bounds: list[_Point], role: str,
+) -> str:
+    """Place source text by its stated anchor. Keep glyphs upright under reflection."""
+    x, y = anchor
+    horizontal, _, vertical = str(align).partition("_")
+    sides = ("LEFT", "CENTER", "RIGHT")
+    rows = ("TOP", "MIDDLE", "BOTTOM")
+    if horizontal not in sides or vertical not in rows:
+        raise ValueError(f"unknown source text alignment {align!r}")
+    col, row = sides.index(horizontal), rows.index(vertical)
+    # The text direction can be reversed on one axis or both. Preserve the
+    # occupied side of the anchor while making the baseline read right or up.
+    vertical_text = turns % 2
+    if (turns % 4 >= 2) ^ (mirror and not vertical_text):
+        col = 2 - col
+    if (turns % 4 >= 2) ^ (mirror and bool(vertical_text)):
+        row = 2 - row
+    # At 2 px/unit the reference has a 24 px title em at size 12 and a
+    # 13 px pin em at size 9.72. The two types of rows use different units.
+    pin = role in ('name', 'number')
+    size = 7 if font_size is None else _finite(font_size)
+    if pin:
+        size *= 2 / 3
+    color = '#282828' if pin else '#1e1e1e'
+    if role == 'net':
+        color = '#1f55ad'
+    if size <= 0:
+        raise ValueError("invalid source font size")
+    width = advance(_text_safe(value), font_px=size)
+    for dx in (-col*width/2, (2-col)*width/2):
+        for dy in (-row*size/2, (2-row)*size/2):
+            bounds.append((x+dy, y-dx) if vertical_text else (x+dx, y+dy))
+    placement = f'translate({x:.12g} {y:.12g})' + (' rotate(-90)' if vertical_text else '')
+    side = ("start", "middle", "end")[col]
+    baseline = (0.85-row/2)*size
+    if role == 'title' and row == 2:
+        baseline = 0
+    elif pin and row == 2:
+        baseline = -size * (0.5 if role == 'name' else 0.4)
+    return (f'<text transform="{placement}" y="{baseline:.12g}" data-role="{role}" '
+            f'text-anchor="{side}" font-family="Arial" '
+            f'font-size="{size:.12g}" fill="{color}" stroke="none">{_text(value)}</text>')
+
+
 def _anchor_on_run(
     start: tuple[float, float],
     stop: tuple[float, float],

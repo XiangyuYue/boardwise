@@ -54,7 +54,7 @@ from ..core.layoutplan import LayoutPlan, LayoutText
 from ..core.presentationspec import PresentationSpec
 from ..core.symbolprofile import SymbolPose, SymbolProfile
 from ..core import textmetrics
-from . import layoutgeometry, moveblock
+from . import directlabels, fixedjunctions, layoutgeometry, moveblock
 from .drawapply import load_library as load_profile_library
 
 SCHEMA = "boardwise.agent-adjusted-move/1"
@@ -390,6 +390,12 @@ _AFTER_INPUT_KEYS = frozenset({
     "keepouts",
 })
 
+#: Optional after-input key (P2b): the complete derived binding of a declared
+#: offline direct-pin label decision.  A reader re-derives these rows from
+#: before + circuit + profiles + the plan; the carried copy is compared, never
+#: trusted.
+_AFTER_INPUT_OPTIONAL_KEYS = frozenset({"directLabels"})
+
 
 @dataclass(frozen=True)
 class AfterInput:
@@ -412,6 +418,7 @@ class AfterInput:
     pin_tips: dict[str, dict[str, tuple[float, float]]]
     page_box: tuple[float, float, float, float]
     keepouts: tuple[Any, ...]
+    direct_labels: tuple[dict[str, Any], ...] = ()
 
 
 def _finite_point(value: Any, where: str) -> tuple[float, float]:
@@ -453,7 +460,7 @@ def parse_after_input(payload: Any) -> AfterInput:
     """
     if not isinstance(payload, Mapping):
         raise _after_input_error("$", f"is a JSON {type(payload).__name__}, not an object")
-    unknown = sorted(set(payload) - _AFTER_INPUT_KEYS)
+    unknown = sorted(set(payload) - _AFTER_INPUT_KEYS - _AFTER_INPUT_OPTIONAL_KEYS)
     missing = sorted(_AFTER_INPUT_KEYS - set(payload))
     if unknown:
         raise _after_input_error(
@@ -551,6 +558,20 @@ def parse_after_input(payload: Any) -> AfterInput:
             "keepouts", f"is a JSON {type(raw_keepouts).__name__}, not a list"
         )
 
+    raw_direct = payload.get("directLabels", [])
+    if not isinstance(raw_direct, list):
+        raise _after_input_error(
+            "directLabels", f"is a JSON {type(raw_direct).__name__}, not a list"
+        )
+    direct_labels: list[dict[str, Any]] = []
+    for index, item in enumerate(raw_direct):
+        if not isinstance(item, Mapping):
+            raise _after_input_error(
+                f"directLabels[{index}]",
+                f"is a JSON {type(item).__name__}, not an object",
+            )
+        direct_labels.append(copy.deepcopy(dict(item)))
+
     return AfterInput(
         document=copy.deepcopy(dict(payload)),
         before=before,
@@ -563,6 +584,7 @@ def parse_after_input(payload: Any) -> AfterInput:
         pin_tips=pin_tips,
         page_box=page_box,  # type: ignore[arg-type]
         keepouts=tuple(raw_keepouts),
+        direct_labels=tuple(direct_labels),
     )
 
 
@@ -698,6 +720,37 @@ def build_after_proof(
             f"the proof ({exc})"
         ) from exc
     parsed = _as_after_input(input_doc)
+    try:
+        direct_rows = directlabels.bindings_for_plan(
+            plan, parsed.before, parsed.circuit, parsed.profiles,
+        )
+    except directlabels.DirectLabelRefused as exc:
+        raise _after_proof_refusal(f"direct labels: {exc}") from exc
+    if direct_rows is not None:
+        if not parsed.direct_labels:
+            raise _after_proof_refusal(
+                "the plan states directLabelDecisions but the after-input carries "
+                "no directLabels — the complete derived binding is required"
+            )
+        carried = json.dumps(
+            list(parsed.direct_labels), sort_keys=True, separators=(",", ":"),
+            ensure_ascii=True,
+        )
+        derived = json.dumps(
+            direct_rows, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+        )
+        if carried != derived:
+            raise _after_proof_refusal(
+                "after-input directLabels differ from the binding re-derived from "
+                "before + circuit + profiles + the plan — a carried row is never "
+                "trusted over the derivation, and its JSON field types must match "
+                "exactly"
+            )
+    elif parsed.direct_labels:
+        raise _after_proof_refusal(
+            "after-input carries directLabels but the plan states no "
+            "directLabelDecisions — the carried rows have no declaration"
+        )
     target_texts = _target_text_rows(parsed, plan)
     after = moveblock.layout_after_move(
         parsed.before,
@@ -707,6 +760,8 @@ def build_after_proof(
         label_indices=parsed.label_indices,
         flag_indices=parsed.flag_indices,
         target_texts=target_texts or None,
+        profiles=parsed.profiles,
+        circuit=parsed.circuit,
     )
     plan_page = str(plan.source.page_uuid or "")
     after_page = str(after.target.page_uuid or "")
@@ -1543,7 +1598,8 @@ _LAYOUT_WORK_FORBIDDEN: dict[str, str] = {
 #: ``attachmentDecisions`` is the agent's keep / move-with-group fate for the
 #: attachments on those wires, re-derived by the existing ``plan_attachments``.
 _LAYOUT_WORK_OPTIONAL: frozenset[str] = frozenset({
-    "wirePaths", "attachmentDecisions",
+    "wirePaths", "attachmentDecisions", "directLabelDecisions",
+    "keepJunctions",
 })
 
 #: A work order that names a board is refused: offline v1 has no `--board` and
@@ -1733,6 +1789,8 @@ def propose_layout_move(
     dx: float,
     dy: float,
     reason: str,
+    *,
+    direct_label_decisions: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """The v2 work order for one offline translation.
 
@@ -1777,7 +1835,7 @@ def propose_layout_move(
             "rotation": float(part.rotation),
             "isMirror": bool(part.mirror),
         })
-    return {
+    order: dict[str, Any] = {
         "schema": LAYOUT_SCHEMA,
         "mode": "agent-adjusted",
         "status": "proposed",
@@ -1815,6 +1873,15 @@ def propose_layout_move(
         ],
         "nextCommand": [],
     }
+    if direct_label_decisions is not None:
+        try:
+            direct = directlabels.parse_decisions(direct_label_decisions)
+        except directlabels.DirectLabelRefused as exc:
+            raise _offline_refusal(str(exc)) from exc
+        order["directLabelDecisions"] = {
+            f"layout:label:{index}": direct[index] for index in sorted(direct)
+        }
+    return order
 
 
 def validate_layout_work_order(
@@ -1871,10 +1938,29 @@ def validate_layout_work_order(
     # by `plan_layout_move`, so it carries none). Shape only: the anchors are
     # judged by `plan_wires` against the projected page.
     wire_paths_of(work)
+    # ... and an explicit fixed-T selection is only read beside those declared
+    # paths: the selection names a junction, the paths name the redrawn run it
+    # must be re-derived on. Shape only here; the geometry is judged by
+    # `fixedjunctions.derive` against the projected page.
+    if "keepJunctions" in work:
+        if "wirePaths" not in work:
+            raise _offline_refusal(
+                "keepJunctions needs wirePaths — a fixed T is only an explicit "
+                "selection beside a declared redraw, never a standalone claim"
+            )
+        try:
+            fixedjunctions.parse_decisions(work["keepJunctions"])
+        except fixedjunctions.FixedJunctionRefused as exc:
+            raise _offline_refusal(str(exc)) from exc
     # ... and so is the attachment decision table: the agent's fate, with the
     # same closed vocabulary the live order reads; whether a row can be honoured
     # is judged by `plan_attachments` against the projected page.
     offline_attachment_decisions_of(work)
+    if "directLabelDecisions" in work:
+        try:
+            directlabels.parse_decisions(work["directLabelDecisions"])
+        except directlabels.DirectLabelRefused as exc:
+            raise _offline_refusal(str(exc)) from exc
     if work["evidenceSchema"] != OFFLINE_EVIDENCE_SCHEMA:
         raise _offline_refusal(
             f"evidenceSchema is {work['evidenceSchema']!r}; expected "
@@ -2013,6 +2099,7 @@ def _offline_after_input(
     *,
     label_indices: Mapping[str, int] | None = None,
     flag_indices: Mapping[str, int] | None = None,
+    direct_labels: Sequence[Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """The ``boardwise.move-after-input/1`` document the proof is built from.
 
@@ -2028,7 +2115,7 @@ def _offline_after_input(
         }
         for name in designators
     }
-    return {
+    document: dict[str, Any] = {
         "schema": AFTER_INPUT_SCHEMA,
         "beforeLayout": inputs.layout.to_jsonable(),
         "circuit": inputs.circuit.to_jsonable(),
@@ -2041,6 +2128,32 @@ def _offline_after_input(
         "pageBox": [float(value) for value in inputs.page_box],
         "keepouts": [],
     }
+    if direct_labels is not None:
+        document["directLabels"] = [copy.deepcopy(dict(row)) for row in direct_labels]
+    return document
+
+
+def _offline_page_pins(inputs: LayoutMoveInput) -> dict[str, dict[str, tuple[float, float]]]:
+    """Require every profile tip, including unconnected pins of fixed parts."""
+    pins = layoutgeometry.pin_points(inputs.layout, inputs.profiles)
+    book = layoutgeometry.profile_map(inputs.profiles)
+    for part in inputs.layout.parts:
+        name = layoutgeometry.designator_of(part)
+        row = pins.get(name)
+        if not isinstance(row, Mapping) or not row:
+            raise _offline_refusal(f"page_pins is missing the pin data of {name}")
+        expected = book[part.symbol_ref.strip()].pin_numbers()
+        if len(row) != len(expected) or row.keys() != set(expected):
+            raise _offline_refusal(
+                f"page_pins for {name} does not match the profile: "
+                f"expected {expected!r}, got {list(row)!r}"
+            )
+        for number, tip in row.items():
+            try:
+                _wire_path_point(tip, f"page_pins {name}.{number}")
+            except ValueError as exc:
+                raise _offline_refusal(str(exc)) from exc
+    return pins
 
 
 def plan_layout_move(
@@ -2068,12 +2181,56 @@ def plan_layout_move(
     # 711A: the value forwarded below, read through the same reader the order
     # was validated with — the two cannot disagree about the points.
     paths = wire_paths_of(work)
+    keep_decisions: dict[int, str] | None = None
+    if "keepJunctions" in work:
+        try:
+            keep_decisions = fixedjunctions.parse_decisions(work["keepJunctions"])
+        except fixedjunctions.FixedJunctionRefused as exc:
+            raise _offline_refusal(str(exc)) from exc
     # ... and the agent's own attachment fates, with the live vocabulary.
     decisions = offline_attachment_decisions_of(work)
+    direct_decisions: dict[int, str] | None = None
+    if "directLabelDecisions" in work:
+        try:
+            direct_decisions = directlabels.parse_decisions(
+                work["directLabelDecisions"],
+            )
+        except directlabels.DirectLabelRefused as exc:
+            raise _offline_refusal(str(exc)) from exc
+        if decisions:
+            overlap = sorted(
+                f"layout:label:{index}" for index in direct_decisions
+                if f"layout:label:{index}" in decisions
+            )
+            if overlap:
+                raise _offline_refusal(
+                    "labels named by both directLabelDecisions and "
+                    "attachmentDecisions: " + ", ".join(overlap)
+                    + " — duplicate attachment is refused"
+                )
     _refuse_cbb(inputs.circuit)
+    direct_bindings: list[dict[str, Any]] | None = None
+    if direct_decisions is not None:
+        try:
+            direct_bindings = directlabels.derive(
+                inputs.layout, inputs.circuit, inputs.profiles,
+                direct_decisions, dx, dy,
+            )
+        except directlabels.DirectLabelRefused as exc:
+            raise _offline_refusal(str(exc)) from exc
+        moved_ids = {_layout_part(inputs.layout, name).part_id for name in names}
+        for row in direct_bindings:
+            if row["partId"] not in moved_ids:
+                raise _offline_refusal(
+                    f"direct labels: {row['id']} sits on {row['partId']}.{row['pin']}, "
+                    "which is not a pin of the moved group — a direct label decision "
+                    "names an attachment this move takes off, not a fixed pin"
+                )
 
     geometry = layoutgeometry.geometry(inputs.layout)
-    pins = layoutgeometry.pin_points(inputs.layout, inputs.profiles)
+    # The initial attachment decision and its independent recheck in plan_wires
+    # both need the full page. Only the after projection takes moved-only tips.
+    pins = _offline_page_pins(inputs)
     try:
         group = moveblock.resolve_group(geometry, names, pins)
         moveblock.check_grid(group, dx, dy)
@@ -2083,17 +2240,16 @@ def plan_layout_move(
         # and none for a layout that states only paths (where the empty table
         # must prove itself — an attachment on a taken-off wire then refuses by
         # name). Either way the rows are re-derived here, never invented.
-        if decisions is not None:
+        if decisions is not None or paths is not None:
             attachments = moveblock.plan_attachments(
-                geometry, group, pins, dx, dy, decisions,
+                geometry, group, pins, dx, dy, decisions or {}, page_pins=pins,
             )
-        elif paths is not None:
-            attachments = moveblock.plan_attachments(geometry, group, pins, dx, dy, {})
         else:
             attachments = None
         wires = moveblock.plan_wires(
             geometry, group, pins, dx, dy,
             attachment_ops=attachments,
+            page_pins=pins,
             wire_paths=paths,
         )
         moveblock.check_target_free(geometry, group, dx, dy, wire_ops=wires)
@@ -2169,6 +2325,43 @@ def plan_layout_move(
         )
     except ChangePlanError as exc:
         raise _offline_refusal(f"the plan cannot be built: {exc}") from exc
+    if direct_bindings is not None:
+        plan.preconditions.append(
+            directlabels.plan_note(direct_decisions or {}, direct_bindings)
+        )
+    if keep_decisions is not None:
+        # P2c: the selected fixed T is re-derived by the same pure reader the
+        # after projection uses; the digest binds the decision to the point,
+        # net, wire indices and before/after points.
+        after_wires = {
+            used_indices[op.primitive_id]: [
+                tuple(float(value) for value in point) for point in op.points_after
+            ]
+            for op in wire_ops
+        }
+        try:
+            fixed_rows = fixedjunctions.derive(
+                inputs.layout, keep_decisions, after_wires,
+            )
+        except fixedjunctions.FixedJunctionRefused as exc:
+            raise _offline_refusal(str(exc)) from exc
+        moving_wires = sorted({
+            layoutgeometry.segment_id(row["movingWire"]) for row in fixed_rows
+        })
+        undeclared = [
+            wire_id for wire_id in moving_wires
+            if wire_id not in (paths or {})
+        ]
+        if undeclared:
+            raise _offline_refusal(
+                "keepJunctions selects a fixed T whose moving wire "
+                + ", ".join(undeclared)
+                + " is not declared in wirePaths — the selected T's redrawn run "
+                "must be the agent's explicit path, not a default route"
+            )
+        plan.preconditions.append(
+            fixedjunctions.plan_note(keep_decisions, fixed_rows)
+        )
 
     # 711A: the after layout is projected **before** the plan file exists, so an
     # attachment the order left undecided refuses by name without leaving a
@@ -2181,6 +2374,8 @@ def plan_layout_move(
             label_indices=used_labels,
             flag_indices=used_flags,
             pin_tips={name: pins[name] for name in names},
+            profiles=inputs.profiles,
+            circuit=inputs.circuit,
         )
     except moveblock.MoveRefused as exc:
         raise _offline_refusal(str(exc)) from exc
@@ -2188,6 +2383,7 @@ def plan_layout_move(
     document = _offline_after_input(
         inputs, names, pins, used_indices,
         label_indices=used_labels, flag_indices=used_flags,
+        direct_labels=direct_bindings,
     )
     path = Path(plan_path)
     try:

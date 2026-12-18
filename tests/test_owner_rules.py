@@ -276,13 +276,20 @@ def test_the_scan_sees_the_package():
     # merge/projection module that makes no subprocess call of its own.
     # 181 since 068Q2e added declared DC paths in engines/protection.py.
     # Two copper projections, the report front page and nine power review modules.
-    assert len(PATHS) == 193, (
-        f"found {len(PATHS)} modules, expected the 193 this batch owns — "
+    # P2: four offline drawing modules in addition to the previous 193.
+    assert len(PATHS) == 197, (
+        f"found {len(PATHS)} modules, expected the 197 this batch owns — "
         "a new module needs an owner line in contracts/module-owners.json"
     )
     assert {"core", "parsers", "rules", "engines", "bridge"} <= {
         rel.split("/")[0] for rel in PATHS
     }
+
+
+def test_offline_edit_modules_are_draw_owned():
+    owners = _owners()
+    for name in ("directlabels", "fixedjunctions", "lockframes", "pageimport"):
+        assert owners[f"engines/{name}.py"] == "draw"
 
 
 def test_every_module_has_exactly_one_owner():
