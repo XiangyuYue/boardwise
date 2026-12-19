@@ -467,6 +467,25 @@ class UnprovenNetEdge:
             )
 
 
+@dataclass(frozen=True)
+class SymbolPlacement:
+    """The schematic reader's choice before transforming tips or merging units.
+
+    A component uid alone is not proof: it can also be a part id, or (in a
+    PCB model) a placement id. Keep the per-occurrence facts on the board.
+    """
+
+    page: str
+    record_id: str
+    part_id: str
+    symbol_uuid: str
+    source: str  # instance, device, or missing
+    unit_count: int
+    rotation: float
+    mirror: bool
+    pins: tuple[tuple[str, str, tuple[float, float]], ...]  # number, name, local tip
+
+
 @dataclass
 class BoardModel(DesignModel):
     """One board's design model — the unit every rule runs on (040b §WI-2).
@@ -486,6 +505,13 @@ class BoardModel(DesignModel):
 
     board: BoardRef = field(default_factory=BoardRef)
     cross_board_designators: dict[str, list[str]] = field(default_factory=dict)
+    symbol_placements: dict[str, list[SymbolPlacement]] = field(default_factory=dict)
+    #: Per-net native flag facts. These describe placements, not proof of a
+    #: connection across pages. An ambiguous symbol choice is deliberately blank.
+    flag_facts: list[dict[str, Any]] = field(default_factory=list)
+    #: Resolved names per original segment (including zero-length anchors).
+    #: One group can contain disconnected segments; never pick just one name.
+    wire_nets: dict[tuple[str, str], tuple[str, ...]] = field(default_factory=dict)
 
     def repeated_designators(self) -> list[str]:
         """As :meth:`DesignModel.repeated_designators`, plus the cross-board names.

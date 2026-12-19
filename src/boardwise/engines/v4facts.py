@@ -6,14 +6,14 @@ carries, cut into one file per page. Its real advantage is attribution — which
 page a flag/label/pin came from — and two distinctions the shared ``DesignModel``
 merges away: a ``Global Net Name`` **flag** versus a page ``NET`` **label**, and
 the raw ``Pin Type`` code. This module is the thin evidence layer for those
-distinctions. It reads; it does not build a model, a layout or a second parser.
+distinctions. It reuses the selected board's markers rather than inferring a layout.
 
 What it deliberately does **not** do:
 
 * it never maps ``Pin Type`` (``"1"``, ``"Power"``, …) to a direction or an
   electrical function — the code table is not calibrated;
 * it never derives ``class`` from a net name. ``gnd`` / ``power`` come only from
-  the flag symbol's own ``META.title`` (``Ground-*`` / ``Power-*``), otherwise
+  native SYMBOL/DEVICE family titles (``Ground-*`` / ``Power-*``), otherwise
   the class stays ``""``;
 * it never treats a same-named flag on two pages (or a flag plus a label) as
   proof that the pages are electrically connected. ``crossPageConnectivityProven``
@@ -34,11 +34,12 @@ from typing import Any
 
 from .. import __version__
 from ..core.circuitspec import CircuitSpec, DEFAULT_NET_CLASS
+from ..core.model import BoardModel
 from ..core.presentationspec import PresentationModule, PresentationSpec
 from ..core.symbolprofile import SymbolPose
 from ..parsers.eprj3 import load_eprj3_text
 from ..parsers.epru_stream import iter_epru_records
-from ..parsers.schematic import build_project_model, page_y
+from ..parsers.schematic import build_project_model, flag_class_from_title, page_y
 
 #: Schema id of the fact document this module returns.
 SCHEMA = "boardwise.v4-facts/1"
@@ -52,7 +53,7 @@ GENERATOR = f"boardwise.v4facts {__version__}"
 #: infer from an A4 page (1170x825 units = 297x210 mm).
 UNITS = "page-unit (10 mil)"
 
-#: The attribute key of a power/ground **flag** instance (project scope).
+#: The explicit name on a flag. Markers may instead use Name or DEVICE.title.
 FLAG_KEY = "Global Net Name"
 #: The attribute key of a page **net label** (page scope).
 LABEL_KEY = "NET"
@@ -72,20 +73,6 @@ def _is_pose_number(value: Any) -> bool:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return False
     return math.isfinite(float(value))
-
-
-def _class_from_symbol_title(title: str) -> str:
-    """``Ground-*`` → ``gnd``, ``Power-*`` → ``power``, anything else → ``""``.
-
-    The title arrives from the symbol's own ``META.title``; a net *name* never
-    reaches this function. The literal prefixes are the audit's contract, so a
-    title such as ``"GND"`` stays unclassified instead of being guessed.
-    """
-    if title.startswith("Ground-"):
-        return "gnd"
-    if title.startswith("Power-"):
-        return "power"
-    return ""
 
 
 def _page_keys(evidence: list[dict[str, Any]]) -> list[tuple[str, str]]:
@@ -125,6 +112,22 @@ def select_board_model(path: str | Path, board: str = ""):
     return selected, selected.board
 
 
+def flag_facts_from_board(board: BoardModel) -> dict[str, Any]:
+    """Flag-only input to enrich_circuit_spec, for either archive or folder.
+
+    Not a V4 page/pose product. Copy the native placements so downstream
+    metadata edits cannot change the parser's evidence or select a symbol.
+    """
+    nets = []
+    for row in board.flag_facts:
+        fact = copy.deepcopy(row)
+        fact['name'] = fact.pop('net')
+        fact['scope'] = 'project'
+        fact['crossPageConnectivityProven'] = False
+        nets.append(fact)
+    return {'nets': nets}
+
+
 def read_v4_facts(path: str | Path, board: str = "") -> dict[str, Any]:
     """Read one ``.eprj3`` project (index file or folder) into evidence facts.
 
@@ -132,16 +135,17 @@ def read_v4_facts(path: str | Path, board: str = "") -> dict[str, Any]:
     existing V4 container reader, y-flip included — and are decoded with
     :func:`~boardwise.parsers.epru_stream.iter_epru_records`. Document heads are
     used only to attribute a record to a page or a SYMBOL document; no second
-    parser and no ``DesignModel`` is built.
+    parser. Native flag evidence comes from the same selected board as the circuit.
     """
 
-    _selected_model, selected_board = select_board_model(path, board)
+    selected_model, selected_board = select_board_model(path, board)
+    flag_facts = {item['name']: item for item in flag_facts_from_board(selected_model)['nets']}
     selected_pages = set(selected_board.page_uuids)
     text, meta = load_eprj3_text(path)
     page_names = [_text(name) for name in (meta.get("pages") or [])]
 
     pages: list[dict[str, str]] = []
-    net_evidence: dict[str, list[dict[str, str]]] = {}
+    net_evidence: dict[str, list[dict[str, Any]]] = {}
     net_order: list[str] = []
     symbols: dict[str, dict[str, Any]] = {}
     symbol_order: list[str] = []
@@ -268,15 +272,14 @@ def read_v4_facts(path: str | Path, board: str = "") -> dict[str, Any]:
             instance_symbols[(current_page_uuid, parent_id)] = value
         elif key == "Designator" and parent_id:
             instance_designators[(current_page_uuid, parent_id)] = value
-        if key not in (FLAG_KEY, LABEL_KEY) or not value:
+        if key != LABEL_KEY or not value:
             continue
-        kind = "flag" if key == FLAG_KEY else "label"
         if value not in net_evidence:
             net_evidence[value] = []
             net_order.append(value)
         net_evidence[value].append(
             {
-                "kind": kind,
+                "kind": "label",
                 "pageUuid": current_page_uuid,
                 "page": current_page_name,
                 "parentId": parent_id,
@@ -302,25 +305,23 @@ def read_v4_facts(path: str | Path, board: str = "") -> dict[str, Any]:
         net_evidence = {name: evidence for name, evidence in net_evidence.items() if evidence}
         net_order = [name for name in net_order if name in net_evidence]
 
-    # Flag evidence names its symbol through a separate ATTR, which may sit
-    # after the net ATTR itself (the fixture's flag does), so resolve it once all
-    # records — and all symbol documents — have been seen.
-    for evidence in net_evidence.values():
-        for entry in evidence:
-            if entry["kind"] != "flag":
-                continue
-            symbol_uuid = instance_symbols.get(
-                (entry["pageUuid"], entry["parentId"]), ""
-            )
-            entry["symbolUuid"] = symbol_uuid
-            entry["symbolTitle"] = _text(
-                symbols.get(symbol_uuid, {}).get("title")
-            )
+    # Do not derive a second flag inventory from GNN attributes. That would
+    # miss title-only placements and promote ordinary parts with a GNN field.
+    names = {p['uuid']: p['name'] for p in pages}
+    by_instance = {}
+    for name, fact in flag_facts.items():
+        rows = [dict(r, page=names.get(r['pageUuid'], '')) for r in fact['evidence']]
+        for r in rows:
+            by_instance[r['pageUuid'], r['instanceId']] = r
+        if name not in net_evidence:
+            net_order.append(name)
+        net_evidence[name] = rows + net_evidence.get(name, [])
 
     for instance in instance_rows:
         key = (instance["pageUuid"], instance["instanceId"])
         part_key = (instance["pageUuid"], instance["partId"])
-        symbol_uuid = instance_symbols.get(key) or instance_symbols.get(part_key, "")
+        symbol_uuid = (by_instance[key]['symbolUuid'] if key in by_instance else
+                       instance_symbols.get(key) or instance_symbols.get(part_key, ""))
         instance["designator"] = (
             instance_designators.get(key) or instance_designators.get(part_key, "")
         )
@@ -345,17 +346,14 @@ def read_v4_facts(path: str | Path, board: str = "") -> dict[str, Any]:
         flags = [entry for entry in evidence if entry["kind"] == "flag"]
         # The flag decides scope/class/identity; it does not decide connectivity.
         deciding = flags[0] if flags else evidence[0]
-        flag_classes: list[str] = []
-        for entry in flags:
-            cls = _class_from_symbol_title(_text(entry.get("symbolTitle")))
-            if cls and cls not in flag_classes:
-                flag_classes.append(cls)
-        net_class = flag_classes[0] if len(flag_classes) == 1 else ""
+        fact = flag_facts.get(name, {})
         nets.append(
             {
                 "name": name,
-                "scope": "project" if flags else "page",
-                "class": net_class,
+                "scope": fact.get('scope', 'page'),
+                "class": fact.get('class', ''),
+                "symbolUuid": fact.get('symbolUuid', ''),
+                "ambiguity": fact.get('ambiguity', []),
                 "pageUuid": deciding["pageUuid"],
                 "page": deciding["page"],
                 "parentId": deciding["parentId"],
@@ -505,13 +503,16 @@ def open_questions(facts: dict[str, Any]) -> list[dict[str, Any]]:
     for net in facts.get("nets", []):
         classes = sorted(
             {
-                _class_from_symbol_title(_text(entry.get("symbolTitle")))
+                flag_class_from_title(_text(entry.get("symbolTitle")))
                 for entry in net.get("evidence", [])
                 if entry.get("kind") == "flag"
             }
             - {""}
         )
-        if len(classes) > 1:
+        if 'multiple-symbols' in net.get('ambiguity', []):
+            questions.append({'kind': 'flag-symbol-ambiguous',
+                              'detail': f"Net {net.get('name')!r} has multiple placed symbols; no redraw symbol selected."})
+        if len(classes) > 1 or 'class-conflict' in net.get('ambiguity', []):
             questions.append(
                 {
                     "kind": "net-class-conflict",

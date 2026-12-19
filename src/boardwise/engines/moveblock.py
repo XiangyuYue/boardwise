@@ -67,6 +67,7 @@ from ..core.changeplan import (
 )
 from ..core.geometry import transform_point
 from ..core.layoutplan import (
+    TEXT_MODE_NATIVE,
     ROUTE_AGENT_ADJUSTED,
     LayoutEvidence,
     LayoutJunction,
@@ -74,7 +75,10 @@ from ..core.layoutplan import (
     LayoutSegment,
     LayoutText,
 )
-from . import addcomponent, drawlint, patchpin, readability
+from . import (
+    addcomponent, directlabels, drawlint, fixedjunctions, layoutgeometry,
+    patchpin, readability,
+)
 from .subcircuit import blocked_boxes, inside_any, sheet_ids
 
 #: The grid a move has to stay on. 029's landing grid and 037's move grid are the
@@ -3415,6 +3419,8 @@ def layout_after_move(
     label_indices: Mapping[str, int] | None = None,
     flag_indices: Mapping[str, int] | None = None,
     target_texts: Sequence[LayoutText] | None = None,
+    profiles: Iterable[Any] | None = None,
+    circuit: Any = None,
 ) -> LayoutPlan:
     """Project a verified move-block ChangePlan onto a LayoutPlan (700S2B).
 
@@ -3495,6 +3501,47 @@ def layout_after_move(
             f"({sorted(deltas)}) — a move-block is one group translating by one delta"
         )
     dx, dy = deltas.pop()
+
+    # Direct-pin net labels (offline v2 only).  The plan's readable
+    # precondition carries the declared decisions and one digest of their full
+    # binding.  The binding is **re-derived** here from before + circuit +
+    # profiles + the plan delta; pinTips is not consulted.  No declaration
+    # means no direct label is handled, and the old named refusal below stays.
+    try:
+        direct_rows = directlabels.bindings_for_plan(
+            plan, before, circuit, profiles, dx=dx, dy=dy,
+        )
+    except directlabels.DirectLabelRefused as exc:
+        raise MoveRefused(f"direct labels: {exc}") from exc
+    direct_index: dict[int, dict[str, Any]] = {}
+    if direct_rows is not None:
+        if any(
+            isinstance(row, PlanMove)
+            and (row.move_version == 2 or row.to_rotation is not None)
+            for row in plan.change.moves
+        ):
+            raise MoveRefused(
+                "direct labels: directLabelDecisions is a translation-only "
+                "statement; a re-orientation is not bound by this projection"
+            )
+        for row in direct_rows:
+            try:
+                direct_index[directlabels.label_index(row["id"])] = row
+            except (KeyError, directlabels.DirectLabelRefused) as exc:
+                raise MoveRefused(f"direct labels: unusable derived row ({exc})") from exc
+
+    moved_part_ids: set[str] = set()
+    for _row, part in moves.values():
+        moved_part_ids.add(part.part_id)
+        if part.reference:
+            moved_part_ids.add(part.reference)
+    for row in direct_index.values():
+        if row["partId"] not in moved_part_ids:
+            raise MoveRefused(
+                f"direct labels: {row['id']} sits on {row['partId']}.{row['pin']}, "
+                "which is not a pin of the moved group — a direct label decision "
+                "names the fate of an attachment this move takes off, not a fixed pin"
+            )
 
     # 700V2: one row is a re-orientation only when it says so (version 2 + a
     # quarter-turn target angle). Every other version/angle shape is a refusal
@@ -3580,6 +3627,29 @@ def layout_after_move(
                     f"pin_tips[{part.part_id!r}][{number!r}] is {point!r}, not a point"
                 )
             tips.append(((float(x), float(y)), f"{part.part_id}.{number}"))
+
+    # The moved-pin guard uses tips derived from the profiles whenever they are
+    # supplied (the offline proof always supplies them): a forged or stale
+    # pinTips cannot hide a direct label from this check.
+    guard_tips = tips
+    if profiles is not None:
+        try:
+            derived_pins = layoutgeometry.pin_points(before, profiles)
+        except ValueError as exc:
+            raise MoveRefused(f"direct labels: profile pin tips cannot be derived ({exc})") from exc
+        derived_tips: list[tuple[tuple[float, float], str]] = []
+        for _row, part in moves.values():
+            name = layoutgeometry.designator_of(part)
+            for number, point in (derived_pins.get(name) or {}).items():
+                derived_tips.append((
+                    (float(point[0]), float(point[1])),
+                    f"{part.part_id}.{number}",
+                ))
+        if not derived_tips:
+            raise MoveRefused(
+                "direct labels: the profiles derive no pin tip for any moved part"
+            )
+        guard_tips = derived_tips
 
     wire_map = _layout_index_map("wire_indices", wire_indices, len(before.segments))
     label_map = _layout_index_map("label_indices", label_indices, len(before.labels))
@@ -3761,7 +3831,7 @@ def layout_after_move(
     # coordinate, so an empty `partId` cannot hide it.
     for index, symbol in enumerate(before.power_symbols):
         point = (symbol.x, symbol.y)
-        if not any(_same_points(point, tip) for tip, _name in tips):
+        if not any(_same_points(point, tip) for tip, _name in guard_tips):
             continue
         if index not in flag_action:
             raise MoveRefused(
@@ -3778,7 +3848,14 @@ def layout_after_move(
             )
     for index, label in enumerate(before.labels):
         point = (label.x, label.y)
-        if not any(_same_points(point, tip) for tip, _name in tips):
+        if not any(_same_points(point, tip) for tip, _name in guard_tips):
+            continue
+        if index in direct_index:
+            if index in label_action:
+                raise MoveRefused(
+                    f"labels[{index}] is named by both a direct-label declaration "
+                    "and an attachmentOp — duplicate attachment is refused"
+                )
             continue
         if index not in label_action:
             raise MoveRefused(
@@ -3792,11 +3869,6 @@ def layout_after_move(
                 f"{label_action[index]!r} — the name would be left at the old pin"
             )
 
-    moved_part_ids: set[str] = set()
-    for _row, part in moves.values():
-        moved_part_ids.add(part.part_id)
-        if part.reference:
-            moved_part_ids.add(part.reference)
     text_indices: list[int] = []
     for index, text in enumerate(before.texts):
         if text.part_id not in moved_part_ids:
@@ -3807,7 +3879,7 @@ def layout_after_move(
                 f"{text.part_id!r} but has no x/y anchor — 无法证明文字落点，不猜"
             )
         text_indices.append(index)
-    accounted_labels = set(used_labels)
+    accounted_labels = set(used_labels) | set(direct_index)
     for index, label in enumerate(before.labels):
         if label.part_id and label.part_id in moved_part_ids and index not in accounted_labels:
             raise MoveRefused(
@@ -3862,6 +3934,18 @@ def layout_after_move(
     # net — must carry the same participating wire set. Everything else refuses.
     affected = set(used_wires)
 
+    # P2c: an explicitly selected fixed T is re-derived from the before layout
+    # and this plan's own after wire rows; the readable plan precondition only
+    # carries the decisions and their binding digest.  No note -> the original
+    # migrate / cross-boundary refusal below runs unchanged.
+    try:
+        fixed_rows = fixedjunctions.bindings_for_plan(
+            plan, before, wire_points, point_on_runs=_point_on_runs,
+        )
+    except fixedjunctions.FixedJunctionRefused as exc:
+        raise MoveRefused(f"fixed junctions: {exc}") from exc
+    fixed_index = {row["index"]: row for row in (fixed_rows or ())}
+
     def _participants(
         points_by_index: Mapping[int, Sequence[tuple[float, float]]],
         point: tuple[float, float],
@@ -3879,6 +3963,10 @@ def layout_after_move(
         point = (float(junction.x), float(junction.y))
         carried = _participants(before_points_by_index, point)
         if not (carried & affected):
+            continue
+        if junction_index in fixed_index:
+            # Explicitly selected and re-proved above (one moving + one fixed
+            # wire, same net, unique unchanged contact): this junction stays.
             continue
         if not carried <= affected:
             raise MoveRefused(
@@ -4002,6 +4090,30 @@ def layout_after_move(
         if flag_action[index] == "move-with-group":
             after.power_symbols[index].x = after.power_symbols[index].x + dx
             after.power_symbols[index].y = after.power_symbols[index].y + dy
+    for index in sorted(direct_index):
+        row = direct_index[index]
+        label = after.labels[index]
+        if row["action"] == "move-with-group":
+            label.x = float(label.x) + dx
+            label.y = float(label.y) + dy
+            label.bbox = _shift_box(label.bbox, dx, dy)
+        elif row["action"] == "keep":
+            # The label stays at its original pin point.  In this guarded,
+            # originally wire-free case it gets one explicit straight,
+            # orthogonal, same-net wire to the moved pin.  The shape gate in
+            # directlabels.derive refuses a diagonal delta; no bend is guessed.
+            # Default wire text would move to the new run's midpoint, away
+            # from the box we proved. Keep native-hidden rows hidden, too.
+            if not label.text_mode:
+                label.text_mode = TEXT_MODE_NATIVE
+            tip = row["tip"]
+            after.segments.append(LayoutSegment(
+                net=row["net"],
+                points=[
+                    (float(row["anchor"][0]), float(row["anchor"][1])),
+                    (float(tip[0]) + dx, float(tip[1]) + dy),
+                ],
+            ))
     part_poses: dict[str, tuple[Any, float]] = {}
     for _position, (row, part) in moves.items():
         delta_rotation = (
@@ -4076,6 +4188,33 @@ def layout_after_move(
             "from the after-input profiles (only kinds the before plan lacked; no "
             "existing row replaced)"
         )
+    # P2b direct-label ink: a declaration binds the attachment, not a right to
+    # print a visible name with a foreign conductor through its box.  The
+    # generic text-on-wire gate measures a chord against 10 units, so a
+    # 9-unit-high row slips through.  Judge only the declared direct labels,
+    # on the final boxes and all final wires (a keep row has already added
+    # its own wire above), with readability's strict-interior clip: a wire
+    # touching the border is not inside.  Same-net conductors and native-hidden
+    # rows are exempt, as in the generic gate; no shared threshold changes.
+    for index in sorted(direct_index):
+        label = after.labels[index]
+        if getattr(label, "text_mode", "") == "native-hidden":
+            continue
+        box = label.bbox
+        for segment_index, segment in enumerate(after.segments):
+            if label.net and segment.net == label.net:
+                continue
+            if any(
+                readability._clip_to_box(start, end, box) is not None
+                for start, end in readability._edges(list(segment.points))
+            ):
+                raise MoveRefused(
+                    f"direct label labels[{index}] ({label.net!r}) box "
+                    f"{tuple(float(value) for value in box)} is crossed inside by "
+                    f"foreign wire segment segments[{segment_index}] "
+                    f"(net {segment.net or 'unnamed'}) — a foreign conductor "
+                    "printed through the row reads as the other net"
+                )
     return after
 
 

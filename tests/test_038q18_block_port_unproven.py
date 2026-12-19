@@ -319,6 +319,19 @@ def test_an_nc_block_port_is_not_marked(tmp_path):
     assert model.boards[0].unproven_nets == {}
 
 
+def test_another_pages_nc_cannot_hide_a_connected_block_port(tmp_path):
+    lines, documents = _board()
+    lines += [
+        _record("DOCHEAD", {"docType": "SCH_PAGE", "uuid": "other"}),
+        *_placed("blk1", BLOCK_PART, x=100, y=100, symbol=BLOCK_SYM),
+        _attr("nc-other", "blk1-e1", "NO_CONNECT", True),
+    ]
+    project = build_project_model(_project(tmp_path, lines + documents))
+    board, = project.boards
+    assert board.unproven_pages("NRST") == (PAGE,)
+    assert board.unproven_reason("NRST")[0] == TRUNCATED_BY_BLOCK_PORT
+
+
 def test_an_unresolved_block_candidate_is_not_marked(tmp_path):
     """No ``Symbol`` anchor, so no ports are known: nothing is claimed."""
     lines, documents = _board(with_block=False)

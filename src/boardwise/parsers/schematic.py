@@ -33,7 +33,7 @@ Pro 3.2.149):
   ``parentId``) is a positioned power flag: its ``(x, y)`` is a connection
   point carrying that net name.
 - ``NO_CONNECT`` ATTRs mark pins as intentionally unconnected; their
-  ``parentId`` is ``"<symbol uuid>-e<pin zIndex>"``.
+  ``parentId`` names a page-local container and a format-specific pin key.
 
 Net names are resolved in this order: explicit ``NET`` label, power net
 (symbol instance or standalone flag), then a deterministic fallback
@@ -46,9 +46,6 @@ Known v0 limitations, recorded rather than hidden:
 - Connectivity is endpoint-exact: a wire that *crosses* another, or that
   terminates in the middle of one (a T junction without a shared endpoint),
   is not detected. EasyEDA draws real junctions as shared endpoints.
-- ``NO_CONNECT`` is keyed by symbol uuid, so if the same symbol is placed
-  twice with different NC pins, both instances get the union. Not the case
-  on this board.
 """
 
 from __future__ import annotations
@@ -56,6 +53,7 @@ from __future__ import annotations
 import math
 import re
 import zipfile
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Mapping
@@ -76,6 +74,7 @@ from boardwise.core.model import (
     Net,
     Pin,
     ProjectModel,
+    SymbolPlacement,
     output_exclusions,
     record_product_exclusion,
 )
@@ -111,6 +110,10 @@ class _PinSet:
     pins: dict[str, tuple[Point, str]] = field(default_factory=dict)
     pin_names: dict[str, str] = field(default_factory=dict)
     pin_types: dict[str, str] = field(default_factory=dict)
+    pin_lengths: dict[str, Any] = field(default_factory=dict)
+    pin_rotations: dict[str, Any] = field(default_factory=dict)
+    pin_texts: dict[str, dict[str, dict[str, Any]]] = field(default_factory=dict)
+    duplicate_numbers: bool = False
 
 
 @dataclass
@@ -210,6 +213,9 @@ class _LooseAttr:
     body: dict[str, Any]
 
 
+_PageKey = tuple[str, str]  # (SCH_PAGE uuid, local element id)
+
+
 @dataclass
 class _PageSplit:
     """One walk of the schematic records, ready for a page-scoped build.
@@ -220,17 +226,24 @@ class _PageSplit:
     groups allowed to join a net (040 §WI-2; measured on the 毕设 board, where a
     header symbol's bracket graphic otherwise shorted three pins into one).
 
-    ``pages`` maps a line group to its ``SCH_PAGE`` uuid, which is what lets
-    the connectivity pass key its coordinate index by page. Group ids are
-    uuids and every fixture measured carries each group on exactly one page, so
-    the two structures cannot disagree.
+    A copied page can reuse every group id of the original. Scope *before*
+    collecting segments, classifying wires or slicing boards: one board can
+    itself contain multiple such pages.
     """
 
     instances: list[_Instance] = field(default_factory=list)
     loose: list[_LooseAttr] = field(default_factory=list)
-    segments: dict[str, list[tuple[Point, Point]]] = field(default_factory=dict)
-    wire_groups: set[str] = field(default_factory=set)
-    pages: dict[str, str] = field(default_factory=dict)
+    segments: dict[_PageKey, list[tuple[Point, Point]]] = field(default_factory=dict)
+    wire_groups: set[_PageKey] = field(default_factory=set)
+    # Keep repeated declarations before the instance attribute dict collapses them.
+    sheet_fields: list[tuple[str, _Instance | None, dict[str, Any]]] = field(default_factory=list)
+
+    def net_labels(self) -> Iterable[tuple[_PageKey, str]]:
+        """Explicit names in source order, including empty values."""
+        for item in self.loose:
+            body = item.body
+            if body.get("key") == "NET" and body.get("parentId"):
+                yield (item.page, str(body["parentId"])), str(body.get("value") or "").strip()
 
 
 def page_y(stored: Any) -> float:
@@ -848,7 +861,25 @@ def resolve_component_identity(
     return fields, provenance
 
 
+def _records_with_page(records: list[Any]) -> Iterable[tuple[str, Any]]:
+    """A library DOCHEAD can interrupt a folder page without ending it.
+
+    Emit every head (even an unreadable one) so it still ends pending runs;
+    only a SCH_PAGE head changes the coordinate system and local id scope.
+    """
+    page = ""
+    for record in records:
+        if record.type == "DOCHEAD" and (record.body or {}).get("docType") == "SCH_PAGE":
+            page = str(record.body.get("uuid") or "")
+        yield page, record
+
+
 def _wire_head_groups(records: list[Any]) -> set[str]:
+    """Flat raw id inventory for fixture measurements, not for connectivity."""
+    return {group for _page, group in _page_wire_groups(records)}
+
+
+def _page_wire_groups(records: list[Any]) -> set[_PageKey]:
     """The line groups that are **wires**: the groups a ``WIRE`` record names.
 
     Measured 2026-09-26 (040 §WI-2) on all nine page-streams of the fixture set:
@@ -875,18 +906,17 @@ def _wire_head_groups(records: list[Any]) -> set[str]:
     synthetic eprj3 page (``tests/fixtures/eprj3_synth``) stores the page's own
     elements after a ``SYMBOL`` section within the same glued stream, and a
     doc-type filter drops that page's only wire (measured: the 038 model test
-    goes red). Nothing in this judgement needs the document — a head names its
-    group wherever it sits.
+    goes red). A head names a group only in the enclosing page's scope.
     """
-    groups: set[str] = set()
+    groups: set[_PageKey] = set()
     pending = False
-    for record in records:
+    for page, record in _records_with_page(records):
         if record.type == "DOCHEAD":
             pending = False
             continue
         if record.type == "WIRE":
             if record.id:
-                groups.add(str(record.id))  # a head names its own group
+                groups.add((page, str(record.id)))  # a head names its own group
             pending = True
             continue
         if record.type != "LINE":
@@ -900,7 +930,7 @@ def _wire_head_groups(records: list[Any]) -> set[str]:
             pending = False
             group = str(record.body.get("lineGroup") or "")
             if group:
-                groups.add(group)
+                groups.add((page, group))
     return groups
 
 
@@ -957,22 +987,17 @@ def _split_page(records: list[Any], parse_stats: ParseStats | None = None, *, pr
     uuid there.
     """
     split = _PageSplit()
-    split.wire_groups = _wire_head_groups(records)
+    split.wire_groups = _page_wire_groups(records)
     instances = split.instances
     loose = split.loose
     segments = split.segments
-    page = ""
 
     # --- pass 1: every COMPONENT, so pass 2 can resolve a record id in either
     # direction. (The incremental save writes a displaced block *after* its
     # component as measured, but nothing in the format promises that, and a
     # lookup that only worked backwards would be a second silent drop.)
-    for record in records:
+    for page, record in _records_with_page(records):
         body = record.body
-        if record.type == "DOCHEAD":
-            if body is not None and body.get("docType") == "SCH_PAGE":
-                page = str(body.get("uuid") or "")
-            continue
         if record.type != "COMPONENT" or body is None:
             continue
         instance = _Instance(
@@ -987,13 +1012,12 @@ def _split_page(records: list[Any], parse_stats: ParseStats | None = None, *, pr
         )
         instances.append(instance)
 
-    by_record_id: dict[str, _Instance] = {}
+    by_record_id: dict[_PageKey, _Instance] = {}
     for instance in instances:
         if instance.record_id:
-            by_record_id.setdefault(instance.record_id, instance)
+            by_record_id.setdefault((instance.page, instance.record_id), instance)
 
     # --- pass 2: the walk itself, unchanged except for step 3 above.
-    page = ""
     current: _Instance | None = None
     next_instance = 0
 
@@ -1015,30 +1039,12 @@ def _split_page(records: list[Any], parse_stats: ParseStats | None = None, *, pr
             return parent in (current.part_id, current.container_id)
         return True
 
-    for record in records:
+    on_page = False
+    for page, record in _records_with_page(records):
         body = record.body
-        if record.type == "DOCHEAD":
-            # A new SCH_PAGE: its uuid is the page every record after it belongs
-            # to (the grouper also ends the attribute run, as it always did).
-            #
-            # Any *other* document leaves the page as it is, deliberately. A
-            # library document can sit **inside** a page's record run — measured
-            # 2026-09-26 on the folder format, where a page file is
-            # ``SCH_PAGE`` + the symbols it uses + the page's own components and
-            # wires, and on all seven real ``.epro2`` fixtures the reverse also
-            # holds (no ``COMPONENT`` and no grouped ``LINE`` ever sits in a
-            # ``SYMBOL``/``DEVICE`` document). Blanking the page there would
-            # orphan those instances from the page they are drawn on, which is
-            # exactly what the board filter then sees as "this board has no
-            # parts".
-            # The body may be missing — pass 1 guards the same record the same
-            # way (101 #5): a head with no readable body is not a page head, so
-            # the page in hand is left as it is.
-            if body is not None and body.get("docType") == "SCH_PAGE":
-                page = str(body.get("uuid") or "")
-            current = None
-            continue
-        if body is None:
+        if record.type == 'DOCHEAD':
+            on_page = (body or {}).get('docType') == 'SCH_PAGE'
+        if record.type == "DOCHEAD" or body is None:
             current = None
             continue
         if record.type == "COMPONENT":
@@ -1049,20 +1055,20 @@ def _split_page(records: list[Any], parse_stats: ParseStats | None = None, *, pr
             key = str(body.get("key"))
             named: _Instance | None = None
             if key not in ("NET", "NO_CONNECT", "Global Net Name"):
-                candidate = by_record_id.get(str(body.get("parentId") or ""))
-                if (
-                    candidate is not None
-                    and candidate.page == page
-                    and candidate.z_index is not None
-                ):
+                candidate = by_record_id.get((page, str(body.get("parentId") or "")))
+                if candidate is not None and candidate.z_index is not None:
                     named = candidate
             if named is not None:
                 owner = named
             elif current is not None and owned_by_instance(body):
                 owner = current
             else:
+                if on_page and key in _SHEET_ATTR_KEYS:
+                    split.sheet_fields.append((page, None, body))
                 loose.append(_LooseAttr(page=page, body=body))
                 continue
+            if key in _SHEET_ATTR_KEYS:
+                split.sheet_fields.append((page, owner, body))
             value = body.get("value")
             if product_only and key in owner.attrs and output_exclusions({key: value}):
                 # Repeated contradictory ATTRs cannot prove an exclusion.
@@ -1093,8 +1099,7 @@ def _split_page(records: list[Any], parse_stats: ParseStats | None = None, *, pr
                          round(_page_y(body.get("startY")), COORD_PRECISION))
                 end = (round(float(body.get("endX") or 0), COORD_PRECISION),
                        round(_page_y(body.get("endY")), COORD_PRECISION))
-                segments.setdefault(str(group), []).append((start, end))
-                split.pages.setdefault(str(group), page)
+                segments.setdefault((page, str(group)), []).append((start, end))
             continue
         # Any other element ends the current attribute run.
         current = None
@@ -1608,7 +1613,14 @@ def _commit_symbol(
             parts_complete = False
             continue
         unit = symbol.parts.setdefault(run.part_id, _PinSet())
+        unit.duplicate_numbers |= run.number in unit.pins
         unit.pins[run.number] = (run.point, run.ref)
+        if run.length is not None:
+            unit.pin_lengths[run.number] = run.length
+        if run.rotation is not None:
+            unit.pin_rotations[run.number] = run.rotation
+        if run.pin_texts:
+            unit.pin_texts[run.number] = dict(run.pin_texts)
         if run.name:
             unit.pin_names[run.number] = run.name
         if run.type:
@@ -1775,6 +1787,51 @@ def build_pin_offsets(
     return offsets
 
 
+@dataclass(frozen=True)
+class SymbolUnitPrimitive:
+    """One drawn primitive of one SYMBOL unit, with its own provenance (P1b).
+
+    `part_id` is the raw ``partId`` the record stated ("" when it stated none),
+    `symbol`/`record_id` name the document and record it came from.  `points`
+    are canvas coordinates (`_placed_coordinate` rules); `box` is the unit's
+    own envelope in the same canvas space, or ``None`` when no exact envelope
+    could be computed from the record (never replaced by a guessed box).
+    """
+
+    symbol: str
+    record_id: str | None
+    part_id: str
+    kind: str
+    points: tuple[tuple[Any, Any], ...]
+    closed: Any = None
+    radius: Any = None
+    radii: tuple[Any, Any] | None = None
+    rotation: Any = None
+    box: tuple[float, float, float, float] | None = None
+
+
+@dataclass
+class SymbolUnit:
+    """The pins and drawn body of ONE ``partId`` of a SYMBOL document (P1b).
+
+    A unit is a projection, not a guess: pins come from ``_PinSet`` for this
+    exact partId, primitives are the records whose own ``partId`` names it.
+    `refusal` is non-empty when this unit cannot be projected (no primitive,
+    an uncomputable envelope, an incomplete document partition, no pins).
+    """
+
+    part_id: str
+    offsets: dict[str, Point] = field(default_factory=dict)
+    pin_names: dict[str, str] = field(default_factory=dict)
+    pin_types: dict[str, str] = field(default_factory=dict)
+    pin_lengths: dict[str, Any] = field(default_factory=dict)
+    pin_rotations: dict[str, Any] = field(default_factory=dict)
+    pin_texts: dict[str, dict[str, dict[str, Any]]] = field(default_factory=dict)
+    body: tuple[float, float, float, float] | None = None
+    primitives: tuple[SymbolUnitPrimitive, ...] = ()
+    refusal: str = ""
+
+
 @dataclass
 class SymbolDetail:
     """Everything one ``SYMBOL`` document contributes, in one parse.
@@ -1812,6 +1869,13 @@ class SymbolDetail:
     #: the batch: ``fontSize``/``rotation``/``align`` end **here** — the profile
     #: and the layout compiler do not claim to consume them.
     pin_texts: dict[str, dict[str, dict[str, Any]]] = field(default_factory=dict)
+    #: P1b: partId -> that unit's own pins, drawn body and primitives.  Built
+    #: from the same records as the whole-symbol maps; absent when the SYMBOL
+    #: has no complete pin partition (then no unit profile may be invented).
+    units: dict[str, SymbolUnit] = field(default_factory=dict)
+    #: Non-empty when drawn primitives cannot all be attributed to a declared
+    #: partId; every unit projection of this symbol is then refused.
+    units_refusal: str = ""
 
 
 def collect_part_device_placements(path: str | Path) -> list[tuple[str, str, str]]:
@@ -2388,6 +2452,153 @@ def collect_symbol_details(path: str | Path) -> dict[str, SymbolDetail]:
     )
 
 
+def _numeric_box(points: Iterable[tuple[Any, Any]]) -> tuple[float, float, float, float] | None:
+    """Finite file-coordinate box of the given points, or None if any is unreadable."""
+    xs: list[float] = []
+    ys: list[float] = []
+    for x, y in points:
+        try:
+            fx, fy = float(x), float(y)
+        except (TypeError, ValueError):
+            return None
+        if not (math.isfinite(fx) and math.isfinite(fy)):
+            return None
+        xs.append(fx)
+        ys.append(fy)
+    if not xs:
+        return None
+    return (
+        round(min(xs), COORD_PRECISION), round(min(ys), COORD_PRECISION),
+        round(max(xs), COORD_PRECISION), round(max(ys), COORD_PRECISION),
+    )
+
+
+def _arc_envelope(
+    start: tuple[Any, Any], refer: tuple[Any, Any], end: tuple[Any, Any],
+) -> tuple[float, float, float, float] | None:
+    """Exact bbox of the circular arc start -> refer -> end, in file coordinates.
+
+    Collinear or repeated anchors do not prove a circle. Cardinal points that
+    lie on the arc are included, so a bulge past the three anchors is measured.
+    None means an anchor was unreadable - never a fabricated box.
+    """
+    anchors = []
+    for raw in (start, refer, end):
+        try:
+            x, y = float(raw[0]), float(raw[1])
+        except (TypeError, ValueError, IndexError):
+            return None
+        if not (math.isfinite(x) and math.isfinite(y)):
+            return None
+        anchors.append((x, y))
+    (x0, y0), (x1, y1), (x2, y2) = anchors
+    d = 2.0 * (x0 * (y1 - y2) + x1 * (y2 - y0) + x2 * (y0 - y1))
+    if abs(d) < 1e-12:
+        return None
+    s0, s1, s2 = x0 * x0 + y0 * y0, x1 * x1 + y1 * y1, x2 * x2 + y2 * y2
+    ux = (s0 * (y1 - y2) + s1 * (y2 - y0) + s2 * (y0 - y1)) / d
+    uy = (s0 * (x2 - x1) + s1 * (x0 - x2) + s2 * (x1 - x0)) / d
+    radius = math.hypot(x0 - ux, y0 - uy)
+    a0 = math.atan2(y0 - uy, x0 - ux)
+    a1 = math.atan2(y1 - uy, x1 - ux)
+    a2 = math.atan2(y2 - uy, x2 - ux)
+    tau = 2.0 * math.pi
+    d1 = (a1 - a0) % tau
+    d2 = (a2 - a0) % tau
+    points = list(anchors)
+    ccw = d1 <= d2
+    span = d2 if ccw else ((a0 - a2) % tau)
+    for angle in (0.0, math.pi / 2.0, math.pi, 3.0 * math.pi / 2.0):
+        delta = ((angle - a0) % tau) if ccw else ((a0 - angle) % tau)
+        if delta <= span + 1e-12:
+            points.append((ux + radius * math.cos(angle), uy + radius * math.sin(angle)))
+    return _numeric_box(points)
+
+
+def _ellipse_envelope(
+    center_x: Any, center_y: Any, radius_x: Any, radius_y: Any, rotation: Any,
+) -> tuple[float, float, float, float] | None:
+    """Exact axis-aligned bbox of a rotated ellipse, in file coordinates."""
+    try:
+        cx, cy = float(center_x), float(center_y)
+        rx, ry = abs(float(radius_x)), abs(float(radius_y))
+        theta = math.radians(float(rotation or 0))
+    except (TypeError, ValueError):
+        return None
+    if not all(math.isfinite(v) for v in (cx, cy, rx, ry, theta)):
+        return None
+    cos_t, sin_t = abs(math.cos(theta)), abs(math.sin(theta))
+    half_w = math.hypot(rx * cos_t, ry * sin_t)
+    half_h = math.hypot(rx * sin_t, ry * cos_t)
+    return (cx - half_w, cy - half_h, cx + half_w, cy + half_h)
+
+
+def _unit_primitive(
+    record_type: str, body: Mapping[str, Any], *, record_id: str | None, symbol: str,
+) -> SymbolUnitPrimitive | None:
+    """One drawn primitive with its raw partId and its own (canvas) envelope."""
+    part_id = str(body.get("partId") or "").strip()
+
+    def canvas(x: Any, y: Any) -> tuple[Any, Any]:
+        return (_placed_coordinate(x), _placed_coordinate(y, negate=True))
+
+    if record_type == "RECT":
+        x1, y1 = body.get("dotX1"), body.get("dotY1")
+        x2, y2 = body.get("dotX2"), body.get("dotY2")
+        box = _numeric_box([(x1, y1), (x2, y2)])
+        return SymbolUnitPrimitive(
+            symbol, record_id, part_id, "rect",
+            (canvas(x1, y1), canvas(x2, y2)),
+            box=None if box is None else _page_box(box),
+        )
+    if record_type == "POLY":
+        points = body.get('points')
+        if not isinstance(points, list) or len(points) < 2 or not all(isinstance(p, Mapping) for p in points):
+            points = []
+        box = _numeric_box([(p.get("x"), p.get("y")) for p in points])
+        return SymbolUnitPrimitive(
+            symbol, record_id, part_id, "poly",
+            tuple(canvas(p.get("x"), p.get("y")) for p in points),
+            closed=body.get("closed"),
+            box=None if box is None else _page_box(box),
+        )
+    if record_type == "CIRCLE":
+        cx, cy, radius = body.get("centerX"), body.get("centerY"), body.get("radius")
+        box = None
+        try:
+            r = abs(float(radius))
+            box = _numeric_box([
+                (float(cx) - r, float(cy) - r), (float(cx) + r, float(cy) + r),
+            ])
+        except (TypeError, ValueError):
+            box = None
+        return SymbolUnitPrimitive(
+            symbol, record_id, part_id, "circle", (canvas(cx, cy),),
+            radius=radius, box=None if box is None else _page_box(box),
+        )
+    if record_type == "ARC":
+        start = (body.get("startX"), body.get("startY"))
+        refer = (body.get("referX"), body.get("referY"))
+        end = (body.get("endX"), body.get("endY"))
+        box = _arc_envelope(start, refer, end)
+        return SymbolUnitPrimitive(
+            symbol, record_id, part_id, "arc",
+            (canvas(*start), canvas(*refer), canvas(*end)),
+            box=None if box is None else _page_box(box),
+        )
+    if record_type == "ELLIPSE":
+        cx, cy = body.get("centerX"), body.get("centerY")
+        rx, ry = body.get("radiusX"), body.get("radiusY")
+        rotation = body.get("rotation")
+        box = _ellipse_envelope(cx, cy, rx, ry, rotation)
+        return SymbolUnitPrimitive(
+            symbol, record_id, part_id, "ellipse", (canvas(cx, cy),),
+            radii=(rx, ry), rotation=rotation,
+            box=None if box is None else _page_box(box),
+        )
+    return None
+
+
 def _symbol_details_from_records(
     records: list[Any],
     parse_stats: ParseStats | None = None,
@@ -2456,9 +2667,86 @@ def _symbol_details_from_records(
                 continue
             grow(uuid, (cx - radius, cy - radius, cx + radius, cy + radius))
 
+    # P1b: the same SYMBOL documents, projected per partId.  The whole-symbol
+    # `extents` above stays exactly as it was (RECT/POLY/CIRCLE union); the
+    # unit projection reads every drawn kind with the record's own partId.
+    # Equal copies occur in V4 page bundles. Do not mix the first document's
+    # pins with another copy's geometry, even if they share the same UUID.
+    copies: dict[str, list[list[SymbolUnitPrimitive]]] = {}
+    uuid = ""
+    for record in records:
+        if record.type == "DOCHEAD":
+            head = record.body or {}
+            uuid = str(head.get("uuid") or "") if head.get("docType") == "SYMBOL" else ""
+            if uuid:
+                copies.setdefault(uuid, []).append([])
+            continue
+        if not uuid or record.body is None:
+            continue
+        primitive = _unit_primitive(
+            record.type, record.body, record_id=getattr(record, "id", None), symbol=uuid,
+        )
+        if primitive is not None:
+            copies[uuid][-1].append(primitive)
+
     details: dict[str, SymbolDetail] = {}
     for key, symbol in symbols.items():
         box = extents.get(key)
+        versions = copies.get(key) or [[]]
+        rows = versions[0]
+        unit_map: dict[str, SymbolUnit] = {}
+        units_refusal = ""
+        if symbol.parts:
+            if any(other != rows for other in versions[1:]):
+                units_refusal = 'conflicting primitive documents for the same symbol UUID'
+            elif not symbol.parts_complete:
+                units_refusal = (
+                    "pin partition is incomplete: not every PIN names a partId"
+                )
+            declared = set(symbol.parts)
+            unowned = [p for p in rows if not p.part_id or p.part_id not in declared]
+            if unowned and not units_refusal:
+                units_refusal = (
+                    f"{len(unowned)} drawn primitive(s) name no declared partId; "
+                    "unit geometry cannot be attributed"
+                )
+            for part_id, pin_set in symbol.parts.items():
+                offsets = {
+                    number: point for number, (point, _ez) in pin_set.pins.items()
+                }
+                own = tuple(p for p in rows if p.part_id == part_id)
+                refusal = units_refusal
+                unit_box = None
+                if pin_set.duplicate_numbers:
+                    refusal = refusal or 'duplicate pin numbers in unit'
+                if not own:
+                    refusal = refusal or "unit has no drawn primitive"
+                elif any(p.box is None for p in own):
+                    refusal = refusal or "unit primitive has no computable envelope"
+                else:
+                    unit_box = (
+                        min(p.box[0] for p in own), min(p.box[1] for p in own),
+                        max(p.box[2] for p in own), max(p.box[3] for p in own),
+                    )
+                if not offsets:
+                    refusal = refusal or "unit declares no pin"
+                unit_map[part_id] = SymbolUnit(
+                    part_id=part_id,
+                    offsets=offsets,
+                    pin_names={
+                        n: pin_set.pin_names[n] for n in offsets if n in pin_set.pin_names
+                    },
+                    pin_types={
+                        n: pin_set.pin_types[n] for n in offsets if n in pin_set.pin_types
+                    },
+                    pin_lengths=dict(pin_set.pin_lengths),
+                    pin_rotations=dict(pin_set.pin_rotations),
+                    pin_texts={n: {kind: dict(record) for kind, record in texts.items()}
+                               for n, texts in pin_set.pin_texts.items()},
+                    body=None if unit_box is None else unit_box,
+                    primitives=own,
+                    refusal=refusal,
+                )
         details[key] = SymbolDetail(
             uuid=key,
             title=symbol.title,
@@ -2472,6 +2760,8 @@ def _symbol_details_from_records(
                 number: {kind: dict(record) for kind, record in rows.items()}
                 for number, rows in symbol.pin_texts.items()
             },
+            units=unit_map,
+            units_refusal=units_refusal,
         )
     for key, box in extents.items():
         details.setdefault(key, SymbolDetail(uuid=key, body=_page_box(box)))
@@ -2782,17 +3072,9 @@ def _board_slice(split: _PageSplit, page_uuids: tuple[str, ...]) -> _PageSplit:
     return _PageSplit(
         instances=[inst for inst in split.instances if inst.page in pages],
         loose=[item for item in split.loose if item.page in pages],
-        segments={
-            group: segs
-            for group, segs in split.segments.items()
-            if split.pages.get(group) in pages
-        },
-        wire_groups={
-            group for group in split.wire_groups if split.pages.get(group) in pages
-        },
-        pages={
-            group: page for group, page in split.pages.items() if page in pages
-        },
+        segments={key: segs for key, segs in split.segments.items() if key[0] in pages},
+        wire_groups={key for key in split.wire_groups if key[0] in pages},
+        sheet_fields=[row for row in split.sheet_fields if row[0] in pages],
     )
 
 
@@ -2907,7 +3189,11 @@ def _fill_board_model(
     are reported.
     """
     instances, segments = split.instances, split.segments
-    loose = [item.body for item in split.loose]
+    # Connectivity reads the first NET attribute per group, as net_labels_of
+    # does on a single page. Keep the page in the lookup even within one board.
+    wire_labels: dict[_PageKey, str] = {}
+    for wire_key, value in split.net_labels():
+        wire_labels.setdefault(wire_key, value)
 
     components: dict[str, Component] = {}
     # designator -> {page uuid: placements seen}, so a designator that repeats
@@ -3056,6 +3342,7 @@ def _fill_board_model(
         model.components.setdefault(designator, component)
         symbol_def = symbols.get(symbol_uuid)
         pins: list[tuple[str, Point, str, str]] = []
+        local_pins: list[tuple[str, str, Point]] = []
         if symbol_def is not None:
             # 552: a multi-unit device's placement takes **its own** unit's pins
             # when the file names the unit it is; every other placement keeps the
@@ -3066,12 +3353,24 @@ def _fill_board_model(
                     point[0], point[1], rotation=inst.rotation,
                     mirror=inst.is_mirror, ox=inst.x, oy=inst.y,
                 )
-                pins.append((number, page_point, ez, source.pin_names.get(number, "")))
+                pin_name = source.pin_names.get(number, "")
+                pins.append((number, page_point, ez, pin_name))
+                local_pins.append((number, pin_name, point))
         else:
             # No symbol document behind this placement: the component is in the
             # model but carries no pins at all, so nothing it connects can be
             # checked. Counted (task 020 §WI-1) — the model itself is unchanged.
             stats.components_without_symbol += 1
+        # Neither the root of a merged component nor its DEVICE can reconstruct
+        # these per-placement _symbol_uuid_of / _unit_of decisions later.
+        model.symbol_placements.setdefault(designator, []).append(SymbolPlacement(
+            page=inst.page, record_id=inst.record_id, part_id=inst.part_id,
+            symbol_uuid=symbol_uuid,
+            source=("instance" if (inst.attrs.get("Symbol") or "").strip() else
+                    "device" if symbol_uuid else "missing"),
+            unit_count=len(symbol_def.parts) if symbol_def else 0,
+            rotation=inst.rotation, mirror=inst.is_mirror, pins=tuple(local_pins),
+        ))
         placed.append((inst, component, pins))
         unit_evidence.setdefault(designator, []).append((
             len(placed) - 1,
@@ -3093,9 +3392,8 @@ def _fill_board_model(
     # drawing — a placed symbol's own graphics — is not copper, and one such
     # segment (the 毕设 board's 46-unit vertical between its +24V and PGND
     # rails) was shorting a whole capacitor bank.
-    for group in sorted(split.wire_groups):
-        segs = segments.get(group) or []
-        page = split.pages.get(group, "")
+    for page, group in sorted(split.wire_groups):
+        segs = segments.get((page, group)) or []
         for index, (start, end) in enumerate(segs):
             start_node = ("w", page, group, index, "s")
             end_node = ("w", page, group, index, "e")
@@ -3115,8 +3413,7 @@ def _fill_board_model(
     # all?" is a question no netlist answers and a cross-view check has to ask.
     # It is generated here, inside this board's ``split``: ``BoardModel.raw`` is
     # the whole file's blocks (and later pages silently lose to the first at
-    # equal keys) and :func:`collect_page_layout` drops the page dimension
-    # outright, so neither can be projected back into this shape.
+    # equal keys). The replay's split runs aren't the source segments either.
     #
     # ``wire_groups`` is 040 §WI-2's gate reused verbatim: only a group a
     # ``WIRE`` head owns is a wire, so a placed symbol's own graphic cannot make
@@ -3131,19 +3428,20 @@ def _fill_board_model(
         for page in (*getattr(model.board, "page_uuids", ()),
                      *(inst.page for inst in instances))
     }
-    for group in sorted(split.wire_groups):
-        page = split.pages.get(group, "")
-        wires_by_page.setdefault(page, []).extend(segments.get(group) or [])
+    for page, group in sorted(split.wire_groups):
+        wires_by_page.setdefault(page, []).extend(segments.get((page, group)) or [])
     # --- no-connect pins: ``NO_CONNECT`` parents are
     # ``"<instance container id>-e<pin element id>"``; the container id is the
     # common parentId of that instance's trailing attributes.
-    nc_set: set[tuple[str, str]] = set()
-    for body in loose:
+    nc_set: set[tuple[str, str, str]] = set()
+    for item in split.loose:
+        body = item.body
         if body.get("key") == "NO_CONNECT":
             parent = str(body.get("parentId") or "")
             if "-e" in parent:
                 container, ez = parent.rsplit("-e", 1)
-                nc_set.add((container, f"e{ez}"))
+                if container and ez:
+                    nc_set.add((item.page, container, f"e{ez}"))
 
     pin_nodes: dict[tuple[str, str, str], Any] = {}
     for placement, (inst, component, pins) in enumerate(placed):
@@ -3161,7 +3459,7 @@ def _fill_board_model(
             node = key + (placement,)
             pin_nodes[key] = node
             uf.find(node)
-            if (inst.container_id, ez) in nc_set:
+            if (inst.page, inst.container_id, ez) in nc_set:
                 continue  # NC pins stay off the connectivity graph
             touching = point_index.get((inst.page, point))
             if touching:
@@ -3247,7 +3545,7 @@ def _fill_board_model(
                 if not any(node in real_pin_nodes for node in members):
                     continue
                 bucket.extend(sorted(
-                    {net_labels_of(segments, loose, node[2])
+                    {wire_labels.get((node[1], node[2]), "")
                      for node in members if node[0] == "w"} - {""},
                 ))
 
@@ -3262,36 +3560,15 @@ def _fill_board_model(
     # empty and whose Name is blank: without the device title their nets
     # came out as deterministic ``NETn`` names while the editor called them
     # GND/+5V/VCC.
-    def flag_net_name(inst: Any) -> str:
-        # Flags are the instances WITHOUT a designator; a real part's own
-        # Name/title (H1's '11-03P', U5's '33GB', the '={Value}' template)
-        # must never leak into a net name — measured regression 2026-09-13.
-        designator = (inst.attrs.get("Designator") or "").strip()
-        if designator and not designator.endswith("?"):
-            return ""
-        title = _device_title(inst)
-        if title == SHORT_SYMBOL_TITLE:
-            # 038g: a jumper is not a flag. Without this gate its title's tail,
-            # ``Symbol``, became a net name on all ten placements — and the
-            # halves it bridges were then named by it instead of by the copper.
-            return ""
-        gnn = (inst.attrs.get("Global Net Name") or "").strip()
-        if gnn:
-            return gnn
-        name = (inst.attrs.get("Name") or "").strip()
-        if name:
-            return name
-        return title.split("-", 1)[1].strip() if "-" in title else ""
-
     forced: dict[Any, str] = {}
-    for inst in instances:
-        net_name = flag_net_name(inst)
-        if not net_name:
-            continue
+    markers = list(_net_markers(split, device_meta, blocks.documents))
+    model.flag_facts = _flag_facts(markers)
+    for inst, evidence in markers:
+        net_name = evidence["value"]
         # 013: the same empty-Symbol-ATTR fallback as the parts pass — an
         # early-placed flag with no instance Symbol must still anchor its
         # net at the library symbol's pin position.
-        symbol_def = symbols.get(_symbol_uuid_of(inst, device_meta))
+        symbol_def = symbols.get(evidence["symbolUuid"])
         if symbol_def is None:
             # A flag with a net name but no symbol: it cannot anchor anything,
             # and every wire it was meant to name keeps its auto-name. Counted
@@ -3306,12 +3583,15 @@ def _fill_board_model(
             )
             for node in point_index.get((inst.page, page_point), []):
                 forced.setdefault(uf.find(node), net_name)
+    placement_ids = {(i.page, i.record_id) for i in instances if i.record_id}
     for item in split.loose:
         # Standalone power flags carry the net name and the point where it
         # attaches; both must be present to be usable. The page comes with the
         # attribute — the same coordinate on another page is another node.
         body = item.body
         if body.get("key") == "Global Net Name" and body.get("value"):
+            if (item.page, body.get("parentId")) in placement_ids:
+                continue  # displaced instance text, not a second pin at the text origin
             x, y = body.get("x"), body.get("y")
             if x is None or y is None:
                 continue
@@ -3331,9 +3611,9 @@ def _fill_board_model(
     short_alias_labels: dict[Any, set[str]] = {}
     for root, nodes in clusters.items():
         # explicit NET label on any wire group of the cluster (the wire node is
-        # ("w", page, group, index, end), so the group id is node[2])
+        # ("w", page, group, index, end), so its key includes both page and group)
         group_labels = sorted(
-            {net_labels_of(segments, loose, g) for g in (n[2] for n in nodes if n[0] == "w")}
+            {wire_labels.get((n[1], n[2]), "") for n in nodes if n[0] == "w"}
             - {""},
         )
         pin_labels = short_pin_labels.get(root)
@@ -3433,6 +3713,12 @@ def _fill_board_model(
         for root, name in labels.items():
             labels[root] = redirect.get(name, name)
 
+    model.wire_nets = {
+        (page, group): tuple(labels[uf.find(('w', page, group, i, 's'))]
+                             for i in range(len(segments.get((page, group), ()))))
+        for page, group in sorted(split.wire_groups)
+    }
+
     # --- 552: one physical part, several units (contract §3/§4)
     #
     # The identity gate above says these placements *are* one part; this says
@@ -3458,7 +3744,7 @@ def _fill_board_model(
         for index in indexes:
             inst, _component, pins = placed[index]
             for number, _point, ez, _pin_name in pins:
-                if (inst.container_id, ez) in nc_set:
+                if (inst.page, inst.container_id, ez) in nc_set:
                     readings.setdefault(number, []).append(None)
                     continue
                 readings.setdefault(number, []).append(
@@ -3521,7 +3807,7 @@ def _fill_board_model(
             # same node the union pass above attached.
             node = (inst.page, component.designator, number, placement)
             name = labels.get(uf.find(node), "")
-            is_nc = (inst.container_id, ez) in nc_set
+            is_nc = (inst.page, inst.container_id, ez) in nc_set
             # One pin per number: the units of one part may agree on a power pin,
             # and a number written twice would make ``pins`` ambiguous for every
             # consumer that looks a pin up by number.
@@ -3693,7 +3979,7 @@ def _block_port_net_hits(
     point_index: dict[tuple[str, Point], list[Any]],
     uf: _UnionFind,
     labels: dict[Any, str],
-    nc_set: set[tuple[str, str]],
+    nc_set: set[tuple[str, str, str]],
 ) -> dict[str, tuple[set[str], list[_BlockPortHit]]]:
     """``net name -> (pages, [(primitive id, block, port, page), ...])``.
 
@@ -3726,7 +4012,7 @@ def _block_port_net_hits(
             continue
         label = (inst.attrs.get("Designator") or "").strip() or inst.record_id
         for number, (point, ez) in sorted(symbol_def.pins.items()):
-            if (inst.container_id, ez) in nc_set:
+            if (inst.page, inst.container_id, ez) in nc_set:
                 continue  # an NC port is not drawn on the net, same rule as a pin
             page_point = _transform_point(
                 point[0], point[1], rotation=inst.rotation,
@@ -3852,6 +4138,21 @@ class PlacedFlag:
     #: body (10..19 units from the anchor, measured), which is what the
     #: annotation lint needs to predict the rendered marker box.
     symbol_uuid: str = ""
+    page: str = ""
+    record_id: str = ""
+
+
+@dataclass(frozen=True)
+class SourceGlyph:
+    """Native artwork for source preview only, never a power placement."""
+
+    page: str
+    record_id: str
+    symbol_uuid: str
+    x: float
+    y: float
+    rotation: float
+    mirror: bool
 
 
 @dataclass
@@ -3861,6 +4162,37 @@ class WireRun:
     group: str
     net: str
     points: list[Point]
+    page: str = ""
+
+
+@dataclass(frozen=True)
+class WireEvidence:
+    """Source inventory, independent of branch splitting and visible ink."""
+
+    page: str
+    group: str
+    state: str
+    segments: tuple[tuple[Point, Point], ...]
+    zero_points: tuple[Point, ...]
+    labels: tuple[tuple[str, Point | None], ...]
+    runs: int
+
+    @property
+    def diagnostic(self) -> str:
+        return f'wire {self.page}/{self.group}: {self.state}'
+
+
+@dataclass
+class SheetDeclaration:
+    """One sheet, never a union of dimensions from different frames."""
+
+    status: str
+    attrs: dict[str, str] = field(default_factory=dict)
+    loose: dict[str, str] = field(default_factory=dict)
+    attached: dict[str, str] = field(default_factory=dict)
+    origin: Point = (0.0, 0.0)
+    declarations: list[tuple[str, str, str, str]] = field(default_factory=list)
+    frame_id: str = ''
 
 
 @dataclass
@@ -3871,6 +4203,8 @@ class NetLabelAnchor:
     x: float
     y: float
     rotation: float
+    page: str = ""
+    group: str = ""
 
 
 @dataclass
@@ -3889,9 +4223,14 @@ class PageLayout:
     sheet_origin: Point = (0.0, 0.0)
     #: Wire groups whose segments could not be chained (should be empty).
     notes: list[str] = field(default_factory=list)
+    sheets: dict[str, SheetDeclaration] = field(default_factory=dict)
+    wire_evidence: list[WireEvidence] = field(default_factory=list)
+    source_glyphs: list[SourceGlyph] = field(default_factory=list)
 
     def wire_groups(self) -> int:
-        return len(self.wires)
+        if self.wire_evidence:
+            return sum(g.state != 'orphan-label' for g in self.wire_evidence)
+        return len({(run.page, run.group) for run in self.wires})
 
 
 def _round_point(x: Any, y: Any) -> Point:
@@ -3964,23 +4303,108 @@ def _collinear(a: Point, b: Point, c: Point) -> bool:
     )
 
 
-def _flag_kind(net: str, title: str) -> str:
-    """``createNetFlag`` kind for a flag whose device title is ``title``.
+def flag_class_from_title(title: str) -> str:
+    """The library family is evidence; a net spelled GND is not."""
+    if title.startswith("Ground-"):
+        return "gnd"
+    if title.startswith("Power-"):
+        return "power"
+    return ""
 
-    Measured titles on the golden board: ``Ground-GND``, ``Power-VCC``,
-    ``Power-5V`` — the prefix names the flag family, the suffix the net.
+
+def _marker_role(symbol: _SymbolDocument | None, device_title: str) -> str:
+    """The native document type identifies a role, not the electrical class."""
+    doc_type = symbol.doc_type if symbol and type(symbol.doc_type) is int else None
+    titles = (device_title, symbol.title if symbol else '')
+    if doc_type in (BLOCK_SYMBOL_DOC_TYPE, 20) or any(t.startswith(('Sheet-', 'Drawing-Symbol')) for t in titles):
+        return 'other'
+    if doc_type == 22 or 'Short-Symbol' in titles:
+        return 'short'
+    if doc_type == 19 or any(t.lower().startswith(('netport-', 'port-')) for t in titles):
+        return 'port'
+    # A type 18 marker may be called just 'GND'. Keep its explicit name;
+    # the spelling alone still cannot prove a Ground-* or Power-* family.
+    return 'marker' if doc_type == 18 else ''
+
+
+def _net_markers(
+    split: _PageSplit, device_meta: dict[str, dict[str, str]],
+    documents: dict[str, _SymbolDocument],
+) -> Iterable[tuple[_Instance, dict[str, Any]]]:
+    """One placement-level reading for connectivity, replay and facts.
+
+    A displaced GNN can name the instance record rather than a shared template.
+    Don't reparent it in _split_page: loose text still has its own geometry.
+    Netports name signals but must never become power/ground placements.
     """
-    family = title.split("-", 1)[0].strip().lower() if "-" in title else ""
-    if family == "ground" or net.upper() in ("GND", "AGND", "PGND", "DGND"):
-        return "Ground"
-    return "Power"
+    displaced = {(a.page, str(a.body['parentId'])): str(a.body['value']).strip()
+                 for a in split.loose if a.body.get('key') == 'Global Net Name'
+                 and a.body.get('parentId') and a.body.get('value')}
+    for inst in split.instances:
+        attrs = inst.attrs
+        device = device_meta.get(attrs.get('Device', '').strip(), {})
+        if attrs.get('Designator', '').strip() or device.get('is_part') == 'yes':
+            continue
+        uuid = _symbol_uuid_of(inst, device_meta)
+        symbol = documents.get(uuid)
+        title = device.get('title', '')
+        symbol_title = symbol.title if symbol else ''
+        titles = (title, symbol_title)
+        role = _marker_role(symbol, title)
+        if role in ('short', 'other'):
+            continue
+        port = role == 'port'
+        classes = {flag_class_from_title(t) for t in titles} - {''}
+        gnn = attrs.get('Global Net Name', '').strip() or displaced.get((inst.page, inst.record_id), '')
+        if not (classes or role or gnn):
+            continue
+        name = attrs.get('Name', '').strip()
+        # Only a flag DEVICE supplies a default. A port's suffix is a direction.
+        default = title.partition('-')[2].strip() if flag_class_from_title(title) and not port else ''
+        value = gnn or name or default
+        if not value:
+            continue
+        yield inst, {
+            'kind': 'port' if port else 'flag', 'value': value,
+            'key': 'Global Net Name' if gnn else 'Name' if name else 'DEVICE.title',
+            'pageUuid': inst.page, 'instanceId': inst.record_id,
+            'parentId': inst.container_id or inst.record_id, 'partId': inst.part_id,
+            'symbolUuid': uuid, 'symbolTitle': symbol_title, 'deviceTitle': title,
+            'deviceUuid': attrs.get('Device', '').strip(),
+            'symbolSource': 'instance' if attrs.get('Symbol', '').strip() else 'device' if uuid else 'missing',
+            'x': inst.x, 'y': inst.y, 'rotation': inst.rotation, 'isMirror': inst.is_mirror,
+            'class': next(iter(classes)) if len(classes) == 1 and not port else '',
+            'classConflict': len(classes) > 1,
+        }
+
+
+def _flag_facts(markers: list[tuple[_Instance, dict[str, Any]]]) -> list[dict[str, Any]]:
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for _, row in markers:
+        if row['kind'] == 'flag':
+            groups.setdefault(row['value'], []).append(row)
+    facts = []
+    for net, rows in groups.items():
+        symbols = {r['symbolUuid'] for r in rows}
+        classes = {r['class'] for r in rows}
+        ambiguity = []
+        if '' in symbols:
+            ambiguity.append('missing-symbol')
+        if len(symbols - {''}) > 1:
+            ambiguity.append('multiple-symbols')
+        if len(classes) > 1 or any(r['classConflict'] for r in rows):
+            ambiguity.append('class-conflict')
+        elif '' in classes:
+            ambiguity.append('unknown-class')
+        facts.append({'net': net, 'class': next(iter(classes)) if 'class-conflict' not in ambiguity else '',
+                      'symbolUuid': '' if ambiguity else next(iter(symbols)),
+                      'evidence': rows, 'ambiguity': ambiguity})
+    return facts
 
 
 #: The ATTR keys that describe the *sheet* rather than a part — page size, the
-#: border, the title-block box, the drawing regions. They stay page-level in
-#: ``_split_page`` (see step 2 there), which is why this reader still takes them
-#: from the loose list: the page frame is the page, and pooling its geometry is
-#: what ``sheet_attrs`` has always meant.
+#: border, the title-block box, the drawing regions. Preserve both homes
+#: until the per-page agreement check, including repeated declarations.
 _SHEET_ATTR_KEYS: tuple[str, ...] = (
     "Width", "Height", "Border", "Size", "Page Size", "Blade Width",
     "Title Block", "Title Block Position", "Region Start",
@@ -3988,7 +4412,7 @@ _SHEET_ATTR_KEYS: tuple[str, ...] = (
 )
 
 
-def collect_page_layout(path: str | Path) -> PageLayout:
+def collect_page_layout(path: str | Path, *, page_uuid: str | None = None) -> PageLayout:
     """Extract the golden page's *layout* (replay input) — task 006b.
 
     Reads the same ``SCH_PAGE`` records the connectivity pass reads, but keeps
@@ -4007,11 +4431,15 @@ def collect_page_layout(path: str | Path) -> PageLayout:
     stats = ParseStats(source=str(path), editor_version=meta.get("editorVersion"))
     records = _iter_schematic_records(text, stats)
     split = _split_page(records)
+    pages = _sheet_pages(records)
+    if page_uuid is not None:
+        if pages.count(page_uuid) != 1:
+            raise ValueError(f'page {page_uuid!r} absent or ambiguous')
+        pages = [page_uuid]
+        split = _board_slice(split, (page_uuid,))
     instances, segments = split.instances, split.segments
-    # The layout is read as drawn geometry, so it takes the loose attributes as
-    # plain bodies; only the connectivity pass needs their page (040 §WI-1).
-    loose = [item.body for item in split.loose]
-    device_titles = _collect_device_titles(records)
+    device_meta = _collect_device_meta(records)
+    documents = _collect_symbol_documents(records)
 
     layout = PageLayout()
 
@@ -4026,80 +4454,99 @@ def collect_page_layout(path: str | Path) -> PageLayout:
                     y=round(float(inst.y), COORD_PRECISION),
                     rotation=float(inst.rotation or 0.0),
                     mirror=bool(inst.is_mirror),
-                    symbol_uuid=(inst.attrs.get("Symbol") or "").strip(),
+                    symbol_uuid=_symbol_uuid_of(inst, device_meta),
                 )
             )
             continue
-        if inst.z_index is None:
-            layout.sheet_origin = _round_point(inst.x, inst.y)
-            continue
-        net = (
-            (inst.attrs.get("Global Net Name") or "").strip()
-            or (inst.attrs.get("Name") or "").strip()
-        )
-        title = device_titles.get((inst.attrs.get("Device") or "").strip(), "")
-        if not net and "-" in title:
-            net = title.split("-", 1)[1].strip()
-        if not net:
+        if not designator and inst.z_index is not None:
+            uid = _symbol_uuid_of(inst, device_meta)
+            device = device_meta.get(inst.attrs.get('Device', '').strip(), {})
+            if _marker_role(documents.get(uid), device.get('title', '')) in ('short', 'port'):
+                layout.source_glyphs.append(SourceGlyph(
+                    inst.page, inst.record_id, uid, inst.x, inst.y, inst.rotation, inst.is_mirror,
+                ))
+    for inst, evidence in _net_markers(split, device_meta, documents):
+        if evidence['kind'] != 'flag' or not evidence['class']:
             continue
         layout.flags.append(
             PlacedFlag(
-                net=net,
-                kind=_flag_kind(net, title),
+                net=evidence['value'],
+                kind='Ground' if evidence['class'] == 'gnd' else 'Power',
                 x=round(float(inst.x), COORD_PRECISION),
                 y=round(float(inst.y), COORD_PRECISION),
                 rotation=float(inst.rotation or 0.0),
                 mirror=bool(inst.is_mirror),
-                symbol_uuid=(inst.attrs.get("Symbol") or "").strip(),
+                symbol_uuid=evidence['symbolUuid'], page=inst.page, record_id=inst.record_id,
             )
         )
 
-    # --- wire groups: owned by a WIRE head (see the section comment)
-    net_by_group = {
-        str(body.get("parentId")): str(body.get("value") or "").strip()
-        for body in loose
-        if body.get("key") == "NET" and body.get("parentId")
-    }
-    # The same judgement the connectivity pass makes (040 §WI-2): a group is a
-    # wire when a WIRE head owns it. Reused rather than re-derived, so a wire
-    # can never be a wire for one reader and a graphic for the other.
-    wire_groups: set[str] = set(split.wire_groups)
-    wire_groups.update(net_by_group)
-
-    for group in sorted(wire_groups):
-        raw = segments.get(group) or []
-        if not raw:
-            continue
-        for run in _chain_segments(raw):
-            layout.wires.append(WireRun(group=group, net=net_by_group.get(group, ""), points=run))
-    if len(layout.wires) < len(wire_groups):
-        layout.notes.append(
-            f"{len(wire_groups) - len(layout.wires)} wire group(s) produced no polyline"
-        )
-
-    # --- visible net labels (an empty value renders nothing)
-    for body in loose:
+    # Keep *all* labels, even an empty NET attribute with an anchor or a
+    # nonempty one without coordinates. Neither makes an unowned LINE copper.
+    labels: dict[_PageKey, list[tuple[str, Point | None]]] = {}
+    for item in split.loose:
+        body = item.body
         if body.get("key") != "NET":
             continue
+        group = str(body.get('parentId') or '')
         value = str(body.get("value") or "").strip()
-        if not value or body.get("x") is None or body.get("y") is None:
+        anchor = None
+        if body.get('x') is not None and body.get('y') is not None:
+            anchor = _round_point(body['x'], _page_y(body['y']))
+        labels.setdefault((item.page, group), []).append((value, anchor))
+        if not value or anchor is None:
             continue
         layout.labels.append(
             NetLabelAnchor(
-                net=value,
-                x=round(float(body["x"]), COORD_PRECISION),
-                y=round(_page_y(body["y"]), COORD_PRECISION),
+                net=value, x=anchor[0], y=anchor[1], page=item.page, group=group,
                 rotation=float(body.get("rotation") or 0.0),
             )
         )
 
-    # --- the sheet's declared geometry (A4 / 1170 x 825 / border / ...)
-    layout.sheet_attrs.update(sheet_attrs_from_bodies(loose))
+    for key in sorted(split.wire_groups | labels.keys()):
+        page, group = key
+        raw = segments.get(key, [])
+        names = tuple(labels.get(key, ()))
+        owned = key in split.wire_groups
+        runs = _chain_segments(raw) if owned else []
+        zeros = tuple(a for a, b in raw if a == b)
+        if not owned:
+            state = 'orphan-label'
+        elif not raw:
+            state = 'empty'
+        elif len(zeros) == len(raw):
+            state = 'zero-only'
+        else:
+            state = 'split' if len(runs) > 1 else 'single'
+            source_edges = Counter(tuple(sorted((a, b))) for a, b in raw if a != b)
+            output_edges = Counter(tuple(sorted(edge)) for run in runs for edge in zip(run, run[1:]))
+            if source_edges != output_edges:
+                state = 'edge-mismatch'
+        trace = WireEvidence(page, group, state, tuple(raw), zeros, names, len(runs))
+        layout.wire_evidence.append(trace)
+        if state not in ('single', 'split'):
+            layout.notes.append(trace.diagnostic)
+        distinct_names = {n for n, _ in names}
+        if len(distinct_names) > 1:
+            layout.notes.append(f'wire {page}/{group}: conflicting NET declarations')
+        net = names[0][0] if len(distinct_names) == 1 else ''
+        for run in runs:
+            layout.wires.append(WireRun(group, net, run, page))
+
+    layout.sheets = _sheet_declarations(split, pages)
+    if len(pages) == 1:
+        sheet = layout.sheets[pages[0]]
+        layout.sheet_attrs = dict(sheet.attrs)
+        layout.sheet_origin = sheet.origin
+    else:
+        layout.notes.append('select a single page for sheet geometry')
+    for page, sheet in layout.sheets.items():
+        if sheet.status != 'declared':
+            layout.notes.append(f'sheet {page}: {sheet.status}')
     return layout
 
 
 def sheet_attrs_from_bodies(bodies: Iterable[Mapping[str, Any]]) -> dict[str, str]:
-    """The sheet symbol's declared geometry, from loose ATTR bodies.
+    """The sheet symbol's declared geometry, from one home of ATTR bodies.
 
     The one reading of :data:`_SHEET_ATTR_KEYS`, shared by
     :func:`collect_page_layout` (which has the bodies a *file* parse produced)
@@ -4117,6 +4564,71 @@ def sheet_attrs_from_bodies(bodies: Iterable[Mapping[str, Any]]) -> dict[str, st
     return attrs
 
 
+def _sheet_pages(records: list[Any]) -> list[str]:
+    return [page for page, r in _records_with_page(records)
+            if r.type == 'DOCHEAD' and (r.body or {}).get('docType') == 'SCH_PAGE']
+
+
+def _sheet_declarations(split: _PageSplit, pages: list[str]) -> dict[str, SheetDeclaration]:
+    result = {}
+    for page in pages:
+        instances = [i for i in split.instances if i.page == page]
+        frames = [i for i in instances if not i.attrs.get('Designator', '').strip() and
+                  (i.z_index is None or i.attrs.get('Width') or i.attrs.get('Height'))]
+        declared = SheetDeclaration('missing')
+        result[page] = declared
+        homes: dict[str, list[dict[str, Any]]] = {'loose': [], 'attached': []}
+        parents: set[str] = set()
+        values: dict[str, set[str]] = {}
+        for sheet, owner, body in split.sheet_fields:
+            if sheet != page or (owner is not None and owner not in frames):
+                continue
+            home = 'attached' if owner is not None else 'loose'
+            parent = owner.record_id if owner else str(body.get('parentId') or '')
+            key = str(body['key'])
+            value = body.get('value')
+            if value is None:
+                continue
+            if parent and key in ('Width', 'Height'):
+                parents.add(parent)
+            homes[home].append(body)
+            values.setdefault(key, set()).add(str(value))
+            declared.declarations.append((home, parent, key, str(value)))
+        declared.loose = sheet_attrs_from_bodies(homes['loose'])
+        declared.attached = sheet_attrs_from_bodies(homes['attached'])
+        if len(frames) > 1 or len(parents) > 1 or pages.count(page) > 1:
+            declared.status = 'multiple'
+            continue
+        if frames:
+            declared.origin = _round_point(frames[0].x, frames[0].y)
+            declared.frame_id = frames[0].record_id
+        if (any(len(choices) > 1 for choices in values.values()) or
+                ('Size' in values and 'Page Size' in values and values['Size'] != values['Page Size'])):
+            declared.status = 'conflict'
+            continue
+        if not any({'Width', 'Height'} <= attrs.keys()
+                   for attrs in (declared.attached, declared.loose)):
+            declared.status = 'incomplete' if values else 'missing'
+            continue
+        attrs = {**declared.loose, **declared.attached}
+        try:
+            dimensions = [float(attrs[k]) for k in ('Width', 'Height')]
+        except ValueError:
+            dimensions = []
+        if not dimensions or any(not math.isfinite(v) or v <= 0 for v in dimensions):
+            declared.status = 'invalid'
+            continue
+        declared.status = 'declared'
+        declared.attrs = attrs
+    return result
+
+
+def sheet_declarations_from_text(text: str) -> dict[str, SheetDeclaration]:
+    """Return per-page declarations and raw evidence, including conflicts."""
+    records = _iter_schematic_records(text, ParseStats(source='<document source>'))
+    return _sheet_declarations(_split_page(records), _sheet_pages(records))
+
+
 def sheet_attrs_from_text(text: str) -> dict[str, str]:
     """A page's declared sheet geometry, from a record stream as **text**.
 
@@ -4124,7 +4636,7 @@ def sheet_attrs_from_text(text: str) -> dict[str, str]:
     document's own ``||``-separated records, the same shape an ``.epru`` entry
     inside an ``.epro2`` has — so the reader is the file reader over a string:
     :func:`_iter_schematic_records` then :func:`_split_page`, and then the sheet
-    keys out of the loose ATTRs. Nothing here reads geometry or connectivity; a
+    keys out of both homes of ATTRs. Nothing here reads connectivity; a
     caller that wants those has the file paths.
 
     An empty or unreadable stream returns ``{}``, which a caller must read as
@@ -4136,27 +4648,12 @@ def sheet_attrs_from_text(text: str) -> dict[str, str]:
     attaches them to the sheet symbol's own **instance** instead — measured
     2026-10-21 on `test`'s page `f575d25746aca408`, where every sheet key came
     back under the instance whose ``Symbol`` is ``24bca7036f446d3c``. So both
-    are read, and the instance half only from an instance that states **both**
-    ``Width`` and ``Height``: that pair is the sheet symbol's own signature, and
-    it keeps a part that happens to carry a ``Size`` attribute out of the
-    answer.
+    are read. At least one home must state both dimensions; a conflicting or
+    incomplete sheet cannot supply geometry. Use sheet_declarations_from_text
+    for per-page diagnostics. An ordinary part's ``Size`` isn't a page size.
     """
-    stats = ParseStats(source="<document source>")
-    records = _iter_schematic_records(text, stats)
-    if not records:
-        return {}
-    split = _split_page(records)
-    attrs = sheet_attrs_from_bodies(item.body for item in split.loose)
-    for instance in split.instances:
-        held = dict(instance.attrs)
-        if "Width" not in held or "Height" not in held:
-            continue
-        found = sheet_attrs_from_bodies(
-            {"key": key, "value": value} for key, value in held.items()
-        )
-        for key, value in found.items():
-            attrs.setdefault(key, value)
-    return attrs
+    sheets = sheet_declarations_from_text(text)
+    return next(iter(sheets.values())).attrs if len(sheets) == 1 else {}
 
 
 def collect_symbol_bodies(path: str | Path) -> dict[str, tuple[float, float, float, float]]:

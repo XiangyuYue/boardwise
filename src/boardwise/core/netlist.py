@@ -29,7 +29,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any
 
-from .model import DesignModel
+from .model import BoardModel, DesignModel
 
 __all__ = [
     "AmbiguousPinError",
@@ -330,6 +330,7 @@ class NetlistView:
 
     def __init__(self, source: Netlist | DesignModel) -> None:
         self.source: Netlist | DesignModel = source
+        self._board_selected = False
         self._members: dict[str, list[PinRef]] = {}
         self._pins: list[PinRef] = []
         self._instances: dict[PinRef, PinRef] = {}
@@ -585,9 +586,14 @@ class NetlistView:
         document states repeated entries and says nothing more. For a model it
         is ``model.repeated_designators()`` — the duplicates **and** the
         same-name placements the merge saw on different pages, which it cannot
-        tell apart either. Disclosure only: 563B excludes these names from any
-        functional projection, and nothing here merges or judges them.
+        tell apart either. Only a read-only query resolved by BOARD uuid can
+        ignore names repeated *solely* on other boards. The underlying model
+        retains its project-wide ambiguity for BOMs and edits.
         """
+        if self._board_selected and isinstance(self.source, BoardModel):
+            # Use the local rule, not a set difference: a name may repeat both
+            # inside this board and on another one.
+            return tuple(DesignModel.repeated_designators(self.source))
         if isinstance(self.source, DesignModel):
             return tuple(str(name) for name in self.source.repeated_designators())
         return tuple(self._duplicates)
@@ -750,7 +756,8 @@ def project_netlist_view(
 
     The named value is resolved by :func:`resolve_board_uuid`, the one uuid-to-
     board rule a later consumer (offline ``checkup --board``) also selects
-    through; this function adds only the no-value default and the board block.
+    through. Only explicit selection narrows the view's ambiguity disclosure;
+    it never narrows the model's own project-level identity checks.
     """
     boards = getattr(model, "boards", None)
     if boards is None:
@@ -773,4 +780,6 @@ def project_netlist_view(
 
     wanted = str(board_uuid)
     board = resolve_board_uuid(boards, wanted)
-    return NetlistView.from_model(board), _board_address(_board_ref(board))
+    view = NetlistView.from_model(board)
+    view._board_selected = True
+    return view, _board_address(_board_ref(board))

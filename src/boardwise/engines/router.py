@@ -36,7 +36,7 @@ same 5-unit grid `engines/readability.py` calls "the same column or row".
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from heapq import heappop, heappush
 
 from boardwise.core.symbolprofile import Box
@@ -83,6 +83,10 @@ CROSS_COST = 120.0
 #: grid cell so the comparison is unit-free: the check is
 #: ``span_x * span_y > _FIELD_LATTICE_LIMIT * grid * grid``.
 _FIELD_LATTICE_LIMIT = 2_000_000
+
+#: P3-T2b: how many real heap pops one cooperative checkpoint may run between
+#: checks. The caller decides what to do with the count; the router only counts.
+_CHECKPOINT_EVERY = 128
 
 
 def _rounded(point: tuple[float, float]) -> tuple[float, float]:
@@ -201,6 +205,7 @@ class _Router:
         residue: tuple[float, float],
         boxes: Sequence[Box],
         bounds: Box,
+        checkpoint: Callable[[str, int, int | None], None] | None = None,
     ) -> None:
         self.grid = grid
         self.residue = residue
@@ -281,6 +286,13 @@ class _Router:
         #: search whose wall is gone, and a stale field can *over*estimate, which is
         #: the one direction that breaks A\*'s guarantee. Rebuilding is 0.15 s per
         #: call on a 19.3k-node lattice; that is the honest price.
+        #: P3-T2b: optional cooperative stop hook. Called before a real heap pop
+        #: at ``done == 0`` and every ``_CHECKPOINT_EVERY`` pops thereafter.
+        #: ``done`` counts every entry really popped, stale ones included;
+        #: ``planned`` is ``None`` because the heap's total is not known. A
+        #: callback exception propagates unchanged — the router catches nothing
+        #: and keeps no half-built result.
+        self._checkpoint = checkpoint
 
     # ------------------------------------------------------------ geometry
 
@@ -523,8 +535,13 @@ class _Router:
         best: dict[tuple[tuple[int, int], int], float] = {(start_node, 4): 0.0}
         parent: dict[tuple[tuple[int, int], int], tuple[tuple[int, int], int]] = {}
         steps = ((1, 0), (-1, 0), (0, 1), (0, -1))
+        popped = 0
+        checkpoint = self._checkpoint
         while frontier:
+            if checkpoint is not None and popped % _CHECKPOINT_EVERY == 0:
+                checkpoint("routing forward search", popped, None)
             _, _, node, arrived, cost = heappop(frontier)
+            popped += 1
             state_in = (node, arrived)
             if best.get(state_in, math.inf) < cost - 1e-9:
                 continue  # superseded while this entry sat in the heap
@@ -645,8 +662,13 @@ class _Router:
         if not field:
             return None
         steps = ((1, 0), (-1, 0), (0, 1), (0, -1))
+        popped = 0
+        checkpoint = self._checkpoint
         while heap:
+            if checkpoint is not None and popped % _CHECKPOINT_EVERY == 0:
+                checkpoint("routing cost field", popped, None)
             cost, node = heappop(heap)
+            popped += 1
             if cost > field[node] + 1e-9:
                 continue  # superseded while this entry sat in the heap
             enter = CROSS_COST if node in foreign else 0.0

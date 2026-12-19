@@ -77,6 +77,7 @@ __all__ = [
     "pose_box",
     "role_of_pin",
     "role_siblings",
+    "unit_profiles_from_parsed_symbol",
 ]
 
 #: How much of a pin's **drawn lead**, measured from its tip inward, is *not*
@@ -212,6 +213,11 @@ _JSON_KEYS = (
     "pinTexts",
     "source",
     "notes",
+    "unit",
+    "unitCount",
+    "unitSource",
+    "primitiveCount",
+    "primitiveKinds",
 )
 _PIN_KEYS = (
     "number",
@@ -388,6 +394,16 @@ class SymbolProfile:
     #: Where this profile came from ("parsed-symbol:<uuid>", a file path, …).
     source: str = ""
     notes: list[str] = field(default_factory=list)
+    #: P1b: the native ``partId`` this profile was projected from.  Empty means
+    #: the profile describes the whole SYMBOL (the pre-P1b reading).
+    unit: str = ""
+    #: How many units the SYMBOL document declared (0 when not a unit profile).
+    unit_count: int = 0
+    #: Provenance of a unit projection: ``parsed-unit:<uuid>:<partId>``.
+    unit_source: str = ""
+    #: Count and kinds of the drawn primitives that produced this unit's body.
+    primitive_count: int = 0
+    primitive_kinds: dict[str, int] = field(default_factory=dict)
 
     # ------------------------------------------------------------ derived
 
@@ -444,6 +460,8 @@ class SymbolProfile:
                 for pin in sorted(self.pins, key=lambda item: _pin_sort_key(item.number))
             ],
         }
+        if self.unit:
+            payload["unit"] = self.unit
         return json.dumps(payload, sort_keys=True, separators=(",", ":"),
                           ensure_ascii=False)
 
@@ -464,7 +482,7 @@ class SymbolProfile:
     # --------------------------------------------------------------- JSON
 
     def to_jsonable(self) -> dict[str, Any]:
-        return {
+        payload: dict[str, Any] = {
             "kind": SYMBOL_PROFILE_KIND,
             "profileVersion": SYMBOL_PROFILE_VERSION,
             "symbolRef": self.symbol_ref,
@@ -511,6 +529,13 @@ class SymbolProfile:
             "source": self.source,
             "notes": list(self.notes),
         }
+        if self.unit:
+            payload["unit"] = self.unit
+            payload["unitCount"] = self.unit_count
+            payload["unitSource"] = self.unit_source
+            payload["primitiveCount"] = self.primitive_count
+            payload["primitiveKinds"] = dict(sorted(self.primitive_kinds.items()))
+        return payload
 
     @classmethod
     def from_dict(cls, payload: Any) -> SymbolProfile:
@@ -531,6 +556,30 @@ class SymbolProfile:
         _refuse_shared_tips(pins)
         poses = _poses_from(root.get("poses"), root.get("poseSource"))
         texts = _texts_from(root.get("texts"))
+        unit = _text(root.get("unit"), "$.unit") if "unit" in root else ""
+        unit_count = root.get("unitCount", 0)
+        unit_source = _text(root.get("unitSource"), "$.unitSource") if "unitSource" in root else ""
+        primitive_count = root.get("primitiveCount", 0)
+        if isinstance(unit_count, bool) or not isinstance(unit_count, int) or unit_count < 0:
+            raise SymbolProfileError("$.unitCount must be a non-negative integer")
+        if (isinstance(primitive_count, bool) or not isinstance(primitive_count, int)
+                or primitive_count < 0):
+            raise SymbolProfileError("$.primitiveCount must be a non-negative integer")
+        raw_kinds = root.get("primitiveKinds", {})
+        if not isinstance(raw_kinds, Mapping):
+            raise SymbolProfileError("$.primitiveKinds must be an object")
+        primitive_kinds: dict[str, int] = {}
+        for key, value in raw_kinds.items():
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise SymbolProfileError(
+                    f"$.primitiveKinds.{key} must be a non-negative integer"
+                )
+            primitive_kinds[str(key)] = value
+        if unit:
+            if not unit_count or not unit_source or not primitive_count or sum(primitive_kinds.values()) != primitive_count:
+                raise SymbolProfileError('incomplete unit or primitive evidence')
+        elif unit_count or unit_source or primitive_count or primitive_kinds:
+            raise SymbolProfileError('unit evidence requires a unit id')
         profile = cls(
             symbol_ref=_text(root.get("symbolRef"), "$.symbolRef", required=True),
             title=_text(root.get("title"), "$.title"),
@@ -544,6 +593,11 @@ class SymbolProfile:
             pin_text_kinds=_pin_text_kinds(root.get("pinTexts")),
             source=_text(root.get("source"), "$.source"),
             notes=_text_list(root.get("notes"), "$.notes"),
+            unit=unit,
+            unit_count=unit_count,
+            unit_source=unit_source,
+            primitive_count=primitive_count,
+            primitive_kinds=primitive_kinds,
         )
         _check_pose_source(profile)
         return profile
@@ -660,9 +714,12 @@ def flag_glyph_box(
 ) -> Box | None:
     """The page box a rail/ground **flag**'s glyph occupies, or ``None``.
 
-    A flag profile is a symbol with no pins: its origin *is* the connection point
-    (a pin-less profile is how the compiler identifies a flag), and its ``body``
-    is 053B's convention — the glyph's extent taken **away from the pin** the
+    The caller has already selected a flag. A native one-pin SYMBOL has a
+    measured connection tip and its artwork is already oriented in that frame;
+    :func:`_native_one_pin_flag_box` therefore applies only the stated rotation.
+
+    A conventional pinless flag's origin *is* the connection point. Its ``body``
+    follows 053B's convention — the glyph's extent taken **away from the pin** the
     flag names. Every library this repo ships states it that way, and 147
     corrected the numbers to the extent the host really draws (``PWR-GND``
     ``(-10, 0, 10, 19)``: a 10-unit leader then 20-wide bars; every ``PWR-<rail>``
@@ -673,7 +730,7 @@ def flag_glyph_box(
     The editor's own power symbols do not all hang that way, and that is the fact
     this function exists for. Read out of an export's own SYMBOL documents (see
     :func:`flag_glyph_kind` for the two BBOXes), the two families hang on
-    opposite sides — so the box a drawing must reserve is not the profile's box
+    opposite sides — so for the conventional library the box is not the profile's box
     at the rotation the editor is given, but the box that hangs away from the
     pin, turned by **that family's own** offset
     (:data:`FLAG_GLYPH_ROTATION_OFFSETS`). The same offset is what
@@ -687,9 +744,48 @@ def flag_glyph_box(
     Since 147 the fold itself is :func:`pose_box` — the one rigid transform a
     placed symbol's box goes through anywhere in this repo.
     """
+    if profile.body is not None and len(profile.pins) == 1:
+        return _native_one_pin_flag_box(
+            profile.body, profile.pins[0], rotation=rotation, anchor=anchor,
+        )
     return pose_box(
         profile.body,
         rotation=rotation + FLAG_GLYPH_ROTATION_OFFSETS[flag_glyph_kind(profile)],
+        mirror=False,
+        ox=anchor[0],
+        oy=anchor[1],
+    )
+
+
+def _native_one_pin_flag_box(
+    body: Box, pin: SymbolPin, *, rotation: float, anchor: tuple[float, float],
+) -> Box | None:
+    """The envelope of a native one-pin flag, relative to its unique tip.
+
+    A parsed one-pin flag is still in the SYMBOL document's own coordinates:
+    ``body`` and ``pin.tip`` share that frame. In this explicit flag call the
+    sole tip is the connection, so the measured body and the drawn pin line are
+    first expressed about that tip — the tip itself is always included, and the
+    inward end is included only when both a usable direction and a positive
+    measured length exist. The resulting local envelope then goes through the
+    one rigid :func:`pose_box` at the given rotation; no family offset is added.
+    """
+    tip_x, tip_y = pin.tip
+    x0, y0, x1, y1 = body
+    xs = [x0 - tip_x, x1 - tip_x, 0.0]
+    ys = [y0 - tip_y, y1 - tip_y, 0.0]
+    inward = {
+        "up": (0.0, -1.0),
+        "down": (0.0, 1.0),
+        "left": (1.0, 0.0),
+        "right": (-1.0, 0.0),
+    }.get(pin.direction)
+    if inward is not None and pin.length is not None and pin.length > 0.0:
+        xs.append(inward[0] * pin.length)
+        ys.append(inward[1] * pin.length)
+    return pose_box(
+        (min(xs), min(ys), max(xs), max(ys)),
+        rotation=rotation,
         mirror=False,
         ox=anchor[0],
         oy=anchor[1],
@@ -787,7 +883,9 @@ def role_siblings(profile: SymbolProfile, token: str) -> tuple[SymbolPin, ...]:
 # ------------------------------------------------------------------ extract
 
 
-def from_parsed_symbol(symbol: Any, *, source: str = "") -> SymbolProfile:
+def from_parsed_symbol(
+    symbol: Any, *, source: str = "", unit: str | None = None,
+) -> SymbolProfile:
     """Map a parser `SymbolDetail` into a :class:`SymbolProfile`.
 
     Takes the object, not a path: `core` may not import `parsers`, and the
@@ -822,7 +920,8 @@ def from_parsed_symbol(symbol: Any, *, source: str = "") -> SymbolProfile:
     a symbol that cannot be wired as drawn must be swapped for a compatible one
     or reported as a capability boundary, never bent into fitting.
     """
-    offsets = getattr(symbol, "offsets", None)
+    detail = _checked_unit(symbol, str(unit)) if unit is not None else symbol
+    offsets = getattr(detail, "offsets", None)
     if not isinstance(offsets, dict):
         raise SymbolProfileError(
             "expected a parser SymbolDetail (an object with `.offsets`: pin "
@@ -834,12 +933,12 @@ def from_parsed_symbol(symbol: Any, *, source: str = "") -> SymbolProfile:
             "the parsed symbol carries no uuid, so a profile built from it could "
             "not say which symbol it describes"
         )
-    names = _attr_map(symbol, "pin_names")
-    types = _attr_map(symbol, "pin_types")
-    lengths = _raw_map(symbol, "pin_lengths")
-    rotations = _raw_map(symbol, "pin_rotations")
-    text_map = _pin_text_map(symbol)
-    body = check_box(getattr(symbol, "body", None), "symbol.body")
+    names = _attr_map(detail, "pin_names")
+    types = _attr_map(detail, "pin_types")
+    lengths = _raw_map(detail, "pin_lengths")
+    rotations = _raw_map(detail, "pin_rotations")
+    text_map = _pin_text_map(detail)
+    body = check_box(getattr(detail, "body", None), "symbol.body")
 
     pins: list[SymbolPin] = []
     field_notes: list[str] = []
@@ -900,7 +999,7 @@ def from_parsed_symbol(symbol: Any, *, source: str = "") -> SymbolProfile:
     notes += _keyed_apart_notes(offsets, names, types, lengths, rotations)
     pin_text_kinds, pin_text_offsets, text_notes = _pin_text_projection(pins, text_map)
     notes += text_notes
-    return SymbolProfile(
+    profile = SymbolProfile(
         symbol_ref=symbol_ref,
         title=str(getattr(symbol, "title", "") or ""),
         body=body,
@@ -916,6 +1015,106 @@ def from_parsed_symbol(symbol: Any, *, source: str = "") -> SymbolProfile:
         source=source or f"parsed-symbol:{symbol_ref}",
         notes=notes,
     )
+    if unit is not None:
+        profile.unit = str(unit)
+        profile.unit_count = len(symbol.units)
+        profile.unit_source = f'parsed-unit:{symbol_ref}:{unit}'
+        profile.source = source or profile.unit_source
+        profile.primitive_count = len(detail.primitives)
+        for primitive in detail.primitives:
+            kinds = profile.primitive_kinds
+            kinds[primitive.kind] = kinds.get(primitive.kind, 0) + 1
+        notes[1] = 'texts: no reference/value position or text box is claimed for a unit'
+        notes.append(f'unit: {profile.unit_source}; poses are not calibrated')
+    return profile
+
+
+def _checked_unit(symbol: Any, unit: str) -> Any:
+    """Select ONE native unit (``SymbolDetail.units[partId]``) before projection.
+
+    Only the unit's own pins and drawn primitives are read.  Anything the
+    projection cannot prove is refused here, never filled from the whole
+    symbol: an undeclared partId, an incomplete partition, no pins, shared
+    tips, no primitive of its own, or a primitive without an exact envelope.
+    """
+    units = getattr(symbol, "units", None)
+    if not isinstance(units, Mapping):
+        raise SymbolProfileError(
+            "the parsed symbol exposes no per-unit projection (`SymbolDetail.units`); "
+            "a unit profile cannot be guessed from the whole symbol"
+        )
+    symbol_ref = str(getattr(symbol, "uuid", "") or "")
+    if not symbol_ref:
+        raise SymbolProfileError(
+            "the parsed symbol carries no uuid, so a unit profile could not say "
+            "which symbol it describes"
+        )
+    refusal = str(getattr(symbol, "units_refusal", "") or "")
+    if refusal:
+        raise SymbolProfileError(
+            f"symbol {symbol_ref}: unit projection refused: {refusal}"
+        )
+    part_id = str(unit)
+    row = units.get(part_id)
+    if row is None:
+        declared = ", ".join(sorted(str(key) for key in units)) or "none"
+        raise SymbolProfileError(
+            f"symbol {symbol_ref}: {part_id!r} is not a declared partId "
+            f"(declared units: {declared})"
+        )
+    unit_refusal = str(getattr(row, "refusal", "") or "")
+    if unit_refusal:
+        raise SymbolProfileError(
+            f"symbol {symbol_ref} unit {part_id!r}: {unit_refusal}"
+        )
+    offsets = getattr(row, "offsets", None)
+    if not isinstance(offsets, dict) or not offsets:
+        raise SymbolProfileError(
+            f"symbol {symbol_ref} unit {part_id!r}: no pins projected for this unit"
+        )
+    body = check_box(getattr(row, "body", None), f"symbol.units[{part_id!r}].body")
+    if body is None:
+        raise SymbolProfileError(
+            f"symbol {symbol_ref} unit {part_id!r}: missing symbol body "
+            "(no drawn primitive could be attributed to this unit)"
+        )
+    primitives = tuple(getattr(row, "primitives", ()) or ())
+    if not primitives:
+        raise SymbolProfileError(
+            f"symbol {symbol_ref} unit {part_id!r}: no drawn primitive survives "
+            "the unit projection"
+        )
+
+    if row.part_id != part_id or any(p.symbol != symbol_ref or p.part_id != part_id or
+                                     not p.record_id or p.box is None for p in primitives):
+        raise SymbolProfileError(f'symbol {symbol_ref} unit {part_id!r}: inconsistent primitive source')
+    return row
+
+
+def unit_profiles_from_parsed_symbol(
+    symbol: Any, *, source: str = "",
+) -> tuple[dict[str, SymbolProfile], dict[str, str]]:
+    """Project every declared unit independently: ``(profiles, refusals)``.
+
+    A valid unit succeeds even when another unit of the same symbol is refused;
+    the refused ones are named with their reason and are never filled from the
+    whole symbol.  A document-level partition refusal makes every unit an error.
+    """
+    units = getattr(symbol, "units", None)
+    if not isinstance(units, Mapping) or not units:
+        return {}, {"": "symbol declares no per-unit partition"}
+    refusal = str(getattr(symbol, "units_refusal", "") or "")
+    if refusal:
+        return {}, {str(key): refusal for key in units}
+    profiles: dict[str, SymbolProfile] = {}
+    errors: dict[str, str] = {}
+    for key in units:
+        part_id = str(key)
+        try:
+            profiles[part_id] = from_parsed_symbol(symbol, source=source, unit=part_id)
+        except SymbolProfileError as exc:
+            errors[part_id] = str(exc)
+    return profiles, errors
 
 
 def _attr_map(symbol: Any, name: str) -> dict[str, str]:

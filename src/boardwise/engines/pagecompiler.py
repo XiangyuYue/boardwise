@@ -6839,9 +6839,24 @@ def _relocate_native_flags(
         crossed: list[tuple[int, float]] = []
         for wire_index, segment in enumerate(drawn.segments):
             offence = readability._flag_body_offence(
-                symbol.net, (symbol.x, symbol.y), list(segment.points), glyph
+                symbol.net, (symbol.x, symbol.y), list(segment.points), glyph,
+                wire_net=segment.net,
             )
             if offence is not None:
+                # Moving artwork cannot decide how to split an existing short.
+                if readability._flag_anchor_conflict(
+                    symbol.net, (symbol.x, symbol.y), segment.points, segment.net,
+                ):
+                    return GrammarFailure(
+                        category=FAILURE_LAYOUT_UNSAT, subject=symbol.net,
+                        detail=(
+                            f"segments[{wire_index}] ({segment.net or 'unnamed'}) "
+                            f"occupies the anchor ({symbol.x:g}, {symbol.y:g}) of "
+                            f"flag powerSymbols[{index}] ({symbol.net}, {symbol.symbol_ref}); "
+                            f"the wire passes {offence[0]:g} units from the glyph"
+                        ),
+                        action="route the foreign conductor clear of the flag terminal",
+                    )
                 crossed.append((wire_index, offence[0]))
         if not crossed:
             continue
@@ -6910,9 +6925,9 @@ def _relocate_native_flags(
                 ),
                 action=(
                     "give the flag room (a wider module gap or a shorter lead), "
-                    "or state the net with a label instead of a flag — the one "
-                    "thing this compiler will not do is delete the flag, clear "
-                    "its net, or leave it printed on the wire"
+                    "or route the flag's own lead clear of every foreign net — "
+                    "the one thing this compiler will not do is delete the "
+                    "flag, clear its net, or leave it printed on the wire"
                 ),
             )
 
@@ -7021,12 +7036,9 @@ def _flag_candidate(
     for wire_index, segment in enumerate(drawn.segments):
         if lead_index is not None and wire_index == lead_index:
             continue
-        if segment.net != symbol.net and readability._on_polyline(
-            candidate, list(segment.points)
-        ):
-            return None
         if readability._flag_body_offence(
-            symbol.net, candidate, list(segment.points), glyph
+            symbol.net, candidate, list(segment.points), glyph,
+            wire_net=segment.net,
         ) is not None:
             return None
 
@@ -7046,8 +7058,20 @@ def _flag_candidate(
         lead_index = None
         lead_points = [old, candidate]
     added = lead_points
+    # The run this move adds or replaces is the moving flag's own lead.  A
+    # vertex touch with any foreign or unnamed conductor in either direction
+    # would land the short on the moved lead instead of clearing it; use the
+    # editor's own connection rule so a vertex-free orthogonal crossing stays
+    # legal, as it did before.
+    for wire_index, segment in enumerate(drawn.segments):
+        if wire_index == lead_index:
+            continue
+        if symbol.net and segment.net == symbol.net:
+            continue
+        if readability._segment_links([lead_points, list(segment.points)]):
+            return None
     if readability._flag_body_offence(
-        symbol.net, candidate, lead_points, glyph
+        symbol.net, candidate, lead_points, glyph, wire_net=symbol.net,
     ) is not None:
         return None
     for _name, box in static:
@@ -7062,7 +7086,17 @@ def _flag_candidate(
         other_glyph = _glyph_box(
             other_profile, other.rotation, (other.x, other.y)
         )
-        if other_glyph is not None and readability._first_box_crossing(added, other_glyph) is not None:
+        if other_glyph is None:
+            continue
+        if readability._first_box_crossing(added, other_glyph) is not None:
+            return None
+        # The lead this move adds/replaces belongs to the moving flag.  Every
+        # other glyph measures it with the same clearance and ownership ruler
+        # the finished-page gate will apply to that same added run.
+        if readability._flag_body_offence(
+            other.net, (other.x, other.y), added, other_glyph,
+            wire_net=symbol.net,
+        ) is not None:
             return None
 
     frame = frames[module_id]

@@ -1,0 +1,4 @@
+tests/test_p3_flag_contact.py
+tests/test_p3_rail_stems.py
+tests/test_053b_drawcompiler.py::test_a_rail_the_plan_draws_without_a_flag_is_reported
+tests/test_572a_findings_truth.py::test_h2_a_ground_drawn_as_labels_gets_a_flag_obligation_finding

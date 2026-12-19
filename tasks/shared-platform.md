@@ -659,6 +659,24 @@ VDD/VSS必须被驱动或有本地旗，禁止删脚/隐藏NC/P42坐标/userLock
 - **证据**：`tests/test_700aj_page_size_chain.py`、`evidence/700aj/`。未跑全量四线、
   connector/dsh-plugin/Rust 或真机；这些不得由聚焦绿外推。
 
+## 709B / 709D — 独立原理图页与已放置属性（P2 读回前置）
+
+`load_epru_text` 仍返回 `(text, meta)`，只在目录与 ZIP 识别之后接受恰有一个
+`SCH_PAGE` 的独立 `.esch2`，复用目录坐标转换和引脚 ID 规则，不推断工程身份。
+`collect_placed_attributes` 按源顺序返回不可变的 `PlacedAttribute`；所属页与器件记录 ID
+必须同时匹配，重复属性不合并，文件 y 只转换一次。不改 CLI，也不作绘制决策。
+
+| 离线普通器件 | 兼容基线与反向检查 |
+|---|---|
+| V3 `.epro2` / V4 工程目录 | 归档仍按 ZIP 读取，包括改名的 ZIP；目录的多页边界和原有 PIN 关联不变 |
+| V4 独立页 | 同页单独读与目录内读的引脚、NC、属性坐标一致；无页、双页、仅改后缀均拒绝 |
+| 同号组件跨页 | 不能跨页借父记录，容器、导线和引脚的属性不能冒充器件文字 |
+
+用 `tests/test_709b_standalone_esch2.py`、`tests/test_709d_placed_attr_fidelity.py`
+核对 `build_schematic_model` 与 `collect_symbol_details` 两个消费者的读数。未覆盖在线、
+多板工程、CBB 或宿主落图。回退前先停用依赖这两项接口的读回入口，再撤独立页分支和属性投影，
+保留既有归档、目录读取及其他解析改动。
+
 ## 068F1 供电角色的同节点判定（2026-12-14）
 
 单独复核 `core/symbolprofile.py` 的 `role_siblings`。旧版把 `VBAT` 和其他名称的 `VIN` 都视作同一节点。补脚时，若双方角色都是 `VIN`，按去除首尾空白并转大写后的名称是否为 `VBAT` 分组。`role_of_pin`、符号文件、序列化、命令参数及显式声明不变。此规则没有推断其他电源域是否独立。

@@ -509,7 +509,14 @@ def render_schematic_svg(path: str | Path) -> str:
     if not meta.get('standalone'):
         raise ValueError('expected one standalone .esch2 page')
     layout = collect_page_layout(source)
-    w, h = _source_sheet_size(layout.sheet_attrs)
+    attrs = layout.sheet_attrs
+    if len(layout.sheets) == 1:
+        sheet = next(iter(layout.sheets.values()))
+        if sheet.status == 'invalid':
+            # Invalid declarations are withheld from sheet_attrs. Reuse the
+            # dimension validator to report the original numeric error.
+            attrs = {**sheet.loose, **sheet.attached}
+    w, h = _source_sheet_size(attrs)
     ox, oy = map(_finite, layout.sheet_origin)
     if layout.notes:
         raise ValueError('incomplete wire runs: ' + ', '.join(layout.notes))

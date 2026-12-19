@@ -494,36 +494,40 @@ def test_the_boards_without_a_repeated_designator_match_their_pinned_reading():
     and each board's nine feet were adjudicated against that board's **own PCB
     PAD_NET** (9/9 agree, `.tmp_038g2/host_adjudication.out.txt`,
     `.tmp_038g2/motor-adjudication.out.txt`). Re-pinning is therefore an
-    explicit, evidenced move — not a loosened nail: the set is now 24 boards,
-    the digest still covers net keys and member sets only, and a board moving
-    without that evidence still fails here.
+    explicit, evidenced move — not a loosened nail. The table now covers 24
+    boards (see 552). Its digests describe the whole drawing, not review's
+    product-only projection. Check both, including every retained member.
     """
     recorded = {
         (key, title) for key, titles in UNTOUCHED_BOARDS.items() for title in titles
     }
     checked = 0
-    for key, title, board in _loaded_boards():
+    exclusions = {}
+    for key, title, product in _loaded_boards():
         if (key, title) in recorded:
-            if (key, title) == ("tests/fixtures/级联多电平-驱动模块_2026-09-27.epro2", "Board1"):
-                # Only these four placements explicitly say both Add into BOM=no
-                # and Convert to PCB=no in the source. Check the product reading
-                # independently of the original raw digest; no net may disappear.
-                raw, = build_project_model(REPO / key).boards
-                excluded = {"105C3", "105C6", "U1", "U4"}
-                evidence = board.raw["productExclusions"]
-                assert len(evidence) == len(excluded)
-                assert {row["designator"] for row in evidence} == excluded
-                assert all(row["bom"] == row["pcb"] == "instance" for row in evidence)
-                assert set(board.components) == set(raw.components) - excluded
-                assert {k: sorted(n.pins) for k, n in board.nets.items()} == {
-                    k: sorted(pin for pin in n.pins if pin[0] not in excluded)
-                    for k, n in raw.nets.items()
-                }
-                board = raw
+            board = (_board(build_project_model(REPO / key), title)
+                     if key.endswith(".epro2") else product)
             assert _membership_digest(board) == UNTOUCHED_BOARDS[key][title], (
                 f"{key} [{title}]: a board with no repeated designator moved"
             )
+            rows = product.raw.get("productExclusions", [])
+            excluded = {row["designator"] for row in rows}
+            if rows:
+                assert len(rows) == len(excluded)
+                assert all(row["bom"] == row["pcb"] == "instance" for row in rows)
+                exclusions[key, title] = excluded
+            assert product.components.keys() == board.components.keys() - excluded
+            assert {name: sorted(net.pins) for name, net in product.nets.items()} == {
+                name: sorted(pin for pin in net.pins if pin[0] not in excluded)
+                for name, net in board.nets.items()
+            }, (key, title)
             checked += 1
+    # All four placements explicitly say both “Add into BOM: no” and
+    # “Convert to PCB: no”. The board's PCB contains exactly the other 42.
+    assert exclusions == {
+        ("tests/fixtures/级联多电平-驱动模块_2026-09-27.epro2", "Board1"):
+            {"105C3", "105C6", "U1", "U4"},
+    }
     assert checked == len(recorded) == 24, (
         f"the untouched set is {len(recorded)} boards, {checked} were checked"
     )

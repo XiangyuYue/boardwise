@@ -1,0 +1,12 @@
+# P3 G2b2/3｜预约之后的现场
+
+依据 `evidence/p3/G2b0.md` 及 `g2b-replay-before.json`，同一 `X1.3` 对照，三条路径先有线均 `stale=true`、空场挂旗后 `futureBrushAllowed=true`。这是另两个缺口，不用扩大旗本体、收缩清距、改选题或放弃地旗来消除。原 053b、534、543、548、P5、717 的预约排他、非 native 及通道顺序保留。与 G2b1 和预算批同文件，逐批串行。
+
+1. G2b2：只处理 native 现场重放。`_flag_pins_seats` 的 ordinary 不能以有墙才检查，`_seat_wire_flags`/联合预约走非 ordinary 也需检查，`_rail_flag` 即使取的是同网另一脚的座也要在该脚检查。保留原有逐腿、挡点、同胞、交叉和新墙拒因，复用 `_flag_wire_ruler`、`_flag_room`、G2b1 整条 lead 的邻脚/本体筛选等。**自己的预订不是现挂物**：`_seat_wire_flags` 把 5 余量的 `_flag_box` 放入 `router.flag_walls`，且下一轮 `router.boxes` 有一份；不要把唯一可识别的自身预订挡死，不能移走同位异主、新旗或服务墙。不能用 net 相同当作任意跨旗授权。旧座被撤只走原有梯子或具名拒绝，不要拿掉必需旗、改网、改范围、跨 cluster 或重写路由。原 seat 无冲突时仍用原锚原线。独立合成用例分别撤回三路复检并保留合法正例；主独立复现先画线的三组数据。
+2. G2b3：只处理 native 的后挂墙与局部改尾。`_place_flag` 只把紧框写入 solids/occupied；留给后续路由的 `flag_walls` 复用 `_flag_box` 既有余量（不是把 glyph 几何再改一次），已有墙不重复扩。三处调用含同列联合、普通及 rail；P5 的 monkeypatch 只收位置参数。`_grid_local_seat` 改尾不能导致新穿体，用实际选中的整线检查。守住旧 543i 的几何与具名拒绝。增加实走 `_span_free` 及旧对照，撤墙/改尾两刀，主独立复现空场后画线的三组数据。
+
+G2b3 实测：`evidence/p3/grid_witness.py .tmp_p3_accept/t2a-mut-checked g2b-grid-before.json`。新原生地书，原线 (80,108)→(100,108)→(100,103) 合法，最近格 y=105 离折点仅3，生产尺不允；远格 y=100 可用。旧算法不论远格空/阻都选最近格，`answerOK=false, refusal=None`。把折点改 y=110 的合法对照选105，`answerOK=true`。改后应分别取100、具名拒绝、维持105。不在此探针推断某真题必走吸附。
+
+核对旧 `543i`：直接测试的是无脚 `body=(-10,0,10,19)` 的几何吸附，特意把地旗朝向引线那一侧；两份旧假线在吸附前经现行 `_flag_body_offence` 也都已是 gap=0，并非合法引线经改尾转坏。不能把这个纯几何测试变为完整构造而篡改旧断言。`_grid_local_seat` 的唯一生产调用是 `_rail_flag`；可传回调或可选实测针墙入参，使生产所有 native 改尾都复核，直接调用已有实测单脚时也复核；旧无脚单独几何测试不假装它是生产绘制。切勿靠改图元或间距绕开它。旧 `_place_flag` 外部调用不带 router 参数，145a、P5、labels_see_existing_flags 还有调用探针。点名 `tests/test_053b_drawcompiler.py::test_place_flag_reserves_the_name_row_as_well_as_the_glyph`、`::test_place_flag_reserves_no_row_for_a_ground_flag`、`tests/test_145a_walls.py::test_the_reserved_flag_lane_is_replayed_and_the_page_has_no_crossing`、`::test_a_reserved_lane_is_a_wall_for_another_nets_wire`、`::test_a_wire_run_honours_a_reserved_lane_and_a_flag_lead_is_left_alone`、`tests/test_labels_see_existing_flags.py`。
+
+各批仅 `engines/drawcompiler.py` 与各自独立新测试。执行前受控 cp/SHA；主按工作树预像审、隔离变异并复原。仅 `tools/release_check.py` 点名合法节点，G2b2 以 `test_p5_flag_alternates`、`test_520b2_flag_seat_ladder`、`test_548p70_zero_tail`、`test_717h_legal_lateral_row`、`test_201a_flags`、G2b1 为主，G2b3 加 `test_543i_flag_grid`/`test_543i_edge_guards` 与原 534、P43。后续另行点名 L2。禁止改旧测试/fixtures、git 写、删除、真机、全量、网络及同输入重复计时。
