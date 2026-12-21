@@ -1,5 +1,34 @@
 # Agent 绘制原理图快速入门
 
+**先画图，不默认改引擎。** 先回答“读者要沿哪条线看懂电路，哪些器件依附在这条线上？”
+例如，资料确认两只电阻串联分压、中点并电容到地时，把两只电阻排成主链，电容放在抽头旁。
+看图时应能顺着电阻读到地，也能看清电容接在哪个节点。不要让编译器按位号猜谁是下臂。
+
+## 必须先走统一入口
+
+DeepSeek Harness（DSH）会话先调用 `boardwise_draw_workflow`。DSH 在同一 Session 内拒绝未先调用
+该入口的专用绘制工具。读取它返回的 `requiredReading`，逐项打开工作区文档后再进入绘制。Kimi 和其它
+harness 按相同文件清单阅读本仓库 `boardwise` / `boardwise-draw` skills 与本文。
+
+| 阶段 | 首选工具 | 要确认的结果 |
+|---|---|---|
+| 电气事实 | `boardwise_draw_v4_facts`、`boardwise_draw_explain` | 器件、脚号、网成员和未证明项；不靠旧图猜连通 |
+| 符号 | 实测 `SymbolProfile` | C 号、脚位几何、姿态、文字锚与量法；缺测时停在受阻 |
+| 画法 | Agent 整理 `PresentationSpec` | 按功能分组，明确核心、主链、附件和读向；先画模块，按实际内容定框，再排页 |
+| 候选 | `boardwise_draw_compile` | 读完整返回值、拒因、候选预览，并核对功能拓扑和 P7 视觉检查 |
+| 计划 | `boardwise_draw_plan` | 对保存的候选做离线预检；通过不代表写入或视觉通过 |
+| 原生核验 | `boardwise_bridge` 只读动作；若当前 DSH 注册了 `boardwise_lceda_*`，优先使用对应只读工具 | 活页身份、保存后网表、原生渲染与 DRC 事实 |
+| 离线复查 | `boardwise_draw_lint` | 对同一页的 geometry/render 回放；缺 netlist 时明确披露电气谓词未运行 |
+
+当前 DSH 绘制面没有原理图 apply 工具。只完成事实读取、compile 或 plan 时，回执只能写“待验证”或“受阻”，
+并列出缺少的原生写入/回读环节。任何工具不在当前会话工具清单中，都记录为工具缺口，不猜工具名。
+
+### P7 图面检查
+
+依据 [样式规格中的 P7 拒收清单](schematic-style-spec.md#p7-用户拒收清单)，逐岛检查标签数量与边界、
+整流桥的输入输出方向、反激主功率链和反馈、成对地旗、连接器排列、电阻支路折线，以及 5V→3.3V 的
+输入/稳压/输出顺序和岛间距离。遮住页名与岛名后，独立读图者仍应能指出功能拓扑和能量流向。
+
 先从源网表列出必须顺着实线读通的路径。以反激为例，指明原边开关接变压器的哪只脚、副边如何接整流管和输出电容、分压中点如何接基准与光耦。把要用实线连接的器件归入同一功能岛，在 `PresentationSpec` 写出阅读顺序。分岛决定岛内如何走线，同一张图页可以放多个岛。[绘制专项 SOP](../.agents/skills/boardwise-draw/SKILL.md)
 
 ## 准备符号与输入
@@ -28,6 +57,8 @@ boardwise draw compile --circuit "$spec.circuit.json" --presentation "$spec.pres
 | `top by 24.5 units (islands 'sense', 'compensation')` | 两个岛并列到达上沿。保留真实页框与标题栏，在同页复核两个岛及相邻功率岛的布局。确需分页时记录功能边界和实际冲突。 |
 
 对已有图做局部移动时，通过 `draw move-propose` 生成工作单，再交给 `edit plan --move` 检查适用条件。按计划重验连接并预览。[已支持的局部调整](draw-agent-assets.md) · [混合拒绝回执](../evidence/draw-mixed-refusal/REPORT.md) · [同页越界回执](../evidence/draw-overflow-reading/REPORT.md)
+
+图不对，先查意图是否写清、所用操作是否适用。对比时保留同输入首稿，补充意图后的结果另列，局部调整记为 `agent-adjusted`。只有现有工具确实无法表达或执行所需画法，才带着具体输入、预期和实际结果[另开开发任务](../tasks/draw-line.md)。
 
 ## 绑定目标页、落图和验收
 

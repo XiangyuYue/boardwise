@@ -4,6 +4,57 @@
 > （[`.agents/skills/boardwise-draw/SKILL.md`](../.agents/skills/boardwise-draw/SKILL.md)，与 `.kimi-code/` 副本逐字节相同）；
 > 通用 SOP、真机纪律 R1–R3 与交付三关仍以 [`boardwise` skill](../.agents/skills/boardwise/SKILL.md) 为唯一权威。
 
+**先分清任务。** 以下历史批次记录了当时的修法，不是每张新图的开发清单。
+
+- **绘图能力建设（默认）**：按[绘制入门](../docs/draw-agent-quickstart.md)用现有工具画图。派单写明电路功能、要读通的主链和验收时要看的图面关系。交付看成图、逐脚连通和独立读图，不以补丁数或测试通过数代替。
+- **绘图引擎开发（另立任务）**：按[绘制专项 SOP](../.agents/skills/boardwise-draw/SKILL.md) §6 排除意图遗漏和工具误用后，附上现有接口无法表达的关系或可复现的执行错误，再进入下文工程实现流程。
+
+## 0.6.8 轻量绘制（2026-12-14）
+
+当前按 [068D](draw_lightweight_068.md) 派单。以 712I 四岛版的补偿实线和副边横排为对照。712J 两种合岛均有 16 项硬错误，不再反复改岛名、顺序或阈值试图过关。先验普通电路的默认画法和局部修改，再验 19 件反激图。下文保留第一轮的起点与后续扩页条件。
+
+## 跨题型泛化（2026-12-16，岳明确授权）
+
+当前新增 [713A 跨题型基线](../evidence/713a_draw/REPORT.md)、[713B 停止交接](../evidence/713b_draw/REPORT.md)、[713D 有效对照](../evidence/713d_draw/REPORT.md)、[713E 旗墙归属](../evidence/713e_draw/REPORT.md)、[713F 候选停止](../evidence/713f_draw/CANDIDATE-REPORT.md) 与 [713G 联合座位](713g_parallel_joint_seat.md)。以 LDO、MCU、共地/隔离光耦和反激的匿名化、并联扰动及后续留出拓扑验证通用性。MCU 当前四组合候选族已停止。714A/B 已完成隔离光耦离线分组、独立地旗和 37 项回归，两项地网变异均先红后恢复绿；下一步转 LDO 新型号或反激分区，不继续扩大 MCU 距离扫描。竞品行为逆向只提供可证伪关系，不复制第二套引擎，不把固定 pin1、车道数或页面容量当质量结论。每批仍只含一个缺口，机器、逐脚和视觉分别验收。此前的自动整页反证继续有效，禁止换名复活；本序列不构成任意电路一键成图承诺。
+
+**715A 已补充 LDO 的 IN/OUT 电源脚角色归一化**：只改 `grammar/ldo.py` 的局部 profile，公共 IN/OUT 角色与异网冲突拒绝不变。真实 LDO3 在 UUID 键修正后旧 0/新 1 候选，9/9 脚、三组导体、hard/grammar 全过；邻域 161 passed / 2 skipped，两项映射移除变异各 3 failed，恢复后 6 passed 且 SHA 一致。证据见 [715A 报告](../evidence/715a_draw/REPORT.md)。后续真实符号扩展仍须逐脚回验，不把这条 LDO 局部能力外推为任意文法、视觉或真机通过。
+
+**715B 已固化同网重复脚边界，生产未改**：IN+既有 VIN 同 SUPPLY、OUT+既有 VOUT 同 REG 各 1 候选、10/10 已接脚、三组导体、hard/grammar 为空，证据含 IN/OUT 别名和 one role, one node。全部 8 条通过，邻域 **163 passed / 2 skipped**；IN、OUT 两项变异各 5 failed / 3 passed，新同网用例均变红，恢复后 8 passed 且 SHA 一致。见 [715B 报告](../evidence/715b_draw/REPORT.md)。
+
+**715C 真实 LDO3 离线视觉 fail，未验收**：匿名裁图经独立盲读，两电源轨缺旗、网名和电压不可辨，输入来源与外部去向不清，GND/IN 脚号误读。保存的两条 finding 与 checker 空列表已分开，715A 已加勘误。下一批先解决有依据的电源旗 profile 与轨名，再重编盲读；当前不端图、不写真机。见 [715C 报告](../evidence/715c_draw/REPORT.md)。
+
+**715D 补旗后 C 相对最可读但仍 fail**：B/C 均 1 候选、9/9 脚、三组导体、saved finding 0，C 的 VCC_5V/VCC_3V3/GND 各 1 旗。A/B/C 独立视觉仍全部失败，剩余左侧 IN/GND 走线歧义。下一批只诊断左侧回流，不再调旗名；夹具别名不冒充新实测，生产未改、不端图。见 [715D 报告](../evidence/715d_draw/REPORT.md)。
+
+**715E 左侧 4× 视觉 pass，整页未验收**：同一份 C 布局经独立盲读，U1.1 可追到底部 GND，U1.3 与 C1.1、VCC_5V 同网，支旗与 GND 有可见间隔，IN/GND 无短接。此前小图疑点为分辨率误读，生产与布局未改。下一批只复核同布局的高清整页及 R1/出画去向。见 [715E 报告](../evidence/715e_draw/REPORT.md)。
+
+**715F 离线整页三关通过**：同一未改 C 布局经独立整页盲读，5V 输入、3.3V 输出、C1/C2 去耦、R1 本地泄放与全部地回路均可追踪，主审另核 S-22。生产 compile/readability、9/9 逐脚与三组导体、独立整页视觉分别通过，生产与布局未改。后续转向更多真实拓扑与原生回读，不把夹具别名或离线通过写成真机交付。见 [715F 报告](../evidence/715f_draw/REPORT.md)。
+
+**716A 隔离光耦视觉 fail，未验收**：补 VCC_5V 后 saved finding 0，GND_PRI/GND_SEC 与 12/12 脚保持。PC817 方框圆点缺内部图元，AN excess 140。盲读误称 R2.2=AN、副边无正电源，已按网表校正为 R2.2=OPT_OUT、R2.1=VCC_5V，不把误读当拒因。下一批先接有依据的 PC817 原生图元，安规与真机未做。见 [716A 报告](../evidence/716a_draw/REPORT.md)。
+
+**716B PC817 原生图元使 B 离线三关通过**：A 方框 fail，B 的内部 LED、光敏管、光箭头、支路和交叉项通过；AN 无文字按 S-12 非缺陷，主审 S-22 通过。原生 SHA/primitive/姿态均核验，生产与布局未改，原生历史捕获不冒充当前实测，安规与真机未做。后续转向其它真实拓扑与原生回读。见 [716B 报告](../evidence/716b_draw/REPORT.md)。
+
+**717A MCU 密脚视觉 fail，未验收**：补 VCC_3V3 并启用 native-attr 后 saved finding 0，28 已接脚、52 未提及脚，VCC 旗 11、GND 旗 1。NC 无显式标记，R2 下拉像电源支路，BOOT0_N excess 350，另有 GND excess 310。下一批做 R2/去耦地局部高清和 NC 标记复核，生产未改、真机未做。见 [717A 报告](../evidence/717a_draw/REPORT.md)。
+
+**717B R2/C5 局部 fail，定位为可视贴线**：R2 电气下拉正确，但 C5 VCC 竖线距 R2 本体仅 0.5，R2.2/C5.1 相隔 5；零宽盒无穿越、hard 为空，无电气短接。下一批只修实际线宽下的间隙，长网与 NC 另留。见 [717B 报告](../evidence/717b_draw/REPORT.md)。
+
+**717C R2/C5 可视贴线修复，局部独立视觉 pass**：普通旗标阶梯新增 2 单位外来本体间距偏好与保 S-22 偏置，最小 gap 4.528；生产候选、28 wired、52 未提及脚、saved/hard 保持。关联 focused 90 项通过，两类变异先红恢复。整页 NC、长网和原生未解决。见 [717C 报告](../evidence/717c_draw/REPORT.md)。
+
+**717D NC 合同纠偏**：显式 NC=0，52 是未提及脚，不能打叉冒充设计意图。LayoutPlan/write_preview 无 NC 入口，drawapply 无 NO_CONNECT 写入。717A–C 新增勘误且旧文件不改，当前文档改用 unmentioned。下一步先取得显式设计意图，再走 shared model/CLI 集成锁。见 [717D 报告](../evidence/717d_draw/REPORT.md)。
+
+**717E BOOT0_N 成对标签声明失败**：default/reserved-auto/reserved-straight 均在 C5.1 VCC 旗处 0 候选，未做视觉。生产未改，非全局无解，自动长网策略未完成。下一批做标签/旗标联合通道选位，不再重试 stub 模式。见 [717E 报告](../evidence/717e_draw/REPORT.md)。
+
+**717F 显式 BOOT0_N 标签路径三项视觉 pass**：联合旗标错位、标签属性框预约和同轴优先得到 1 候选、2 个同轴短标签，旧 U 线消失；C5 gap 4.5，逐脚保持。三类变异先红恢复，focused 21+39 通过。自动长网策略、公共地和原生未做。见 [717F 报告](../evidence/717f_draw/REPORT.md)。
+
+**717G 自动过弯标签停止/未验收**：结构触发与来源记录曾过 191+39 focused；主代理发现 C5 横段穿 R2.2 pin wall。guard 后显式 0 候选、自动回 U 线，当前 2 failed, 6 passed。下一步新增通用合法首段方向/横向行，禁删 guard；717F 通过仅属历史 SHA。见 [717G 报告](../evidence/717g_draw/REPORT.md)。
+
+**717H 拒绝 70 外轴，保持停止/未交付**：生产恢复 `9148DD9B…AC4BFD`，≤60 单行、fits 与五腿搜索均无合法候选。主代理上限/pin-wall 3 passed，合并 2 failed, 23 passed。下一步做标签预留与 C4/C5 旗框/GND 走线联合选位或局部座位重排，不扩大预算。见 [717H 报告](../evidence/717h_draw/REPORT.md)。
+
+**717I 局部座位重排通过，717G/F 红项转绿**：branch 件沿行轴外移，完整 build/gate 与墙钟预算复用。C5 左移 10，自动/显式均 1 候选，旗距 10、pin-wall 0、R2 gap 4.5277；独立视觉四项 pass，focused 36 项通过，两类变异先红恢复。下一步转向未见拓扑与声明扰动，不以参考模板冒充泛化。见 [717I 报告](../evidence/717i_draw/REPORT.md)。
+
+**717J 机制对照完成**：学习关系推导、首次适配、成功登记与局部回退，不搬第三方模型；Boardwise 补真实文字包络、独立 readability、逐脚和审计。717K 预注册非 MCU R/C 四输入，验预约因果、真实字形宽度、三成员标签与 P44，拒绝图片相似度指标。见 [机制对照](../evidence/717j_draw/MECHANISM-MAP.md) 与 [试验预注册](../evidence/717j_draw/NEXT-EXPERIMENT.md)。
+
+**717K-K6B HOST_OUT 单项通过，K6C 转 T3 native-off-carrier**：`render_svg` 可选消费真实 `delivery_wires`，缺省与 K5 逐字节一致；T0/T1 的 HOST_OUT 短桩和 name-row 已显示，主 focused **126 passed**。丢线变异 **6 failed, 120 passed**，忽略 name-row **4 failed, 119 passed, 3 errors**，恢复分别 **6/7 passed** 且 SHA 一致。局部独立视觉两臂均 PASS，仅关闭 HOST_OUT。下一批只处理 T3 在 `module_plan` 中 OUT 名字离载体的拒绝，K5 的 GND、支路、S-22、小蓝标和原生/全量未做。见 [K6B 主审](../evidence/717k_draw/K6B-MAIN-REVIEW.md)。
+
 ## Test V4 绘制修复计划（2026-12-05，第一轮进行中）
 
 本轮序列以 Test V4 的实际输入为验收对象。优先让人认出反激，同时让使用 Boardwise 的 Agent 在成功和受阻时都能给出可复核的答案。每轮可拆为多个串行小批，每个小批只改一个缺口。涉及 CLI、bridge、共享合同的工作按[集成锁](shared-platform.md)排。
@@ -153,8 +204,8 @@ CapDecision 只从 shared 公共合同读取；不得靠 import review 或复制
 
 ### 工程实现约束（岳 2026-11-14 补充）
 
-1. **复用现有解释器与绘制规则。** 优先在既有解释器、build/route/flag/text 链上优化，
-   不另起解释器或并行规则体系，不用第二套实现绕开现有缺口。
+1. **仅在已确认的引擎开发任务中改实现。** 复用既有解释器和 build/route/flag/text 链，
+   只修已证明的缺口；不另起并行实现，不为单张图增加特例、候选或评分规则。
 2. **控制模块与代码耦合。** 明确输入、输出与模块职责，减少跨模块内部状态依赖；
    不堆积临时变量、重复派生值和一次性状态。保留能说明含义的命名中间值，
    不为减少变量而把复杂计算塞进长表达式，也不为了拆函数扩大接口。
@@ -190,7 +241,8 @@ CapDecision 只从 shared 公共合同读取；不得靠 import review 或复制
 
 ## 3. 派单规则
 
-1. 一张派单只写一个算法缺口或一个集成点，先写文件域、基线与相邻测试。
+1. 绘图派单写清要解决的读图问题。需要改引擎时另开开发单，每单只补一个通用缺口或集成点，
+   写清文件域、复现基线与相邻测试。
 2. **算法与迁移永不同批**：不改共享 import 时顺手调布局，也不在算法批里做 Rust 翻译。
 3. 需要 shared 电气合同、parser/model/bridge/CLI 变化时，改走 `tasks/shared-platform.md`
    的集成锁；不得把 draw→review 边登记成新 legacy。
