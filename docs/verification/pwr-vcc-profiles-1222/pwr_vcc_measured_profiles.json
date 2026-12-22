@@ -1,0 +1,47 @@
+{
+  "kind": "boardwise-symbol-profile-set",
+  "profileVersion": 1,
+  "description": "V4 live-measured rail flag profiles for PWR-VCC_5V and PWR-VCC_3V3 (net names VCC_5V and VCC_3V3). Merge explicitly into a base profiles.json library before draw compile/plan/apply; additive and opt-in so existing library hashes and baseline layouts do not move.",
+  "profiles": [
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "PWR-VCC_5V",
+      "title": "Rail flag for VCC_5V (Power family, live-measured on V4 2026-12-22)",
+      "body": [
+        -5.5,
+        0.0,
+        5.5,
+        10.5
+      ],
+      "pins": [],
+      "source": "measured on live EasyEDA Pro V4.1.123 on 2026-12-22 in scratch project /test v4 (projectUuid 1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b), calibration page bw_flag_cal (pageUuid e8516dcaf2bf1d34, schematic Schematic2 e5fda5bc45dc38c8, A4 sheet [0,0,1170,825]). Placed via the exact draw apply rail path: sch.place_power(kind='Power', net=<net>, x, y, rotation=R, mirror=False, pageUuid=...). On V4 place_power(kind='Power') resolves every rail net to host symbol 'Power-5V' (symbolUuid a7e66288f8b095b4, deviceUuid 7420e39dc0cef7f7, libraryUuid 0819f05c4eef4c71ace90d822a990e87); the rail identity is carried and drawn by the flag's Global Net Name / Name text (parser flag_facts key='Global Net Name'). This is host kind-keyed glyph selection, measured per net here, NOT an unverified geometry clone from another flag. Connection point: sch.component_pins returns pin 1 at exactly the placement origin (X,Y) (PinLength=5); electrical proof on boardwise's parsed ProjectModel of the saved project: a wire from origin (210,350) resolves in wire_nets to ('VCC_3V3',) while an untouched parallel wire 30 units away resolves to independent ('NET63',). Origin and body frame: sch.geometry coordinates are y-up (source COMPONENT stores y=-Y); at editor rotation 0 (plan rotation 0 via editor_pose) pinless flag_glyph_box folds body with rail offset 0 (pose_box(body, rotation=plan_rotation)), so body [-5.5,0.0,5.5,10.5] reserves [X-5.5, Y, X+5.5, Y+10.5] at plan rotation 0 and [X-5.5, Y-10.5, X+5.5, Y] at plan rotation 180. Specific to PWR-VCC_5V: measured for net VCC_5V on both rot 0 and rot 180 instances.",
+      "notes": [
+        "measured: VCC_5V editor rotation=0 at (210,130) (instance 088a648025c7cdd4): host component bbox [204.5,134.5,215.5,140.5] = relative [X-5.5, Y+4.5, X+5.5, Y+10.5]; pin 1 at (210,130) Rotation=270 PinLength=5 PrimitiveId 088a648025c7cdd4-e11; Name text 'VCC_5V' bbox [196.3828125,140,223.6171875,148] = relative Y+10..Y+18, align CENTER_BOTTOM (Global Net Name = VCC_5V).",
+        "measured: VCC_5V editor rotation=180 at (490,500) (instance a5995c3642f237de): host component bbox [484.5,489.5,495.5,495.5] = relative [X-5.5, Y-10.5, X+5.5, Y-4.5]; pin 1 at (490,500) Rotation=90 PinLength=5; Name text bbox [476.3828125,482,503.6171875,490] = relative Y-18..Y-10, align CENTER_TOP (text upright in both poses).",
+        "kept pinless (pins=[]) deliberately, same contract as PWR-HVDC / PWR-SEC_12V: pins=[] marks a conventional pinless flag whose origin is the connection point; texts= omitted so compiler flag-name reservation stays identical to existing rail profiles (measured Name text envelope stated in notes above).",
+        "provenance / title-block check: an earlier trial VCC_5V rot=180 at (490,130) overlapped the page's real title-block keepout [460,10,1160,190] and was deleted by id (sch.delete_primitives deleted=['1baab0bd7981fb54']) and re-placed at (490,500); final 4-flag page passes read-only draw preflight (ok=True, pageBox [0,0,1170,825], keepouts [[460,10,1160,190]]) and all 4 flags plus their Name text boxes lie strictly outside keepouts. Raw render PNG and .epro2 export stay local in .tmp_pwrcal_1222/ (title block carries a scene label, excluded per R4b)."
+      ]
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "PWR-VCC_3V3",
+      "title": "Rail flag for VCC_3V3 (Power family, live-measured on V4 2026-12-22)",
+      "body": [
+        -5.5,
+        0.0,
+        5.5,
+        10.5
+      ],
+      "pins": [],
+      "source": "measured on live EasyEDA Pro V4.1.123 on 2026-12-22 in scratch project /test v4 (projectUuid 1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b), calibration page bw_flag_cal (pageUuid e8516dcaf2bf1d34, schematic Schematic2 e5fda5bc45dc38c8, A4 sheet [0,0,1170,825]). Placed via the exact draw apply rail path: sch.place_power(kind='Power', net=<net>, x, y, rotation=R, mirror=False, pageUuid=...). On V4 place_power(kind='Power') resolves every rail net to host symbol 'Power-5V' (symbolUuid a7e66288f8b095b4, deviceUuid 7420e39dc0cef7f7, libraryUuid 0819f05c4eef4c71ace90d822a990e87); the rail identity is carried and drawn by the flag's Global Net Name / Name text (parser flag_facts key='Global Net Name'). This is host kind-keyed glyph selection, measured per net here, NOT an unverified geometry clone from another flag. Connection point: sch.component_pins returns pin 1 at exactly the placement origin (X,Y) (PinLength=5); electrical proof on boardwise's parsed ProjectModel of the saved project: a wire from origin (210,350) resolves in wire_nets to ('VCC_3V3',) while an untouched parallel wire 30 units away resolves to independent ('NET63',). Origin and body frame: sch.geometry coordinates are y-up (source COMPONENT stores y=-Y); at editor rotation 0 (plan rotation 0 via editor_pose) pinless flag_glyph_box folds body with rail offset 0 (pose_box(body, rotation=plan_rotation)), so body [-5.5,0.0,5.5,10.5] reserves [X-5.5, Y, X+5.5, Y+10.5] at plan rotation 0 and [X-5.5, Y-10.5, X+5.5, Y] at plan rotation 180. Specific to PWR-VCC_3V3: measured for net VCC_3V3 on both rot 0 and rot 180 instances.",
+      "notes": [
+        "measured: VCC_3V3 editor rotation=0 at (210,350) (instance 0504fcaa6d5fd2ac): host component bbox [204.5,354.5,215.5,360.5] = relative [X-5.5, Y+4.5, X+5.5, Y+10.5]; pin 1 at (210,350) Rotation=270 PinLength=5 PrimitiveId 0504fcaa6d5fd2ac-e11; Name text 'VCC_3V3' bbox [194.436279296875,360,225.563720703125,368] = relative Y+10..Y+18, align CENTER_BOTTOM (Global Net Name = VCC_3V3). This exact origin also served the wire_nets connection-point proof (wire 930ac01bf8de0b57 -> ('VCC_3V3',)).",
+        "measured: VCC_3V3 editor rotation=180 at (490,350) (instance d0d4e95a5cb3d4d0): host component bbox [484.5,339.5,495.5,345.5] = relative [X-5.5, Y-10.5, X+5.5, Y-4.5]; pin 1 at (490,350) Rotation=90 PinLength=5; Name text bbox [474.436279296875,332,505.563720703125,340] = relative Y-18..Y-10, align CENTER_TOP (text upright in both poses).",
+        "kept pinless (pins=[]) deliberately, same contract as PWR-HVDC / PWR-SEC_12V: pins=[] marks a conventional pinless flag whose origin is the connection point; texts= omitted so compiler flag-name reservation stays identical to existing rail profiles (measured Name text envelope stated in notes above).",
+        "host glyph sharing is native V4 behavior: VCC_3V3, VCC_5V and the board's pre-existing rail VBUS_FUSED all land on symbol 'Power-5V' via sch.place_power(kind='Power'), each carrying its own net in Global Net Name (parser flag_facts class='power' for each net)."
+      ]
+    }
+  ]
+}

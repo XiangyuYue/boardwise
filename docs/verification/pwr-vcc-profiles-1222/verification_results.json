@@ -1,0 +1,609 @@
+{
+  "cases": {
+    "ldo": {
+      "baseline_orig_lib_orig_spec": {
+        "candidate_count": 1,
+        "compiler_ok": true,
+        "flag_count": 1,
+        "flag_kind_errors": [],
+        "flags": [
+          {
+            "kind": "Ground",
+            "net": "GND",
+            "symbol_ref": "PWR-GND",
+            "x": 330.0,
+            "y": 570.0
+          }
+        ],
+        "geometrySha256": "2f28c4741fb94be4b9df8a0c3b90c4a4de07dadf3330656bf2a78ef2c88981d3",
+        "grammar_count": 2,
+        "grammar_sample": [
+          "[grammar-obligation-missing] circuitSpec.nets[VCC_5V]: power net 'VCC_5V' is drawn without a power flag — a rail is named by its own flag at the pin it supplies, and text alone leaves the reader chasing a name (069 sec.7)",
+          "[grammar-obligation-missing] circuitSpec.nets[VCC_3V3]: power net 'VCC_3V3' is drawn without a power flag — a rail is named by its own flag at the pin it supplies, and text alone leaves the reader chasing a name (069 sec.7)"
+        ],
+        "hard_count": 0,
+        "hard_sample": [],
+        "label_count": 0,
+        "label_nets": [],
+        "ok": true,
+        "pin_audit": {
+          "declared": 10,
+          "exact": 10,
+          "placed": 10,
+          "scope_match": 10,
+          "unmentioned_count": 0,
+          "wired": 10
+        },
+        "soft_metrics": {
+          "bends": 7.0,
+          "crossings": 1.0,
+          "min_text_gap": 0.0,
+          "occupied_ratio": 0.00723682186341872,
+          "unaligned_part_pairs": 5.0,
+          "whitespace_ratio": 0.9927631781365813,
+          "wire_length": 890.0
+        }
+      },
+      "merged_lib_orig_spec_only": {
+        "candidate_count": 0,
+        "compiler_ok": false,
+        "refusal_sample": [
+          "net 'GND' has no room for a flag lead on C1.2 at (120, 605). The symbol's value row '10uF/16V' at (115, 600)-(145.995, 610) strictly encloses the pin tip. Every lead would start inside the text box. — and the name had nowhere to go either: 3 net(s) were already downgraded from a wire to a name at ea",
+          "net 'GND' has no room for a flag lead on C1.2 at (120, 715). The symbol's value row '10uF/16V' at (115, 710)-(145.995, 720) strictly encloses the pin tip. Every lead would start inside the text box. — and the name had nowhere to go either: 3 net(s) were already downgraded from a wire to a name at ea",
+          "net 'GND' has no room for a flag lead on C1.2 at (120, 605). The symbol's value row '10uF/16V' at (115, 600)-(145.995, 610) strictly encloses the pin tip. Every lead would start inside the text box. — and the name had nowhere to go either: 3 net(s) were already downgraded from a wire to a name at ea",
+          "net 'GND' has no room for a flag lead on C1.2 at (120, 605). The symbol's value row '10uF/16V' at (115, 600)-(145.995, 610) strictly encloses the pin tip. Every lead would start inside the text box. — and the name had nowhere to go either: 3 net(s) were already downgraded from a wire to a name at ea"
+        ],
+        "rejected_count": 8
+      },
+      "merged_lib_with_overlay": {
+        "candidate_count": 2,
+        "compiler_ok": true,
+        "flag_count": 4,
+        "flag_kind_errors": [],
+        "flags": [
+          {
+            "kind": "Power",
+            "net": "VCC_3V3",
+            "symbol_ref": "PWR-VCC_3V3",
+            "x": 150.0,
+            "y": 700.0
+          },
+          {
+            "kind": "Power",
+            "net": "VCC_3V3",
+            "symbol_ref": "PWR-VCC_3V3",
+            "x": 290.0,
+            "y": 755.0
+          },
+          {
+            "kind": "Power",
+            "net": "VCC_5V",
+            "symbol_ref": "PWR-VCC_5V",
+            "x": 180.0,
+            "y": 760.0
+          },
+          {
+            "kind": "Ground",
+            "net": "GND",
+            "symbol_ref": "PWR-GND",
+            "x": 260.0,
+            "y": 650.0
+          }
+        ],
+        "geometrySha256": "890f84abee51a8d9fbaac9530c46b793de1deebe055dc15f930048f459ce3d48",
+        "grammar_count": 0,
+        "grammar_sample": [],
+        "hard_count": 0,
+        "hard_sample": [],
+        "label_count": 0,
+        "label_nets": [],
+        "ok": true,
+        "pin_audit": {
+          "declared": 10,
+          "exact": 10,
+          "placed": 10,
+          "scope_match": 10,
+          "unmentioned_count": 0,
+          "wired": 10
+        },
+        "soft_metrics": {
+          "bends": 8.0,
+          "crossings": 0.0,
+          "min_text_gap": 0.0,
+          "occupied_ratio": 0.008542391489965665,
+          "unaligned_part_pairs": 4.0,
+          "whitespace_ratio": 0.9914576085100343,
+          "wire_length": 780.0
+        }
+      },
+      "overlay_applied": {
+        "sidePreferences": {
+          "output": "bottom"
+        },
+        "textPlacement": "native-attr"
+      }
+    },
+    "mcu": {
+      "baseline_orig_lib_orig_spec": {
+        "candidate_count": 1,
+        "compiler_ok": true,
+        "flag_count": 1,
+        "flag_kind_errors": [],
+        "flags": [
+          {
+            "kind": "Ground",
+            "net": "GND",
+            "symbol_ref": "PWR-GND",
+            "x": 635.0,
+            "y": 540.0
+          }
+        ],
+        "geometrySha256": "3705975c171c105595c8272fed6903e22eb836a5e1d349af34a46f66c03a42c7",
+        "grammar_count": 1,
+        "grammar_sample": [
+          "[grammar-obligation-missing] circuitSpec.nets[VCC_3V3]: power net 'VCC_3V3' is drawn without a power flag — a rail is named by its own flag at the pin it supplies, and text alone leaves the reader chasing a name (069 sec.7)"
+        ],
+        "hard_count": 0,
+        "hard_sample": [],
+        "label_count": 0,
+        "label_nets": [],
+        "ok": true,
+        "pin_audit": {
+          "declared": 26,
+          "exact": 5,
+          "placed": 80,
+          "scope_match": 26,
+          "unmentioned_count": 54,
+          "wired": 26
+        },
+        "soft_metrics": {
+          "bends": 16.0,
+          "crossings": 7.0,
+          "min_text_gap": 0.0,
+          "occupied_ratio": 0.06501442545561219,
+          "unaligned_part_pairs": 23.0,
+          "whitespace_ratio": 0.9349855745443878,
+          "wire_length": 3505.0
+        }
+      },
+      "merged_lib_orig_spec_only": {
+        "candidate_count": 0,
+        "compiler_ok": false,
+        "refusal_sample": [
+          "net 'GND' has no room for a flag lead on C1.2 at (355, 555). The symbol's value row '100nF' at (350, 550)-(370.266, 560) strictly encloses the pin tip. Every lead would start inside the text box. — and the name had nowhere to go either: 1 net(s) were already downgraded from a wire to a name at each ",
+          "the relation left-of(C6, U1) is not honoured by the shape of U1's own symbol — the pin the branch hangs off, U1.15 on net GND, sits at (320, 595), which is not to the left of U1's origin (225, 580), so the branch this symbol allows lands on the wrong side of it: measured (380, 660) and (225, 580), a",
+          "the relation near(C5, U1) is not honoured by the placement this variant chose (no lock is involved) — U1 and C5 are not where the relation asks: measured (115, 585) and (435, 585), and the constraint's own reason is \"098 sec.2: C5 hangs off its own pin of U1 and reads as this IC's local topology — b",
+          "net 'GND' has no room for a flag lead on C1.2 at (355, 555). The symbol's value row '100nF' at (350, 550)-(370.266, 560) strictly encloses the pin tip. Every lead would start inside the text box. — and the name had nowhere to go either: 1 net(s) were already downgraded from a wire to a name at each "
+        ],
+        "rejected_count": 8
+      },
+      "merged_lib_with_overlay": {
+        "candidate_count": 1,
+        "compiler_ok": true,
+        "flag_count": 12,
+        "flag_kind_errors": [],
+        "flags": [
+          {
+            "kind": "Power",
+            "net": "VCC_3V3",
+            "symbol_ref": "PWR-VCC_3V3",
+            "x": 355.0,
+            "y": 615.0
+          },
+          {
+            "kind": "Power",
+            "net": "VCC_3V3",
+            "symbol_ref": "PWR-VCC_3V3",
+            "x": 295.0,
+            "y": 615.0
+          },
+          {
+            "kind": "Power",
+            "net": "VCC_3V3",
+            "symbol_ref": "PWR-VCC_3V3",
+            "x": 235.0,
+            "y": 615.0
+          },
+          {
+            "kind": "Power",
+            "net": "VCC_3V3",
+            "symbol_ref": "PWR-VCC_3V3",
+            "x": 175.0,
+            "y": 615.0
+          },
+          {
+            "kind": "Power",
+            "net": "VCC_3V3",
+            "symbol_ref": "PWR-VCC_3V3",
+            "x": 145.0,
+            "y": 645.0
+          },
+          {
+            "kind": "Power",
+            "net": "VCC_3V3",
+            "symbol_ref": "PWR-VCC_3V3",
+            "x": 300.0,
+            "y": 745.0
+          },
+          {
+            "kind": "Power",
+            "net": "VCC_3V3",
+            "symbol_ref": "PWR-VCC_3V3",
+            "x": 385.0,
+            "y": 572.5
+          },
+          {
+            "kind": "Power",
+            "net": "VCC_3V3",
+            "symbol_ref": "PWR-VCC_3V3",
+            "x": 385.0,
+            "y": 480.0
+          },
+          {
+            "kind": "Power",
+            "net": "VCC_3V3",
+            "symbol_ref": "PWR-VCC_3V3",
+            "x": 415.0,
+            "y": 395.0
+          },
+          {
+            "kind": "Power",
+            "net": "VCC_3V3",
+            "symbol_ref": "PWR-VCC_3V3",
+            "x": 635.0,
+            "y": 600.0
+          },
+          {
+            "kind": "Power",
+            "net": "VCC_3V3",
+            "symbol_ref": "PWR-VCC_3V3",
+            "x": 635.0,
+            "y": 760.0
+          },
+          {
+            "kind": "Ground",
+            "net": "GND",
+            "symbol_ref": "PWR-GND",
+            "x": 635.0,
+            "y": 540.0
+          }
+        ],
+        "geometrySha256": "a8c7951b11f0b7eee9ce69bd889c870a797f6e13c3f5456f289766394ef20733",
+        "grammar_count": 0,
+        "grammar_sample": [],
+        "hard_count": 0,
+        "hard_sample": [],
+        "label_count": 0,
+        "label_nets": [],
+        "ok": true,
+        "pin_audit": {
+          "declared": 26,
+          "exact": 5,
+          "placed": 80,
+          "scope_match": 26,
+          "unmentioned_count": 54,
+          "wired": 26
+        },
+        "soft_metrics": {
+          "bends": 21.0,
+          "crossings": 1.0,
+          "min_text_gap": 0.0,
+          "occupied_ratio": 0.06995249141524887,
+          "unaligned_part_pairs": 23.0,
+          "whitespace_ratio": 0.9300475085847512,
+          "wire_length": 3137.5
+        }
+      },
+      "overlay_applied": {
+        "textPlacement": "native-attr"
+      }
+    },
+    "opto_default": {
+      "baseline_orig_lib_orig_spec": {
+        "candidate_count": 1,
+        "compiler_ok": true,
+        "flag_count": 1,
+        "flag_kind_errors": [],
+        "flags": [
+          {
+            "kind": "Ground",
+            "net": "GND",
+            "symbol_ref": "PWR-GND",
+            "x": 385.0,
+            "y": 675.0
+          }
+        ],
+        "geometrySha256": "4072c941b7b03d596b67b3ae626b25d616f3622d3b620c868fc71cd9d3a9ee38",
+        "grammar_count": 1,
+        "grammar_sample": [
+          "[grammar-obligation-missing] circuitSpec.nets[VCC_5V]: power net 'VCC_5V' is drawn without a power flag — a rail is named by its own flag at the pin it supplies, and text alone leaves the reader chasing a name (069 sec.7)"
+        ],
+        "hard_count": 0,
+        "hard_sample": [],
+        "label_count": 6,
+        "label_nets": [
+          "OPT_OUT",
+          "SIG",
+          "VCC_5V"
+        ],
+        "ok": true,
+        "pin_audit": {
+          "declared": 12,
+          "exact": 12,
+          "placed": 12,
+          "scope_match": 12,
+          "unmentioned_count": 0,
+          "wired": 12
+        },
+        "soft_metrics": {
+          "bends": 5.0,
+          "crossings": 0.0,
+          "min_text_gap": 0.0,
+          "occupied_ratio": 0.007121592765711443,
+          "unaligned_part_pairs": 7.0,
+          "whitespace_ratio": 0.9928784072342886,
+          "wire_length": 515.0
+        }
+      },
+      "merged_lib_orig_spec_only": {
+        "candidate_count": 1,
+        "compiler_ok": true,
+        "flag_count": 2,
+        "flag_kind_errors": [],
+        "flags": [
+          {
+            "kind": "Power",
+            "net": "VCC_5V",
+            "symbol_ref": "PWR-VCC_5V",
+            "x": 210.0,
+            "y": 690.0
+          },
+          {
+            "kind": "Ground",
+            "net": "GND",
+            "symbol_ref": "PWR-GND",
+            "x": 385.0,
+            "y": 675.0
+          }
+        ],
+        "geometrySha256": "a38206c053b91c2f05a123a0db51f16cbd93994546b3b0ef47b01e7b7bc165b3",
+        "grammar_count": 0,
+        "grammar_sample": [],
+        "hard_count": 0,
+        "hard_sample": [],
+        "label_count": 5,
+        "label_nets": [
+          "OPT_OUT",
+          "SIG"
+        ],
+        "ok": true,
+        "pin_audit": {
+          "declared": 12,
+          "exact": 12,
+          "placed": 12,
+          "scope_match": 12,
+          "unmentioned_count": 0,
+          "wired": 12
+        },
+        "soft_metrics": {
+          "bends": 12.0,
+          "crossings": 1.0,
+          "min_text_gap": 0.0,
+          "occupied_ratio": 0.007100427788874563,
+          "unaligned_part_pairs": 7.0,
+          "whitespace_ratio": 0.9928995722111255,
+          "wire_length": 675.0
+        }
+      },
+      "merged_lib_with_overlay": {
+        "candidate_count": 1,
+        "compiler_ok": true,
+        "flag_count": 2,
+        "flag_kind_errors": [],
+        "flags": [
+          {
+            "kind": "Power",
+            "net": "VCC_5V",
+            "symbol_ref": "PWR-VCC_5V",
+            "x": 210.0,
+            "y": 690.0
+          },
+          {
+            "kind": "Ground",
+            "net": "GND",
+            "symbol_ref": "PWR-GND",
+            "x": 385.0,
+            "y": 675.0
+          }
+        ],
+        "geometrySha256": "a38206c053b91c2f05a123a0db51f16cbd93994546b3b0ef47b01e7b7bc165b3",
+        "grammar_count": 0,
+        "grammar_sample": [],
+        "hard_count": 0,
+        "hard_sample": [],
+        "label_count": 5,
+        "label_nets": [
+          "OPT_OUT",
+          "SIG"
+        ],
+        "ok": true,
+        "pin_audit": {
+          "declared": 12,
+          "exact": 12,
+          "placed": 12,
+          "scope_match": 12,
+          "unmentioned_count": 0,
+          "wired": 12
+        },
+        "soft_metrics": {
+          "bends": 12.0,
+          "crossings": 1.0,
+          "min_text_gap": 0.0,
+          "occupied_ratio": 0.007100427788874563,
+          "unaligned_part_pairs": 7.0,
+          "whitespace_ratio": 0.9928995722111255,
+          "wire_length": 675.0
+        }
+      },
+      "overlay_applied": {}
+    },
+    "opto_three_fields": {
+      "baseline_orig_lib_orig_spec": {
+        "candidate_count": 3,
+        "compiler_ok": true,
+        "flag_count": 1,
+        "flag_kind_errors": [],
+        "flags": [
+          {
+            "kind": "Ground",
+            "net": "GND",
+            "symbol_ref": "PWR-GND",
+            "x": 405.0,
+            "y": 640.0
+          }
+        ],
+        "geometrySha256": "f2857edfb91dd676d78cffad89d1b34baae3676ff104beaf9f3935a10e38f6e7",
+        "grammar_count": 1,
+        "grammar_sample": [
+          "[grammar-obligation-missing] circuitSpec.nets[VCC_5V]: power net 'VCC_5V' is drawn without a power flag — a rail is named by its own flag at the pin it supplies, and text alone leaves the reader chasing a name (069 sec.7)"
+        ],
+        "hard_count": 0,
+        "hard_sample": [],
+        "label_count": 2,
+        "label_nets": [
+          "SIG",
+          "VCC_5V"
+        ],
+        "ok": true,
+        "pin_audit": {
+          "declared": 12,
+          "exact": 12,
+          "placed": 12,
+          "scope_match": 12,
+          "unmentioned_count": 0,
+          "wired": 12
+        },
+        "soft_metrics": {
+          "bends": 3.0,
+          "crossings": 0.0,
+          "min_text_gap": 0.0,
+          "occupied_ratio": 0.005290720531488421,
+          "unaligned_part_pairs": 8.0,
+          "whitespace_ratio": 0.9947092794685116,
+          "wire_length": 435.0
+        }
+      },
+      "merged_lib_orig_spec_only": {
+        "candidate_count": 3,
+        "compiler_ok": true,
+        "flag_count": 2,
+        "flag_kind_errors": [],
+        "flags": [
+          {
+            "kind": "Power",
+            "net": "VCC_5V",
+            "symbol_ref": "PWR-VCC_5V",
+            "x": 315.0,
+            "y": 775.0
+          },
+          {
+            "kind": "Ground",
+            "net": "GND",
+            "symbol_ref": "PWR-GND",
+            "x": 405.0,
+            "y": 640.0
+          }
+        ],
+        "geometrySha256": "e5cd744864cc53390236c738b1fd7f06aa34b4ba2924b283d7aad69be84ff208",
+        "grammar_count": 0,
+        "grammar_sample": [],
+        "hard_count": 0,
+        "hard_sample": [],
+        "label_count": 1,
+        "label_nets": [
+          "SIG"
+        ],
+        "ok": true,
+        "pin_audit": {
+          "declared": 12,
+          "exact": 12,
+          "placed": 12,
+          "scope_match": 12,
+          "unmentioned_count": 0,
+          "wired": 12
+        },
+        "soft_metrics": {
+          "bends": 3.0,
+          "crossings": 0.0,
+          "min_text_gap": 0.0,
+          "occupied_ratio": 0.005269555554651542,
+          "unaligned_part_pairs": 8.0,
+          "whitespace_ratio": 0.9947304444453484,
+          "wire_length": 465.0
+        }
+      },
+      "merged_lib_with_overlay": {
+        "candidate_count": 3,
+        "compiler_ok": true,
+        "flag_count": 2,
+        "flag_kind_errors": [],
+        "flags": [
+          {
+            "kind": "Power",
+            "net": "VCC_5V",
+            "symbol_ref": "PWR-VCC_5V",
+            "x": 315.0,
+            "y": 775.0
+          },
+          {
+            "kind": "Ground",
+            "net": "GND",
+            "symbol_ref": "PWR-GND",
+            "x": 405.0,
+            "y": 640.0
+          }
+        ],
+        "geometrySha256": "e5cd744864cc53390236c738b1fd7f06aa34b4ba2924b283d7aad69be84ff208",
+        "grammar_count": 0,
+        "grammar_sample": [],
+        "hard_count": 0,
+        "hard_sample": [],
+        "label_count": 1,
+        "label_nets": [
+          "SIG"
+        ],
+        "ok": true,
+        "pin_audit": {
+          "declared": 12,
+          "exact": 12,
+          "placed": 12,
+          "scope_match": 12,
+          "unmentioned_count": 0,
+          "wired": 12
+        },
+        "soft_metrics": {
+          "bends": 3.0,
+          "crossings": 0.0,
+          "min_text_gap": 0.0,
+          "occupied_ratio": 0.005269555554651542,
+          "unaligned_part_pairs": 8.0,
+          "whitespace_ratio": 0.9947304444453484,
+          "wire_length": 465.0
+        }
+      },
+      "overlay_applied": {}
+    }
+  },
+  "kind": "pwr-vcc-measured-profiles-offline-verification",
+  "profile_pack_sha256": "9c99df540a4e1a5513dd1166b3e4289e3bee1495c5dbd3d84d4db552b3e4d224",
+  "ruler": {
+    "checker": "readability.check with grammar_checker=drawcompiler.check_grammar",
+    "page_box": [
+      0.0,
+      0.0,
+      1170.0,
+      825.0
+    ],
+    "time_budget_s": 15.0
+  }
+}

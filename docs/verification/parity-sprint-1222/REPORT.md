@@ -118,7 +118,7 @@
 
 ### 7.1 剩余技术差距（按优先级）
 
-1. **电源旗符号实测 profile**：`PWR-VCC_5V` / `PWR-VCC_3V3` 的真实符号 profile 测量与入库（须在 V4 `test v4` 真机测量），消除 LDO/MCU/光耦剩余 `grammar` 非零。
+1. ~~电源旗符号实测 profile~~ **（已于 2026-12-22 夜在 `/test v4` 真机实测完成并入库跟踪，见 `docs/verification/pwr-vcc-profiles-1222/REPORT.md`）**：`PWR-VCC_5V`/`PWR-VCC_3V3` 实测 profile 与合并助手、overlay 已就绪；离线生产尺下光耦（零额外声明）、MCU（`native-attr`）、LDO（`native-attr` + `sidePreferences.output=bottom`）`grammar` 均归零、`hard=0`、连通达标（离线层）。剩余为整页原生落图三关验证与上游默认出单链接入。
 2. **Test V4 反激「一眼认出反激」默认泛化**：解决四岛默认首稿的 15 条 `grammar relation-broken`、跨岛 `COMP` 连接与岛内绕行，在不往编译器堆补丁的前提下优先从分岛/`PresentationSpec` 声明策略上游突破。
 3. **零声明默认泛化比例提升**：把目前依赖 `enrich_auto_first_draft` 显式 opt-in 的规则，评估哪些可安全进入 Agent 默认出单链路（仍不直接改默认 `propose()` 的裸行为合同）。
 4. **`SP2GAP`/`SP3` 类局部几何缺口**：只在证明是明确缺口且不破坏既有 31 题哈希/合同时再评估最小补法，否则维持上游声明绕行。
@@ -126,6 +126,6 @@
 
 ### 7.2 需岳拍板事项
 
-1. 电源旗真机测量目标工程已确认为 V4 `test v4`（2026-12-22 23:15 岳裁定：`/test v4` 为 V4 测试工程，`test`/`test2` 为老版本工程；daemon 默认写白名单与文档已同步改为 `test v4`）。
+1. ~~电源旗真机测量目标工程~~ 已完成：`/test v4`（岳 2026-12-22 裁定），daemon 默认写白名单已改 `test v4`，`PWR-VCC_5V`/`PWR-VCC_3V3` 实测 profile 已入库（`docs/verification/pwr-vcc-profiles-1222/`）。下一步请确认是否授权在 `/test v4` 新页做 LDO/MCU/光耦**整页原生落图三关**验证。
 2. `0.6.9 RC.1` 版本号 bump 与发布时机（当前保持 `0.6.8`）。
 3. `push` 时机（当前本地领先 `origin/main` 16 个提交，全部未 push），以及判废未合入 worktree `.tmp_wt/tall-decap-column-1222` 与分支 `task/tall-decap-column-1222` 是否允许回收/删除。

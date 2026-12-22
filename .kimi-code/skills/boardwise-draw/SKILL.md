@@ -145,7 +145,7 @@ core 岛里、与反馈件共享网）；`side: "bottom"` 只把反馈岛放到�
   - `host_text`：需传 `profiles`；宿主 profile ≥3 脚且全朝同一水平侧（全 `left` 或全 `right`）时，把该 `core` 的 `partTexts` 写到**引脚朝向对侧**（默认文字模式下让开脚轴出线走廊）。
   - 调用方式（Python 具名导入 `enrich_auto_first_draft`）：把返回的 enriched `PresentationSpec` 照常传给现有 `draw compile` 链；**不新增未注册 CLI 命令**。报告时写明是「显式上游声明后的自动编译结果」，不得写成零声明裸编译默认能力或真机通过。
 - 实测边界（2026-12-22 本地 `main` 离线原尺，1170×825、1 档、1 候选、5s）：`P01–P08` + 7 个留出共 **15/15** 在上述显式上游声明下 `hard=0`、0 网络标签、信号与回流首段沿引脚轴直出（`_axis_stem_defects` 全空）、0 交叉。未声明 `seriesBranches` 的 `first` 裸输入仍由上游派生后才内联；**离线灰框预览非原生字锚/非原生 symbol art，未做真机落图**。
-- 光耦值框/标签框的三字段配方（全为已有字段）：默认文字模式下单独 `partTexts` 可能让旗引线退化；光耦类可试 `textPlacement="native-attr"` + `labelPolicy.highFanout="wire"` + `partTexts`（宿主如 `"U1": "above"`）。离线实测 SIG 标签中心偏移 53.25 → 17.75、值框间隙 -2.5（压本体）→ +10.5、`OPT_OUT` 连续实线 3/3、0 交叉。若 `VCC` 等电源仍缺旗，先查 `CircuitSpec` 网 `class` 是否为 `power` 以及 `profiles` 是否缺 `PWR-<网名>` 旗标符号 profile——**缺 `PWR-*` profile 属上游符号库资产缺口**；克隆其它旗 profile 只能作标注未验证身份的离线替身，**禁止冒充已实测 profile 落真机**。
+- 光耦值框/标签框的三字段配方（全为已有字段）：默认文字模式下单独 `partTexts` 可能让旗引线退化；光耦类可试 `textPlacement="native-attr"` + `labelPolicy.highFanout="wire"` + `partTexts`（宿主如 `"U1": "above"`）。离线实测 SIG 标签中心偏移 53.25 → 17.75、值框间隙 -2.5（压本体）→ +10.5、`OPT_OUT` 连续实线 3/3、0 交叉。若 `VCC` 等电源仍缺旗，先查 `CircuitSpec` 网 `class` 是否为 `power` 以及 `profiles` 是否缺 `PWR-<网名>` 旗标符号 profile——**缺 `PWR-*` profile 属上游符号库资产缺口**；克隆其它旗 profile 只能作标注未验证身份的离线替身，**禁止冒充已实测 profile 落真机**。 V4 实测 `PWR-VCC_5V`/`PWR-VCC_3V3` 已入库跟踪（`docs/verification/pwr-vcc-profiles-1222/`，含合并助手与 overlay 配方；V4 `place_power(kind=Power)` 对电源轨统一落 `Power-5V` 字形、网名由 `Global Net Name` 携带；LDO/MCU 还需叠加对应 `textPlacement`/`sidePreferences` 声明，整页原生三关另验）。
 
 ## 1. 语义归属优先
 

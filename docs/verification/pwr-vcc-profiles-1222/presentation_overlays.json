@@ -1,0 +1,21 @@
+{
+  "kind": "pwr-vcc-presentation-overlays",
+  "description": "Minimal upstream PresentationSpec overlays (existing keys only, no coordinates, no netlist changes) paired with pwr_vcc_measured_profiles.json so LDO/MCU/opto compile with grammar=0 offline under the original 068D ruler (page_box [0,0,1170,825], time_budget_s=15). Overlays are deep-merged onto the original presentation.json.",
+  "overlays": {
+    "ldo": {
+      "textPlacement": "native-attr",
+      "sidePreferences": {
+        "output": "bottom"
+      }
+    },
+    "mcu": {
+      "textPlacement": "native-attr"
+    },
+    "opto": {}
+  },
+  "rationale": {
+    "ldo": "AMS1117-3.3 live-measured symbol (LCSC C2891839) places pins 1 GND / 2 VOUT / 3 VIN all on the left side at 10-unit pitch and pin 4 VOUT on the right (documented in docs/pits.md pit 33). With flags required on every rail (069 sec.7), output branch side moved to bottom per pit 33's documented sidePreferences remedy plus native-attr text placement; netlist unchanged.",
+    "mcu": "Adding PWR-VCC_3V3 flags with default text placement fails on C1.2 value row '100nF' enclosing the pin tip and blocking the GND flag lead; the compiler failure's own action recommends textPlacement: native-attr.",
+    "opto": "Measured PWR-VCC_5V profile alone closes grammar 1->0 on the original default spec (and also on the three-field recipe textPlacement=native-attr + labelPolicy.highFanout=wire + partTexts U1:above)."
+  }
+}
