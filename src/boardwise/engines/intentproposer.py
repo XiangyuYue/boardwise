@@ -85,6 +85,7 @@ Offline, deterministic, text in and text out: no network, no clock, no editor.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from typing import Any, Iterable, Sequence
 
@@ -102,6 +103,7 @@ from ..core.presentationspec import (
     FlowEdge,
     PresentationModule,
     PresentationSpec,
+    SeriesBranch,
 )
 from .grammar import grammar_for
 from .grammar import ic_periphery
@@ -1077,3 +1079,248 @@ def _names_clamp(*texts: str) -> bool:
     """
     haystack = " ".join(texts).casefold()
     return any(token.casefold() in haystack for token in power_entry.CLAMP_TOKENS)
+
+
+# ------------------------------------------------- upstream draft enrichment
+
+#: A local signal net with more members than this is drawn as one wired bus
+#: instead of a text label. Kept aligned with ``drawcompiler.HIGH_FANOUT`` (= 3)
+#: by value, never by import: the upstream spec layer must not import the
+#: compiler (a module-level cycle would make the draft depend on the engine that
+#: judges it). ``tests/test_first_draft_spec_enrichment.py`` pins the equality.
+_LOCAL_FANOUT_THRESHOLD = 3
+
+
+def _member_owner(part_ids: set[str], member: str) -> tuple[str, str] | None:
+    """``owner`` and pin token of one ``part.pin`` member, or ``None``."""
+    owner, sep, token = member.partition(".")
+    if not owner or not sep or not token or owner not in part_ids:
+        return None
+    return owner, token
+
+
+def _single_core_module(presentation: PresentationSpec) -> PresentationModule | None:
+    """The one non-empty module that names a core, or ``None``."""
+    if len(presentation.modules) != 1:
+        return None
+    module = presentation.modules[0]
+    if not module.core or not module.parts:
+        return None
+    return module
+
+
+def _profile_pins(profile: Any) -> Sequence[Any] | None:
+    """Pins of a ``SymbolProfile`` object or a profile mapping, if any."""
+    if isinstance(profile, Mapping):
+        pins = profile.get("pins")
+    else:
+        pins = getattr(profile, "pins", None)
+    if not isinstance(pins, (list, tuple)):
+        return None
+    return pins
+
+
+def _pin_direction(pin: Any) -> str:
+    """Direction of a pin object or mapping, or ``""`` when unstated."""
+    if isinstance(pin, Mapping):
+        value = pin.get("direction")
+    else:
+        value = getattr(pin, "direction", None)
+    return value if isinstance(value, str) else ""
+
+
+def _series_candidates(
+    circuit: CircuitSpec, core: str, part_ids: set[str]
+) -> list[tuple[SpecNet, str, str, SpecNet, SpecNet]] | None:
+    """Every ``(middle, part_from, part_to, from_net, to_net)`` chain candidate.
+
+    Returns ``None`` when a member cannot be parsed or a net id repeats — a
+    malformed circuit is not a chain to guess at. Each candidate has:
+    ``from_net — pf — middle — pt — to_net`` where both parts have exactly two
+    pin members on two distinct nets, ``from_net`` is the two-member signal net
+    shared with ``core``, ``middle`` is the two-member signal net between the
+    two parts, and ``to_net`` is the one-member ground net at ``pt``.
+    """
+    nets_by_id: dict[str, SpecNet] = {}
+    for net in circuit.nets:
+        if net.id in nets_by_id:
+            return None
+        nets_by_id[net.id] = net
+    parsed: dict[str, list[tuple[str, str]]] = {}
+    pin_counts = {part_id: 0 for part_id in part_ids}
+    part_nets: dict[str, set[str]] = {part_id: set() for part_id in part_ids}
+    for net in circuit.nets:
+        owners: list[tuple[str, str]] = []
+        for member in net.members:
+            pair = _member_owner(part_ids, member)
+            if pair is None:
+                return None
+            owner, token = pair
+            owners.append((owner, token))
+            pin_counts[owner] += 1
+            part_nets[owner].add(net.id)
+        parsed[net.id] = owners
+    candidates: list[tuple[SpecNet, str, str, SpecNet, SpecNet]] = []
+    for net in circuit.nets:
+        if net.cls != "signal" or len(net.members) != 2:
+            continue
+        owners = parsed[net.id]
+        if len(owners) != 2 or owners[0][0] == owners[1][0]:
+            continue
+        for pf, pt in ((owners[0][0], owners[1][0]), (owners[1][0], owners[0][0])):
+            if pf == pt or pf == core or pt == core:
+                continue
+            if pin_counts[pf] != 2 or pin_counts[pt] != 2:
+                continue
+            if len(part_nets[pf]) != 2 or len(part_nets[pt]) != 2:
+                continue
+            from_ids = part_nets[pf] - {net.id}
+            to_ids = part_nets[pt] - {net.id}
+            if len(from_ids) != 1 or len(to_ids) != 1:
+                continue
+            from_id = next(iter(from_ids))
+            to_id = next(iter(to_ids))
+            if from_id == net.id or to_id == net.id or from_id == to_id:
+                continue
+            from_net = nets_by_id.get(from_id)
+            to_net = nets_by_id.get(to_id)
+            if from_net is None or to_net is None:
+                continue
+            if from_net.cls != "signal" or len(from_net.members) != 2:
+                continue
+            from_owners = parsed[from_id]
+            if len(from_owners) != 2 or {owner for owner, _ in from_owners} != {
+                core, pf
+            }:
+                continue
+            if to_net.cls != "gnd" or len(to_net.members) != 1:
+                continue
+            to_owners = parsed[to_id]
+            if len(to_owners) != 1 or to_owners[0][0] != pt:
+                continue
+            candidates.append((net, pf, pt, from_net, to_net))
+    return candidates
+
+
+def _derive_series_branch(
+    circuit: CircuitSpec, presentation: PresentationSpec
+) -> SeriesBranch | None:
+    """The unique private-middle series chain, or ``None`` (rule B).
+
+    This is deliberately narrow: one clean three-part circuit (``core`` plus
+    the two parts of one chain), no user locks, no already-stated arms, one
+    ``mixed-island`` module, and exactly one candidate. Anything else keeps the
+    document's own silence — the proposer never picks between competitors.
+    """
+    if presentation.series_branches or presentation.user_locks:
+        return None
+    if presentation.grammar_ref != "mixed-island":
+        return None
+    module = _single_core_module(presentation)
+    if module is None or len(module.parts) != 3:
+        return None
+    part_ids = {part.id for part in circuit.parts}
+    if len(circuit.parts) != 3 or len(part_ids) != 3:
+        return None
+    if set(module.parts) != part_ids or module.core not in part_ids:
+        return None
+    candidates = _series_candidates(circuit, module.core, part_ids)
+    if candidates is None or len(candidates) != 1:
+        return None
+    middle, pf, pt, from_net, to_net = candidates[0]
+    if {module.core, pf, pt} != part_ids:
+        return None
+    return SeriesBranch(
+        id=f"series-{from_net.id}-{to_net.id}",
+        from_net=from_net.id,
+        to_net=to_net.id,
+        parts=(pf, pt),
+        middle_net=middle.id,
+    )
+
+
+def _host_text_side(
+    circuit: CircuitSpec,
+    module: PresentationModule,
+    profiles: Mapping[str, Any] | None,
+) -> str | None:
+    """The side opposite a same-side multi-pin host's pins, or ``None``."""
+    if profiles is None or not isinstance(profiles, Mapping):
+        return None
+    part = next((item for item in circuit.parts if item.id == module.core), None)
+    if part is None:
+        return None
+    profile = profiles.get(part.symbol_ref)
+    if profile is None:
+        return None
+    pins = _profile_pins(profile)
+    if pins is None or len(pins) < 3:
+        return None
+    directions = {_pin_direction(pin) for pin in pins}
+    if len(directions) != 1:
+        return None
+    direction = next(iter(directions))
+    if direction == "right":
+        return "left"
+    if direction == "left":
+        return "right"
+    return None
+
+
+def enrich_auto_first_draft(
+    circuit: CircuitSpec,
+    presentation: PresentationSpec,
+    profiles: Mapping[str, Any] | None = None,
+    *,
+    fanout_wire: bool = True,
+    series: bool = True,
+    host_text: bool = True,
+) -> PresentationSpec:
+    """Explicitly opt-in topology enrichment for one automatic first draft.
+
+    Pure and side-effect free: ``circuit``, ``presentation`` and ``profiles``
+    are never modified, and the result is a new ``PresentationSpec`` (when no
+    rule fires it compares equal to the input). No coordinate, lock, offset or
+    rotation is written; only the existing upstream declarative fields below
+    are stated, and each rule abstains unless every condition holds:
+
+    * ``fanout_wire`` — when any ``signal`` net has more than
+      ``_LOCAL_FANOUT_THRESHOLD`` members, set ``labelPolicy.highFanout`` to
+      ``"wire"`` (keeping every other ``LabelPolicy`` field). Otherwise the
+      policy is untouched.
+    * ``series`` — derive one ``SeriesBranch`` for a unique private-middle
+      chain ``from_net — parts[0] — middle_net — parts[1] — to_net`` in a
+      clean three-part ``mixed-island`` draft with no stated arms and no user
+      locks. Any ambiguity abstains.
+    * ``host_text`` — when the single module's host profile has at least three
+      pins and every pin faces the same horizontal side, state
+      ``partTexts[core]`` on the opposite side (``right`` pins → ``"left"``,
+      ``left`` pins → ``"right"``). Existing ``partTexts`` keys, including the
+      core's own, are never overwritten.
+
+    This does not change :func:`propose`, any default draft, or the CLI contract
+    (``propose`` still writes no ``labelPolicy``/``seriesBranches``/
+    ``partTexts``). Callers opt in explicitly to this named function.
+    """
+    result = presentation
+    if fanout_wire and any(
+        net.cls == "signal" and len(net.members) > _LOCAL_FANOUT_THRESHOLD
+        for net in circuit.nets
+    ):
+        result = replace(
+            result,
+            label_policy=replace(result.label_policy, high_fanout="wire"),
+        )
+    if series:
+        branch = _derive_series_branch(circuit, result)
+        if branch is not None:
+            result = replace(result, series_branches=[branch])
+    if host_text:
+        module = _single_core_module(result)
+        if module is not None and module.core not in result.part_texts:
+            side = _host_text_side(circuit, module, profiles)
+            if side is not None:
+                texts = dict(result.part_texts)
+                texts[module.core] = side
+                result = replace(result, part_texts=texts)
+    return result
