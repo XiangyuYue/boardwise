@@ -132,6 +132,7 @@ from boardwise.core.layoutplan import (
 )
 from boardwise.core import textmetrics
 from boardwise.core.presentationspec import (
+    DEFAULT_SIDE_PREFERENCES, LabelPolicy,
     LABEL_LABEL, LABEL_STUB_STRAIGHT, LABEL_WIRE, TEXT_PLACEMENT_NATIVE,
     FlagShareGroups, PresentationSpec, main_path_wire,
 )
@@ -1803,8 +1804,88 @@ def _series_arm_order(progress: tuple[float, float]) -> tuple[str, bool]:
     return (BELOW, True) if progress[1] > 0 else (ABOVE, False)
 
 
+def _inline_series_direction(
+    circuit: CircuitSpec,
+    spec: PresentationSpec,
+    book: Mapping[str, SymbolProfile],
+    *,
+    intent: IntentSource | DesignIntent | None = None,
+) -> tuple[float, float] | None:
+    """Read an explicitly isolated arm along its unturned host pin, or abstain.
+
+    Relate the two parts from the input alone, also when checking a saved plan.
+    Only the module, the arm, fanout policy and reading sides may be supplied:
+    in particular no locks, native text, other groups or competing routes.
+    """
+    if (
+        len(spec.series_branches) != 1 or len(spec.modules) != 1
+        or intent is not None or spec.grammar_ref != "mixed-island"
+        or len(circuit.parts) != 3 or len(circuit.nets) != 3
+        or circuit.open_interfaces or circuit.nc or circuit.windings
+        or spec != PresentationSpec(
+            grammar_ref="mixed-island", modules=spec.modules,
+            series_branches=spec.series_branches, side_preferences=spec.side_preferences,
+            label_policy=LabelPolicy(high_fanout=spec.label_policy.high_fanout),
+        )
+    ):
+        return None
+    module = spec.modules[0]
+    branch = spec.series_branches[0]
+    if (
+        not module.core or module.core in branch.parts or len(branch.parts) != 2
+        or module.free_parts or module.branch_order or module.role or module.attach
+        or module.grammar_ref not in ("", spec.grammar_ref)
+        or len(module.parts) != 3 or set(module.parts) != {module.core, *branch.parts}
+        or set(module.parts) != {part.id for part in circuit.parts}
+        or validate_series_branches(circuit, spec)
+    ):
+        return None
+    # V1–V8 establish all three nets, the private middle and the unique host.
+    nets = {net.id: net for net in circuit.nets}
+    if (
+        nets[branch.from_net].cls != "signal" or nets[branch.middle_net].cls != "signal"
+        or nets[branch.to_net].cls != "gnd" or len(nets[branch.to_net].members) != 1
+    ):
+        return None
+    profiles = {part.id: book.get(part.symbol_ref) for part in circuit.parts}
+    host = profiles[module.core]
+    if (
+        host is None or len(host.pins) != 1 or not host.poses
+        or host.poses[0] != SymbolPose() or host.pins[0].direction not in ("left", "right")
+    ):
+        return None
+    token = _arm_token_on(_part_nets(circuit, module.core), branch.from_net)
+    local = _pin_escape(host, token, host.poses[0])
+    if local is None:
+        return None
+    # Filled-in page defaults are not instructions; read the effective value,
+    # not provenance (a round trip materialises the filled defaults). A
+    # module's own override is stated content even when it names a default.
+    reading = {"output": host.pins[0].direction, "input": "left" if local[0] > 0 else "right"}
+    for role, side in spec.sides_for_module(module).items():
+        stated = role in module.side_preferences or (
+            spec.side_preferences.get(role) != DEFAULT_SIDE_PREFERENCES.get(role)
+        )
+        if stated and reading.get(role) != side:
+            return None
+    for part, near, far in (
+        (branch.parts[0], branch.from_net, branch.middle_net),
+        (branch.parts[1], branch.middle_net, branch.to_net),
+    ):
+        profile = profiles[part]
+        feet = _part_nets(circuit, part)
+        if profile is None or len(profile.pins) != 2 or _arm_pose(
+            profile, _arm_token_on(feet, near), _arm_token_on(feet, far), local,
+        ) is None:
+            return None
+    return local
+
+
 def _with_series_arms(
-    binding: GrammarResult, presentation_spec: PresentationSpec
+    binding: GrammarResult,
+    presentation_spec: PresentationSpec,
+    *,
+    local: tuple[float, float] | None = None,
 ) -> GrammarResult:
     """548B3: a declared arm is one two-part order relation, in the binding.
 
@@ -1817,8 +1898,12 @@ def _with_series_arms(
     branches = presentation_spec.series_branches
     if not branches:
         return binding
-    progress = _progress(presentation_spec, _axis(binding))
-    kind, flip = _series_arm_order(progress)
+    if local is not None:
+        # LEFT_OF already expresses decreasing x: do not swap the pair twice.
+        kind, flip = (RIGHT_OF, True) if local[0] > 0.0 else (LEFT_OF, True)
+    else:
+        progress = _progress(presentation_spec, _axis(binding))
+        kind, flip = _series_arm_order(progress)
     extra: list[RelativeConstraint] = []
     for branch in branches:
         first, second = branch.parts
@@ -2124,7 +2209,10 @@ def _compile_once(  # noqa: A001 - the core of the 053 sec.4 compile entry
     binding = bind_grammar(circuit_spec, presentation_spec, book, intent=intent)
     # 548B3: a declared series arm becomes one order relation in the binding, so
     # the layout stage and the independent checker read the same statement.
-    binding = _with_series_arms(binding, presentation_spec)
+    inline = _inline_series_direction(
+        circuit_spec, presentation_spec, book, intent=intent,
+    )
+    binding = _with_series_arms(binding, presentation_spec, local=inline)
     # 548D3X3C: a declared panel replaces its branches' side relations with one
     # "below the host" relation — the same wrapper the checker applies.
     binding = _with_panel_groups(binding, presentation_spec, circuit_spec)
@@ -6066,6 +6154,11 @@ def _series_templates(
     branches = ctx.presentation.series_branches
     if not branches:
         return (), None
+    inline = _inline_series_direction(
+        ctx.circuit, ctx.presentation, ctx.book, intent=ctx.intent,
+    )
+    direction = inline if inline is not None else ctx.progress
+    lateral = (-inline[1], inline[0]) if inline is not None else ctx.lateral()
     arm_parts = [
         part_id for branch in branches for part_id in branch.parts
     ]
@@ -6139,10 +6232,10 @@ def _series_templates(
             )
         host_part, host_token = hosts[0]
         first_pose = _arm_pose(
-            first_profile, from_token, first_middle, ctx.progress
+            first_profile, from_token, first_middle, direction
         )
         second_pose = _arm_pose(
-            second_profile, second_middle, to_token, ctx.progress
+            second_profile, second_middle, to_token, direction
         )
         if first_pose is None or second_pose is None:
             starved = []
@@ -6152,14 +6245,14 @@ def _series_templates(
                 starved.append((second_id, second_middle, to_token))
             shapes = "; ".join(
                 f"{part!r} has no legal pose that runs {near!r} -> {far!r} along "
-                f"{ctx.progress} (its legal poses are "
+                f"{direction} (its legal poses are "
                 f"{[pose.label() for pose in ctx.profile(part).poses]})"
                 for part, near, far in starved
             )
             return (), _series_seat_refusal(
                 spot,
                 f"the entry {branch.id!r} reads {first_id!r} -> "
-                f"{branch.middle_net!r} -> {second_id!r} along {ctx.progress}, "
+                f"{branch.middle_net!r} -> {second_id!r} along {direction}, "
                 f"but {shapes}",
                 "add the pose that draws this symbol's two feet along the chain "
                 "to its legal poses, or declare the arm differently",
@@ -6177,13 +6270,14 @@ def _series_templates(
                 ),
                 first_pose=first_pose,
                 second_pose=second_pose,
-                progress=ctx.progress,
-                lateral=ctx.lateral(),
+                progress=direction,
+                lateral=lateral,
                 grid=ctx.budget.grid,
                 lattice=residue,
                 clearance=0.0,
                 yield_parts=yield_parts,
                 pitch_source="ordinary-seed",
+                inline=inline is not None,
             )
         except placement.PlacementError as exc:
             return (), _series_seat_refusal(
@@ -32928,7 +33022,10 @@ def check_grammar(
     binding = bind_grammar(circuit_spec, presentation_spec, book, intent=intent)
     # 548B3: the checker re-binds and injects the same arm relation the compiler
     # did, so a folded arm is reported by the layer that owns the promise.
-    binding = _with_series_arms(binding, presentation_spec)
+    inline = _inline_series_direction(
+        circuit_spec, presentation_spec, book, intent=intent,
+    )
+    binding = _with_series_arms(binding, presentation_spec, local=inline)
     # 548D3X3C: the checker re-binds and applies the same panel replacement, so a
     # cell that is not below its host is reported by the layer that owns it.
     binding = _with_panel_groups(binding, presentation_spec, circuit_spec)

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="601" viewBox="0 0 1320 601" font-family="Arial, Helvetica, sans-serif" font-size="11">
+<rect x="0" y="0" width="1320" height="601" fill="#ffffff"/>
+<rect x="0.000" y="0.000" width="1320.000" height="466.000" fill="#f7f7f4" stroke="#cccccc"/>
+<line x1="20.000" y1="0.000" x2="20.000" y2="466.000" stroke="#eeeeea" stroke-width="2.4"/>
+<line x1="220.000" y1="0.000" x2="220.000" y2="466.000" stroke="#eeeeea" stroke-width="2.4"/>
+<line x1="420.000" y1="0.000" x2="420.000" y2="466.000" stroke="#eeeeea" stroke-width="2.4"/>
+<line x1="620.000" y1="0.000" x2="620.000" y2="466.000" stroke="#eeeeea" stroke-width="2.4"/>
+<line x1="820.000" y1="0.000" x2="820.000" y2="466.000" stroke="#eeeeea" stroke-width="2.4"/>
+<line x1="1020.000" y1="0.000" x2="1020.000" y2="466.000" stroke="#eeeeea" stroke-width="2.4"/>
+<line x1="1220.000" y1="0.000" x2="1220.000" y2="466.000" stroke="#eeeeea" stroke-width="2.4"/>
+<line x1="0.000" y1="446.000" x2="1320.000" y2="446.000" stroke="#eeeeea" stroke-width="2.4"/>
+<line x1="0.000" y1="246.000" x2="1320.000" y2="246.000" stroke="#eeeeea" stroke-width="2.4"/>
+<line x1="0.000" y1="46.000" x2="1320.000" y2="46.000" stroke="#eeeeea" stroke-width="2.4"/>
+<rect x="1120.000" y="306.000" width="80.000" height="76.000" fill="none" stroke="#b45309" stroke-width="4.8" stroke-opacity="0.25"/>
+<path data-flag-glyph="ground" d="M1160.000 306.000 V344.000 M1120.000 344.000 H1200.000 M1133.333 363.000 H1186.667 M1146.667 382.000 H1173.333" fill="none" stroke="#b45309" stroke-width="4.8"/>
+<circle cx="1160.000" cy="306.000" r="10" fill="#b45309"/>
+<rect x="600.000" y="190.000" width="80.000" height="32.000" fill="#e8e8e8" stroke="#333333" stroke-width="4.8"/>
+<line x1="560.000" y1="206.000" x2="600.000" y2="206.000" stroke="#888888" stroke-width="3.6" stroke-opacity="0.55" data-pin-lead="1"/>
+<line x1="720.000" y1="206.000" x2="680.000" y2="206.000" stroke="#888888" stroke-width="3.6" stroke-opacity="0.55" data-pin-lead="2"/>
+<circle cx="560.000" cy="206.000" r="6.4" fill="#0b6b3a" data-pin-contact="end"/>
+<text x="580.000" y="196.600" fill="#333333" text-anchor="middle" font-size="36" data-pin-number="1">1</text>
+<circle cx="720.000" cy="206.000" r="6.4" fill="#0b6b3a" data-pin-contact="end"/>
+<text x="700.000" y="196.600" fill="#333333" text-anchor="middle" font-size="36" data-pin-number="2">2</text>
+<circle cx="640.000" cy="206.000" r="6.4" fill="#333333"/>
+<rect x="920.000" y="190.000" width="80.000" height="32.000" fill="#e8e8e8" stroke="#333333" stroke-width="4.8"/>
+<line x1="880.000" y1="206.000" x2="920.000" y2="206.000" stroke="#888888" stroke-width="3.6" stroke-opacity="0.55" data-pin-lead="1"/>
+<line x1="1040.000" y1="206.000" x2="1000.000" y2="206.000" stroke="#888888" stroke-width="3.6" stroke-opacity="0.55" data-pin-lead="2"/>
+<circle cx="880.000" cy="206.000" r="6.4" fill="#0b6b3a" data-pin-contact="end"/>
+<text x="900.000" y="196.600" fill="#333333" text-anchor="middle" font-size="36" data-pin-number="1">1</text>
+<circle cx="1040.000" cy="206.000" r="6.4" fill="#0b6b3a" data-pin-contact="end"/>
+<text x="1020.000" y="196.600" fill="#333333" text-anchor="middle" font-size="36" data-pin-number="2">2</text>
+<circle cx="960.000" cy="206.000" r="6.4" fill="#333333"/>
+<rect x="160.000" y="186.000" width="200.000" height="40.000" fill="#e8e8e8" stroke="#333333" stroke-width="4.8"/>
+<line x1="400.000" y1="206.000" x2="360.000" y2="206.000" stroke="#888888" stroke-width="3.6" stroke-opacity="0.55" data-pin-lead="1"/>
+<circle cx="400.000" cy="206.000" r="6.4" fill="#0b6b3a" data-pin-contact="end"/>
+<text x="380.000" y="196.600" fill="#333333" text-anchor="middle" font-size="36" data-pin-number="1">1</text>
+<text x="358.000" y="215.808" fill="#444444" text-anchor="end" font-size="28.024" data-pin-name="OUT">OUT</text>
+<circle cx="200.000" cy="206.000" r="6.4" fill="#333333"/>
+<polyline points="1040.000,206.000 1160.000,206.000 1160.000,306.000" fill="none" stroke="#0b6b3a" stroke-width="7.2"/>
+<polyline points="720.000,206.000 880.000,206.000" fill="none" stroke="#0b6b3a" stroke-width="7.2"/>
+<polyline points="400.000,206.000 560.000,206.000" fill="none" stroke="#0b6b3a" stroke-width="7.2"/>
+<text x="1184.000" y="290.000" fill="#b45309" font-size="28.024">GND</text>
+<rect x="752.000" y="160.000" width="60.000" height="36.000" fill="none" stroke="#e0a800" stroke-dasharray="8 8" stroke-width="3.2"/>
+<text x="782.000" y="190.000" fill="#444444" text-anchor="middle" font-size="28.024">R1</text>
+<rect x="752.000" y="216.000" width="60.000" height="36.000" fill="none" stroke="#e0a800" stroke-dasharray="8 8" stroke-width="3.2"/>
+<text x="782.000" y="246.000" fill="#444444" text-anchor="middle" font-size="28.024">1k</text>
+<rect x="1072.000" y="160.000" width="60.000" height="36.000" fill="none" stroke="#e0a800" stroke-dasharray="8 8" stroke-width="3.2"/>
+<text x="1102.000" y="190.000" fill="#444444" text-anchor="middle" font-size="28.024">R2</text>
+<rect x="1072.000" y="216.000" width="60.000" height="36.000" fill="none" stroke="#e0a800" stroke-dasharray="8 8" stroke-width="3.2"/>
+<text x="1102.000" y="246.000" fill="#444444" text-anchor="middle" font-size="28.024">1k</text>
+<rect x="432.000" y="160.000" width="60.000" height="36.000" fill="none" stroke="#e0a800" stroke-dasharray="8 8" stroke-width="3.2"/>
+<text x="462.000" y="190.000" fill="#444444" text-anchor="middle" font-size="28.024">U1</text>
+<rect x="432.000" y="216.000" width="32.000" height="36.000" fill="none" stroke="#e0a800" stroke-dasharray="8 8" stroke-width="3.2"/>
+<text x="448.000" y="246.000" fill="#444444" text-anchor="middle" font-size="28.024">X</text>
+<text x="8" y="482.000" fill="#222222">boardwise compiled plan (offline preview)</text>
+<text x="8" y="497.000" fill="#222222">boardwise-plan-preview/1  geometry 706493cb5c71  size 330 x 116.5 units  scale 4</text>
+<text x="8" y="512.000" fill="#222222">verdict pass  checker boardwise-readability/1</text>
+<text x="8" y="527.000" fill="#222222">soft metrics: bends=1, crossings=0, min_text_gap=5, occupied_ratio=0.00201709, unaligned_part_pairs=0, whitespace_ratio=0.997983, wire_length=135</text>
+<text x="8" y="542.000" fill="#222222">compiled by boardwise-drawcompiler/1: spacing=1 pose-variant=0; axis row, grid 5</text>
+<text x="8" y="557.000" fill="#222222">references are the CircuitSpec&#x27;s own ids: an offline plan has not landed, so the designator is assigned when it does</text>
+<text x="8" y="572.000" fill="#222222">net MID: collinear trunk: one straight wire, no bend</text>
+<text x="8" y="587.000" fill="#222222">net OUT: collinear trunk: one straight wire, no bend</text>
+</svg>
