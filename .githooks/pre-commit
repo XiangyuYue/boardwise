@@ -1,16 +1,17 @@
 #!/bin/sh
-# Repo hygiene, gate 1 of 4 (193 §B): the **staged content**.
+# Repo hygiene, gate 1 of 4 (193 §B), plus git/swarm governance gate (2026-12-22).
 #
-# This is the guard that used to live as a bare copy in .git/hooks — invisible to
-# any clone, and one file to keep in sync by hand. It is tracked here, and
-# scripts/install-hooks.bat points git at this directory
-# (`git config core.hooksPath .githooks`).
+# Both checks run and both must pass — neither short-circuits the other. A secrecy
+# pass cannot bypass the worktree whitelist / one-time main token gate, and a
+# governance pass cannot bypass the staged-content secrecy scan.
 #
 # `--staged` reads the **index** for both halves: the path list and the content,
 # so a file edited after staging is not what gets checked (188B 低3).
 #
-# Fail closed when the tool cannot run — a secrecy gate that did not run has not
-# checked anything, and "it printed nothing, so I committed" is the failure mode.
+# Fail closed when a tool cannot run in a boardwise checkout — a gate that did
+# not run has not checked anything. Non-boardwise hook-fixture repos (193 tests
+# copying .githooks into a throwaway repo without AGENTS.md / src/boardwise) run
+# only the hygiene gate, preserving cross-platform 193 semantics.
 set -u
 
 root=$(git rev-parse --show-toplevel)
@@ -23,4 +24,22 @@ fi
 # shellcheck source=_python.sh
 . "$root/.githooks/_python.sh"
 
-exec "$py" "$hygiene" --staged
+"$py" "$hygiene" --staged
+hyg_status=$?
+
+gov_status=0
+if [ -f "$root/.boardwise-task.json" ] || { [ -f "$root/AGENTS.md" ] && [ -d "$root/src/boardwise" ]; }; then
+    gov="$root/tools/check_git_governance.py"
+    if [ ! -f "$gov" ]; then
+        echo "pre-commit: $gov is missing in a boardwise checkout; refusing rather than skipping governance gate" >&2
+        gov_status=1
+    else
+        "$py" "$gov" --pre-commit
+        gov_status=$?
+    fi
+fi
+
+if [ "$hyg_status" -ne 0 ] || [ "$gov_status" -ne 0 ]; then
+    exit 1
+fi
+exit 0

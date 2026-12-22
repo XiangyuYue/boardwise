@@ -72,6 +72,9 @@ from pathlib import Path
 #: Turn every guard off: ``BOARDWISE_NO_TEST_GUARDS=1``.
 GATE_OFF_ENV = "BOARDWISE_NO_TEST_GUARDS"
 
+#: Explicit shared directory for the machine-wide pytest slot file (wins over BOARDWISE_HOME).
+SLOT_DIR_ENV = "BOARDWISE_TEST_SLOT_DIR"
+
 #: "Do not queue for a slot": set by a slot holder for its children (the xdist
 #: workers inherit it), and available to anything else that is a child of a run
 #: already holding one. A subprocess that *should* take a slot must clear it
@@ -295,16 +298,52 @@ def narrowing_argv(argv: list[str]) -> list[str]:
     return found
 
 
-def slot_file() -> Path:
-    """The slot file: ``$BOARDWISE_HOME/pytest-slots`` or ``~/.boardwise/pytest-slots``.
+def _main_checkout_root() -> Path:
+    """Main checkout root for a linked worktree without spawning git (pure .git pointer read)."""
+    repo = Path(__file__).resolve().parents[1]
+    dotgit = repo / ".git"
+    try:
+        if dotgit.is_file():
+            first = dotgit.read_text(encoding="utf-8").splitlines()[0].strip()
+            if first.startswith("gitdir:"):
+                gd = Path(first[len("gitdir:"):].strip())
+                if not gd.is_absolute():
+                    gd = (repo / gd).resolve()
+                if gd.parent.name == "worktrees" and gd.parent.parent.name == ".git":
+                    return gd.parent.parent.parent
+    except (OSError, IndexError):
+        pass
+    return repo
 
-    A user-level path, not one inside the checkout: the two slots are
-    machine-wide, and two checkouts (or two branches) on this machine must
-    share them. Exposed for tests and for anyone who wants to look.
+
+def slot_file() -> Path:
+    """The machine-wide slot file shared by every worktree.
+
+    Priority:
+    1. ``$BOARDWISE_HOME/pytest-slots`` — explicit caller/test override (e.g. 193's
+       ``test_broken_slot_file_fails_open`` intentionally points it at a blocker file;
+       an explicit ``BOARDWISE_HOME`` in a test child must not be masked by an
+       inherited slot-dir variable).
+    2. ``$BOARDWISE_TEST_SLOT_DIR/pytest-slots`` — explicit slot directory (used by
+       ``swarm_task.py run-tests`` so all worktrees lock the exact same file; run-tests
+       removes ``BOARDWISE_HOME`` from its direct child env so slot 2 applies there).
+    3. Under a DSH shell (``DSH_SHELL`` set): ``<main_checkout>/.boardwise_swarm/slots/pytest-slots``.
+       DSH ``pwsh`` child processes run under a restricted token that cannot write
+       ``C:\\Users\\<user>\\.boardwise`` (measured WinError 5); defaulting there made
+       ``_try_lock`` fail open and silently removed the two-slot guard, while setting
+       per-worktree ``BOARDWISE_HOME`` split the slots. A main-checkout shared path is
+       both writable and unique across all linked worktrees.
+    4. Otherwise ``~/.boardwise/pytest-slots`` (unchanged outside DSH shells).
     """
     home = os.environ.get("BOARDWISE_HOME")
-    base = Path(home) if home else Path.home() / ".boardwise"
-    return base / "pytest-slots"
+    if home:
+        return Path(home) / "pytest-slots"
+    explicit = os.environ.get(SLOT_DIR_ENV)
+    if explicit:
+        return Path(explicit) / "pytest-slots"
+    if os.environ.get("DSH_SHELL"):
+        return _main_checkout_root() / ".boardwise_swarm" / "slots" / "pytest-slots"
+    return Path.home() / ".boardwise" / "pytest-slots"
 
 
 def _try_lock(path: Path) -> "tuple[int, object] | None":

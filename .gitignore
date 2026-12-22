@@ -40,6 +40,13 @@ packaging/*.spec.bak
 # worth keeping lives in evidence/; these were one-shot dumps.
 .probe_*.json
 .tmp_*
+
+# Local swarm task manifest and shared swarm ledger/locks (machine-local state, never committed).
+/.boardwise-task.json
+/.boardwise_swarm/
+
+# Local install-skill reference copies in the workspace skill dir (source of truth is docs/).
+/.agents/skills/boardwise/references/
 draw_*.txt
 g2.json
 rb.json

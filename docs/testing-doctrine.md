@@ -241,3 +241,50 @@ doctor 和审查报告按同系列判定 `compatible`，不把补丁差当作失
 「敏感词表第 N 条」，从不回显词本身。**索引里的钩子必须是 `100755`**（S3#6）：POSIX git 只跑
 可执行的钩子，而 `100644` 会让它**一声不响**地跳过；Git for Windows 不看这一位，所以这个洞在
 本机永远看不见（`git update-index --chmod=+x` 是修法，`tests/test_193_secrecy_hooks.py` 钉住）。
+## Swarm 测试分级、全局槽位与文档维护棘轮（2026-12-22，岳批准）
+
+为 agent swarm 并发开发配套的测试与文档机器闸；实现位于 `tools/swarm_task.py`、`tools/check_git_governance.py`、`tests/_process_guards.py` 与 `tests/test_agent_governance.py`。
+
+### 任务内受控测试入口与级别权限
+
+Worker 在任务 worktree 内运行测试统一走（示例）：
+
+```bash
+python tools/swarm_task.py run-tests --mode focused tests/test_agent_governance.py
+python tools/swarm_task.py run-tests --mode quick tests/test_agent_governance.py -k slot
+```
+
+- `quick`→L0、`focused`/`retry-failed`→L1、`release`→L2、`full`→L3。任务清单 `.boardwise-task.json` 的 `allow_levels` 默认 `["L0","L1"]`：Worker 直接跑 `release`/`full` 会被 `run-tests` 拒绝（退出码 2）且根本不 spawn pytest；`L2`/`L3` 只在 Integrator 任务或显式授权任务中放开。
+- `run-tests` 底层仍调 `tools/release_check.py`（复用同一测试闸，不另起测试器）：脚本路径取任务 worktree 内的 `tools/release_check.py`（其 `ROOT` 即本 worktree），解释器取任务清单的 `test_python`（claim 时记录的主仓 `.venv` Python），因此 worktree 无需自建 `.venv` 即可跑测试。
+- `run-tests` 强制给子进程设 `PYTHONPATH=<worktree>/src`、`BOARDWISE_NO_AUTO_DAEMON=1`、`TEMP`/`TMP=<worktree>/.tmp_swarm_tmp`（已 gitignore），并**移除 `BOARDWISE_HOME`** 后显式设 `BOARDWISE_TEST_SLOT_DIR=<共享槽目录>`。
+- `full` 除须 `allow_levels` 含 `L3` 外，还会在进入 `release_check.py` 前占用 `l3-full` 全局命名互斥锁，且原样受 `release_check.py` 的全量轮次与 `--approve-repeat` 批准纪律约束。
+
+### 跨 worktree 共享的 pytest 全机并发槽（修复 DSH 下 fail-open）
+
+`tests/_process_guards.py` 的 `slot_file()` 解析优先级：
+
+1. `BOARDWISE_HOME` 目录下的 `pytest-slots`（调用方/测试显式覆盖最高优先：例如 `test_193` 的 `test_broken_slot_file_fails_open` 故意注入坏路径测 fail-open，不能被父进程继承的槽目录变量掩盖）；
+2. `BOARDWISE_TEST_SLOT_DIR` 目录下的 `pytest-slots`（swarm `run-tests` 在已移除 `BOARDWISE_HOME` 的直接子进程环境中设置，所有 worktree 因此锁同一文件）；
+3. **`DSH_SHELL` 环境变量存在时**：`<主仓根>/.boardwise_swarm/slots/pytest-slots`。原因（2026-12-22 实测）：DSH `pwsh` 子进程在受限令牌下写 `C:\Users\<user>\.boardwise` 报 WinError 5，导致默认槽文件 `_try_lock` **fail-open 静默丢失全机 2 槽限制**；而若按 handoff 旧建议给每个 worktree 设各自的 `BOARDWISE_HOME=<该 worktree 内路径>`，又会把全机槽拆成每 worktree 2 槽。统一落主仓 `.boardwise_swarm/slots` 同时满足“受限令牌可写”与“跨所有 worktree 同一物理锁文件”。主仓根通过 `.git` 指针（`gitdir: .../.git/worktrees/<name>`）纯路径解析，无需起 git 子进程。
+4. 非 DSH 普通终端维持 `~/.boardwise/pytest-slots` 不变。
+
+全机全量并发槽仍保持 2、单 run worker 上限 6、BELOW_NORMAL 优先级与 BLAS 线程封顶 1 不变；蜂群并发放宽的是“写代码的文件域”，不是共享硬件与测试槽的并发上限。
+
+### 命名互斥锁与真机执行串行
+
+`python tools/swarm_task.py lock-run --name <锁名> --timeout-seconds N -- <命令>` 在主仓 `.boardwise_swarm/locks/<锁名>.lock` 上持跨进程文件锁运行子命令，进程退出或崩溃锁自动释放；等锁超时返回退出码 3 且不执行命令。
+
+- `bridge-real`：真机 / bridge 写命令专用全局串行锁。任务清单存在时要求 `allow_bridge=true`（在 `claim` 时由主代理按岳点名 `test`/`test2` 的授权设置），否则直接拒绝退出码 2；执行时仍须遵守 R1–R3、`doc.list` 逐字焦点核验与 `BOARDWISE_WRITE_PROJECTS`。
+- `l3-full`：全量测试串行锁（任务须含 `L3`）。
+- `integration`：Integrator 合入 `main` 或跑批次合并验证时的串行锁（任意集成 worktree/主仓共用同一把锁）。
+
+### 文档维护单一事实源与测试元棘轮（`tests/test_agent_governance.py`）
+
+- **SSOT 分工**：批号/一句话状态/证据指针只写 `tasks/TASKMAP.md` 对应行（由 Integrator 单写者更新）；批次过程、命令读数、三关与变异记录只写该批 `tasks/<批号>*.md` 或跟踪的 `docs/verification/<批号>/`；长期手册（`draw.md`、`bridge.md`、`review-sop.md` 等）**原位更新正文为当前事实**，禁止追加“某批补充”日期流水段；超过一屏的大段历史记录原文移入 `docs/archive/` 跟踪归档。
+- **跨 worktree 证据可见性**：`evidence/`、`outputs/`、`.tmp_*` 都是 gitignored 目录，在每个 worktree 里各自独立存在，**不会随 git 分支合并到主仓**。需要随代码长期验收的证据 JSON/报告必须写进跟踪的 `docs/verification/<批号>/` 并列入该任务 `allowed` 白名单提交；本机大体量原始日志可留 worktree 本地 `evidence/`，由 Integrator 合并时按需挑选拷入主仓 `evidence/`。
+- **本地产物引用写法**：引用 `evidence/`、`outputs/`、`.tmp_*` 本地产物时一律写**行内代码路径**（如 `` `evidence/548C/` ``），**禁止写成 Markdown 链接形式**——它们在 GitHub 与干净 clone 上是死链，且会导致同一测试在主仓有本地文件时绿、在新 worktree 红。
+- **机器棘轮（AST 静态扫描，全部只减不增）**：
+  1. 禁止新增或扩张“遍历 ≥3 个 `.md` 字面路径并 `assert <字面字符串> in`”的测试循环（现有基线按 `文件::函数` 冻结计数，新增函数/文件基线为 0）；
+  2. 禁止在现行 `docs/handoff.md` / `docs/roadmap.md` 内容上新增任何字面字符串 `assert ... in` 钉（现有少量路由/边界字面钉冻结基线，允许删除不允许新增；新文案请钉任务书、`docs/verification` JSON 或 `docs/archive`）；
+  3. 禁止新增正向断言含 `"工作树已是混合未提交"` / `"工作树是混合未提交"` / `"未 commit"` 的瞬时工作树状态钉（唯一历史条目也只许断言在 `archive` 变量上）；
+  4. `handoff.md` 的 `## 当前状态` 标题全文件只能有 1 个且 ≤160 行，`roadmap.md` ≤320 行；`AGENTS.md` + 全部顶层 `docs/*.md` + 全部顶层 `tasks/*.md` 的普通相对 Markdown 链接在 `git ls-files` 跟踪口径下 **0 死链**；本地产物 Markdown 链接按逐文件基线棘轮只减不增（新文件 0 上限）；`draw.md`/`draw-agent-assets.md`/`draw-line.md`/`SCHEDULE.md`/`TASKMAP.md` 设行数防暴涨上限。

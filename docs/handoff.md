@@ -64,7 +64,7 @@
 
 | 铁律 | 权威件 |
 |---|---|
-| 不动 git（commit/add/checkout/restore/push 逐次经岳点头）；**删除一律进回收站**（禁 `rm`/`rm -f`/`unlink`，临时目录/变异备份也没有例外） | `AGENTS.md` §红线；SKILL.md §7（Windows 原生通道写法） |
+| **分区 git 纪律**：主仓/main 的 commit/合并/push 逐次经岳点头（主仓 commit 一次性令牌核销）；派单任务 worktree 非 main 分支内按 `.boardwise-task.json` 白名单可自主小批 commit（禁 `-A`）；禁 `checkout --`/`restore`/`reset --hard`；**删除一律进回收站**（禁 `rm`/`rm -f`/`unlink`） | `AGENTS.md` §红线与 Swarm 硬约束；`tools/check_git_governance.py`；SKILL.md §7 |
 | 真机写操作前：**R1 身份判定**（`doc.list` 焦点工程名与任务书**逐字一致**）/ **R2 事故申报**（证据不足只许报「异常待裁」）/ **R3 找不到 ≠ 已清** | SKILL.md §4；`tasks/012-basic-experience.md` |
 | 只碰任务书**逐字点名**的测试工程；真实工程是禁地（`CH340G.eprj2` 等一律不许写） | SKILL.md §4 |
 | 工程容器文件（`.epro2/.eprj2/.eprj3/.epru/.esch/.epcb`）**永不入库**，派生副本同罪 | SKILL.md §4 R4；`tools/check_repo_hygiene.py` |
@@ -86,7 +86,7 @@
 - **分级与复测**：L0 `quick` 点名直接用例；L1 `focused` 做关联回归/必要变异、`retry-failed` 复测失败项；L2 `release` 做常规补丁验证（普通补丁默认 L2）；L3 `full` 须明确授权。环境修复只复测失败项和关联用例，原始失败保留、L1 不冒充 L3；同版再次全量须岳逐次明确批准。
 - **pytest 参数红线**：独立 `--basetemp` 一个字不能省；单 run `-n` ≤6，**禁 `-n auto`**、**禁 `--dist load`**（默认 `-n 6 --dist loadfile`，聚焦/探针可用 `-n 0`）；多前场各用各的 `.tmp_pt_<批名>`。闸的范围按调用图算，不按「本批改了哪些文件」算。
 - **引擎证据三连**（改 `drawcompiler.py`/`placement.py`/`pagecompiler.py` 之后）：`evidence/548P126/replay/replay.py` → `.tmp_631b/refresh_provenance.py` → `test_620a_replay_engine_current` + `test_618_p126_provenance`（应 7 passed）。
-- **在 dsh 里跑测试**：pwsh 工具给子进程套受限令牌 ⇒ basetemp 只能落工作区；`BOARDWISE_HOME=<工作区内路径>` 可救进程闸的槽文件；`tests/test_193_secrecy_hooks.py` 在本机会转 skip（环境项，不是代码回归）。
+- **在 dsh 里跑测试与蜂群测试**：pwsh 子进程受限令牌 ⇒ basetemp 只能落工作区；DSH 下全机 pytest 2 槽统一走主仓 `.boardwise_swarm/slots/pytest-slots`（或用 `BOARDWISE_TEST_SLOT_DIR` 指定共享目录，**不要给各 worktree 设不同 `BOARDWISE_HOME` 拆散全机槽**）；蜂群任务用 `python tools/swarm_task.py run-tests --mode focused <文件>` 跑允许级别。`tests/test_193_secrecy_hooks.py` 在本机会转 skip（环境项，不是代码回归）。
 - **子代理纪律**：一批一个缺口 / 一个文件域，默认串行小批；整机全量并发槽只有 2；探针单进程；长命令带 timeout；交卷前收干净自己起的 daemon 与后台任务。派单必须写全六节（前因后果 / 树状态 / 文件域与禁触 / 交付与变异 / 纪律红线 / 预算与格式）。
 - **证据与目录惯例**：长期依据 `evidence/<批号>/`，可重跑产物 `outputs/review/<批号>/`，一次性探针 `.tmp_<批号>/`；`evidence/`、`outputs/`、`.tmp_*` 默认 gitignore，**未跟踪/ignored 不等于可回收**。归档判据与移动确认见 [`docs/workspace-conventions.md`](workspace-conventions.md)。
 - **变异验证 ≥2**：`cp` 备份 + `sha256` 还原，**禁用 `git checkout --`/`git restore`**（它拉回 HEAD，会把别人未提交的改动整个冲掉）；append 落盘后立刻 `grep -c` 独立计数防双执行。

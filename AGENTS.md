@@ -40,10 +40,11 @@
   通用 SOP、R1–R3 与真机纪律仍以 `boardwise` skill 为唯一权威。
 - shared parser/model/bridge/core/CLI 的改动一律走
   [`tasks/shared-platform.md`](tasks/shared-platform.md) 的**集成锁**，不得夹在规则或算法批里。
-- shared、全量测试与真机串行；算法与迁移不得同批。**审查线后续在主仓 `main` 开发**
-  （岳 2026-12-12 裁）；旧 `E:\boardwise\.tmp_review_line` 只标记废弃，不自动回收。
-  审查/绘制按任务书的文件域与 hunk 归属隔离，互不改文件；主仓中绘制线及其他线的
-  未提交改动不碰。`git worktree add/remove/prune` 仍逐次经岳批准。
+- shared、全量测试与真机串行；算法与迁移不得同批。旧 `E:\boardwise\.tmp_review_line` 只标记废弃，不自动回收。
+  **子代理与 swarm 派单默认在任务 worktree 的非 `main` 分支开发**（岳 2026-12-22 裁，取代旧“审查线直接在主仓
+  `main` 开发”的常规口径；岳另行逐字点名的主仓集成批除外），按任务书白名单隔离文件域，不碰他人未提交改动。
+  派单任务书点名的任务 worktree 路径与分支（默认 `<主仓>\.tmp_wt\<批号>`）视为已预授权 `git worktree add`；
+  `git worktree remove/prune`、删分支仍逐次经岳批准，绝不自动回收他人 worktree。
 
 ## 工作区落点
 
@@ -51,11 +52,18 @@
 - 长期依据放 `evidence/<批号>/`，可重跑审查产物放 `outputs/review/<批号>/`；两者默认本地，
   未跟踪/ignored 不等于可回收。实验说明与生成物分别按 `experiments/`、`outputs/experiments/` 落位。
 - 分类、保留/归档/回收判据和 worktree 边界见
-  [`docs/workspace-conventions.md`](docs/workspace-conventions.md)；移动/删除与 git 写仍逐次问岳。
+  [`docs/workspace-conventions.md`](docs/workspace-conventions.md)；**移动文件、文件回收删除、worktree remove/prune
+  与删分支仍逐次问岳**（任务 worktree 白名单内自主 commit 按红线 1 执行）。DSH `pwsh` 受限令牌写不了仓库外目录，
+  仓库内任务 worktree 统一放已 gitignore 的点目录 `.tmp_wt/<批号>`（pytest `testpaths=["tests"]` 不会收集）。
 
 ## 红线
 
-1. **不动 git**：不 `commit` / `add` / `checkout` / `restore` / `push`。任何 git 变更逐次经用户点头。
+1. **分区 git 纪律（岳 2026-12-22 定）**：主仓主工作树（无论哪个分支）、`main` 分支、游离 HEAD 的 `commit`
+   以及合入 `main`、`push` 一律逐次经用户点头；主仓 `commit` 由主代理在岳点头后签发**一次性令牌**
+   （`pre-commit` 校验暂存清单与 HEAD 完全匹配后立即核销，见 `tools/check_git_governance.py`）。
+   **在派单点名的任务 worktree 非 `main` 分支内，允许按 `.boardwise-task.json` 白名单自主小批 `git add <具体文件>` /
+   `git commit`**（禁 `git add -A` / `git add .`、禁空提交、禁提交 `.boardwise-task.json` 本身）。任何分支禁
+   `git checkout --` / `git restore` / `git reset --hard` / `git clean` / `git stash` 动他人改动。
 2. **pytest 必带独立 `--basetemp=.tmp_pt_<批名>`**，Windows 上否则可能丢失汇总行、假 exit 1。
    全量/并行默认 `-n 6 --dist loadfile`，单 run 上限 6（**不许 `-n auto`**——打满主机被岳叫停过；
    不许 `--dist load`——它把同文件的测试对拆到不同 worker，test_bridge_cli 的
@@ -154,7 +162,7 @@ OMP/MKL/OpenBLAS/NumExpr 线程数封顶 1；`BOARDWISE_NO_TEST_GUARDS=1` 一次
    - 实现、机械修改、重复读取和报告整理优先交给子代理。
    - 主代理不得连续亲自开发；为独立复验而执行的窄读、测试和变异检查不属于连续开发。
 2. **小批与停止线**
-   - 一批只含一个缺口、一个文件域和一个完成条件。默认串行；并行最多两个互不重叠的文件域。
+   - 一批只含一个缺口、一个文件域和一个完成条件。非 swarm 小批默认串行、并行最多两个互不重叠的文件域；**swarm 蜂群写代码并发不受“2 个”上限约束**（并发规模由主代理按机器 CPU/内存预算控制，文件域不交叠由 swarm 账本 `claim` 机器拦截；L2/L3 测试、全量与真机仍按级别授权与全局互斥锁串行）。
    - 挖洞与修复分批：挖洞只提交可复现问题，不得顺手转实施。
    - 主代理每批最多 60 个模型步骤；子代理最多 40 步或 30 分钟，先到先停。
    - 平台可读 usage 时，每批派生日志量（input+output+cacheRead+cacheWrite，非账单）软上限 3000 万。
@@ -186,6 +194,12 @@ OMP/MKL/OpenBLAS/NumExpr 线程数封顶 1；`BOARDWISE_NO_TEST_GUARDS=1` 一次
      全部钉在改动前就恒成立的值上，把因果 hunk 变异成 `if False:` 后仍然 3 passed——真缺口是
      **单脚标签网先预留**这一项，测试一条都没覆盖。
 
+   - **Swarm 模式下六节填写硬补充**（“派单必须写全六节”的六节结构不变）：
+     - ② 当前树状态写明任务 `worktree` 绝对路径、任务分支名、基线 `base_sha`（由 `tools/swarm_task.py claim` 产出）；
+     - ③ 文件域即机器白名单（写进 `.boardwise-task.json` 的 `allowed`），与所有 active 任务零重叠；共享热文件（`TASKMAP`/`PROGRESS`/`handoff`/`roadmap`/`SCHEDULE`/`SKILL`/`AGENTS.md`）由 Integrator 单写者统一改，Worker 禁改；
+     - ④ 验收必须包含 `python tools/swarm_task.py closeout` 返回 `ok=true`（账本转 `ready_for_integration`）与 commit SHA 区间；**有未提交尾差的交卷一律不算完成**；
+     - ⑤ 写明只准用 `python tools/swarm_task.py run-tests` 跑 `allow_levels` 内测试级别（默认 L0/L1），真机命令只走 `lock-run --name bridge-real` 且任务须 `allow_bridge=true` 并遵守 R1–R3；禁止 push、禁止自行 merge 到 `main`、禁止 `--no-verify` 绕钩子。
+
 5. **开工、续跑与停止交接（2026-11-14 固化，548J 复盘）**
    - **开工先证输入与基线**：真机符号 profile 未校准不得落图；先记当前 SHA-256、混合工作树归属和
      聚焦基线。实现开始前必须 `cp` 备份本批文件，不能指望事后用 git 恢复别人的未提交改动。
@@ -200,8 +214,7 @@ OMP/MKL/OpenBLAS/NumExpr 线程数封顶 1；`BOARDWISE_NO_TEST_GUARDS=1` 一次
    - **主代理验收不可转述**：关键 diff 亲看、独立变异先红后 cp+SHA-256 恢复、渲染亲眼目检。
      合成图未过视觉，不得接真实模块或真机；任一验收缺失都只能交"停止/未验收"，不能交"通过"。
    - **停止交接也是交付**：写当前 hash、真实红绿、视觉结论、未做项、混合工作树风险、证据路径和
-     下一步最小动作；停自己起的进程并核对 daemon 没被自动重拉。不得以长时间尝试代替交接，更不得
-     擅自清理工作树或提交 git。
+     下一步最小动作；停自己起的进程并核对 daemon 没被自动重拉。不得以长时间尝试代替交接，更不得擅自清理工作树或提交主仓 git（本任务 worktree 白名单内按规 commit 除外）。
 
 6. **工具与测试**
    - 不主动使用 workflow；用户明确要求时参数不得超过 32KB，不得包含占位字段、重复片段或原始测试日志。一次无效后改普通子代理，不盲目重试。
@@ -211,6 +224,18 @@ OMP/MKL/OpenBLAS/NumExpr 线程数封顶 1；`BOARDWISE_NO_TEST_GUARDS=1` 一次
    - 报告主代理步骤数、子代理数量及各自实际完成内容。
    - 报告关键证据、实际测试命令与结果，以及范围漂移、重复重试、超长参数和预算接近情况。
    - 平台提供 usage 时附 input/output/cacheRead/cacheWrite；没有则只报可观察的步骤和工具计数。
+
+## Swarm 蜂群与文档维护硬约束（岳 2026-12-22 定）
+
+为并发蜂群推进立的机器流程；细则在 [`docs/testing-doctrine.md`](docs/testing-doctrine.md) 与
+[`docs/workspace-conventions.md`](docs/workspace-conventions.md)，由 `tools/check_git_governance.py`、
+`tools/swarm_task.py`、`.githooks/pre-commit` 和 `tests/test_agent_governance.py` 强制，不靠口头自觉：
+
+1. **角色与单写者**：只有主代理 / 唯一 Integrator 把任务分支合入 `main`、更新 `TASKMAP.md`/`PROGRESS.md`/`handoff.md` 等共享台账、签发主仓令牌；Worker 只在自己的任务 worktree 分支改白名单文件、小批 commit。
+2. **认领先于开工**：并行写任务必须先 `swarm_task.py claim` 登记非重叠文件白名单（冲突即拒）；账本、互斥锁和 pytest 全机槽统一放在主仓 `.boardwise_swarm/`（跨 worktree 同一物理路径，DSH 受限令牌可写），禁止用各 worktree 私有路径拆散全机锁。
+3. **分级与真机硬闸**：Worker 默认只跑 L0 `quick` / L1 `focused`（`run-tests` 机器拦截超级别运行）；L3 `full` 须任务含 `L3` 权限并占 `l3-full` 全局锁（仍受 `release_check.py` 全量授权闸约束）；bridge/真机写必须 `lock-run --name bridge-real` 全局串行且 `allow_bridge=true`，R1–R3 与 `test`/`test2` 白名单不变。
+4. **证据随分支走**：跨 worktree 需保留与验收的报告/JSON 放**跟踪的** `docs/verification/<批号>/` 并列入任务 `allowed`；只写进 worktree 本地 gitignored `evidence/` 的读数合并分支时不会带进主仓。引用 `evidence/outputs/.tmp` 本地产物一律写行内代码路径，不写 Markdown 链接（GitHub 上是死链）。
+5. **文档单一事实源（反沉积）**：批号状态只写 `TASKMAP` 一行索引（由 Integrator 写），批次过程与读数只写该批任务书或 `docs/verification/<批号>/`；长期手册（`draw.md` 等）原位更新当前事实正文、不叠日期补丁段，大段历史原文移 `docs/archive/` 跟踪归档。测试禁止新增跨 ≥3 个 md 的齐刷文案循环、禁止给现行 `handoff`/`roadmap` 加新字面量钉、禁止正向钉“混合未提交/未 commit”——元测试棘轮只减不增（`tests/test_agent_governance.py`）。
 
 ## 给 clone 本仓库的 AI（入口指引，不是第五条红线）
 

@@ -41,8 +41,8 @@
 
 清理任何 `.tmp_*` 前先看 `git worktree list --porcelain`。**注册 worktree 绝不能按普通临时目录处理。**
 主仓与 `E:\boardwise-wt520` 证据档案不动；旧实验 worktree 必须逐个核对未提交 diff、未跟踪/忽略文件、
-独有证据与任务记录。`git worktree add/remove/prune` 是 git 写操作，必须另获明确批准；
-不能用回收站绕过 worktree 的身份与历史核查。
+独有证据与任务记录。`git worktree add` 在派单任务书点名标准路径与分支时已视为预授权（见 §5.1）；未点名路径与所有
+`git worktree remove/prune` 仍必须逐次另获岳明确批准，不能用回收站绕过 worktree 的身份与历史核查。
 
 ## 4. 代理执行规则
 
@@ -59,3 +59,35 @@
 
 机器钉：`tests/test_workspace_conventions.py` 检查上述 ignore 边界、源码/实验说明不被误忽略，
 以及 520 hunt 测试不再使用进程全局临时目录回退。
+
+## 5. Swarm worktree、任务清单与一次性 main 令牌（2026-12-22，岳批准）
+
+### 5.1 worktree 目录与生命周期
+
+- **任务 worktree 默认路径**：`<主仓根>/.tmp_wt/<task_id>`。原因：① `.tmp_*` 已被 `.gitignore` 忽略，主仓 `git status` 永远干净；② 名字以 `.` 开头且 `pyproject.toml` `testpaths = ["tests"]`，pytest 绝不会进 worktree 子目录重复收集测试；③ DSH `pwsh` 子进程带受限令牌，实测写不了 `E:\` 根新目录（如 `E:\boardwise_wt`）和用户目录 `C:\Users\<user>\.boardwise`（WinError 5），放主仓目录内则任何 worktree 里的子进程都有写权限。非沙箱普通终端若用仓库外路径（如 `E:\boardwise_wt\<task_id>`）也可，`swarm_task.py claim` 均支持；**仓库内非忽略目录（如 `worktrees/x`）会被 `claim` 拒绝**。
+- **预授权边界**：派单任务书或派单 prompt 写明标准路径 `worktree` 与 `branch` 即视为岳对该次 `git worktree add` 的批准（主代理也可直接调 `swarm_task.py claim` 一步建账本+worktree+清单）。**`worktree remove`、`worktree prune`、删分支、移动或回收站删除文件仍逐次经岳批准**，且移除前必须确认无未提交改动与未合并独有提交；脚本从不自动删 worktree 或分支（`mark-merged` 只改账本状态并提示保留清理确认）。
+- **并行冲突预防**：`claim` 在跨进程账本锁内做文件域静态前缀保守重叠检查——两个 `active` 任务只要 `allowed` 前缀有包含/交叉关系（如 `src/a/*.py` 与 `src/a/b.py`）即拒绝后者认领，把合并冲突拦在开工前。任务默认租约 3600 秒，`heartbeat` / `run-tests` / `closeout` 自动刷新；超时无心跳任务转 `stale` 释放文件域（不删它的 worktree）。
+
+### 5.2 `.boardwise-task.json` 与热文件单写者
+
+- 位于任务 worktree 根，已加入 `.gitignore`，`pre-commit` 额外禁止任何 `-f` 强加；由 `swarm_task.py claim` 生成（含 `task_id`、`branch`、`base_sha`、`allowed`、`deny`、`allow_levels`、`allow_bridge`、`integrator`、`test_python`）。
+- **热文件 `deny`（非 integrator 任务强制）**：`TASKMAP.md`、`PROGRESS.md`、`handoff.md`、`roadmap.md`、`SCHEDULE.md`、`AGENTS.md`、两份 `.agents/.kimi-code skills`、`.githooks/`、`tools/check_git_governance.py`、`tools/swarm_task.py`、`tests/conftest.py`、`tests/_process_guards.py`、`.gitignore`、`.gitattributes`。Worker 对它们的修改需求写进交卷交接说明，由 **Integrator** 在合并时串行统一更新——从根上消除 N 个 worktree 同改 `TASKMAP.md` 的合并冲突。
+- 任务清单的 `branch` 必须等于当前分支（防止 worktree 切到别的分支绕白名单）；`check_git_governance.py --closeout` 会审计 `base_sha..HEAD` 全部提交改过的文件，跨多次 commit 夹带白名单外文件也会被抓出。
+
+### 5.3 主仓一次性提交令牌（岳对 main 控制的机器化）
+
+- 在**主 worktree（主仓目录，不论分支）**、`main` 分支或游离 HEAD 执行 `git commit` 时，`pre-commit` 必须验到有效令牌才放行：
+  1. 岳在对话中明确点头本次提交后，主代理先 `git add <本次批准的具体文件>`（禁 `-A`）；
+  2. 主代理运行 `python tools/check_git_governance.py --approve-main-commit --note "<岳批准说明>"` 签发令牌（写 `<git-common-dir>/boardwise-main-commit-ok.json`，默认 15 分钟有效）；
+  3. 立即运行 `git commit ...`。`pre-commit` 校验令牌未消费、`head` 与当前 HEAD 一致、`staged_paths` 与当前暂存清单**完全相等**（多一个夹带或少一个都不行）且未过期后，**立即原子覆盖写为 `consumed: true` 核销**（零 `unlink`/删除命令），同时写本地审计日志 `<git-common-dir>/boardwise-governance-audit.jsonl`。
+- 若暂存不匹配、令牌过期、被重复用或后续 `commit-msg` 钩子拒绝导致提交中止：需修正原因后重新走岳点头/签发流程（失败的 `pre-commit` 校验不烧令牌，但已烧过令牌的提交被后续钩子拒绝时需重新签发）。主仓/任务分支均禁止 `--allow-empty` 空提交绕闸。
+- 非 gitignored 的 worktree 内文件在交卷前必须全部 commit；`closeout` 要求 `git status --porcelain` 为空，因此 scratch 必须放在 `.tmp_*` 等 gitignored 目录里（不能用删文件方式假装干净）。
+
+### 5.4 蜂群一批的完整闭环
+
+1. 主代理规划批次 DAG 与不重叠文件白名单 -> `python tools/swarm_task.py claim ...` 建 worktree/分支/清单并入账本（派单 prompt 写明 worktree 路径、分支、`base_sha`、白名单、`allow_levels` 与 closeout 要求）。
+2. Worker 在 worktree 内按白名单小批 `git add <具体文件>` + `git commit`（分支内自主，不打扰岳），用 `python tools/swarm_task.py run-tests --mode focused ...` 跑聚焦测试与变异；长任务周期 `heartbeat`。
+3. 完工运行 `python tools/swarm_task.py closeout`（或 `check_git_governance.py --closeout`）：`ok=true` 时账本状态为 `ready_for_integration`，交卷附 JSON 收据与 commit SHA 区间；`ok=false` 只能交停止/未验收交接。
+4. Integrator 收齐一批 ready 任务，持 `integration` 互斥锁逐个（或按已验证顺序）在干净集成环境合并最新 `main` 并跑受影响 L1/L2 回归与主代理变异复验；把 `TASKMAP`/`PROGRESS` 等台账更新作为独立小步一并提交；冲突或测试红退回对应任务分支修复，不由 Integrator 盲目硬揉。
+5. Integrator 向岳呈报本批拟合入分支、diff 统计、测试与变异读数、台账改动；**岳点头后**执行 `main` 合并与 `push`（非快进 merge 需要 commit 时走一次性令牌或 `--ff-only` 线性合入），随后 `mark-merged` 释放各任务文件域占用。
+6. 任务 worktree 与分支攒成清理清单报岳逐次批准后按回收站/git 安全规则回收；未获批准前原样保留，不自动清理。

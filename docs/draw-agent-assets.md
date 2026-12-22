@@ -220,8 +220,8 @@ sch.netlist + draw lint + export.render + 独立逐岛视觉
 
 - **本机 DSH beta**：`boardwise-dsh 0.6.5-beta.700an.2`（desktop profile，绑定独立后端
   `outputs/beta/700an-20261205/backend`，不读 PATH 旧 0.6.3）。安装与真 DSH 读数在
-  [`outputs/beta/700an-20261205/INSTALL.md`](../outputs/beta/700an-20261205/INSTALL.md)，
-  逐次计时在 [`performance.json`](../outputs/beta/700an-20261205/performance.json)，
+  `outputs/beta/700an-20261205/INSTALL.md`（本地 gitignored 产物路径，不入库故不写 Markdown 链接），
+  逐次计时在同目录 `performance.json`（本地 `outputs/beta/700an-20261205/performance.json`），
   「只限 4 器件单岛 RC 后端 compile、不是视觉通过、不是可迁移包」的边界写在同一份
   INSTALL.md 与本线任务书 [`tasks/700ap_dsh_beta.md`](../tasks/700ap_dsh_beta.md)。
 - **官方 CLI 事实盘点**：[验收摘要](../tasks/lceda_cli_acceptance.md)
