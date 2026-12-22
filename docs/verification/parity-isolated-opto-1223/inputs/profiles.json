@@ -1,0 +1,368 @@
+{
+  "kind": "boardwise-symbol-profiles",
+  "version": 1,
+  "profiles": [
+    {
+      "symbolRef": "R0603",
+      "title": "Resistor 0603, axial (two pins on the horizontal axis), drawn vertically with pin 1 (the row end) UP, so the part's chain/row pin presents on a horizontal line — the feedback row 岳 ruling (e) asks for.\n[118] pins and body measured 2026-10-04 on the real host: pins measured on 2026-10-04: tips from 118's pin read-back (R3, C22975), names/directions/lengths from 110's 11_pins.json on the same LCSC. Body box = the two pins' inner ends (measured drawn extent).\n[118] pins and body measured 2026-10-04 on the real host: pins measured on 2026-10-04: tips from 118's pin read-back (R3, C22975), names/directions/lengths from 110's 11_pins.json on the same LCSC. Body box = the host's own per-primitive bbox (`sch.geometry` bboxIds), folded back through the pose, stroke included — the true drawn extent. 147 re-measured the body; see the profile's `notes`.",
+      "body": [
+        -10.5,
+        -4.5,
+        10.5,
+        4.5
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "1",
+          "tip": [
+            -20.0,
+            0.0
+          ],
+          "direction": "left",
+          "length": 10.0
+        },
+        {
+          "number": "2",
+          "name": "2",
+          "tip": [
+            20.0,
+            0.0
+          ],
+          "direction": "right",
+          "length": 10.0
+        }
+      ],
+      "texts": [
+        {
+          "kind": "reference",
+          "x": -10.0,
+          "y": 5.0
+        },
+        {
+          "kind": "value",
+          "x": -10.0,
+          "y": -15.0
+        },
+        {
+          "kind": "reference",
+          "x": 7.0,
+          "y": 0.0,
+          "rotation": 90.0,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 7.0,
+          "y": -10.0,
+          "rotation": 90.0,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 10.0,
+          "y": 0.0,
+          "rotation": 270.0,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 10.0,
+          "y": -10.0,
+          "rotation": 270.0,
+          "mirror": false
+        }
+      ],
+      "notes": [
+        "measured: the host's per-primitive bbox (sch.geometry bboxIds), stroke included, folded back through the pose (147) — outputs/147/12_live_bodies.txt",
+        "texts measured 2026-10-10 on outputs/145e/render_P1.svg, re-measured 147 on outputs/147/04_render_before.svg (33 rows of the 19 placed parts, outputs/147/20_text_row_pose.txt): the host draws a placed part's designator/value at the symbol's own text item, and the anchor is that item's offset from the part's ORIGIN IN THE PAGE FRAME - the host does NOT turn the row with the part's pose (R10 at rot 180 is drawn at its unrotated anchor (740,425) where turning predicts (760,415); U5 likewise; C13 at rot 90 mirrored at (435,660) where turning predicts (410,670)). y up; the anchor is the row's lower-left corner and the row is 10 units tall. The offsets repeat for every part sharing a symbolRef. A symbol with no measured row declares none, and the compiler then falls back to its own side ladder.",
+        "texts re-measured 2026-10-21 on a fresh landing of the island page on `test` (a live `export.render` svg + its own `sch.netlist`; evidence/531/raw/anchor_landed_before.txt, 60 host text nodes of 19 parts): the anchor is the symbol's offset from the part's origin in the page frame for the **upright** pose, which matches this profile's declaration exactly, and the host **re-anchors** a rotated or mirrored part — so a rotated row is stated here with its own pose (SymbolText.rotation/.mirror) rather than being read off the upright declaration. Two parts of one symbol in one pose can still differ by a couple of units (R0603 at rot 270: R19 measured +10, R20 +8), so these boxes are the host's intent, not a ruler. `valueRow` states the string the host actually **draws** for the value row where it is not the spec's value (the host prints the LCSC device's own name, measured off the same landing's `sch.netlist`: 4N60, SS310, TL431, 220uF/25V-SMT, 1nF/1KV)."
+      ]
+    },
+    {
+      "symbolRef": "C0603",
+      "title": "Capacitor 0603, vertical (plate 1 up)\n[118] pins and body measured 2026-10-04 on the real host: pins measured on 2026-10-04: tips from 118's pin read-back (C4, C100040); names/directions/lengths from the 0603/0805 two-pin family rule read off 110's twelve measurements of that family. Body box = the two pins' inner ends (measured drawn extent).\n[118] pins and body measured 2026-10-04 on the real host: pins measured on 2026-10-04: tips from 118's pin read-back (C4, C100040); names/directions/lengths from the 0603/0805 two-pin family rule read off 110's twelve measurements of that family. Body box = the host's own per-primitive bbox (`sch.geometry` bboxIds), folded back through the pose, stroke included — the true drawn extent. 147 re-measured the body; see the profile's `notes`.",
+      "body": [
+        -5.5,
+        -8.5,
+        5.5,
+        8.5
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "1",
+          "tip": [
+            -15.0,
+            -0.0
+          ],
+          "direction": "left",
+          "length": 10.0
+        },
+        {
+          "number": "2",
+          "name": "2",
+          "tip": [
+            15.0,
+            0.0
+          ],
+          "direction": "right",
+          "length": 10.0
+        }
+      ],
+      "texts": [
+        {
+          "kind": "reference",
+          "x": -5.0,
+          "y": 10.0
+        },
+        {
+          "kind": "value",
+          "x": -5.0,
+          "y": -20.0
+        },
+        {
+          "kind": "reference",
+          "x": 15.0,
+          "y": -5.0,
+          "rotation": 90.0,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 15.0,
+          "y": -15.0,
+          "rotation": 90.0,
+          "mirror": false
+        }
+      ],
+      "notes": [
+        "measured: the host's per-primitive bbox (sch.geometry bboxIds), stroke included, folded back through the pose (147) — outputs/147/12_live_bodies.txt",
+        "texts measured 2026-10-10 on outputs/145e/render_P1.svg, re-measured 147 on outputs/147/04_render_before.svg (33 rows of the 19 placed parts, outputs/147/20_text_row_pose.txt): the host draws a placed part's designator/value at the symbol's own text item, and the anchor is that item's offset from the part's ORIGIN IN THE PAGE FRAME - the host does NOT turn the row with the part's pose (R10 at rot 180 is drawn at its unrotated anchor (740,425) where turning predicts (760,415); U5 likewise; C13 at rot 90 mirrored at (435,660) where turning predicts (410,670)). y up; the anchor is the row's lower-left corner and the row is 10 units tall. The offsets repeat for every part sharing a symbolRef. A symbol with no measured row declares none, and the compiler then falls back to its own side ladder.",
+        "texts re-measured 2026-10-21 on a fresh landing of the island page on `test` (a live `export.render` svg + its own `sch.netlist`; evidence/531/raw/anchor_landed_before.txt, 60 host text nodes of 19 parts): the anchor is the symbol's offset from the part's origin in the page frame for the **upright** pose, which matches this profile's declaration exactly, and the host **re-anchors** a rotated or mirrored part — so a rotated row is stated here with its own pose (SymbolText.rotation/.mirror) rather than being read off the upright declaration. Two parts of one symbol in one pose can still differ by a couple of units (R0603 at rot 270: R19 measured +10, R20 +8), so these boxes are the host's intent, not a ruler. `valueRow` states the string the host actually **draws** for the value row where it is not the spec's value (the host prints the LCSC device's own name, measured off the same landing's `sch.netlist`: 4N60, SS310, TL431, 220uF/25V-SMT, 1nF/1KV)."
+      ]
+    },
+    {
+      "symbolRef": "SMD-4-PC817",
+      "title": "Optocoupler PC817, SMD-4, drawn as the barrier it is: the chain pins (LED cathode 2 and collector 4) on one vertical line, the two ground-side pins (LED anode 1 and emitter 3) facing left. 岳 ruling (e): the only part allowed to cross the isolation band.\n[118] pins and body measured 2026-10-04 on the real host: pins measured on 2026-10-04: tips from 118's pin read-back (U4, C7437), names/directions/lengths from 110's 11_pins.json on the same LCSC. Body box = the outer pins' inner ends — a stated lower bound, since no reading carries a per-part bounding box.\n[118] pins and body measured 2026-10-04 on the real host: pins measured on 2026-10-04: tips from 118's pin read-back (U4, C7437), names/directions/lengths from 110's 11_pins.json on the same LCSC. Body box = the host's own per-primitive bbox (`sch.geometry` bboxIds), folded back through the pose, stroke included — the true drawn extent. 147 re-measured the body; see the profile's `notes`.",
+      "body": [
+        -25.5,
+        -17.5,
+        25.5,
+        17.5
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "AN",
+          "tip": [
+            -45.0,
+            10.0
+          ],
+          "direction": "left",
+          "length": 20.0
+        },
+        {
+          "number": "2",
+          "name": "CAT",
+          "tip": [
+            -45.0,
+            -10.0
+          ],
+          "direction": "left",
+          "length": 20.0
+        },
+        {
+          "number": "3",
+          "name": "EM",
+          "tip": [
+            45.0,
+            -10.0
+          ],
+          "direction": "right",
+          "length": 20.0
+        },
+        {
+          "number": "4",
+          "name": "COL",
+          "tip": [
+            45.0,
+            10.0
+          ],
+          "direction": "right",
+          "length": 20.0
+        }
+      ],
+      "texts": [
+        {
+          "kind": "reference",
+          "x": -25.0,
+          "y": 20.0
+        },
+        {
+          "kind": "value",
+          "x": -25.0,
+          "y": -25.0
+        }
+      ],
+      "notes": [
+        "measured: the host's per-primitive bbox (sch.geometry bboxIds), stroke included, folded back through the pose (147) — outputs/147/12_live_bodies.txt",
+        "texts measured 2026-10-10 on outputs/145e/render_P1.svg, re-measured 147 on outputs/147/04_render_before.svg (33 rows of the 19 placed parts, outputs/147/20_text_row_pose.txt): the host draws a placed part's designator/value at the symbol's own text item, and the anchor is that item's offset from the part's ORIGIN IN THE PAGE FRAME - the host does NOT turn the row with the part's pose (R10 at rot 180 is drawn at its unrotated anchor (740,425) where turning predicts (760,415); U5 likewise; C13 at rot 90 mirrored at (435,660) where turning predicts (410,670)). y up; the anchor is the row's lower-left corner and the row is 10 units tall. The offsets repeat for every part sharing a symbolRef. A symbol with no measured row declares none, and the compiler then falls back to its own side ladder.",
+        "pinTexts measured 2026-10-21 on 531's own landing on `test` (a live `export.render` svg + its `sch.geometry` + the apply report that pairs each host designator with the library symbol: evidence/532/probes/12_pin_text.py, evidence/532/raw/pin_text_offsets.txt): a pin's name and number are drawn at a fixed offset from that pin's TIP on the pin's own axis, the name growing away from the tip and the number toward it. The offset is per SYMBOL and not derivable: `SMD-4-PC817` and `XFMR-WE-749118105` have the same pin length (20) and print their numbers at the same |dx| (15) but different dy (-0.505 against -0.915). Horizontal pins only were measured: a vertical pin's rows are unmeasured, and a symbol with no table here prints none this model knows about."
+      ],
+      "pinTexts": {
+        "offsets": {
+          "number": [
+            15.0,
+            -0.505
+          ]
+        },
+        "pins": {
+          "1": [
+            "number"
+          ],
+          "2": [
+            "number"
+          ],
+          "3": [
+            "number"
+          ],
+          "4": [
+            "number"
+          ]
+        }
+      }
+    },
+    {
+      "symbolRef": "PWR-GND",
+      "title": "Ground flag for the source-side (PGND) and the secondary-side (SEC_GND) ground families — 121b, 岳-ruled: the library now carries the rail/ground flags, so those nets are stated by one vertical symbol instead of being named by a label at every pin (tasks/121-hand-plan-next.md: 岳's 电源轨用竖直旗标、有旗不反复标; 069 sec.7: 旗标一定要竖直摆放). No pins: the connection point IS the origin — a pin-less profile is how the compiler identifies a flag — and the glyph hangs on the ground family's own side of it.\n[121b] glyph box and pose measured on the live host, not assumed: 岳's own hand-drawn P1 page (outputs/111/geo_P1_live.json, 2026-10-04) holds all 11 of his PGND/SEC_GND flags at rotation 180 and all 4 of his rail flags at rotation 0 — no flag on the sheet is laid flat; which side the ground family hangs on is read off the host's own Ground-GND flag at rotation 0 (outputs/099/libprobe 2026-10-03 and outputs/089/draw/flag_orientation.txt, both measuring the bars at 9.5..19.5 units BELOW the connection; outputs/064_railflag re-measured the family on the canvas: 20-wide bars hanging 10..19 below), cross-checked against 岳's 110 page render (outputs/111/render_P1.svg).",
+      "body": [
+        -10.5,
+        0.0,
+        10.5,
+        19.5
+      ],
+      "pins": [],
+      "notes": [
+        "measured: the host's per-primitive bbox (sch.geometry bboxIds), stroke included, folded back through the pose (147) — outputs/147/12_live_bodies.txt",
+        "flag glyph convention of the compiler (the host places a power flag by kind+net, never from a library profile); the family is read from the symbolRef token GND by symbolprofile.flag_glyph_kind"
+      ]
+    },
+    {
+      "symbolRef": "PWR-PGND",
+      "title": "Ground flag for the source-side power ground (PGND) — 178: 岳's naming rule of 2026-10-12 is 基础域 PGND/AGND/DGND, 特殊地 xxx-GND, and a per-domain ground flag is the net's own name under the budget's PWR- prefix, so the source-side family gets PWR-PGND (a name already in use on an existing board is not renamed). No pins: the connection point IS the origin — a pin-less profile is how the compiler identifies a flag. 173C's compiler asks for this ref on a page whose grounds fall in more than one domain (drawcompiler._flag_ref), so this entry is what makes PGND and SEC_GND hang two flags instead of one shared PWR-GND; the book carries it and the mapping takes effect (173 sec.C.5's residual).\n[178] the glyph box is INHERITED, not separately measured, and that is stated rather than implied: the host draws one ground glyph family — bars hanging 9.5..19.5 units BELOW the connection (outputs/099/libprobe 2026-10-03; outputs/089/draw/flag_orientation.txt) — and 岳's own hand-drawn P1 page (outputs/111/geo_P1_live.json, 2026-10-04) draws his PGND flags at rotation 180, so this profile's body is the ground family's measured extent exactly as this book's PWR-GND states it (folded back from the host's per-primitive bbox, outputs/147/12_live_bodies.txt). What IS measured per net is that the host resolves a Ground flag to its own symbol by the net name: on test drv P1's live geometry (outputs/013_p2_geometry_bisheP1.json, 2026-09-21) net PGND is carried by Ground-PGND (five placements) and net AGND by Ground-AGND (seven) — so the per-domain symbol exists in the host library and the net name is what picks it. [178b carve-out, uuid-level outputs/178b/]: that net-name resolution holds for **by-symbol placement** only — a human picking the device in the library, or 180's `sch.place_component(deviceUuid=…)` path; `sch.place_power(kind=Ground, net=X)` lands the generic `Ground-GND` for every ground net (kind-keyed, not net-keyed), so this profile's canvas glyph is delivered by the by-symbol path, never by `place_power`.",
+      "body": [
+        -10.5,
+        0.0,
+        10.5,
+        19.5
+      ],
+      "pins": [],
+      "notes": [
+        "measured: body box = this book's ground-family box, inherited unchanged from PWR-GND (host per-primitive bbox folded through the pose, 147) — outputs/147/12_live_bodies.txt; 178 copied it rather than measuring a symbol nobody has placed, because `place_power` keys on kind, not net — 178b measured every ground net landing `Ground-GND` (outputs/178b/) — and the per-domain glyph only lands when the symbol itself is placed (180's by-symbol path; outputs/013_p2_geometry_bisheP1.json proves the host library carries Ground-PGND/Ground-AGND as devices)",
+        "flag glyph convention of the compiler (the host places a power flag by kind+net, never from a library profile); the family is read from the symbolRef token PGND by symbolprofile.flag_glyph_kind"
+      ]
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "PWR-VCC_5V",
+      "title": "Rail flag for VCC_5V (Power family, live-measured on V4 2026-12-22)",
+      "body": [
+        -5.5,
+        0.0,
+        5.5,
+        10.5
+      ],
+      "pins": [],
+      "source": "measured on live EasyEDA Pro V4.1.123 on 2026-12-22 in scratch project /test v4 (projectUuid 1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b), calibration page bw_flag_cal (pageUuid e8516dcaf2bf1d34, schematic Schematic2 e5fda5bc45dc38c8, A4 sheet [0,0,1170,825]). Placed via the exact draw apply rail path: sch.place_power(kind='Power', net=<net>, x, y, rotation=R, mirror=False, pageUuid=...). On V4 place_power(kind='Power') resolves every rail net to host symbol 'Power-5V' (symbolUuid a7e66288f8b095b4, deviceUuid 7420e39dc0cef7f7, libraryUuid 0819f05c4eef4c71ace90d822a990e87); the rail identity is carried and drawn by the flag's Global Net Name / Name text (parser flag_facts key='Global Net Name'). This is host kind-keyed glyph selection, measured per net here, NOT an unverified geometry clone from another flag. Connection point: sch.component_pins returns pin 1 at exactly the placement origin (X,Y) (PinLength=5); electrical proof on boardwise's parsed ProjectModel of the saved project: a wire from origin (210,350) resolves in wire_nets to ('VCC_3V3',) while an untouched parallel wire 30 units away resolves to independent ('NET63',). Origin and body frame: sch.geometry coordinates are y-up (source COMPONENT stores y=-Y); at editor rotation 0 (plan rotation 0 via editor_pose) pinless flag_glyph_box folds body with rail offset 0 (pose_box(body, rotation=plan_rotation)), so body [-5.5,0.0,5.5,10.5] reserves [X-5.5, Y, X+5.5, Y+10.5] at plan rotation 0 and [X-5.5, Y-10.5, X+5.5, Y] at plan rotation 180. Specific to PWR-VCC_5V: measured for net VCC_5V on both rot 0 and rot 180 instances.",
+      "notes": [
+        "measured: VCC_5V editor rotation=0 at (210,130) (instance 088a648025c7cdd4): host component bbox [204.5,134.5,215.5,140.5] = relative [X-5.5, Y+4.5, X+5.5, Y+10.5]; pin 1 at (210,130) Rotation=270 PinLength=5 PrimitiveId 088a648025c7cdd4-e11; Name text 'VCC_5V' bbox [196.3828125,140,223.6171875,148] = relative Y+10..Y+18, align CENTER_BOTTOM (Global Net Name = VCC_5V).",
+        "measured: VCC_5V editor rotation=180 at (490,500) (instance a5995c3642f237de): host component bbox [484.5,489.5,495.5,495.5] = relative [X-5.5, Y-10.5, X+5.5, Y-4.5]; pin 1 at (490,500) Rotation=90 PinLength=5; Name text bbox [476.3828125,482,503.6171875,490] = relative Y-18..Y-10, align CENTER_TOP (text upright in both poses).",
+        "kept pinless (pins=[]) deliberately, same contract as PWR-HVDC / PWR-SEC_12V: pins=[] marks a conventional pinless flag whose origin is the connection point; texts= omitted so compiler flag-name reservation stays identical to existing rail profiles (measured Name text envelope stated in notes above).",
+        "provenance / title-block check: an earlier trial VCC_5V rot=180 at (490,130) overlapped the page's real title-block keepout [460,10,1160,190] and was deleted by id (sch.delete_primitives deleted=['1baab0bd7981fb54']) and re-placed at (490,500); final 4-flag page passes read-only draw preflight (ok=True, pageBox [0,0,1170,825], keepouts [[460,10,1160,190]]) and all 4 flags plus their Name text boxes lie strictly outside keepouts. Raw render PNG and .epro2 export stay local in .tmp_pwrcal_1222/ (title block carries a scene label, excluded per R4b)."
+      ]
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "TERM-2P-3.96",
+      "title": "TJL1-2 2P 端子 P3.96 (THT)",
+      "body": [
+        -10.5,
+        -15.5,
+        10.5,
+        15.5
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "1",
+          "tip": [
+            -20.0,
+            5.0
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "length": 10.0
+        },
+        {
+          "number": "2",
+          "name": "2",
+          "tip": [
+            -20.0,
+            -5.0
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "length": 10.0
+        }
+      ],
+      "poses": [
+        {
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "rotation": 0,
+          "mirror": true
+        },
+        {
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "rotation": 90,
+          "mirror": true
+        },
+        {
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "rotation": 180,
+          "mirror": true
+        },
+        {
+          "rotation": 270,
+          "mirror": false
+        },
+        {
+          "rotation": 270,
+          "mirror": true
+        }
+      ],
+      "poseSource": "unrestricted-default",
+      "valueRow": "",
+      "texts": [],
+      "pinTexts": {
+        "offsets": {},
+        "pins": {}
+      },
+      "source": "measured on the live host 2026-12-05: LCSC C9900015136 placed at (790,620) on scratch page 4d63c511cd4ec7ae of project test v4 (primitive 9099bb988adf9b3d); tips from sch.component_pins (offsets from the part origin), body from the host's own sch.geometry bboxIds, stroke included",
+      "notes": [
+        "measured live 2026-12-05 by the reference drawing batch; the scratch page is deleted after the read-back, so these numbers are the host's own answer for this LCSC device in the upright pose"
+      ]
+    }
+  ]
+}

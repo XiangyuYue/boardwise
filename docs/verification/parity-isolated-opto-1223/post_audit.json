@@ -1,0 +1,1320 @@
+{
+  "route": "agent-adjusted (base candidate automatic from draw compile with upstream userLocks seats + flagShareGroups; minimal guarded L-lead and ground Name visibility adjustments)",
+  "project": "test v4",
+  "projectUuid": "1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b",
+  "boardName": "Board5",
+  "schematicName": "Schematic6",
+  "pageName": "P1",
+  "pageUuid": "4b4a637a79066b0d",
+  "designatorMap": {
+    "J1": "J1",
+    "R1": "R15",
+    "U1": "U16",
+    "R2": "R16",
+    "C1": "C8",
+    "J2": "J2"
+  },
+  "pinCount": 14,
+  "protel2DesignatorUniqueness": {
+    "J1": 1,
+    "R15": 1,
+    "U16": 1,
+    "R16": 1,
+    "C8": 1,
+    "J2": 1
+  },
+  "protel2ExactGroupAllOK": true,
+  "protel2PinRows": [
+    {
+      "specPin": "C1.1",
+      "livePin": "C8.1",
+      "srcNet": "OUT_SIG",
+      "protelGroup": [
+        "C8.1",
+        "J2.1",
+        "R16.2",
+        "U16.4"
+      ],
+      "protelNetName": "$1N4",
+      "expectedLiveGroup": [
+        "C8.1",
+        "J2.1",
+        "R16.2",
+        "U16.4"
+      ],
+      "ok": true
+    },
+    {
+      "specPin": "C1.2",
+      "livePin": "C8.2",
+      "srcNet": "GND",
+      "protelGroup": [
+        "C8.2",
+        "J2.2",
+        "U16.3"
+      ],
+      "protelNetName": "GND",
+      "expectedLiveGroup": [
+        "C8.2",
+        "J2.2",
+        "U16.3"
+      ],
+      "ok": true
+    },
+    {
+      "specPin": "J1.1",
+      "livePin": "J1.1",
+      "srcNet": "PGND",
+      "protelGroup": [
+        "J1.1",
+        "U16.2"
+      ],
+      "protelNetName": "PGND",
+      "expectedLiveGroup": [
+        "J1.1",
+        "U16.2"
+      ],
+      "ok": true
+    },
+    {
+      "specPin": "J1.2",
+      "livePin": "J1.2",
+      "srcNet": "IN_SIG",
+      "protelGroup": [
+        "J1.2",
+        "R15.1"
+      ],
+      "protelNetName": "$1N2",
+      "expectedLiveGroup": [
+        "J1.2",
+        "R15.1"
+      ],
+      "ok": true
+    },
+    {
+      "specPin": "J2.1",
+      "livePin": "J2.1",
+      "srcNet": "OUT_SIG",
+      "protelGroup": [
+        "C8.1",
+        "J2.1",
+        "R16.2",
+        "U16.4"
+      ],
+      "protelNetName": "$1N4",
+      "expectedLiveGroup": [
+        "C8.1",
+        "J2.1",
+        "R16.2",
+        "U16.4"
+      ],
+      "ok": true
+    },
+    {
+      "specPin": "J2.2",
+      "livePin": "J2.2",
+      "srcNet": "GND",
+      "protelGroup": [
+        "C8.2",
+        "J2.2",
+        "U16.3"
+      ],
+      "protelNetName": "GND",
+      "expectedLiveGroup": [
+        "C8.2",
+        "J2.2",
+        "U16.3"
+      ],
+      "ok": true
+    },
+    {
+      "specPin": "R1.1",
+      "livePin": "R15.1",
+      "srcNet": "IN_SIG",
+      "protelGroup": [
+        "J1.2",
+        "R15.1"
+      ],
+      "protelNetName": "$1N2",
+      "expectedLiveGroup": [
+        "J1.2",
+        "R15.1"
+      ],
+      "ok": true
+    },
+    {
+      "specPin": "R1.2",
+      "livePin": "R15.2",
+      "srcNet": "LED_A",
+      "protelGroup": [
+        "R15.2",
+        "U16.1"
+      ],
+      "protelNetName": "$1N3",
+      "expectedLiveGroup": [
+        "R15.2",
+        "U16.1"
+      ],
+      "ok": true
+    },
+    {
+      "specPin": "R2.1",
+      "livePin": "R16.1",
+      "srcNet": "VCC_5V",
+      "protelGroup": [
+        "R16.1"
+      ],
+      "protelNetName": "VCC_5V",
+      "expectedLiveGroup": [
+        "R16.1"
+      ],
+      "ok": true
+    },
+    {
+      "specPin": "R2.2",
+      "livePin": "R16.2",
+      "srcNet": "OUT_SIG",
+      "protelGroup": [
+        "C8.1",
+        "J2.1",
+        "R16.2",
+        "U16.4"
+      ],
+      "protelNetName": "$1N4",
+      "expectedLiveGroup": [
+        "C8.1",
+        "J2.1",
+        "R16.2",
+        "U16.4"
+      ],
+      "ok": true
+    },
+    {
+      "specPin": "U1.1",
+      "livePin": "U16.1",
+      "srcNet": "LED_A",
+      "protelGroup": [
+        "R15.2",
+        "U16.1"
+      ],
+      "protelNetName": "$1N3",
+      "expectedLiveGroup": [
+        "R15.2",
+        "U16.1"
+      ],
+      "ok": true
+    },
+    {
+      "specPin": "U1.2",
+      "livePin": "U16.2",
+      "srcNet": "PGND",
+      "protelGroup": [
+        "J1.1",
+        "U16.2"
+      ],
+      "protelNetName": "PGND",
+      "expectedLiveGroup": [
+        "J1.1",
+        "U16.2"
+      ],
+      "ok": true
+    },
+    {
+      "specPin": "U1.3",
+      "livePin": "U16.3",
+      "srcNet": "GND",
+      "protelGroup": [
+        "C8.2",
+        "J2.2",
+        "U16.3"
+      ],
+      "protelNetName": "GND",
+      "expectedLiveGroup": [
+        "C8.2",
+        "J2.2",
+        "U16.3"
+      ],
+      "ok": true
+    },
+    {
+      "specPin": "U1.4",
+      "livePin": "U16.4",
+      "srcNet": "OUT_SIG",
+      "protelGroup": [
+        "C8.1",
+        "J2.1",
+        "R16.2",
+        "U16.4"
+      ],
+      "protelNetName": "$1N4",
+      "expectedLiveGroup": [
+        "C8.1",
+        "J2.1",
+        "R16.2",
+        "U16.4"
+      ],
+      "ok": true
+    }
+  ],
+  "modelAuditSummary": {
+    "boardIndex": 6,
+    "pageUuid": "4b4a637a79066b0d",
+    "matchedComponentCount": 6,
+    "pinCount": 14,
+    "pinPartitionAllOK": true,
+    "pgndLiveNet": [
+      "PGND"
+    ],
+    "gndLiveNet": [
+      "GND"
+    ],
+    "strongGroundSeparationInModel": true
+  },
+  "modelPinRows": [
+    {
+      "pin": "C1.1",
+      "designator": "C8",
+      "srcNet": "OUT_SIG",
+      "liveNet": "NET1",
+      "srcMates": [
+        "C1.1",
+        "J2.1",
+        "R2.2",
+        "U1.4"
+      ],
+      "liveMates": [
+        "C1.1",
+        "J2.1",
+        "R2.2",
+        "U1.4"
+      ],
+      "partitionOK": true
+    },
+    {
+      "pin": "C1.2",
+      "designator": "C8",
+      "srcNet": "GND",
+      "liveNet": "GND",
+      "srcMates": [
+        "C1.2",
+        "J2.2",
+        "U1.3"
+      ],
+      "liveMates": [
+        "C1.2",
+        "J2.2",
+        "U1.3"
+      ],
+      "partitionOK": true
+    },
+    {
+      "pin": "J1.1",
+      "designator": "J1",
+      "srcNet": "PGND",
+      "liveNet": "PGND",
+      "srcMates": [
+        "J1.1",
+        "U1.2"
+      ],
+      "liveMates": [
+        "J1.1",
+        "U1.2"
+      ],
+      "partitionOK": true
+    },
+    {
+      "pin": "J1.2",
+      "designator": "J1",
+      "srcNet": "IN_SIG",
+      "liveNet": "NET2",
+      "srcMates": [
+        "J1.2",
+        "R1.1"
+      ],
+      "liveMates": [
+        "J1.2",
+        "R1.1"
+      ],
+      "partitionOK": true
+    },
+    {
+      "pin": "J2.1",
+      "designator": "J2",
+      "srcNet": "OUT_SIG",
+      "liveNet": "NET1",
+      "srcMates": [
+        "C1.1",
+        "J2.1",
+        "R2.2",
+        "U1.4"
+      ],
+      "liveMates": [
+        "C1.1",
+        "J2.1",
+        "R2.2",
+        "U1.4"
+      ],
+      "partitionOK": true
+    },
+    {
+      "pin": "J2.2",
+      "designator": "J2",
+      "srcNet": "GND",
+      "liveNet": "GND",
+      "srcMates": [
+        "C1.2",
+        "J2.2",
+        "U1.3"
+      ],
+      "liveMates": [
+        "C1.2",
+        "J2.2",
+        "U1.3"
+      ],
+      "partitionOK": true
+    },
+    {
+      "pin": "R1.1",
+      "designator": "R15",
+      "srcNet": "IN_SIG",
+      "liveNet": "NET2",
+      "srcMates": [
+        "J1.2",
+        "R1.1"
+      ],
+      "liveMates": [
+        "J1.2",
+        "R1.1"
+      ],
+      "partitionOK": true
+    },
+    {
+      "pin": "R1.2",
+      "designator": "R15",
+      "srcNet": "LED_A",
+      "liveNet": "NET3",
+      "srcMates": [
+        "R1.2",
+        "U1.1"
+      ],
+      "liveMates": [
+        "R1.2",
+        "U1.1"
+      ],
+      "partitionOK": true
+    },
+    {
+      "pin": "R2.1",
+      "designator": "R16",
+      "srcNet": "VCC_5V",
+      "liveNet": "VCC_5V",
+      "srcMates": [
+        "R2.1"
+      ],
+      "liveMates": [
+        "R2.1"
+      ],
+      "partitionOK": true
+    },
+    {
+      "pin": "R2.2",
+      "designator": "R16",
+      "srcNet": "OUT_SIG",
+      "liveNet": "NET1",
+      "srcMates": [
+        "C1.1",
+        "J2.1",
+        "R2.2",
+        "U1.4"
+      ],
+      "liveMates": [
+        "C1.1",
+        "J2.1",
+        "R2.2",
+        "U1.4"
+      ],
+      "partitionOK": true
+    },
+    {
+      "pin": "U1.1",
+      "designator": "U16",
+      "srcNet": "LED_A",
+      "liveNet": "NET3",
+      "srcMates": [
+        "R1.2",
+        "U1.1"
+      ],
+      "liveMates": [
+        "R1.2",
+        "U1.1"
+      ],
+      "partitionOK": true
+    },
+    {
+      "pin": "U1.2",
+      "designator": "U16",
+      "srcNet": "PGND",
+      "liveNet": "PGND",
+      "srcMates": [
+        "J1.1",
+        "U1.2"
+      ],
+      "liveMates": [
+        "J1.1",
+        "U1.2"
+      ],
+      "partitionOK": true
+    },
+    {
+      "pin": "U1.3",
+      "designator": "U16",
+      "srcNet": "GND",
+      "liveNet": "GND",
+      "srcMates": [
+        "C1.2",
+        "J2.2",
+        "U1.3"
+      ],
+      "liveMates": [
+        "C1.2",
+        "J2.2",
+        "U1.3"
+      ],
+      "partitionOK": true
+    },
+    {
+      "pin": "U1.4",
+      "designator": "U16",
+      "srcNet": "OUT_SIG",
+      "liveNet": "NET1",
+      "srcMates": [
+        "C1.1",
+        "J2.1",
+        "R2.2",
+        "U1.4"
+      ],
+      "liveMates": [
+        "C1.1",
+        "J2.1",
+        "R2.2",
+        "U1.4"
+      ],
+      "partitionOK": true
+    }
+  ],
+  "svgCopperAnalysis": {
+    "wireStraightSegments": 17,
+    "crossNetCopperShortComponents": [],
+    "crossComponentWireContactCount": 0,
+    "pgndCopperComponentIndices": [
+      0,
+      6
+    ],
+    "gndCopperComponentIndices": [
+      4,
+      5,
+      8
+    ],
+    "pgndAndGndShareNoCopperComponent": true,
+    "signalSingleCopperTreeOK": {
+      "IN_SIG": true,
+      "LED_A": true,
+      "OUT_SIG": true
+    },
+    "isolationCopperProofOK": true,
+    "copperComponentsDetail": [
+      {
+        "index": 0,
+        "srcNets": [
+          "PGND"
+        ],
+        "pins": [
+          "U16.2"
+        ],
+        "flags": [
+          "PGND@210,465"
+        ]
+      },
+      {
+        "index": 1,
+        "srcNets": [
+          "VCC_5V"
+        ],
+        "pins": [
+          "R16.1"
+        ],
+        "flags": [
+          "VCC_5V@365,600"
+        ]
+      },
+      {
+        "index": 2,
+        "srcNets": [
+          "OUT_SIG"
+        ],
+        "pins": [
+          "C8.1",
+          "J2.1",
+          "R16.2",
+          "U16.4"
+        ],
+        "flags": []
+      },
+      {
+        "index": 3,
+        "srcNets": [
+          "IN_SIG"
+        ],
+        "pins": [
+          "J1.2",
+          "R15.1"
+        ],
+        "flags": []
+      },
+      {
+        "index": 4,
+        "srcNets": [
+          "GND"
+        ],
+        "pins": [
+          "U16.3"
+        ],
+        "flags": [
+          "GND@350,455"
+        ]
+      },
+      {
+        "index": 5,
+        "srcNets": [
+          "GND"
+        ],
+        "pins": [
+          "C8.2"
+        ],
+        "flags": [
+          "GND@400,435"
+        ]
+      },
+      {
+        "index": 6,
+        "srcNets": [
+          "PGND"
+        ],
+        "pins": [
+          "J1.1"
+        ],
+        "flags": [
+          "PGND@135,475"
+        ]
+      },
+      {
+        "index": 7,
+        "srcNets": [
+          "LED_A"
+        ],
+        "pins": [
+          "R15.2",
+          "U16.1"
+        ],
+        "flags": []
+      },
+      {
+        "index": 8,
+        "srcNets": [
+          "GND"
+        ],
+        "pins": [
+          "J2.2"
+        ],
+        "flags": [
+          "GND@425,475"
+        ]
+      }
+    ],
+    "flagOriginOnWireChecks": [
+      {
+        "net": "GND",
+        "glyph": "Ground-GND",
+        "xy": [
+          350.0,
+          455.0
+        ],
+        "originOnWireSegment": true
+      },
+      {
+        "net": "GND",
+        "glyph": "Ground-GND",
+        "xy": [
+          400.0,
+          435.0
+        ],
+        "originOnWireSegment": true
+      },
+      {
+        "net": "GND",
+        "glyph": "Ground-GND",
+        "xy": [
+          425.0,
+          475.0
+        ],
+        "originOnWireSegment": true
+      },
+      {
+        "net": "PGND",
+        "glyph": "Ground-PGND",
+        "xy": [
+          135.0,
+          475.0
+        ],
+        "originOnWireSegment": true
+      },
+      {
+        "net": "PGND",
+        "glyph": "Ground-PGND",
+        "xy": [
+          210.0,
+          465.0
+        ],
+        "originOnWireSegment": true
+      },
+      {
+        "net": "VCC_5V",
+        "glyph": "Power-5V",
+        "xy": [
+          365.0,
+          600.0
+        ],
+        "originOnWireSegment": true
+      }
+    ],
+    "allFlagOriginsOnWireSegments": true,
+    "groundFlagsCount": 5,
+    "pgndFlagGlyphs": [
+      "Ground-PGND",
+      "Ground-PGND"
+    ],
+    "gndFlagGlyphs": [
+      "Ground-GND",
+      "Ground-GND",
+      "Ground-GND"
+    ]
+  },
+  "s22LiveSvg": {
+    "allOK": true,
+    "defectCount": 0,
+    "rows": [
+      {
+        "specPin": "C1.1",
+        "tip": [
+          400.0,
+          490.0
+        ],
+        "axis": [
+          0.0,
+          1.0
+        ],
+        "s22OK": true,
+        "reasons": []
+      },
+      {
+        "specPin": "C1.2",
+        "tip": [
+          400.0,
+          460.0
+        ],
+        "axis": [
+          0.0,
+          -1.0
+        ],
+        "s22OK": true,
+        "reasons": []
+      },
+      {
+        "specPin": "J1.1",
+        "tip": [
+          110.0,
+          500.0
+        ],
+        "axis": [
+          1.0,
+          0.0
+        ],
+        "s22OK": true,
+        "reasons": []
+      },
+      {
+        "specPin": "J1.2",
+        "tip": [
+          110.0,
+          510.0
+        ],
+        "axis": [
+          1.0,
+          0.0
+        ],
+        "s22OK": true,
+        "reasons": []
+      },
+      {
+        "specPin": "J2.1",
+        "tip": [
+          445.0,
+          510.0
+        ],
+        "axis": [
+          -1.0,
+          0.0
+        ],
+        "s22OK": true,
+        "reasons": []
+      },
+      {
+        "specPin": "J2.2",
+        "tip": [
+          445.0,
+          500.0
+        ],
+        "axis": [
+          -1.0,
+          0.0
+        ],
+        "s22OK": true,
+        "reasons": []
+      },
+      {
+        "specPin": "R1.1",
+        "tip": [
+          155.0,
+          510.0
+        ],
+        "axis": [
+          -1.0,
+          0.0
+        ],
+        "s22OK": true,
+        "reasons": []
+      },
+      {
+        "specPin": "R1.2",
+        "tip": [
+          195.0,
+          510.0
+        ],
+        "axis": [
+          1.0,
+          0.0
+        ],
+        "s22OK": true,
+        "reasons": []
+      },
+      {
+        "specPin": "R2.1",
+        "tip": [
+          365.0,
+          570.0
+        ],
+        "axis": [
+          0.0,
+          1.0
+        ],
+        "s22OK": true,
+        "reasons": []
+      },
+      {
+        "specPin": "R2.2",
+        "tip": [
+          365.0,
+          530.0
+        ],
+        "axis": [
+          0.0,
+          -1.0
+        ],
+        "s22OK": true,
+        "reasons": []
+      },
+      {
+        "specPin": "U1.1",
+        "tip": [
+          240.0,
+          510.0
+        ],
+        "axis": [
+          -1.0,
+          0.0
+        ],
+        "s22OK": true,
+        "reasons": []
+      },
+      {
+        "specPin": "U1.2",
+        "tip": [
+          240.0,
+          490.0
+        ],
+        "axis": [
+          -1.0,
+          0.0
+        ],
+        "s22OK": true,
+        "reasons": []
+      },
+      {
+        "specPin": "U1.3",
+        "tip": [
+          330.0,
+          490.0
+        ],
+        "axis": [
+          1.0,
+          0.0
+        ],
+        "s22OK": true,
+        "reasons": []
+      },
+      {
+        "specPin": "U1.4",
+        "tip": [
+          330.0,
+          510.0
+        ],
+        "axis": [
+          1.0,
+          0.0
+        ],
+        "s22OK": true,
+        "reasons": []
+      }
+    ]
+  },
+  "textBboxOverlapsCount": 0,
+  "textBboxOverlaps": [],
+  "titleBlockKeepout": [
+    [
+      460.0,
+      10.0,
+      1160.0,
+      190.0
+    ]
+  ],
+  "groundNetDomains": {
+    "PGND": "power",
+    "GND": "logic"
+  },
+  "visibleNetlabelsOnWires": 0,
+  "p44": {
+    "note": "Official cli._draw_p44_p1..p4 readings. _draw_delivery itself stays ok=false/unverified until human visual acceptance (never rewritten).",
+    "baseAutomaticCandidate0": {
+      "P1": {
+        "status": "unverified",
+        "reason": "host-pin groups are read from the presentation's functional branches and from the render; a body-origin → host-pin distance is a diagnostic, not a membership proof",
+        "counts": {
+          "parts": 6,
+          "segments": 11,
+          "labels": 0,
+          "powerSymbols": 6,
+          "flagsByNet": {
+            "GND": 3,
+            "PGND": 2,
+            "VCC_5V": 1
+          }
+        },
+        "countsProveNothing": "the counts say what the plan contains; they do not say that a pull-up sits beside its own host pin or that the decoupling pair is one group"
+      },
+      "P2": {
+        "status": "unverified",
+        "reason": "flag clusters are read as connected groups of member pins on the render, with no full-page bus; the plan's counts say nothing about co-membership",
+        "counts": {
+          "flagsByNet": {
+            "GND": 3,
+            "PGND": 2,
+            "VCC_5V": 1
+          },
+          "labelledPartsByNet": {}
+        },
+        "countsProveNothing": "a flag count cannot prove that the right pins share a cluster, and one page-wide bus would not show up as a count at all"
+      },
+      "P3": {
+        "status": "unverified",
+        "reason": "a detour can be the only legal way around an obstacle, so excess is a diagnostic and neither a rejection nor an acceptance; crossings and hidden connection destinations are read on the render",
+        "segments": [
+          {
+            "index": 0,
+            "net": "VCC_5V",
+            "points": 2,
+            "path": 30.0,
+            "direct": 30.0,
+            "excess": 0.0
+          },
+          {
+            "index": 1,
+            "net": "IN_SIG",
+            "points": 2,
+            "path": 45.0,
+            "direct": 45.0,
+            "excess": 0.0
+          },
+          {
+            "index": 2,
+            "net": "LED_A",
+            "points": 2,
+            "path": 45.0,
+            "direct": 45.0,
+            "excess": 0.0
+          },
+          {
+            "index": 3,
+            "net": "OUT_SIG",
+            "points": 2,
+            "path": 115.0,
+            "direct": 115.0,
+            "excess": 0.0
+          },
+          {
+            "index": 4,
+            "net": "OUT_SIG",
+            "points": 2,
+            "path": 20.0,
+            "direct": 20.0,
+            "excess": 0.0
+          },
+          {
+            "index": 5,
+            "net": "OUT_SIG",
+            "points": 2,
+            "path": 20.0,
+            "direct": 20.0,
+            "excess": 0.0
+          },
+          {
+            "index": 6,
+            "net": "GND",
+            "points": 2,
+            "path": 25.0,
+            "direct": 25.0,
+            "excess": 0.0
+          },
+          {
+            "index": 7,
+            "net": "GND",
+            "points": 2,
+            "path": 25.0,
+            "direct": 25.0,
+            "excess": 0.0
+          },
+          {
+            "index": 8,
+            "net": "GND",
+            "points": 2,
+            "path": 25.0,
+            "direct": 25.0,
+            "excess": 0.0
+          },
+          {
+            "index": 9,
+            "net": "PGND",
+            "points": 2,
+            "path": 25.0,
+            "direct": 25.0,
+            "excess": 0.0
+          },
+          {
+            "index": 10,
+            "net": "PGND",
+            "points": 2,
+            "path": 25.0,
+            "direct": 25.0,
+            "excess": 0.0
+          }
+        ],
+        "byNet": {
+          "GND": {
+            "segments": 3,
+            "path": 75.0,
+            "direct": 75.0,
+            "excess": 0.0
+          },
+          "IN_SIG": {
+            "segments": 1,
+            "path": 45.0,
+            "direct": 45.0,
+            "excess": 0.0
+          },
+          "LED_A": {
+            "segments": 1,
+            "path": 45.0,
+            "direct": 45.0,
+            "excess": 0.0
+          },
+          "OUT_SIG": {
+            "segments": 3,
+            "path": 155.0,
+            "direct": 155.0,
+            "excess": 0.0
+          },
+          "PGND": {
+            "segments": 2,
+            "path": 50.0,
+            "direct": 50.0,
+            "excess": 0.0
+          },
+          "VCC_5V": {
+            "segments": 1,
+            "path": 30.0,
+            "direct": 30.0,
+            "excess": 0.0
+          }
+        },
+        "maxExcess": {
+          "net": "VCC_5V",
+          "index": 0,
+          "excess": 0.0
+        }
+      },
+      "P4": {
+        "status": "unverified",
+        "reason": "subgroup relationships and alignment are read on the render; the origin span is a diagnostic and establishes no readability",
+        "span": [
+          375.0,
+          75.0
+        ],
+        "parts": 6
+      }
+    },
+    "finalLiveMirroredLayout": {
+      "P1": {
+        "status": "unverified",
+        "reason": "host-pin groups are read from the presentation's functional branches and from the render; a body-origin → host-pin distance is a diagnostic, not a membership proof",
+        "counts": {
+          "parts": 6,
+          "segments": 17,
+          "labels": 0,
+          "powerSymbols": 6,
+          "flagsByNet": {
+            "GND": 3,
+            "PGND": 2,
+            "VCC_5V": 1
+          }
+        },
+        "countsProveNothing": "the counts say what the plan contains; they do not say that a pull-up sits beside its own host pin or that the decoupling pair is one group"
+      },
+      "P2": {
+        "status": "unverified",
+        "reason": "flag clusters are read as connected groups of member pins on the render, with no full-page bus; the plan's counts say nothing about co-membership",
+        "counts": {
+          "flagsByNet": {
+            "GND": 3,
+            "PGND": 2,
+            "VCC_5V": 1
+          },
+          "labelledPartsByNet": {}
+        },
+        "countsProveNothing": "a flag count cannot prove that the right pins share a cluster, and one page-wide bus would not show up as a count at all"
+      },
+      "P3": {
+        "status": "unverified",
+        "reason": "a detour can be the only legal way around an obstacle, so excess is a diagnostic and neither a rejection nor an acceptance; crossings and hidden connection destinations are read on the render",
+        "segments": [
+          {
+            "index": 0,
+            "net": "VCC_5V",
+            "points": 2,
+            "path": 30.0,
+            "direct": 30.0,
+            "excess": 0.0
+          },
+          {
+            "index": 1,
+            "net": "IN_SIG",
+            "points": 2,
+            "path": 45.0,
+            "direct": 45.0,
+            "excess": 0.0
+          },
+          {
+            "index": 2,
+            "net": "LED_A",
+            "points": 2,
+            "path": 45.0,
+            "direct": 45.0,
+            "excess": 0.0
+          },
+          {
+            "index": 3,
+            "net": "OUT_SIG",
+            "points": 2,
+            "path": 45.0,
+            "direct": 45.0,
+            "excess": 0.0
+          },
+          {
+            "index": 4,
+            "net": "OUT_SIG",
+            "points": 2,
+            "path": 20.0,
+            "direct": 20.0,
+            "excess": 0.0
+          },
+          {
+            "index": 5,
+            "net": "OUT_SIG",
+            "points": 2,
+            "path": 35.0,
+            "direct": 35.0,
+            "excess": 0.0
+          },
+          {
+            "index": 6,
+            "net": "OUT_SIG",
+            "points": 2,
+            "path": 20.0,
+            "direct": 20.0,
+            "excess": 0.0
+          },
+          {
+            "index": 7,
+            "net": "OUT_SIG",
+            "points": 2,
+            "path": 35.0,
+            "direct": 35.0,
+            "excess": 0.0
+          },
+          {
+            "index": 8,
+            "net": "GND",
+            "points": 2,
+            "path": 25.0,
+            "direct": 25.0,
+            "excess": 0.0
+          },
+          {
+            "index": 9,
+            "net": "PGND",
+            "points": 2,
+            "path": 25.0,
+            "direct": 25.0,
+            "excess": 0.0
+          },
+          {
+            "index": 10,
+            "net": "PGND",
+            "points": 2,
+            "path": 25.0,
+            "direct": 25.0,
+            "excess": 0.0
+          },
+          {
+            "index": 11,
+            "net": "PGND",
+            "points": 2,
+            "path": 30.0,
+            "direct": 30.0,
+            "excess": 0.0
+          },
+          {
+            "index": 12,
+            "net": "PGND",
+            "points": 2,
+            "path": 25.0,
+            "direct": 25.0,
+            "excess": 0.0
+          },
+          {
+            "index": 13,
+            "net": "GND",
+            "points": 2,
+            "path": 20.0,
+            "direct": 20.0,
+            "excess": 0.0
+          },
+          {
+            "index": 14,
+            "net": "GND",
+            "points": 2,
+            "path": 35.0,
+            "direct": 35.0,
+            "excess": 0.0
+          },
+          {
+            "index": 15,
+            "net": "GND",
+            "points": 2,
+            "path": 20.0,
+            "direct": 20.0,
+            "excess": 0.0
+          },
+          {
+            "index": 16,
+            "net": "GND",
+            "points": 2,
+            "path": 25.0,
+            "direct": 25.0,
+            "excess": 0.0
+          }
+        ],
+        "byNet": {
+          "GND": {
+            "segments": 5,
+            "path": 125.0,
+            "direct": 125.0,
+            "excess": 0.0
+          },
+          "IN_SIG": {
+            "segments": 1,
+            "path": 45.0,
+            "direct": 45.0,
+            "excess": 0.0
+          },
+          "LED_A": {
+            "segments": 1,
+            "path": 45.0,
+            "direct": 45.0,
+            "excess": 0.0
+          },
+          "OUT_SIG": {
+            "segments": 5,
+            "path": 155.0,
+            "direct": 155.0,
+            "excess": 0.0
+          },
+          "PGND": {
+            "segments": 4,
+            "path": 105.0,
+            "direct": 105.0,
+            "excess": 0.0
+          },
+          "VCC_5V": {
+            "segments": 1,
+            "path": 30.0,
+            "direct": 30.0,
+            "excess": 0.0
+          }
+        },
+        "maxExcess": {
+          "net": "VCC_5V",
+          "index": 0,
+          "excess": 0.0
+        }
+      },
+      "P4": {
+        "status": "unverified",
+        "reason": "subgroup relationships and alignment are read on the render; the origin span is a diagnostic and establishes no readability",
+        "span": [
+          375.0,
+          75.0
+        ],
+        "parts": 6
+      }
+    }
+  },
+  "drawLint": {
+    "netlistScopeNote": "Offline replay on captured sch.geometry + export.render SVG + measured part bboxes + host EasyEDA netlist (lint restricted it to this page's 6 components / 14 pins / 6 nets, L12 ran).",
+    "exitCode": 0,
+    "counts": {
+      "ERROR": 0,
+      "WARN": 0,
+      "INFO": 0
+    },
+    "skipped": []
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "kind": "boardwise-presentation-spec",
+  "specVersion": 1,
+  "grammarRef": "mixed-island",
+  "textPlacement": "native-attr",
+  "sidePreferences": {
+    "input": "left",
+    "output": "right",
+    "power": "top",
+    "gnd": "bottom"
+  },
+  "labelPolicy": {
+    "highFanout": "wire",
+    "stub": "straight",
+    "stubMin": 20
+  },
+  "modules": [
+    {
+      "id": "opto",
+      "parts": [
+        "J1",
+        "R1",
+        "U1",
+        "R2",
+        "C1",
+        "J2"
+      ],
+      "role": "opto",
+      "core": "U1"
+    }
+  ],
+  "islands": [
+    {
+      "id": "opto",
+      "role": "feedback",
+      "parts": [
+        "J1",
+        "R1",
+        "U1",
+        "R2",
+        "C1",
+        "J2"
+      ],
+      "owner": "U1",
+      "kind": "core",
+      "group": "opto"
+    }
+  ],
+  "partTexts": {
+    "U1": "above",
+    "J1": "above",
+    "J2": "above",
+    "R1": "above",
+    "R2": "right",
+    "C1": "left"
+  },
+  "flagShareGroups": [
+    {
+      "net": "PGND",
+      "groups": [
+        [
+          "J1.1"
+        ],
+        [
+          "U1.2"
+        ]
+      ]
+    },
+    {
+      "net": "GND",
+      "groups": [
+        [
+          "U1.3"
+        ],
+        [
+          "C1.2"
+        ],
+        [
+          "J2.2"
+        ]
+      ]
+    }
+  ],
+  "userLocks": [
+    {
+      "partId": "J1",
+      "x": 90.0,
+      "y": 505.0,
+      "rotation": 180.0
+    },
+    {
+      "partId": "R1",
+      "x": 175.0,
+      "y": 510.0,
+      "rotation": 0.0
+    },
+    {
+      "partId": "U1",
+      "x": 285.0,
+      "y": 500.0,
+      "rotation": 0.0
+    },
+    {
+      "partId": "R2",
+      "x": 365.0,
+      "y": 550.0,
+      "rotation": 270.0
+    },
+    {
+      "partId": "C1",
+      "x": 400.0,
+      "y": 475.0,
+      "rotation": 270.0
+    },
+    {
+      "partId": "J2",
+      "x": 465.0,
+      "y": 505.0,
+      "rotation": 0.0
+    }
+  ]
+}

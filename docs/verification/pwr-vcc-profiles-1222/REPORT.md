@@ -146,4 +146,10 @@
 2. **尚未做**：
    - LDO / MCU / 光耦三题的**整页原生真机落图三关**（`draw plan → draw apply → readback → render → draw lint` 全链落新页 + 逐脚连通 + 独立上下文视觉签字 `boardwise-draw` §5B）——本节 §6 全部是离线 `LayoutPlan` 结果，未宣称原生整页交付通过。
    - `Power-5V` 字形与 `Power-VCC` 字形的视觉差异说明：原生 `Power-5V` 是横杠旗（pennant/bar），图上已确认干净可读；如后续视觉规格要求特定电源字形，应走 by-symbol 库器件路径另行实测。
-   - 用户级持久环境变量 `BOARDWISE_WRITE_PROJECTS` 仍为 `test,test2,test V4`（本次未改），因此用户自己在普通终端里手动起 daemon 时会继承它而放宽 `test`/`test2`；本次验证的 daemon 是子进程去掉该变量后按代码默认 `{"test v4"}` 运行的。
+   - 环境变量后续更正：本节写入时用户级 `BOARDWISE_WRITE_PROJECTS` 曾为 `test,test2,test V4`；岳随后裁定**清空用户级持久值、由 Agent 按任务在子进程环境自填**，已执行清空并回读为空（代码默认写白名单已收紧为 `{"test v4"}`，见 `docs/bridge.md` §8）。注意已启动的宿主/父 shell 子进程仍继承它启动时的环境块。
+
+## 9. 光耦离线结果的物理判废更正（后续补记）
+
+本报告 §3/§6/§8 中「光耦」题离线 `LayoutPlan` 读数所用的 `evidence/sch-parity-1220/modules/exact_run/inputs/opto/circuit.json` 把光耦 `U1.2`（LED 阴极）与 `U1.3`（光敏管发射极）并入了同一个 `GND` 网。岳随后裁定这种光耦两侧共地违反隔离物理意义、一律判废。因此本报告中「光耦」题的离线几何/文法读数仅代表合成几何指标，**不再作为光耦正确画法的证明**；电源旗 profile 的实测事实不受影响。
+
+物理正确的完整闭环隔离光耦通道（输入侧 `PGND`、输出侧 `GND` 严格分地，真机三关验证）见 `docs/verification/parity-isolated-opto-1223/COMPARISON.md` 及同目录 `post_audit.json`。

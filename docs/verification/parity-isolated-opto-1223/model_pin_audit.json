@@ -1,0 +1,246 @@
+{
+  "boardIndex": 6,
+  "pageUuid": "4b4a637a79066b0d",
+  "matchedComponentCount": 6,
+  "pinCount": 14,
+  "pinPartitionAllOK": true,
+  "pgndLiveNet": [
+    "PGND"
+  ],
+  "gndLiveNet": [
+    "GND"
+  ],
+  "strongGroundSeparationInModel": true,
+  "pinRows": [
+    {
+      "pin": "C1.1",
+      "designator": "C8",
+      "srcNet": "OUT_SIG",
+      "liveNet": "NET1",
+      "srcMates": [
+        "C1.1",
+        "J2.1",
+        "R2.2",
+        "U1.4"
+      ],
+      "liveMates": [
+        "C1.1",
+        "J2.1",
+        "R2.2",
+        "U1.4"
+      ],
+      "partitionOK": true
+    },
+    {
+      "pin": "C1.2",
+      "designator": "C8",
+      "srcNet": "GND",
+      "liveNet": "GND",
+      "srcMates": [
+        "C1.2",
+        "J2.2",
+        "U1.3"
+      ],
+      "liveMates": [
+        "C1.2",
+        "J2.2",
+        "U1.3"
+      ],
+      "partitionOK": true
+    },
+    {
+      "pin": "J1.1",
+      "designator": "J1",
+      "srcNet": "PGND",
+      "liveNet": "PGND",
+      "srcMates": [
+        "J1.1",
+        "U1.2"
+      ],
+      "liveMates": [
+        "J1.1",
+        "U1.2"
+      ],
+      "partitionOK": true
+    },
+    {
+      "pin": "J1.2",
+      "designator": "J1",
+      "srcNet": "IN_SIG",
+      "liveNet": "NET2",
+      "srcMates": [
+        "J1.2",
+        "R1.1"
+      ],
+      "liveMates": [
+        "J1.2",
+        "R1.1"
+      ],
+      "partitionOK": true
+    },
+    {
+      "pin": "J2.1",
+      "designator": "J2",
+      "srcNet": "OUT_SIG",
+      "liveNet": "NET1",
+      "srcMates": [
+        "C1.1",
+        "J2.1",
+        "R2.2",
+        "U1.4"
+      ],
+      "liveMates": [
+        "C1.1",
+        "J2.1",
+        "R2.2",
+        "U1.4"
+      ],
+      "partitionOK": true
+    },
+    {
+      "pin": "J2.2",
+      "designator": "J2",
+      "srcNet": "GND",
+      "liveNet": "GND",
+      "srcMates": [
+        "C1.2",
+        "J2.2",
+        "U1.3"
+      ],
+      "liveMates": [
+        "C1.2",
+        "J2.2",
+        "U1.3"
+      ],
+      "partitionOK": true
+    },
+    {
+      "pin": "R1.1",
+      "designator": "R15",
+      "srcNet": "IN_SIG",
+      "liveNet": "NET2",
+      "srcMates": [
+        "J1.2",
+        "R1.1"
+      ],
+      "liveMates": [
+        "J1.2",
+        "R1.1"
+      ],
+      "partitionOK": true
+    },
+    {
+      "pin": "R1.2",
+      "designator": "R15",
+      "srcNet": "LED_A",
+      "liveNet": "NET3",
+      "srcMates": [
+        "R1.2",
+        "U1.1"
+      ],
+      "liveMates": [
+        "R1.2",
+        "U1.1"
+      ],
+      "partitionOK": true
+    },
+    {
+      "pin": "R2.1",
+      "designator": "R16",
+      "srcNet": "VCC_5V",
+      "liveNet": "VCC_5V",
+      "srcMates": [
+        "R2.1"
+      ],
+      "liveMates": [
+        "R2.1"
+      ],
+      "partitionOK": true
+    },
+    {
+      "pin": "R2.2",
+      "designator": "R16",
+      "srcNet": "OUT_SIG",
+      "liveNet": "NET1",
+      "srcMates": [
+        "C1.1",
+        "J2.1",
+        "R2.2",
+        "U1.4"
+      ],
+      "liveMates": [
+        "C1.1",
+        "J2.1",
+        "R2.2",
+        "U1.4"
+      ],
+      "partitionOK": true
+    },
+    {
+      "pin": "U1.1",
+      "designator": "U16",
+      "srcNet": "LED_A",
+      "liveNet": "NET3",
+      "srcMates": [
+        "R1.2",
+        "U1.1"
+      ],
+      "liveMates": [
+        "R1.2",
+        "U1.1"
+      ],
+      "partitionOK": true
+    },
+    {
+      "pin": "U1.2",
+      "designator": "U16",
+      "srcNet": "PGND",
+      "liveNet": "PGND",
+      "srcMates": [
+        "J1.1",
+        "U1.2"
+      ],
+      "liveMates": [
+        "J1.1",
+        "U1.2"
+      ],
+      "partitionOK": true
+    },
+    {
+      "pin": "U1.3",
+      "designator": "U16",
+      "srcNet": "GND",
+      "liveNet": "GND",
+      "srcMates": [
+        "C1.2",
+        "J2.2",
+        "U1.3"
+      ],
+      "liveMates": [
+        "C1.2",
+        "J2.2",
+        "U1.3"
+      ],
+      "partitionOK": true
+    },
+    {
+      "pin": "U1.4",
+      "designator": "U16",
+      "srcNet": "OUT_SIG",
+      "liveNet": "NET1",
+      "srcMates": [
+        "C1.1",
+        "J2.1",
+        "R2.2",
+        "U1.4"
+      ],
+      "liveMates": [
+        "C1.1",
+        "J2.1",
+        "R2.2",
+        "U1.4"
+      ],
+      "partitionOK": true
+    }
+  ]
+}

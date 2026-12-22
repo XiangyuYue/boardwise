@@ -1,0 +1,10 @@
+{
+  "command": "boardwise draw compile",
+  "ok": true,
+  "exitCode": 0,
+  "candidateCount": 1,
+  "selectedCandidateIndex": 0,
+  "selectedGeometrySha256": "2996b59fea04372d1a85c0a41002b97cba57076ef40c1b579e1d23d3abba6a64",
+  "offlineExpectedGeometrySha256": "2996b59fea04372d1a85c0a41002b97cba57076ef40c1b579e1d23d3abba6a64",
+  "matchedOfflineShaExactly": true
+}

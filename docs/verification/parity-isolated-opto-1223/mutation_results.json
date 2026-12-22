@@ -1,0 +1,28 @@
+{
+  "all_passed_mutation_gate": true,
+  "final_green_exit": 0,
+  "final_green_tail": "...                                                                      [100%]\n3 passed in 0.15s",
+  "results": [
+    {
+      "name": "M1 circuit.json PGND includes U1.3",
+      "pytest_exit": 1,
+      "red": true,
+      "sha_restored": true,
+      "tail": "E         'U1.3'\nE         Use -v to get more diff\ntests\\test_isolated_opto_1223.py:103: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_isolated_opto_1223.py::test_circuit_spec_is_isolated_and_every_signal_net_has_source_and_return\n1 failed, 2 passed in 0.26s"
+    },
+    {
+      "name": "M2 SVG copper bridge PGND<->GND",
+      "pytest_exit": 1,
+      "red": true,
+      "sha_restored": true,
+      "tail": "E            +  where False = _s22_ok([((365.0, 600.0), (365.0, 570.0)), ((155.0, 510.0), (110.0, 510.0)), ((240.0, 510.0), (195.0, 510.0)), ((445.0, 510.0), (400.0, 510.0)), ((400.0, 510.0), (400.0, 490.0)), ((365.0, 510.0), (400.0, 510.0)), ...], [240.0, 490.0], (-1.0, 0.0))\nE            +    where (-1.0, 0.0) = tuple([-1.0, 0.0])\ntests\\test_isolated_opto_1223.py:155: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_isolated_opto_1223.py::test_independent_svg_recompute_proves_isolation_and_s22\n1 failed, 2 passed in 0.19s"
+    },
+    {
+      "name": "M3 lint_report ERROR count set to 1",
+      "pytest_exit": 1,
+      "red": true,
+      "sha_restored": true,
+      "tail": "E         {'ERROR': 1} != {'ERROR': 0}\nE         Use -v to get more diff\ntests\\test_isolated_opto_1223.py:139: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_isolated_opto_1223.py::test_recorded_audits_are_green - Ass...\n1 failed, 2 passed in 0.19s"
+    }
+  ]
+}

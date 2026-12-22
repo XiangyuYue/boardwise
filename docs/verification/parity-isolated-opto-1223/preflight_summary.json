@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "projectUuid": "1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b",
+  "pageUuid": "4b4a637a79066b0d",
+  "pageBox": [
+    0.0,
+    0.0,
+    1170.0,
+    825.0
+  ],
+  "keepouts": [
+    [
+      460.0,
+      10.0,
+      1160.0,
+      190.0
+    ]
+  ]
+}

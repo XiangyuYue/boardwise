@@ -1,0 +1,120 @@
+[project]
+name = "iso6_2blk"
+time = "2026-01-01 00:00:00"
+
+[board]
+outline = [[0, 0], [90, 0], [90, 50], [0, 50]]
+
+[[symbols]]
+name = "S_J"
+designator = "J"
+ic = true
+description = "TJL1-2"
+left = [["1", "1"], ["2", "2"]]
+right = []
+
+[[symbols]]
+name = "S_R"
+designator = "R"
+ic = true
+description = "R0603"
+left = [["1", "1"]]
+right = [["2", "2"]]
+
+[[symbols]]
+name = "S_C"
+designator = "C"
+ic = true
+description = "C0603"
+left = [["1", "1"]]
+right = [["2", "2"]]
+
+[[symbols]]
+name = "S_U"
+designator = "U"
+ic = true
+description = "SMD-4-PC817"
+left = [["1", "AN"], ["2", "CAT"]]
+right = [["3", "EM"], ["4", "COL"]]
+
+[[footprints]]
+name = "FP_J"
+designator = "J"
+pads = [['1', 0.0, 0.0, 1.2, 1.2], ['2', 0.0, -3.5, 1.2, 1.2]]
+outline = [-2.0, -4.5, 2.0, 1.0]
+
+[[footprints]]
+name = "FP_R"
+designator = "R"
+pads = [['1', 0.0, 0.0, 1.2, 1.2], ['2', 0.0, -8.0, 1.2, 1.2]]
+outline = [-2.0, -9.5, 2.0, 1.0]
+
+[[footprints]]
+name = "FP_C"
+designator = "C"
+pads = [['1', 0.0, 0.0, 1.2, 1.2], ['2', 0.0, -8.0, 1.2, 1.2]]
+outline = [-2.0, -9.5, 2.0, 1.0]
+
+[[footprints]]
+name = "FP_U"
+designator = "U"
+pads = [['1', 0.0, 0.0, 1.2, 1.2], ['2', 0.0, -2.54, 1.2, 1.2], ['3', 7.62, -2.54, 1.2, 1.2], ['4', 7.62, 0.0, 1.2, 1.2]]
+outline = [-1.0, -3.5, 8.6, 1.0]
+
+[[blocks]]
+name = "B_IN"
+title = "input_led_side"
+regions = [[1.0, 1, 42.0, 48]]
+
+[[blocks]]
+name = "B_OUT"
+title = "output_side"
+regions = [[43.0, 1, 88.0, 48]]
+
+[[parts]]
+ref = "J1"
+sym = "S_J"
+fp = "FP_J"
+value = "TJL1-2"
+nets = { 1 = "PGND", 2 = "IN_SIG" }
+group = "B_IN"
+
+[[parts]]
+ref = "R1"
+sym = "S_R"
+fp = "FP_R"
+value = "1k"
+nets = { 1 = "IN_SIG", 2 = "LED_A" }
+group = "B_IN"
+
+[[parts]]
+ref = "U1"
+sym = "S_U"
+fp = "FP_U"
+value = "PC817"
+nets = { 1 = "LED_A", 2 = "PGND", 3 = "GND", 4 = "OUT_SIG" }
+group = "B_IN"
+
+[[parts]]
+ref = "R2"
+sym = "S_R"
+fp = "FP_R"
+value = "4.7k"
+nets = { 1 = "VCC_5V", 2 = "OUT_SIG" }
+group = "B_OUT"
+
+[[parts]]
+ref = "C1"
+sym = "S_C"
+fp = "FP_C"
+value = "1nF"
+nets = { 1 = "OUT_SIG", 2 = "GND" }
+group = "B_OUT"
+
+[[parts]]
+ref = "J2"
+sym = "S_J"
+fp = "FP_J"
+value = "TJL1-2"
+nets = { 1 = "OUT_SIG", 2 = "GND" }
+group = "B_OUT"

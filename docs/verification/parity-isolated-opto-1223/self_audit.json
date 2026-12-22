@@ -1,0 +1,295 @@
+{
+  "role": "implementer self-audit (boardwise SKILL delivery gate 1 & gate 3 self-check; does NOT substitute independent review)",
+  "pageUuid": "4b4a637a79066b0d",
+  "boardAndPage": "test v4 / Board5 / Schematic6 / P1",
+  "gate1_compile_and_lint": {
+    "drawCompileOk": true,
+    "drawPlanOk": true,
+    "drawApplyOkWithoutForce": true,
+    "drawLintExit": 0,
+    "drawLintCounts": {
+      "ERROR": 0,
+      "WARN": 0,
+      "INFO": 0
+    },
+    "drawLintSkipped": [],
+    "verdict": "PASS"
+  },
+  "gate2_connectivity_and_isolation": {
+    "protel2ExactGroupAllOK": true,
+    "modelPartitionAllOK": true,
+    "modelStrongGroundSep": true,
+    "svgCopperIsolationProofOK": true,
+    "crossNetCopperShortCount": 0,
+    "pgndExactMembersSpec": [
+      "J1.1",
+      "U1.2"
+    ],
+    "gndExactMembersSpec": [
+      "U1.3",
+      "C1.2",
+      "J2.2"
+    ],
+    "liveDesignators": {
+      "J1": "J1",
+      "R1": "R15",
+      "U1": "U16",
+      "R2": "R16",
+      "C1": "C8",
+      "J2": "J2"
+    },
+    "verdict": "PASS"
+  },
+  "gate3_visual_self_review": {
+    "imageViewed": "native_final.png (read_image by main agent)",
+    "perIslandFourQuestions": {
+      "input_side_PGND": "J1 (TJL1-2) pin 2 feeds R15 (1k) via straight copper IN_SIG into U16 pin 1 (LED anode); U16 pin 2 cathode returns via local L-lead to PGND flag and J1 pin 1 also returns via local L-lead to a second PGND flag. Both flags are round Ground-PGND with PGND text below. Complete closed input current loop.",
+      "isolation_barrier_U16": "Native PC817 symbol U16 sits in the center with its internal isolation dashed line; LED pins 1/2 on left face PGND domain, phototransistor pins 3/4 on right face GND domain. Zero copper crosses from left domain to right domain.",
+      "output_side_GND": "U16 pin 4 exits right onto a straight OUT_SIG copper trunk to J2 pin 1, with two clean junction dots feeding R16 pull-up up to VCC_5V power flag and C8 filter down to GND flag; U16 pin 3 and J2 pin 2 each return via short L-leads to local 3-bar GND flags with GND text below. Complete output pull-up/filter/readout loop."
+    },
+    "s22VisualCheck": "All 14 pins have visible positive straight exit along pin axis before any bend (4 ground L-leads adjusted via guarded agent-adjusted operations; 10 signal/power/other pins straight along axis in automatic base).",
+    "textAndOverlapCheck": "All designator/value and flag net names horizontal (rotation 0) and non-overlapping; textBboxOverlapsCount=0; C8/1nF clear of adjacent ground flag and leads.",
+    "flagDiscipline": "All power and ground nets on flags (PGND x2, GND x3, VCC_5V x1), zero power/ground net labels, zero signal net labels; every local ground copper box has exactly one visible name below its ground flag (S-14/S-16/S-5A).",
+    "titleBlockAndSecrecy": "Title block keepout [460,10,1160,190] completely clear (content x 90..465, y 455..600); no scenario/company sensitive words on drawing or title block (only test v4, Board5, Schematic6, P1).",
+    "verdict": "PASS (self-review); independent subagent verdict recorded separately in INDEPENDENT_VISUAL_REVIEW.md"
+  },
+  "accounting": {
+    "notZeroDeclarationBareAutomatic": true,
+    "automaticPart": "draw compile candidate 0 (route=automatic) from upstream explicit PresentationSpec declarations: userLocks module seats, flagShareGroups singleton ground flags, textPlacement=native-attr, partTexts, labelPolicy.highFanout=wire, mixed-island grammar.",
+    "agentAdjustedPart": "Minimal guarded live edits on the 4 horizontal ground pins' flag positions and leads (L-shaped leads instead of toe vertical drops) and attribute valueVisible changes (ground Name shown, 4 duplicate wire-carried Name labels hidden); component poses, signal wires, junction dots and part texts untouched.",
+    "beforeImage": "native_base_auto.png",
+    "afterImage": "native_final.png"
+  },
+  "p44FinalReadings": {
+    "note": "Official cli._draw_p44_p1..p4 diagnostics (compiler _draw_delivery stays unverified until visual acceptance; both self-review and independent review gates reported separately).",
+    "P1": {
+      "status": "unverified",
+      "reason": "host-pin groups are read from the presentation's functional branches and from the render; a body-origin → host-pin distance is a diagnostic, not a membership proof",
+      "counts": {
+        "parts": 6,
+        "segments": 17,
+        "labels": 0,
+        "powerSymbols": 6,
+        "flagsByNet": {
+          "GND": 3,
+          "PGND": 2,
+          "VCC_5V": 1
+        }
+      },
+      "countsProveNothing": "the counts say what the plan contains; they do not say that a pull-up sits beside its own host pin or that the decoupling pair is one group"
+    },
+    "P2": {
+      "status": "unverified",
+      "reason": "flag clusters are read as connected groups of member pins on the render, with no full-page bus; the plan's counts say nothing about co-membership",
+      "counts": {
+        "flagsByNet": {
+          "GND": 3,
+          "PGND": 2,
+          "VCC_5V": 1
+        },
+        "labelledPartsByNet": {}
+      },
+      "countsProveNothing": "a flag count cannot prove that the right pins share a cluster, and one page-wide bus would not show up as a count at all"
+    },
+    "P3": {
+      "status": "unverified",
+      "reason": "a detour can be the only legal way around an obstacle, so excess is a diagnostic and neither a rejection nor an acceptance; crossings and hidden connection destinations are read on the render",
+      "segments": [
+        {
+          "index": 0,
+          "net": "VCC_5V",
+          "points": 2,
+          "path": 30.0,
+          "direct": 30.0,
+          "excess": 0.0
+        },
+        {
+          "index": 1,
+          "net": "IN_SIG",
+          "points": 2,
+          "path": 45.0,
+          "direct": 45.0,
+          "excess": 0.0
+        },
+        {
+          "index": 2,
+          "net": "LED_A",
+          "points": 2,
+          "path": 45.0,
+          "direct": 45.0,
+          "excess": 0.0
+        },
+        {
+          "index": 3,
+          "net": "OUT_SIG",
+          "points": 2,
+          "path": 45.0,
+          "direct": 45.0,
+          "excess": 0.0
+        },
+        {
+          "index": 4,
+          "net": "OUT_SIG",
+          "points": 2,
+          "path": 20.0,
+          "direct": 20.0,
+          "excess": 0.0
+        },
+        {
+          "index": 5,
+          "net": "OUT_SIG",
+          "points": 2,
+          "path": 35.0,
+          "direct": 35.0,
+          "excess": 0.0
+        },
+        {
+          "index": 6,
+          "net": "OUT_SIG",
+          "points": 2,
+          "path": 20.0,
+          "direct": 20.0,
+          "excess": 0.0
+        },
+        {
+          "index": 7,
+          "net": "OUT_SIG",
+          "points": 2,
+          "path": 35.0,
+          "direct": 35.0,
+          "excess": 0.0
+        },
+        {
+          "index": 8,
+          "net": "GND",
+          "points": 2,
+          "path": 25.0,
+          "direct": 25.0,
+          "excess": 0.0
+        },
+        {
+          "index": 9,
+          "net": "PGND",
+          "points": 2,
+          "path": 25.0,
+          "direct": 25.0,
+          "excess": 0.0
+        },
+        {
+          "index": 10,
+          "net": "PGND",
+          "points": 2,
+          "path": 25.0,
+          "direct": 25.0,
+          "excess": 0.0
+        },
+        {
+          "index": 11,
+          "net": "PGND",
+          "points": 2,
+          "path": 30.0,
+          "direct": 30.0,
+          "excess": 0.0
+        },
+        {
+          "index": 12,
+          "net": "PGND",
+          "points": 2,
+          "path": 25.0,
+          "direct": 25.0,
+          "excess": 0.0
+        },
+        {
+          "index": 13,
+          "net": "GND",
+          "points": 2,
+          "path": 20.0,
+          "direct": 20.0,
+          "excess": 0.0
+        },
+        {
+          "index": 14,
+          "net": "GND",
+          "points": 2,
+          "path": 35.0,
+          "direct": 35.0,
+          "excess": 0.0
+        },
+        {
+          "index": 15,
+          "net": "GND",
+          "points": 2,
+          "path": 20.0,
+          "direct": 20.0,
+          "excess": 0.0
+        },
+        {
+          "index": 16,
+          "net": "GND",
+          "points": 2,
+          "path": 25.0,
+          "direct": 25.0,
+          "excess": 0.0
+        }
+      ],
+      "byNet": {
+        "GND": {
+          "segments": 5,
+          "path": 125.0,
+          "direct": 125.0,
+          "excess": 0.0
+        },
+        "IN_SIG": {
+          "segments": 1,
+          "path": 45.0,
+          "direct": 45.0,
+          "excess": 0.0
+        },
+        "LED_A": {
+          "segments": 1,
+          "path": 45.0,
+          "direct": 45.0,
+          "excess": 0.0
+        },
+        "OUT_SIG": {
+          "segments": 5,
+          "path": 155.0,
+          "direct": 155.0,
+          "excess": 0.0
+        },
+        "PGND": {
+          "segments": 4,
+          "path": 105.0,
+          "direct": 105.0,
+          "excess": 0.0
+        },
+        "VCC_5V": {
+          "segments": 1,
+          "path": 30.0,
+          "direct": 30.0,
+          "excess": 0.0
+        }
+      },
+      "maxExcess": {
+        "net": "VCC_5V",
+        "index": 0,
+        "excess": 0.0
+      }
+    },
+    "P4": {
+      "status": "unverified",
+      "reason": "subgroup relationships and alignment are read on the render; the origin span is a diagnostic and establishes no readability",
+      "span": [
+        375.0,
+        75.0
+      ],
+      "parts": 6
+    },
+    "consoleSummary": {
+      "P1": "6 part(s), 17 segment(s), flags GND=3, PGND=2, VCC_5V=1",
+      "P2": "flags GND=3, PGND=2, VCC_5V=1, 0 labelled net(s)",
+      "P3": "17 segment(s), path 505, direct 505, max excess 0",
+      "P4": "origin span [375, 75] over 6 part(s)"
+    }
+  }
+}

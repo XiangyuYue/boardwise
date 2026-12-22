@@ -129,3 +129,11 @@
 1. ~~电源旗真机测量目标工程~~ 已完成：`/test v4`（岳 2026-12-22 裁定），daemon 默认写白名单已改 `test v4`，`PWR-VCC_5V`/`PWR-VCC_3V3` 实测 profile 已入库（`docs/verification/pwr-vcc-profiles-1222/`）。下一步请确认是否授权在 `/test v4` 新页做 LDO/MCU/光耦**整页原生落图三关**验证。
 2. `0.6.9 RC.1` 版本号 bump 与发布时机（当前保持 `0.6.8`）。
 3. `push` 时机（当前本地领先 `origin/main` 16 个提交，全部未 push），以及判废未合入 worktree `.tmp_wt/tall-decap-column-1222` 与分支 `task/tall-decap-column-1222` 是否允许回收/删除。
+
+## 8. 更正与判废说明（光耦输入夹具共地问题，后续批次补记）
+
+本报告 §3.2、§3.3、§3.4 和 §7.1 中关于「光耦」离线几何读数（`P08`/`opto` 切片、三字段配方、`native-attr` 结果）所使用的 `evidence/sch-parity-1220/modules/exact_run/inputs/opto/circuit.json` 是合成夹具（`note = "D1 synthetic, no source annotations"`），它把光耦 `U1.2`（LED 阴极）和 `U1.3`（光敏管发射极）写进了同一个 `GND` 网。
+
+- 岳随后明确指出：**光耦隔离两侧绝不能共地**，两端地接在一起违反光耦的隔离物理意义。因此上述基于共地合成输入的光耦离线指标只代表几何/文法层读数，**不代表物理正确的光耦隔离电路画通**，也不作为交付依据；原报告中把光耦当作正面追平案例的表述按此更正判废。
+- 完整根因见 `docs/verification/optocoupler-review-gap-1222/REPORT.md`（含为何 `review`/`checkup`/`draw apply` 对该共地不报违规的实测证据）。
+- 物理正确的完整闭环隔离光耦电路（输入侧 `PGND`、输出侧 `GND` 严格分地）的同题参考工具对照与 V4 真机三关验收见 `docs/verification/parity-isolated-opto-1223/COMPARISON.md`。

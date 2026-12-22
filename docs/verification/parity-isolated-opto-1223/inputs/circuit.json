@@ -1,0 +1,88 @@
+{
+  "kind": "boardwise-circuit-spec",
+  "specVersion": 1,
+  "parts": [
+    {
+      "id": "J1",
+      "symbolRef": "TERM-2P-3.96",
+      "value": "TJL1-2"
+    },
+    {
+      "id": "R1",
+      "symbolRef": "R0603",
+      "value": "1k"
+    },
+    {
+      "id": "U1",
+      "symbolRef": "SMD-4-PC817",
+      "value": "PC817"
+    },
+    {
+      "id": "R2",
+      "symbolRef": "R0603",
+      "value": "4.7k"
+    },
+    {
+      "id": "C1",
+      "symbolRef": "C0603",
+      "value": "1nF"
+    },
+    {
+      "id": "J2",
+      "symbolRef": "TERM-2P-3.96",
+      "value": "TJL1-2"
+    }
+  ],
+  "nets": [
+    {
+      "id": "IN_SIG",
+      "class": "signal",
+      "members": [
+        "J1.2",
+        "R1.1"
+      ]
+    },
+    {
+      "id": "LED_A",
+      "class": "signal",
+      "members": [
+        "R1.2",
+        "U1.1"
+      ]
+    },
+    {
+      "id": "PGND",
+      "class": "gnd",
+      "members": [
+        "J1.1",
+        "U1.2"
+      ]
+    },
+    {
+      "id": "VCC_5V",
+      "class": "power",
+      "members": [
+        "R2.1"
+      ]
+    },
+    {
+      "id": "OUT_SIG",
+      "class": "signal",
+      "members": [
+        "U1.4",
+        "R2.2",
+        "C1.1",
+        "J2.1"
+      ]
+    },
+    {
+      "id": "GND",
+      "class": "gnd",
+      "members": [
+        "U1.3",
+        "C1.2",
+        "J2.2"
+      ]
+    }
+  ]
+}

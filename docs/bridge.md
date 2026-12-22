@@ -717,7 +717,7 @@ out (§10.1).
 | Daemon host | `DEFAULT_HOST` | `127.0.0.1` (no public-interface code path exists) |
 | Daemon port | `BOARDWISE_PORT`, `--port` | `61190` |
 | Daemon state dir | `BOARDWISE_HOME` | `~/.boardwise` |
-| Design-write projects | `BOARDWISE_WRITE_PROJECTS` (comma-separated project names / uuids; `*` = legacy full allow; an **explicitly empty** value denies every project) | `test v4` (legacy V3 `test` / `test2` are not allowed unless listed here) — anything else, and a window that named no project, is `WRITE_PROJECT_FORBIDDEN` (§4, 537A3; the project is re-read from the editor in the write lock first, 577) |
+| Design-write projects | `BOARDWISE_WRITE_PROJECTS` (comma-separated project names / uuids; `*` = legacy full allow; an **explicitly empty** value denies every project). Do **not** persist it at User/Machine scope: leave user/machine env unset (default `test v4` policy); set it only in a child-process env for a task-authorized target — an already-running parent shell/daemon still carries whatever env it started with | `test v4` (legacy V3 `test` / `test2` are not allowed unless listed here) — anything else, and a window that named no project, is `WRITE_PROJECT_FORBIDDEN` (§4, 537A3; the project is re-read from the editor in the write lock first, 577) |
 | CLI token file | `token_path()` | `~/.boardwise/token` |
 | Paired connector token | `connector_token_path()` | `~/.boardwise/connector-token` (written only by an authorised pairing, §3.4) |
 | Pairing authorisation | daemon memory only (`pair.authorize`, 549) | none; one grant, five-minute monotonic deadline, dropped on restart |

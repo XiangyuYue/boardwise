@@ -1,0 +1,20 @@
+{
+  "command": "boardwise draw apply (no --force, automatic base candidate)",
+  "exitCode": 0,
+  "ok": true,
+  "outcome": "applied",
+  "valuesSummary": "see console summary: 6/6 written and read back equal",
+  "verificationOk": true,
+  "verificationLiveDiff": [],
+  "verificationCanvasDiff": [],
+  "newBySeverity": {
+    "ERROR": [],
+    "WARN": [],
+    "INFO": [
+      "param-rc-cutoff|INFO|RC R16(4700Ω) + C8(1nF) on 'NET1': fc = 33,863 Hz (-3 dB cutoff; reported, not graded -- no requirement channel exists)"
+    ]
+  },
+  "forcedWarns": [],
+  "saveOk": true,
+  "persistenceNote": "saved_unverified (bridge has no close/reopen action to promote persistence)"
+}

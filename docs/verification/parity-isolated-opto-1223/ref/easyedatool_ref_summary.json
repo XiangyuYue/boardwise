@@ -1,0 +1,34 @@
+{
+  "iso6_1blk": {
+    "gen_rc": 0,
+    "gen_stdout": "0，位号藏起 0（用时 23 ms）\n  注意：封装 FP_J：焊盘 1 没压着外形框 [-2, -4.5, 2, 1]（多半是焊盘坐标或外形框写错了；SOT-223 这类引脚伸得远的封装本来就这样）：用 pads 核对焊盘间距、行距和数据手册一致\n  注意：封装 FP_R：焊盘 1 没压着外形框 [-2, -9.5, 2, 1]（多半是焊盘坐标或外形框写错了；SOT-223 这类引脚伸得远的封装本来就这样）：用 pads 核对焊盘间距、行距和数据手册一致\n  注意：封装 FP_C：焊盘 1 没压着外形框 [-2, -9.5, 2, 1]（多半是焊盘坐标或外形框写错了；SOT-223 这类引脚伸得远的封装本来就这样）：用 pads 核对焊盘间距、行距和数据手册一致\n  注意：封装 FP_U：焊盘 1、4 没压着外形框 [-1, -3.5, 8.6, 1]（多半是焊盘坐标或外形框写错了；SOT-223 这类引脚伸得远的封装本来就这样）：用 pads 核对焊盘间距、行距和数据手册一致\n原理图 1 页：出图框 0，压标题栏 0，重叠 0\n  iso6_1blk.eprj3\n  sch/Schematic1/Schematic1.ecfg\n  sch/Schematic1/Schematic1.evar\n  sch/Schematic1/P1.esch2\n  pcb/PCB1.epcb2\n",
+    "png": "E:\\boardwise\\.tmp_pwrcal_1222\\iso6_ref_exact\\iso6_1blk_sch.png",
+    "render_rc": 0,
+    "render_stdout": "E:\\boardwise\\.tmp_pwrcal_1222\\iso6_ref_exact\\iso6_1blk_sch.png  第 1 页  2380x1690 px  38 ms",
+    "png_size": 34493,
+    "erc_rc": 1,
+    "erc_stdout": "E:\\boardwise\\.tmp_pwrcal_1222\\iso6_ref_exact\\out_iso6_1blk\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 6，网络 6：致命错误 0、错误 0、警告 1、提示 0（照嘉立创原理图 DRC 的规则和默认级别；引脚类型冲突没查，--pins 打开；用时 3 ms）\n警告  单引脚导线（SHOWDANDLING）1 条，2 个对象\n  [P1] 导线 VCC_5V 是单网络，仅连接了一个元件引脚\n有 1 条要处理（致命错误、错误、警告）\n",
+    "netlist_rc": 0,
+    "netlist_csv": "﻿Net,Designator,Pin,Pin Name\nGND,C1,2,2\nGND,J2,2,2\nGND,U1,3,EM\nIN_SIG,J1,2,2\nIN_SIG,R1,1,1\nLED_A,R1,2,2\nLED_A,U1,1,AN\nOUT_SIG,C1,1,1\nOUT_SIG,J2,1,1\nOUT_SIG,R2,2,2\nOUT_SIG,U1,4,COL\nPGND,J1,1,1\nPGND,U1,2,CAT\nVCC_5V,R2,1,1\n",
+    "erc_pins_rc": 1,
+    "erc_pins_stdout": "E:\\boardwise\\.tmp_pwrcal_1222\\iso6_ref_exact\\out_iso6_1blk\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 6，网络 6：致命错误 0、错误 0、警告 6、提示 0（照嘉立创原理图 DRC 的规则和默认级别，查了引脚类型冲突；用时 4 ms）\n警告  单引脚导线（SHOWDANDLING）1 条，2 个对象\n  [P1] 导线 VCC_5V 是单网络，仅连接了一个元件引脚\n警告  引脚类型冲突（PINTYPE）5 条，13 个对象\n  [P1] 网络 OUT_SIG 上有 Undefined 类型的引脚接在一起：U1.4、C1.1、J2.1、R2.2\n  [P1] 网络 GND 上有 Undefined 类型的引脚接在一起：U1.3、C1.2、J2.2\n  [P1] 网络 PGND 上有 Undefined 类型的引脚接在一起：J1.1、U1.2\n  [P1] 网络 IN_SIG 上有 Undefined 类型的引脚接在一起：J1.2、R1.1\n  [P1] 网络 LED_A 上有 Undefined 类型的引脚接在一起：U1.1、R1.2\n有 6 条要处理（致命错误、错误、警告）\n"
+  },
+  "iso6_2blk": {
+    "gen_rc": 0,
+    "gen_stdout": "0，位号藏起 0（用时 20 ms）\n  注意：封装 FP_J：焊盘 1 没压着外形框 [-2, -4.5, 2, 1]（多半是焊盘坐标或外形框写错了；SOT-223 这类引脚伸得远的封装本来就这样）：用 pads 核对焊盘间距、行距和数据手册一致\n  注意：封装 FP_R：焊盘 1 没压着外形框 [-2, -9.5, 2, 1]（多半是焊盘坐标或外形框写错了；SOT-223 这类引脚伸得远的封装本来就这样）：用 pads 核对焊盘间距、行距和数据手册一致\n  注意：封装 FP_C：焊盘 1 没压着外形框 [-2, -9.5, 2, 1]（多半是焊盘坐标或外形框写错了；SOT-223 这类引脚伸得远的封装本来就这样）：用 pads 核对焊盘间距、行距和数据手册一致\n  注意：封装 FP_U：焊盘 1、4 没压着外形框 [-1, -3.5, 8.6, 1]（多半是焊盘坐标或外形框写错了；SOT-223 这类引脚伸得远的封装本来就这样）：用 pads 核对焊盘间距、行距和数据手册一致\n原理图 1 页：出图框 0，压标题栏 0，重叠 0\n  iso6_2blk.eprj3\n  sch/Schematic1/Schematic1.ecfg\n  sch/Schematic1/Schematic1.evar\n  sch/Schematic1/P1.esch2\n  pcb/PCB1.epcb2\n",
+    "png": "E:\\boardwise\\.tmp_pwrcal_1222\\iso6_ref_exact\\iso6_2blk_sch.png",
+    "render_rc": 0,
+    "render_stdout": "E:\\boardwise\\.tmp_pwrcal_1222\\iso6_ref_exact\\iso6_2blk_sch.png  第 1 页  2380x1690 px  38 ms",
+    "png_size": 36827,
+    "erc_rc": 1,
+    "erc_stdout": "E:\\boardwise\\.tmp_pwrcal_1222\\iso6_ref_exact\\out_iso6_2blk\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 6，网络 6：致命错误 0、错误 0、警告 1、提示 0（照嘉立创原理图 DRC 的规则和默认级别；引脚类型冲突没查，--pins 打开；用时 4 ms）\n警告  单引脚导线（SHOWDANDLING）1 条，2 个对象\n  [P1] 导线 VCC_5V 是单网络，仅连接了一个元件引脚\n有 1 条要处理（致命错误、错误、警告）\n",
+    "netlist_rc": 0,
+    "netlist_csv": "﻿Net,Designator,Pin,Pin Name\nGND,C1,2,2\nGND,J2,2,2\nGND,U1,3,EM\nIN_SIG,J1,2,2\nIN_SIG,R1,1,1\nLED_A,R1,2,2\nLED_A,U1,1,AN\nOUT_SIG,C1,1,1\nOUT_SIG,J2,1,1\nOUT_SIG,R2,2,2\nOUT_SIG,U1,4,COL\nPGND,J1,1,1\nPGND,U1,2,CAT\nVCC_5V,R2,1,1\n",
+    "erc_pins_rc": 1,
+    "erc_pins_stdout": "E:\\boardwise\\.tmp_pwrcal_1222\\iso6_ref_exact\\out_iso6_2blk\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 6，网络 6：致命错误 0、错误 0、警告 6、提示 0（照嘉立创原理图 DRC 的规则和默认级别，查了引脚类型冲突；用时 4 ms）\n警告  单引脚导线（SHOWDANDLING）1 条，2 个对象\n  [P1] 导线 VCC_5V 是单网络，仅连接了一个元件引脚\n警告  引脚类型冲突（PINTYPE）5 条，13 个对象\n  [P1] 网络 GND 上有 Undefined 类型的引脚接在一起：U1.3、C1.2、J2.2\n  [P1] 网络 PGND 上有 Undefined 类型的引脚接在一起：U1.2、J1.1\n  [P1] 网络 OUT_SIG 上有 Undefined 类型的引脚接在一起：U1.4、C1.1、R2.2、J2.1\n  [P1] 网络 IN_SIG 上有 Undefined 类型的引脚接在一起：J1.2、R1.1\n  [P1] 网络 LED_A 上有 Undefined 类型的引脚接在一起：U1.1、R1.2\n有 6 条要处理（致命错误、错误、警告）\n"
+  },
+  "common_ground_opto_erc_pins": {
+    "rc": 1,
+    "stdout": "E:\\boardwise\\.tmp_pwrcal_1222\\ref_test\\opto_base\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 5，网络 5：致命错误 0、错误 0、警告 5、提示 0（照嘉立创原理图 DRC 的规则和默认级别，查了引脚类型冲突；用时 4 ms）\n警告  单引脚导线（SHOWDANDLING）2 条，3 个对象\n  [P1] 导线 VCC_5V 是单网络，仅连接了一个元件引脚\n  [P1] 导线 SIG 是单网络，仅连接了一个元件引脚\n警告  引脚类型冲突（PINTYPE）3 条，10 个对象\n  [P1] 网络 OPT_OUT 上有 Undefined 类型的引脚接在一起：U1.4、R3.1、C1.1、R2.2\n  [P1] 网络 AN 上有 Undefined 类型的引脚接在一起：U1.1、R1.2\n  [P1] 网络 GND 上有 Undefined 类型的引脚接在一起：U1.2、U1.3、R3.2、C1.2\n有 5 条要处理（致命错误、错误、警告）\n"
+  }
+}
