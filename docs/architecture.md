@@ -160,6 +160,14 @@ not make it part of the review path. The machine-readable owner manifest and its
 tests remain authoritative. For the consumer and extension map, see the
 [review asset index](review-assets.md).
 
+The table names examples rather than replacing the exhaustive contract. In
+particular, `core/power_domains.py` is shared, while the power review algorithms
+and the copper power/return evidence projections are review-owned. The draw
+grammar module `engines/grammar/power_entry.py` is separate; similar names do
+not make it part of the review path. The machine-readable owner manifest and its
+tests remain authoritative. For the consumer and extension map, see the
+[review asset index](review-assets.md).
+
 1. **Depth.** A module-level import and a function-local one are the same
    violation, so nothing is skipped for being out of sight. B0.1's function-local
    `patchpin → rules.facts` edge was exactly the shape that hid the 006c
