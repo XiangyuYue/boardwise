@@ -137,6 +137,16 @@ core 岛里、与反馈件共享网）；`side: "bottom"` 只把反馈岛放到�
   电气与编译；主代理在 `evidence/700j/MAIN-REVIEW.md` 的裁决是"最终原生证据未过"。本工作台
   不把 700E–J 写成最终交付；P5 完成必须有独立上下文的视觉签字（§5B）。
 
+### 0A.4 上游首稿声明补全（显式 opt-in，纯规格层，不往编译器塞推断）
+
+- 本地 `main` 已合入上游纯函数 `enrich_auto_first_draft`（位于 `src/boardwise/engines/intentproposer.py`，具名导入调用；显式 opt-in，**不改变 `draw propose` 默认草稿合同**，不写坐标/锁，不覆盖用户已写的 `seriesBranches`/`partTexts`，歧义一律 abstain）。它把 Agent 能确定的语义写成已有 `PresentationSpec` 字段，解释器继续只消费意图：
+  - `fanout_wire`：存在局部 `signal` 网成员数 `>3`（对齐 `HIGH_FANOUT`）时把 `labelPolicy.highFanout` 写为 `"wire"`（显式声明组内走实线，不是引擎自动默认推导）；无高扇出 signal 则不动 `labelPolicy`。
+  - `series`：单一干净 3 件 `mixed-island` 模块内唯一可判私有中点串联链（`F` signal 2 成员含 core → 二端 `pf` → 私有中点 `M` 2 脚 → 二端 `pt` → `T` gnd 1 成员）派生 `seriesBranches`；中点有第 3 脚（分压取样）、双 signal 端、多候选或用户已写 `seriesBranches` 时一律 abstain（三脚中点仍按 §0A 用 `mainPaths.attachments`）。
+  - `host_text`：需传 `profiles`；宿主 profile ≥3 脚且全朝同一水平侧（全 `left` 或全 `right`）时，把该 `core` 的 `partTexts` 写到**引脚朝向对侧**（默认文字模式下让开脚轴出线走廊）。
+  - 调用方式（Python 具名导入 `enrich_auto_first_draft`）：把返回的 enriched `PresentationSpec` 照常传给现有 `draw compile` 链；**不新增未注册 CLI 命令**。报告时写明是「显式上游声明后的自动编译结果」，不得写成零声明裸编译默认能力或真机通过。
+- 实测边界（2026-12-22 本地 `main` 离线原尺，1170×825、1 档、1 候选、5s）：`P01–P08` + 7 个留出共 **15/15** 在上述显式上游声明下 `hard=0`、0 网络标签、信号与回流首段沿引脚轴直出（`_axis_stem_defects` 全空）、0 交叉。未声明 `seriesBranches` 的 `first` 裸输入仍由上游派生后才内联；**离线灰框预览非原生字锚/非原生 symbol art，未做真机落图**。
+- 光耦值框/标签框的三字段配方（全为已有字段）：默认文字模式下单独 `partTexts` 可能让旗引线退化；光耦类可试 `textPlacement="native-attr"` + `labelPolicy.highFanout="wire"` + `partTexts`（宿主如 `"U1": "above"`）。离线实测 SIG 标签中心偏移 53.25 → 17.75、值框间隙 -2.5（压本体）→ +10.5、`OPT_OUT` 连续实线 3/3、0 交叉。若 `VCC` 等电源仍缺旗，先查 `CircuitSpec` 网 `class` 是否为 `power` 以及 `profiles` 是否缺 `PWR-<网名>` 旗标符号 profile——**缺 `PWR-*` profile 属上游符号库资产缺口**；克隆其它旗 profile 只能作标注未验证身份的离线替身，**禁止冒充已实测 profile 落真机**。
+
 ## 1. 语义归属优先
 
 功能岛按**电路功能与阅读关系**划分。**不许为了绕开编译器位姿、碰撞、布线或页框困难，拆散
