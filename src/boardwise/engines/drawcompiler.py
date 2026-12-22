@@ -5104,6 +5104,8 @@ class _Placement:
     # Set only on the local pull-down trial. Its body and return foot are
     # known before the flag reservations and the ground tree are built.
     return_shunt: str = ""
+    # Signal net -> host pin, only for banks actually seated on this rung.
+    attachment_hosts: dict[str, str] = field(default_factory=dict)
 
 
 def _part_box(
@@ -7920,8 +7922,359 @@ def _project_coreless_column(
     return None
 
 
+def _place_core_pin_attachments(
+    ctx: _Context,
+    origins: dict[str, tuple[float, float]],
+    poses: dict[str, SymbolPose],
+    boxes: dict[str, Box],
+    variant: _Variant,
+    attachment_hosts: dict[str, str] | None,
+) -> None:
+    """Seat a complete unique core's direct free pin-to-ground attachments.
+    C1: the old shelf is touched only for one explicit module whose unique core
+    owns every non-core part as a direct free attachment.  A column follows the
+    host pins' physical y and declaration order.  Its anchor does not depend on
+    how many parts will later append; every upward row reserves the standard
+    ``budget.lane`` floor, or its own snapped box height + channel if taller.
+    Any contract ambiguity, lock or collision returns before any mutation.
+    """
+    spec = ctx.presentation
+    modules = [module for module in spec.modules if module.parts]
+    if (spec.grammar_ref != "mixed-island" or spec.user_locks
+            or len(modules) != 1):
+        return
+    module = modules[0]
+    core = module.core
+    circuit_ids = {part.id for part in ctx.circuit.parts}
+    # Never borrow parts outside the module or override a bound branch.
+    if (not core or module.free_parts or len(ctx.chain) != 1
+            or ctx.chain[0] != core or core not in origins
+            or len(module.parts) != len(circuit_ids)
+            or set(module.parts) != circuit_ids
+            or set(ctx.slots) != circuit_ids
+            or ctx.slots[core].kind != "chain"
+            or any(slot.kind != "free" for part_id, slot in ctx.slots.items()
+                   if part_id != core)):
+        return
+    free = [part_id for part_id in module.parts if part_id != core]
+    if not free:
+        return
+    host_profile = ctx.profile(core)
+    info: dict[str, dict[str, Any]] = {}
+    for part_id in free:
+        profile = ctx.profile(part_id)
+        nets = _part_nets(ctx.circuit, part_id)
+        if len(profile.pins) != 2 or len(nets) != 2:
+            return
+        signal: list[tuple[str, str]] = []
+        ground: list[tuple[str, str]] = []
+        for token, net_id in nets.items():
+            net = ctx.circuit.net(net_id)
+            if net is None:
+                return
+            if net.cls == "signal":
+                signal.append((token, net_id))
+            elif net.cls == "gnd":
+                ground.append((token, net_id))
+        if len(signal) != 1 or len(ground) != 1:
+            return
+        sig_token, sig_net_id = signal[0]
+        gnd_token, gnd_net_id = ground[0]
+        sig_pin = _pin_of_token(profile, sig_token)
+        gnd_pin = _pin_of_token(profile, gnd_token)
+        if sig_pin is None or gnd_pin is None or sig_token == gnd_token:
+            return
+        sig_net = ctx.circuit.net(sig_net_id)
+        gnd_net = ctx.circuit.net(gnd_net_id)
+        if sig_net is None or gnd_net is None:
+            return
+        host_tokens: list[str] = []
+        for member in sig_net.members:
+            owner, sep, token = member.partition(".")
+            if not sep or not token:
+                return
+            if owner == core:
+                host_tokens.append(token)
+            elif owner not in circuit_ids:
+                return
+        if len(host_tokens) != 1:
+            return
+        host_pin = _pin_of_token(host_profile, host_tokens[0])
+        if host_pin is None:
+            return
+        if any(member.partition(".")[0] == core for member in gnd_net.members):
+            return
+        direction = _pin_direction(ctx, core, host_pin.number, poses)
+        if direction not in ((-1.0, 0.0), (1.0, 0.0)):
+            return
+        chosen: SymbolPose | None = None
+        for pose in ctx.accepted.get(part_id, ()):
+            if _pin_escape(profile, sig_token, pose) != (
+                -direction[0], -direction[1]
+            ):
+                continue
+            if _pin_escape(profile, gnd_token, pose) != direction:
+                continue
+            shared = _posed_tip(sig_pin, pose)
+            other = _posed_tip(gnd_pin, pose)
+            if (abs(shared[1] - other[1]) > 1e-6
+                    or (shared[0] - other[0]) * direction[0] >= 0.0):
+                continue
+            chosen = pose
+            break
+        if chosen is None:
+            return
+        info[part_id] = {
+            "host": host_pin.number, "direction": direction, "pose": chosen,
+            "shared": _posed_tip(sig_pin, chosen),
+            "signal_net": sig_net_id, "signal_token": sig_token,
+        }
+    # Each signal net's non-core pins must be this attachment's matching pin.
+    for part_id in free:
+        item = info[part_id]
+        net = ctx.circuit.net(item["signal_net"])
+        if net is None:
+            return
+        for member in net.members:
+            owner, sep, token = member.partition(".")
+            if not sep or not token:
+                return
+            if owner == core:
+                continue
+            if (owner not in info or info[owner]["signal_net"] != net.id
+                    or info[owner]["signal_token"] != token):
+                return
+    posed_boxes = {
+        part_id: _part_box(ctx.profile(part_id), info[part_id]["pose"])
+        for part_id in free
+    }
+    grid = ctx.budget.grid
+    channel = ctx.budget.channel * variant.scale
+    if grid <= 0.0 or channel < 0.0:
+        return
+    gap = _snap(channel, grid, 0.0)
+    if gap <= 0.0:
+        return
+    def ceil_grid(value: float) -> float:
+        return math.ceil((value - 1e-9) / grid) * grid
+
+    lane_step = ceil_grid(max(0.0, ctx.budget.lane * variant.scale))
+    step = {
+        part_id: max(
+            lane_step,
+            ceil_grid(posed_boxes[part_id][3] - posed_boxes[part_id][1]
+                      + channel),
+        )
+        for part_id in free
+    }
+    if any(value <= 0.0 for value in step.values()):
+        return
+    by_host: dict[str, list[str]] = {}
+    for part_id in free:
+        by_host.setdefault(info[part_id]["host"], []).append(part_id)
+    placements: dict[str, tuple[tuple[float, float], SymbolPose]] = {}
+    for side in ((-1.0, 0.0), (1.0, 0.0)):
+        columns: list[tuple[tuple[float, float], list[str]]] = []
+        for host_token, parts in by_host.items():
+            directions = {info[part_id]["direction"] for part_id in parts}
+            if len(directions) != 1:
+                return
+            if next(iter(directions)) != side:
+                continue
+            host_pin = _pin_of_token(host_profile, host_token)
+            if host_pin is None:
+                return
+            host_tip = _posed(host_pin.tip, poses[core], origins[core])
+            columns.append((host_tip, parts))
+        if not columns:
+            continue
+        # Default pin numbering is not a promise about the symbol's geometry.
+        columns.sort(key=lambda row: row[0][1], reverse=True)
+        ys = [row[0][1] for row in columns]
+        if any(ys[index] <= ys[index + 1]
+               for index in range(len(ys) - 1)):
+            return
+        line_x = (max(tip[0] * side[0] for tip, _ in columns) + gap) * side[0]
+        available_top: float | None = None
+        for host_tip, parts in columns:
+            anchor = host_tip[1]
+            if available_top is not None:
+                anchor = min(anchor, available_top)
+            y = anchor
+            for index, part_id in enumerate(parts):
+                if index:
+                    y += step[part_id]
+                shared = info[part_id]["shared"]
+                placements[part_id] = (
+                    (line_x - shared[0], y - shared[1]),
+                    info[part_id]["pose"],
+                )
+            # Depends only on the existing bottom part, never on later count.
+            available_top = anchor - step[parts[0]]
+    if len(placements) != len(free):
+        return
+    placed_boxes = [
+        _part_box(ctx.profile(part_id), placements[part_id][1],
+                  placements[part_id][0])
+        for part_id in free
+    ]
+    for index, left in enumerate(placed_boxes):
+        if any(_overlaps(left, right) for right in placed_boxes[index + 1:]):
+            return
+    for part_id, (origin, pose) in placements.items():
+        origins[part_id] = origin
+        poses[part_id] = pose
+        boxes[part_id] = posed_boxes[part_id]
+        if attachment_hosts is not None:
+            item = info[part_id]
+            attachment_hosts[item["signal_net"]] = f"{core}.{item['host']}"
+
+
+def _attachment_rail_stems(
+    ctx: _Context,
+    placed: _Placement,
+    expressions: dict[str, _Expression],
+    excluded: set[str],
+    solids: Sequence[Box],
+    *,
+    text_walls: list[Box] | None = None,
+) -> dict[str, list[LayoutSegment]]:
+    """Keep the first bend off the tips of a seated bank, using the rail path.
+
+    Placement alone decides membership. A clear, facing pair only reserves
+    space for text placement; it needs no stub. Labels and explicit channels
+    keep their own policy.
+    """
+    stems: dict[str, list[LayoutSegment]] = {}
+    if not placed.attachment_hosts:
+        return stems
+    return_axes: dict[str, tuple[float, float]] = {}
+    candidates: dict[str, dict[str, tuple[float, float]]] = {}
+    for net_id, host_member in sorted(placed.attachment_hosts.items()):
+        net = ctx.circuit.net(net_id)
+        if net is None or host_member not in net.members:
+            continue
+        host, _, token = host_member.partition(".")
+        host_axis = _pin_direction(ctx, host, token, placed.poses)
+        if host_axis not in ((-1.0, 0.0), (1.0, 0.0)):
+            continue
+        # Placement already proved each two-terminal attachment has exactly
+        # one signal and one ground. Its return faces away from the host even
+        # if the signal is a label or a straight wire needing no stem.
+        facing_peer = None
+        if not _native_text_placement(ctx):
+            for member in net.members:
+                if member != host_member:
+                    owner, _, pin = member.partition(".")
+                    if _pin_direction(ctx, owner, pin, placed.poses) == (-host_axis[0], 0.0):
+                        return_axes[owner] = host_axis
+                        facing_peer = member
+        expression = expressions.get(net_id)
+        if (expression is None or expression.clusters
+                or {m for m, _ in expression.points} != set(net.members)):
+            continue
+        host_tip = next(point for member, point in expression.points
+                        if member == host_member)
+        if any(
+            (point[0] - host_tip[0]) * host_axis[0]
+            + (point[1] - host_tip[1]) * host_axis[1] <= 0.0
+            for member, point in expression.points if member != host_member
+        ):
+            continue
+        if len({_key(point)[1] for _member, point in expression.points}) == 1:
+            # Rows land before routing. Protect only a clear two-pin span,
+            # using the same posed peer we checked for the return above.
+            if (text_walls is None or facing_peer is None or net.cls != "signal"
+                    or expression.style != "wire" or expression.detached
+                    or net_id in excluded or len(net.members) != 2
+                    or len(expression.points) != 2):
+                continue
+            peer_tip = dict(expression.points)[facing_peer]
+            run = (host_tip, peer_tip)
+            if (any(_point_in_boxes(tip, solids) for tip in run)
+                    or any(_segment_hits_box(host_tip, peer_tip, box) for box in solids)
+                    or any(_on_polyline(point, run) for other, expr in expressions.items()
+                           if other != net_id for _, point in expr.points)):
+                continue
+            text_walls.extend(_run_boxes(run))
+            continue
+        candidates[net_id] = {
+            member: (host_axis if member == host_member
+                     else (-host_axis[0], 0.0))
+            for member, _point in expression.points
+        }
+    if return_axes:
+        for net in sorted(ctx.circuit.nets, key=lambda n: n.id):
+            if net.cls != "gnd" or any(m.partition(".")[0] not in return_axes for m in net.members):
+                continue
+            candidates[net.id] = {m: return_axes[m.partition(".")[0]] for m in net.members}
+    for net_id, axes in candidates.items():
+        expression = expressions.get(net_id)
+        if (expression is None or expression.style != "wire" or expression.detached
+                or len(expression.points) < 2 or net_id in excluded
+                or len(expression.points) != len(axes)
+                or {m for m, _ in expression.points} != axes.keys()):
+            continue
+        changed = _attachment_rail_one(
+            ctx, placed, expressions, net_id, expression, axes, solids,
+        )
+        if changed is None:
+            continue
+        runs, updated = changed
+        expressions[net_id] = updated
+        stems[net_id] = runs
+    return stems
+
+
+def _attachment_rail_one(
+    ctx: _Context,
+    placed: _Placement,
+    expressions: Mapping[str, _Expression],
+    net_id: str,
+    expression: _Expression,
+    expected_axes: Mapping[str, tuple[float, float]],
+    solids: Sequence[Box],
+) -> tuple[list[LayoutSegment], _Expression] | None:
+    """Stem one seated rail, or return None before changing anything."""
+    elsewhere = {_key(point) for other, expr in expressions.items()
+                 if other != net_id for _, point in expr.points}
+    points = []
+    runs = {}
+    for member, tip in expression.points:
+        owner, _, token = member.partition(".")
+        axis = _pin_direction(ctx, owner, token, placed.poses)
+        if axis is None or axis != expected_axes.get(member):
+            return None
+        q = _rounded((tip[0] + axis[0] * ctx.budget.grid,
+                      tip[1] + axis[1] * ctx.budget.grid))
+        if (_key(tip) == _key(q)
+                or _point_in_boxes(q, solids)
+                or any(_segment_hits_box(tip, q, box) for box in solids)
+                or _key(q) in elsewhere
+                or any(_strictly_on_segment(point, tip, q)
+                       for point in elsewhere)):
+            return None
+        points.append((member, q))
+        runs[_key(tip), _key(q)] = LayoutSegment(
+            net=net_id, points=[tip, q]
+        )
+    moved = dict(points)
+    if expression.clusters:
+        # The partition was chosen at the actual pins, not at the shifted ends.
+        parts = [m for group in expression.clusters for m, _ in group]
+        if len(parts) != len(moved) or set(parts) != moved.keys():
+            return None
+    clusters = tuple(
+        tuple((member, moved[member]) for member, _point in cluster)
+        for cluster in expression.clusters
+    )
+    return (list(runs.values()),
+            replace(expression, points=tuple(points), clusters=clusters))
+
+
 def _chain_and_shelf_layout(
-    ctx: _Context, variant: _Variant
+    ctx: _Context, variant: _Variant, *,
+    attachment_hosts: dict[str, str] | None = None,
 ) -> tuple[
     dict[str, tuple[float, float]], dict[str, SymbolPose], tuple[float, float]
 ] | GrammarFailure:
@@ -8301,6 +8654,14 @@ def _chain_and_shelf_layout(
         _place_coreless_column(
             ctx, origins, poses, boxes, return_net, column, shelf_y, variant,
         )
+    # C1 (sch-parity-1220): a unique core's declared free pin-to-ground parts
+    # are seated beside their host pins **before** the generic shelf takes
+    # them; every contract mismatch above returns untouched and keeps the old
+    # sorted-by-name shelf byte for byte.
+    _place_core_pin_attachments(
+        ctx, origins, poses, boxes, variant,
+        attachment_hosts if attachment_hosts is not None else {},
+    )
     for part_id in sorted(ctx.slots):
         if ctx.slots[part_id].kind != "free" or part_id in origins:
             continue
@@ -8816,7 +9177,8 @@ def _place_chain_and_shelf(
     what 116 added on top of it — :func:`_honour_bound_orders` consuming the
     orders the base pitch cannot keep, then the page anchor, then the gate.
     """
-    layout = _chain_and_shelf_layout(ctx, variant)
+    attachment_hosts: dict[str, str] = {}
+    layout = _chain_and_shelf_layout(ctx, variant, attachment_hosts=attachment_hosts)
     if isinstance(layout, GrammarFailure):
         return None, layout
     origins, poses, residue = layout
@@ -9060,7 +9422,7 @@ def _place_chain_and_shelf(
     placed = _Placement(
         origins=origins, poses=poses, residue=residue,
         series_plans=series_plans, panel_plans=panel_plans,
-        service_plans=service_plans,
+        service_plans=service_plans, attachment_hosts=attachment_hosts,
     )
     conflict = _relation_failures(ctx, placed)
     if conflict:
@@ -25644,9 +26006,11 @@ def _build_one_variant(
     tap_nets = _tap_axis_by_net(ctx.circuit, ctx.binding)
     one_conductor = _one_conductor_nets(ctx.presentation, ctx.circuit)
     channels = _series_channels(ctx, placed)
-    rail_stems = _native_rail_stems(
-        ctx, placed, expressions, set(tap_nets) | set(channels) | set(one_conductor),
-    )
+    excluded = set(tap_nets) | set(channels) | set(one_conductor)
+    rail_stems = _native_rail_stems(ctx, placed, expressions, excluded)
+    rail_stems.update(_attachment_rail_stems(
+        ctx, placed, expressions, excluded, solids, text_walls=text_walls,
+    ))
     for runs in rail_stems.values():
         for stem in runs:
             text_walls.extend(_run_boxes(stem.points))

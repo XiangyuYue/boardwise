@@ -2492,6 +2492,10 @@ def test_draw_agent_assets_inventory_is_routed_and_covers_agent_workflow():
         "068J 局部读图", "虚线轮廓只标出几何缺口", "原生图面未验收",
         "tests/test_068j_preview.py", "tests/test_068j_local_reading.py",
         "显式小核心", "核心脚表与符号完全一致", "非地网相连", "tests/test_explicit_host.py",
+        "直接接地附件", "同脚按模块声明顺序追加", "labelPolicy.highFanout=wire",
+        "tests/test_firstdraft_shelf.py", "tests/test_attachment_stems.py",
+        "附件回流直出", "按距离形成的簇保留原成员", "tests/test_attachment_returns.py",
+        "正对脚的排字避让", "只约束排字，不预画走线", "tests/test_attachment_corridor.py",
     )
     for claim in required:
         assert claim in text, f"draw-agent-assets lost the required asset/boundary: {claim}"
