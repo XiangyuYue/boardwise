@@ -3030,3 +3030,10 @@ point. Full measurement history: `tasks/010c-coordinate-convention.md`
 - 新增[Agent 绘制速查](docs/draw-agent-quickstart.md)，从手册首页、任务表和交接文档直达。实测符号与 lint 阈值可跳到手册对应段；700H/I 说明同步了中点直连、侧移后接 T 和最终本体占脚检查。速查区分仓库工作树和本机 DSH beta 的后端。
 - 路线图与交接文档将当前优先项指向 Test V4。五岛版离线通过编译，仍待原生视觉验收；四岛试验的输出取样已是实线，整页仍被拒绝。后续开发与验收从[绘制线任务表](tasks/draw-line.md)接续。
 - 一位子代理编写速查并校验手册；主审核对实际回执、入口、命令参数与反例。仓库随附反激示例离线编译 exit 0，生成 1 个候选。速查的 8 条命令通过解析，新增与改写的 25 个链接全部可达，其中 4 个直达章节。去掉必需的 `--profiles` 或改错实测段锚点，检查均按预期失败。关联文档约束 17 passed。本次为文档更新，现场工程未写入。分支 main，HEAD `d2626046347fd7dd2874c131c0236ef1793886f6`，工作树未提交。
+
+## 2026-12-22 · Swarm 治理基座与第一批文档清理合入 main
+
+- swarm 治理基座（`tools/swarm_task.py`、`tools/check_git_governance.py`、保密+治理双闸 `pre-commit`、测试全机槽 DSH 路径修复、`tests/test_agent_governance.py` 元测试棘轮）随 `9e93f89` 推送 `origin/main`；`handoff`（287→100 行）与 `roadmap`（659→252 行）瘦身归档已于 `f66e4a8` 落地。
+- 第一批 7 个文档清理任务（`doc-wave1-arch` / `bridge` / `parts` / `epru` / `pins` / `548` / `547`）经白名单审计、源码事实核对与主代理 22 个独立变异先红后恢复，合入 `integration/doc-wave1` 后经岳批准快进合入 `main` 并推送：`main` / `origin/main` = `290acc14a57efc1438a842366299197f9f53e798`（pre-push 保密与卫生闸通过）。11 份目标文档合计 13484→4883 行（净减 8601 行，63.8%），7 份跟踪归档（`docs/archive/*-2026-12.md`）共 10512 行另存，新增 7 个 `tests/test_doc_wave1_*_cleanup.py` 共 85 个测试函数。
+- 测试读数（L1 focused，非 L3 全量）：合并后 36 个测试文件 `6 failed, 774 passed, 7 skipped`；6 个失败均已在纯净 `9e93f89` 复跑核实为改前基线红（4 个 drawcompiler SHA 钉、`tests/test_coordinate_guards.py::test_parsers_never_name_anything_canvas`、`tests/test_540_cli_draw.py::test_owner_manifest_covers_the_two_command_modules` 的 `199 == 195`）。未跑 L3 与真机。7 个任务 worktree 与分支按纪律保留，回收待岳另行批准。
+- 同日计划与口径收口：补 `TASKMAP` 本批索引；审查线工作区口径改为 12-22 默认任务 worktree 开发（`main` 仅限岳点名集成批）；`roadmap` 521 闸数修正为源码实际的 4 gate + 2 前置拒绝；`SCHEDULE` 补 `v0.6.4`–`v0.6.8` 版本行与「下一滚动版本」候选批次顺序（版本号待定）；`boardwise-draw` 双 SKILL 与 `docs/draw-agent-quickstart.md` 标明 `boardwise_draw_workflow` 未在 `main` 可用，当前改用 `main` 已注册的离线绘制工具。

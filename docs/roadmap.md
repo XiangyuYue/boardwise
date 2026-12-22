@@ -166,7 +166,7 @@
 | 档 | 谁来授予 | 能驱动什么 |
 |---|---|---|
 | `candidate` | `parts fetch` 正则提取、`parts add` 初稿 | 什么都不能驱动（039 现状，未松） |
-| `machine_verified` | `parts hunt --apply-facts` 过 521 六道闸（引文逐字、页码、pin 在文档里、来源可追） | 载流/降额/间距/dropout/区间的计算；**不驱动连接结论、安规、隔离** |
+| `machine_verified` | `parts hunt --apply-facts` 过 521 四道 gate（schema、页码范围、引文逐字、pin 印在所引证据块内；另有 `no-document`/`duplicate-claim` 两个前置拒绝，详见 `docs/parts.md`「The gate」） | 载流/降额/间距/dropout/区间的计算；**不驱动连接结论、安规、隔离** |
 | `verified` | 人工 | 全部 |
 
 **判据（结论 vs 数字）与报告不涂绿**：`FactsRule.REQUIRES_HUMAN_VERIFIED` 默认 **True**（`conn-nc-and-must-connect` / `pwr-supply-on-known-domain` / `arch-nrst-closure` / `arch-opendrain-pullup` / `arch-sense-bias-closure` 等判连接/安规的保持 True，逐条清单见 `docs/parts.md`「The gate」）；`machine_verified` 驱动的 finding 由 `core.parts.machine_trust_note` 统一加「参数来源：机器核验…未人工确认」标记，`completion.factsTrust` 分三数，进 `unreviewedByClass` 桶，不把 verdict 推向 `complete`。

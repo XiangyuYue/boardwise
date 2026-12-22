@@ -15,7 +15,7 @@
 - **正式版**：`v0.6.8` 已于 2026-12-22 发布为正式版（非 prerelease、当前 Latest；tag `v0.6.8` → `8ed670f`），见 [发布说明](releases/v0.6.8.md) 与 [验收记录](releases/v0.6.8-verification.md)。
 - **分支整合与追平第一枪已合入并推送 `origin/main`**：双亲 merge `c89eb39`（合入本地文档提交 `e2d44a3` 与 `origin/main` `8ed670f`），随后合入 `127a5e4`（slim 撤自动局部标签第二遍整编）、`a46569f`（离线预览 SourceGlyph 与零线段）、`8f7e88e`（owner 架构说明）、`70add0e`（显式小核心 binding 准入）、`e8af7d5`（R8 核心脚分列摆位与附件回流首段纯增量），滚动文档同步至 `3b6665e`。最新 HEAD 以 `git log -1` 与 `origin/main` 为准。
 - **三关读数（分开记账）**：`P01–P07` 过 binding 与编译；`hiddenA` 七题在显式 `labelPolicy.highFanout="wire"` 下生产自动出图 `geometrySha256` 与 R8 已签存档 7/7 一致、主代理目检双轨梯形并联可读。但七题属同母题变体、`wire` 是显式声明非自动推导、离线简化预览非原生字锚校准。`P07_chain` 仍 U 形绕行（`bends=3`）视觉未过；归档光耦自动首稿仍因 SIG 标签框偏离锚点、VCC 缺电源旗与值框贴/压本体 REFUSE；MCU 仍缺权威脚映射。未做原生宿主落图回读、真机或 L3。证据：[第一枪报告](../evidence/sch-binding-integrate-1222/REPORT.md)、[整合报告](../evidence/main-integration-1222/REPORT.md)。
-- **仅留本地未合入 `main` 的 WIP 分支**：`wip/drawapply-carrier-legs-untested`（`439019c`，无因果测试咬住）、`wip/dsh-draw-workflow-unfinished`（`72ab94d`，vitest 8 个 listener/工具顺序合同失败未修）。**已知文档超前尾巴**：`boardwise-draw` SKILL 与 `docs/draw-agent-quickstart.md` 写了 DSH 首调 `boardwise_draw_workflow`，该 DSH 工具实现尚在上述 WIP 分支、不在 `main` 工具面内。
+- **仅留本地未合入 `main` 的 WIP 分支**：`wip/drawapply-carrier-legs-untested`（`439019c`，无因果测试咬住）、`wip/dsh-draw-workflow-unfinished`（`72ab94d`，vitest 8 个 listener/工具顺序合同失败未修）。**工具超前说明**：`boardwise_draw_workflow` 实现尚在上述 WIP 分支、不在 `main` 工具面内；`boardwise-draw` SKILL 与 `docs/draw-agent-quickstart.md` 已于 2026-12-22 标明它在 `main` 不可用、当前改用 `main` 已注册的 5 个离线绘制工具。
 - **基线与分级测试**：`origin/main` 存在既有基线红（发版 L2 的 18 个失败已在纯净 `7e99c04` 核实为基线既有，另有个别冻结编译器 SHA 文档钉漂移；未跑 L3 不声称全集，明细见 [v0.6.8 验证记录](releases/v0.6.8-verification.md)）。测试入口 `tools/release_check.py`；普通补丁默认 L2；环境修复只复测失败项和关联用例（`retry-failed`）；同版再次全量须岳逐次明确批准。
 
 ## 长期边界与历史负结果锚（防夸大、防重走弯路）
@@ -36,7 +36,7 @@
 
 | 线 | 当前定位与下一步入口 | 派单 / 权威件 |
 |---|---|---|
-| **审查线** | 在主仓 `main` 开发；实板反馈修复循环，官方 CLI 主通道与审查质量余项按 `SCHEDULE` 推进；GitHub issue 由提出人自己关，我们只 comment「待验证」 | [`tasks/review-line.md`](../tasks/review-line.md)、[`tasks/review_quality_068.md`](../tasks/review_quality_068.md) |
+| **审查线** | 子代理/swarm 默认在任务 worktree 非 `main` 分支开发（12-22 新裁，主仓 `main` 仅限岳逐字点名集成批）；实板反馈修复循环，官方 CLI 主通道与审查质量余项按 `SCHEDULE` 推进；GitHub issue 由提出人自己关，我们只 comment「待验证」 | [`tasks/review-line.md`](../tasks/review-line.md)、[`tasks/review_quality_068.md`](../tasks/review_quality_068.md) |
 | **绘制线** | 当前主攻追平参考工具的通用自动首稿差距（串联内联方向、光耦标签框/旗位与值框、权威脚映射）与局部稳定修改；分岛/成对支路/三关裁决看专项 skill | [`tasks/draw-line.md`](../tasks/draw-line.md)、[Agent 绘制速查](draw-agent-quickstart.md)、[`tasks/draw_lightweight_068.md`](../tasks/draw_lightweight_068.md) |
 | **插件线** | `dsh-plugin/` 与外部版本同号（0.6.x），TS 侧不实现审查逻辑；未完成的工作流改动不得绕过挂载/listener 合同混入 | `dsh-plugin/README.md`、`tasks/shared-platform.md` |
 | **共享平台与迁移** | shared parser/model/bridge/core/CLI 改动走集成锁；Kimi Code → dsh 深度 harness 化为 2027-03 方向记录（见 roadmap §9） | [`tasks/shared-platform.md`](../tasks/shared-platform.md)、迁移方案 Q1–Q14 待岳裁 |

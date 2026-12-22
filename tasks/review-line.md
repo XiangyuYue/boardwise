@@ -49,11 +49,13 @@ import review。Finding、severity、mode 与报告措辞仍归 review；B1–B3
 - 当前路线债：0.6.0 的 200A/B/C 仍按 `tasks/528_060_gate.md` 验收；540B 不替它们报完成。
 - Rust 顺序保持纯函数/几何 → parser/model → review 规则与编排，不提前批量翻译。当前计划见 `tasks/621_review_rust_migration.md`：621A/B/C/D1–D5 已完成/评估完成，621D6/D7 已完成。`rule` 域一次产出 VoltageSpacing 整规则判定（几何+判据进程内复用，`_spacing_batch`/`_clearance_batch` 退役），ROBOT off=require=冻结 SHA、11 合成形状真二进制 11/11，require median **0.8114915s** 首次低于 off 1.4299095s。默认仍 off，auto/exe/pip 已开放/携带：621E1 四档发现+版本握手（异版具名拒不购物），exe/pip 同件 off==require 逐字节一致；621E2 auto 开放（原子整块回退、零污染、rules_errored 空，D6 deferred 回退从零完整 build），默认仍 off 不切换。D7 验收见 `tasks/621d7_voltage_spacing_rule.md` §7，E1/E2 见各自任务书；§4 剩余候选评估完成——unproven/triage/report 不排产，livepath 仅在 shared-platform 独立批低优先级排产；621E4 退役方案成文待批（`tasks/621e_retirement_plan.md`）。621E5 默认切换已落地：**默认 auto**（优先 Rust、具名失败回退 Python，off 保留显式）。ROBOT default==off==require 逐字节一致、无二进制默认==off 零污染；集成全量 13844 passed/19 failed（42:52），默认切换零后端敏感新红，126a 指纹重钉（15 passed）；connector 926、DSH 218、Rust 392 全绿。剩余：默认切换发布件验收、发布验收后逐切片退役、其他线 18 条全量红项 owner 处置。
 
-**当前工作区裁决（岳，2026-12-12）**：审查线后续在主仓 `main` 开发；旧
-`E:\boardwise\.tmp_review_line` 只标记废弃，不自动回收。审查与绘制在同一混合工作树中
-按任务书的文件域和 hunk 归属隔离，互不改文件，其他线未提交改动不碰。shared 集成、
-全量测试与真机仍由 `tasks/shared-platform.md` 串行。证据区不按名字清理；
-`git worktree add/remove/prune` 仍逐次经岳明确批准。
+**当前工作区裁决（岳 2026-12-12 立、2026-12-22 更新 swarm 默认）**：自 2026-12-22 起，子代理与 swarm
+派单默认在任务 worktree 的非 `main` 分支开发（由主代理 `swarm_task.py claim` 建 worktree 与
+`.boardwise-task.json` 白名单），取代 12-12「审查线后续直接在主仓 `main` 开发」的常规口径；只有岳另行
+逐字点名的主仓集成批才直接在主仓 `main` 作业。12-12 其余边界继续有效：主仓作业时审查与绘制按任务书
+文件域/hunk 归属隔离、互不改他人未提交文件；旧 `E:\boardwise\.tmp_review_line` 只标记废弃，不自动回收；
+shared 集成、全量测试与真机仍由 `tasks/shared-platform.md` 串行；证据区不按名字清理；派单任务 worktree
+的新增由主代理 `claim` 登记执行，`git worktree remove/prune` 与分支删除仍逐次经岳明确批准。
 
 ## 5. 当前任务入口（2026-12-15）
 

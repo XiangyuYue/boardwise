@@ -25,10 +25,12 @@ whenToUse: 提到原理图绘制、画图/落图、PresentationSpec、功能岛/
   通用 `boardwise` skill、本 skill、`tasks/draw-line.md`、`docs/draw-agent-quickstart.md`、
   `docs/draw-agent-assets.md`、`docs/draw.md` 和 `docs/schematic-style-spec.md`。历史样例按
   当前任务选择，先读其任务卡与对应证据。
-- DSH 会话的第一项绘制工具调用必须是 `boardwise_draw_workflow`。它返回必读文件、真实工具名、
-  阶段顺序、P7 图面检查与标准回执；同一 Session 未调用它时，专用绘制工具会被前置闸拒绝。
-  该闸证明入口已调用，文档仍须实际打开阅读。Kimi 等其它 harness 从本 skill 和
-  `docs/draw-agent-quickstart.md` 走同一流程。
+- **DSH 入口 `boardwise_draw_workflow` 尚未合入 `main`（2026-12-22 核对）**：实现仍在未合并 WIP 分支
+  `wip/dsh-draw-workflow-unfinished`，`main` 的 `dsh-plugin` 未注册它，配套的「未先调用即拒绝」前置闸也不在
+  当前 `main` 工具面内；**当前 DSH 会话不要首调它，也不要假报已调用或通过该闸**。在 `main` 上直接从本 skill
+  与 `docs/draw-agent-quickstart.md` 走本节固定顺序，实际打开上述文件阅读后使用已注册的离线工具配合只读桥动作；
+  Kimi 等其它 harness 走同一流程。仅当 `boardwise_draw_workflow` 合入并出现在当前会话工具清单中时才调用它，
+  并按其返回的必读清单补齐阅读。
 - 固定顺序是事实核对（`boardwise_draw_v4_facts` / `boardwise_draw_explain`）→实测
   `SymbolProfile`→写清功能拓扑与阅读方向→`boardwise_draw_compile`→检查候选→
   `boardwise_draw_plan`→在明确授权且有写工具时落图→保存后逐脚回读、原生渲染、lint 与独立视觉。
