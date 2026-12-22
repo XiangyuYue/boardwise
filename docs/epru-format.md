@@ -1,25 +1,17 @@
 # `.epru` / `.epro2` format notes (reverse-engineered)
 
-Reverse-engineering date: 2026-09-12.
-Fixture: `tests/fixtures/llc_board.epro2` — an LLC full-bridge secondary-side
-board, `editorVersion 3.2.121`, PCB document `editVersion 3.2.91`, 3.0 MB,
-11,798 records.
+Reverse-engineered on 2026-09-12 from `tests/fixtures/llc_board.epro2` (LLC
+full-bridge secondary-side board; `editorVersion 3.2.121`, PCB document
+`editVersion 3.2.91`, 3.0 MB, 11,798 records). Claims are tagged **[confirmed]**
+(directly observable in the fixture, or a measurement with one plausible
+reading) or **[inferred]** (a hypothesis not cross-checked against editor
+rendering or a second board).
 
-There was **no official documentation** when these notes were written;
-everything below was derived by reading the fixture. An official (MIT) type
-reference has since been published and every inference was re-checked against
-it — see [§12 Calibration against the official V3
-documentation](#12-calibration-against-the-official-v3-documentation). Each
-claim is tagged:
-
-- **[confirmed]** — directly observable in the fixture, or a measurement that
-  only has one plausible reading.
-- **[inferred]** — a reasonable reading that has *not* been cross-checked
-  against editor rendering or a second board. Treat as a hypothesis.
-
-Corrections to previously recorded facts are listed in
-[§9 Deviations from the earlier survey](#9-deviations-from-the-earlier-survey)
-— read that section first if you already know the format, then read §12.
+The reverse-engineering history, probe logs and earlier survey corrections are
+in
+[`docs/archive/epru-format-history-2026-12.md`](archive/epru-format-history-2026-12.md)
+(2026-12-22). Section numbers (§1–§13) are stable: `src/boardwise/` and the
+format tests cite them.
 
 ---
 
@@ -34,22 +26,16 @@ Corrections to previously recorded facts are listed in
 | `LLC全桥副边.epru` | 3,091,255 B | the record stream |
 
 ```json
-{
-  "title": "LLC全桥副边",
-  "cbb_project": 0,
-  "editorVersion": "3.2.121",
-  "introduction": "",
-  "description": "",
-  "tags": "[]"
-}
+{"title": "LLC全桥副边", "cbb_project": 0, "editorVersion": "3.2.121",
+ "introduction": "", "description": "", "tags": "[]"}
 ```
 
 - **Match the `.epru` member by extension, never by name** — the entry name is
   mojibake'd Chinese. **[confirmed]**
-- A backup can contain more than one `.epru`; the largest is the project
-  stream. The parser picks the largest. **[inferred]** (only one on the fixture)
-- `editorVersion` (project) and `editVersion` (per-document) differ on the
-  fixture: 3.2.121 vs 3.2.91. Record both. **[confirmed]**
+- A backup may contain several `.epru` files; the parser picks the largest.
+  **[inferred]** (one on the fixture)
+- `editorVersion` 3.2.121 vs per-document `editVersion` 3.2.91: record both.
+  **[confirmed]**
 
 ## 2. Record framing
 
@@ -61,42 +47,24 @@ One record per line: `{envelope-json}||{body-json}|` followed by `\n`.
 ```
 
 - Envelope fields: `type`, `ticket` (monotonic edit counter), optional `id`
-  (either an opaque element id **or** a JSON array serialised as a string, e.g.
-  `"[\"LAYER\",1]"`), optional `firstTicket` (ticket of the record that created
-  this object). **[confirmed]**
-- **Empty body**: a record may carry no payload, written as `{envelope}|||`.
-  The raw framing reader counts it in `empty_body_records` and yields no body.
-  Since 038U1, the model-input consistency view reads it as the official
-  **atomic tombstone** for that id: a winning empty body retires every live
-  version but remains as an ordering boundary. On the original fixture 558 of
-  11,798 records are like this, and none has another version under the same id,
-  so its model reading is unchanged. **[confirmed]** — this was **not** in the
-  earlier survey.
-- **Last line has no terminator and no trailing newline.** The fixture ends
-  mid-`BLOB`. Tolerate it. **[confirmed]**
-- Ids that are JSON arrays are the format's way of expressing a composite key.
-  Parse them with `json.loads`; they are *strings* in the envelope.
+  (opaque, or a JSON array serialised as a string such as `"[\"LAYER\",1]"`),
+  optional `firstTicket`, optional `client` (consistency-view tie-breaker, §13).
+  Array ids are composite keys: parse them with `json.loads`, they are *strings*
+  in the envelope. **[confirmed]**
+- Line shapes: `{env}||{body}|`; `{env}|||` (empty, terminated); `{env}||`
+  (empty, terminator missing — the real V4 EOF shape); `{env}` (malformed). The
+  fixture's last line is the unterminated `BLOB`. **Empty body** counts in
+  `empty_body_records` and is, under 038U1, the id's **atomic tombstone**.
   **[confirmed]**
 
 ## 3. The stream is a concatenation of documents
 
-Every document starts with a `DOCHEAD` record whose body carries `docType`.
-The record stream is not one flat board — it is a library plus the design.
-**[confirmed]**
+Every document starts with a `DOCHEAD` record whose body carries `docType`. The
+stream is not one flat board — it is a library plus the design. **[confirmed]**
 
-| docType | Count |
-|---|---|
-| SYMBOL | 83 |
-| FOOTPRINT | 81 |
-| DEVICE | 81 |
-| DOCHEAD (schema) | — |
-| BOARD | 1 |
-| SCH | 1 |
-| SCH_PAGE | 1 (1,821 records) |
-| **PCB** | **1 (1,419 records)** |
-| CONFIG | 1 |
-| FONT | 1 |
-| BLOB | 1 |
+The fixture has 252 documents: 83 SYMBOL, 81 FOOTPRINT, 81 DEVICE, 1 SCH,
+1 SCH_PAGE (1,821 records), **1 PCB (1,419 records)**, 1 BOARD, and 1 each of
+CONFIG, FONT and BLOB (per-document counts are archived).
 
 ```jsonc
 {"type":"DOCHEAD","ticket":68375}||{"docType":"FOOTPRINT","client":"20ac4b53a32a3d96",
@@ -105,67 +73,52 @@ The record stream is not one flat board — it is a library plus the design.
 ```
 
 **Consequence:** everything *copper* comes from the single `PCB` document.
-`LAYER` (2,628 records), `PRIMITIVE` (622), `ATTR` (2,420) and friends are
-repeated once per document, which is why the whole-file census is dominated by
-library content. Anything that counts records for board-level purposes must
-segment first.
+`LAYER` (2,628 records), `PRIMITIVE` (622), `ATTR` (2,420) and friends repeat
+once per document, so the whole-file census is dominated by library content.
+Anything counting records for board-level purposes must segment first.
 
 ### 3.1 A project can hold several boards, and the stream says which pages belong to which **[confirmed]**
-
-Measured 2026-09-26 on six real exports (1 to 3 boards each; the 毕设 project has
-3 boards, 3 schematics and 4 pages, one board owning two of them — a board is not
-a page):
 
 ```
 SCH_PAGE.META.schematic  ->  SCH.META.board  ->  BOARD.META.title
 ```
 
-The same chain in the **folder** format lives in the index JSON:
-`profile.sheets[<page uuid>].schematic_uuid` → `profile.schematics[<uuid>].board`
-→ `profile.boards[<uuid>].title`. The official example's `P1.esch2` really does
-carry its sheet uuid in the `SCH_PAGE` DOCHEAD (`ea6d0c40a1576515`), which is
-what makes the link resolvable without path guessing; a sample that declares
-neither (`tests/fixtures/eprj3_synth`) is one implicit board.
-
-A page whose `schematic` reference dangles is a page no schematic registers
-(measured: an injected orphan page), and it must not be guessed into a board:
+The folder format carries the same chain in the index JSON:
+`profile.sheets[<page uuid>].schematic_uuid` →
+`profile.schematics[<uuid>].board` → `profile.boards[<uuid>].title`.
+A page whose `schematic` reference dangles must not be guessed into a board:
 one board → fold in, several → an explicit `unattached` group.
-`boardwise.parsers.schematic.board_partition` is the one reader of all this, and
+`boardwise.parsers.schematic.board_partition` is the one reader of all this;
 `build_project_model` turns it into one model per board (040b).
 
 ## 4. Units and coordinate frame
 
 **All coordinates and dimensions are in mils (1/1000 inch).** 1 mil = 0.0254 mm.
-**[confirmed]** — five independent measurements agree:
+**[confirmed]** — six independent measurements agree:
 
 | Field (fixture value) | mil | mm | Why it is decisive |
 |---|---|---|---|
 | `VIA.viaDiameter` = 39.37 | 39.37 | **1.000** | a standard 1 mm via |
 | `VIA.holeDiameter` = 19.685 | 19.685 | **0.500** | 0.5 mm drill, half the via |
 | outline 6102.3622 × 3149.6063 | — | **155.00 × 80.00** | a sane board size |
-| C7 pad pitch 295.28 (2 × 147.64) | 295.28 | **7.50** | footprint is `CAP-TH_L12.5-W5.0-P7.50-D1.2` |
+| C7 pad pitch 295.28 (2 × 147.64) | 295.28 | **7.50** | footprint `CAP-TH_L12.5-W5.0-P7.50-D1.2` |
 | C7 `hole.width` = 47.244 | 47.244 | **1.20** | that footprint's `D1.2` |
 | `LINE.width` = 60 | 60 | 1.524 | plausible power trace |
 
 **y increases upwards** (right-handed). **[inferred, but tightly constrained]**
-The outline rectangle is `["R", -1.811, -3.189, 6102.3622, 3149.6063, 0, 150]`
-and *every* copper coordinate on the board is negative in y — pads span
-y = -3034 … -94, vias/tracks y = -3075 … -186. That only fits inside the
-outline if the rectangle's height runs along **−y**, i.e. the board occupies
-y = -3.19 … -3152.80. Under the alternative reading (height along +y) all
-copper would sit off the board, which is impossible. A regression test asserts
-that no element falls outside the outline.
-
-Component rotation: `angle` is in degrees, positive **anti-clockwise** in that
-right-handed frame. **[inferred]** — not verified against the editor, and the
-fixture's angles (0 / 90 / 180 / 270 / -90) are symmetric enough that a
-sign error would not show up in bounding boxes.
+The outline rectangle `["R", -1.811, -3.189, 6102.3622, 3149.6063, 0, 150]` and
+negative copper y (pads -3034 … -94, vias/tracks -3075 … -186) fit only with
+the height along **−y** (board y = -3.19 … -3152.80); a regression test asserts
+no element falls outside the outline. Component `angle` is in degrees, positive
+**anti-clockwise** in that frame. **[inferred]** — not verified against the
+editor; the fixture's symmetric angles would hide a sign error.
 
 ## 5. Layers
 
-`LAYER` records inside the PCB document map `layerId` → name. Copper layers are
-those with `layerType` in `{TOP, BOTTOM, SIGNAL}`. **[confirmed]** (the type
-names are literal; the "copper" classification is **[inferred]** from the names).
+`LAYER` records in the PCB document map `layerId` → name. Copper layers have
+`layerType` in `{TOP, BOTTOM, SIGNAL, PLANE}` (`COPPER_LAYER_TYPES`); `MULTI` is
+the multi-layer designation and a filled region on it counts as copper on every
+layer. **[confirmed]** (type names literal; the copper class is **[inferred]**).
 
 | id | layerType | name |
 |---|---|---|
@@ -189,11 +142,10 @@ names are literal; the "copper" classification is **[inferred]** from the names)
 
 ### 5.1 `LAYER_PHYS` — the fabricated stackup **[confirmed]**
 
-`LAYER` is what the *editor* knows (all 32 possible inner layers on a 2-layer
-board); `LAYER_PHYS` is the fabrication truth — one record per **physical**
-layer, copper or dielectric, ordered by `zIndex`. `boardwise.parsers.epru` has
-consumed it into `BoardGeometry.stackup` since 125a (a `StackupEntry` per
-record, sorted by `z_index`); 182 added the two dielectric columns.
+`LAYER` is what the *editor* knows (all 32 inner layers on a 2-layer board);
+`LAYER_PHYS` is the fabrication truth — one record per **physical** layer,
+copper or dielectric, ordered by `zIndex`. Consumed into
+`BoardGeometry.stackup` as `StackupEntry` rows sorted by `z_index`.
 
 ```jsonc
 {"type":"LAYER_PHYS","ticket":…,"id":"[\"LAYER_PHYS\",361]"}||
@@ -205,19 +157,13 @@ record, sorted by `z_index`); 182 added the two dielectric columns.
 |---|---|---|
 | `material` | `StackupEntry.material` | free text, verbatim (`FR4`, `外层铜厚1oz`, `7628 RC49% 8.6mil`, `-`) |
 | `thickness` | `StackupEntry.thickness` | **mils** (1 oz copper 1.378, a 1.5 mm core 59.449) |
-| `zIndex` | `StackupEntry.z_index` + the sort key | only the *ordering* means anything, never the magnitude (llc uses 1…9, 毕设FOC 1000/1002/9000) |
+| `zIndex` | `StackupEntry.z_index` + the sort key | only the *ordering* means anything, never the magnitude (llc 1…9, 毕设FOC 1000/1002/9000) |
 | `permittivity` | `StackupEntry.permittivity` | **182** — Er |
 | `lossTangent` | `StackupEntry.loss_tangent` | **182** — Df |
 
-**A non-positive value is 未声明, not a value**: llc writes `permittivity 0` on
-its copper layers and `lossTangent 0` on its `FR4` core beside a real Er of 4.5,
-毕设FOC 1.0.0 writes `0` in *both* columns of all 13 records, and the
-DCDC-12V9V转5V3V3 backup writes `null` where 毕设FOC writes `0` — one meaning,
-two spellings. So both columns read `None` for 0 and for a missing key, and a
-consumer that wants a dielectric constant reads `None` as 「the file did not
-state one」. Measured real numbers: llc's `FR4` core (361) is Er 4.5, its two
-solder masks (5/6) are Er 3.3 / Df 0.02, and 智能药箱's core is Er 4.5 / Df 0.02.
-**[confirmed]**
+**A non-positive value is 未声明, not a value**: both dielectric columns read
+`None` for `0` and for a missing key — 「the file did not state one」. `null`
+and `0` are two spellings of one meaning. **[confirmed]**
 
 ## 6. Records that carry board geometry
 
@@ -235,37 +181,13 @@ solder masks (5/6) are Er 3.3 / Df 0.02, and 智能药箱's core is Er 4.5 / Df 
 The component carries **no pads** — see 6.3.
 
 **A placement on the bottom face (`layerId` 2) flips the footprint's own local
-`y` axis.** **[confirmed — 192A, live-calibrated]** A FOOTPRINT document is
-written for one face (its pads and artwork keep the layer the library declared),
-so placing it on the other face is a reflection *in the footprint's local
-frame*: a footprint-local `(lx, ly)` lands at `R(angle) · (lx, −ly)` — the flip
-comes **before** the rotation. Without it every pad of every bottom part lands
-where the part would be if it had not been flipped: invisible on a symmetric
-footprint (a two-pad chip resistor has `local_y == 0` on both pads) and wrong on
-every asymmetric one.
+`y` axis.** **[confirmed — 192A, live-calibrated]** A footprint-local `(lx, ly)`
+then lands at `R(angle) · (lx, −ly)` — the flip comes **before** the rotation.
 
-The measurement is the board's own copper (a pad's centre must sit on its own
-net, and the tracks carrying that net are drawn at the real positions): over
-every bottom-face pad of every `.epro2` fixture, exact landing on a same-net
-copper endpoint is 54 unflipped vs **69** with the local-`y` flip, no pad loses
-its landing, and the "own-net margin" reading sums to −4049.5 mil unflipped vs
-**+2731.3 mil** flipped. **Live** (editor 3.2.186, connector 0.5.13): an
-AMS1117-3.3 (SOT-223) placed to `layer: bottom` at rotation 0 and 90, read back
-through `pcb.readback` and cross-checked against the parsed `.epro2` — **8/8 pins
-within 0.057 mil**. Evidence: `outputs/192a/evidence.md` §1.
-
-**This is *not* the `mirror_x ∘ CCW(angle)` transform 189A2 settled for schematic
-symbols, and the two must not be tied together.** They are both "a mirror", but they answer different
-questions: 189A2's `transform_point` (`core/geometry.py`) is a **schematic**
-symbol placed mirrored on a page — a pose in canvas space, adjudicated by wire
-endpoints — while this one is a **footprint** mounted on the other board face, a
-change of the library's own frame. On the same pads the `mirror_x ∘ CCW` reading
-scores 49 exact (below the unflipped 54 and the flip's 69) and makes 16 pads
-*worse* than doing nothing — at 0°/180° it reverses the two pads of a chip part
-while the file's own `PAD_NET` puts pin 2 on pin 1's copper. The two are equal
-only at 90°/270°, which is exactly why a reading that only looks there gets the
-wrong answer. `ComponentPlacement.transform` (`core/geometry.py`) is the live
-implementation and its docstring carries the full argument.
+**This is *not* the `mirror_x ∘ CCW(angle)` transform** 189A2 settled for
+schematic symbols, and the two must not be tied together: `transform_point`
+(`core/geometry.py`) mirrors a **schematic** symbol on a page, while
+`ComponentPlacement.transform` places a **footprint** on the other board face.
 
 ### 6.2 `ATTR` — attributes hanging off another object **[confirmed]**
 
@@ -285,16 +207,11 @@ implementation and its docstring carries the full argument.
 | `Device` | `be59313648131898` | **uuid of a DEVICE document** — library metadata (§10) |
 | `Footprint` | `ee8589d6ab3bfe1c` | **uuid of a FOOTPRINT document** — pad shapes |
 
-**[confirmed]** — on the fixture: 47 `Designator`, 47 `Device`, 43
-`Footprint` (the 4 without a footprint also have no pads). `Device` values
-resolved **47/47** against the 81 DEVICE documents.
-
-Note the two uuid-valued keys are easy to confuse with names: the PCB carries
-*no* `Value` attribute at all on this fixture (value comes from the DEVICE
-document, §10), and `COMPONENT.attrs["Origin Footprint"]` is the footprint
-the part was **imported** with, which goes stale when the designer swaps it
-(measured: C1 has `Origin Footprint` `CAP-TH_L7.9-W3.5-P7.50-D0.5-S2.4` but
-sits on the FOOTPRINT titled `CAP-SMD_L8.0-W6.0-LS11.4`).
+The uuid-valued keys are easy to confuse with names: the PCB carries *no*
+`Value` attribute here (value comes from DEVICE, §10), and
+`COMPONENT.attrs["Origin Footprint"]` is the **imported** footprint — stale
+after a swap. Measured: 47 `Designator`, 47 `Device`, 43 `Footprint`;
+`Device` resolved **47/47** against 81 DEVICE documents. **[confirmed]**
 
 ### 6.3 `PAD` — pad shape, in a FOOTPRINT document, footprint-local **[confirmed]**
 
@@ -310,30 +227,24 @@ document and are expressed relative to the footprint origin.
  "padType":"NORMAL","topSolderExpansion":2,...}
 ```
 
-- `layerId` 12 (MULTI) = through-hole; 1 = top-side SMD. **[inferred]**
-- `hole` present ⇒ through-hole; absent ⇒ SMD. **[inferred]**
-- `hole.holeType` is `ROUND` or `SLOT` **[confirmed — 162b]**. A `ROUND` hole
-  usually has `width == height` (the diameter), but 9 records over the fixture
-  set spell `ROUND` with two **different** dimensions (a USB shield hole at
-  126 × 118.1102 mil) and 101 carry `width == height == 0` as the editor's "no
-  hole" placeholder. A `SLOT` (141 records, always `width > height`, e.g.
-  86.62 × 47.24) puts the **long** axis in `width`: `hole.width` is not a
-  diameter there, and the two fields are the hole's two dimensions. Before 162b
-  the parser read only `width` and called it the diameter, so a slot was
-  described as a circle of its own length and `height` was never read.
+- `layerId` 12 (MULTI) = through-hole; 1 = top-side SMD. `hole` present ⇒
+  through-hole; absent ⇒ SMD. **[inferred]**
+- `hole.holeType` is `ROUND` or `SLOT` **[confirmed — 162b]**. `ROUND` usually
+  has `width == height` (the diameter); differing values occur and `0 × 0` is
+  the "no hole" placeholder. `SLOT` (always `width > height`, e.g. 86.62 ×
+  47.24) puts the **long** axis in `width`, so `hole.width` is not a diameter
+  there; `hole_diameter` is `None` for a slot.
 - `netName` is **empty here** even on the board — the net comes from `PAD_NET`
   (6.4). **[confirmed]**
-- `plated` is the hole-wall plating flag (「是否金属化孔壁」 in both the v2.2 and
-  the v3 format specifications; v3 writes it `1`/`0`) and the editor's drill
-  table / drill export splits PTH from NPTH on it. **[confirmed — R2-2]** Every
-  one of the 3583 PAD records in the board fixtures says `true` (SMD pads and the
-  M2/M3 screw holes included), so no fixture carries an NPTH. Since R2-2 the
-  parser reads it tri-state (absent ⇒ unstated, still a barrel) and an NPTH pad
-  is **no barrel**: it occupies only the outer faces its land is on, or no
-  copper layer at all when the land is no larger than the hole.
-- `padAngle` / `relativeAngle`: rotation of the pad shape and of the pad inside
-  the component. The parser records `padAngle` but does not apply it to the
-  position. **[inferred — unused]**
+- `plated` is the hole-wall plating flag（「是否金属化孔壁」; v3 writes `1`/`0`）；
+  the editor's drill export splits PTH from NPTH on it. Every one of the 3583
+  PAD records in the board fixtures says `true` (SMD pads and M2/M3 screw holes
+  included), so no fixture carries an NPTH. The parser reads it tri-state:
+  `True`/`1`, `False`/`0`, else `None` ("did not say", still a barrel). An NPTH
+  pad is **no barrel**: only the outer faces its land is on, or no layer when
+  the land is no larger than the hole. **[confirmed — R2-2]**
+- `padAngle` / `relativeAngle`: recorded, not applied to the position.
+  **[inferred — unused]**
 
 ### 6.4 `PAD_NET` — pad ↔ net association **[confirmed]**
 
@@ -343,20 +254,19 @@ document and are expressed relative to the footprint origin.
 ```
 
 The id is a **4-tuple**: `["PAD_NET", <component id>, <pin number>, <pad element id>]`.
-So the association is: this pin of this placed instance of this footprint pad
-sits on `padNet`. Indexing by `(component, pad id)` with a `(component, pin)`
-fallback resolved all 47 components on the fixture.
+The association is: this pin of this placed instance of this footprint pad sits
+on `padNet`. Indexing by `(component, pad id)` with a `(component, pin)` fallback
+resolved all 47 components on the fixture.
 
-The official `TPadNet` type puts the same triple **in the body** —
-`componentId`, `padNum`, `padId`, all required — alongside `padNet`. The
-fixture (editVersion 3.2.91) predates that and carries only `padNet`, so the
-parser accepts either: body fields first, id tuple as fallback. **[confirmed —
-both forms now supported]** The official type also requires `padLen` and
-`propagationDelay` (3.4+); neither appears on the fixture.
+The official `TPadNet` puts the same triple **in the body** — `componentId`,
+`padNum`, `padId` — alongside `padNet` (and requires `padLen` /
+`propagationDelay` in 3.4+; absent here and unread). The 3.2.91 fixture carries
+only `padNet`, so the parser accepts either: body fields first, id tuple as
+fallback. **[confirmed — both forms supported]**
 
-Only **121 of 390** `PAD_NET` records carry a body (the rest are the empty-body
-form from §2). 11 instantiated pads end up without a net — plausibly
-mechanical / mounting holes. **[confirmed count, inferred reason]**
+Only **121 of 390** `PAD_NET` records carry a body (the rest are empty-body, §2).
+11 instantiated pads have no net — plausibly mechanical / mounting holes.
+**[confirmed count, inferred reason]**
 
 ### 6.5 `VIA` **[confirmed]**
 
@@ -398,40 +308,26 @@ Ordinary polygon (105 of 106 in the PCB document):
 ```
 
 - `polyType` is the discriminator: `BOARD_OUTLINE` records name the board frame.
-  **[confirmed on this fixture]** 一处一个的假设已被证伪（bug98）：圆角矩形
-  板框会被编辑器拆成**多段**独立记录（现场板 16 段），解析层按端点拼合成环
-  （`_stitch_outline`），拼不出则 `outline_fragments` 显性计数。
-  拼出来的环还要过**形状不变量**（面积非零、bbox 两轴非零、无重复顶点，
-  `_is_board_shaped_ring`）：闭合但退化的环（出去再原路折回）同样落
-  `outline=None` + `outline_fragments`，不当板框。 **[updated 2026-10-16]**
-- The `NORMAL` polygons on this board mostly have an empty `netName` and sit on
-  layers such as 6 (bottom solder mask), so they are **not all copper** — some
-  are mask openings / keep-out style shapes. **[inferred]**
-- **Which ones reach `BoardGeometry.pours` (162b)**: a `FILL` / `POLY` / `POUR`
-  whose layer the document calls copper (`TOP` / `BOTTOM` / `SIGNAL` / `PLANE`)
-  or multi-layer (`MULTI`, 7 records over the fixture set — a filled region on
-  layer 12 is copper on every layer at once). Everything else goes to
-  `BoardGeometry.non_copper_shapes`: measured, llc's 105 `POLY` records on
-  layer 6 and 级联多电平-主拓扑's 56, which is what made the board summary
-  report 137 pours where 32 polygons are copper. A polygon whose layer the
-  document does not define stays on the copper side (unknown, never dropped).
-- **`ARC` in an artwork `path`** (162b): a `POLY` / `FILL` inside a **FOOTPRINT**
-  document carries the same three-number encoding as `POURED` (§6.9) —
-  `[sweep, x, y]`, sweep first. Measured: 596 such records across the fixture
-  set (毕设FOC 1.0.0: 66), 908 arc segments. Both readers (`_path_points`,
-  `_artwork_path`) skip the sweep and keep the endpoint; `_artwork_path` used
-  to read the sweep as an x coordinate.
+  A frame can be several records (a rounded rectangle splits into 16);
+  `_stitch_outline` joins endpoints, failures land in `outline_fragments`, and
+  `_is_board_shaped_ring` rejects degenerate rings (zero area/bbox, duplicate
+  vertices). **[updated 2026-10-16]**
+- **Copper vs not (162b)**: a `FILL` / `POLY` / `POUR` on a copper layer
+  (`TOP` / `BOTTOM` / `SIGNAL` / `PLANE`) or `MULTI` goes to
+  `BoardGeometry.pours`; everything else goes to `non_copper_shapes`; an
+  undefined layer stays copper (unknown, never dropped). Many `NORMAL`
+  polygons here are mask openings on layer 6 (empty `netName`) — not all copper.
+  **[inferred]**
+- **`ARC` in an artwork `path`** (162b): a FOOTPRINT `POLY` / `FILL` uses the
+  `POURED` encoding `[sweep, x, y]` (§6.9); both readers (`_path_points`,
+  `_artwork_path`) skip the sweep and keep the endpoint.
 - `path` rectangle form: `["R", x, y, w, h, rotation, cornerRadius]`.
-  **[inferred]** — the fixture cannot distinguish `(x, y, w, h)` from
-  `(x1, y1, x2, y2)` because `x` ≈ 0; the height-along-−y part *is* forced by
-  the copper coordinates (§4).
-- `rotation` is applied about the rectangle's **own stored `(x, y)` corner**,
-  counter-clockwise in the y-up frame. **[confirmed — 038K]** Two `rotation=-90`
-  POUR anchors each have all five POURED points exactly 4 mil inside the rotated
-  rectangle; centre-pivot and sign-flipped alternatives leave them outside. All
-  54 parent regions / 1843 filled points across the three fixtures now pass
-  containment. This covers the straight-corner R path only: `cornerRadius` is
-  still ignored, and `_ring_points` still refuses a rotated `BOARD_OUTLINE`.
+  **[inferred]** — the fixture cannot tell `(x, y, w, h)` from
+  `(x1, y1, x2, y2)` (`x` ≈ 0); height-along-−y is forced by §4.
+- `rotation` is about the rectangle's **own stored `(x, y)` corner**,
+  counter-clockwise in the y-up frame. **[confirmed — 038K]** Straight-corner R
+  path only: `cornerRadius` is ignored and `_ring_points` refuses a rotated
+  `BOARD_OUTLINE`.
 
 ### 6.8 `FILL` — filled region, usually a real pour **[confirmed]**
 
@@ -442,9 +338,9 @@ Ordinary polygon (105 of 106 in the PCB document):
  "isBridgingCopper":false,"networkList":[],"refs":[null]}
 ```
 
-Note the path is **nested one level deeper** than `POLY`'s. `netName` is
-populated, so this is the record type that actually carries pours with nets
-(25 of them in the PCB document).
+The path is **nested one level deeper** than `POLY`'s. `netName` is populated,
+so this is the record type that actually carries pours with nets (25 in the PCB
+document).
 
 ### 6.9 `POURED` — the result of pouring **[confirmed]**
 
@@ -454,64 +350,28 @@ populated, so this is the record type that actually carries pours with nets
   "path":[73.33,-93.9,"L",76.39,-96.96,73.31,-96.96,"ARC",0.1803,73.298,-96.96008,"L", ...]}]}
 ```
 
-Its id tuple names the element it was poured from; the parser borrows that
-element's `netName` and `layerId`. The `ARC` command appears only here and
-carries three numbers — `[sweep, x, y]`, where the first is an angle
-(**[confirmed]**: values like 45.0, 28.27, 50.80 are angles, not coordinates;
-0.1803 is the same angle in radians). The parser drops the sweep and keeps the
-point. (**162b correction**: "only here" was wrong — a FOOTPRINT's `POLY` /
-`FILL` artwork carries the same encoding in the same shape, 596 records over
-the fixture set; see §6.7.)
+Its id tuple names the element poured from; the parser borrows its `netName`
+and `layerId`. `ARC` appears here and in FOOTPRINT artwork (§6.7) as
+`[sweep, x, y]`, sweep first, an angle (45.0, 28.27, 50.80; 0.1803 = radians);
+the parser drops the sweep and keeps the point.
 
-`pourFill` is an **array** because one pour region can pour into several
-disjoint islands — up to 14 measured on 毕设FOC 1.0.0's `["POURED","e1475"]`.
-Entries come in two flavours: `fill: true` with `strokeWidth: 0` is the copper,
-`fill: false` with a non-zero `strokeWidth` is the region *outline* drawn as a
-stroke. Only the former is copper, and the parser emits one polygon per
-`fill: true` entry — concatenating them would weld separate islands with a
-bridge the pour engine did not create. **[confirmed by measurement]**
+`pourFill` is an **array** (one region can pour several disjoint islands).
+`fill: true` + `strokeWidth: 0` is copper; `fill: false` + non-zero width is the
+region outline. Only the former is copper; one polygon per `fill: true` entry.
+**[confirmed by measurement]**
 
 > **Coordinates: `board = 10 × local`, origin (0, 0), no flip. [confirmed]**
-> `POURED.pourFill[].path` is **not** in board coordinates — it is a uniform
-> 1:10 scale of them. This was the open question 125b recorded and 135 closed.
->
-> The evidence is a parent `POUR` region whose own rectangle is a clean anchor.
-> On 毕设FOC 1.0.0, `POUR` `00b83083c1b59f8f` (net `IA+`) is
-> `["R", 6695.1024, -1625.2362, 144.8998, 149.7638, 0, 0]` — x
-> 6695.1024…6840.0022, y −1625.2362…−1475.4724 — and its `POURED` fills
-> x 669.9102…683.6002, y −177.1000…−1629.2362 locally. Times ten:
-> 6699.102…6836.002, −1771.000…−1629.236, which is inside the region and
-> inset by exactly **4 mil** on each side. That 4 is the pour's own edge
-> clearance, not a frame offset: across seven board fixtures the offsets
-> `(region_min − 10·local_min, 10·local_max − region_max)` are `(+4, −4)` on
-> 30 of the 35 rect-anchored records, the rest being fragments that stop short
-> of the region edge. **[confirmed: the scale is a constant, not a function of
-> the document's DPI or grid — the `CANVAS` record reads `unit: "mil"`,
-> `gridXSize: 5` on every fixture checked, and all of them land on their parent
-> under this one factor.]**
->
-> An earlier reading of this record called the path "parent-relative" with an
-> offset. It is neither: `board = 10 × local`, plain. Every competing origin
-> hypothesis (the parent's corner, the board outline's origin, a ±4 shift)
-> leaves filled points outside their own parent region; this one leaves none,
-> which `tests/test_135_poured_result.py` re-measures for every parent-linked
-> `POURED` on three board fixtures. The official type confirms the field is
-> `pourFill: TPourFill[]` and says nothing about the coordinate space.
+> `pourFill[].path` is not in board coordinates; the 1:10 scale is constant
+> (not DPI/grid), confirmed on 30 of 35 rect-anchored records. Competing origin
+> hypotheses leave filled points outside their parent region; this one leaves
+> none (`tests/test_135_poured_result.py`).
 
-> **The parent link is only half the story. [confirmed]** The second id slot
-> resolves to a `POUR` record on most records and to nothing at all on the
-> rest: 毕设FOC 1.0.0 splits 27 / 24, 1.1.0 33 / 22, ROBOT 3 / 1, llc 0 / 4.
-> Those orphans are **not** a different record type, and their ids are **not**
-> recoverable by any other key — checked by ticket (`POURED.firstTicket` never
-> matches any record's `ticket`, and the parent's `firstTicket` is not
-> `POURED.firstTicket − 1` either), by scanning every record id in the file for
-> the value, and against the `LAYER_FILL` records that carry the inner-plane
-> regions. They are pours whose region the editor had already replaced before
-> saving: the *copper* is real and parses, but the net is not recoverable, so
-> the parser counts them on `ParseStats.poured_orphans` and leaves `net`
-> `None`. A file always writes a region before its result — 135 of 135
-> resolvable parent links across the fixtures are forward — so one pass
-> suffices. **[confirmed]**
+> **Parent link:** the second id slot resolves to a `POUR` on most records and
+> to nothing on the rest (27 / 24, 33 / 22, 3 / 1, 0 / 4 across four boards).
+> Orphans are not another type and no ticket, id scan or `LAYER_FILL` recovers
+> their id: the copper parses but the net is gone — counted on
+> `ParseStats.poured_orphans`, `net=None`. A region precedes its result (135 of
+> 135 links are forward), so one pass suffices. **[confirmed]**
 
 ### 6.10 `NET` — net metadata, not geometry **[confirmed]** **[consumed since 182]**
 
@@ -521,15 +381,12 @@ bridge the pour engine did not create. **[confirmed by measurement]**
  "isPositiveNet":false,"equalLengthGroupName":null}
 ```
 
-The **net name is the record's id tuple** (`["NET","D+"]`), not a body key. Net
-*names* on the PCB side are a mix of schematic names (`DC-`, `DC+`, `CHS`,
-`DHS`, `CHG`, `CLG`, `DHG`, `DLG`) and internal ids (`$1N144223`). Many records
-carry an empty body (`…||`): measured 73 records / 47 empty on the llc backup,
-and 115 / 27 on 毕设FOC 1.0.0's `PCB1`.
+The **net name is the record's id tuple** (`["NET","D+"]`), not a body key. PCB
+net names mix schematic names (`DC-`, `DC+`, `CHS`, …) with internal ids
+(`$1N144223`). Many bodies are empty: 73 records / 47 empty on the llc backup.
 
-**182 consumes three of the body's keys** into
-`BoardGeometry.net_meta[<net name>]` as a `NetMeta` row — the first per-net
-*declaration* the geometry reader has ever kept:
+**182 consumes three body keys** into `BoardGeometry.net_meta[<net name>]`
+(`NetMeta`):
 
 | key | lands in | meaning |
 |---|---|---|
@@ -538,183 +395,100 @@ and 115 / 27 on 毕设FOC 1.0.0's `PCB1`.
 | `equalLengthGroupName` | `NetMeta.equal_length_group` | the editor's equal-length group |
 
 `netType`, `specialColor` and `retLine` stay unread (`netType` is `null` on every
-fixture and has no slot in `NetMeta`; the other two are display options). A
-record with an empty body declares nothing and gets **no** row — the same
-「absent, not empty」 rule the rest of the parser follows (so 毕设FOC 1.0.0's 115
-records make 87 rows: 27 empty bodies and the no-net row dropped).
-
-Measured declarations: 毕设FOC 1.0.0's `PCB1` declares `D+/D-` as **`DP1`** and
-`CAN_H/CAN_L` as **`DP2`**, and nothing else; ROBOT's and 智能药箱's `PCB1` declare
-`D+/D-` as `DP1`. **`isPositiveNet` is not derivable from the name**: 1.0.0 writes
-`true` on `D-` and `CAN_L`, ROBOT and 智能药箱 write `true` on `D-` as well, while
-毕设FOC's older 2026-09-17 backup writes `true` on `D+` for the same pair — the
-flag is carried verbatim and never normalised. **[confirmed]**
+fixture and has no `NetMeta` slot; the other two are display options). An empty
+body declares nothing and gets **no** row — 「absent, not empty」. `isPositiveNet`
+is carried verbatim and is **not derivable from the name** (older backups
+disagree). **[confirmed]**
 
 ## 6.11 PCB `ARC` records (550A: data only)
 
 A top-level `ARC` in a **PCB document** is consumed into `ArcGeometry` with its
 `id` / `netName` / `layerId` / start / end / `angle` / `width` / `arcType` /
 `locked` / `zIndex` preserved. The angle's unit and screen direction are **not
-verified**, so the reader does not derive a centre, radius, tangent, length,
+verified**, so the reader derives no centre, radius, tangent, length,
 intersection or containment. `BoardGeometry.arcs` and `NetGeometry.arcs` group
-these facts by net, while the legacy `element_count` / `track_length` / `bbox`
-and `_net_shape_records` readings deliberately exclude them. `summary()` adds
-`arcs` only when the board has any. A same-net ARC therefore downgrades a
-negative `pcb net-path` result to `INDETERMINATE`; it cannot become a path edge.
-The `ARC` command inside a footprint's artwork `path` is a different record and
-is already handled by §4's polygon reader. Tests: `tests/test_550a_arc_copper.py`.
+these facts by net; legacy `element_count` / `track_length` / `bbox` and
+`_net_shape_records` exclude them. `summary()` adds `arcs` only when present. A
+same-net ARC downgrades a negative `pcb net-path` result to `INDETERMINATE`; it
+cannot become a path edge. A footprint `ARC` command is different and handled
+by §6.7. Tests: `tests/test_550a_arc_copper.py`.
 
 ## 7. Records present but not consumed
 
-Counted in `ParseStats.unconsumed_types` so it stays obvious what else the
-format carries: `RULE` (242 whole-file), `RULE_SELECTOR`, `RULE_TEMPLATE`,
-`PRIMITIVE`, `ELE_PLACEHOLDER`, `META`, `CANVAS`, `ACTIVE_LAYER`, `PANELIZE`,
-`PREFERENCE`, `SILK_OPTS`, `DIMENSION`, `GROUP`. (`STRING` was on this list
-until 152, `LAYER_PHYS` was **never** on it — the copper walk has consumed it
-since 125a, and this list only said otherwise until 182 corrected the stale
-line — and `NET` left it in 182; see §6.10 and §5.1 for what each of the two
-carries and where it goes.)
-
-Two of them are worth a future task:
+`ParseStats.unconsumed_types` (copper walk, llc fixture): `RULE` (242
+whole-file), `RULE_SELECTOR`, `RULE_TEMPLATE`, `PRIMITIVE`, `ELE_PLACEHOLDER`,
+`META`, `CANVAS`, `ACTIVE_LAYER`, `PANELIZE`, `PREFERENCE`, `SILK_OPTS`,
+`DIMENSION`; `GROUP` is not in the PCB walk. `STRING` / `TEXT` are consumed by
+the silk pass but this census still counts them. `LAYER_PHYS` was never on it;
+`NET` left in 182; `POUR` / `REGION` in 162b.
 
 - **`RULE` / `RULE_SELECTOR`** — the design rules (`safeClearance`,
-  `trackWidth`, …) with per-net selectors. This is the board's own rule set and
-  is the natural input for a real DRC pass.
+  `trackWidth`, …) with per-net selectors, the natural input for a real DRC:
   ```jsonc
   {"type":"RULE","ticket":74,"id":"[\"RULE\",\"SAFE\",\"safeClearance\"]"}||{...}
   {"type":"RULE_SELECTOR","ticket":59675,"id":"[\"RULE_SELECTOR\",[\"NET\",\"VS2\"]]"}||{...}
   ```
-- ~~**`STRING` / `TEXT`** — silkscreen text~~ — **consumed since 152.** Silkscreen
-  arrives in three places, all of them now read into
-  `BoardGeometry.silk_texts` / `.silk_shapes`:
-  - a **PCB** `STRING` is free text the designer drew on the board
-    (``CLK``/``DIO``/``GND`` at ``fontSize`` 40 on 毕设FOC 1.0.0's ``PCB1``,
-    rotated to the connector's axis);
-  - a **FOOTPRINT** `STRING` is a printed *mark* the library part carries —
-    ``+`` / ``-`` / ``*`` / ``1``/``2``/``3`` — instantiated per placement like
-    a pad (measured: four of 毕设FOC 1.0.0's 68 footprint documents carry one);
-  - a **placement's designator** is neither: it is an ``ATTR`` record with
-    ``key="Designator"`` and **its own x/y/angle/fontSize/layerId/valueVisible**,
-    joined to the ``COMPONENT`` by ``parentId``. That is the fact the whole
-    silkscreen rule rests on — the designator text is not rendered from the
-    footprint at read time, it is stored per placement. Measured on 毕设FOC
-    1.0.0 ``PCB1``: 122 records for 122 placements, all on layer 3, all
-    ``fontSize`` 45, 91 with ``valueVisible`` true; ROBOT's ``PCB1`` has 50 for
-    49, the extra one a stale duplicate of ``R6`` whose ``parentId`` names no
-    component.
+- **`STRING` / `TEXT` — silkscreen text** — **consumed since 152** into
+  `BoardGeometry.silk_texts` / `.silk_shapes`. A **PCB** `STRING` is free text
+  (`CLK`/`DIO`/`GND`), a **FOOTPRINT** `STRING` a printed *mark* (`+` / `-` /
+  `*` / `1`/`2`/`3`) instantiated per placement, and a **designator** an `ATTR`
+  with `key="Designator"` and its own x/y/angle/fontSize/layerId/valueVisible,
+  joined by `parentId` — stored per placement, not rendered from the footprint.
 
-    **What the format does *not* carry is the glyph advance**: ``fontSize`` is
-    the text height and nothing states how wide a character is, so a text box
-    is a *model* (`rules/pcb/silk.py::ADVANCE_BAND`) and any consumer must say
-    which ratio it assumed.
+  **No glyph advance in the format:** `fontSize` is the text height; width is a
+  *model* (`rules/pcb/silk.py::ADVANCE_BAND`), so a consumer must state its
+  ratio. **Bottom-face silk boxes are in the *bottom view's* frame** **[confirmed
+  — 190S]**: anchor in board coordinates, direction in the x-mirrored frame;
+  the box is the top-face box **reflected in x about the anchor** — advance axis
+  `u = (cos a, sin a)` with x negated (= `u(180 − a)` with the glyph's own side
+  mirrored); it reduces to "along `±u(a)`" only at quarter turns
+  (`SilkText.frame_axes`).
+  A `source == "footprint"` string is excluded (already posed in board frame by
+  `ComponentPlacement.transform`).
 
-    **A bottom-face silk record's box runs in the *bottom view's* frame**
-    **[confirmed — 190S, live-calibrated]**. A PCB-document silk record (a
-    designator ``ATTR`` or a free ``STRING``) on the bottom layer carries its
-    ``angle`` and its ``x``/``y`` in **two different frames**: the anchor is in
-    board coordinates, the direction is in the *bottom view's*, i.e. the frame
-    whose x axis is the mirror of the board's. The measured box is the top-face
-    box **reflected in x about the anchor**, so the advance axis is
-    ``u = (cos a, sin a)`` with its x component negated. Calibrated on editor
-    3.2.186 / connector 0.5.13: one 0603 placed at ``{top,bottom} ×
-    {0°,90°,180°,270°}`` plus four more bottom ones, each designator's own
-    record compared against the host's own primitive bbox
-    (``pcb.geometry --bboxIds``) — twelve readings. Evidence:
-    ``outputs/190s/evidence.md`` and ``outputs/190s/live/``.
+  FOOTPRINT `POLY`/`FILL`/`CIRCLE` primitives become `silk_shapes` per placement
+  with both frames and layers from `LAYER` (3 `TOP_SILK`, 48 `COMPONENT_SHAPE`,
+  49 `COMPONENT_MARKING`, 50 `PIN_SOLDERING`); layer 49's pin-1 dot is **not**
+  silkscreen (Gerber prints 3/4 only).
 
-    The equivalent wording is 「in the mirrored frame the text runs along
-    ``u(180 − a)`` with the glyph's own side mirrored too」; it degenerates to
-    "along ``±u(a)``" only when ``a ∈ {0°, 90°, 180°, 270°}`` — a quarter turn
-    leaves the line the text runs on alone (the advance axis turns into its
-    negative at 0°/180° and stays put at 90°/270°), while ``45°``/``135°`` and
-    their odd multiples are where "mirrored" really shows: the bottom box runs on
-    a line the top box does not share at all (measured through
-    ``SilkText.frame_axes``: the two advance axes are parallel at the four
-    quarter turns — cross product 0 — and at 90° to each other at 45°/135°). That
-    is **why "a bottom designator runs along −u" is the wrong rule to remember**:
-    it happens to be right at 0°/180°, is the opposite at 90°/270°, and is not
-    even a sign question at 45°/135°. The parser keeps
-    the raw ``angle`` (``SilkText.stored_angle`` — EasyEDA accumulates whole
-    turns; measured values include 810, 1710, 2250) and exposes the reading
-    through ``SilkText.frame_axes()``; ``corners()`` is ``anchor + lx·u + ly·v``.
-    A ``source == "footprint"`` string is **excluded on purpose**: its anchor is
-    posed by ``ComponentPlacement.transform`` and its angle composed with the
-    placement's, so it is already board-frame geometry.
-
-    Also 152: a FOOTPRINT document's ``POLY``/``FILL``/``CIRCLE`` primitives are
-    instantiated per placement into ``BoardGeometry.silk_shapes`` with **both**
-    frames (board and footprint-local) and with their layer read through the
-    running document's ``LAYER`` table (3 = ``TOP_SILK``, 48 =
-    ``COMPONENT_SHAPE``, 49 = ``COMPONENT_MARKING``, 50 = ``PIN_SOLDERING``).
-    The 49-layer pin-1 dot is the one that matters most to get right: it is
-    **not** silkscreen (Gerber prints layers 3/4 only), so it is not evidence
-    of a printed direction mark.
-
-`BLOB` (1) is a base64 SVG (`data:image/svg+xml;base64,...`) and is the
-truncated last line of the fixture.
-
-- ~~**`REGION`** — a copper-prohibition area~~ — **consumed since 162b.**
-  Six in 高速电机控制器's PCB document, one more in 毕设滤波采样 (in a document
-  this parser drops):
-
+- **`REGION` — a copper-prohibition area — consumed since 162b.**
   ```jsonc
   {"type":"REGION","ticket":…,"id":"528d5108078ee52a"}||
   {"partitionId":"","groupId":0,"layerId":2,"width":0.2,"prohibitType":["COPPER"],
    "path":[["CIRCLE",1768.425,-370,93.8415]],"locked":false,"name":"PROHIBIT",
    "regionType":"PROHIBIT"}
   ```
-
-  Filed as `BoardGeometry.prohibit_regions` (board coordinates; the circle form
-  keeps its centre and radius, the rectangle form its four corners, and since
-  R2-1 a polygon form also carries `rings` with any `ARC` expanded). **Read
-  since R2-1 by `pcb-keepout-violation`.** `prohibitType` is written as **words**
-  (`["COPPER"]` here) although both format specifications document only numeric
-  codes; the editor's own code (3.2.186) has the word set `COMPONENT / VIA /
-  TRACK / FILL / COPPER / PLANE` and maps the codes `1 → TRACK+FILL,
-  2 → COMPONENT, 3 → VIA, 4 → COPPER+PLANE, 5 → TRACK, 6 → FILL, 7 → COPPER,
-  8 → PLANE` — so `COPPER` is 「禁止覆铜」, and its DRC applies it to **poured
-  copper** on the same layer (or every layer when the region is on layer 12).
-  `regionType` is `PROHIBIT` or `CONSTRAINT`.
-
-  A `POURED` island's `path` is a list of rings — the outline, then one ring per
-  **void** the pour engine cut (around foreign pads, and around every copper
-  keepout; usually two 180° `ARC`s each). `_path_points` keeps only the first
-  ring; `_path_rings` (R2-1) keeps all of them with arcs expanded by the editor's
-  own `build5` construction (`["ARC", sweep, x, y]`: from the current point to
-  `(x, y)`, counter-clockwise for a positive sweep).
-
-`POUR` and `REGION` were **also absent from `KNOWN_RECORD_TYPES`** until 162b,
-which changed nothing about what they carry: every board carrying one reported a
-"format drift" on `ParseStats.unknown_types` **while the parser was decoding
-it** (measured: `POUR` on 9 of the 14 fixtures, 145 records). A drift signal
-that fires on a consumed type hides the real ones (`TABLE`, `UNIVERSAL`,
-`LAYER_FILL`, `IMAGE`, ...).
+  Filed as `BoardGeometry.prohibit_regions` (board coordinates); read since R2-1
+  by `pcb-keepout-violation`. `prohibitType` is **words** (`["COPPER"]`) although
+  both specs document numeric codes. `COPPER` = 「禁止覆铜」, applied to poured
+  copper on the same layer (or every layer on layer 12); `regionType` is
+  `PROHIBIT` or `CONSTRAINT`.
+  A `POURED` island's `path` is a ring list: outline plus one ring per **void**
+  (foreign pads, keepouts). `_path_points` keeps the first ring; `_path_rings`
+  (R2-1) keeps all rings with `ARC`s expanded (`[sweep, x, y]`, CCW if positive).
 
 ## 8. Parser behaviour
 
 `boardwise.parsers.epru`:
 
 - One streaming pass: read the zip member → split lines → decode envelope and
-  body → segment by `DOCHEAD` → keep only the PCB, FOOTPRINT and DEVICE
-  documents → instantiate pads → build `BoardGeometry`. ~0.08 s for the 3 MB
-  fixture, and ~0.09 s for geometry **and** netlist together.
+  body → segment by `DOCHEAD` → keep only the PCB, FOOTPRINT, DEVICE and SYMBOL
+  documents (`epru_stream.KEPT_DOC_TYPES`) → instantiate pads → build
+  `BoardGeometry`.
 - **One parse, two views.** `load_epro2_source()` returns an `Epro2Source`
   whose PCB document is walked **once** into a cached `PcbContext`.
   `build_board_geometry()` (copper) and `build_design_model()` (netlist) both
-  read that context, so the two views cannot disagree and the stats are never
+  read that context, so the views cannot disagree and stats are never
   double-counted.
-- Unknown record types: counted in `stats.unknown_types`, never fatal.
-- Records with an empty body: counted in `stats.empty_body_records` on the raw
-  framing pass. Model readers then use the 038U1 consistency view: a winning
-  tombstone produces no model object and removes older live versions of its id,
-  while its `body=None` slot remains as an ordering boundary. Raw framing
-  counters are not recomputed or inflated.
-- Malformed lines (bad envelope, missing separator): counted in
-  `stats.malformed_records`, skipped.
-- No PCB document: returns an empty `BoardGeometry` rather than raising, so
-  batch runs survive a schematic-only backup.
-- `stats.records_by_type` is the **whole-file** census; `stats.pcb_records`
-  and the element lists are PCB-document only. Do not compare them directly.
+- Unknown types count in `stats.unknown_types`; malformed lines count in
+  `stats.malformed_records`; both are skipped, never fatal.
+- Empty bodies count in `stats.empty_body_records`; the 038U1 consistency view
+  retires older live versions of the id and keeps a `body=None` ordering
+  boundary (§2, §13). Raw counters are not recomputed.
+- No PCB document: returns an empty `BoardGeometry` (schematic-only backups
+  still batch).
+- `stats.records_by_type` is the **whole-file** census; `stats.pcb_records` and
+  the element lists are PCB-document only. Do not compare them directly.
 
 ### 8.1 Schematics: a SYMBOL pin attribute is owned by `parentId` **[confirmed]**
 
@@ -725,70 +499,33 @@ export writes for `NO_CONNECT` parents. **Position is not ownership** (042's
 lesson, one level down): 3.2.186's incremental save appends a changed pin's
 attributes to the **end** of the document.
 
-Measured 2026-09-27:
-
-- the 级联多电平 module symbol (`f371d0767f223ad5` in both `级联多电平-*` fixtures,
-  and the same library part in `llc_board.epro2`) keeps `Pin Number` `'3'..'10'`
-  in one block *after* its last `PIN` row, each naming its own pin's record id
-  (`52d927f901cf5fe5` …). Reading them by position loses 7 pins per placement
-  (14 on the main board's two instances) and writes the wrong number onto the
-  pin that happened to be open last;
-- the FPC board's PS7516 symbol is the **other** order — every pin's attributes
-  precede its `PIN` row — which shifts each number onto its neighbour (12 pins
-  lost, U8's ground pin sitting on an auto-named island);
-- a run that reaches the end of the document with a position but no
-  `Pin Number` **anywhere** is a genuinely unnumbered pin: there is no key to
-  file it under, so the whole pin (name, position, connections) is dropped and
-  counted in `ParseStats.pins_dropped_no_number`. Since 049 no committed fixture
-  drops one.
-
-Two conventions that bite when reading these ids:
-
-- a `PIN` row's `id` and the synthesised `e<zIndex>` **may differ** (12 of the
-  golden fixture's PIN rows), and one pin's ref can equal a *neighbour's* id
-  (the synthetic eprj3 stream: `id=e1,e2` with refs `e2,e3`) — keep the two
-  indexes apart, never merged into one dict;
-- a device that exists **only in the PCB document** has no schematic record at
-  all, so the schematic model cannot see it. Measured: `U3` on
-  `级联多电平-主拓扑_2026-09-27` — the string `U3` occurs exactly once in the
-  2 MB stream, as a PCB `Designator`, and the PCB view reads it with 10 pads and
-  no nets. That is a source fact, not a parse gap.
+- Read attributes by `parentId`, never adjacency: the 级联多电平 module symbol
+  keeps `Pin Number` `'3'..'10'` after its last `PIN` row, while the FPC board's
+  PS7516 symbol has every pin's attributes before its `PIN` row; position-based
+  reading loses or misnumbers pins in both orders.
+- A pin with a position but no `Pin Number` anywhere is dropped whole and
+  counted in `ParseStats.pins_dropped_no_number`; no committed fixture drops one.
+- A `PIN` row's `id` and the synthesised `e<zIndex>` **may differ** (12 golden
+  PIN rows), and one pin's ref can equal a *neighbour's* id (`id=e1,e2`, refs
+  `e2,e3` in the synthetic eprj3 stream) — keep the two indexes apart.
 
 ## 9. Deviations from the earlier survey
 
-The notes in `docs/api-survey.md` and the task brief were right about the
-container and the framing, but the following corrections matter:
-
-1. **The record stream is 252 concatenated documents, not one board.**
-   `PAD 281 / LINE 680 / POLY 1022 / FILL 444` are *whole-file* counts. Inside
-   the single PCB document: `PAD 0`, `LINE 49`, `POLY 106`, `FILL 25`,
-   `VIA 257`, `COMPONENT 47`. Counting the whole file would mix 81 footprint
-   libraries and 83 symbol libraries into the board.
-2. **Pads are not in the PCB document.** They live in FOOTPRINT documents in
-   footprint-local coordinates and must be instantiated per placement using the
-   component's `Footprint` attribute plus `x`/`y`/`angle`.
-3. **Empty-body records exist** — 558 of them (`{envelope}|||`), including 269
-   `PAD_NET` and 186 `LINE`. Only 121 of 390 `PAD_NET` records carry a net.
-4. **11,798 records, not 11,799** — the last line has neither terminator nor
-   trailing newline (a truncated `BLOB`). The earlier count included the
-   trailing newline as a record.
-5. **`PAD_NET`'s id is a 4-tuple**, not just "a pad↔net table":
-   `["PAD_NET", component, pin, footprint-pad]`.
-6. **y increases upwards**, and the outline rectangle's height runs along −y.
-   All copper on this board has negative y.
-7. `editVersion` is per document (PCB: 3.2.91) and differs from the project's
-   `editorVersion` (3.2.121); both are worth recording.
+The earlier survey (`docs/api-survey.md`) and the task brief were right about the
+container and framing; the full correction list and measurements are in the
+[历史归档](archive/epru-format-history-2026-12.md). In short: 252 concatenated
+documents (not one board); pads live in FOOTPRINT documents; empty-body records
+exist; 11,798 records (not 11,799 — the last line has no terminator); `PAD_NET`'s
+id is a 4-tuple; y increases upwards; `editVersion` is per document and differs
+from the project `editorVersion`. Each fact is stated in §2–§4.
 
 ---
 
 ## 10. Library metadata: the DEVICE join → `DesignModel`
 
-`.epro2` has no netlist file, so the netlist is rebuilt from the placed board:
-`parsers/epro2_model.py` turns the same `Epro2Source` into the same
-`DesignModel` that `parsers/enet.py` produces, so every L1 rule runs on either
-input unchanged.
-
-The join is **placement → DEVICE document**:
+`.epro2` has no netlist file: `parsers/epro2_model.py` rebuilds the same
+`DesignModel` as `parsers/enet.py` from the placed board, so L1 rules run on
+either input unchanged. The join is **placement → DEVICE**:
 
 ```
 PCB ATTR key="Device" (value = DEVICE uuid)
@@ -798,10 +535,8 @@ PCB ATTR key="Device" (value = DEVICE uuid)
 ```
 
 The DEVICE `META` is the official `TMDevice` (`title`, `source`, `tags`,
-`images`, `attributes`). Attribute keys are the **same strings** the `.enet`
-export uses, which is what makes the two inputs interchangeable for rules.
-
-Measured on the fixture (47 placed components):
+`images`, `attributes`); attribute keys are the **same strings** the `.enet`
+export uses. Measured on the fixture (47 placed components):
 
 | `Component` field | source | filled |
 |---|---|---|
@@ -813,161 +548,104 @@ Measured on the fixture (47 placed components):
 | `mpn` | DEVICE `Manufacturer Part` | 44 / 47 |
 | `datasheet` | DEVICE `Datasheet` | 36 / 47 |
 | `props` | DEVICE attributes + instance `attrs` + `Device` / `DeviceTitle` / `Footprint` / `FootprintName` | all |
-| `pins` | footprint pads (`num`) + `PAD_NET.padNet` | 117 pads → 118 pins |
+| `pins` | footprint pads (`num`) + `PAD_NET.padNet`; names via SYMBOL (`Pin Name`, 131a) | 117 pads → 118 pins |
 
-Deliberately **left empty**, with the reason, not silently faked:
+**`Pin.name`** is filled since 131a via `placement → DEVICE →
+attributes["Symbol"] → SYMBOL` (`Pin Name`): 122/122, 33/33, 49/49 and 47/47
+placements across four board fixtures; empty if no SYMBOL documents exist.
+Deliberately left empty: **`Component.role` / `Component.block`**.
 
-- **`Pin.name`** — pin *names* live in SYMBOL documents, which are dropped at
-  parse time to keep memory proportional to useful data. Recovering them
-  would need a second join (placement → DEVICE → `attributes["Symbol"]` →
-  SYMBOL `PIN` records) and 83 more retained documents. `.enet` models *do*
-  carry names; `.epro2` models do not.
-- **`Component.role` / `Component.block`** — stage-2 intent metadata, still
-  unpopulated everywhere.
-
-Two conventions worth knowing before you trust a value string:
-
-- **`value` is a display string, not a parsed quantity.** Only 10/47 devices
-  define `Value`; the rest fall back to the DEVICE title, which is what the
-  editor shows (`10k`, `472M 1KV`, `US5M`, `火线输出`). Rules that parse
-  values (`shunt-sense-link`, `xtal-load-caps`) therefore behave differently
-  on `.epro2` and `.enet` for parts that have no `Value`.
-- **Unset attributes are the literal string `"null"`**, not missing and not
-  empty (`Manufacturer: "null"` on several parts). The parser normalises
-  `"null"`, `"None"`, `"-"` and `""` to `""`.
+A value-string convention: **unset attributes are the literal `"null"`** (not
+missing/empty); the parser normalises `"null"`, `"None"`, `"-"` and `""` to `""`.
 
 ### What differs from an `.enet`-sourced model
 
-Same `DesignModel`, same rules, but three structural differences decide why
-the two paths can report different findings for the *same* board:
+Two structural differences can change findings on the *same* board:
 
 1. **Only placed parts exist.** `.enet` lists every schematic component;
-   `.epro2` only what reached the PCB. Parts not converted to the board are
-   invisible to every rule.
-2. **No pin names.** Evidence strings and any future name-based rule degrade
-   to pin numbers (§10 above).
-3. **`value` is a display string.** On `.enet` it is the `Value` attribute
-   (33/50 populated on the `board24v` fixture); on `.epro2` it is `Value`
-   **or the DEVICE title** (10/47 real `Value`). Value-driven heuristics —
-   `shunt-sense-link` parses ohms, `xtal-load-caps` looks for `MHz`/`kHz` —
-   therefore see a different string for parts whose value lives only in the
-   device name. Both directions are real: the fallback makes passives
-   parseable (`R1` → `"10k"` → 10 000 Ω) and makes semiconductors
-   un-parseable (`Q1` → `"B3M040065H"` → `None`), which is the correct answer
-   in both cases.
+   `.epro2` only what reached the PCB.
+2. **`value` is a display string.** `.enet` uses `Value` (33/50 on `board24v`);
+   `.epro2` uses `Value` **or the DEVICE title** (10/47 real `Value`), so
+   value-driven rules see different strings — `R1` → `"10k"` parses, `Q1` →
+   `"B3M040065H"` does not.
 
 Measured on the fixture: `boardwise review tests/fixtures/llc_board.epro2`
 reports 47 components / 25 nets / 0 ERROR / 7 WARN, all `decoupling-per-ic`
-on `U1`–`U7` (this board's supply nets are named `DC+` / `DC-`, and no
-`C`-prefixed part sits on a `U` pin net). *(2026-09-21, task 015: that rule is
-retired — the same run now reports 0 ERROR / 0 WARN / 0 INFO, and the
-paragraph above stands as the measurement it was made from.)*
+on `U1`–`U7` (supply nets `DC+` / `DC-`; no `C`-prefixed part on a `U` pin
+net). *(2026-09-21, task 015: that rule is retired — the same run now reports
+0 ERROR / 0 WARN / 0 INFO; the paragraph above is the measurement it was made
+from.)*
 
-Net names come straight from `PAD_NET.padNet`. There is **no** id → friendly
-name lookup in the `NET` table either: the 73 records on llc carry the net's own
-declaration row (its differential-pair fields — see §6.10, consumed since 182 —
-plus display options `retLine` / `specialColor`), not a name mapping, and the
-`$1N…` identifiers are EasyEDA's own auto-names for nets the designer never
-labelled. 25 nets are actually used by pads on this board. **[confirmed]**
+Net names come straight from `PAD_NET.padNet`; there is **no** id → friendly
+name lookup in `NET`: the 73 llc records carry the net's own declaration row
+(§6.10) or display options, not a mapping; `$1N…` is EasyEDA's auto-name for an
+unlabelled net. 25 nets are used by pads here. **[confirmed]**
 
 ## 11. Encrypted and unreadable backups
 
-EasyEDA Pro's *save as (local)* dialog offers an optional **encryption**
-checkbox. An encrypted export is not readable by any of this:
+EasyEDA Pro's *save as (local)* dialog has an optional **encryption** checkbox;
+encrypted input is unreadable here:
 
-- `.epro2` (encrypted) — not a ZIP at all. Detected with
-  `zipfile.is_zipfile()`.
-- `.eprj2` (the SQLite *project* database) — a real SQLite file whose
-  `project_history` blobs are **aes-128-gcm** encrypted: key =
-  `project_history.key` (32 hex chars → 16 bytes), IV = the history uuid (hex
-  → 16 bytes), plaintext gzipped, 16-byte auth tag appended. Reverse-engineered
-  from the desktop client's `app.js`; out of scope for this parser.
+- `.epro2` (encrypted) — not a ZIP (`zipfile.is_zipfile()`).
+- `.eprj2` (SQLite *project* database) — `project_history` blobs are
+  **aes-128-gcm**: key = `project_history.key` (32 hex → 16 bytes), IV = history
+  uuid (hex → 16 bytes), plaintext gzipped, 16-byte tag appended (out of scope).
 - A ZIP whose entries carry the encryption bit (general purpose bit 0).
 
-All three are reported as `EncryptedProjectError` with the same advice —
-*"if the export was encrypted, re-export it with that option disabled"* —
-instead of a `BadZipFile` / `JSONDecodeError` stack. The CLI prints it and
-exits `2`.
+All three raise `EncryptedProjectError` with the advice *"if the export was
+encrypted, re-export it with that option disabled"* instead of a `BadZipFile` /
+`JSONDecodeError` stack. The CLI prints it and exits `2`.
 
 ## 12. Calibration against the official V3 documentation
 
 Reference: <https://github.com/easyeda/easyeda-pro-format-skill> (MIT), cloned
 to `.ref/easyeda-pro-format-skill` (commit `b2170ff`, 2026-09-09). It publishes
 per-primitive field tables and JSON Schemas for SCH_PAGE / SYMBOL / PCB /
-FOOTPRINT / DEVICE and more. Note it describes a **newer** format revision
-than the fixture (`editVersion 3.2.91`): several fields it marks required do
-not exist on the fixture.
+FOOTPRINT / DEVICE — a **newer** revision than the fixture (`editVersion
+3.2.91`): several fields it marks required do not exist here.
 
-| Claim (§) | Official status | Fixture evidence | Verdict |
-|---|---|---|---|
-| Framing `{envelope}\|\|{body}\|`, last line unterminated (§2) | `SKILL.md` lines 58, 229–234 show exactly this | matches | **confirmed** |
-| Document stream segmented by `DOCHEAD.docType` (§3) | `documents/*.md` are per-document | 252 documents | **confirmed** |
-| Units are mils (§4) | not stated directly | 5 independent measurements (§4 table) | **confirmed (measured)** |
-| `y` increases upwards, rectangle height along −y (§4) | not stated | all copper negative in y, inside outline | **still inferred** |
-| `COMPONENT.angle` in degrees (§6.1) | `TMPcbComponent.angle` = 旋转角度（角度制） | present as `angle` | **confirmed** — and the parser also accepts `rotation`, which the V3 name suggests for `ATTR` |
-| `ATTR.key` / `value` / `parentId` (§6.2) | `TPcbAttr` has all three | matches | **confirmed** |
-| `Device` attribute → DEVICE uuid (§6.2, §10) | not documented | 47/47 resolve | **confirmed (measured)** |
-| Pad shapes live in FOOTPRINT docs (§6.3) | `FOOTPRINT.md` lists `PAD` | 0 PAD in the PCB doc | **confirmed** |
-| `PAD_NET` triple in the body (§6.4) | `TPadNet`: `componentId` / `padNum` / `padId` | not on the fixture; id tuple instead | **both forms supported** |
-| `PAD_NET.padLen` / `propagationDelay` | required in `TPadNet` | absent | official docs are **newer** than the fixture |
-| `LINE` / `FILL` / `POLY` fields (§6.6–6.8) | `line.md` / `fill.md` / `poly.md` match | match | **confirmed** |
-| `polyType` `BOARD_OUTLINE` (§6.7) | `poly.md` enum includes `BOARD_OUTLINE` | exactly one per board on this fixture; **can be many** (rounded rect splits into 16 records, bug98) — stitched at parse | **confirmed; updated 2026-10-13** |
-| `POURED.pourFill` path is `board / 10` (§6.9) | type says only `pourFill: TPourFill[]` | every filled point of every parent-linked `POURED` lands inside its parent region (re-measured in `tests/test_135_poured_result.py`) | **confirmed (measured), 135** |
-| `POURED` parent id resolves to a `POUR` (§6.9) | no documented link | 27/51 on 毕设FOC 1.0.0; the rest resolve to nothing | **partly confirmed, 135 — orphans counted, not guessed** |
-| `DEVICE.META` = `TMDevice` (`title` + `attributes`) (§10) | `primitives/DEVICE/meta.md` | 81/81 DEVICE docs match | **confirmed** |
-
-Net result: **nothing in the earlier notes was contradicted**, two inferences
-became measurements (units, the `Device` join), and the official docs turned
-out to describe a newer revision than the fixture — so the parser keeps
-tolerating the older shape rather than switching to the published one. The
-`POURED` local-coordinate question that 125b left open is now **closed by
-measurement** (§6.9): the path is `board / 10` with no offset, and the parser
-uses it.
+The per-claim calibration table is in the
+[历史归档](archive/epru-format-history-2026-12.md). Equivalently: framing,
+`docType` segmentation, units, `COMPONENT.angle`, `ATTR` fields, the `Device`
+join, pad shapes in FOOTPRINT docs, `LINE` / `FILL` / `POLY` fields and
+`DEVICE.META` match the official schemas; `y`-up stays inferred; `PAD_NET` body
+triples are supported both ways; `padLen` / `propagationDelay` are newer than
+the fixture; the `POURED` `board / 10` path is confirmed by measurement while
+parent links are only partly resolvable (orphans counted, not guessed). The
+current official reference moved to `easyeda-format-skill` (§13).
 
 ## 13. Record consistency and tombstones (038U1–U2)
 
 The current official reference is
-[`easyeda-format-skill/SKILL.md` at `4fcab1747d47b2ae01d7f93a485859970c5cf933`](https://github.com/easyeda/easyeda-format-skill/blob/4fcab1747d47b2ae01d7f93a485859970c5cf933/SKILL.md).
-Its「最终一致性」and「删除怎么表达」sections state the static rules directly:
+[`easyeda-format-skill` SKILL.md](https://github.com/easyeda/easyeda-format-skill/blob/4fcab1747d47b2ae01d7f93a485859970c5cf933/SKILL.md);
+its「最终一致性」and「删除怎么表达」state the rules directly:
 
 - the competition key is **document + normalised id**; envelope `type` is not a
   key, so an `ATTR` and a `TEXT` under one id compete;
 - the larger `ticket` wins, then the larger source `client` in lexicographic
   order (the old 2.0 note's smaller-client direction is explicitly obsolete);
 - an empty body is an **element tombstone**, while `DELETE_DOC` with
-  `{"isDelete":true}` is a **document tombstone**. `isDelete:false` can revive
-  a document. The two forms are not interchangeable.
+  `{"isDelete":true}` is a **document tombstone**. `isDelete:false` can revive a
+  document. The two forms are not interchangeable.
 
-`iter_epru_records()` remains the raw framing view: it keeps stream order and
-all original counters. `resolve_document()` / `resolve_records()` and
-`split_documents(..., consistent=True)` provide the model-input view. Schematic,
-PCB and library readers share that view; they do not each invent a first- or
-last-writer rule. A duplicate group's winner occupies the id's first slot to
-preserve schematic adjacency, and a winning empty body remains as `body=None`
-so it still terminates an attribute run without producing a model object.
+`iter_epru_records()` is the raw framing view (stream order, original counters);
+`resolve_document()` / `resolve_records()` and
+`split_documents(..., consistent=True)` give the model-input view shared by
+schematic, PCB and library readers. A duplicate winner takes the id's first
+slot (schematic adjacency); a winning empty body stays `body=None`.
 
 An invalid ticket, a top-ticket tie without a client, or conflicting payloads
-at one `(client,ticket,id)` stays **unresolved** rather than being settled by
-stream order. `ParseStats.consistency_unresolved` counts those groups;
-`coverage.parseIncomplete` and the non-zero-only `consistencyUnresolved` field
-disclose them. Settled groups use the separate `consistency_duplicate_groups`
-counter and do not gate.
+at one `(client,ticket,id)` stays **unresolved** rather than settled by stream
+order. `ParseStats.consistency_unresolved` counts them; `coverage.parseIncomplete`
+and the non-zero-only `consistencyUnresolved` disclose them; settled groups use
+`consistency_duplicate_groups` and do not gate.
 
-All 14 archived `.epro2` fixtures have zero duplicate element ids within a
-document, so 038U1 leaves their models and findings unchanged. Two archives
-also carry a `DELETE_DOC` marker on an otherwise empty schematic page. With the
-explicit 038U2 compatibility ruling, those two page uuids now leave the model;
-the fingerprints **after normalising page-uuid lists** and all findings still
-have **zero mismatches**. No other model delta is accepted.
+`DELETE_DOC` is a known record type now; `deleted_documents` / `deletedDocuments`
+report confirmed deletion without adding to `recordsDropped` or `parseIncomplete`.
+`isDelete:false` revives a document, an empty `DELETE_DOC` body means
+not-deleted, and an invalid or unsettled marker keeps the document and
+increments `consistency_unresolved`.
 
-`DELETE_DOC` is a known record type, no longer an `unknown_types` drift signal.
-`deleted_documents` and the non-zero-only `deletedDocuments` coverage field
-report confirmed document deletion without adding to `recordsDropped` or
-`parseIncomplete`. `isDelete:false` revives a document, an empty `DELETE_DOC`
-body means not-deleted, and an invalid or unsettled marker keeps the whole
-document and increments `consistency_unresolved` instead of guessing.
-
-Not covered here: multi-`DOCHEAD` physical merging, collaborative pend/revoke,
-Rust consumption of the resolved view, or a normative rule for stripping a
-composite id's type prefix. Only exactly equivalent JSON-array ids are
-canonicalised and merged; different arrays are not guessed to be the same id.
+Out of scope: multi-`DOCHEAD` physical merging, collaborative pend/revoke, Rust
+consumption of the resolved view, type-prefix stripping; only exactly equivalent
+JSON-array ids merge, different arrays are never guessed to be the same id.
