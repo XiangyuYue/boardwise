@@ -23249,6 +23249,7 @@ def _cmd_draw_preflight(args: argparse.Namespace) -> int:
             windows = [row for row in windows or [] if isinstance(row, dict)]
             want_project = str(args.project or "")
             want_instance = str(args.instance or "")
+            from .bridge import daemon as bridge_daemon
 
             def window_matches(row: dict) -> bool:
                 if want_instance:
@@ -23256,9 +23257,13 @@ def _cmd_draw_preflight(args: argparse.Namespace) -> int:
                         str(row.get("windowKey") or ""),
                         str(row.get("instanceId") or ""),
                     )
-                return want_project in (
-                    str(row.get("projectName") or ""),
-                    str(row.get("projectUuid") or ""),
+                folded_want = bridge_daemon._normalise_project_hint(want_project)
+                if not folded_want:
+                    return False
+                return any(
+                    bool(value)
+                    and bridge_daemon._normalise_project_hint(value) == folded_want
+                    for value in (row.get("projectName"), row.get("projectUuid"))
                 )
 
             if not windows:
@@ -23361,7 +23366,14 @@ def _cmd_draw_preflight(args: argparse.Namespace) -> int:
                     project_uuid = str(row.get("projectUuid") or project_uuid)
             payload["projectUuid"] = project_uuid
             payload["projectName"] = project_name
-            if want_project and want_project not in (project_name, project_uuid):
+            folded_want = bridge_daemon._normalise_project_hint(want_project)
+            if want_project and not (
+                folded_want
+                and folded_want in (
+                    bridge_daemon._normalise_project_hint(project_name),
+                    bridge_daemon._normalise_project_hint(project_uuid),
+                )
+            ):
                 problems.append(_draw_preflight_problem(
                     "project-mismatch",
                     f"--project {want_project!r} routed the call, but doc.list "
@@ -23430,7 +23442,6 @@ def _cmd_draw_preflight(args: argparse.Namespace) -> int:
             # the daemon reads BOARDWISE_WRITE_PROJECTS once at construction and
             # no read action exposes it.  The report says so, and `draw apply`
             # remains the final write guard.
-            from .bridge import daemon as bridge_daemon
 
             raw = os.environ.get("BOARDWISE_WRITE_PROJECTS")
             allowed = (

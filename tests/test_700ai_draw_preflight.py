@@ -508,3 +508,74 @@ def test_agent_install_prompt_teaches_the_default_chain(capsys):
         assert claim in block, f"agent install prompt lost {claim!r}"
     # The instructions are inside the copyable block, not after it.
     assert out.index("draw preflight") < end
+
+@pytest.mark.parametrize("hint", ["test v4", "/test v4", "TEST V4"])
+def test_project_hint_slash_and_case_match_window_and_doc_list(
+    tmp_path, monkeypatch, hint,
+):
+    """bridge status reports `test v4` while doc.list reports `/test v4`.
+
+    Both spellings (and case variants) must route and pass identity, matching
+    the daemon's own `_project_hint_matches` folding; with no
+    `BOARDWISE_WRITE_PROJECTS` override, `/test v4` must also pass the default
+    write-authorisation check (`DEFAULT_WRITE_PROJECTS`).
+    """
+    import sys
+
+    monkeypatch.delenv("BOARDWISE_WRITE_PROJECTS", raising=False)
+    monkeypatch.setattr(
+        sys.modules[__name__], "PROJECT",
+        {"name": "/test v4", "uuid": "proj-v4"},
+    )
+    scenario = _install(monkeypatch, {
+        "windows": [{
+            "projectName": "test v4", "projectUuid": "proj-v4",
+            "windowKey": "win-1", "instanceId": "win-1",
+            "connectorVersion": "0.6.0",
+        }],
+    })
+    out = tmp_path / "preflight.json"
+    code = cli.main([
+        "draw", "preflight", "--json", str(out),
+        "--project", hint, "--page", PAGE,
+    ])
+
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    assert code == 0, payload["problems"]
+    assert payload["ok"] is True
+    assert payload["projectName"] == "/test v4"
+    assert {c["id"]: c["ok"] for c in payload["checks"]}["project"] is True
+    assert {c["id"]: c["ok"] for c in payload["checks"]}["write-authorization"] is True
+    assert scenario["calls"]  # exercised the fake bridge, not a shortcut
+
+
+def test_project_mismatch_still_refuses_a_different_focused_project(
+    tmp_path, monkeypatch,
+):
+    """Folding `/` and case must not let a write target a different project."""
+    import sys
+
+    monkeypatch.delenv("BOARDWISE_WRITE_PROJECTS", raising=False)
+    monkeypatch.setattr(
+        sys.modules[__name__], "PROJECT",
+        {"name": "/test v4", "uuid": "proj-v4"},
+    )
+    _install(monkeypatch, {
+        "windows": [{
+            "projectName": "other-proj", "projectUuid": "proj-other",
+            "windowKey": "win-1", "instanceId": "win-1",
+            "connectorVersion": "0.6.0",
+        }],
+    })
+    out = tmp_path / "preflight.json"
+    code = cli.main([
+        "draw", "preflight", "--json", str(out),
+        "--project", "OTHER-PROJ", "--page", PAGE,
+    ])
+
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    assert code == 2
+    assert payload["ok"] is False
+    assert payload["nextCommand"] is None
+    assert [item["code"] for item in payload["problems"]] == ["project-mismatch"]
+
