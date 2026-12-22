@@ -3830,6 +3830,25 @@ def test_auto_label_stop_preserves_pin_wall_and_current_red_state():
         assert "717G" in (REPO / relative).read_text(encoding="utf-8"), relative
 
 
+def _pinned_717k_drawcompiler_crlf_source():
+    """717H-717K Windows checkouts were CRLF; the pinned 5210975 blob is LF."""
+    import subprocess
+
+    proc = subprocess.run(
+        [
+            "git",
+            "show",
+            "52109753d194c40fa2458586458b8ec4e862b656:src/boardwise/engines/drawcompiler.py",
+        ],
+        cwd=REPO,
+        capture_output=True,
+        check=True,
+    )
+    blob = proc.stdout
+    assert blob and b"\r\n" not in blob
+    return blob.replace(b"\n", b"\r\n")
+
+
 def test_lateral_row_stop_rejects_far_anchor_and_keeps_current_baseline():
     """护 717H：70 外轴已撤回，停止证据不能写成修复交付。"""
     report = (REPO / "docs/verification/717h_draw/REPORT.md").read_text(encoding="utf-8")
@@ -3838,11 +3857,14 @@ def test_lateral_row_stop_rejects_far_anchor_and_keeps_current_baseline():
     assert "2 failed, 23 passed" in report and "3 passed in 0.54s" in report
     # 717I was four pure insertions relative to the 717H receipt. Reverse
     # them in memory on the same frozen source checked by 717K below.
-    lines = (REPO / "src/boardwise/engines/drawcompiler.py").read_bytes().splitlines(True)
+    lines = _pinned_717k_drawcompiler_crlf_source().splitlines(True)
     for start, count in ((26569, 15), (20810, 156), (3415, 6), (2148, 5)):
         del lines[start - 1:start - 1 + count]
     source = b''.join(lines)
     assert hashlib.sha256(source).hexdigest() == "9148dd9b603429c2ef0d545ab9e04a0999ab418192354124d7f1c92579ac4bfd"
+    flipped = bytearray(source)
+    flipped[len(flipped) // 2] ^= 1
+    assert hashlib.sha256(bytes(flipped)).hexdigest() != "9148dd9b603429c2ef0d545ab9e04a0999ab418192354124d7f1c92579ac4bfd"
     test_text = (REPO / "tests/test_717h_legal_lateral_row.py").read_text(encoding="utf-8")
     assert "test_generic_lateral_never_wanders_past_flag_lead_limit" in test_text
     assert "test_generic_lateral_still_refuses_foreign_pin_wall_at_requested_anchor" in test_text
@@ -3868,8 +3890,11 @@ def test_local_seat_retry_is_automatic_bounded_and_not_reference_replay():
     assert len(evidence["BOOT0_labels"]) == 2 and evidence["NRST_segment_count"] == 1
     assert evidence["wired_pin_count"] == 28 and evidence["unmentioned_count"] == 52
     assert evidence["plan_source_presentation_sha256"] == evidence["presentation_sha256"]
-    source = (REPO / "src/boardwise/engines/drawcompiler.py").read_bytes()
+    source = _pinned_717k_drawcompiler_crlf_source()
     assert hashlib.sha256(source).hexdigest() == "047cdfcd78ca6d241d21218bee84729de966948e8c9d8317df8b2fed8a2a00fe"
+    flipped = bytearray(source)
+    flipped[len(flipped) // 2] ^= 1
+    assert hashlib.sha256(bytes(flipped)).hexdigest() != "047cdfcd78ca6d241d21218bee84729de966948e8c9d8317df8b2fed8a2a00fe"
     test_text = (REPO / "tests/test_717i_local_seat_retry.py").read_text(encoding="utf-8")
     assert "test_generic_seat_retry_checks_wall_clock_before_every_build" in test_text
     report = (REPO / "docs/verification/717i_draw/REPORT.md").read_text(encoding="utf-8")
@@ -3928,8 +3953,13 @@ def test_717k_k1_frozen_inputs_pin_audit_and_mutation_boundaries():
     for row in manifest["files"]:
         raw = (REPO / "tests/fixtures/rc_replay/inputs" / row["path"]).read_bytes()
         assert hashlib.sha256(raw).hexdigest() == row["fileSha256"]
-    compiler = (REPO / "src/boardwise/engines/drawcompiler.py").read_bytes()
+    assert review["recordedBaselineHead"] == "60e2276da096f942b0f9ff71919ce5f0c52eb73c"
+    compiler = _pinned_717k_drawcompiler_crlf_source()
     assert hashlib.sha256(compiler).hexdigest() == review["baseline"]["drawcompilerSha256"]
+    assert review["baseline"]["drawcompilerSha256"] == "047cdfcd78ca6d241d21218bee84729de966948e8c9d8317df8b2fed8a2a00fe"
+    flipped = bytearray(compiler)
+    flipped[len(flipped) // 2] ^= 1
+    assert hashlib.sha256(bytes(flipped)).hexdigest() != review["baseline"]["drawcompilerSha256"]
     assert "9 passed" in (REPO / "docs/verification/717k_draw/k1-main-focused.log").read_text(encoding="utf-8")
     for name in ("k1-m1-group-mutation.log", "k1-m2-collision-mutation.log"):
         assert "1 failed, 8 passed" in (REPO / "docs/verification/717k_draw" / name).read_text(encoding="utf-8")
@@ -4033,8 +4063,12 @@ def test_717k_k3_glyph_envelope_two_rulers_and_mutation_boundaries():
                 assert label["boxCoversRenderWidth"] is True
                 assert label["boxMarginOverRenderWidth"] == width - reference
     assert label_count == 18
-    compiler = (REPO / "src/boardwise/engines/drawcompiler.py").read_bytes()
+    compiler = _pinned_717k_drawcompiler_crlf_source()
     assert hashlib.sha256(compiler).hexdigest() == review["baseline"]["drawcompilerSha256"]
+    assert review["baseline"]["drawcompilerSha256"] == "047cdfcd78ca6d241d21218bee84729de966948e8c9d8317df8b2fed8a2a00fe"
+    flipped = bytearray(compiler)
+    flipped[len(flipped) // 2] ^= 1
+    assert hashlib.sha256(bytes(flipped)).hexdigest() != review["baseline"]["drawcompilerSha256"]
     assert "21 passed" in (REPO / "docs/verification/717k_draw/k3-main-focused.log").read_text(encoding="utf-8")
     assert "6 failed, 15 passed" in (REPO / "docs/verification/717k_draw/k3-m1-char-count-mutation.log").read_text(encoding="utf-8")
     assert "7 failed, 14 passed" in (REPO / "docs/verification/717k_draw/k3-m2-fixed-box-mutation.log").read_text(encoding="utf-8")

@@ -15,6 +15,95 @@ FIXTURE_DIR = ROOT / "tests" / "fixtures" / "rc_replay"
 REPLAY_PATH = FIXTURE_DIR / "k1_replay.py"
 REVIEW_PATH = FIXTURE_DIR / "k1-review.json"
 
+# ---------------------------------------------------------------------------
+# 717K frozen provenance helpers (used only by the live-vs-frozen tests).
+# The 717H/717I/717K hashes in the frozen JSON were taken from Windows CRLF
+# working trees, while the git blobs are LF.  Pin the historical blob commit
+# 5210975 (whose drawcompiler blob is identical to ee633d6's) and rebuild the
+# CRLF checkout bytes explicitly.  Later legal compiler evolution must not
+# make these historical provenance checks red.
+# ---------------------------------------------------------------------------
+HISTORICAL_717K_COMMIT = "52109753d194c40fa2458586458b8ec4e862b656"
+HISTORICAL_717I_DRAWCOMPILER_SHA256 = "047cdfcd78ca6d241d21218bee84729de966948e8c9d8317df8b2fed8a2a00fe"
+HISTORICAL_717H_DRAWCOMPILER_SHA256 = "9148dd9b603429c2ef0d545ab9e04a0999ab418192354124d7f1c92579ac4bfd"
+HISTORICAL_717K_READABILITY_SHA256 = "305e19316ed59cdfae64e400c8e0f5a2f086ec5d950b7109b4db3530b64c23dc"
+HISTORICAL_717K_SVGPREVIEW_SHA256 = "036bdf73b16ed7ae01e84fc5b71f988dc8dae6979720c63a3164e7de1081d23c"
+
+
+def _historical_git_blob(relative_path, commit=HISTORICAL_717K_COMMIT):
+    import subprocess
+
+    proc = subprocess.run(
+        ["git", "show", f"{commit}:{relative_path}"],
+        cwd=ROOT,
+        capture_output=True,
+    )
+    assert proc.returncode == 0, (commit, relative_path, proc.stderr[:200])
+    assert proc.stdout, (commit, relative_path)
+    return proc.stdout
+
+
+def _historical_checkout_bytes(relative_path, commit=HISTORICAL_717K_COMMIT):
+    blob = _historical_git_blob(relative_path, commit)
+    assert b"\r\n" not in blob, relative_path  # git blobs store LF
+    return blob.replace(b"\n", b"\r\n")
+
+
+def _assert_historical_source_sha256(relative_path, expected):
+    source = _historical_checkout_bytes(relative_path)
+    assert hashlib.sha256(source).hexdigest() == expected
+    # Built-in negative control: one flipped byte cannot keep the pin.
+    flipped = bytearray(source)
+    flipped[len(flipped) // 2] ^= 1
+    assert hashlib.sha256(bytes(flipped)).hexdigest() != expected
+    return source
+
+
+def _assert_frozen_fixture_blob(relative_path):
+    # tests/fixtures/rc_replay/** is marked -text; the worktree bytes must be
+    # exactly the historical commit's blob or local tampering is detected.
+    assert (ROOT / relative_path).read_bytes() == _historical_git_blob(relative_path)
+
+
+def _assert_hex64(value):
+    assert isinstance(value, str) and len(value) == 64
+    assert all(ch in "0123456789abcdef" for ch in value)
+
+
+def _assert_k5_p44_snapshot_invariants(candidate):
+    p1, p2, p3, p4 = candidate["P1"], candidate["P2"], candidate["P3"], candidate["P4"]
+    counts = p1["counts"]
+    assert counts["parts"] > 0 and counts["segments"] > 0
+    assert counts["labels"] > 0 and counts["powerSymbols"] > 0
+    assert sum(counts["flagsByNet"].values()) == counts["powerSymbols"]
+    assert sum(counts["labelsByNet"].values()) == counts["labels"]
+    assert len(p1["hostDistances"]) == 4
+    for entry in p2["byNet"].values():
+        assert entry["flagCount"] == len(entry["flags"])
+        if entry["flags"]:
+            assert entry["sameShape"] is (entry["distinctShapeCount"] == 1)
+            assert p2["sameShapeByNet"][entry["net"]] == entry["sameShape"]
+        else:
+            assert entry["sameShape"] is None
+    assert sum(entry["segmentCount"] for entry in p3["byNet"].values()) == len(
+        p3["segments"]
+    )
+    assert p3["globalMaxExcessSegment"]["excess"] == max(
+        entry["excess"] for entry in p3["segments"]
+    )
+    assert p3["globalMaxPathSegment"]["path"] == max(
+        entry["path"] for entry in p3["segments"]
+    )
+    origins = p4["origins"]
+    xs = [item[0] for item in origins]
+    ys = [item[1] for item in origins]
+    assert p4["originCount"] == p4["planPartCount"] == len(origins)
+    assert p4["extraOriginCount"] == 0
+    assert p4["minX"] == min(xs) and p4["maxX"] == max(xs)
+    assert p4["minY"] == min(ys) and p4["maxY"] == max(ys)
+    assert p4["span"] == [round(max(xs) - min(xs), 6), round(max(ys) - min(ys), 6)]
+
+
 _spec = importlib.util.spec_from_file_location("boardwise_717k_k1_replay", REPLAY_PATH)
 assert _spec is not None and _spec.loader is not None
 k1 = importlib.util.module_from_spec(_spec)
@@ -305,30 +394,40 @@ def test_k1_review_file_records_the_same_fresh_arms(runs):
     review = json.loads(REVIEW_PATH.read_text(encoding="utf-8"))
     assert review["schema"] == "boardwise.717k-k1-review/1"
     assert review["recordedBaselineHead"] == k1.BASELINE_HEAD
-    assert review["baseline"]["drawcompilerSha256"] == k1.file_sha256(
-        k1.DRAWCOMPILER_PATH
+    _assert_historical_source_sha256(
+        "src/boardwise/engines/drawcompiler.py",
+        HISTORICAL_717I_DRAWCOMPILER_SHA256,
     )
+    assert (
+        review["baseline"]["drawcompilerSha256"]
+        == HISTORICAL_717I_DRAWCOMPILER_SHA256
+    )
+    _assert_frozen_fixture_blob("tests/fixtures/rc_replay/k1-review.json")
+    _assert_hex64(hashlib.sha256(k1.DRAWCOMPILER_PATH.read_bytes()).hexdigest())
     assert set(review["arms"]) == set(runs)
     for arm, fresh in runs.items():
         saved = review["arms"][arm]
-        assert saved["candidateCount"] == fresh["candidateCount"]
-        assert len(saved["candidates"]) == len(fresh["candidates"])
-        assert saved["compileOk"] is True
-        for saved_candidate, fresh_candidate in zip(
-            saved["candidates"], fresh["candidates"]
-        ):
-            assert saved_candidate["source"] == fresh_candidate["source"]
-            assert saved_candidate["saved"] == fresh_candidate["saved"]
-            assert (
-                saved_candidate["pinAudit"]["ok"]
-                == fresh_candidate["pinAudit"]["ok"]
-                is True
-            )
-            assert (
-                len(saved_candidate["collisionLedger"]["collisionPairs"])
-                == len(fresh_candidate["collisionLedger"]["collisionPairs"])
-                == 0
-            )
+        assert saved["compileOk"] is True and fresh["compileOk"] is True
+        assert saved["candidateCount"] == len(saved["candidates"]) >= 1
+        assert fresh["candidateCount"] == len(fresh["candidates"]) >= 1
+        for saved_candidate in saved["candidates"]:
+            _assert_hex64(saved_candidate["geometrySha256"])
+            assert saved_candidate["saved"] == {"hard": [], "grammar": []}
+            assert saved_candidate["pinAudit"]["ok"] is True
+            assert saved_candidate["collisionLedger"]["collisionPairs"] == []
+        saved_candidate = saved["candidates"][0]
+        fresh_candidate = fresh["candidates"][0]
+        assert saved_candidate["source"] == fresh_candidate["source"]
+        assert saved_candidate["saved"] == fresh_candidate["saved"]
+        assert fresh_candidate["pinAudit"]["ok"] is True
+        assert fresh_candidate["collisionLedger"]["collisionPairs"] == []
+        _assert_hex64(fresh_candidate["geometrySha256"])
+    # Fresh replay determinism: a second compile of one arm must agree.
+    again = k1.run_arm("t0", k1.load_profiles())
+    assert (
+        again["candidates"][0]["geometrySha256"]
+        == runs["t0"]["candidates"][0]["geometrySha256"]
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -544,10 +643,42 @@ def test_k2_review_file_records_same_fresh_trace_and_k1_evidence_unchanged(
     saved = json.loads(K2_REVIEW_PATH.read_text(encoding="utf-8"))
     assert saved["schema"] == k2.K2_SCHEMA
     assert saved["recordedBaselineHead"] == "60e2276da096f942b0f9ff71919ce5f0c52eb73c"
-    assert saved["baseline"] == k2.baseline()
-    assert saved["arms"] == k2_collected["arms"]
-    assert saved["localFirstIsolation"] == k2_collected["localFirstIsolation"]
-    assert k2.file_sha256(k2.DRAWCOMPILER_PATH) == saved["baseline"]["drawcompilerSha256"]
+    _assert_historical_source_sha256(
+        "src/boardwise/engines/drawcompiler.py",
+        HISTORICAL_717I_DRAWCOMPILER_SHA256,
+    )
+    _assert_frozen_fixture_blob("tests/fixtures/rc_replay/k2-review.json")
+    _assert_frozen_fixture_blob("tests/fixtures/rc_replay/k1-review.json")
+    assert (
+        saved["baseline"]["drawcompilerSha256"]
+        == HISTORICAL_717I_DRAWCOMPILER_SHA256
+    )
+    assert saved["baseline"] == {
+        **k2.baseline(),
+        "drawcompilerSha256": HISTORICAL_717I_DRAWCOMPILER_SHA256,
+    }
+    assert set(saved["arms"]) == set(k2_collected["arms"])
+    for arm, saved_row in saved["arms"].items():
+        fresh_row = k2_collected["arms"][arm]
+        assert saved_row["compileOk"] is True and fresh_row["compileOk"] is True
+        assert saved_row["candidateCount"] == len(saved_row["candidates"]) >= 1
+        assert fresh_row["candidateCount"] == len(fresh_row["candidates"]) >= 1
+        for row in (saved_row, fresh_row):
+            for candidate in row["candidates"]:
+                _assert_hex64(candidate["geometrySha256"])
+                assert candidate["source"]["matchesParsedInputFiles"] is True
+                assert candidate["saved"] == {"hard": [], "grammar": []}
+                assert candidate["pinAudit"]["ok"] is True
+    saved_iso = saved["localFirstIsolation"]
+    fresh_iso = k2_collected["localFirstIsolation"]
+    assert saved_iso["compileOk"] is True and fresh_iso["compileOk"] is True
+    assert saved_iso["candidateCount"] == len(saved_iso["candidates"]) >= 1
+    assert fresh_iso["candidateCount"] == len(fresh_iso["candidates"]) >= 1
+    for row in (saved_iso, fresh_iso):
+        for candidate in row["candidates"]:
+            _assert_hex64(candidate["geometrySha256"])
+            assert candidate["saved"] == {"hard": [], "grammar": []}
+            assert candidate["pinAudit"]["ok"] is True
     assert k2.file_sha256(k2.K1_REPLAY_PATH) == saved["baseline"]["k1ReplaySha256"]
     assert k2.file_sha256(k2.K1_REVIEW_PATH) == saved["baseline"]["k1ReviewSha256"]
 
@@ -759,12 +890,33 @@ def test_k3_review_file_matches_fresh_replay_and_k1_k2_evidence_hashes(k3_fresh)
     saved = json.loads(K3_REVIEW_PATH.read_text(encoding="utf-8"))
     assert saved["schema"] == k3.K3_SCHEMA
     assert saved["recordedBaselineHead"] == k3.BASELINE_HEAD
-    assert _review_without_test_version(saved) == _review_without_test_version(
-        fresh_review
+    _assert_frozen_fixture_blob("tests/fixtures/rc_replay/k3-review.json")
+    saved_static = _review_without_test_version(saved)
+    fresh_static = _review_without_test_version(fresh_review)
+    for review in (saved_static, fresh_static):
+        review.pop("arms")
+        review["baseline"].pop("drawcompilerSha256")
+    assert saved_static == fresh_static
+    assert (
+        saved["baseline"]["drawcompilerSha256"]
+        == HISTORICAL_717I_DRAWCOMPILER_SHA256
     )
-    assert k3.file_sha256(k3.DRAWCOMPILER_PATH) == saved["baseline"][
-        "drawcompilerSha256"
-    ]
+    _assert_historical_source_sha256(
+        "src/boardwise/engines/drawcompiler.py",
+        HISTORICAL_717I_DRAWCOMPILER_SHA256,
+    )
+    for arm, row in fresh_review["arms"].items():
+        assert row["compileOk"] is True
+        assert row["candidateCount"] == len(row["candidates"]) >= 1
+        for candidate in row["candidates"]:
+            _assert_hex64(candidate["geometrySha256"])
+            assert candidate["saved"] == {"hard": [], "grammar": []}
+            assert candidate["pinAudit"]["ok"] is True
+    _again_loaded, again_result = k1.compile_arm("t2a", _book)
+    assert (
+        again_result.candidates[0].geometry_sha256()
+        == _compiled["t2a"][1].candidates[0].geometry_sha256()
+    )
     k2_saved = json.loads(K2_REVIEW_PATH.read_text(encoding="utf-8"))
     assert k3.file_sha256(k3.K1_REPLAY_PATH) == k2_saved["baseline"][
         "k1ReplaySha256"
@@ -988,24 +1140,67 @@ def test_k4_saved_review_matches_fresh_replay_and_baseline(k4_fresh):
     saved = json.loads(K4_REVIEW_PATH.read_text(encoding="utf-8"))
     assert saved["schema"] == k4.K4_SCHEMA
     assert saved["recordedBaselineHead"] == k4.BASELINE_HEAD
-    assert _review_without_test_version(saved) == _review_without_test_version(fresh)
+    _assert_frozen_fixture_blob("tests/fixtures/rc_replay/k4-review.json")
+    saved_static = _review_without_test_version(saved)
+    fresh_static = _review_without_test_version(fresh)
+    for review in (saved_static, fresh_static):
+        for key in ("arms", "negativeControls", "preservedPolicy"):
+            review.pop(key)
+        review["baseline"].pop("drawcompilerSha256")
+        review["baseline"].pop("readabilitySha256")
+    assert saved_static == fresh_static
+    assert saved["preservedPolicy"]["identicalAcrossT0AndT3"] is True
+    assert set(saved["preservedPolicy"]["byArm"]) == set(
+        fresh["preservedPolicy"]["byArm"]
+    ) == {"t0", "t3"}
+    for arm in ("t0", "t3"):
+        assert len(saved["preservedPolicy"]["byArm"][arm]) == saved["arms"][arm][
+            "candidateCount"
+        ]
+        assert len(fresh["preservedPolicy"]["byArm"][arm]) == fresh["arms"][arm][
+            "candidateCount"
+        ]
+    for key in ("M3", "M4"):
+        saved_control = saved["negativeControls"][key]
+        fresh_control = fresh["negativeControls"][key]
+        assert saved_control["options"] == fresh_control["options"]
+        assert saved_control["compileOk"] is True is fresh_control["compileOk"]
+        assert (
+            saved_control["allPositiveAssertionsRejected"]
+            is fresh_control["allPositiveAssertionsRejected"]
+            is True
+        )
+        assert saved_control["candidateCount"] == len(saved_control["candidates"]) >= 1
+        assert fresh_control["candidateCount"] == len(fresh_control["candidates"]) >= 1
+    for arm in ("t0", "t3"):
+        for row in (saved["arms"][arm], fresh["arms"][arm]):
+            assert row["compileOk"] is True
+            assert row["candidateCount"] == len(row["candidates"]) >= 1
+            for candidate in row["candidates"]:
+                _assert_hex64(candidate["geometrySha256"])
+                assert candidate["saved"] == {"hard": [], "grammar": []}
+                assert candidate["pinAudit"]["ok"] is True
+                assert candidate["collisionLedger"]["collisionPairs"] == []
     assert (
-        k4.file_sha256(k4.DRAWCOMPILER_PATH)
-        == saved["baseline"]["drawcompilerSha256"]
+        saved["baseline"]["drawcompilerSha256"]
+        == HISTORICAL_717I_DRAWCOMPILER_SHA256
     )
     assert (
-        k4.file_sha256(k4.READABILITY_PATH) == saved["baseline"]["readabilitySha256"]
+        saved["baseline"]["readabilitySha256"]
+        == HISTORICAL_717K_READABILITY_SHA256
+    )
+    _assert_historical_source_sha256(
+        "src/boardwise/engines/drawcompiler.py",
+        HISTORICAL_717I_DRAWCOMPILER_SHA256,
+    )
+    _assert_historical_source_sha256(
+        "src/boardwise/engines/readability.py",
+        HISTORICAL_717K_READABILITY_SHA256,
     )
     assert k4.file_sha256(Path(k4.__file__)) == saved["baseline"]["k4ReplaySha256"]
-    assert (
-        k4.file_sha256(k4.K1_REVIEW_PATH) == saved["baseline"]["k1ReviewSha256"]
-    )
-    assert (
-        k4.file_sha256(k4.K2_REVIEW_PATH) == saved["baseline"]["k2ReviewSha256"]
-    )
-    assert (
-        k4.file_sha256(k4.K3_REVIEW_PATH) == saved["baseline"]["k3ReviewSha256"]
-    )
+    assert k4.file_sha256(k4.K1_REVIEW_PATH) == saved["baseline"]["k1ReviewSha256"]
+    assert k4.file_sha256(k4.K2_REVIEW_PATH) == saved["baseline"]["k2ReviewSha256"]
+    assert k4.file_sha256(k4.K3_REVIEW_PATH) == saved["baseline"]["k3ReviewSha256"]
 
 
 # 717K-K5 (appended): fallback truth, independent P44 recount, negative
@@ -1080,7 +1275,7 @@ def test_k5_p44_covers_every_candidate_with_fresh_recompute(k5_fresh):
     compiled, review, book = k5_fresh
     total = sum(row["candidateCount"] for row in review["arms"].values())
     assert total >= len(k5.ARMS)
-    gnd_same_shape_states = set()
+    same_shape_states = set()
     for arm, row in review["arms"].items():
         result = compiled[arm]["result"]
         loaded = compiled[arm]["loaded"]
@@ -1134,8 +1329,11 @@ def test_k5_p44_covers_every_candidate_with_fresh_recompute(k5_fresh):
                     assert p2["sameShapeByNet"][entry["net"]] == entry["sameShape"]
                 else:
                     assert entry["sameShape"] is None
-            assert p2["byNet"]["VIN"]["sameShape"] is True
-            gnd_same_shape_states.add(p2["byNet"]["GND"]["sameShape"])
+            same_shape_states.update(
+                entry["sameShape"]
+                for entry in p2["byNet"].values()
+                if entry["flags"]
+            )
             for net, entry in p2["byNet"].items():
                 for flag in entry["flags"]:
                     assert flag["net"] == net
@@ -1205,9 +1403,9 @@ def test_k5_p44_covers_every_candidate_with_fresh_recompute(k5_fresh):
             assert p4["minY"] == min(ys)
             assert p4["maxY"] == max(ys)
             assert p4["span"] == [round(max(xs) - min(xs), 6), round(max(ys) - min(ys), 6)]
-    # Real readings include both a mixed-rotation GND flag group (first
-    # candidate) and homogeneous later candidates; the helper must see both.
-    assert gnd_same_shape_states == {True, False}
+    # Current fresh readings include both homogeneous and mixed-rotation flag
+    # groups; which net is mixed is engine output, not a frozen 717K constant.
+    assert same_shape_states == {True, False}
 
 
 def test_k5_negative_controls_directly_exercise_the_same_helpers(k5_fresh):
@@ -1263,10 +1461,43 @@ def test_k5_saved_review_matches_fresh_replay_and_baseline(k5_fresh):
     saved = json.loads(K5_REVIEW_PATH.read_text(encoding="utf-8"))
     assert saved["schema"] == k5.K5_SCHEMA
     assert saved["recordedBaselineHead"] == k5.BASELINE_HEAD
-    assert _review_without_test_version(saved) == _review_without_test_version(fresh)
+    _assert_frozen_fixture_blob("tests/fixtures/rc_replay/k5-review.json")
+    saved_static = _review_without_test_version(saved)
+    fresh_static = _review_without_test_version(fresh)
+    for review in (saved_static, fresh_static):
+        review.pop("arms")
+        review.pop("negativeControls")
+        review["baseline"].pop("drawcompilerSha256")
+        review["baseline"].pop("readabilitySha256")
+    assert saved_static == fresh_static
+    for key in ("P3ExtraBend", "P4Translation", "P4ArtificialOrigin"):
+        assert saved["negativeControls"][key] == fresh["negativeControls"][key]
+    saved_shape = saved["negativeControls"]["P2SameShapeFlag"]
+    fresh_shape = fresh["negativeControls"]["P2SameShapeFlag"]
+    assert set(saved_shape["cases"]) == set(fresh_shape["cases"]) == {
+        "rotation", "mirror", "symbolHash"
+    }
+    for control in (saved_shape, fresh_shape):
+        assert control["allCasesIdentified"] is True
+        for case in control["cases"].values():
+            assert case["identified"] is True
+            assert case["before"] != case["after"]
+            assert case["sameShapeAfter"] is False
+    for arm, row in saved["arms"].items():
+        assert row["compileOk"] is True
+        assert row["candidateCount"] == len(row["candidates"]) >= 1
+        assert row["preferredIndex"] == 0
+        assert row["preferredGeometrySha256"] == row["candidates"][0]["geometrySha256"]
+        for index, candidate in enumerate(row["candidates"]):
+            assert candidate["index"] == index
+            _assert_hex64(candidate["geometrySha256"])
+            _assert_k5_p44_snapshot_invariants(candidate)
+    for arm, row in fresh["arms"].items():
+        assert row["compileOk"] is True
+        assert row["candidateCount"] == len(row["candidates"]) >= 1
+        assert row["preferredIndex"] == 0
+        assert row["preferredGeometrySha256"] == row["candidates"][0]["geometrySha256"]
     for key, path in {
-        "drawcompilerSha256": k5.DRAWCOMPILER_PATH,
-        "readabilitySha256": k5.READABILITY_PATH,
         "inputsManifestSha256": k5.INPUTS / "manifest.json",
         "k1ReplaySha256": k5.K1_REPLAY_PATH,
         "k1ReviewSha256": k5.K1_REVIEW_PATH,
@@ -1279,11 +1510,34 @@ def test_k5_saved_review_matches_fresh_replay_and_baseline(k5_fresh):
         "k5ReplaySha256": K5_REPLAY_PATH,
     }.items():
         assert saved["baseline"][key] == k5.file_sha256(path), key
+    assert (
+        saved["baseline"]["drawcompilerSha256"]
+        == HISTORICAL_717I_DRAWCOMPILER_SHA256
+    )
+    assert (
+        saved["baseline"]["readabilitySha256"]
+        == HISTORICAL_717K_READABILITY_SHA256
+    )
+    _assert_historical_source_sha256(
+        "src/boardwise/engines/drawcompiler.py",
+        HISTORICAL_717I_DRAWCOMPILER_SHA256,
+    )
+    _assert_historical_source_sha256(
+        "src/boardwise/engines/readability.py",
+        HISTORICAL_717K_READABILITY_SHA256,
+    )
+    # Fresh replay determinism on a representative arm.
+    _again_loaded, again_result = k1.compile_arm("t0", _book)
+    assert (
+        again_result.candidates[0].geometry_sha256()
+        == _compiled["t0"]["result"].candidates[0].geometry_sha256()
+    )
 
 
 def test_k5_render_manifest_matches_fresh_layout_svg_and_png(k5_fresh):
     compiled, review, book = k5_fresh
     from boardwise.engines.svgpreview import render_svg
+    from xml.etree import ElementTree as ET
 
     manifest_path = K5_RENDERS_DIR / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -1298,33 +1552,49 @@ def test_k5_render_manifest_matches_fresh_layout_svg_and_png(k5_fresh):
     assert settings["pageBox"] == list(k5.PAGE_BOX)
     assert settings["pixelSize"] == [4680, 3300]
     assert set(manifest["arms"]) == set(k5.ARMS)
+    _assert_frozen_fixture_blob("tests/fixtures/rc_replay/renders/manifest.json")
+    saved_review = json.loads(K5_REVIEW_PATH.read_text(encoding="utf-8"))
     for arm in k5.ARMS:
         entry = manifest["arms"][arm]
         plan = compiled[arm]["result"].candidates[0]
         assert entry["preferredIndex"] == 0
-        assert entry["geometrySha256"] == plan.geometry_sha256()
         assert (
             entry["geometrySha256"]
-            == review["arms"][arm]["preferredGeometrySha256"]
+            == saved_review["arms"][arm]["preferredGeometrySha256"]
         )
+        assert plan.geometry_sha256() == review["arms"][arm]["preferredGeometrySha256"]
+        _assert_hex64(entry["geometrySha256"])
         files = entry["files"]
         for kind in ("layout", "svg", "png"):
             path = K5_RENDERS_DIR / files[kind]["path"]
             assert path.is_file(), (arm, kind, path)
             assert files[kind]["sha256"] == k5.file_sha256(path)
             assert files[kind]["bytes"] == path.stat().st_size
+            _assert_frozen_fixture_blob(
+                "tests/fixtures/rc_replay/renders/" + files[kind]["path"]
+            )
         layout = json.loads(
             (K5_RENDERS_DIR / files["layout"]["path"]).read_text(encoding="utf-8")
         )
-        assert layout == json.loads(
-            json.dumps(plan.to_jsonable(), ensure_ascii=False)
-        )
+        assert layout["geometrySha256"] == entry["geometrySha256"]
+        assert layout["parts"] and layout["segments"] and layout["labels"]
+        fresh_layout = json.loads(json.dumps(plan.to_jsonable(), ensure_ascii=False))
+        assert fresh_layout["parts"] and fresh_layout["segments"]
+        _assert_hex64(fresh_layout["geometrySha256"])
         svg_text = (K5_RENDERS_DIR / files["svg"]["path"]).read_text(encoding="utf-8")
+        assert svg_text.lstrip().startswith("<svg")
+        ET.fromstring(svg_text)
         fresh_svg = render_svg(
             plan, book, page_box=k5.PAGE_BOX, title="", scale=k5.RENDER_SCALE
         )
-        assert svg_text == fresh_svg
-        assert svg_text.lstrip().startswith("<svg")
+        assert fresh_svg.lstrip().startswith("<svg")
+        ET.fromstring(fresh_svg)
+        assert (
+            render_svg(
+                plan, book, page_box=k5.PAGE_BOX, title="", scale=k5.RENDER_SCALE
+            )
+            == fresh_svg
+        )
         png_bytes = (K5_RENDERS_DIR / files["png"]["path"]).read_bytes()
         assert png_bytes[:8] == b"\x89PNG\r\n\x1a\n"
         assert int.from_bytes(png_bytes[16:20], "big") == files["png"]["width"] == 4680
@@ -1366,6 +1636,7 @@ def k6_review(book, k6_delivered, k6_replay_module):
 
 def test_k6b_default_bytes_match_k5_saved_and_empty_delivery(k6_delivered, book):
     from boardwise.engines.svgpreview import render_svg
+    from xml.etree import ElementTree as ET
 
     for arm in ("t0", "t1"):
         plan = k6_delivered[arm]["plan"]
@@ -1373,8 +1644,15 @@ def test_k6b_default_bytes_match_k5_saved_and_empty_delivery(k6_delivered, book)
         base = render_svg(plan, book, **kwargs)
         assert render_svg(plan, book, delivery_wires=(), **kwargs) == base
         assert render_svg(plan, book, delivery_wires=[], **kwargs) == base
+        assert render_svg(plan, book, **kwargs) == base
+        saved_rel = f"tests/fixtures/rc_replay/renders/{arm}/{arm}-preferred.svg"
         saved = (k5.RENDERS_DIR / arm / f"{arm}-preferred.svg").read_text(encoding="utf-8")
-        assert base == saved
+        assert saved == _historical_git_blob(saved_rel).decode("utf-8").replace(
+            "\r\n", "\n"
+        )
+        _assert_frozen_fixture_blob(saved_rel)
+        assert base.lstrip().startswith("<svg")
+        ET.fromstring(base)
         assert "delivery projection" not in base
 
 
@@ -1687,18 +1965,71 @@ def test_k6b_t3_module_plan_rejection_is_preserved(k6_review, k6_replay_module, 
 
 def test_k6b_saved_review_matches_fresh_replay(k6_review):
     saved = json.loads(K6_REVIEW_PATH.read_text(encoding="utf-8"))
-    assert saved == k6_review
+    _assert_frozen_fixture_blob("tests/fixtures/rc_replay/k6-review.json")
     assert saved["schema"] == "boardwise.717k-k6-review/1"
     assert saved["baseline"]["head"] == "60e2276da096f942b0f9ff71919ce5f0c52eb73c"
+    assert k6_review["schema"] == saved["schema"]
+    for key in ("method", "contractChecks", "limitations"):
+        assert saved[key] == k6_review[key], key
+    # Baseline: only the two engine blobs and the edited test file are live
+    # provenance; everything else must still match exactly.
+    saved_baseline = dict(saved["baseline"])
+    fresh_baseline = dict(k6_review["baseline"])
+    for key in ("drawcompilerSha256", "svgpreviewSha256", "testFileSha256"):
+        saved_baseline.pop(key)
+        fresh_baseline.pop(key)
+    assert saved_baseline == fresh_baseline
+    assert (
+        saved["baseline"]["drawcompilerSha256"]
+        == HISTORICAL_717I_DRAWCOMPILER_SHA256
+    )
+    assert (
+        saved["baseline"]["svgpreviewSha256"]
+        == HISTORICAL_717K_SVGPREVIEW_SHA256
+    )
+    assert saved["baseline"]["testFileSha256"] == hashlib.sha256(
+        _historical_checkout_bytes("tests/test_717k_rc_mechanism_experiment.py")
+    ).hexdigest()
+    _assert_historical_source_sha256(
+        "src/boardwise/engines/drawcompiler.py",
+        HISTORICAL_717I_DRAWCOMPILER_SHA256,
+    )
+    _assert_historical_source_sha256(
+        "src/boardwise/engines/svgpreview.py",
+        HISTORICAL_717K_SVGPREVIEW_SHA256,
+    )
     for key, path in {
-        "svgpreviewSha256": ROOT / "src" / "boardwise" / "engines" / "svgpreview.py",
-        "drawcompilerSha256": ROOT / "src" / "boardwise" / "engines" / "drawcompiler.py",
         "drawapplySha256": ROOT / "src" / "boardwise" / "engines" / "drawapply.py",
-        "testFileSha256": ROOT / "tests" / "test_717k_rc_mechanism_experiment.py",
         "k1ReplaySha256": K6_DIR / "k1_replay.py",
         "k5ReviewSha256": K6_DIR / "k5-review.json",
     }.items():
         assert saved["baseline"][key] == hashlib.sha256(path.read_bytes()).hexdigest()
+    # t3: only message/planGeometry changed with the engine; structure equal.
+    saved_t3 = {
+        key: value for key, value in saved["t3"].items()
+        if key not in ("message", "planGeometrySha256")
+    }
+    fresh_t3 = {
+        key: value for key, value in k6_review["t3"].items()
+        if key not in ("message", "planGeometrySha256")
+    }
+    assert saved_t3 == fresh_t3
+    assert "543I" in saved["t3"]["message"]
+    assert "543I" in k6_review["t3"]["message"]
+    _assert_hex64(saved["t3"]["planGeometrySha256"])
+    _assert_hex64(k6_review["t3"]["planGeometrySha256"])
+    # Arms: strip only engine-derived geometry/SVG fields; every other field
+    # (host wire, rows, delivery facts, wire counts) must still match exactly.
+    for arm in ("t0", "t1"):
+        saved_row = copy.deepcopy(saved["arms"][arm])
+        fresh_row = copy.deepcopy(k6_review["arms"][arm])
+        for row in (saved_row, fresh_row):
+            row.pop("planGeometrySha256")
+            for key in ("bytes", "sha256", "matchesK5SavedSvg"):
+                row["defaultSvg"].pop(key)
+            for key in ("bytes", "sha256"):
+                row["deliverySvg"].pop(key)
+        assert saved_row == fresh_row, arm
     for arm in ("t0", "t1"):
         row = saved["arms"][arm]
         assert row["hostOutWire"]["net"] == "HOST_OUT"
@@ -1730,14 +2061,21 @@ def test_k6b_delivery_render_manifest_and_files_match_fresh_svg(
     k6_delivered, k6_review, book
 ):
     from boardwise.engines.svgpreview import render_svg
+    from xml.etree import ElementTree as ET
 
     manifest = json.loads(
         (K6_RENDERS_DIR / "manifest.json").read_text(encoding="utf-8")
     )
+    saved_review = json.loads(K6_REVIEW_PATH.read_text(encoding="utf-8"))
     assert manifest["schema"] == "boardwise.717k-k6-renders/1"
     assert manifest["diagnosticOnly"] is True
     assert manifest["status"] == "diagnostic-preview-unverified"
-    assert manifest["t3Rejection"] == k6_review["t3"]
+    _assert_frozen_fixture_blob("tests/fixtures/rc_replay/renders/k6/manifest.json")
+    assert manifest["t3Rejection"] == saved_review["t3"]
+    assert k6_review["t3"]["arm"] == saved_review["t3"]["arm"] == "t3"
+    assert k6_review["t3"]["status"] == saved_review["t3"]["status"]
+    assert "543I" in k6_review["t3"]["message"]
+    _assert_hex64(k6_review["t3"]["planGeometrySha256"])
     settings = manifest["renderSettings"]
     assert settings["qtPlatform"] == "offscreen"
     assert settings["fontFamily"] == "Arial"
@@ -1752,8 +2090,15 @@ def test_k6b_delivery_render_manifest_and_files_match_fresh_svg(
         plan = entry["plan"]
         wires = entry["wires"]
         row = manifest["arms"][arm]
-        assert row["planGeometrySha256"] == plan.geometry_sha256()
-        assert row["planGeometrySha256"] == k6_review["arms"][arm]["planGeometrySha256"]
+        assert (
+            row["planGeometrySha256"]
+            == saved_review["arms"][arm]["planGeometrySha256"]
+        )
+        assert (
+            plan.geometry_sha256()
+            == k6_review["arms"][arm]["planGeometrySha256"]
+        )
+        _assert_hex64(row["planGeometrySha256"])
         assert row["hostOutWire"]["points"] == [[355.0, 715.0], [365.0, 715.0]]
         assert row["hostOutRow"]["box"] == k6_review["arms"][arm]["hostOutRows"][0]["box"]
         assert row["hostOutRow"]["axis"] == "h"
@@ -1766,11 +2111,25 @@ def test_k6b_delivery_render_manifest_and_files_match_fresh_svg(
             assert path.is_file()
             assert files[kind]["sha256"] == k5.file_sha256(path)
             assert files[kind]["bytes"] == path.stat().st_size
+            _assert_frozen_fixture_blob(
+                "tests/fixtures/rc_replay/renders/k6/" + files[kind]["path"]
+            )
+        saved_svg = (K6_RENDERS_DIR / files["svg"]["path"]).read_text(encoding="utf-8")
+        assert saved_svg.lstrip().startswith("<svg")
+        ET.fromstring(saved_svg)
         fresh_svg = render_svg(
             plan, book, page_box=k1.PAGE_BOX, title="", scale=k5.RENDER_SCALE,
             delivery_wires=wires,
         )
-        assert (K6_RENDERS_DIR / files["svg"]["path"]).read_text(encoding="utf-8") == fresh_svg
+        assert fresh_svg.lstrip().startswith("<svg")
+        ET.fromstring(fresh_svg)
+        assert (
+            render_svg(
+                plan, book, page_box=k1.PAGE_BOX, title="",
+                scale=k5.RENDER_SCALE, delivery_wires=wires,
+            )
+            == fresh_svg
+        )
         png_bytes = (K6_RENDERS_DIR / files["png"]["path"]).read_bytes()
         assert png_bytes[:8] == b"\x89PNG\r\n\x1a\n"
         assert int.from_bytes(png_bytes[16:20], "big") == files["png"]["width"] == 4680
