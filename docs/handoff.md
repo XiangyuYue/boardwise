@@ -65,7 +65,7 @@
 
 | 铁律 | 权威件 |
 |---|---|
-| **分区 git 纪律**：主仓/main 的 commit/合并/push 逐次经岳点头（主仓 commit 一次性令牌核销）；派单任务 worktree 非 main 分支内按 `.boardwise-task.json` 白名单可自主小批 commit（禁 `-A`）；禁 `checkout --`/`restore`/`reset --hard`；**删除一律进回收站**（禁 `rm`/`rm -f`/`unlink`） | `AGENTS.md` §红线与 Swarm 硬约束；`tools/check_git_governance.py`；SKILL.md §7 |
+| **分区 git 纪律**（岳 2026-12-22 晚更新）：本地 `main` 的 commit/合入本地 `main` 由主代理/Integrator 按既定任务自主执行并逐笔核销一次性令牌（不再逐次经岳点头），**push 到远端仍逐次经岳批准**；派单任务 worktree 非 main 分支内按 `.boardwise-task.json` 白名单可自主小批 commit（禁 `-A`，Worker 禁碰 main）；禁 `checkout --`/`restore`/`reset --hard`；**删除一律进回收站**（禁 `rm`/`rm -f`/`unlink`） | `AGENTS.md` §红线与 Swarm 硬约束；`tools/check_git_governance.py`；SKILL.md §7 |
 | 真机写操作前：**R1 身份判定**（`doc.list` 焦点工程名与任务书**逐字一致**）/ **R2 事故申报**（证据不足只许报「异常待裁」）/ **R3 找不到 ≠ 已清** | SKILL.md §4；`tasks/012-basic-experience.md` |
 | 只碰任务书**逐字点名**的测试工程；真实工程是禁地（`CH340G.eprj2` 等一律不许写） | SKILL.md §4 |
 | 工程容器文件（`.epro2/.eprj2/.eprj3/.epru/.esch/.epcb`）**永不入库**，派生副本同罪 | SKILL.md §4 R4；`tools/check_repo_hygiene.py` |

@@ -138,7 +138,7 @@ boardwise CLI（`boardwise bridge call …`，短命进程）
   ……以及一切真实工程。`tasks/012` 曾把 `test2` 与 CH340G 一并列为禁写，口径以**当前任务书**
   为准；任务书没点名 = 不许写，不靠猜。
 - 写动作一律带 `pageUuid`（守卫实测拦下过两次错位写，见坑 1）。
-- 破坏性/外向型操作（删除、推送、发布）先确认再动手；主仓与 main 的 commit/合并/push 逐次经xianyuyijinban点头（worktree 分支白名单内自主 commit 按 §7 分区 git 纪律）。
+- 破坏性/外向型操作（删除、推送、发布）先确认再动手；主仓与 main 的本地 commit/合入由主代理/Integrator 按岳 2026-12-22 晚授权自主执行（一次性令牌核销），push 一律逐次经xianyuyijinban点头批准（worktree 分支白名单内自主 commit 按 §7 分区 git 纪律）。
 
 **R4 工程文件永不入库（2026-09-26 起，公司板红线）**：真实工程容器
 （`.epro2/.eprj2/.eprj3/.epru/.esch/.epcb`）**一律不 commit**——公司板进公开仓库 =
@@ -258,7 +258,7 @@ boardwise CLI（`boardwise bridge call …`，短命进程）
 
 ## 7. 红线（开发/测试，改代码也照办）
 
-- **分区 git 纪律（岳 2026-12-22 定）**：主仓主工作树、`main` 分支、游离 HEAD 的 `commit` 以及合入 `main`、`push` 一律逐次经xianyuyijinban点头，主仓 `commit` 用一次性令牌钩子核销（流程见仓库根 `AGENTS.md`）。在派单点名的任务 worktree 非 `main` 分支内，允许按 `.boardwise-task.json` 白名单自主小批 `git add <具体文件>` / `git commit`（禁 `-A`/`.`、禁提交清单本身、禁共享热文件）。禁 `git checkout --`/`git restore`/`reset --hard`/`clean`/`stash`；`worktree remove/prune` 与删分支逐次经xianyuyijinban点头。
+- **分区 git 纪律（岳 2026-12-22 定，晚批本地免逐次点头）**：主仓主工作树、`main` 分支、游离 HEAD 的本地 `commit` 以及任务分支合入本地 `main` 由主代理/Integrator 按既定任务自主执行，逐笔用一次性令牌钩子核销（`--approve-main-commit --note`，见 `AGENTS.md`）；**`push` 到远端一律逐次经xianyuyijinban批准**（功能追平后再推）。Worker 在派单任务 worktree 非 `main` 分支内按 `.boardwise-task.json` 白名单自主小批 `git add <具体文件>` / `git commit`（禁 `-A`/`.`、禁空提交、禁提交清单本身、禁共享热文件、禁自行合 `main`）。禁 `git checkout --`/`git restore`/`reset --hard`/`clean`/`stash`；删分支与未合入/他人 worktree 清理仍逐次经xianyuyijinban批准，已合入且核验干净的任务 worktree 由 Integrator 及时回收（见 `AGENTS.md`）。
 - 仓库内先看 `.venv/Scripts/python.exe tools/release_check.py report`，分级范围见 `AGENTS.md`「测试成本与全量闸」。
   L0 `quick` 点名用例，L1 `focused` 关联回归，普通补丁默认 L2 `release`，重大变更或集成经明确授权才跑 L3 `full`。
   pytest 必带独立 `--basetemp=.tmp_pt_<批名>`，入口自动分配。环境修复只复测失败项和关联用例，用 `retry-failed <轮次>`。

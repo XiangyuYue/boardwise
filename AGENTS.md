@@ -64,8 +64,7 @@
 ## 红线
 
 1. **分区 git 纪律（岳 2026-12-22 定）**：主仓主工作树（无论哪个分支）、`main` 分支、游离 HEAD 的 `commit`
-   以及合入 `main`、`push` 一律逐次经用户点头；主仓 `commit` 由主代理在岳点头后签发**一次性令牌**
-   （`pre-commit` 校验暂存清单与 HEAD 完全匹配后立即核销，见 `tools/check_git_governance.py`）。
+1. **分区 git 纪律（岳 2026-12-22 晚更新）**：主仓主工作树（无论哪个分支）、`main` 分支、游离 HEAD 的本地 `commit` 以及任务分支合入本地 `main` **不再逐次经用户点头**，由主代理 / 唯一 Integrator 按既定任务自主执行，**仍逐笔签发一次性令牌**（`tools/check_git_governance.py --approve-main-commit --note`，`pre-commit` 校验暂存清单与 HEAD 完全匹配后立即核销）；**`push` 到远端一律逐次经用户批准**（岳明确等功能追平后再推）。
    **在派单点名的任务 worktree 非 `main` 分支内，允许按 `.boardwise-task.json` 白名单自主小批 `git add <具体文件>` /
    `git commit`**（禁 `git add -A` / `git add .`、禁空提交、禁提交 `.boardwise-task.json` 本身）。任何分支禁
    `git checkout --` / `git restore` / `git reset --hard` / `git clean` / `git stash` 动他人改动。

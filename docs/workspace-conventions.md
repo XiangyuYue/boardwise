@@ -93,5 +93,5 @@ swarm/任务 worktree，由 Integrator 在合入核验与 `mark-merged` 后及�
 2. Worker 在 worktree 内按白名单小批 `git add <具体文件>` + `git commit`（分支内自主，不打扰岳），用 `python tools/swarm_task.py run-tests --mode focused ...` 跑聚焦测试与变异；长任务周期 `heartbeat`。
 3. 完工运行 `python tools/swarm_task.py closeout`（或 `check_git_governance.py --closeout`）：`ok=true` 时账本状态为 `ready_for_integration`，交卷附 JSON 收据与 commit SHA 区间；`ok=false` 只能交停止/未验收交接。
 4. Integrator 收齐一批 ready 任务，持 `integration` 互斥锁逐个（或按已验证顺序）在干净集成环境合并最新 `main` 并跑受影响 L1/L2 回归与主代理变异复验；把 `TASKMAP`/`PROGRESS` 等台账更新作为独立小步一并提交；冲突或测试红退回对应任务分支修复，不由 Integrator 盲目硬揉。
-5. Integrator 向岳呈报本批拟合入分支、diff 统计、测试与变异读数、台账改动；**岳点头后**执行 `main` 合并与 `push`（非快进 merge 需要 commit 时走一次性令牌或 `--ff-only` 线性合入），随后 `mark-merged` 释放各任务文件域占用。
+5. Integrator 在本地核验拟合入分支的 diff、测试与变异读数、台账改动（按岳 2026-12-22 晚授权，**本地合入 `main` 不再逐次等岳点头**；本地 `main` commit/merge 用一次性令牌或 `--ff-only`），执行 `mark-merged` 释放各任务文件域占用，随后及时回收已合入且核验干净的任务 worktree；**`push` 到远端仍逐次报岳批准**。
 6. Integrator 在合入核验与 `mark-merged` 后，对已合入 `main` 且 `git status --porcelain` 为空、无未跟踪非忽略文件、无独有未备份证据的 swarm/任务 worktree，先核对独有 ignored 备份（有需要先拷出并 SHA-256 核对），再及时将目录整体送 Windows 回收站并 `git worktree prune`（或 `git worktree remove`，绝不 `--force` 强删、不用 `rm`）；删分支、未合入或含未提交/未跟踪独有内容的 worktree、外部或旧实验 worktree 仍逐次报岳批准，绝不自动回收他人 worktree。
