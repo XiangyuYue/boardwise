@@ -625,6 +625,9 @@ class SeriesSeatTemplate:
     #: leaving it in place keeps the hard violation and the named refusal.
     yield_parts: frozenset[str] | None = None
     pitch_source: str = "ordinary-seed"
+    #: A complete isolated inline arm seats its first candidate at zero lane
+    #: while keeping the ordinary measured pitch, obstacles and checks.
+    inline: bool = False
 
     def __post_init__(self) -> None:
         if not self.branch_id:
@@ -4265,7 +4268,7 @@ def _bind_one_series_plan(
     # topology page at `labels[3]`. With no corridor stated the seed lane is the
     # only candidate and the answer is the pre-548D3B one, value for value.
     chosen, refusal = _choose_series_lane(
-        request, template, seed, build, lane,
+        request, template, seed, build, 0.0 if template.inline else lane,
     )
     if refusal is not None:
         return _series_refusal_plan(template, *refusal)

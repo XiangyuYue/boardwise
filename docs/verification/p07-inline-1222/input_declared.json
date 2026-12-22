@@ -1,0 +1,205 @@
+{
+  "circuit": {
+    "parts": [
+      {
+        "id": "U1",
+        "symbolRef": "IC1",
+        "value": "X"
+      },
+      {
+        "id": "R1",
+        "symbolRef": "RES",
+        "value": "1k"
+      },
+      {
+        "id": "R2",
+        "symbolRef": "RES",
+        "value": "1k"
+      }
+    ],
+    "nets": [
+      {
+        "id": "OUT",
+        "class": "signal",
+        "members": [
+          "U1.1",
+          "R1.1"
+        ]
+      },
+      {
+        "id": "MID",
+        "class": "signal",
+        "members": [
+          "R1.2",
+          "R2.1"
+        ]
+      },
+      {
+        "id": "GND",
+        "class": "gnd",
+        "members": [
+          "R2.2"
+        ]
+      }
+    ]
+  },
+  "profiles": {
+    "IC1": {
+      "symbolRef": "IC1",
+      "title": "IC1",
+      "body": [
+        -10,
+        -5,
+        40,
+        5
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "OUT",
+          "tip": [
+            50,
+            0
+          ],
+          "direction": "right",
+          "length": 10
+        }
+      ],
+      "source": "offline normalized symbol measurements; no native text calibration"
+    },
+    "RES": {
+      "symbolRef": "RES",
+      "title": "RES",
+      "body": [
+        -10,
+        -4,
+        10,
+        4
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "1",
+          "tip": [
+            -20,
+            0
+          ],
+          "direction": "left",
+          "length": 10
+        },
+        {
+          "number": "2",
+          "name": "2",
+          "tip": [
+            20,
+            0
+          ],
+          "direction": "right",
+          "length": 10
+        }
+      ],
+      "source": "offline normalized symbol measurements; no native text calibration"
+    },
+    "PWR-GND": {
+      "symbolRef": "PWR-GND",
+      "title": "PWR-GND",
+      "body": [
+        -10,
+        -19,
+        10,
+        0
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "Pin1",
+          "tip": [
+            0,
+            0
+          ],
+          "direction": "up"
+        }
+      ],
+      "source": "offline normalized symbol measurements; no native text calibration"
+    },
+    "PWR-VCC": {
+      "symbolRef": "PWR-VCC",
+      "title": "PWR-VCC",
+      "body": [
+        -5,
+        0,
+        5,
+        10
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "Pin1",
+          "tip": [
+            0,
+            0
+          ],
+          "direction": "down"
+        }
+      ],
+      "source": "offline normalized symbol measurements; no native text calibration"
+    }
+  },
+  "presentation": {
+    "grammarRef": "mixed-island",
+    "modules": [
+      {
+        "id": "BLK",
+        "core": "U1",
+        "parts": [
+          "U1",
+          "R1",
+          "R2"
+        ]
+      }
+    ],
+    "labelPolicy": {
+      "highFanout": "wire"
+    },
+    "seriesBranches": [
+      {
+        "id": "output-leg",
+        "from": "OUT",
+        "parts": [
+          "R1",
+          "R2"
+        ],
+        "middleNet": "MID",
+        "to": "GND"
+      }
+    ]
+  },
+  "first_presentation": {
+    "grammarRef": "mixed-island",
+    "modules": [
+      {
+        "id": "BLK",
+        "core": "U1",
+        "parts": [
+          "U1",
+          "R1",
+          "R2"
+        ]
+      }
+    ]
+  },
+  "page_box": [
+    0,
+    0,
+    1170,
+    825
+  ],
+  "compile_budget": {
+    "min_candidates": 1,
+    "max_candidates": 1,
+    "spacing_ladder": [
+      1.0
+    ],
+    "time_budget_s": 5
+  }
+}
