@@ -1971,11 +1971,15 @@ def test_k6b_saved_review_matches_fresh_replay(k6_review):
     assert k6_review["schema"] == saved["schema"]
     for key in ("method", "contractChecks", "limitations"):
         assert saved[key] == k6_review[key], key
-    # Baseline: only the two engine blobs and the edited test file are live
-    # provenance; everything else must still match exactly.
+    # Baseline: drawcompiler/svgpreview/drawapply are historical byte pins
+    # (checkout-eol sensitive), and the edited test file is live provenance;
+    # everything else must still match exactly.
     saved_baseline = dict(saved["baseline"])
     fresh_baseline = dict(k6_review["baseline"])
-    for key in ("drawcompilerSha256", "svgpreviewSha256", "testFileSha256"):
+    for key in (
+        "drawcompilerSha256", "svgpreviewSha256", "drawapplySha256",
+        "testFileSha256",
+    ):
         saved_baseline.pop(key)
         fresh_baseline.pop(key)
     assert saved_baseline == fresh_baseline
@@ -1998,8 +2002,11 @@ def test_k6b_saved_review_matches_fresh_replay(k6_review):
         "src/boardwise/engines/svgpreview.py",
         HISTORICAL_717K_SVGPREVIEW_SHA256,
     )
+    _assert_historical_source_sha256(
+        "src/boardwise/engines/drawapply.py",
+        saved["baseline"]["drawapplySha256"],
+    )
     for key, path in {
-        "drawapplySha256": ROOT / "src" / "boardwise" / "engines" / "drawapply.py",
         "k1ReplaySha256": K6_DIR / "k1_replay.py",
         "k5ReviewSha256": K6_DIR / "k5-review.json",
     }.items():

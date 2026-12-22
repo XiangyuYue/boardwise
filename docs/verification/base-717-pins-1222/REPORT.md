@@ -18,7 +18,7 @@
 - `ee633d60abe73f02b129e6c05b2e6d730105f3ba` 与 `52109753d194c40fa2458586458b8ec4e862b656` 的 drawcompiler blob 相同：LF 原始字节 SHA-256 = `91299c0cb194ac544470d1778649f65c0802c18c824fe04b174dc2c7b822230a`（1,659,308 bytes）。这两处是 717I 编译器首次进入 git 的提交；`5210975` 同时提交了全部 `tests/fixtures/rc_replay/**`。
 - 把该 LF blob 按 Windows 检出还原为 CRLF（`replace(b"\n", b"\r\n")`，1,694,847 bytes）后 SHA-256 = **`047cdfcd78ca6d241d21218bee84729de966948e8c9d8317df8b2fed8a2a00fe`**，与 717I/717K 记录完全一致。
 - 在这份 CRLF 字节上按原 4 组 `(26569,15),(20810,156),(3415,6),(2148,5)` 删除（原偏移未改）后，1,687,014 bytes，SHA-256 = **`9148dd9b603429c2ef0d545ab9e04a0999ab418192354124d7f1c92579ac4bfd`**，与 717H 报告一致。
-- 同法：`5210975` 的 `readability.py` CRLF SHA-256 = `305e19316ed59cdfae64e400c8e0f5a2f086ec5d950b7109b4db3530b64c23dc`；`svgpreview.py` CRLF SHA-256 = `036bdf73b16ed7ae01e84fc5b71f988dc8dae6979720c63a3164e7de1081d23c`；`drawapply.py` 未变（当前/历史均为 `79f1dce9…`）。
+- 同法：`5210975` 的 `readability.py` CRLF SHA-256 = `305e19316ed59cdfae64e400c8e0f5a2f086ec5d950b7109b4db3530b64c23dc`；`svgpreview.py` CRLF SHA-256 = `036bdf73b16ed7ae01e84fc5b71f988dc8dae6979720c63a3164e7de1081d23c`；`drawapply.py` 的 LF git blob（及主仓当前 LF 文件）SHA-256 = `e7be80f99ebf38666ed2c76a41e39c25273f22d6b5233b1d64fdc1815a6ed42f`，其 CRLF 工作树字节（及原冻结保存值）SHA-256 = `79f1dce9403de6751a2b9270af9e1432a157c907712e3c9bec8e07ec57ebeaf7`。
 
 **关键事实**：原期望哈希不是 git LF blob 的哈希，而是 717H–717K 在 Windows 上检出的 CRLF 工作树字节哈希。直接 `git show` 得 LF（`91299c…`），所以全历史扫描找不到 `047cdfcd…`；必须显式还原 CRLF 才能复现原常数。原测试的 4 组行号切片也是在 CRLF 字节上成立。历史 fixture 自 717K 提交后从未变过：`tests/fixtures/rc_replay/**` 全部 47 个文件与 `5210975` blob 字节相同。
 
@@ -98,5 +98,17 @@
 | `tests/test_agent_governance.py`（focused 600） | `23 passed in 28.50s` / `L1 focused passed 29.04s` | 0 |
 
 注：把 717i 与 717h 放在同一条 `run-tests` 命令时，日志只显示第一个目标 `tests/test_717i_local_seat_retry.py`（13 passed，RC=0）；随后单独补跑了 717h（3 passed，RC=0）。相邻文件均无既有基线红，未修改这两个文件。
+
+## 续跑补记：合并后 drawapply 的 LF/CRLF 检出差异
+
+主代理把本分支与 p07 分支合入本地 `main`（merge `ceff21d`、`c8cc399`）后，在主仓工作树跑 `test_717k_rc_mechanism_experiment.py` 出现 `1 failed, 42 passed`：`test_k6b_saved_review_matches_fresh_replay` 的 `drawapplySha256` 为 `e7be80f9…`（主仓 LF 文件）而冻结保存值为 `79f1dce9…`。根因：`git worktree add` 把本 worktree 的 `drawapply.py` 以 CRLF 检出（`79f1dce9…`，恰好等于冻结保存的 CRLF 哈希），主仓该文件是未变动的 LF 检出（`e7be80f9…` = 5210975 git blob 的 LF 哈希）；原测试直接拿当前文件字节哈希去比冻结值，只在 CRLF worktree 下偶然通过。
+
+修复（仅改 `test_k6b_saved_review_matches_fresh_replay`）：baseline 剥离 key 元组加入 `drawapplySha256`（与 drawcompiler/svgpreview/testFileSha256 共 4 个 key 同步 pop，其余键仍严格相等）；删除当前文件 `drawapply.py` 哈希比较；改为 `_assert_historical_source_sha256("src/boardwise/engines/drawapply.py", saved["baseline"]["drawapplySha256"])`，用 5210975 blob 的 CRLF 还原字节与冻结值互证（带内置一字节翻转负控），未新硬编码 `79f1dce9…` 常量；`k1ReplaySha256`/`k5ReviewSha256` fixture 原始字节断言保留。
+
+双态实测（均 `run-tests`）：
+
+- **Step A（改测试前复现）**：把 worktree `drawapply.py` 转成 LF，SHA-256 = `e7be80f99ebf38666ed2c76a41e39c25273f22d6b5233b1d64fdc1815a6ed42f`；单节点 `test_k6b_saved_review_matches_fresh_replay` → `1 failed in 4.47s`，`STEP_A_RC=1`。
+- **Step B（LF 主仓态）**：保持 LF，整文件 `tests/test_717k_rc_mechanism_experiment.py` → `43 passed in 34.93s`，`STEP_B_RC=0`。
+- **Step C（还原 CRLF worktree 态）**：用备份 `Copy-Item` 还原 `drawapply.py`，SHA-256 回到 `79F1DCE9403DE6751A2B9270AF9E1432A157C907712E3C9BEC8E07EC57EBEAF7`（与原始一致）；整文件 → `43 passed in 35.47s`，`STEP_C_RC=0`；`git diff --exit-code -- src tests/fixtures` 退出 0。
 
 未跑 L2/L3/全量 pytest；未碰 bridge/daemon/真机；未改 `tests/fixtures/**`、`docs/verification/717{h,i,j,k}_draw/**`、`evidence/**`、任何其它测试/辅助模块/生产源码（除 M1 临时变异并已还原）。临时脚本、备份和日志只在 gitignored `.tmp_base_717_1222/`。
