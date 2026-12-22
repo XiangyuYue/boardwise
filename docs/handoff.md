@@ -42,6 +42,7 @@
 | **共享平台与迁移** | shared parser/model/bridge/core/CLI 改动走集成锁；Kimi Code → dsh 深度 harness 化为 2027-03 方向记录（见 roadmap §9） | [`tasks/shared-platform.md`](../tasks/shared-platform.md)、迁移方案 Q1–Q14 待岳裁 |
 
 - 改 `drawcompiler.py` / `pagecompiler.py` / `placement.py` 之后必须重录引擎证据（命令见「怎么干活」）。
+- **12-19 周六拍板的多代理三阶段方向**：主代理统筹，单图按 `01 规划 → 02 整图绘制 → 03 独立审查` 串行换上下文（不按模块并行拆代理），报告与独立验收分离、靠共享文档交接；审查线嵌 01/02/03 三阶段复用；「画出来」与「画对」职责分栏。整理件见 [draw-staged-collaboration-contract.md](draw-staged-collaboration-contract.md) 与 `docs/roadmap.md` §4C。注意它目前是**本地离线合同与回放验证**（本地 `evidence/draw-contract-7e99/`），未接生产 CLI / DSH 自动调度，P4 留出扩投门槛未达；与上面未合入的 `boardwise_draw_workflow` 不是同一件事。
 - 2026-11-30 收口的历史洞表只剩需扩模型的旧候选（`628A-02` 绕组分界、`626A-03` ROLES 词表、`H639B-2` straight 字段），明细查 `evidence/FIXLINE/README.md`，**别拿旧清单直接开工，先核对最新代码与 `tasks/TASKMAP.md`**。
 
 ## 先读哪几份（入口路由）

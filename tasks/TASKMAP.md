@@ -520,6 +520,7 @@
 | 编号 | 主题 | 状态 | 证据/任务书路径 |
 |---|---|---|---|
 | doc-wave1 | Swarm 治理基座与第一批 11 份臃肿文档清理（7 个子任务、跟踪归档与 85 项新守卫测试） | 已落 | 基座 `9e93f89`、清理合入 `290acc14`；归档在 `docs/archive/*-2026-12.md`；测试 `tests/test_doc_wave1_*_cleanup.py` |
+| draw-stage-contract | 12-19 周六拍板的多代理三阶段协作合同、审查线嵌入与 P1–P5 阶段方向整理入跟踪文档 | 已落（文档与离线空跑） | [三阶段协作合同与阶段方向](../docs/draw-staged-collaboration-contract.md)；本地离线包 `evidence/draw-contract-7e99/`（未接生产调度） |
 | 068Q | 0.6.8 审查质量与可复现性，含覆盖、工具、评估、范围和报告五项 | 在途 | [审查质量计划](review_quality_068.md) |
 | 068Q1a | Q1、Q3 首批，晶振与 LED 对照、回流路径证据和可复跑评测 | 工作树 | [首批合成基线](review_quality_068q1.md) |
 | 068Q1b | 晶振负载按板和位号记录执行结果，区分已查、缺证和漏跑 | 工作树 | [晶振负载逐对象证据](review_quality_068q1b.md) |
