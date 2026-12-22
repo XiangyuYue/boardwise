@@ -1,10 +1,6 @@
-# 排期（2026-11-17 更新；主代理维护，岳裁）
+# 排期（2026-12-22 更新；主代理维护，岳裁）
 
-> **2026-10-17 岳裁：v0.6.0 押后到 10 月底**。这段时间不发新版，打磨存量功能，
-> 主攻**原理图绘制质量**（目标：先把一个模块画好；布线和布局算法重写），
-> 岳会跑测试用例给反馈。0.6.0 的 122 E 阶段 + 高速 A 档冻结到月底前一周再动。
-
-> **当前议题（2026-11-25，568/569 第三批挖洞修复集成）**：`outputs/hole568/TRIAGE.md` 的 32 条 reproduced 已由 580–595 在工作树修复并逐批复验（580 另收 572-F 五项 SVG；597/597B 把 9 处 HOME 测试隔离迁到 `setenv`；598 新建 shared 包根 `home.py`；599 收 route/provenance 测试兼容；600 修 3 条 540 owner 计数）。最终全量 `12 failed / 12743 passed / 26 skipped / 2 xfailed in 3100.49s`，其中 3 条计数已单独修复（聚焦 50 passed），**剩 9 条已登记基线（564/579 线），未跑第三轮全量，12746 不是实测数**。Connector **900 passed** + typecheck；DSH **218 passed / 1 skipped** + typecheck/build；Rust **177 passed / 4 ignored**；合同与仓库卫生通过。**未提交、未推送、未部署、未发布**，真机/V3/V4/容器/多板/CBB 未覆盖，suspect 未修。本议题不改变发版节奏，汇总见 `evidence/596/INTEGRATION.md`。
+## 发版规矩
 
 发版规矩不变：挖洞 swarm + 上机 + 实测三闸全过才发；**正式版一周最多一发、何时发由岳定**，其余一律按**内测（prerelease）**发；同一天只发一版；daemon 与 connector 只要求 major.minor 系列同步、补丁号独立，系列升级时两边必须同升；**dsh 插件从 0.6.0 起与 boardwise 外部版本同号**（`0.1.x` 到 `0.1.3` 止；插件改动用固定 commit 复检到达，不为此挪 tag）。
 
@@ -12,15 +8,6 @@
 |---|---|---|---|
 | **v0.5.14**（内测）✅ 10-17 已发 | main 已落：187c / 188A / 188B / 189A1 / 189A2 / 189B / 189C / 189Cf / 190；+ **190S** 底层丝印真机定标（含 editor_pose 上机对拍） | 190S 开工（10-17） | test 窗口在线 |
 | **v0.5.15**（**正式版**，岳 10-17 裁）✅ 10-17 已发 | **515B** 保密闸/dsh/文档 12 洞（pre-push 解析失败拒推、hygiene 读不到文件 exit 1、zlib 假头吞流、`-n +8` 绕过、钩子可执行位、dsh 截断标注…）· **516** 岳审查反馈：A1 同电位豁免按绝对电压判、A2 载流按连通分量展开、A3 needs-datasheet 侧车自动并入 + B1/B2 + C1-C5 · R4 实验④结论记档（菜单点击免重载激活成立）· **201C 布线协商踢出本版** | 三闸全过：挖洞✓（23 洞→12 修复）· 实测✓（6242 passed / 0 failed）· 上机✓（双窗热更 verified、在线离线 47/47 对拍、draw lint 0 error） | — |
-
-> **201C 处置（岳 10-17 裁 A）**：201C 布线协商**不进 v0.5.15**。150 落地页回归已实锤——
-> 软预留走廊把义务网通道占住，逼 `FB_SENSE` 改走竖段，host 印的**网名行**沿竖段竖排压在 `R8` 器体上
-> 0.5 单位，readability 硬拒；而 `FB_SENSE` 恰是 `core/textmetrics.py:126` 已记录的模型例外
-> （`WIRE_NAME_MODEL_EXCEPTION`，15/16 吻合、它是唯一例外），readability 从未接这个例外。
-> HEAD 对照：HEAD `ok=True`（1 合法候选，5 rejected 全「same geometry」）→ 201C `ok=False`（5 变体全死）。
-> 改动整体 backup 在 `.tmp_201c_hold/`（router.py `3375da5b` / drawcompiler.py `221c8c9a` / 201c.patch /
-> test_201c_routing.py / test_116 预算版），复活时**按 A 修**：布线后自检网名行，压器体/文本则把名字行盒
-> 加进 `blocked` **单网重布一次**（201D 文本行代价的雏形），不接线例外豁免。
 | **v0.5.16**（**内测**，岳 10-18 裁） | **审查线资料获取（R6）三连**：**520** `parts hunt` 批量寻址（C 号 → 立创 detail API → `pdfUrl` → 下载 → 带页码 `.txt`；46 颗板 24 个唯一 C 号冷启 41 s、热缓存 1.2 s / 0 外呼；`--offline` 零外呼出工单；只发 C 号，`hunt-audit.jsonl` 逐条留证）· **521** `--apply-facts` 收 AI 读 txt 的产出（六道闸，最硬一条**引文逐字**；改一个字 → `no candidates/` 目录）· **522** `facts_verified` 布尔 → `facts_trust` 三档（`candidate` / `machine_verified` / `verified`；**判据=结论 vs 数字**，十一条算数字的规则吃机器核验、结论类仍要人工；每条 finding 统一带「未人工确认」；verdict 不涂绿）· 附带：`docs/drawing-algorithm-brief.md`（绘图困境/证伪路子/接口，给外部算法推演用） | 三闸：挖洞（522 自审出 2 处回归并修）· 实测见下 · 上机待做 | 真机 daemon 需重启以载入 0.5.16 |
 | **v0.5.17**（**内测**，岳 10-18 裁：修完再做真机核验） | **v0.5.16 挖洞补做**（5 缝只读 swarm，46b9c1f..ea6b1ce）→ 12 条高严重级缺陷全修：**521 的引文闸**（纯子串 → 10 字符/3 token 下限 + 两端词边界；`pin_appears` → `pin_appears_in_evidence`，pin 必须印在这条 claim 引的那几行里，一并钉死「引文与事实不绑定」）· **522 的两条绕过**（`OpenDrainPullup`/`UsbCcPulldown` 直接读 `entry.facts`，现在走 `FactsRule.admissible`；四处裸读 `entry.category` 改走 `shelf_declaration`）· **保密审计**（新增 `dest` 记目标 host、审计每次运行清空、`--apply` 只收 http(s)）· **假话与崩溃**（`--offline` 报告不再说「都拿到了」、`facts_trust: null` 报错、`--shelf` 继承 uuid/params、无身份件不再 `IdentityLeak` 崩、`quotes: 5` 不再 TypeError、`.txt` 无页码改判 `no-document`）。新回归 6 条 | 三闸：挖洞✓（12 修）· 实测见下 · 上机待做 | v0.5.16 的 release notes 已标「请用 0.5.17」 |
 | **v0.5.18**（**内测**，2026-10-19 立） | **527 收口批**（0.6.0 之前必须落地的尾巴，任务书 `tasks/527_pre060_loose_ends.md`）：**527A** `IntentSource` 转发 `rails`/`signals`/`buses`（按文档构造的合成上下文里合同曾被静默读成空）· **527B** connector `readback` 页型守卫（B4：焦点不在 PCB 页时 `TypeError`）+ 信封文档（B3）· **527C** 189A2 跨视图 7/8/6/2 条分类与裁定 · **527D** `parts classify` + `category_trust`（523：机器核验的件终于有分类授予路径）· **527E** 文档收口（189A1 结案不改、088b DRAFT 归档） | **✅ 2026-10-19 已发**（内测，tag `v0.5.18`）：挖洞两条缝 16 洞 / 14 修 2 记 · 全量 6472 passed / 25 skipped / 0 failed · connector 532 + tsc · dsh 50/1 + build · 上机 3 窗 connector 0.5.18 verified（B4 正/反例 + 对照组）；产物 exe `8e547a0b…` / eext `48abe3b5…` / dsh `e84862c1…` | — |
@@ -35,49 +22,20 @@
 | **0.6.0 后（独立方向）** | **AI 电路语义编译层**：网表 → 类型化、类 C 的可读语言，AI 读编译结果而非原始网表；调研任务 `tasks/038_v4_review_line_research.md` 只登记 V3/V4 共用语义边界，不实施编译器 | 先定义语义合同与可验证还原，再逐规则/逐视图小批接入；不与 V4 适配同批 | — |
 | 远景 | **R5 SPICE**：岳 10-17 裁——等**原理图绘制过关** + **041 跨板网络**搞定后再开 | 冻结 | 两个前置 |
 
+> **201C 处置（岳 10-17 裁 A）**：201C 布线协商**不进 v0.5.15**。150 落地页回归已实锤——
+> 软预留走廊把义务网通道占住，逼 `FB_SENSE` 改走竖段，host 印的**网名行**沿竖段竖排压在 `R8` 器体上
+> 0.5 单位，readability 硬拒；而 `FB_SENSE` 恰是 `core/textmetrics.py:126` 已记录的模型例外
+> （`WIRE_NAME_MODEL_EXCEPTION`，15/16 吻合、它是唯一例外），readability 从未接这个例外。
+> HEAD 对照：HEAD `ok=True`（1 合法候选，5 rejected 全「same geometry」）→ 201C `ok=False`（5 变体全死）。
+> 改动整体 backup 在 `.tmp_201c_hold/`（router.py `3375da5b` / drawcompiler.py `221c8c9a` / 201c.patch /
+> test_201c_routing.py / test_116 预算版），复活时**按 A 修**：布线后自检网名行，压器体/文本则把名字行盒
+> 加进 `blocked` **单网重布一次**（201D 文本行代价的雏形），不接线例外豁免。
+
 ## 0.6.8 绘制线开发重点（2026-12-14 启动）
 
 [068D 轻量绘制与局部修改](draw_lightweight_068.md) 与审查线分别排期。先在四类电路上固定无坐标手调的首编读数。用 712I 单独检验简化声明、局部几何保持和型号文字重排，再处理输出取样。最后在相同缩放下做原生回读和独立盲读。保留电气与交付检查，按图面改善和所需干预决定后续投入。
 
-**2026-12-16 泛化推进（岳明确授权）**：713A 建立四题匿名化和并联扰动对照，生产未改。713B 窄补丁无候选，生产恢复。713C/D/E 排除文字单根因、确认旗墙归属并证实异网脚尖重合。713F 左移一格虽分离脚尖，R8.2 地旗仍无位，136 个单盒负控 0 命中，局部方案停止。713G 四组联合座位均为空，生产构建 0 次，MCU 当前候选族停止。714A/B 已完成隔离光耦离线覆盖，1 候选、两地两旗独立、37 项回归通过，两项地网变异均先红后恢复绿。下一步按 LDO 新型号和反激分区继续留出验证，不把局部空集写成全局无解，也不把隔离分组写成安规或视觉通过。见 714A/B 证据（`evidence/714a_draw/REPORT.md`）。见 713A（`evidence/713a_draw/REPORT.md`）、713D（`evidence/713d_draw/REPORT.md`）、713E（`evidence/713e_draw/REPORT.md`）、713F 候选停止（`evidence/713f_draw/CANDIDATE-REPORT.md`） 与 [713G 任务书](713g_parallel_joint_seat.md)。
-
-**715A 已关闭 LDO 的 IN/OUT 角色缺口（离线指定范围）**：归一化只在 `grammar/ldo.py` 的局部 profile 副本生效，公共 IN/OUT 角色不改。真实 LDO3 使用解析器原始 UUID 键，旧代码 0 候选、新代码 1 候选，9/9 脚与三组导体通过，hard/grammar 为空；邻域 **161 passed / 2 skipped**，IN、OUT 两项变异各 3 failed，恢复后 6 passed 且 SHA 一致。下一步优先验证别名与既有同名脚同网/异网边界及更多真实 LDO 符号；未做视觉、真机、全量或发布。见 715A 报告（`evidence/715a_draw/REPORT.md`）。
-
-**715B 补齐同网重复脚回归，生产未改**：IN/VIN 同 SUPPLY、OUT/VOUT 同 REG 各 1 候选、10/10 已接脚、三组导体、hard/grammar 为空，证据含别名和 one role, one node。全部 8 条通过，邻域 **163 passed / 2 skipped**；IN、OUT 两项变异各 **5 failed / 3 passed**，恢复后 8 passed 且 SHA 一致。后续扩展更多真实 LDO 符号与原生视觉，不把同网/异网边界外推为任意 LDO 或真机通过。见 715B 报告（`evidence/715b_draw/REPORT.md`）。
-
-**715C 视觉闸未通过**：真实 LDO3 的离线匿名图经独立盲读判 fail，两电源轨缺旗、网名和电压不可辨，输入来源与外部去向不清，GND/IN 脚号误读。保存的两条 finding 与 checker 空列表已分开，715A 已加勘误。下一批先解决有依据的电源旗 profile 与轨名表达，再重编和盲读；不得用未实测合成旗冒充真实库，不端当前图、不写真机。见 715C 报告（`evidence/715c_draw/REPORT.md`）。
-
-**715D 补旗对照完成但视觉仍失败**：B/C 均 1 候选、9/9 脚、三组导体、saved finding 0，C 的 VCC_5V/VCC_3V3/GND 各 1 旗且轨名电压最清楚。A/B/C 独立盲读仍全部 fail，剩余左侧 IN/GND 走线歧义。下一批只诊断左侧回流，不再调网名或旗标；夹具别名不冒充新实测，生产未改、不端图。见 715D 报告（`evidence/715d_draw/REPORT.md`）。
-
-**715E 左侧细节通过，整页待验**：同一份 C 布局的 4× 左区图经独立盲读，U1.1 可追到底部 GND，U1.3 与 C1.1、VCC_5V 同网且支旗未接 GND，IN/GND 无短接。此前小图疑点为分辨率误读，生产与布局未改。下一批只用同布局复核高清整页及 R1/出画去向，不端当前整页结论为通过。见 715E 报告（`evidence/715e_draw/REPORT.md`）。
-
-**715F 离线整页三关通过**：同一 C 布局经独立整页盲读，5V 输入、3.3V 输出、C1/C2 去耦、R1 本地泄放与全部地回路均可追踪，主审另核 S-22。生产 compile/readability、9/9 逐脚与三组导体、独立整页视觉分别通过，生产与布局未改。后续转向更多真实拓扑与原生回读，不把夹具别名或离线整页通过写成真机交付。见 715F 报告（`evidence/715f_draw/REPORT.md`）。
-
-**716A 隔离光耦视觉未过**：补 VCC_5V 后 saved finding 0，GND_PRI/GND_SEC 与 12/12 脚保持，PC817 方框圆点缺内部图元，AN excess 140。盲读误称 R2.2=AN、副边无正电源，已按网表校正，不把误读当拒因。下一批先接有依据的 PC817 原生符号，另批评估输入串阻自然摆位，安规与真机未做。见 716A 报告（`evidence/716a_draw/REPORT.md`）。
-
-**716B PC817 原生图元使 B 离线三关通过**：A 方框 fail，B 的内部 LED、光敏管、光箭头及支路交叉项通过；AN 无文字按 S-12 非缺陷，主审 S-22 通过。生产与布局未改，原生历史捕获不冒充当前实测，安规与真机未做。后续转向其它真实拓扑与原生回读。见 716B 报告（`evidence/716b_draw/REPORT.md`）。
-
-**717A MCU 密图视觉未过**：补 VCC_3V3 并启用 native-attr 后 saved finding 0，28 已接脚、52 未提及脚，VCC 旗 11、GND 旗 1。NC 无显式标记，R2 下拉被误读为电源支路，BOOT0_N excess 350，另有 GND excess 310。下一批做 R2/去耦地局部高清和 NC 标记复核，生产未改、真机未做。见 717A 报告（`evidence/717a_draw/REPORT.md`）。
-
-**717B R2/C5 局部视觉仍未过**：电气分组正确，但 C5 VCC 竖线距 R2 本体仅 0.5，R2.2/C5.1 相隔 5，4× 下贴线并被误读为串联支路。零宽盒无穿越、hard 为空，无电气短接。下一批只修可视间隙，长网与 NC 另留。见 717B 报告（`evidence/717b_draw/REPORT.md`）。
-
-**717C R2/C5 可视贴线已修，局部独立视觉 pass**：普通旗标阶梯以 2 单位间距偏好选择保 S-22 的偏置，C5.1 先直出 5 再横移 20，最小 gap 4.528；生产候选、28 wired、52 未提及脚、saved/hard 保持。关联 focused 90 项通过，两类变异先红恢复。整页 NC/长网/原生未做。见 717C 报告（`evidence/717c_draw/REPORT.md`）。
-
-**717D NC 合同纠偏**：原 MCU 显式 NC=0，52 是未提及脚，不能未经授权打叉。LayoutPlan/write_preview 无 NC 入口，drawapply 无 NO_CONNECT 写入。717A–C 新增勘误，旧证据与 manifest 不改，当前文档改用 unmentioned。下一步先取得显式设计意图，再走 shared model/CLI 集成锁。见 717D 报告（`evidence/717d_draw/REPORT.md`）。
-
-**717E BOOT0_N 标签声明未出候选**：default、reserved-auto、reserved-straight 均在 C5.1 VCC 旗处拒绝 7 变体，没有视觉验收。生产未改，不能把声明试验写成自动长网修复。下一批做标签/旗标联合通道选位，不再重试 stub 模式。见 717E 报告（`evidence/717e_draw/REPORT.md`）。
-
-**717F 显式 BOOT0_N 标签路径三项视觉 pass**：联合旗标错位、标签属性框预约和同轴优先得到 1 候选；R2.1 竖直 5、U1.12 水平向左 5，旧 U 线消失，C5 gap 4.5。三类变异先红恢复，focused 21+39 项通过。自动长网策略、公共地和原生未做。见 717F 报告（`evidence/717f_draw/REPORT.md`）。
-
-**717G 自动过弯标签当前停止/未验收**：实际 >2 弯的两成员 signal 自动派生标签，来源与短网对照曾过 191+39 focused；主代理高倍发现 C5 横段穿 R2.2 pin wall。guard 后显式 0 候选、自动回 U 线，当前 2 failed, 6 passed。下一步新增通用合法首段方向/横向行，不得删除 guard。见 717G 报告（`evidence/717g_draw/REPORT.md`）。
-
-**717H 拒绝 70 外轴并保持停止态**：70 单位远座位违反 `FLAG_LEAD_LIMIT=60`，已撤回，生产恢复 `9148DD9B…AC4BFD`。≤60 单行、fits 与五腿搜索均无解；主代理上限/pin-wall 3 passed，合并聚焦 2 failed, 23 passed。下一步做标签预留与 C4/C5 旗框/GND 走线联合选位或局部座位重排。见 717H 报告（`evidence/717h_draw/REPORT.md`）。
-
-**717I 局部座位重排通过，717G/F 红项转绿**：拒因驱动 branch 件沿行轴外移，完整 build/gate 与墙钟预算复用。C5 左移 10，自动/显式均 1 候选，近端旗距 10、pin-wall 0、R2 gap 4.5277；独立视觉四项 pass，focused 36 项通过，两类变异先红恢复。后续转向未见拓扑与声明扰动，不以参考模板冒充泛化。见 717I 报告（`evidence/717i_draw/REPORT.md`）。
-
-**717J 机制对照完成**：逆向支持关系推导、首次适配、成功登记和局部回退，未证明全局联合求解或文字进入碰撞。Boardwise 补真实文字包络、独立 readability、逐脚和审计回退。717K 预注册非 MCU R/C 四输入，验预约因果、字形宽度、三成员标签与 P44，拒绝图片相似度指标。见 机制对照（`evidence/717j_draw/MECHANISM-MAP.md`） 与 试验预注册（`evidence/717j_draw/NEXT-EXPERIMENT.md`）。
-
-**717K-K6B HOST_OUT 单项通过，下一批 T3 native-off-carrier**：`render_svg` 可选消费真实 `delivery_wires`，缺省与 K5 逐字节一致；T0/T1 的 HOST_OUT 短桩和 name-row 已显示，主 focused **126 passed**，两类生产变异先红、恢复分别 **6/7 passed** 且 SHA 一致。局部独立视觉两臂均 PASS，仅关闭 HOST_OUT。下一批只处理 T3 在 `module_plan` 中 OUT 名字离载体的拒绝；K5 的 GND、支路、S-22、小蓝标和原生/全量未做。见 K6B 主审（`evidence/717k_draw/K6B-MAIN-REVIEW.md`）。
+**当前状态（2026-12-22）**：0.6.8 轻量绘制按 [068D](draw_lightweight_068.md) 推进；跨题型泛化已形成 713A 基线及 713B–713G 的停止证据，MCU 当前候选族停止，714A/B 隔离光耦离线回归通过（见 [draw-line](draw-line.md)）。715A–715F 是离线指定范围进展（715F 整页三关通过不等于真机或其它拓扑），716–717 多为局部通过或停止态：717G/H 停止，717K 仅 K6B HOST_OUT 交付预览单项通过、整页未验收。逐批读数见 [历史归档](../docs/archive/draw-manual-and-index-history-2026-12.md)。
 
 ## 0.6.8 审查线开发重点（2026-12-14 规划）
 
@@ -89,76 +47,30 @@
 | 2 | Q2 将高价值检查接入常规流程，Q4 按已确认的项目范围复用设计意图和免审决定 | 正反例、同输入复跑差异、跨会话与跨项目对照 |
 | 3 | Q5 从同一份结果生成报告首页，Q3 用留出样本复验 | 一分钟读报记录、误报与漏报、覆盖缺口、耗时和资源消耗对比 |
 
-## 当前主攻（2026-11-24：566–579 修复集成在途）
 
-- **566–578 的 14 条 reproduced 已逐批修复并独立复验**：569 标题栏、570 空页、571 页面锁、572/573/574 量化/合线/census、575 文本、576 empty-legacy、577 实时写闸、578 删页回读；579 另关闭 575 引入的内置 sum 舍入回归。每批任务书与 `evidence/<批号>/PARENT-ACCEPTANCE.md` 已落，Connector **900 passed + typecheck**；DSH **218 passed / 1 skipped** + typecheck/build；Rust fmt/clippy/test 通过（**177 passed / 4 ignored**）；最终全量 Python **12343 passed / 26 skipped / 2 xfailed / 9 failed**，9 条与 564 既有失败逐名一致，没有本批新增红项；不写成全仓全绿、已提交或已发布。
+## 仍开放的非阻塞与独立项
 
-## 历史主攻（2026-11-17：548P138 机制通过/整图未通过；P142/P143/P144 未提交、P145 规划）
+- `pagepacking` unsat 分支回填 `nodes` 的报数口径修复（单文件、单批、带负例，不动判据/gap/max_nodes）。
+- 整页成立后才谈 548E 真机；须单独真机合同，P43 不代替。
+- 547G 仍是独立暂停的 agent-adjusted 收口，不因 P43/P44 关闭。
+- R6 的 `L2b`/`L2c`、`529` 去耦分类空白带、`527C2` 跨视图 note 按几何分句。
+- `R4 stub` 仍冻结，未经岳裁不复活；0.6.x 绘制算法与 Rust strangler 并行，算法与迁移不同批。
+- 审查线 068Q 的证据与绘制线独立，不互借验收。
 
-- **548P138 当前点（2026-11-17）**：3V3 联合座位经一次 cheapest 单脚 seed 反馈通过真实首次plans（chain=5、expansions=6、聚焦 77 passed），完整候选首拒前移为 C3.2/BUZZ；**整图未通过**。`drawcompiler=24f13da5…`、`placement=f550f6ea…`，HEAD `3d4a0d5e`，混合工作树保留。证据 `evidence/548P138/README.md`。
-- **548P142/P143 机制通过、未提交（2026-11-17）**：detour+foreign使C3.2/BUZZ与3V3联合成立，多成员网不可裁决使完整543i恢复9 passed；P142回归3 passed，P143/P141合计18 passed。drawcompiler `87f82009…cd5473`，placement `0674eb38…96bb82`，证据 `evidence/548P143/README.md`。
-- **548P144 固定glyph场景通过、未提交（2026-11-17）**：固定terminal glyph纳入port-columns的scene.solids/bodies，C1.2消失；新测试3 passed、两项变异，drawcompiler `976a4c2c…b2ea`。
-- **548P145 下一缺口（规划，未实施）**：只查U1.18 local-label exception与LED2_K/LCD_SCK回放冲突，任务书 `tasks/548p145_u18_label_replay.md`。禁止删除名称、移动固定terminal、扩reach/GAP/预算/页框或恢复P124实验；只有真实 `ok=True` 才做逐脚/渲染/视觉。
-- **548P140 已由用户落地**：`cb44c2e` 一次性提交历史绘制批次，`4271fea` 完成0.6.2发布准备；原六批不重复执行。提交前集成13红转入后续小批，任务书 `tasks/548p140_draw_history_commits.md` §7。
-- **548P141 DSR修复（已随 `c80eb2c` 落地）**：placement任一端点无origin即不可平移修复，基线3红/修复3过、两项变异、聚焦69 passed，SHA `752ef006…3f11`；543i后续CTS脚侧拒绝及其他红项分批，任务书 `tasks/548p141_net_endpoint_repair.md`。
-
-- **548J 当前停止点（2026-11-13）**：A `serviceGroups` 合同、页面切片与两项变异已验收；B1目标测试22 passed、交接组合233 passed/1 skipped，但当前合成图有CFG_A/PWR大回环，主代理视觉拒收，独立builder不再续写。最近脚端子行等实验未形成正例，真实WiFi未消费，B1真机/独立变异/全量四线未做。当前 `drawcompiler=11b2b3b9…`（B1前058a3032…），工作树混合未提交；P44人工页/P42/P43/Board2不动，P45空白，daemon已停。**下一批不是自动接续，先由岳裁保留人工页/批准清理/重设计**；权威交接`evidence/548J/HANDOFF.md`，任务书 `tasks/548j_pullup_joint_seats.md`。
-- **已收口、不进后续清理或重设计批**：P43 automatic 单岛真机（`saved_unverified`，DRC开放项另记）、T1强制topology三岛、F1A LED分压链族、H3–H6/P1宿主绑定与端口列。较早基线`drawcompiler=058a3032…`、`drawapply=f713895f…`、`placement=326d96e9…`、`voltage_divider=2f67af65…`。
-- **另行排期（不夹带）**：①`pagepacking` unsat 分支回填 `nodes` 的报数口径修复（单文件、单批、带负例，不动判据/gap/max_nodes）；②整页成立后才谈548E真机（单独真机合同，P43不代替）；③547G仍是**独立暂停**的agent-adjusted收口，不因P43/P44关闭。
-- **回归边界**：548D较早全量 **10973 passed / 26 skipped / 1 xfailed / 1 failed / 1 warning**（唯一红为既有panel路由次数）；Connector 740、DSH 137/1、Rust 177/4 是当时的读数，**不是当前B1全量**。当前只复跑交接组合233 passed/1 skipped，命令见 `evidence/548J/HANDOFF.md` §7。
-
-- **547S 098 scene08基线修复（2026-11-11）**：岳指出绘制线全量仅115/116两条failed；逐commit证明547S统一支路网尺的合法拒因变化，场景不产图、localSeats无影响。保留pre_547s旧版后依法重钉114基线与116 hash，生产未改。主代理相关四文件 **93 passed**，变异先红并cp/hash恢复。证据`evidence/548D/scene08-baseline-repair.md`。最终全量 **10775 passed / 26 skipped / 1 xfailed / 0 failed / 0 errors**，两条目标测试均消失，绘制线全绿（另有1条既有编码警告）。
-
-- **548D3C1 MCU本地供电/BOOT0/GND（2026-11-11，离线三关通过）**：岳明确先修MCU、右侧标签后置。serviceLayout.localSeats=true显式启用服务支路，C1/R1联合落座，BOOT0直连，3V3/GND本地旗取代外框；主代理亲看定稿MCU/三岛SVG通过本地结构，C1六文件 **126 passed**，两项变异先红恢复。第一轮全量158 failed/22 errors暴露误用旧serviceLayout，C2以默认关闭的localSeats子键恢复；旧失败族81 passed、本批六文件129 passed。旧panelGroups逐候选兼容、CH34 pinned不变。下一步才处理右侧标签、真实整页与强制topology，不进入548E。证据 `evidence/548D/service-seat/mcu-local/final-c1.md` 与 `compat-local-seats.md`。最终全量**岳复验绘制线全量2 failed**；本 agent混合工作区全量 **10702 passed / 25 skipped / 1 xfailed / 16 failed / 1 warning**，含其他线未提交改动与既有环境项，不能全归绘制线，不称全绿；最终源码变异6红后cp恢复15 passed，hash一致。
-
-- **548D3B7 KEY/LED独立岛（2026-11-11，离线三关通过）**：岳明确两功能可独立成岛。共同power coreless bank、return侧向驱动的纵向支路与全组旗桩联合选档已接生产；三岛automatic compile、页闸、逐脚通过，LED/KEY独立岛渲染由主代理签收，缺省行为与CH34 pinned不变。**当前只与岳共同规划MCU整页边界名/布局和强制topology，不重开LED/KEY，不进入548E**。最终证据 `evidence/548D/service-seat/semantic-islands-final.md`。
-
-- **548A 语义窄门：完整 N≥3 面板支路出口通过（2026-11-08，限已测电路族；A-R 补齐灯/蜂鸣器）**：上一轮坐标窄门已回退；本批按证书 §7 补G9「同宿主同回流支路组」——同一宿主、同一 other 网、两脚件、组 ≥3 才改行向体位，只读网表拓扑与符号脚数，不调坐标阈值/权重。547A 命中 8/9，`--runxfail` 2 passed、出现`[XPASS(strict)]` 后摘标（断言未动）2 passed；4 个负控（`201b`×2、`119`、`120`、`534`）gate 开/关均 **74 passed / 2 skipped**。邻域 3 条红为工作树既有（gate 关同红），`test_547_named_pin_plan` 4 个 error 仍是沙箱 `os.scandir`。**548A 完整 N≥3 面板支路出口通过（限已测电路族，A-R 已补灯/蜂鸣器），仍未跑真机/未落画布、不记自动整页**；548B 串联语义不属本批。
-
-- **548C 扰动与组合部分通过（2026-11-08）**：固定 547A 电气夹具，只换表面；A 同功能换符号4/4、C 长网名 2/2、D 允许姿态 2/2 过；B 长位号/长值行 0/3 被结构化拒绝（**过拟合**）；E 2–3 岛组合 0/2，卡在 mcu 的 GND 7 脚被画成 4 节点。CH343/CH340 既有 pinned 几何前后逐字节 identical。未跑真机/未落画布；证据 `evidence/548C/`。
-- **548C2 多岛共享电源网统一未通过（2026-11-08，批次前提被证伪）**：E2/E3 的 `layout-unsat/modules[mcu]`与岛数无关——547A 自己的 mcu 在 `gndClustering.radius=100` 下**同样** 4 节点失败，它的绿来自出厂测试不传预算。真缺口三层：模块层拆分地零命名陈述、页面端口用裸成员名查按脚号建的 `_pin_points`、页面label 兜底压住 `texts[7] 'LED'` 且 `segments[20]` 竖命名。「不拆」已被反证（GND 母线横穿 `parts[U1]`）。生产代码零改动；4 负控 74 passed / 2 skipped、547A 2 passed、CH34 pinned 逐字节不变。**2026-11-08 岳已裁定：禁网络标签、允许库内旗标**；落地由 C7/C7A/C7B（三次未通过）另批。证据 `evidence/548C2/`。
-
-- **0.6.0 四个功能门槛均已完成**：① `200A/200B/200C` 随 `d2130b7` 入库；② 542 P0 反激整页三关、岳人眼和关闭重开验收通过；③ `527D3` 已落；④ `527D2` 已落。早期诊断和失败读数保留在任务书中，不再当作当前进度。
-- **本版追加内容**：540 平台准备、CH343 示例、V4 首批单 PCB 工作流，以及 #89 稳压器/FB同网测量与证据披露修复。V4 归档的**多 PCB 逐板**已在工作树完成（038P，未提交，`test V4` 两个空板对账），多文件合流守卫（038P1，未提交）也已落：同名库**相同副本允许**、**分歧拒绝**、**重复 PCB 拒绝**、无 uuid 板按文件名命名；**真实多板 + 库工程、真实 PCB 位图和部分样本语义**仍是公开边界（守卫目前只有合成证据）。
-- **本版验收已完成**：全量测试、真机、三件发布件与保密闸分别记录；服务端哈希在 Release上传后回读。不用旧批次的绿读数替代本版，不把 `incomplete/partial` 写成板级通过。
-- **0.6.x**：绘制算法与 Rust strangler 并行；`041` 跨板网络、V4 后续样本与真实多板 + 库工程按任务书分批；`R4 stub` 仍冻结，未经岳裁不复活。算法与迁移不同批，shared/全量/真机串行。
-- **非阻塞**：R6 的 `L2b`/`L2c`；`529` 去耦分类空白带；`527C2` 跨视图 note 按几何分两句。
-- **存量打磨**：岳跑测试用例 → 反馈 → 修复，循环。
-- **543J 并联去耦双端共旗返修（2026-11-05 工作树）**：岳发现 P36 的 +5V 共旗而GND 不共旗；根因是所有 branch 的 other_net 被写死 `SHARE_ALONE`，未进入距离判断。现仅同一 owner/shared_net/other_net 的并联支路开放回流端共簇，CC 等异信号端仍独立。新页 **P37=`6087631c7d711217`**：C5/C6 的 GND 合法绕行距离 90≤100，共一面旗；
 ## 待岳拍板（不排期就不动）
-
-### 2026-10-19 已裁（四条，落地见 `tasks/528_060_gate.md`）
-
-- **R4 → C**：先做 `update-connector --no-reload`（528A），stub 冻结到 0.6.x 之后。
-- **191D → 数值不动**：`200 / 300 / 800 / 200` mil 保持；改立 `529` 分类空白带（2.2µF/4.7µF 落 unknown）。
-- **绘图线磨清楚了才能发 0.6.0**：判据取 roadmap §4 的锚 + §8 三条区域级裁定（不新造判据）。
-- **527D3 + 527D2 在 0.6.0 前完成**：从 0.6.x 规划升为 0.6.0 阻塞项。
-
-### 2026-11-08 已裁并落账
-
-- **548B 全部按推荐**：`seriesBranches` 数据合同已由548B1落地，41条新测试通过；548B2 跨文档校验（不做几何）与 548B3 正例 + 不可落座负例通过，「禁止静默回退」已落地；548D 仍不得用 LED 直连或 agent 坐标冒充完整串联，自动整页需另行复验。
-- **548C2① / B3 禁止网络标签、允许库内旗标**：C7/C7A/C7B三次路径均未出候选，生产零改动；剩余是聚簇与预留/布线契约，另派小批，不得恢复标签或放宽网表闸。
-
-### 仍待裁
 
 - 121 反激规划落图（10-06 暂停；绘图线 201E/进针/文字行之后才轮得到）
 - R4 `stub` 是否复活（冻结到 0.6.x 之后再看；前置是**去工作电脑 `About…` 读一次宿主版本**——若那是 3.2.149，懒求值会让 stub 同样不生效，真该做的是升级宿主）
-### 已结案（2026-10-19，527E）
 
-- **两份过时 DRAFT 标注归档**：051 早有「已被 052 取代」横幅；088b-deltas 三条偏差已由岳 10-02 逐条裁定并随 followups 落账，本轮加归档横幅，只留作裁决原文。
-- **189A1 不改**：`read_stackup.used_copper_layer_ids` 维持「文档声明口径」。改读 `effective_layer_ids` 会把通孔盘的内层带进 used 集，与 `test_125_pcb_measure.py::test_foc_main_board_used_layers` 的实读 `[1,2,16]`（岳 2026-10-07 亲裁值）冲突；裁决注释已在 `core/measure.py:321`。
-
-## 滚动窗口与指针（2026-12-22）
+## 滚动窗口（2026-12-22）
 
 - **状态**：v0.6.8 已发布；当前主攻是绘制线文档去沉积、P7 原生验收缺口与 0.6.8 轻量绘制/审查质量。旧版本 0.5.x–0.6.3 的详细排期、038Q 原生 CBB 长表、540/200 收口与 548K–548N2 四批流水，原文在 [绘制手册与索引历史归档](../docs/archive/draw-manual-and-index-history-2026-12.md)。
 - **近期方向**：绘制线先按 [draw-line](draw-line.md) 与 [`docs/draw.md`](../docs/draw.md) 的当前合同推进，P7 仍是未验收失败证据；审查线按 [review-line](review-line.md) 排；共享合同/全量/真机串行，算法与迁移不同批。
 - **排期纪律**：不做全局自动布局承诺；每批只补一个缺口，机器、逐脚、视觉分开验收；未获点名不动真机，不动他人 worktree/分支，发布以 Release 为准。
 
-## 滚动窗口明细（2026-12-22 复核；只列当前/近期）
-
 | 方向 | 当前窗口 | 下一步 / 依赖 | 证据入口 |
 |---|---|---|---|
-| 绘制手册与测试钉 | 第一批交叉钉瘦身：draw.md/资产盘点/TASKMAP/SCHEDULE/draw-line 去历史沉积，历史进跟踪归档 | 维持行数棘轮与文档测试；新规则先改合同再配负控 | `docs/archive/draw-manual-and-index-history-2026-12.md`、`tests/test_doc_wave1_pins_cleanup.py` |
+| 文档单一事实源 | 现行手册原位维护当前合同，批次读数归任务书/验证目录，历史原文归跟踪归档 | 维持行数棘轮与文档测试；新规则先改合同再配负控 | `docs/archive/draw-manual-and-index-history-2026-12.md`、`tests/test_doc_wave1_pins_cleanup.py` |
 | P7 原生落图回读 | 机器对账与独立视觉分别记账；布局视觉仍 fail，native symbol art 未验收 | 按 `docs/pits.md` 54–60 与 `boardwise-draw` §5C 修原生文字、旗标、出线；不把 fake/离线结果当真机 | `tasks/draw-line.md` §当前落点（2026-12-09） |
 | 0.6.8 轻量绘制 | 按 068D 固定无坐标手调首编读数，核对简化声明、局部保持与型号文字重排 | 先普通电路默认画法与局部修改，再验 19 件反激；每批一个缺口 | `tasks/draw_lightweight_068.md` |
 | 跨题型泛化 | 713A 四题匿名化/并联扰动；713B–713G 停止证据齐；714A/B 隔离光耦离线回归 | 转 LDO 新型号或反激分区；不扩 MCU 扫描，不复制第二套引擎 | `evidence/713*_draw/`、`tasks/713g_parallel_joint_seat.md` |

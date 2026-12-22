@@ -17,11 +17,11 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 ARCHIVE = "docs/archive/draw-manual-and-index-history-2026-12.md"
 DOCS = {
-    "docs/draw.md": (400, 600),
-    "docs/draw-agent-assets.md": (200, 315),
-    "tasks/SCHEDULE.md": (180, 200),
-    "tasks/TASKMAP.md": (500, 650),
-    "tasks/draw-line.md": (120, 140),
+    "docs/draw.md": (40, 600),
+    "docs/draw-agent-assets.md": (40, 320),
+    "tasks/SCHEDULE.md": (30, 200),
+    "tasks/TASKMAP.md": (60, 650),
+    "tasks/draw-line.md": (30, 140),
 }
 BATCH_TOKENS = ("713A", "713B", "715A", "715B", "715C", "715D", "715E", "715F",
                 "716A", "716B", "717A", "717B", "717C", "717D", "717E", "717F",
@@ -51,7 +51,15 @@ def _section(text: str, start: str, end: str) -> str:
 def test_five_docs_stay_inside_their_slim_line_ranges():
     for rel, (lo, hi) in DOCS.items():
         n = len(_text(rel).splitlines())
-        assert lo <= n <= hi, f"{rel} has {n} lines, outside its slim range [{lo}, {hi}]"
+        assert lo <= n <= hi, f"{rel} has {n} lines, outside its anti-stub/anti-bloat range [{lo}, {hi}]"
+
+
+def test_schedule_has_no_batch_history_sections_and_keeps_the_068d_route():
+    sch = _text("tasks/SCHEDULE.md")
+    for banned in ("## 历史主攻", "当前主攻（2026-11-24", "**715A ", "**717G "):
+        assert banned not in sch, f"tasks/SCHEDULE.md still carries historical section prose: {banned!r}"
+    assert "draw_lightweight_068.md" in sch, "SCHEDULE lost the 068D route link"
+    assert "## 0.6.8 审查线开发重点" in sch and "review_quality_068.md" in sch
 
 
 def test_taskmap_keeps_its_pinned_index_rows_and_status_budget():
@@ -189,4 +197,5 @@ def test_715_717_batch_loops_no_longer_pin_schedule_draw_or_draw_line():
             for banned in ("tasks/SCHEDULE.md", "docs/draw.md", "tasks/draw-line.md"):
                 assert banned not in vals, f"{fn.name} still pins {banned} in its batch tuple"
             assert ARCHIVE in vals, f"{fn.name} does not point its batch-history check at the archive"
+            assert vals.count(ARCHIVE) == 1, f"{fn.name} repeats the archive path in its batch tuple"
     assert loops >= 20, f"expected >=20 batch loops checked, got {loops}"

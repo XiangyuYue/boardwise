@@ -4,7 +4,7 @@
 
 Two flows share this command family:
 
-- **The drawing compiler (053–074, the main line).** You state circuit intent —a `CircuitSpec` (what the circuit is) plus a `PresentationSpec` (how a human should read it) — and `draw compile` turns it into ranked `LayoutPlan`s offline, behind an independent readability gate; `draw plan` / `draw apply` land one into the open editor, and `draw discard` takes it back off. Grammars today (seven, in `grammar.NAMES` order): voltage divider, RC low-pass, LDO, power entry, IC periphery, flyback, mixed island.; several modules compose onto one page. See **The compiled page** below and `docs/architecture.md`; the drawing rules it enforces are `docs/schematic-conventions.md` R6–R10.
+- **The drawing compiler (053–074, the main line).** You state circuit intent —a `CircuitSpec` (what the circuit is) plus a `PresentationSpec` (how a human should read it) — and `draw compile` turns it into ranked `LayoutPlan`s offline, behind an independent readability gate; `draw plan` / `draw apply` land one into the open editor, and `draw discard` takes it back off. Grammars today (seven, in `grammar.NAMES` order): voltage divider, RC low-pass, LDO, power entry, IC periphery, flyback, mixed island; several modules compose onto one page. See **The compiled page** below and `docs/architecture.md`; the drawing rules it enforces are `docs/schematic-conventions.md` R6–R10.
 - **The golden replay (006/006b, this document's original flow).** Redraws a golden board — currently the CH340 USB-UART schematic — on a **blank page of the open EasyEDA Pro project**, and diffs what the editor actually understood against the golden netlist, pin by pin. Zero differences is the definition of "drawn correctly"; since 006b the drawing also has to be *readable*, which is why the layout is replayed rather than solved.
 
 This page is the operator manual: what the flow does, what must be measured on the machine before it can be trusted, and the step-by-step verification checklist. Protocol details of the actions live in `docs/bridge.md` (the catalogue is also rendered by `boardwise bridge --help`).
@@ -537,7 +537,7 @@ The apply report's `verification.nets` and the readability evidence are what pro
 
 ## 命令面速查（与 `cli.py::DRAW_COMMANDS` 对齐）
 
-`boardwise draw` 当前注册的 11 个子命令，按动作链排列：
+`boardwise draw` 当前注册的 11 个顶层命令（`islands` 含 `propose`/`apply` 两个子动作，下表分 12 行列出）：
 
 | 子命令 | 作用 | 关键参数 / 边界 |
 |---|---|---|
