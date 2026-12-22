@@ -2,8 +2,7 @@
 
 > **用途**：这是绘制线后续开发的**复用入口和资产边界**，不是新一轮自动布局路线。
 > 开工先读本文，再决定是否需要新工具；能复用就不新写。新增/修改命令、合同、动作、
-> 检查规则或证据时，必须同步更新本文和 `tests/test_doc_claims.py` 的对应声明钉。
->
+> 检查规则或证据时，必须同步更新本文和 `tests/test_doc_claims.py` 的对应声明钉。>
 > **当前路线**：**agent 判断功能关系与局部调整，编译器提供基础摆放/接线和检查。**
 > 编译器不替 agent 决定最终布局，也不以全局最优为目标。
 
@@ -105,17 +104,11 @@
 
 ## 0. 开发前必读与记账规则
 
-1. 通用纪律读根 [`AGENTS.md`](../AGENTS.md) 与 `boardwise` skill；绘制裁决读
-   `boardwise-draw` skill。任务派单入口仍是 [`tasks/draw-line.md`](../tasks/draw-line.md)。
-2. **先查本文的资产表，再写派单。** 派单必须写明：复用哪个现有资产、它为什么
-   不够、只补哪一层薄缺口。禁止绕开资产盘点另起第三套模型、布局器、网表语义或
-   真机执行器。
-3. 所有 agent 局部调整记 **`agent-adjusted`**；编译器生成记 `automatic`，历史重放记
-   `reference-replay`。三者不得混账。`route` 只说明来源，不证明图好。
-4. 本文所列“已有”指**仓库中存在代码/合同/测试或证据**，不等于当前混合工作树
-   已经验收，也不等于已发布。具体批次仍需核当前 SHA、测试和适用边界。
-5. 新旧事实冲突时：**CircuitSpec 的电气事实、宿主回读、实际 pin 几何优先**；
-   几何 hash 只证明“没动”，不证明“能看”。没有新的独立视觉，不得把旧判废图当基准。
+1. 通用纪律读根 [`AGENTS.md`](../AGENTS.md) 与 `boardwise` skill；绘制裁决读`boardwise-draw` skill。任务派单入口仍是 [`tasks/draw-line.md`](../tasks/draw-line.md)。
+2. **先查本文的资产表，再写派单。** 派单必须写明：复用哪个现有资产、它为什么不够、只补哪一层薄缺口。禁止绕开资产盘点另起第三套模型、布局器、网表语义或真机执行器。
+3. 所有 agent 局部调整记 **`agent-adjusted`**；编译器生成记 `automatic`，历史重放记`reference-replay`。三者不得混账。`route` 只说明来源，不证明图好。
+4. 本文所列“已有”指**仓库中存在代码/合同/测试或证据**，不等于当前混合工作树已经验收，也不等于已发布。具体批次仍需核当前 SHA、测试和适用边界。
+5. 新旧事实冲突时：**CircuitSpec 的电气事实、宿主回读、实际 pin 几何优先**；几何 hash 只证明“没动”，不证明“能看”。没有新的独立视觉，不得把旧判废图当基准。
 
 ## 1. 资产总图：已有的 agent 主链与辅助链
 
@@ -137,9 +130,7 @@ edit preview / edit apply（经授权才写）
 sch.netlist + draw lint + export.render + 独立逐岛视觉
 ```
 
-辅助链 `draw propose / draw compile / draw plan / draw apply` 可以产生初始草稿，
-**不是这条 agent 主链的替代品**。编译失败时返回的 `recovery.route="agent-adjusted"`
-和 `boardwise edit plan --move` 应该接入上面的主链，而不是被忽略后继续扩自动算法。
+辅助链 `draw propose / draw compile / draw plan / draw apply` 可以产生初始草稿，**不是这条 agent 主链的替代品**。编译失败时返回的 `recovery.route="agent-adjusted"`和 `boardwise edit plan --move` 应该接入上面的主链，而不是被忽略后继续扩自动算法。
 
 ## 2. agent 可直接复用的工作单与局部操作资产
 
@@ -181,8 +172,7 @@ sch.netlist + draw lint + export.render + 独立逐岛视觉
 4. 经授权才 `edit apply`；
 5. `sch.netlist` / `draw lint` / `export.render` / 独立视觉。
 
-**只有这条链无法表达时，才讨论新工具。** 例如当前没有通用 `isolate` / `attach`
-命令，不能用 `moveblock` 的成功移动冒充语义拆岛/接岛已完成。
+**只有这条链无法表达时，才讨论新工具。** 例如当前没有通用 `isolate` / `attach`命令，不能用 `moveblock` 的成功移动冒充语义拆岛/接岛已完成。
 
 ## 3. 数据与执行合同：必须复用，不能另造模型
 
@@ -214,43 +204,21 @@ sch.netlist + draw lint + export.render + 独立逐岛视觉
 | [`svgpreview`](../src/boardwise/engines/svgpreview.py) | 离线 LayoutPlan 诊断预览、文本/keep-out/native art | 默认 body/pin 是诊断层，不等于宿主外观；缺 native art 或文字锚时不得称完整视觉 |
 | [`render_symbol_svg`](draw.md#source-symbol-preview) | 从单单元符号 JSON 画出矩形、折线、多边形、圆、三点弧、引脚及可见文字，支持四个直角姿态和镜像 | [712A 复核](verification/712a/REPORT.md)。配色、线宽、字形为诊断样式。多单元合并视图拒绘，禁止作为 NativeSymbolArt 注入 |
 | [`render_schematic_svg`](draw.md#standalone-page-preview) | 离线复现单张 `.esch2` 的图框、单单元符号、导线、显式接点和可见文字 | [712B 同尺度对照](verification/712b/REPORT.md)。不含标题栏表格和精确宿主样式。需另查逐脚连通和视觉质量 |
+
+## 4. 回读、渲染与证据资产（续）
+
+`doc.list` / `sch.readback` / `sch.geometry` / `sch.component_pins` / `sch.netlist` / `export.render` / `sys.get_document_source` / `canvas.highlight` 的边界与 `svgpreview`、`render_symbol_svg`、`render_schematic_svg` 的用途见[`docs/draw.md`](draw.md) 的 Source symbol preview、Standalone page preview、Preflight、Acceptance 与 Native-apply 小节；本机实际读回要求先核 `doc.list` 的工程/页身份，viewport screenshot 不能代替 document render。
+
 | **官方 LCEDA CLI 适配（[`lceda_cli.py`](../src/boardwise/lceda_cli.py)）** | `lceda status` / `preflight` / `drc` / `netlist` / `render`。原生 DRC 取 PCB cached / fresh 或原理图 fresh；另可读 Protel2 和原生 PNG。 | assembly 层，封闭只读。`boardwise.lceda-cli-evidence/1` 保留 invocation、transport 与预期 UUID 核验；`source=lceda-cli` 与 bridge 证据不混。缺答案或 `incomplete` 不得当作无发现。见 §6.17 与[验收摘要](../tasks/lceda_cli_acceptance.md)。 |
 
 ### 本机工具与证据（2026-12-05，均非发布）
 
-- **本机 DSH beta**：`boardwise-dsh 0.6.5-beta.700an.2`（desktop profile，绑定独立后端
-  `outputs/beta/700an-20261205/backend`，不读 PATH 旧 0.6.3）。安装与真 DSH 读数在
-  `outputs/beta/700an-20261205/INSTALL.md`（本地 gitignored 产物路径，不入库故不写 Markdown 链接），
-  逐次计时在同目录 `performance.json`（本地 `outputs/beta/700an-20261205/performance.json`），
-  「只限 4 器件单岛 RC 后端 compile、不是视觉通过、不是可迁移包」的边界写在同一份
-  INSTALL.md 与本线任务书 [`tasks/700ap_dsh_beta.md`](../tasks/700ap_dsh_beta.md)。
-- **官方 CLI 事实盘点**：[验收摘要](../tasks/lceda_cli_acceptance.md)
-  （能力、命令面与未验项）；adapter 合同 [`tasks/lceda_cli_readonly_adapter.md`](../tasks/lceda_cli_readonly_adapter.md)、
-  [`tasks/lceda_cli_target_contract.md`](../tasks/lceda_cli_target_contract.md)；传输接线
-  [`tasks/lceda_cli_transport.md`](../tasks/lceda_cli_transport.md)；
-  [网表迁移](../tasks/lceda_cli_netlist_file.md)、[多页 ZIP 选图](../tasks/lceda_cli_render_zip.md)。
+- **本机 DSH beta**：`boardwise-dsh 0.6.5-beta.700an.2`（desktop profile，绑定独立后端 `outputs/beta/700an-20261205/backend`，不读 PATH 旧 0.6.3）。安装与真 DSH 读数在 `outputs/beta/700an-20261205/INSTALL.md`（本地产物路径，不写 Markdown 链接），逐次计时在同目录 `outputs/beta/700an-20261205/performance.json`；“只限 4 器件单岛 RC 后端 compile、不是视觉通过、不是可迁移包”的边界写在同一份 INSTALL.md 与本线任务书 [`tasks/700ap_dsh_beta.md`](../tasks/700ap_dsh_beta.md)。
+- **官方 CLI 事实盘点**：[验收摘要](../tasks/lceda_cli_acceptance.md)（能力、命令面与未验项）；adapter 合同 [`tasks/lceda_cli_readonly_adapter.md`](../tasks/lceda_cli_readonly_adapter.md)、[`tasks/lceda_cli_target_contract.md`](../tasks/lceda_cli_target_contract.md)；传输接线 [`tasks/lceda_cli_transport.md`](../tasks/lceda_cli_transport.md)；[网表迁移](../tasks/lceda_cli_netlist_file.md)、[多页 ZIP 选图](../tasks/lceda_cli_render_zip.md)。
 
 ### 可直接学习的历史证据
 
-- **agent 工作单闭环**：[`test_agentadjusted.py`](../tests/test_agentadjusted.py)、
-  [`test_591_work_order.py`](../tests/test_591_work_order.py)。它们证明语义理由可以成为
-  ChangePlan 输入，而不是一段无人消费的注释。
-- **P44 人工/agent 联合座位**：[`evidence/548J/wifi-canvas/agent-adjusted/RULES.md`](verification/548J/wifi-canvas/agent-adjusted/RULES.md)。
-  重点是按真实宿主脚侧和功能组联合摆放，供电/回流/文字/宿主路径一起验收；**不是**复制坐标。
-- **P42 native art 提取与 manifest**：[`evidence/548P42/README.md`](verification/548P42/README.md)。
-  可复用“原生组提取、去人工 ATTR、逐脚与来源 hash、限定姿态等价证明”的方法。
-- **P108 独立验收**：[`evidence/548P108-independent/README.md`](verification/548P108-independent/README.md)。
-  有独立重编、逐脚负控、native 载体拒因和缺精确姿态判废，是“机器 ok 也不能交付”的完整样例。
-- **moveblock 边界与 P47 附件问题**：[`test_037_moveblock.py`](../tests/test_037_moveblock.py)。
-  说明移动件必须重画导线，label/netflag 附件不能被当成普通远端点。
-- **700Q 反例**：[`evidence/700q/direction-fix/REPORT.md`](verification/700q/direction-fix/REPORT.md)、
-  [`evidence/700q/end-tap/MAIN-REVIEW.md`](verification/700q/end-tap/MAIN-REVIEW.md)。
-  前四行方向事实修正确实有效；继续扩 attachment 自动座位仍产生短接并回滚。
-  **这是自动优化越界的反例，不是质量基准。**
-- **P5 agent 功能分解决策与初摆反例**：[`docs/p5-agent-decision.md`](./p5-agent-decision.md)。
-  分压 `R7/R8` 与驱动 `U4/R9` 的拆分和合并无 attachment 对照均被视觉/硬拒否决，
-  说明拆/接必须先由 agent 判断并逐次看图，不能用 compile ok 代替功能验收。
-  后续 R8 裸改 LayoutPlan 坐标还产生多网短接，**禁止绕过 moveblock 的附件和逐脚后置条件**。
+agent 工作单闭环、P44 人工/agent 联合座位、P42 native art、P108 独立验收、moveblock 边界、700Q 反例与 P5 决策的原始证据指针，以及 713A–717K 逐批历史流水，原文在 [历史归档](archive/draw-manual-and-index-history-2026-12.md)。本页只保留当前可复用资产与边界；历史证据不作为当前验收。P5 agent 功能分解决策见 [docs/p5-agent-decision.md](p5-agent-decision.md)。
 
 ## 5. 编译器与检查器的正确位置
 
@@ -297,98 +265,36 @@ sch.netlist + draw lint + export.render + 独立逐岛视觉
 特别提醒：endpoint 落在另一网导线上与 90° 穿插不是一回事；未声明 T 结必须拒绝。
 同名不等于可以任意共线，异名也不等于 90° 就短接，最终要看铜连接和 junction。
 
-## 6. 当前明确不能宣称已经有的能力
+## 6. 当前明确不能宣称已经有的能力（摘要）
 
-1. **没有通用 `isolate` / `attach` 命令**能把器件按语义安全拆成新岛或接回宿主岛；
-   `moveblock` 的移动与 netlist identity 是必要基础，但不是完整语义操作。
-2. **没有完整的一条 agent 循环命令**自动完成 inspect → 拆/接 → check → render。
-   当前应该先用现有小命令组成短循环，而不是再写第二套 executor。
-3. **多 group archipelago assembler 只有有限合成证据**。两组 LDO、四个子岛及单组几何锚已入库回归；任意组数、任意拓扑、真机与原生视觉仍未覆盖，不得写成通用多组页面能力。
-4. **NativeSymbolArt 不是所有符号/姿态的现成库**。每份 art 必须有精确姿态来源或限定等价证明。
-5. **180° 共线硬闸目前只由 move-after 显式调用**，不能仅凭函数存在就宣称旧 `check()`、
-   所有编译入口或真机回读已自动覆盖；其它入口需要各自显式接入与反例。
-6. **`recompile-with-locks` 不是通用局部移动方案**：要求整 module 成员，且镜像/非 360 旋转等会被拒绝。
-7. **编译 ok、ChangePlan 可执行、route=agent-adjusted、逐脚全通，都不等于视觉通过。**
-8. **700R/700S1/700S2/700T 已有附件合同、规划、after 与受守卫执行**：只覆盖已验证的
-   两种简单形状、netflag replacement、V4 wire-attr replacement 和边界线 `straight`；无有效
-   after-proof 仍拒绝，无法唯一重证的受影响线**既有** junction 与无 wire 直接脚附件未支持，P5 交付图未验收。
-9. **700V–700V3A 的旋转不是通用 repose**：只支持单未镜像普通器件、四分之一转和附件 `keep`，
-   证据止于离线 after-proof 与 fake live。镜像、多器件、CBB/netflag、真机、P5/native/视觉
-   均未覆盖；带标签旋转若留下竖排名字或其它 hard 拒因，仍必须拒绝而不是删字放行。
-10. **700AF 的共享干线不是通用改网或真机执行能力**：只覆盖两种显式锚与 after 的声明 T；
-    自动布线、任意 mid-span 接入、重复共线、异网结点仍拒绝，live/native 未验收；fake apply 由 700AL 覆盖。
-11. **700AG 的文字行只补有测量的缺口**：rot0 数据不能外推 rot90/镜像；preview 的 measured box
-    不是 native export；U5 基线由 700AH 另批验收，本项能力本身不把 P5 整页/native 写成通过。
-12. **700AH 只证明一次 U5 离线平移**：不是所有岛的自由搬移；附件形状、目标占位、逐脚身份与
-    视觉必须逐次重证，native/live/apply 仍未覆盖。
-13. **700AK 是空间审计，不是自动布局优化或视觉签字**：它不改岛、不改 packer/排名，
-    利用率是 bounding extent 而非真实占用/油墨覆盖率；要改善岛群座位仍需另批规格、布局与视觉验收。
-14. **700AL 只证明显式多器件共享 T 复合形状**：before T 必须同网同参与集唯一重证；
-    任意 T、自动干线、多人旋转、真机和 native/最终视觉仍未覆盖，fake apply 不得外推。
-15. **700AN 的岛间零铜是编译前具名拒绝与检查器硬拒，不是已验收的整页能力**：拒绝路径与
-    回归是在本树内实现的规则闸，**全量、真机与 native 渲染未覆盖**；RC 两张离线候选已经独立
-    视觉复核并全部判废（FILT 断头标签 / C1 引脚不直出等，见 700AO），不带这一句就宣称
-    「跨岛已经有闸、RC 已交付」等于拿文案跑赢数据。
-16. **700AO（单模块内部网误发 port 标签）未开工**：700AN 同批的两张单岛 RC 候选机器 ok、
-    8 脚连通，但**独立视觉判废**（FILT 断头标签、C1 引脚不直出）；它修好之前，RC 候选不得
-    记自动整页、不得交付，`compile ok` 也不得写成视觉通过。
-17. **官方 LCEDA CLI 是主通道：只读、封闭、证据型**（岳 2026-12-07 裁，此前写「可选事实提供器」）：
-    `lceda_cli.py` 提供三种 DRC、原理图网表和原生渲染，
-    **不暴露官方客户端的任意 JS `invoke`**、不产出 verdict、不替换离线模型；正常标签宿主 + 官方 4.1.123
-    下，直接 CLI 的 `b6fbe5be75b71b39` 页 **26 条原生 warn**（`state=failed`，**不得写成 clean**）。
-    真实 DSH 三工具也已验，当前 `d87d88fe7344edee` 页 preflight complete、原生 DRC 为 0 项，
-    只限该页（本地 `evidence/lceda-cli-dsh/REAL-CALL.md`）。
-    PCB `260f9f1388330f3c` cached/fresh + groups 已验：cached 1 条网表不一致、fresh 0 项，
-    两个 `checkedAt` 并列保留（本地 `evidence/lceda-cli-dsh/PCB-ACCEPTANCE.md`）。
-    netlist、native render、review 消费三工具已验（2026-12-07）：`boardwise_lceda_netlist`
-    38,563 B / 2,792 行 Protel2（43 器件段/40 网络段）、`boardwise_lceda_render` 原生 PNG
-    281,796 B / 1191×846（SHA `82C1639B…C1E750`，视觉非空）、
-    `boardwise_review_official_evidence` 合并 `report.officialCli` 独立节（capture 4,458 B、
-    `verifiedAgainstReport=true`）、`boardwise_review_read` 支持 `section=officialCli`，
-    `VERDICT_FIELDS_CHANGED=[]`，当时插件 23 个工具；报告仍 `incomplete`/76 ERROR，
-    退出 0 = 证据完整读取、**不是 clean、不可投板**。12 月 9 日已迁移 `getNetlistFile`，
-    12 月 12 日多页 ZIP 已核 P16（7/7）。报告入口仅合并 DRC；真实 bridge `review_evidence` 受既有
-    检查点闸阻塞、`finalize` 因 222 项人工摘要未签。证据
-    `evidence/lceda-cli-netlist/PCB1-ACCEPTANCE.md`、
-    `evidence/lceda-cli-render/PCB1-ACCEPTANCE.md`、`evidence/lceda-cli-review/REAL-DSH.md`。
-    Low 完整性标签宿主（树内 exe）注定失败，验收必须用正常标签位置或用户 Medium 会话启动。
-    多 session 显式选择，不自动 open/stop/close/abort/切页，只碰任务书点名的 `test V4`。
+1. **没有通用 `isolate` / `attach` 命令**：`moveblock` 的移动与 netlist identity 不是完整语义操作；没有自动完成 inspect → 拆/接 → check → render 的一条 agent 循环命令；**多 group archipelago assembler 只有有限合成证据**。
 
-这些缺口要派单时，先写清“现有资产为何不足”，不得把缺口重命名为新框架来绕过。
+2. **NativeSymbolArt 不是所有符号/姿态的现成库**；没有精确姿态来源或限定等价证明时不得声称原生覆盖。180° 共线硬闸目前只由 move-after 显式调用，不能宣称旧 `check()` 或所有编译入口自动覆盖。
+
+3. **`recompile-with-locks` 不是通用局部移动方案**（整 module 成员、镜像/非 360 旋转拒绝）；**编译 ok、ChangePlan 可执行、`route=agent-adjusted`、逐脚全通，都不等于视觉通过。**
+
+4. **700R/700S1/700S2/700T 附件合同、规划、after 与受守卫执行**只覆盖已验证的简单形状与 replacement；无有效 after-proof 仍拒绝，无法唯一重证的受影响线既有 junction 与无 wire 直接脚附件未支持。**700V–700V3A 旋转不是通用 repose**（单未镜像普通器件、四分之一转、附件 `keep`，仅离线/fake 证据）；**700AF 共享干线、700AL 多器件共享 T、700AG 测量文字、700AH U5 平移、700AK 空间审计**的边界分别见 §2 表与 [`docs/draw.md`](draw.md) 对应小节；native/live/apply/整页视觉未验收。
+
+5. **700AN 岛间零铜是编译前具名拒绝与检查器硬拒，不是已验收整页能力**：全量、真机与 native 渲染未覆盖；RC 两张离线候选已独立视觉复核并全部判废。**700AO（单模块内部网误发 port 标签）未开工**：RC 候选机器 ok、8 脚连通，但独立视觉判废（FILT 断头标签、C1 引脚不直出）；修好之前不得记自动整页、不得交付。
+
+7. **700AF 的共享干线不是通用改网或真机执行能力**：只覆盖两种显式锚与 after 的声明 T；自动布线、任意 mid-span 接入、重复共线、异网结点仍拒绝，live/native 未验收；fake apply 由 700AL 覆盖。**700AL 只证明显式多器件共享 T 复合形状**：before T 必须同网同参与集唯一重证，任意 T、自动干线、多人旋转、真机和 native/最终视觉仍未覆盖。
+
+8. **700AG 的文字行只补有测量的缺口**：rot0 数据不能外推 rot90/镜像；preview 的 measured box 不是 native export；U5 基线由 700AH 另批验收，本项能力本身不把 P5 整页/native 写成通过。**700AH 只证明一次 U5 离线平移**：不是所有岛的自由搬移；附件形状、目标占位、逐脚身份与视觉必须逐次重证，native/live/apply 仍未覆盖。
+
+9. **700AK 是空间审计，不是自动布局优化或视觉签字**：它不改岛、不改 packer/排名，利用率是 bounding extent 而非真实占用/油墨覆盖率；要改善岛群座位仍需另批规格、布局与视觉验收。
+
+6. **官方 LCEDA CLI 是主通道：只读、封闭、证据型**（岳 2026-12-07 裁）：`lceda_cli.py` 提供三种 DRC、原理图网表和原生渲染，**不暴露官方客户端的任意 JS `invoke`**、不产出 verdict、不替换离线模型；正常标签宿主 + 官方 4.1.123 下，直接 CLI 的 `b6fbe5be75b71b39` 页 **26 条原生 warn**（`state=failed`，**不得写成 clean**）；真实 DSH 在当前 `d87d88fe7344edee` 页 preflight complete、原生 DRC 为 0 项，只限该页（本地 `evidence/lceda-cli-dsh/REAL-CALL.md`）。
+
+   PCB `260f9f1388330f3c` cached/fresh + groups 已验：cached 1 条网表不一致、fresh 0 项，两个 `checkedAt` 并列保留（本地 `evidence/lceda-cli-dsh/PCB-ACCEPTANCE.md`）。netlist、native render、review 消费三工具已验（2026-12-07）：`boardwise_lceda_netlist` 38,563 B / 2,792 行 Protel2（43 器件段/40 网络段）、`boardwise_lceda_render` 原生 PNG 281,796 B / 1191×846（SHA `82C1639B…C1E750`，视觉非空）、`boardwise_review_official_evidence` 合并 `report.officialCli` 独立节（capture 4,458 B、`verifiedAgainstReport=true`）、`boardwise_review_read` 支持 `section=officialCli`，`VERDICT_FIELDS_CHANGED=[]`，当时插件 23 个工具；报告仍 `incomplete`/76 ERROR，退出 0 = 证据完整读取、**不是 clean、不可投板**。证据 `evidence/lceda-cli-netlist/PCB1-ACCEPTANCE.md`、`evidence/lceda-cli-render/PCB1-ACCEPTANCE.md`、`evidence/lceda-cli-review/REAL-DSH.md`。Low 完整性标签宿主（树内 exe）注定失败，验收必须用正常标签位置或用户 Medium 会话启动；多 session 显式选择，不自动 open/stop/close/abort/切页，只碰任务书点名的 `test V4`。
 
 ## 7. 后续开发的标准动作
 
-### 7.1 开始一个绘制任务前
+- 开工前已读 `boardwise` / `boardwise-draw` skill 与本文；用 `draw explain` / V4 facts / 宿主回读确认电气事实，写出必须共岛的功能拓扑与两岛之间有没有铜，选定现有工作单/检查/渲染路径；能复用就不新造。
 
-- [ ] 已读 `boardwise` / `boardwise-draw` skill 与本文；
-- [ ] 已用 `draw explain` / V4 facts / 宿主回读确认电气事实，不从旧图猜；
-- [ ] 已写出必须共岛的功能拓扑和允许拆出的附属件；两岛之间有没有铜先问清（有则同岛，无则名字，`mainPath` 不是例外）；
-- [ ] 已在资产表选择现有工作单、局部操作、检查和渲染路径；
-- [ ] 若主张新工具，已写清现有资产为什么不能完成，以及只补哪一层；
-- [ ] 已定义“够读即停”的条件，而不是全局最优目标。
+- 做 agent 调整：先存 before（geometry/netlist/render/hash）；写语义工作单 → `edit plan --move` → `moveblock` 判目标与逐脚 → 经授权才写；重新 `export.render` 逐岛目检，记录 `agent-adjusted` 与未解决项，达到“够读”即停。
 
-### 7.2 做一次 agent 调整时
-
-- [ ] 先存 before：geometry、netlist、render、必要的 pin/profile hash；
-- [ ] 用 `draw move-propose` 写语义工作单，或说明为什么现有工作单不适用；
-- [ ] 用 `edit plan --move --work-order` / ChangePlan 执行受守卫变化；
-- [ ] 重新检查目标空闲、逐脚身份、重叠、180° 共线、未声明 T、NC 与图幅；
-- [ ] 重新 `export.render`，由 agent 逐岛判断功能、同类一致性、绕线和标签方向；
-- [ ] 记录 `agent-adjusted`、after 证据和未解决项；达到“够读”就停止。
-
-### 7.3 完成或停止一批时
-
-- [ ] 编译/检查、逐脚、视觉三项分开报，不能互相替代；
-- [ ] 没有把 90° 无结点穿插误报成短接，也没有把 180° 共线或未声明 T 放过去；
-- [ ] 没有把缺 native art、缺方向/文字事实或缺 profile 说成已验收；
-- [ ] 已更新本文的资产状态、边界和证据链接；
-- [ ] 已更新 `tests/test_doc_claims.py` 的对应声明钉，并跑受影响测试而非默认全量；
-- [ ] apply、git 写、push、发布、移动/删除均按当时授权执行，没有借文档授权代替操作授权。
+- 完成或停止一批：编译/检查、逐脚、视觉三项分开报；不把 90° 无结点穿插误报成短接，不放走 180° 共线或未声明 T；更新本文资产状态、边界、证据链接与 `tests/test_doc_claims.py` 对应声明钉，跑受影响测试而非默认全量。
 
 ## 8. 本文维护原则
 
-- 资产新增、改名、退役或边界变化时，先改本表再宣传能力；
-- 每条“已有”都应有源码/测试/证据链接，不能只写口号；
-- 每条“没有”都要能由反例或 named refusal 复核，不能把未评估写成不支持；
-- 旧证据只说明当时能力，不自动覆盖当前混合工作树；当前状态以实际 SHA、测试和回读为准；
-- **复用优先于新造，agent 判断优先于自动优化，检查器负责拦住坏图而不是追求美图。**
+资产新增、改名、退役或边界变化时先改本表再宣传能力；每条“已有”都有源码/测试/证据链接，每条“没有”都能由反例或具名拒绝复核；旧证据只说明当时能力，当前状态以实际 SHA、测试和回读为准；**复用优先于新造，agent 判断优先于自动优化，检查器负责拦住坏图而不是追求美图。**
