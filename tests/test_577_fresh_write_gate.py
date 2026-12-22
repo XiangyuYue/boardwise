@@ -725,3 +725,72 @@ def test_an_empty_allowlist_refuses_but_still_reads_before_it_does(tmp_path, mon
     assert REAL_NAME in error.message
     assert editor.writes() == []
     assert NO_DESIGN_WRITE in error.message
+
+V4_UUID = "1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b"
+
+
+def v4_uuid_only_active_identity(name: str, uuid: str, *, focused_uuid: str | None = None):
+    """Live V4 `sys.identity` shape (measured on `/test v4`, 2026-12-22):
+    `activeDocument.project` carries only `parentProjectUuid`, no name.
+    """
+    fuuid = uuid if focused_uuid is None else focused_uuid
+    return {
+        "focusedProject": {
+            "projectUuid": fuuid, "name": f"/{name}", "friendlyName": name,
+        },
+        "activeDocument": {
+            "uuid": "doc-1", "type": "page", "tabId": f"doc-1@{uuid}",
+            "projectUuid": uuid, "source": "dmt_SelectControl.getCurrentDocumentInfo",
+            "project": {
+                "projectUuid": uuid,
+                "source": "dmt_SelectControl.getCurrentDocumentInfo (parentProjectUuid)",
+            },
+        },
+        "consistent": True, "consistentBasis": "project-uuid",
+        "pageUuid": "page-abc", "readOnly": True,
+    }
+
+
+def test_v4_uuid_only_active_project_borrows_focused_name_for_default_policy(
+    tmp_path, monkeypatch,
+):
+    """Consumer 1 (write allowlist) and Consumer 2 (window routing context):
+    under `write_projects=DEFAULT_WRITE_PROJECTS` (`test v4`) a V4 write on
+    `/test v4` is allowed, and the post-probe window context gains the focused
+    name `/test v4` instead of being wiped to `""`.
+    """
+    from boardwise.bridge.daemon import DEFAULT_WRITE_PROJECTS
+
+    assert DEFAULT_WRITE_PROJECTS == frozenset({"test v4"})
+    daemon, editor = _daemon(tmp_path, monkeypatch)
+    daemon.write_projects = DEFAULT_WRITE_PROJECTS
+    window = _window(name="test v4", uuid=V4_UUID)
+    daemon.windows[window.key] = window
+    editor.stage(window.key, v4_uuid_only_active_identity("test v4", V4_UUID))
+
+    assert _call(daemon, "sch.doc.save") == {"spy": "sch.doc.save"}
+    assert window.project_name == "/test v4"
+    assert window.project_uuid == V4_UUID
+    assert editor.actions() == ["sys.identity", "sch.doc.save"]
+
+
+def test_uuid_only_active_project_never_borrows_name_of_a_different_uuid(
+    tmp_path, monkeypatch,
+):
+    """Fail-closed: even a forged `consistent: True` with mismatched uuids must
+    not paste the focused project's name onto the active document's uuid.
+    """
+    from boardwise.bridge.daemon import DEFAULT_WRITE_PROJECTS
+
+    daemon, editor = _daemon(tmp_path, monkeypatch)
+    daemon.write_projects = DEFAULT_WRITE_PROJECTS
+    window = _window(name="test v4", uuid=V4_UUID)
+    daemon.windows[window.key] = window
+    editor.stage(window.key, v4_uuid_only_active_identity(
+        "test v4", "uuid-other-active", focused_uuid=V4_UUID,
+    ))
+
+    error = _refusal(daemon, "sch.doc.save")
+    assert error.code == "WRITE_PROJECT_FORBIDDEN"
+    assert editor.actions() == ["sys.identity"]
+

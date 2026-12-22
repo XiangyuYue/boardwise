@@ -1170,7 +1170,9 @@ def _verified_identity(payload: Any) -> tuple[tuple[str, str], str]:
       document's project is preferred, because that is what ``doc.*`` addresses;
       the focused project is the fallback for the connector's
       ``focused-project-listing`` basis, where membership is proven but the
-      document itself named no project.
+      document itself named no project. An ``active.project`` that
+      states only ``projectUuid`` borrows the focused project's name
+      when their uuids agree (V4 reports ``parentProjectUuid`` only).
     - **No active document** is the legitimate empty-project case ("create the
       first page"), where the connector reports ``consistent: null`` by design.
       The focused project decides.
@@ -1196,8 +1198,18 @@ def _verified_identity(payload: Any) -> tuple[tuple[str, str], str]:
                 f"{payload.get('consistentBasis')!r})",
             )
         name, uuid = _identity_project_name_uuid(active.get("project"))
-        if not (name or uuid):
-            name, uuid = _identity_project_name_uuid(focused)
+        if not uuid and isinstance(active.get("projectUuid"), str):
+            uuid = active["projectUuid"].strip()
+        fname, fuuid = _identity_project_name_uuid(focused)
+        if not uuid and fuuid:
+            uuid = fuuid
+        # V4 connector: activeDocument.project often carries only
+        # parentProjectUuid (no name/friendlyName) while focusedProject
+        # names the project. Only borrow the focused name when both
+        # uuids agree (or one side states none), so a name from a
+        # different project is never pasted onto this document's uuid.
+        if not name and fname and (not uuid or not fuuid or uuid == fuuid):
+            name = fname
         if name or uuid:
             return ((name, uuid), "")
         return (
