@@ -92,7 +92,8 @@ boardwise parts add ACME-PWR-1000 --lcsc C9900000001 --category ic.ldo \
   provenance is refused wherever it came from.
 * **`--verified` is the declaration**, never implied: without it the facts drive nothing; with it the entry
   starts driving rules. It needs facts and the uuid pair (`--resolve` here, `parts select --resolve`, or the
-  entry already on the shelf). * Facts for an identity **already on the shelf** update that entry; identity is
+  entry already on the shelf).
+* Facts for an identity **already on the shelf** update that entry; identity is
   not touched (a differing C-number is refused) and facts that already drive rules need `--force`. The
   duplicate check reads the **merged** shelf (192C): a hit on the *bundled* shelf is never shadowed without
   `--force`.
@@ -124,7 +125,8 @@ boardwise parts hunt --live --from-report .tmp_checkup/report.json --out .tmp_hu
 
 * `--live` reads through `_load_model_online`; only **`project-file`** and **`per-page`** tiers are accepted
   (`netlist` has no MPN or C-number). It exits **3** and names the two grants that do answer (`工程管理 > 下载工程`,
-  `工程设计图 > 文件导出`). A live report's `board` gains `source`; offline gains no field. * `--from-report` takes the
+  `工程设计图 > 文件导出`). A live report's `board` gains `source`; offline gains no field.
+* `--from-report` takes the
   worklist a checkup report wrote (`needs_datasheet[]`; rows spell the designator under `part`, the seeding
   `unreviewed_parts[]` under `designator` — both are read, `designator` first). An empty worklist is a
   zero-part report with zero outbound calls; anything else is exit **2** (missing key, non-list section,
@@ -261,11 +263,11 @@ A refusal names its gate in the report's `refusals` field and in the markdown: `
 **Accepted is not verified — 522 made it `machine_verified`.** The gate checks the *evidence*, not the
 *conclusion*. An accepted claim lands `facts_trust: machine_verified` with provenance kind `hunt-read`:
 
-* its facts go into `facts` (the **calculation** rules read them); * connectivity / safety / isolation rules
-  still
-answer UNKNOWN for it; * every finding it drives carries 「参数来源：机器核验（…），**未人工确认**」; * `facts_verified` reads
-`False`, so the part stays on the 未审 list under the `机器核验待人工确认` bucket and `completion.verdict` does not
-become `complete` because of it. Moving the tier to `verified` is the review.
+* its facts go into `facts` (the **calculation** rules read them);
+* connectivity / safety / isolation rules still answer UNKNOWN for it;
+* every finding it drives carries 「参数来源：机器核验（…），**未人工确认**」;
+* `facts_verified` reads `False`, so the part stays on the 未审 list under the `机器核验待人工确认` bucket and
+  `completion.verdict` does not become `complete` because of it. Moving the tier to `verified` is the review.
 
 A refused claim writes no `candidates/<designator>.candidate.json`.
 
@@ -286,20 +288,22 @@ A refused claim writes no `candidates/<designator>.candidate.json`.
 ```
 
 * A malformed record is a **file** error (exit 2, no report written): an unknown key, missing/blank `reason`,
-  an empty list or blank entry in `evidence`, a `stage` that is not `search` / `read`, or no locator at all. *
-  Matching is `--apply`'s identity match: a designator that answers to two parts is refused by name; an
+  an empty list or blank entry in `evidence`, a `stage` that is not `search` / `read`, or no locator at all.
+* Matching is `--apply`'s identity match: a designator that answers to two parts is refused by name; an
   unmatched record adds one `unknown-designator` row.
 * **A declaration may only replace a sentence the tool itself wrote**, and never one that already carries an
   answer:
-- `stage: search` → only `needs-search`, `service-unknown`, `pdf-unavailable`, `no-pdf-url`, `download-failed`
-  → outcome becomes **`search-unresolved`**;
-- `stage: read` → only `no-facts`, `parse-failed`, `facts-rejected` → outcome becomes **`read-unresolved`**,
-  and only when the document is already in the cache; a read with nothing to read is refused as `no-document`;
-- `extracted` / `cached` / `facts-accepted` are `answer-conflict`; anything else is `attempt-not-applicable`;
-  the same part declared twice in one file is `duplicate-attempt`. Every refusal keeps the old row and appends
-  its reason. * What lands is `parts[].attempt = {stage, reason, evidence, trust: "agent-declared"}` on those
+  - `stage: search` → only `needs-search`, `service-unknown`, `pdf-unavailable`, `no-pdf-url`, `download-failed`
+    → outcome becomes **`search-unresolved`**;
+  - `stage: read` → only `no-facts`, `parse-failed`, `facts-rejected` → outcome becomes **`read-unresolved`**,
+    and only when the document is already in the cache; a read with nothing to read is refused as `no-document`;
+  - `extracted` / `cached` / `facts-accepted` are `answer-conflict`; anything else is `attempt-not-applicable`;
+    the same part declared twice in one file is `duplicate-attempt`. Every refusal keeps the old row and appends
+    its reason.
+* What lands is `parts[].attempt = {stage, reason, evidence, trust: "agent-declared"}` on those
   rows only. The row is a **copy**: it keeps `url` and the cached `pdf`; it does not carry the old row's
-  `facts` / `quotes` / `refusals`. * `agent-declared` is the third tier after `candidate` and
+  `facts` / `quotes` / `refusals`.
+* `agent-declared` is the third tier after `candidate` and
   `machine_verified`: **effort evidence, not material.** It writes no facts, no shelf entry, no `candidates/`
   sidecar and no audit line, and clears neither `needs_datasheet` nor `completion.verdict`.
   `search-unresolved` rows drop out of `hunt-plan.json` and are named in the report's `notes`.
@@ -319,7 +323,8 @@ boardwise parts add ACME-PWR-1000 --lcsc C9900000001 \
   — zero hits and several hits are both refusals, and the refusal lists what the search returned. An item that
   carries only half the pair is refused too.
 * **Offline is a refusal, never a guess** (exit 2, and the manual flags are named in the message). An invented
-  uuid passes the schema and fails on the board. * An explicitly given `--device-uuid` / `--library-uuid`
+  uuid passes the schema and fails on the board.
+* An explicitly given `--device-uuid` / `--library-uuid`
   **wins per field** — so `--resolve` fills only the half that is missing, and with both given the bridge is
   not asked at all.
 
@@ -369,10 +374,13 @@ the class are machine-verified it says `参数与分类来源：机器核验（�
 **Compatibility, in both directions** (`entry_from_json` / `entry_to_json`):
 
 * a file with `facts_verified: true` → `verified`; `false` → `candidate`; neither key → `verified` (the
-  entries written before either field existed are curated, and must not be demoted); * a file with
+  entries written before either field existed are curated, and must not be demoted);
+* a file with
   `facts_trust: "<tier>"` → that tier; an **invalid** value (or a present `null`) is an error, never a silent
-  fallback; * both keys at once: accepted when they **agree** (`true`+`verified`, `false`+`candidate`),
-  refused when they disagree; * writing: only `facts_trust` is written, and **`verified` is not written**, so
+  fallback;
+* both keys at once: accepted when they **agree** (`true`+`verified`, `false`+`candidate`),
+  refused when they disagree;
+* writing: only `facts_trust` is written, and **`verified` is not written**, so
   `blocklib/parts.json` round-trips byte-identically. `machine_verified` is always spelled out.
 
 **Reading `facts_verified` still works**: it is a read-only property that answers `facts_trust == "verified"`.
@@ -460,7 +468,8 @@ boardwise parts accept-unknown <MPN|位号> --revoke [--board <板名>] --intent
 * **`--board` scopes the acceptance**: the key is `(part, board)`. Repeating an acceptance for the same key is
   an **update**, never a second row. **`--revoke`** takes one back: a revoke that matches nothing is exit 2
   and says **"nothing was changed"** — 目标缺失就停下来问 (R3). The key is `(part, board)`, so a revoke for one board
-  leaves another board's acceptance in place. * The next `checkup`: the accepted part **leaves**
+  leaves another board's acceptance in place.
+* The next `checkup`: the accepted part **leaves**
   `unreviewed_parts` and **appears** in the report's `accepted_unknown[]`; a contract entry that matched no
   placement still comes back as a row, marked `stale`.
 * **It is not a pass, and the verdict says so.** Accepting a part caps `completion.verdict` at
@@ -546,9 +555,10 @@ boardwise parts select "CH340N" --resolve --write   # ...and add it to the libra
 An explicit `Ω`/`ohm` query is a **quantity**, not a substring:
 
 * the SI prefix is **case-sensitive** — `mΩ` is milli, `MΩ` is mega, nine decades apart. `330mΩ` equals
-  `0.33Ω` and is nothing like `33Ω`; * the value must come from a **named field** (a catalog `Resistance`
-  attribute, or the curated `value`). `0805W8F330LT5E`, `C52548` and prose numbers can never supply one; * a
-  field is read whole. `5.1kΩ ±1%` is accepted; `1/2Ω`, `0.33Ω~1Ω` and `1,000Ω` all **fail closed**;
+  `0.33Ω` and is nothing like `33Ω`;
+* the value must come from a **named field** (a catalog `Resistance` attribute, or the curated `value`).
+  `0805W8F330LT5E`, `C52548` and prose numbers can never supply one;
+* a field is read whole. `5.1kΩ ±1%` is accepted; `1/2Ω`, `0.33Ω~1Ω` and `1,000Ω` all **fail closed**;
 * **no exact candidate ⇒ exit code 1**, and no fuzzy recommendation. A query without a unit (`10k`) is a fuzzy
   search, and an empty fuzzy result is not an error — writing `10kΩ` is how you ask for the *verified* one.
 
