@@ -1,0 +1,10 @@
+{
+  "grammarRef": "mixed-island",
+  "textPlacement": "native-attr",
+  "modules": [
+    {"id": "rc", "parts": ["R1", "R2", "C1", "C2", "J1"], "role": "low-pass", "core": "J1"}
+  ],
+  "portRoles": {"VIN": "input", "HOST_OUT": "output"},
+  "labelPolicy": {"stubLaneReserve": false},
+  "serviceLayout": {"pinGap": 30}
+}

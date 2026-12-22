@@ -30,6 +30,7 @@ import re
 from ..core.model import Component, DesignModel, is_ground_net
 from ..core.partkind import KIND_CAPACITOR, KIND_IC, KIND_RESISTOR, classify_part
 from .base import Finding, Outcome, OutcomeRule, Rule
+from .unproven import unproven_nets, unproven_outcome
 
 LEVEL = "L1-connectivity"
 
@@ -286,8 +287,14 @@ class DuplicateDesignators(OutcomeRule):
         return rows
 
 
-class CrystalLoadCaps(Rule):
-    """Each crystal pin net should hold a capacitor whose other end is grounded."""
+class CrystalLoadCaps(OutcomeRule):
+    """Check each crystal's signal nets for a capacitor to ground.
+
+    The ground test uses the pin's net name. Grounded case pads on four-pad
+    crystals are skipped. Unknown signal-net membership cannot prove a load
+    present or absent. An independent defect on a proven net still warrants
+    a warning for that net.
+    """
 
     id = "xtal-load-caps"
     title = "Crystal pins should each see a load capacitor to ground"
@@ -303,56 +310,80 @@ class CrystalLoadCaps(Rule):
             return True
         return bool(self.frequency_pattern.search(comp.value or ""))
 
-    def _has_grounded_cap(self, model: DesignModel, net_name: str) -> bool:
+    _WARN_MESSAGE = (
+        "{designator}: no grounded capacitor found on net(s) {nets}. "
+        "Heuristic limits: crystals are detected by X/Y designator or a "
+        "MHz/KHz value string; any C-prefixed part counts as a capacitor and "
+        "its value is not checked."
+    )
+
+    def _grounded_caps(self, model: DesignModel, net_name: str) -> list[str]:
+        """Name both ends of each load once, in designator order."""
         net = model.nets.get(net_name)
         if net is None:
-            return False
-        for designator, _ in net.pins:
-            if not designator.startswith(self.capacitor_prefix):
+            return []
+        evidence: list[str] = []
+        for ref in sorted({ref for ref, _ in net.pins if ref.startswith(self.capacitor_prefix)}):
+            cap = model.components.get(ref)
+            if cap is None:
                 continue
-            candidate = model.components[designator]
-            for pin in candidate.pins:
-                if pin.net != net_name and is_ground_net(pin.net):
-                    return True
-        return False
+            signal = [pin for pin in cap.pins if pin.net == net_name]
+            ground = [pin for pin in cap.pins if is_ground_net(pin.net)]
+            if signal and ground:
+                evidence.extend(f"{ref} pin{pin.number} @ {pin.net}" for pin in signal + ground)
+        return evidence
+
+    def outcomes(self, model: DesignModel) -> list[Outcome]:
+        return [self._row(model, comp) for comp in model.components.values()
+                if self._is_crystal(comp)]
 
     def check(self, model: DesignModel) -> list[Finding]:
-        findings: list[Finding] = []
-        for comp in model.components.values():
-            if not self._is_crystal(comp):
-                continue
-            pin_nets = sorted(
-                {
-                    pin.net
-                    for pin in comp.pins
-                    if pin.net is not None and not is_ground_net(pin.net)
-                }
+        # The existing WARN has a null target. Preserve its triage identity
+        # and pin evidence while exposing the subject through outcomes().
+        return [
+            Finding(rule_id=self.id, severity="WARN", level=self.level,
+                    message=row.message, evidence=list(row.evidence))
+            for row in self.outcomes(model) if row.state == "VIOLATION"
+        ]
+
+    def _row(self, model: DesignModel, comp: Component) -> Outcome:
+        ref = comp.designator
+        names = sorted({pin.net for pin in comp.pins if pin.net and not is_ground_net(pin.net)})
+        refused = unproven_nets(model, names)
+        refused_names = {name for name, _ in refused}
+        loads = {name: self._grounded_caps(model, name) for name in names
+                 if name not in refused_names}
+        missing = [name for name, pins in loads.items() if not pins]
+        evidence = _pin_net_evidence(comp)
+        if missing:
+            return Outcome(
+                self.id, "VIOLATION", ref,
+                message=self._WARN_MESSAGE.format(designator=ref, nets=", ".join(missing)),
+                evidence=evidence,
             )
-            # Pins already sitting on ground are skipped outright: a 4-pad
-            # crystal's case pads (X1 pins 2/4) live on GND, and demanding a
-            # grounded capacitor on the ground net itself cannot succeed by
-            # construction — the false positive 011a measured and 011c
-            # sec.3.3 rules must be skipped, not annotated away.
-            missing = [
-                net for net in pin_nets if not self._has_grounded_cap(model, net)
-            ]
-            if missing:
-                findings.append(
-                    Finding(
-                        rule_id=self.id,
-                        severity="WARN",
-                        level=self.level,
-                        message=(
-                            f"{comp.designator}: no grounded capacitor found on "
-                            f"net(s) {', '.join(missing)}. Heuristic limits: "
-                            "crystals are detected by X/Y designator or a "
-                            "MHz/KHz value string; any C-prefixed part counts "
-                            "as a capacitor and its value is not checked."
-                        ),
-                        evidence=_pin_net_evidence(comp),
-                    )
-                )
-        return findings
+        if refused:
+            return unproven_outcome(
+                self.id, ref, refused, what="whether a grounded load capacitor sits on it",
+                evidence=evidence,
+            )
+        unconnected = [pin.number for pin in comp.pins if not pin.net]
+        if not names or unconnected:
+            if not comp.pins:
+                fact = f"pin membership for {ref} in this reading"
+            elif unconnected:
+                fact = f"net membership for {ref} pin(s) {', '.join(unconnected)} in this reading"
+            else:
+                fact = f"a non-ground pin net for {ref} in this reading"
+            return Outcome(
+                self.id, "UNKNOWN", ref, missing_fact=fact, evidence=evidence,
+                message=f"{ref}: cannot establish load capacitors without {fact}",
+            )
+        for pins in loads.values():
+            evidence.extend(pins)
+        return Outcome(
+            self.id, "OK", ref, evidence=evidence,
+            message=f"{ref}: grounded load capacitor found on net(s) {', '.join(names)}",
+        )
 
 
 class ShuntSenseLink(Rule):

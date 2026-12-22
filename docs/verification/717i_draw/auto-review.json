@@ -1,0 +1,226 @@
+{
+  "ok": true,
+  "candidates": 1,
+  "geometry_sha256": "6ba2bf782e89e24a5a18db4b17d0b721fa7350ec1d7a8de894fba04facbc5f1f",
+  "origins": {
+    "C1": [
+      355.0,
+      570.0
+    ],
+    "C2": [
+      295.0,
+      570.0
+    ],
+    "C3": [
+      235.0,
+      570.0
+    ],
+    "C4": [
+      175.0,
+      570.0
+    ],
+    "C5": [
+      115.0,
+      565.0
+    ],
+    "C6": [
+      355.0,
+      660.0
+    ],
+    "R1": [
+      300.0,
+      695.0
+    ],
+    "R2": [
+      120.0,
+      605.0
+    ],
+    "U1": [
+      510.0,
+      580.0
+    ]
+  },
+  "original_presentation_file_sha256": "b674f88b48f9fd7a62f74832b786b6e65e7faaad390944c2aea010a3a9fd1234",
+  "presentation_sha256": "5a7554bed5d073c9e48d2980de44665ebdb6ee28aa0d5ee8ceda8838dc1274f9",
+  "plan_source_presentation_sha256": "5a7554bed5d073c9e48d2980de44665ebdb6ee28aa0d5ee8ceda8838dc1274f9",
+  "original_has_localLabelObligations": false,
+  "BOOT0_labels": [
+    {
+      "x": 120.0,
+      "y": 630.0
+    },
+    {
+      "x": 410.0,
+      "y": 625.0
+    }
+  ],
+  "BOOT0_carriers": [
+    {
+      "member": "R2.1",
+      "points": [
+        [
+          120.0,
+          625.0
+        ],
+        [
+          120.0,
+          630.0
+        ]
+      ],
+      "path": 5.0,
+      "bends": 0
+    },
+    {
+      "member": "U1.12",
+      "points": [
+        [
+          415.0,
+          625.0
+        ],
+        [
+          410.0,
+          625.0
+        ]
+      ],
+      "path": 5.0,
+      "bends": 0
+    }
+  ],
+  "BOOT0_S22_first_segments": [
+    {
+      "member": "R2.1",
+      "escape": [
+        0.0,
+        1.0
+      ],
+      "first_segment": [
+        [
+          120.0,
+          625.0
+        ],
+        [
+          120.0,
+          630.0
+        ]
+      ]
+    },
+    {
+      "member": "U1.12",
+      "escape": [
+        -1.0,
+        0.0
+      ],
+      "first_segment": [
+        [
+          415.0,
+          625.0
+        ],
+        [
+          410.0,
+          625.0
+        ]
+      ]
+    }
+  ],
+  "NRST_label_count": 0,
+  "NRST_segment_count": 1,
+  "C5_VCC_path": [
+    [
+      115.0,
+      585.0
+    ],
+    [
+      115.0,
+      590.0
+    ],
+    [
+      95.0,
+      590.0
+    ],
+    [
+      95.0,
+      595.0
+    ]
+  ],
+  "C5_VCC_edges": [
+    {
+      "points": [
+        [
+          115.0,
+          585.0
+        ],
+        [
+          115.0,
+          590.0
+        ]
+      ],
+      "distance_to_R2_body": 4.527692569068709
+    },
+    {
+      "points": [
+        [
+          115.0,
+          590.0
+        ],
+        [
+          95.0,
+          590.0
+        ]
+      ],
+      "distance_to_R2_body": 4.527692569068709
+    },
+    {
+      "points": [
+        [
+          95.0,
+          590.0
+        ],
+        [
+          95.0,
+          595.0
+        ]
+      ],
+      "distance_to_R2_body": 20.5
+    }
+  ],
+  "C5_minimum_R2_body_gap": 4.527692569068709,
+  "C5_anchor_distance": 10.0,
+  "flag_lead_limit": 60.0,
+  "R2_2_pin_walls": [
+    [
+      119.5,
+      586.0,
+      120.5,
+      595.0
+    ]
+  ],
+  "C5_pin_wall_crossings": [],
+  "R2_1_group": [
+    "R2.1",
+    "U1.12"
+  ],
+  "wired_pin_count": 28,
+  "unmentioned_count": 52,
+  "explicit_nc_count": 0,
+  "auto_notes": [
+    "1 label(s) of 1 net(s) were kept but hidden under `textPlacement: native-attr` because the net is printed once per module view (BOOT0_N): their runs do not meet, so their conductors and their names stay exactly as drawn — the extra text is what is suppressed, with `valueVisible: false` on that wire's own `Name` row, and the visible name is the one nearest its own pin among the runs on the net's declared side when the document states one (`serviceLayout` + the module's `sidePreferences`), otherwise the one farthest from its pin (053V)",
+    "auto-local-label: net BOOT0_N: the drawn continuous wire ((120.0, 625.0), (120.0, 780.0), (410.0, 780.0), (410.0, 625.0), (415.0, 625.0)) needs 3 bends, above the S-09 single-root upper limit of 2; the original presentation (sha256 5a7554bed5d073c9e48d2980de44665ebdb6ee28aa0d5ee8ceda8838dc1274f9) states no localLabelObligations for this net, so the compiler derived the existing local-label expression for both pins from the actual route structure; the original presentation digest is retained and this decision is recorded in label_fallbacks"
+  ],
+  "label_fallbacks": [
+    {
+      "net": "BOOT0_N",
+      "members": [
+        "R2.1",
+        "U1.12"
+      ],
+      "promised": "wire",
+      "role": "a local signal topology is drawn as a wire (053 sec.7; labelPolicy.local is 'wire')",
+      "stage": "route-bends",
+      "reason": "single continuous route ((120.0, 625.0), (120.0, 780.0), (410.0, 780.0), (410.0, 625.0), (415.0, 625.0)) needs 3 bends > S-09 single-root upper limit 2",
+      "gaveUp": "the continuous wire between R2.1, U1.12; each pin is named by a short same-axis carrier instead"
+    }
+  ],
+  "saved_grammar_findings": [],
+  "hard_violations": [],
+  "grammar_findings": []
+}

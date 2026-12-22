@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "<local>/boardwise\.tmp_717k_draw\k6\probe_module_plan.py", line 17, in <module>
+    change = da.module_plan(
+        plan,
+    ...<5 lines>...
+        page_box=k1.PAGE_BOX,
+    )
+  File "<local>/boardwise\src\boardwise\engines\drawapply.py", line 1974, in module_plan
+    raise DrawPlanError(
+    ...<4 lines>...
+    )
+boardwise.engines.drawapply.DrawPlanError: 543I: every visible `native` name must print on the conductor that carries it, and every non-continuous run of a named net must carry one visible name. Refused: net OUT: the visible name at (305, 630) prints at (273, 625.5)-(297, 634.5), which is not on the y 625..630 run of wire[7] that carries it; net OUT: the visible name at (420, 630) prints at (388, 625.5)-(412, 634.5), which is not on the y 625..630 run of wire[9] that carries it

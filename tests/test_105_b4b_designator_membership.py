@@ -483,9 +483,8 @@ def test_the_boards_without_a_repeated_designator_match_their_pinned_reading():
 
     This is 105's own nail: on a board with no repeated designator the guard
     this file adds never fires, so its member reading (net -> sorted members,
-    nothing else) is what it was. That is still true of 17 of the 19 boards
-    below — they have not moved since the digests were recorded on the pre-fix
-    tree.
+    nothing else) is what it was. Keep all 24 raw board digests, including
+    the board where review-eval now projects a smaller product assembly.
 
     Two have been re-pinned by 038g2, and the difference is *not* this guard:
     the 毕设 Board3 and the 高速电机控制器 驱动板 each lose the same nine

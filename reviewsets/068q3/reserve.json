@@ -1,0 +1,23 @@
+{
+  "schema": "068Q3-reserve/1",
+  "split": "holdout",
+  "counts": {
+    "exception": 2,
+    "query": 2,
+    "defect": 2
+  },
+  "files": {
+    "reserve_01.enet": "762b0c7133c10dfc5ab286fbe86e6ded3a134147dbc914675df67cfc8e637c47",
+    "reserve_01.json": "51209abbce58f1a92c879aeaee3de6adcfb71b5ed06c5004021b50f7b7cafea8",
+    "reserve_02.enet": "e77625a17e5f54bc949c9eaea71a39cbbfa414504d9d87f43b5b859384e7fc95",
+    "reserve_02.json": "efbf387d1122709f5451f2b45e05dd49dd322730f8b2e3d6efe858acc484802d",
+    "reserve_03.enet": "c70ed1b3d1906ac4b7780bb48ac093762fe662c2b27e2458710c03edeb2b8799",
+    "reserve_03.json": "e91d3d0aea236072b2179191fed434d89268089565217b5cbc2f2b4c42d2ed0c",
+    "reserve_04.enet": "744babd1d8d301276ebf462fb031f3c7630dc0b6862c9b0dcdf4d116a2f49b36",
+    "reserve_04.json": "6d699cc60feb0e9345df6baaaa309a760ba1edb7394f8d07fe805ac7d97acd8d",
+    "reserve_05.enet": "b7c60bf51d4da1530e7664d9730d947630d74ab41d68536dc75ac9066d42534b",
+    "reserve_05.json": "2a8447ebfa91049db7db04620e707a9d1af338aa6338a76a69951ff022306af4",
+    "reserve_06.enet": "81600b0a14741f90937cf5e6105572e570cbcc34dba614a2edd0aafb883966d5",
+    "reserve_06.json": "00286da742515b62ad6a50222acdf2f2f81c9628a5bccb1a61bbdeac122da25c"
+  }
+}

@@ -207,6 +207,7 @@ SUPPORTED_SUFFIXES: dict[str, str] = {
     ".kicad_pro": "KiCad project (reads the same-stem .kicad_sch / .kicad_pcb)",
     ".kicad_sch": "KiCad schematic (flat, one sheet)",
     ".kicad_pcb": "KiCad board",
+    ".esch2": "standalone eprj3 schematic page (one saved page, no PCB)",
 }
 
 #: Where `boardwise review --latest` looks when no directory is given
@@ -678,6 +679,14 @@ def _load_model(
         from .parsers.kicad import load_kicad
 
         return load_kicad(path, view=view)
+    if suffix == ".esch2":
+        if view != "schematic":
+            raise ValueError(
+                f"`.esch2` 是独立保存的单张原理图，没有 PCB，无法读取 `--view {view}`。"
+            )
+        from .parsers.schematic import build_project_model
+
+        return build_project_model(path, parse_stats=parse_stats, **projection), None
     if suffix == ".epro2":
         source = load_epro2_source(path)
         if view == "schematic":
@@ -1280,13 +1289,99 @@ def _board_sections(findings: list) -> list[str]:
     return titles
 
 
+def _cmd_review_safety(args: argparse.Namespace, command: str) -> int:
+    """One read-only source, plan or gap request, never a report writer or finalize."""
+    from .core.reviewmath import ReviewMathBackendError
+    from .engines.pcbreview import run_safety_gap
+
+    sources = getattr(args, "safety_source", [])
+    plans = getattr(args, "safety_plan", [])
+    gaps = getattr(args, "safety_gap", [])
+    if (
+        len(sources) > 1 or len(plans) > 1 or len(gaps) > 1
+        or (gaps and (sources or plans or not args.file))
+        or (sources and not plans and args.file is not None)
+        or args.live or args.latest is not None or args.view is not None
+        or args.interconnect is not None or args.md_path is not None
+        or args.out or args.strict_partial
+    ):
+        usage = ("只接受一份原件，可用 --safety-plan 选择条款，确认后才可带离线 FILE.epro2" if sources else
+                 "只接受一份 PLAN、可选离线 FILE.epro2" if plans else
+                 "只接受一个离线 FILE.epro2、一份 TABLE")
+        print(f"{command}: {usage} 和可选的 --json 输出，不可与其他审查或 finalize 参数混用",
+              file=sys.stderr)
+        return 2
+
+    try:
+        target = None
+        if args.json_path not in (None, "-"):
+            target = Path(args.json_path)
+            name = target.name.rstrip(" .").casefold()
+            reserved = (
+                *TRIAGE_BATCH_PROTECTED_FILES, REVIEW_FINALIZE_RECEIPT_FILE,
+                _CHECKUP_RUN_MANIFEST_FILE, _CHECKUP_RUN_DIFF_FILE,
+            )
+            if (not name or ":" in name or name in reserved or _review_read_name_is_run_state(name)
+                    or not target.parent.is_dir() or target.exists()):
+                raise ValueError("--json 必须是已有目录中的新文件，不能占用审查产物或运行状态文件名")
+        if sources:
+            from .engines.reviewsafety import run_safety_source
+
+            result = run_safety_source(args.file, sources[0], plans[0] if plans else None, _pdf_text)
+        elif plans:
+            from .engines.reviewsafety import run_safety_plan
+
+            result = run_safety_plan(args.file, plans[0])
+        else:
+            result = run_safety_gap(args.file, gaps[0])
+        blob = json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2) + "\n"
+        if target is None:
+            sys.stdout.write(blob)
+        else:
+            with target.open("xb") as handle:
+                handle.write(blob.encode("utf-8"))
+    except ReviewMathBackendError as exc:
+        print(f"{command}: 无法测量：{exc}", file=sys.stderr)
+        return INCOMPLETE_EXIT_CODE
+    except (OSError, ValueError) as exc:
+        print(f"{command}: {exc}", file=sys.stderr)
+        return 2
+
+    if sources and result["schema"] != "boardwise.safetyPlanResult/1":
+        return INCOMPLETE_EXIT_CODE
+    if plans:
+        states = {item["status"] for item in result["items"]}
+        if "fail" in states:
+            return 1
+        if result["phase"] == "pending" or states & {"pending", "planned", "unknown"}:
+            return INCOMPLETE_EXIT_CODE
+        return 0
+    counts = result["summary"]
+    if counts["fail"]:
+        return 1  # An unknown pair cannot erase a measured shortfall on another.
+    return INCOMPLETE_EXIT_CODE if counts["unknown"] else 0
+
+
 def _cmd_review(args: argparse.Namespace) -> int:
+    safety = next((f"boardwise review --safety-{kind}" for kind in ("source", "plan", "gap")
+                   if hasattr(args, f"safety_{kind}")), None)
+    strict_resistors = getattr(args, "strict_resistors", False)
+    if strict_resistors and (
+        safety or getattr(args, "file", None) == "finalize" or getattr(args, "live", False)
+    ):
+        print("--strict-resistors 仅适用于离线文件审查", file=sys.stderr)
+        return 2
     # 537D2a2: `review finalize --out DIR` is a *different* command that lives
     # under `review` because that is the accepted shape. It is dispatched here,
     # before anything old runs: no file resolution, no model load, no rule walk,
     # no daemon. A plain `review <file>` never reaches this branch.
     if getattr(args, "file", None) == "finalize":
+        if safety:
+            print(f"{safety}: 不可与 finalize 混用", file=sys.stderr)
+            return 2
         return _cmd_review_finalize(args)
+    if safety:
+        return _cmd_review_safety(args, safety)
     live = bool(getattr(args, "live", False))
     live_notes: list[str] = []
     live_attempts: list[dict] = []
@@ -1395,7 +1490,10 @@ def _cmd_review(args: argparse.Namespace) -> int:
                 return 2
 
     rules_errored: list[str] = []
-    findings = run_review(model, rules_errored=rules_errored)
+    if strict_resistors:
+        findings = run_review(model, rules_errored=rules_errored, strict_resistors=True)
+    else:
+        findings = run_review(model, rules_errored=rules_errored)
     power_paths = power_review(model, source=path if view == 'schematic' else None)
     excluded = product_exclusions(model)
     counts = severity_counts(findings)
@@ -3718,7 +3816,9 @@ def _completion_body(
         # engineer already decided — so the clause says whose call it was. It is
         # what keeps `complete-with-open-items` from rendering as
         # 「无 ERROR、无未审、无 stale、无待分诊、无覆盖缺口」.
-        why.append(f"{accepted_count} 颗器件工程师明示接受未审（设计意图合同）")
+        has_once = any(row.get("scope") == "once" for row in accepted or [])
+        source = "含本次有效的选型免审" if has_once else "设计意图合同"
+        why.append(f"{accepted_count} 颗器件工程师明示接受未审（{source}）")
     if architecture_slots["stale"]:
         why.append(f"{architecture_slots['stale']} 个架构槽位的图纸已变（stale）")
     if pending:
@@ -8152,6 +8252,59 @@ def _checkup_out_preflight(args: argparse.Namespace) -> tuple[int | None, Path]:
     than silently ignored, because a declaration nobody reads is the kind of
     sentence this batch exists to stop trusting.
     """
+    safety_plans = getattr(args, "safety_plan", None)
+    if safety_plans is not None:
+        if (
+            not isinstance(safety_plans, list)
+            or len(safety_plans) != 1
+            or not str(safety_plans[0]).strip()
+        ):
+            print(
+                "boardwise checkup: --safety-plan 只接受一个非空 PLAN，不能重复或留空",
+                file=sys.stderr,
+            )
+            return 2, Path(args.out)
+        if not args.file:
+            print(
+                "boardwise checkup: --safety-plan 只支持离线路径（checkup --file FILE --safety-plan PLAN）",
+                file=sys.stderr,
+            )
+            return 2, Path(args.out)
+        if (
+            getattr(args, "strict", False)
+            or str(getattr(args, "resume", "") or "")
+            or getattr(args, "board", None)
+        ):
+            print(
+                "boardwise checkup: --safety-plan 不能与 --strict、--resume 或 --board 合用",
+                file=sys.stderr,
+            )
+            return 2, Path(args.out)
+        plan_path = Path(safety_plans[0])
+        output_names = _CHECKUP_OUT_ARTIFACT_NAMES | {
+            LIVE_EVIDENCE_FILE, NEEDS_DATASHEET_FILE, WARNING_TRIAGE_FILE,
+        }
+        try:
+            resolved_plan = plan_path.resolve(strict=True)
+            protected = {(Path(args.out) / name).resolve() for name in output_names}
+        except (OSError, RuntimeError) as exc:
+            print(f"boardwise checkup: 无法核对安规计划路径，{exc}", file=sys.stderr)
+            return 2, Path(args.out)
+        if resolved_plan in protected or _review_read_path_is_run_state(
+            resolved_plan, Path(args.out) / "report.json"
+        ):
+            print(
+                "boardwise checkup: --safety-plan 不能指向本次 --out 会写入的机器文件或运行状态",
+                file=sys.stderr,
+            )
+            return 2, Path(args.out)
+
+    if getattr(args, "waive_selection_once", None) and (
+        not args.file or getattr(args, "strict", False) or getattr(args, "resume", "")
+    ):
+        # A transient decision has no contract digest in a frozen run or checkpoint.
+        print("本次选型免审仅支持独立的 checkup --file，不能与 --strict 或 --resume 合用", file=sys.stderr)
+        return 2, Path(args.out)
     if getattr(args, "strict", False) and not args.file:
         print(
             "boardwise checkup: --strict 只支持离线路径（checkup --file FILE --strict）"
@@ -10681,6 +10834,41 @@ def _cmd_checkup_run(
     refusal, out_dir = _checkup_out_preflight(args)
     if refusal is not None:
         return refusal
+    # Safety-plan measurement is deliberately taken before the base review reads
+    # the project: its archive digest is evidence for this invocation only.
+    safety_plan_result: dict | None = None
+    safety_plan_source_sha: str | None = None
+    safety_plans = getattr(args, "safety_plan", None)
+    if safety_plans is not None:
+        from .core.reviewmath import ReviewMathBackendError
+        from .core.runmanifest import sha256_file
+        from .engines.reviewsafety import run_safety_plan
+
+        safety_plan = safety_plans[0]
+        try:
+            source_path = Path(args.file)
+            if source_path.is_file():
+                safety_plan_source_sha = sha256_file(source_path)
+            safety_plan_result = run_safety_plan(args.file, safety_plan)
+            if (
+                not isinstance(safety_plan_result, dict)
+                or safety_plan_result.get("schema") != "boardwise.safetyPlanResult/1"
+            ):
+                raise ValueError("安规计划没有返回 boardwise.safetyPlanResult/1")
+            measured_sha = safety_plan_result.get("archiveSha256")
+            if measured_sha and measured_sha != safety_plan_source_sha:
+                raise ValueError("安规计划测量前后工程文件 SHA-256 不一致，请在稳定副本上重跑")
+            if not isinstance(safety_plan_result.get("summaryMarkdown"), str):
+                raise ValueError("安规计划缺少 summaryMarkdown")
+        except ReviewMathBackendError as exc:
+            print(f"boardwise checkup: 无法测量：{exc}", file=sys.stderr)
+            return INCOMPLETE_EXIT_CODE
+        except (OSError, ValueError) as exc:
+            print(
+                f"boardwise checkup: --safety-plan {safety_plan}: {exc}",
+                file=sys.stderr,
+            )
+            return 2
     # B03: opt-in observation only. Disabled, every method of this object is a
     # no-op and no report key, stderr line or extra write is added.
     timings = _CheckupTimings(bool(getattr(args, "timings", False)))
@@ -12027,15 +12215,47 @@ def _cmd_checkup_run(
         unreviewed, accepted_rows = accepted_unknown_section(
             model, unreviewed, accepted_entries
         )
-        if accepted_rows:
-            moved = accepted_unknown_counts(accepted_rows).get(STATE_ACCEPTED, 0)
-            notes.append(
-                f"工程师接受未审（设计意图合同 accepted_unknown）{len(accepted_rows)} 条："
-                f"其中 {moved} 颗本轮从「未审器件」移出（verdict 不再因它是 incomplete，"
-                "但结论与本报告一直写着这个数——见 accepted_unknown 节）；"
-                f"另有 {accepted_unknown_counts(accepted_rows).get(STATE_ACCEPTED_STALE, 0)} "
-                "条指向的件已不在图纸上（stale，不删只标）"
+    # The scoped choice only changes the automatic selection worklist. The
+    # electrical rule walk is already complete. Explicit reviewer marks are
+    # merged below independently of which selection requests remain.
+    selection_scope = None
+    once = getattr(args, "waive_selection_once", None) or []
+    from .engines.checkup import SELECTION_DECISION_SUBJECT_PREFIX, apply_selection_decisions
+
+    if args.file and (once or any(
+        str(item.subject).startswith(SELECTION_DECISION_SUBJECT_PREFIX)
+        for item in getattr(contract, "decisions", ()) or ()
+    )):
+
+        try:
+            project_key = _selection_project_key(Path(args.file))
+            unreviewed, scoped_rows, decisions = apply_selection_decisions(
+                model, unreviewed, contract or intent_contract.DesignIntent(),
+                project=project_key, once=once,
+                who=_parts_accept_who("") if once else "",
+                when=time.strftime("%Y-%m-%dT%H:%M:%S%z") if once else "",
             )
+        except (ValueError, OSError) as exc:
+            print(f"boardwise checkup 选型范围无效，{exc}", file=sys.stderr)
+            return 2
+        if decisions:
+            selection_scope = {
+                "projectKey": project_key, "decisions": decisions,
+                "coverage": "仅选型资料，保留电气检查和审查者标记",
+                "revoke": "本次决定随本次结束。工程决定用原文件和合同执行 parts accept-unknown 位号 --save-selection --revoke。",
+            }
+            accepted_rows.extend(scoped_rows)
+            notes.append(f"选型决定生效 {len(scoped_rows)} 条，失效或未应用 {len(decisions) - len(scoped_rows)} 条。详见 selectionScope。")
+    if accepted_rows:
+        moved = accepted_unknown_counts(accepted_rows).get(STATE_ACCEPTED, 0)
+        source_label = "本次或项目决定" if selection_scope else "设计意图合同 accepted_unknown"
+        notes.append(
+            f"工程师接受未审（{source_label}）{len(accepted_rows)} 条："
+            f"其中 {moved} 颗本轮从「未审器件」移出（verdict 不再因它是 incomplete，"
+            "但结论与本报告一直写着这个数——见 accepted_unknown 节）；"
+            f"另有 {accepted_unknown_counts(accepted_rows).get(STATE_ACCEPTED_STALE, 0)} "
+            "条指向的件已不在图纸上（stale，不删只标）"
+        )
         # 189B's stale path, one section over: a contract entry whose part the
         # drawing no longer has is a *stale mark*, and report.md already knows how
         # to print one (`intent.staleEntries` → 「合同里记着、图纸里已没有的对象」).
@@ -12338,6 +12558,10 @@ def _cmd_checkup_run(
         report["product_exclusions"] = excluded
     if power_paths:
         report["power_paths"] = power_paths
+    if selection_scope:
+        report["selectionScope"] = selection_scope
+    if safety_plan_result is not None:
+        report["safetyPlan"] = safety_plan_result
     # issue #69 条 1（机器侧）: the chains are built **before** anything is written,
     # so `report.json`, `report.md` and `review-summary.md` all carry the same rows
     # — three files, one derivation. `modules` is the report's own grouping, so the
@@ -12356,6 +12580,23 @@ def _cmd_checkup_run(
     # cannot be aligned safely: the old file is left exactly as it is, and the
     # slot + console say so instead of reporting a skeleton nobody should trust.
     summary_text, summary_issue = _review_summary_plan(out_dir, report, chains)
+    if safety_plan_result is not None and summary_text is not None:
+        from .engines.checkup import SAFETY_DEFAULT
+
+        newline = "\r\n" if "\r\n" in summary_text else "\n"
+
+        def _safety_newlines(text: str) -> str:
+            return (
+                text.replace("\r\n", "\n").replace("\r", "\n").replace("\n", newline)
+            )
+
+        default_text = _safety_newlines(SAFETY_DEFAULT)
+        if default_text in summary_text:
+            summary_text = summary_text.replace(
+                default_text,
+                _safety_newlines(safety_plan_result["summaryMarkdown"]),
+                1,
+            )
     if summary_issue is None:
         slots["review_summary"] = {
             "file": REVIEW_SUMMARY_FILE,
@@ -12408,6 +12649,22 @@ def _cmd_checkup_run(
     if timings.enabled:
         report["timing"] = timings.section()
         timings.emit()
+    if safety_plan_result is not None and safety_plan_source_sha is not None:
+        try:
+            current_sha = sha256_file(Path(args.file))
+        except OSError as exc:
+            print(
+                f"boardwise checkup: --safety-plan 无法复验工程文件：{exc}",
+                file=sys.stderr,
+            )
+            return 2
+        if current_sha != safety_plan_source_sha:
+            print(
+                "boardwise checkup: --safety-plan 基础审查期间工程文件 SHA-256 已变化，"
+                "未写报告；请在稳定副本上重跑",
+                file=sys.stderr,
+            )
+            return 2
     review_summary_path = None
     if progress is not None:
         progress.stage("write")
@@ -12530,6 +12787,39 @@ def _cmd_checkup_run(
         f"{sum(1 for f in findings if f.get('severity') == 'WARN')} WARN, "
         f"{sum(1 for f in findings if f.get('severity') == 'INFO')} INFO (boardwise 规则引擎)"
     )
+    if safety_plan_result is not None:
+        safety_counts: dict[str, int] = {}
+        for item in safety_plan_result.get("items") or []:
+            status = str(item.get("status") or "unknown")
+            safety_counts[status] = safety_counts.get(status, 0) + 1
+        safety_bits = []
+        if not safety_plan_result.get("enabled"):
+            safety_bits.append("本轮关闭，未执行专题检查")
+        if safety_counts.get("fail"):
+            safety_bits.append(f"fail {safety_counts['fail']} 未解决")
+        waiting = safety_counts.get("pending", 0) + safety_counts.get("planned", 0)
+        if (
+            waiting
+            or safety_counts.get("unknown")
+            or safety_plan_result.get("phase") == "pending"
+        ):
+            detail = []
+            if waiting:
+                detail.append(f"pending/planned {waiting}")
+            if safety_counts.get("unknown"):
+                detail.append(f"unknown {safety_counts['unknown']}")
+            if not detail:
+                detail.append("pending")
+            safety_bits.append("、".join(detail) + " 待核")
+        if not safety_bits:
+            safety_bits.append("本轮专题无 fail/待核项")
+        counts_text = "，".join(
+            f"{key} {safety_counts[key]}" for key in sorted(safety_counts)
+        )
+        print(
+            f"  safety-plan: {'；'.join(safety_bits)}"
+            f"（phase {safety_plan_result.get('phase')}；{counts_text or '无条目'}）"
+        )
     print(f"  attempts: " + "; ".join(
         f"{a.get('tier')} {'ok' if a.get('ok') else 'failed'}"
         + (f" ({a.get('code')})" if a.get("code") else "")
@@ -28874,6 +29164,13 @@ def _accept_unknown_contract_path(args: argparse.Namespace, notes: list[str]) ->
     return di.default_contract_path(project_uuid), model, project_uuid
 
 
+def _selection_project_key(path: Path) -> str:
+    """Bind an offline decision to its canonical project location and known UUID."""
+    resolved = path.resolve(strict=True)
+    uuid = _snapshot_identity(resolved)[0] if resolved.is_dir() else ""
+    return hashlib.sha256(json.dumps([os.path.normcase(str(resolved)), uuid]).encode()).hexdigest()
+
+
 def _cmd_parts_accept_unknown(args: argparse.Namespace) -> int:
     """``boardwise parts accept-unknown`` — 工程师明示「这颗的未知我接受」(191A).
 
@@ -28906,6 +29203,10 @@ def _cmd_parts_accept_unknown(args: argparse.Namespace) -> int:
     if not token:
         print("boardwise parts accept-unknown: 组件令牌为空——给 MPN 或位号", file=sys.stderr)
         return 2
+    selection = getattr(args, "save_selection", False)
+    if selection and not (str(args.file or "").strip() and str(args.intent or "").strip()):
+        print("--save-selection 需要 --file 和 --intent 以限定工程与写入位置", file=sys.stderr)
+        return 2
     path, model, project_uuid = _accept_unknown_contract_path(args, notes)
     if path is None:
         for item in notes:
@@ -28921,6 +29222,18 @@ def _cmd_parts_accept_unknown(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 2
+    if selection:
+        path = _resolve_cli_path(args.intent)
+        project_path = Path(args.file)
+        if path.suffix.lower() != ".json" or path == project_path.resolve():
+            print("请用独立的 JSON 设计意图合同记录选型决定", file=sys.stderr)
+            return 2
+        try:
+            model, _ = _load_model(project_path, view=CHECKUP_VIEW)
+            project_key = _selection_project_key(project_path)
+        except (OSError, ValueError, EncryptedProjectError) as exc:
+            print(f"boardwise parts accept-unknown 读不到工程，{exc}", file=sys.stderr)
+            return 2
     existed = path.is_file()
     document = di.DesignIntent()
     if existed:
@@ -28930,7 +29243,15 @@ def _cmd_parts_accept_unknown(args: argparse.Namespace) -> int:
             print(f"boardwise parts accept-unknown: {exc}", file=sys.stderr)
             return 2
     try:
-        if revoke:
+        if selection:
+            from .engines.checkup import update_selection_decision
+
+            updated, change = update_selection_decision(
+                document, model, project=project_key, part=token, board=board,
+                reason=reason, who=_parts_accept_who(getattr(args, "who", "")),
+                when=time.strftime("%Y-%m-%dT%H:%M:%S%z"), revoke=revoke,
+            )
+        elif revoke:
             updated, change = di.revoke_unknown(document, token, board=board)
         else:
             updated, change = di.accept_unknown(
@@ -28940,7 +29261,7 @@ def _cmd_parts_accept_unknown(args: argparse.Namespace) -> int:
                 when=time.strftime("%Y-%m-%dT%H:%M:%S%z"),
                 board=board,
             )
-    except di.DesignIntentError as exc:
+    except ValueError as exc:
         print(f"boardwise parts accept-unknown: {exc}", file=sys.stderr)
         return 2
     if revoke and not change:
@@ -28951,7 +29272,7 @@ def _cmd_parts_accept_unknown(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 2
-    if revoke:
+    if revoke and not selection:
         # The key is `(part, board)`, so a revoke for one board leaves another
         # board's acceptance of the same token in place. Say so: "revoked" next to
         # a part that is still accepted elsewhere would be the reader's guess.
@@ -28974,10 +29295,23 @@ def _cmd_parts_accept_unknown(args: argparse.Namespace) -> int:
     except di.DesignIntentError as exc:  # pragma: no cover — writer/parser drift
         print(f"boardwise parts accept-unknown: {exc}", file=sys.stderr)
         return 2
+    json_path = getattr(args, "json_path", "")
+    if selection and json_path and json_path != "-":
+        target = Path(json_path).resolve()
+        if target in (path, project_path.resolve()) or target.exists():
+            print("选型决定的回执需要独立的新文件", file=sys.stderr)
+            return 2
     tmp = path.with_name(path.name + ".tmp")
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp.write_text(text, encoding="utf-8")
+        if selection:
+            # Avoid clobbering a pre-existing temporary file beside the contract.
+            import tempfile
+            with tempfile.NamedTemporaryFile(dir=path.parent, mode="w", encoding="utf-8", delete=False) as stream:
+                tmp = Path(stream.name)
+                stream.write(text)
+        else:
+            tmp.write_text(text, encoding="utf-8")
         os.replace(tmp, path)
     except OSError as exc:
         print(f"boardwise parts accept-unknown: {path}: {exc}", file=sys.stderr)
@@ -28998,19 +29332,23 @@ def _cmd_parts_accept_unknown(args: argparse.Namespace) -> int:
     for item in notes:
         print(f"note: {item}", file=sys.stderr)
     print(f"intent contract: {path}{'（新建）' if not existed else ''}")
-    print(
-        f"  acceptedUnknown: {change}"
-        if revoke
-        else f"  acceptedUnknown: {token}（{reason}）—— {change}"
-    )
-    print(
-        "  下一次 checkup 读的就是这份合同：该件从 `unreviewed_parts` 移到 "
-        "`accepted_unknown[]`，verdict 不再因它是 `incomplete`"
-        "（成 `complete-with-open-items`），结论里一直写着这个数——**不是审过**。"
-    )
+    if selection:
+        print(f"  {token} 工程选型决定已{'撤销' if revoke else '保存'}。用相同 --file、--intent 重跑 checkup 核对范围。")
+    else:
+        print(
+            f"  acceptedUnknown: {change}"
+            if revoke
+            else f"  acceptedUnknown: {token}（{reason}）—— {change}"
+        )
+        print(
+            "  下一次 checkup 读的就是这份合同：该件从 `unreviewed_parts` 移到 "
+            "`accepted_unknown[]`，verdict 不再因它是 `incomplete`"
+            "（成 `complete-with-open-items`），结论里一直写着这个数——**不是审过**。"
+        )
     if not revoke:
         print(
             f"  撤销：boardwise parts accept-unknown {token} --revoke "
+            + (f'--save-selection --file "{args.file}" ' if selection else "")
             + (f"--board {board} " if board else "")
             + f"--intent {path}"
         )
@@ -29029,6 +29367,7 @@ def _cmd_parts_accept_unknown(args: argparse.Namespace) -> int:
                 "reason": reason if not revoke else "",
                 "onBoard": on_board,
                 "change": change,
+                **({"scope": "project", "projectKey": project_key} if selection else {}),
                 "acceptedUnknown": [entry.to_jsonable() for entry in updated.accepted_unknown],
                 "sha256": updated.sha256(),
                 "notes": notes,

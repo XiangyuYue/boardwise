@@ -1,0 +1,6 @@
+FAILED tests/test_715a_ldo_supply_aliases.py::test_supply_roles_compile_with_all_pins_on_the_right_nets[IN-OUT]
+FAILED tests/test_715a_ldo_supply_aliases.py::test_alias_and_existing_supply_role_on_different_nets_is_refused[extra0]
+FAILED tests/test_715a_ldo_supply_aliases.py::test_alias_and_existing_supply_role_on_different_nets_is_refused[extra1]
+FAILED tests/test_715a_ldo_supply_aliases.py::test_alias_and_existing_supply_role_on_same_net_is_one_node[extra0-SUPPLY]
+FAILED tests/test_715a_ldo_supply_aliases.py::test_alias_and_existing_supply_role_on_same_net_is_one_node[extra1-REG]
+5 failed, 3 passed in 4.78s

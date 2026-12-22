@@ -14,6 +14,7 @@ from types import SimpleNamespace as NS
 
 import pytest
 
+from boardwise.core.circuitspec import CircuitSpec, SpecNet, SpecPart
 from boardwise.core.presentationspec import PresentationSpec
 from boardwise.core.symbolprofile import SymbolPin, SymbolPose, SymbolProfile
 from boardwise.engines import drawcompiler as dc
@@ -111,6 +112,27 @@ def _seat(page, *, rail: bool):
 def _own_ink(page, anchor, rotation, lead):
     glyph = dc.flag_glyph_box(page.ground, rotation=rotation, anchor=anchor)
     return rd._flag_body_offence("GND", anchor, lead, glyph, wire_net="GND")
+
+
+def test_bound_circuit_rejects_the_same_foreign_pin_stroke():
+    page = _page("pin")
+    circuit = CircuitSpec(
+        parts=[SpecPart(id=key, symbol_ref=key) for key in page.profiles],
+        nets=[SpecNet(id="GND", cls="ground", members=["U.1"])],
+    )
+    page.ctx = dc._Context(
+        circuit=circuit, presentation=page.ctx.presentation,
+        binding=dc.GrammarResult(ok=True), book=page.profiles,
+        budget=page.ctx.budget, axis="x", progress=(1.0, 0.0),
+        chain_net_rank={}, slots={}, chain=[], accepted={}, body_dirs={},
+    )
+    anchor, rotation, lead = _seat(page, rail=False)
+    assert lead is not None
+    walls = dc._foreign_pin_lead_walls(page.ctx, page.placed, "U.1")
+    assert len(walls) == 1
+    assert not dc._lead_hits_pin_wall(lead, walls, touching=True), lead
+    assert _own_ink(page, anchor, rotation, lead) is None
+    assert lead[1] == (100.0, 95.0)
 
 
 @pytest.mark.parametrize("rail", [False, True])

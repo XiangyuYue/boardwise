@@ -7,6 +7,94 @@
 > **当前路线**：**agent 判断功能关系与局部调整，编译器提供基础摆放/接线和检查。**
 > 编译器不替 agent 决定最终布局，也不以全局最优为目标。
 
+### 0.6.8 轻量绘制与局部修改
+
+**713A 跨题型泛化基线**　`evidence/713a_draw/probe.py` 在四题上只匿名化位号和网名，`parallel_probe.py` 各新增一条并联两端支路，均复用生产 `draw compile` 与 `readability`。前者四题首编全过，后者只有 LDO、光耦通过逐脚回验。探针不是第二套布局器，成功也不代表视觉通过。MCU 通用修复归 713B，反激分区问题另批。逆向资料只提供可证伪行为关系，不提供可复制的通用寻路器。
+
+**713C–F 新增支路阻挡证据**　`evidence/713c_draw/probe.py` 枚举 U7.16 旗位，`evidence/713d_draw/probe.py` 使用有效 native-attr 前后对照，`evidence/713e_draw/probe_owner.py` 追踪落旗归属，`evidence/713f_draw/repro.py` 直接复算异网脚尖。当前因果样本为 C_GEN.1(VCC_3V3) 与 R8.2(GND) 同 at `(120,585)`。这些脚本只做只读诊断，不是替代布局器或已通过修复。后续只复用现有 `_place`、局部队列和 `_build_one_variant`，不得从旗墙症状另起一套算法。
+
+**714A/B 隔离光耦回归**　`tests/test_714b_isolated_opto.py` 复用 068G 自包含光耦符号，把 U7.2 的原边地与 U7.3/C4.2/R9.2 的副边地分开，真实编译并检查两组及两枚地旗。共地对照必须同组，隔离对照必须异组。`evidence/714a_draw/mutations.py` 以合并地网和错分成员证伪测试。当前只证明该隔离拓扑的离线分组能力，不代表视觉隔离、安规距离或真机通过。
+
+**715A LDO 的 IN/OUT 角色归一化**　`engines/grammar/ldo.py::_supply_role_profile` 在局部 profile 副本中把无冲突的 IN→VIN、OUT→VOUT；不改公共角色表、不覆盖显式冲突角色，别名与既有 VIN/VOUT 分落异网仍由 `role_pins_connected` 拒绝。固定地 `_fixed_ground_profile` 与别名证据分别记录。`tests/test_715a_ldo_supply_aliases.py` 覆盖 IN/OUT 与原 VIN/VOUT 正例、两种异网冲突、缺地和显式角色冲突。真实 LDO3 以原始 UUID 键复验为 1 候选、9/9 脚、三组导体、hard/grammar 为空；邻域 161 passed / 2 skipped，两项映射移除变异各 3 failed，恢复后 6 passed 且 SHA 一致。证据见 `evidence/715a_draw/REPORT.md`。只声明 LDO 局部离线能力，不扩成其它文法、视觉或真机通过。
+
+**715B 别名与既有同名脚同网**　`tests/test_715a_ldo_supply_aliases.py` 新增 IN+既有 VIN 同 SUPPLY、OUT+既有 VOUT 同 REG 两条真实编译，均 1 候选、10/10 已接脚、三组导体、hard/grammar 为空；证据同时含 IN/OUT 别名和 one role, one node，异网仍拒绝。全部 8 条通过，邻域 163 passed / 2 skipped；IN、OUT 两项变异各 5 failed / 3 passed，新同网用例均变红，恢复后 8 passed 且 SHA 一致。生产未改，证据见 `evidence/715b_draw/REPORT.md`。只关闭该离线合同覆盖，不代表其它 LDO、视觉或真机通过。
+
+**715C 真实 LDO3 离线视觉 fail**　`evidence/715c_draw/render.py` 用生产 LayoutPlan/svgpreview 和 Qt 生成匿名图，`layout-review.json` 分列 P44 与保存/checker 证据。独立 `blind_reply.txt` 判两电源轨缺旗、网名和电压不可辨，输入来源与外部去向不清，并将 GND/IN 脚号读反。P2 为 GND 1、VCC_5V/3V3 0，P1=105/105、最大 excess 20、P4=370×20。保存的两条 finding 与 checker 空列表不得混写，715A 勘误在 `evidence/715a_draw/ADDENDUM-715C.md`。生产未改，不端图、不写真机。
+
+**715D 补旗 A/B/C 对照**　`evidence/715d_draw/prepare.py` 分别验证 VIN/OUT 与保留 VCC_5V/VCC_3V3 的具名旗。B/C 均 1 候选、9/9 脚、三组导体、saved finding 0，C 的三旗各 1，轨名和电压最清楚；独立 `blind-abc-reply.txt` 仍判全部 fail，剩余左侧 IN/GND 走线歧义。夹具别名只作离线诊断，不冒充新实测。生产未改，不端图；下一批只诊断左侧回流。
+
+**715E 左侧 4× 细节通过**　`evidence/715e_draw/detail.py` 用同一 C 布局和生产 svgpreview 渲染 4× 左区，`left-geometry.json` 逐脚证明 IN/GND 不短接。独立 `blind_reply.txt` 判定左半部命名与连通 pass，VCC_5V 支旗未误接 GND，之前小图疑点为分辨率误读。整页、右侧器件、R1 与出画去向仍未验收，生产与布局未改，不端整页通过。
+
+**715F 离线整页三关通过**　`evidence/715f_draw/whole.py` 用同一未改布局渲染 4× 整页，独立 `blind_reply.txt` 确认 5V 输入、3.3V 输出、C1/C2 去耦、R1 本地泄放与全部地回路均可追踪。生产 compile/readability、9/9 脚与三组导体、独立整页视觉分别通过，主审另核 S-22。夹具别名不冒充新实测，原生编辑器、真机和其它拓扑未验收。
+
+**716A 隔离光耦视觉 fail**　`evidence/716a_draw/prepare.py` 补 VCC_5V 后 saved finding 0，GND_PRI/GND_SEC 与 12/12 脚保持。`blind_reply.txt` 指出 PC817 方框圆点缺内部图元，AN excess 140；其 R2.2=AN、副边无正电源两处误读已按网表校正为 R2.2=OPT_OUT、R2.1=VCC_5V，不把误读当拒因。下一批先接有依据的 PC817 原生图元，安规与真机未做。
+
+**716B PC817 原生图元使 B 离线三关通过**　`evidence/700q/native-art/SMD-4-PC817.r0.m0.svg` 的 SHA/primitive/0°未镜像与当前 U1 一致，`evidence/716b_draw/render.py` 用生产 NativeSymbolArt 复用。A 方框 fail，B 的内部 LED、光敏管、光箭头、支路和交叉项通过；AN 无文字经 S-12 复核不是缺陷，主审 S-22 通过。原生历史捕获不冒充当前实测，安规与真机未做。
+
+**717A MCU 密脚视觉 fail**　`evidence/717a_draw/prepare.py` 补 VCC_3V3 并启用 native-attr，saved finding 0，28 已接脚、52 未提及脚，VCC 旗 11、GND 旗 1。`blind_reply.txt` 指出 NC 无显式标记、R2 下拉像电源支路、BOOT0_N excess 350 和 GND 回路未决。`pin-audit.json` 证明隐式 U1.63/U1.64 与未提及脚不混用，但不能代替读图。下一批做 R2/去耦地局部高清和 NC 标记复核，生产未改。
+
+**717B R2/C5 局部 fail 与可视间隙证据**　`evidence/717b_draw/detail.py` 复用同一 LayoutPlan/svgpreview，`clearance.py` 用生产 readability 的 placed body、导体组和零宽穿越尺测得 VCC 竖线距 R2 本体 0.5、R2.2/C5.1 相隔 5。`r2-clearance.json` 同时保存 hard 为空与无电气短接，防止把两种结论混写。下一批复用该局部尺修复可视间隙，长网/NC 另留。
+
+**717C 普通旗标引线的外来本体间距资产**　`drawcompiler.py` 新增 `LEAD_BODY_CLEARANCE`、`_foreign_part_bodies`、`_lead_body_too_close`、`_lateral_flag_path`/`_lateral_flag_lead`，在原阶梯内偏好可视白缝并保持 S-22，不新增布局器。`tests/test_717c_mcu_flag_clearance.py` 钉通用间距、上下向首段和 MCU 全网表；`evidence/717c_draw/main_replay.py` 独立重编、测三段距离并渲染。独立视觉仅签 R2/C5 局部 pass，NC/长网/原生未做。
+
+**717D NC 合同审计与勘误资产**　`evidence/717d_draw/audit.py` 用 CircuitSpec、LayoutPlan fields、readability 和 write_preview 签名实测 `explicit_nc_count=0`、`unmentioned_count=52`。`nc-contract.json` 列全 52 脚并记录 preview/drawapply 缺口；717A–C 的 ERRATUM-717D 统一旧 `nc_count` 含义，旧文件不改。没有显式设计意图不得打叉，后续 shared model/CLI 集成不得绕锁。
+
+**717E 长网标签声明失败矩阵**　`evidence/717e_draw/failure_matrix.py` 复用现有 localLabelObligations，记录 default/reserved-auto/reserved-straight 三次生产编译均在 C5.1 VCC 旗处 0 候选。`declaration-review.json` 保留原始拒因与“非全局无解”边界。下一批复用标签/旗标既有选位做联合通道分析，不再重试 stub 参数。
+
+**717F 标签/旗标联合通道资产**　`drawcompiler.py` 复用 `_lateral_flag_lead` 处理标签带阻挡，新增 `_reserve_local_label_box` 预约 native-attr 属性框，local-label 优先 `_pin_direction` 保持 S-22。`tests/test_717f_boot0_flag_joint_corridor.py` 钉通用预约反例、2 标签/2 同轴短载体、C5 gap 和全网表；`evidence/717f_draw/main_replay.py` 独立重编渲染。最终仅显式声明路径三项视觉 pass，自动长网策略未做。
+
+**717G 自动过弯标签与 pin-wall 停止资产**　`_route_bend_count`/`_auto_local_label_targets` 以真实 >2 弯筛选两成员 signal，`compile` 用内存声明副本复用 `_compile_once`，来源写 notes/label_fallbacks。`_foreign_pin_lead_walls`/`_lead_hits_pin_wall` 复用 `_pin_walls` 拒绝外来引脚线穿越。`current-state.json` 记录 guard 后显式 0 候选、自动回 U 线与当前 2 failed/6 passed；下一步是通用首段方向/横向行，不是删 guard。
+
+**717H 旗标 reach 上限与停止证据**　`tests/test_717h_legal_lateral_row.py` 钉住 `FLAG_LEAD_LIMIT=60` 内标准 S-22 正例、超上限 None 和 pin-wall None；生产恢复停止基线。`evidence/717h_draw/implementation.md` 与 `.tmp_717h_draw/search_summary.log`、`fits_scan.py`、`dogleg_probe2.log`、`search_multileg.py` 记录 ≤60 无解。70 外轴只留 `.tmp` 作被拒证据，不得用于交付。
+
+**717I 局部座位重排资产**　`_local_seat_retry_targets` 从 `flag-body-on-wire` 的旗锚点与同网 lead 找 branch pin，`_try_local_seat_retry` 复用 `_branch_offset_direction`、`_build_one_variant`、`_record_built_candidate` 和 `_time_budget_gate`，只沿行轴逐格外移。`tests/test_717i_local_seat_retry.py` 钉通用 target/反例、首次接受即停、墙钟调用和自动/显式 MCU 全网表；`evidence/717i_draw/main_replay.py` 与 `explicit_replay.py` 独立双入口重编。不是手写 LayoutPlan，也不是参考模板。
+
+**717J 机制研究资产**　`evidence/717j_draw/reverse-mechanisms.md` 记录竞品关系推导、首次适配/登记与局部回退的证据及 unknown；`boardwise-mechanisms.md` 记录 `_variants`/`_build_candidate`/readability/rank 与预约耦合点。`MECHANISM-MAP.md` 限定只作 `_Placement`/`_Variant` 来源，`NEXT-EXPERIMENT.md` 预注册非 MCU R/C 四输入和真实文字/预约/变异判伪。不得搬第三方对象模型或用图片相似度验收。
+
+**717K 计划与修订探针资产**　`tasks/717k_rc_mechanism_plan.md` 把原预注册改成三个独立比较组，并明确证据优先、缺口才改。`evidence/717k_draw/planning_probe.py` 只复用生产 compile 检查文法与声明可行性；最终宿主拓扑以 J1 为三脚核心、HOST_OUT 为单脚标签见证，OUT 保持 R1.2/R2.1/C1.1 三成员。统一 `serviceLayout.pinGap=30` 后复用 `_native_label_visibility` 的 separate-runs 分支，T3/T2a/T2b 各有 3 个 OUT `native` 标签且无 `native-hidden`。这不是正式逐脚、视觉或原生验收；后续优先复用现有预约与分载体可见机制，不另建布局器。
+
+**717K-K1 冻结输入与证据尺资产**　`evidence/717k_draw/inputs/` 真实保存 3 份 CircuitSpec、5 份 PresentationSpec、合成离线 profile 与文件/规范化摘要 manifest。`k1_replay.py` 只复用生产 compile/readability/derive_netlist 和几何尺；五臂全部候选 saved/independent hard/grammar 为空、11 脚一致、collisionPairs 为空。`tests/test_717k_rc_mechanism_experiment.py` 含三类网表负控与人工重叠负控；主代理 focused **9 passed**，脚账/碰撞变异各 **1 failed, 8 passed**，恢复后各 **1 passed** 且 SHA 一致。原生文字锚未校准、pin-channel 只是合成脚点足迹；K2–K5、视觉、原生与全量未做。见 [K1 主验收](verification/717k_draw/K1-MAIN-REVIEW.md)。
+
+**717K-K2 预约轨迹与交付 stub 对账资产**　`evidence/717k_draw/k2_replay.py` 以进程内窄 spy 绑定 `_Built.plan` 接受候选，记录 `_pre_group_label_lanes`、`local_first`、`_take_lane` 和交付侧 `_label_stub_candidates`。T1 先序预约来自 pre-group；隔离后 `local_first` 独立生效。普通 HOST_OUT 没有 local carrier plan 或 LayoutSegment，验收只用 anchor/方向及 delivery 格 ⊆ 预约格，原生导体未验。主代理 focused **15 passed**，开关/local_first 两类生产变异先红、恢复分别 **5/4 passed** 且 SHA 一致。T0/T1 几何对象相同，hash 仅随来源/provenance 改变；K3–K5、视觉、原生与全量未做。见 [K2 主验收](verification/717k_draw/K2-MAIN-REVIEW.md)。
+
+**717K-K3 文字包络与双尺对照资产**　`evidence/717k_draw/k3_replay.py` 对 T2a/T2b 全部 fresh 候选逐一读取 OUT LayoutLabel，现场复算 `text_width`、`font_text_box` 与 `textmetrics.render_width`。共 18 个标签盒均为 21/48，与生产盒同尺并覆盖约 9.5216/47.1791 的 Arial 参照；11 脚、独立 hard/grammar 和碰撞账保持。主代理 focused **21 passed**；字符计宽/固定盒宽两类生产变异先红，恢复分别 **6/7 passed** 且 SHA 一致。结论仅限 LayoutPlan 层，中文宿主墨迹、K4–K5、视觉、原生与全量未做。见 [K3 主验收](verification/717k_draw/K3-MAIN-REVIEW.md)。
+
+**717K-K4 分载体可见性与预约资产**　`evidence/717k_draw/k4_replay.py` 用生产 `derive_netlist.segment_conductors` 分组、`_on_polyline` 绑回 label anchor，并按 `_Built.plan` 对象身份记录 `_reserve_local_label_box` 和 `_native_label_visibility`。T0 一条连续 OUT 导线无标签，T3 三条单脚组件各一个 `native` 名字；9/9 标签同构建 `far==anchor` 且格非空，试框与最终盒不同均披露。主代理 focused **28 passed**，separate-runs/预约格两类生产变异先红、恢复均 **7 passed** 且 SHA 一致。结论只到 LayoutPlan/text_mode，K5、视觉、原生与全量未做。见 [K4 主验收](verification/717k_draw/K4-MAIN-REVIEW.md)。
+
+**717K-K5 P44、回退审计与视觉判废资产**　`evidence/717k_draw/k5_replay.py` 证明局部座位/表达回退均 not-triggered，13 个候选 P44 全部独立重算，P2/P3/P4 负控有效，主 focused **33 passed**。五臂诊断渲染在 `renders/`，独立 `blind-visual.md` 判全部 FAIL：HOST_OUT 脱线、GND 混向、R2/C1 地端不齐，T0/T1 另有 S-22 与无 OUT 名，T2a/T2b 小蓝标不可辨。`ERRATUM-K5-TOPOLOGY.md` 纠正 R1/C2 并联的旧错误：R1 串联、C2 输入旁路、R2/C1 输出并联。机器绿不得覆盖视觉判废，下一批只侦察 HOST_OUT 离线可见载体，不另起布局器。见 [K5 主审](verification/717k_draw/K5-MAIN-REVIEW.md)。
+
+**717K-K6A HOST_OUT 交付短桩与预览缺口资产**　`k6-t0-module-plan.log` 证明 T0 的真实 `module_plan` 已生成 HOST_OUT `(355,715)→(365,715)` 短桩，downgrade 明确 host 无法放 netlabel，必须由该线载名。`svgpreview._label_carrier_row` 只读 LayoutPlan segments，调用端在无 carrier 时画静态 bbox，故预览脱线。推荐 `render_svg` 可选消费真实 `PlanDrawWire`，默认空保持旧字节；不改 LayoutPlan 或另选 stub。`k6-t3-module-plan.log` 另证 OUT 两处 native-off-carrier 拒绝，须另批，不与 HOST_OUT 预览修复混同。见 [K6A 侦察](verification/717k_draw/K6-HOST-OUT-RECON.md)。
+
+**717K-K6B 交付线预览与单项视觉资产**　`render_svg` 新增可选 `delivery_wires`，消费真实 PlanDrawWire、按 net+points 去重并复用 `wire_name_row`/`_stub_name_row`，缺省输出不变。T0/T1 的 10 条交付线仅新增 HOST_OUT 一条，短桩和名字已显示，LayoutPlan 未改。主 focused **126 passed**；丢线/name-row 两类生产变异先红、恢复分别 **6/7 passed** 且 SHA 一致。`renders/k6/details/` 的局部矢量图由独立 `k6-blind-visual.md` 签 HOST_OUT 单项 PASS，仅关闭该项；T3 native-off-carrier 与 K5 其它拒因未关闭。见 [K6B 主审](verification/717k_draw/K6B-MAIN-REVIEW.md)。
+
+**068P 反激原分岛首编**　当普通排法的导线穿过误差放大器，独立整页仍有候选预算且没有额外挂接或锁定等声明时，编译器可在同一主岛内把反馈组试排到整流器上方。分压中点的第三脚只参与放件估算，最终仍按原分岛布线、装页和检查。输出取样与回流均走连续实线。光耦至补偿电容仍跨岛同名连接，不能算作连续实线。回归见 `tests/test_068p_flyback_retry.py`。
+
+**068D4 同岛补偿摆位**　光耦和补偿件已在同一反馈行时，若两者以唯一双脚信号相连，且该行只有一个额外原边回流件、未被其他角色占用、另一端是全电路单脚信号，重试可利用其回流端估算摆位。显式路径优先，锁、挂接和方向保护仍有效。临时提示只传给反馈行的放件估算，最终布线只用用户路径。原题单独的补偿岛不会移动。回归沿用 `tests/test_068p_flyback_retry.py`。
+
+**068U 异网引线交叉复核**　沿用现有布线器，按整网脚表排除同网引线。原四岛反激和三岛对照分别记录候选代价、引线内部交点及器件端接触。交点没有接点也要单列读图风险。复核见 `evidence/068u_draw/REPORT.md`，路由回归沿用 `tests/test_068p_flyback_retry.py`。
+
+**068N 固定输出稳压器**　原库 AMS1117-3.3 的 SOT-223 符号把 1 脚标作 `ADJ(GND)`。LDO 语法在固定型号、脚表和已声明的地网一致时局部识别该脚，保持原符号不变。2、4 脚同为输出，分接两网仍拒绝。在双脚避让的重试中，优先选择输出支路的回流脚位于核心下方的姿态。回归见 `tests/test_068n_fixed_ldo.py`。
+
+**068M 默认双脚避让**　原搜索完全失败时，若双脚器件的位号和值分别遮住自身一个脚尖并阻塞旗位，编译器可以在剩余预算内复用原摆位，局部重排两行。只接收零硬错误、零容忍的候选。离线计划把移动的属性写到对应文字框的左下角。单脚遮挡、显式文字侧及已有可用候选沿用原规则。回归见 `tests/test_068m_default_rows.py`。
+
+沿用 `draw compile`、`draw plan --keep-names` 和逐脚回验。[068D 任务书](../tasks/draw_lightweight_068.md) 把无手调首图、声明简化和局部修改分开记录。用 `mainPaths` 表达必要关系，用 `partTexts` 和 `textPlacement` 指定文字侧向，检查计划中的 `attributeMoves`。逐项比较器件、脚尖、导线顶点和文字框，来源摘要随输入改变。离线计划不能证明宿主已保存或原生图面已通过盲读。
+
+分岛图在 `textPlacement` 取 `native-attr` 时，用 `readability._flag_body_offence` 检查旗标自身的直引线和折引线。此模式可能改变旗位和页面打包。要单测文字移动，先用同模式且无 `partTexts` 的图作对照，再加如 `"partTexts": {"T1": "above"}` 的声明。`islandlayout` 复用 `_line_boxes` 和 `host_row_box` 测量该侧的位号和型号，找不到合法位置时报出位号和侧向。用 `tests/test_068d_native_flags.py` 与 `tests/test_068d_native_rows.py` 回归。
+
+**068L 行间下拉候选**　`tests/test_068l_interrow.py` 检查单核心下拉信号的第二走法、回地接点、逐脚分区和候选预算。首选沿用原排序，行间走法只在有余量时试排。离线预览与原生图面分开验收。
+
+**068J 局部读图**　`tests/test_068j_preview.py` 检查密脚行、旗名、地符号和零宽或零高本体。虚线轮廓只标出几何缺口，不能代替实测本体。`tests/test_068j_local_reading.py` 检查下拉回地通道两侧的间隙、旗线折点，以及同组电容的位号和数值归属。重排后按预览框和宿主字行分别核对，保留锁、显式布局和既有缺旗提示。仅离线验证，原生图面未验收。
+
+**068I 信号下拉**　用 `tests/test_068i_signal_shunt.py` 检查普通 `ic-periphery` 单核心图的两脚信号。直连时保留原位。若信号绕过一排电源旗，可在原页锚下尝试将下拉件的地脚对齐核心同侧地脚。需复核整图、未涉及的信号、锁和侧向声明，试排不合格时保留已通过检查的图。合成题 `BOOT0_N` 连接 U1.12，库中该脚名为 `PA0`，`PB8-BOOT0` 是 U1.61。保留原网表以复测几何，实际选脚需另行确认。离线副本的电源旗缺少目标网实测。
+
+**068H 整页单核心**　若模块只重复列出整页器件，可省略 `modules`。共地光耦用 `{"grammarRef":"mixed-island","textPlacement":"native-attr","labelPolicy":{"highFanout":"wire"}}`，MCU 用 `{"grammarRef":"ic-periphery","textPlacement":"native-attr"}`。仍要保留有实际分组、归属或锁定含义的声明。光耦的唯一上拉能就位时，现有放件器还会尝试将一端接单脚信号、另一端直连核心左侧脚的自由串阻放到同一行。显式自由件、输入方向冲突或位置不合法时保留原排位。用 `tests/test_068h_inline_input.py` 检查上拉、输入直线与保留条件。
+
+**068G 单岛上拉与同网补脚**　`mixed-island` 单模块、单核心、无锁，开启 `native-attr` 和 `highFanout=wire`，电源朝上且地朝下时，编译器会尝试把一只带可解析阻值的自由上拉件放在核心信号脚和最近的对地支路之间。要求电源网仅此一脚，高扇出信号的其他成员均能明确归属，姿态、格点和空间允许。默认扇出保留原位。路由阻挡表与线路目标共用 `_sibling_members`，显式 NC 和同坐标异网对象仍然阻挡。复测见 `tests/test_068g_pullup_seat.py` 和 `tests/test_068g_sibling_wall.py`。本地 `evidence/068g/` 将原库与离线继承同族几何的副本分开，后者不算目标网实测。不得用副本证明真机可交图。
+
+**068F 供电与单脚标签**　先核对电源网的声明。`VBAT` 和其他 `VIN` 引脚不再互相自动补入同一网络，显式同网与 NC 仍按声明处理。`native-attr` 模式下，整页只有一个成员的网优先选从锚点到文字框中心无遮挡的合法位置。跨模块网在局部只剩一个脚时，保留原有标签位置规则。如果全部受阻，仍用第一个合法位置。这个偏好不能保证文字总是离所属引脚最近，须看图复核。岛内多脚信号若需连续实线，可显式声明 `"labelPolicy": {"highFanout": "wire"}`，逐网检查导体，另查交叉。电源仍须使用已核验的旗标。回归见 `tests/test_068f_backup_pin.py` 和 `tests/test_068f_label_owner.py`。
+
+**068E 单岛文字**　遇到地旗引线无处可放时，先在器件实际姿态下核对位号、数值框与自身脚尖。默认模式保留符号锚点。若允许原生属性移动，在展示声明中加入 `"textPlacement": "native-attr"`。普通器件的声明文字框严格包住自身脚尖时，可由现有排字逻辑选择侧边，省去逐件 `partTexts`。检查 `attributeMoves` 是否指向移动后文字框的左下角，原地文字不应增加写入。器件身份不全时保留计划拒绝，另外核实同名连接和实线连续性。回归见 `tests/test_068e_single_island.py` 和 `tests/test_068e_attribute_moves.py`。
+
 ## 0. 开发前必读与记账规则
 
 1. 通用纪律读根 [`AGENTS.md`](../AGENTS.md) 与 `boardwise` skill；绘制裁决读
@@ -56,17 +144,17 @@ sch.netlist + draw lint + export.render + 独立逐岛视觉
 | **P2b/c 离线附件与固定 T** | [工作单约束](../tasks/p2_local_edit.md)、[直挂标签](../src/boardwise/engines/directlabels.py)、[固定 T](../src/boardwise/engines/fixedjunctions.py) | v2 `directLabelDecisions` 指定唯一脚尖标签随动或留置；`keepJunctions` 与显式 `wirePaths` 配对，重新证明原点上同网的一动一静两条线仍构成相同 T。计划绑定摘要，投影时重新推导，仍跑原有全页检查 | 留置仅直线接回原锚点，保留文字盒；[可见直挂字被异网线穿过则拒绝](../tests/test_p2_direct_print.py)。不迁移跨界 T，不接受重叠、额外交点、删折点或网名猜测。占用备选是逐张显式工作单，不是自动寻位 |
 | **P2d 原始页读回** | [读回与回退](../tasks/p2_page_replay.md)、[适配](../src/boardwise/engines/pageimport.py)、[合成回归](../tests/test_p2_page_import.py) | `import_page` 返回 `reference-replay` 布局、符号表、图幅、来源清单及绑定摘要的 `.circuit` 草稿与 `.presentation`。`verify_page_import` 重读原件核对实例、单元、脚尖、线组、文字盒和附件，回退不覆盖源页；`render_import_preview` 只在诊断副本过滤隐藏字 | 归档页 UUID 不是宿主目标。`strict=True` 拒绝含未支持项的页，逐项见 `sidecar.unsupported`。读回相同不等于整页可读、宿主校准或计划可执行 |
 | **P2e 锁的坐标系** | [锁合同](../tasks/p2_lock_frames.md)、[转换](../src/boardwise/engines/lockframes.py)、[回归](../tests/test_p2_lock_frames.py) | `module` 局部点加 frame 原点得到页点，含旋转；`page` 直接使用页点，只锁位置。先在同一页编译器验证同位，再测冲突 | 不将页锁解释成岛内锁；不能据此推断单模块入口接受 page 锁 |
-| **离线 `isolate_part` / `attach_part` 数据 API** | [`engines/islandedit.py`](../src/boardwise/engines/islandedit.py)、[`test_islandedit.py`](../tests/test_islandedit.py)、``evidence/islandedit/SUMMARY.md``（本机路径 `../evidence/islandedit/SUMMARY.md`） | agent 已决定目标后，把器件从非 core 源岛隔离为新功能岛或接回同组目标岛；清理过期 attachment，保留 module.parts，复用结构与 archipelago 校验 | **只有引擎 API，没有 CLI/自动布局/画布写入。** 必须处理 core、owner 依赖、重复件、跨 group 和 seriesBranches 拒绝；传 `circuit=` 才运行完整网表关系校验，未传只有结构半段 |
+| **离线 `isolate_part` / `attach_part` 数据 API** | [`engines/islandedit.py`](../src/boardwise/engines/islandedit.py)、[`test_islandedit.py`](../tests/test_islandedit.py)、[`evidence/islandedit/SUMMARY.md`](verification/islandedit/SUMMARY.md) | agent 已决定目标后，把器件从非 core 源岛隔离为新功能岛或接回同组目标岛；清理过期 attachment，保留 module.parts，复用结构与 archipelago 校验 | **只有引擎 API，没有 CLI/自动布局/画布写入。** 必须处理 core、owner 依赖、重复件、跨 group 和 seriesBranches 拒绝；传 `circuit=` 才运行完整网表关系校验，未传只有结构半段 |
 | **`moveblock` 整块移动** | [`engines/moveblock.py`](../src/boardwise/engines/moveblock.py)、[`test_037_moveblock.py`](../tests/test_037_moveblock.py) | 组解析、grid 检查、目标空闲、内部线平移、边界线正交重画、`postcondition_problems`、逐脚网表身份；v2 另支持单未镜像普通器件旋转 | 宿主不会替移动件拖动旧导线，所以必须重画。带 label/netflag 附件的边界线会拒绝；跨 pin T、未知/重复位号、off-grid 也会拒绝。**没有通用的 isolate/attach 语义操作** |
-| **700V–700V3A 单器件旋转（moveVersion 2）** | [`core/changeplan.py`](../src/boardwise/core/changeplan.py)、[`engines/moveblock.py`](../src/boardwise/engines/moveblock.py)、[`engines/agentadjusted.py`](../src/boardwise/engines/agentadjusted.py)、[`cli.py`](../src/boardwise/cli.py)、[`test_700v_repose.py`](../tests/test_700v_repose.py)、[`test_700v2_repose_after.py`](../tests/test_700v2_repose_after.py)、[`test_700v3_repose_live.py`](../tests/test_700v3_repose_live.py)、[`test_700v3a_sibling_routes.py`](../tests/test_700v3a_sibling_routes.py)、``700V2 验收``（本机路径 `../evidence/700v2/MAIN-REVIEW.md`）、``700V3A 验收``（本机路径 `../evidence/700v3a/MAIN-REVIEW.md`） | 工作单可选 `toRotation`；v2 显式 `moveVersion: 2 + to.rotation`（LayoutPlan/file 角），支持单件 0/90/180/270 旋转及可选平移。旋转后的 pin/body/text、目标占位、after-proof、fake live 写回均有证据，live 边界经 `editor_pose()` 做 raw↔LayoutPlan/file 转换；新脚尖与兄弟路径会避让并在返回前检查 T/180° | **只限单个未镜像普通器件，且附件只允许 keep。** 镜像、多器件、CBB/netflag repose、直接脚附件、受影响线 junction 具名拒绝；无附件 v2 也必须有 proof。只有离线/fake 证据，真机、P5、native 和视觉未覆盖 |
+| **700V–700V3A 单器件旋转（moveVersion 2）** | [`core/changeplan.py`](../src/boardwise/core/changeplan.py)、[`engines/moveblock.py`](../src/boardwise/engines/moveblock.py)、[`engines/agentadjusted.py`](../src/boardwise/engines/agentadjusted.py)、[`cli.py`](../src/boardwise/cli.py)、[`test_700v_repose.py`](../tests/test_700v_repose.py)、[`test_700v2_repose_after.py`](../tests/test_700v2_repose_after.py)、[`test_700v3_repose_live.py`](../tests/test_700v3_repose_live.py)、[`test_700v3a_sibling_routes.py`](../tests/test_700v3a_sibling_routes.py)、[`700V2 验收`](verification/700v2/MAIN-REVIEW.md)、[`700V3A 验收`](verification/700v3a/MAIN-REVIEW.md) | 工作单可选 `toRotation`；v2 显式 `moveVersion: 2 + to.rotation`（LayoutPlan/file 角），支持单件 0/90/180/270 旋转及可选平移。旋转后的 pin/body/text、目标占位、after-proof、fake live 写回均有证据，live 边界经 `editor_pose()` 做 raw↔LayoutPlan/file 转换；新脚尖与兄弟路径会避让并在返回前检查 T/180° | **只限单个未镜像普通器件，且附件只允许 keep。** 镜像、多器件、CBB/netflag repose、直接脚附件、受影响线 junction 具名拒绝；无附件 v2 也必须有 proof。只有离线/fake 证据，真机、P5、native 和视觉未覆盖 |
 | **`move-block attachmentOps` 数据合同** | [`core/changeplan.py`](../src/boardwise/core/changeplan.py)、[`test_700r_attachment_move_contract.py`](../tests/test_700r_attachment_move_contract.py)、[`700R 任务书`](../tasks/700r_attachment_move_contract.md) | 用版本化行陈述 netlabel/netflag 的 `keep` / `move-with-group`、所属 wireOps、原/目标位置与姿态；reader/builder 同责校验，旧计划缺省字节不变 | **合同本身不是移动能力。** 700S1/S2 已补离线规划与 after，700T 已接执行；无有效 after-proof 时 apply 仍零写拒绝 |
 | **700S1 附件清单与受守卫导线规划** | [`engines/moveblock.py`](../src/boardwise/engines/moveblock.py)、[`test_700s_attachment_move_plan.py`](../tests/test_700s_attachment_move_plan.py)、[`700S1 任务书`](../tasks/700s_attachment_move_plan.md) | `plan_attachments` 从合成 sch.geometry 生成附件行；`keep` 保留固定远端，`move-with-group` 平移一脚一直 stub 一末端附件；`plan_wires` 重算期望行，手造 ops 不能绕过其它脚/T/覆盖检查 | **只有两种简单形状的离线规划。** 700S2 已有 after；page_pins 空表也算未覆盖，700T 的执行仍需 after-proof 与 live 回读 |
 | **700S2 LayoutPlan after 与完整离线检查** | [`engines/moveblock.py`](../src/boardwise/engines/moveblock.py)、[`engines/readability.py`](../src/boardwise/engines/readability.py)、[`test_700s2_move_after.py`](../tests/test_700s2_move_after.py)、[`test_700s2_collinear.py`](../tests/test_700s2_collinear.py) | `layout_after_move` 按显式 id→索引映射投影器件、导线、附件和所属文字；`review_move_after` 比较全页派生网表/wired 状态并跑 readability 与显式 `collinear_wire_overlaps`；受影响线附件必须全覆盖 | **只有离线 after，不是视觉通过或执行能力。** 旧 check 不自动增加 180° 规则；无法由 after wireOps 唯一重证的受影响线 junction、无 wire 直接脚附件仍拒绝，700T 才接 apply |
 | **700T 工作单、after-proof 与受守卫执行** | [`engines/agentadjusted.py`](../src/boardwise/engines/agentadjusted.py)、[`engines/moveblock.py`](../src/boardwise/engines/moveblock.py)、[`cli.py`](../src/boardwise/cli.py)、[`test_700t_after_proof.py`](../tests/test_700t_after_proof.py)、[`test_700t_attachment_apply.py`](../tests/test_700t_attachment_apply.py)、[`test_700t_v4_wire_attr.py`](../tests/test_700t_v4_wire_attr.py)、[`test_700t_netflag_replacement.py`](../tests/test_700t_netflag_replacement.py) | 工作单携带附件决定与 after-input；live planner 生成附件行和 `plan.after.json`，apply 重算 proof 后按 parts→删线→附件→重画→回读执行；支持 netflag delete+place_power、V4 wire-attr 换 id 和边界线 `wireRoutes: straight` | **仅限已验证形状。** 无 wire 直接脚附件、无法唯一重证的受影响线既有 junction 和 wire-attr move-with-group 仍拒绝；replacement 必须同 net/to/rotation/glyph 且唯一，额外增删不通过，P5 未验收 |
-| **700AF 共享直出干线与显式结点** | [`engines/moveblock.py`](../src/boardwise/engines/moveblock.py)、[`test_700af_shared_wire_junctions.py`](../tests/test_700af_shared_wire_junctions.py)、``P5 离线结果``（本机路径 `../evidence/700af/p5/result.json`）、``700AF 主审``（本机路径 `../evidence/700af/MAIN-REVIEW.md`） | 显式 `wirePaths` 的分支起点可落在唯一同网 sibling 内部顶点，after 派生 `LayoutJunction`；或终点接唯一未受影响同网既有端点。每根最多改一个锚，依赖有根无环，异网/歧义/双端改锚/共线重叠仍拒；不改 ChangePlan 或 after-input schema | 本行只覆盖 v2 + attachment path + 显式点列；v1 由 700AL 扩展。不允许重复共享段，不给自动 router/wireRoutes 新自由度；共享干线 live/apply/native 未验收；700AL 另证 fake apply，P5 诊断视觉与机器读数分开记账 |
-| **700AL 多器件平移与既有 T 唯一迁移** | [`engines/moveblock.py`](../src/boardwise/engines/moveblock.py)、[`engines/agentadjusted.py`](../src/boardwise/engines/agentadjusted.py)、[`test_700al_group_shared_t.py`](../tests/test_700al_group_shared_t.py)、``after 预览``（本机路径 `../evidence/700al/after.png`）、``主审``（本机路径 `../evidence/700al/MAIN-REVIEW.md`） | v1 多器件同一 delta 也可声明 wirePaths；before T 只在 after wireOps 以同非空 net、同参与 wire IDs 唯一重证时迁移，未受影响 T 保留、旧 T 替换、新 T 去重。复合链覆盖两移动件、内部线、两个 keep 标签、电源旗、共享 T、NC 和全部文字，fake apply 保存一次，NC 误接不保存 | **只证明该显式复合形状。** 跨未受影响线、异网、歧义、参与集变化、mid-run 和无 after T 仍拒绝；不支持任意 T、自动干线、多人旋转或真机。after.svg/png 是诊断预览，不冒充 native/视觉验收 |
-| **700AG 目标姿态文字与 measured pin rows** | [`engines/agentadjusted.py`](../src/boardwise/engines/agentadjusted.py)、[`engines/moveblock.py`](../src/boardwise/engines/moveblock.py)、[`engines/svgpreview.py`](../src/boardwise/engines/svgpreview.py)、[`test_700ag_measured_text_after.py`](../tests/test_700ag_measured_text_after.py)、``校准证据``（本机路径 `../evidence/700ag/calibration.json`）、``700AG 主审``（本机路径 `../evidence/700ag/MAIN-REVIEW.md`） | v2 after-proof 用目标 pose 的 `symbol_rows` 只补 before 缺失的 reference/value kind；preview/readability 共用 `pin_rows`，measured number 替代通用脚号，name-only 不删通用 number；无校准 profile 保持旧 SVG 字节 | **只消费已有测量，不推广到其它姿态。** 直接 layout_after_move 缺省不变，非 v2/缺测量不补字；校准来自既有 native SVG，不是新真机测量。P5 的 U5 基线文字冲突未清，native/live/apply/最终视觉另账 |
-| **700AH U5 功能岛平移** | [`engines/moveblock.py`](../src/boardwise/engines/moveblock.py)、[`engines/agentadjusted.py`](../src/boardwise/engines/agentadjusted.py)、``离线结果``（本机路径 `../evidence/700ah/result.json`）、``U5 放大图``（本机路径 `../evidence/700ah/after-u5-zoom.png`）、``700AH 主审``（本机路径 `../evidence/700ah/MAIN-REVIEW.md`） | 复用 v1 整块移动与附件合同：U5 `(50,15)`，LED_K/PGND/COMP 以 move-with-group 平移合法直桩，LED_A 以 keep 保留原标签并用 `wireRoutes: straight` 直连；after-proof 与 32+2NC 全通 | **仅限这个已测形状与离线证据。** bent stub 不得 move-with-group；不改生产算法、不碰 U4/SEC_GND、不称 native/live/apply/最终视觉通过 |
+| **700AF 共享直出干线与显式结点** | [`engines/moveblock.py`](../src/boardwise/engines/moveblock.py)、[`test_700af_shared_wire_junctions.py`](../tests/test_700af_shared_wire_junctions.py)、[`P5 离线结果`](verification/700af/p5/result.json)、[`700AF 主审`](verification/700af/MAIN-REVIEW.md) | 显式 `wirePaths` 的分支起点可落在唯一同网 sibling 内部顶点，after 派生 `LayoutJunction`；或终点接唯一未受影响同网既有端点。每根最多改一个锚，依赖有根无环，异网/歧义/双端改锚/共线重叠仍拒；不改 ChangePlan 或 after-input schema | 本行只覆盖 v2 + attachment path + 显式点列；v1 由 700AL 扩展。不允许重复共享段，不给自动 router/wireRoutes 新自由度；共享干线 live/apply/native 未验收；700AL 另证 fake apply，P5 诊断视觉与机器读数分开记账 |
+| **700AL 多器件平移与既有 T 唯一迁移** | [`engines/moveblock.py`](../src/boardwise/engines/moveblock.py)、[`engines/agentadjusted.py`](../src/boardwise/engines/agentadjusted.py)、[`test_700al_group_shared_t.py`](../tests/test_700al_group_shared_t.py)、[`after 预览`](verification/700al/after.png)、[`主审`](verification/700al/MAIN-REVIEW.md) | v1 多器件同一 delta 也可声明 wirePaths；before T 只在 after wireOps 以同非空 net、同参与 wire IDs 唯一重证时迁移，未受影响 T 保留、旧 T 替换、新 T 去重。复合链覆盖两移动件、内部线、两个 keep 标签、电源旗、共享 T、NC 和全部文字，fake apply 保存一次，NC 误接不保存 | **只证明该显式复合形状。** 跨未受影响线、异网、歧义、参与集变化、mid-run 和无 after T 仍拒绝；不支持任意 T、自动干线、多人旋转或真机。after.svg/png 是诊断预览，不冒充 native/视觉验收 |
+| **700AG 目标姿态文字与 measured pin rows** | [`engines/agentadjusted.py`](../src/boardwise/engines/agentadjusted.py)、[`engines/moveblock.py`](../src/boardwise/engines/moveblock.py)、[`engines/svgpreview.py`](../src/boardwise/engines/svgpreview.py)、[`test_700ag_measured_text_after.py`](../tests/test_700ag_measured_text_after.py)、[`校准证据`](verification/700ag/calibration.json)、[`700AG 主审`](verification/700ag/MAIN-REVIEW.md) | v2 after-proof 用目标 pose 的 `symbol_rows` 只补 before 缺失的 reference/value kind；preview/readability 共用 `pin_rows`，measured number 替代通用脚号，name-only 不删通用 number；无校准 profile 保持旧 SVG 字节 | **只消费已有测量，不推广到其它姿态。** 直接 layout_after_move 缺省不变，非 v2/缺测量不补字；校准来自既有 native SVG，不是新真机测量。P5 的 U5 基线文字冲突未清，native/live/apply/最终视觉另账 |
+| **700AH U5 功能岛平移** | [`engines/moveblock.py`](../src/boardwise/engines/moveblock.py)、[`engines/agentadjusted.py`](../src/boardwise/engines/agentadjusted.py)、[`离线结果`](verification/700ah/result.json)、[`U5 放大图`](verification/700ah/after-u5-zoom.png)、[`700AH 主审`](verification/700ah/MAIN-REVIEW.md) | 复用 v1 整块移动与附件合同：U5 `(50,15)`，LED_K/PGND/COMP 以 move-with-group 平移合法直桩，LED_A 以 keep 保留原标签并用 `wireRoutes: straight` 直连；after-proof 与 32+2NC 全通 | **仅限这个已测形状与离线证据。** bent stub 不得 move-with-group；不改生产算法、不碰 U4/SEC_GND、不称 native/live/apply/最终视觉通过 |
 | **`edit preview / edit apply`** | [`cli.py`](../src/boardwise/cli.py)、[`core/changeplan.py`](../src/boardwise/core/changeplan.py) | ChangePlan 预览、前置条件、执行、回读、后置条件与失败保留现场 | 写操作必须另获授权、工程白名单和 pageUuid；plan 可执行不等于视觉通过 |
 | **位姿-only `sch.modify_primitive`** | bridge 动作目录与 [`docs/bridge.md`](./bridge.md) | 在受控局部调整中修改器件位置/旋转/镜像，不修改 BOM 属性 | 只写位姿；移动后导线仍需 moveblock 等机制处理，不能假设宿主会保持连接 |
 | **ATTR `sch.move_attribute` / `PlanAttributeMove`** | [`core/changeplan.py`](../src/boardwise/core/changeplan.py)、[`test_534r_attribute_moves.py`](../tests/test_534r_attribute_moves.py)、[`tasks/shared-platform.md`](../tasks/shared-platform.md) §053R/053U | 对 reference/value/net ATTR 做受控坐标、rotation/alignMode 调整；version 2 可在 wire/net 上控制重复网名可见性 | 必须唯一解析父图元和实际行，完成探针核对；不能清空网名或隐藏必要的可见去向。V3 已停止支持，真机以 V4 为准 |
@@ -116,14 +204,16 @@ sch.netlist + draw lint + export.render + 独立逐岛视觉
 | `sys.get_document_source` | 页源记录与图幅补充事实 | 可能截断，截断处不得解释为属性不存在 |
 | `canvas.highlight` | 给 agent 标出待审器件/区域 | 先核当前焦点和 uuid 解析结果 |
 | [`svgpreview`](../src/boardwise/engines/svgpreview.py) | 离线 LayoutPlan 诊断预览、文本/keep-out/native art | 默认 body/pin 是诊断层，不等于宿主外观；缺 native art 或文字锚时不得称完整视觉 |
+| [`render_symbol_svg`](draw.md#source-symbol-preview) | 从单单元符号 JSON 画出矩形、折线、多边形、圆、三点弧、引脚及可见文字，支持四个直角姿态和镜像 | [712A 复核](verification/712a/REPORT.md)。配色、线宽、字形为诊断样式。多单元合并视图拒绘，禁止作为 NativeSymbolArt 注入 |
+| [`render_schematic_svg`](draw.md#standalone-page-preview) | 离线复现单张 `.esch2` 的图框、单单元符号、导线、显式接点和可见文字 | [712B 同尺度对照](verification/712b/REPORT.md)。不含标题栏表格和精确宿主样式。需另查逐脚连通和视觉质量 |
 | **官方 LCEDA CLI 适配（[`lceda_cli.py`](../src/boardwise/lceda_cli.py)）** | `lceda status` / `preflight` / `drc` / `netlist` / `render`。原生 DRC 取 PCB cached / fresh 或原理图 fresh；另可读 Protel2 和原生 PNG。 | assembly 层，封闭只读。`boardwise.lceda-cli-evidence/1` 保留 invocation、transport 与预期 UUID 核验；`source=lceda-cli` 与 bridge 证据不混。缺答案或 `incomplete` 不得当作无发现。见 §6.17 与[验收摘要](../tasks/lceda_cli_acceptance.md)。 |
 
 ### 本机工具与证据（2026-12-05，均非发布）
 
 - **本机 DSH beta**：`boardwise-dsh 0.6.5-beta.700an.2`（desktop profile，绑定独立后端
   `outputs/beta/700an-20261205/backend`，不读 PATH 旧 0.6.3）。安装与真 DSH 读数在
-  ``outputs/beta/700an-20261205/INSTALL.md``（本机路径 `../outputs/beta/700an-20261205/INSTALL.md`），
-  逐次计时在 ``performance.json``（本机路径 `../outputs/beta/700an-20261205/performance.json`），
+  [`outputs/beta/700an-20261205/INSTALL.md`](../outputs/beta/700an-20261205/INSTALL.md)，
+  逐次计时在 [`performance.json`](../outputs/beta/700an-20261205/performance.json)，
   「只限 4 器件单岛 RC 后端 compile、不是视觉通过、不是可迁移包」的边界写在同一份
   INSTALL.md 与本线任务书 [`tasks/700ap_dsh_beta.md`](../tasks/700ap_dsh_beta.md)。
 - **官方 CLI 事实盘点**：[验收摘要](../tasks/lceda_cli_acceptance.md)
@@ -137,16 +227,16 @@ sch.netlist + draw lint + export.render + 独立逐岛视觉
 - **agent 工作单闭环**：[`test_agentadjusted.py`](../tests/test_agentadjusted.py)、
   [`test_591_work_order.py`](../tests/test_591_work_order.py)。它们证明语义理由可以成为
   ChangePlan 输入，而不是一段无人消费的注释。
-- **P44 人工/agent 联合座位**：``evidence/548J/wifi-canvas/agent-adjusted/RULES.md``（本机路径 `../evidence/548J/wifi-canvas/agent-adjusted/RULES.md`）。
+- **P44 人工/agent 联合座位**：[`evidence/548J/wifi-canvas/agent-adjusted/RULES.md`](verification/548J/wifi-canvas/agent-adjusted/RULES.md)。
   重点是按真实宿主脚侧和功能组联合摆放，供电/回流/文字/宿主路径一起验收；**不是**复制坐标。
-- **P42 native art 提取与 manifest**：``evidence/548P42/README.md``（本机路径 `../evidence/548P42/README.md`）。
+- **P42 native art 提取与 manifest**：[`evidence/548P42/README.md`](verification/548P42/README.md)。
   可复用“原生组提取、去人工 ATTR、逐脚与来源 hash、限定姿态等价证明”的方法。
-- **P108 独立验收**：``evidence/548P108-independent/README.md``（本机路径 `../evidence/548P108-independent/README.md`）。
+- **P108 独立验收**：[`evidence/548P108-independent/README.md`](verification/548P108-independent/README.md)。
   有独立重编、逐脚负控、native 载体拒因和缺精确姿态判废，是“机器 ok 也不能交付”的完整样例。
 - **moveblock 边界与 P47 附件问题**：[`test_037_moveblock.py`](../tests/test_037_moveblock.py)。
   说明移动件必须重画导线，label/netflag 附件不能被当成普通远端点。
-- **700Q 反例**：``evidence/700q/direction-fix/REPORT.md``（本机路径 `../evidence/700q/direction-fix/REPORT.md`）、
-  ``evidence/700q/end-tap/MAIN-REVIEW.md``（本机路径 `../evidence/700q/end-tap/MAIN-REVIEW.md`）。
+- **700Q 反例**：[`evidence/700q/direction-fix/REPORT.md`](verification/700q/direction-fix/REPORT.md)、
+  [`evidence/700q/end-tap/MAIN-REVIEW.md`](verification/700q/end-tap/MAIN-REVIEW.md)。
   前四行方向事实修正确实有效；继续扩 attachment 自动座位仍产生短接并回滚。
   **这是自动优化越界的反例，不是质量基准。**
 - **P5 agent 功能分解决策与初摆反例**：[`docs/p5-agent-decision.md`](./p5-agent-decision.md)。
@@ -184,11 +274,11 @@ sch.netlist + draw lint + export.render + 独立逐岛视觉
 | 导线压在引脚线上 | `wire-on-pin-line`，不能放过 |
 | 未声明 T 结/错误短接 | `undeclared-junction` 与逐脚分区，不能放过 |
 | NC 误接、声明脚漏接 | `nc-pin-connected` / `required-pin-not-connected`，不能放过 |
-| 分压取样脚与旁脚重合 | `mainPaths[].attachments` 把取样脚放到分压中点时，若宿主异网引脚与任一端脚或中点重合，将宿主沿声明侧退出一个引脚间距，三段实线接到同一 T 结点。现有正常中点接法仍可用。无法形成合法支线时，整页编译回报冲突和调整建议。回归见 [脚位与 T 结点](../tests/test_draw_attachment_foreign_pin.py) 和 [编译拒绝回执](../tests/test_draw_island_attachment_refusal.py)。Test V4 候选已离线逐脚核对，原生整页视觉待验。`第一轮复核`（本机路径 `../evidence/draw-stage1-review/REPORT.md`） |
-| 侧接器件挡住其他器件的接线脚 | `mainPaths[].attachments` 摆位按实测符号的合法姿态逐个检查侧接后的本体。已坐定器件的声明接线脚落在本体内部时，继续检查同侧姿态，耗尽时报告受挡的脚。Test V4 中 U4 让开 D3.2、C13.2，仍须逐岛重验穿体、压字与共线回叠。见[真实功率岛及侧移边界回归](../tests/test_draw_attachment_covered_pin.py)与`局部、整页对照`（本机路径 `../evidence/draw-tap-occupancy/REPORT.md`）。 |
-| 整页同时遇到几何硬错与样式超限 | `draw compile` 在同一条拒绝中先列硬错总数、第一项的类型与对象，再列样式超限数及第一项实测值。需要所有明细时读引擎的 `RejectedCandidate.violations`。Agent 可据此回到具体器件和线段。见[混合拒绝回归](../tests/test_draw_island_mixed_refusal.py)与`Test V4 同一输入前后回执`（本机路径 `../evidence/draw-mixed-refusal/REPORT.md`）。 |
-| 编译后岛块越出图框 | 拒绝回执逐边给出超量与达到该边最远处的岛。多个岛并列时列出前三个及剩余数。Agent 先检查这些岛的局部布局、同页摆位和标题栏。见[越界与并列回归](../tests/test_draw_island_overflow_guidance.py)和`原框拒绝回执`（本机路径 `../evidence/draw-overflow-reading/combined.json`）。 |
-| 混合功能岛内的异网贴线与绕行 | `mixed-island` 在既有布线器中比较两种直角拐法，并在格点搜索时按相邻异网的平行投影长度计价。普通信号按端点跨度占用通道，已声明的直连主干优先。同一宿主的双信号端子可优先就近放置。三格是布线偏好，器件引脚附近仍可能更近。回归见 [test_draw_close_parallel_runs.py](../tests/test_draw_close_parallel_runs.py)。电机与蜂鸣器的原框对照见`测量记录`（本机路径 `../evidence/draw-close-runs/verification.md`）。逐脚与走线读数通过，真机文字及整页视觉待验。 |
+| 分压取样脚与旁脚重合 | `mainPaths[].attachments` 把取样脚放到分压中点时，若宿主异网引脚与任一端脚或中点重合，将宿主沿声明侧退出一个引脚间距，三段实线接到同一 T 结点。现有正常中点接法仍可用。无法形成合法支线时，整页编译回报冲突和调整建议。回归见 [脚位与 T 结点](../tests/test_draw_attachment_foreign_pin.py) 和 [编译拒绝回执](../tests/test_draw_island_attachment_refusal.py)。Test V4 候选已离线逐脚核对，原生整页视觉待验。[第一轮复核](verification/draw-stage1-review/REPORT.md) |
+| 侧接器件挡住其他器件的接线脚 | `mainPaths[].attachments` 摆位按实测符号的合法姿态逐个检查侧接后的本体。已坐定器件的声明接线脚落在本体内部时，继续检查同侧姿态，耗尽时报告受挡的脚。Test V4 中 U4 让开 D3.2、C13.2，仍须逐岛重验穿体、压字与共线回叠。见[真实功率岛及侧移边界回归](../tests/test_draw_attachment_covered_pin.py)与[局部、整页对照](verification/draw-tap-occupancy/REPORT.md)。 |
+| 整页同时遇到几何硬错与样式超限 | `draw compile` 在同一条拒绝中先列硬错总数、第一项的类型与对象，再列样式超限数及第一项实测值。需要所有明细时读引擎的 `RejectedCandidate.violations`。Agent 可据此回到具体器件和线段。见[混合拒绝回归](../tests/test_draw_island_mixed_refusal.py)与[Test V4 同一输入前后回执](verification/draw-mixed-refusal/REPORT.md)。 |
+| 编译后岛块越出图框 | 拒绝回执逐边给出超量与达到该边最远处的岛。多个岛并列时列出前三个及剩余数。Agent 先检查这些岛的局部布局、同页摆位和标题栏。见[越界与并列回归](../tests/test_draw_island_overflow_guidance.py)和[原框拒绝回执](verification/draw-overflow-reading/combined.json)。 |
+| 混合功能岛内的异网贴线与绕行 | `mixed-island` 在既有布线器中比较两种直角拐法，并在格点搜索时按相邻异网的平行投影长度计价。普通信号按端点跨度占用通道，已声明的直连主干优先。同一宿主的双信号端子可优先就近放置。三格是布线偏好，器件引脚附近仍可能更近。回归见 [test_draw_close_parallel_runs.py](../tests/test_draw_close_parallel_runs.py)。电机与蜂鸣器的原框对照见[测量记录](verification/draw-close-runs/verification.md)。逐脚与走线读数通过，真机文字及整页视觉待验。 |
 | 越出图幅/标题栏禁地 | `out-of-page` 与 pageframe keep-out，不能放过 |
 | 岛间距离与功能分区空间审计 | `check_page` 的 700AK 六项 soft evidence：`page_spatial_audit`、`page_min_drawing_gap`、`page_min_frame_margin`、`page_min_drawing_margin`、`page_frame_utilization`、`page_drawing_utilization`；复用 `_page_drawn_objects`，逐岛 role/parts/frame/最终 bounds，给最近对象精确距离和四侧余量。测试 [`test_700ak_page_spatial_audit.py`](../tests/test_700ak_page_spatial_audit.py)；compile JSON 与 pageEvidence 同步输出 |
 | 岛间铜导线（700AN） | **硬拒，不是软度量**：先问两岛之间有没有铜——有则必须同岛，无则只靠名字，`mainPath` 不是例外。归属 `engines/pagecompiler.py`（页级 `flow.mainPath=true` 的模块间边在编译前具名拒绝）与 `engines/readability.py`（对声明与实际跨模块导体双硬拒）；回归 `tests/test_700an_cross_island_wires.py`；**未做全量或真机验收；RC 离线视觉已做且两候选均判废**，不得写成已验 |

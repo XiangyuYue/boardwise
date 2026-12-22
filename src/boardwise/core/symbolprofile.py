@@ -16,13 +16,16 @@ does not import `boardwise.parsers` (the layering rule: `core` is the bottom).
 **What the parser does not give is left empty, never invented.** Two facts are
 worth naming here because a reader will look for them:
 
-* **A pin's direction is derived, and says so.** A real `PIN` record carries
-  ``rotation`` and ``length``, but `SymbolDetail.offsets` keeps only the tip
-  point, so the pin's own orientation is dropped before this module sees it.
-  The direction is therefore *derived* from where the tip sits relative to the
-  body box — and each pin records that its direction came from
-  :data:`DIRECTION_SOURCE_BODY` rather than from the file, so nothing downstream
-  can mistake a derivation for a measurement.
+* **A pin's direction prefers the file, and says so.** A `PIN` record may carry
+  ``rotation`` and ``length``; the parser passes both through
+  (`SymbolDetail.pin_rotations` / `pin_lengths`, keyed like `offsets`). When a
+  rotation of 0/90/180/270 is stated the outward direction is read off it and
+  the pin records :data:`DIRECTION_SOURCE_PIN`; otherwise the direction is
+  *derived* from where the tip sits relative to the body box and labelled
+  :data:`DIRECTION_SOURCE_BODY`. A stated value that is unusable (a length that
+  is not finite, an angle outside those four) is **not** passed off as measured:
+  the pin falls back and `notes` says what was wrong. A field the file never
+  states is left empty, never invented.
 * **Text geometry is absent.** `collect_symbol_details` reads RECT / POLY /
   CIRCLE to bound the drawn extent and nothing else; a symbol's ``Designator`` /
   ``Pin Name`` ATTR records (which do carry x, y, align and fontSize) are not
@@ -35,21 +38,25 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
+from .geometry import COORD_PRECISION
 from .model import is_ground_net
 
 __all__ = [
     "DIRECTIONS",
     "DIRECTION_SOURCE_BODY",
+    "DIRECTION_SOURCE_PIN",
     "PIN_LINE_OVERLAP",
     "DEFAULT_POSES",
     "FLAG_GLYPH_KINDS",
     "FLAG_GLYPH_KIND_GND",
     "FLAG_GLYPH_KIND_RAIL",
     "FLAG_GLYPH_ROTATION_OFFSETS",
+    "PIN_ROTATION_DIRECTIONS",
     "POSE_ROTATIONS",
     "POSES_SOURCE_DECLARED",
     "POSES_SOURCE_UNRESTRICTED",
@@ -112,11 +119,33 @@ POSE_ROTATIONS: tuple[int, ...] = (0, 90, 180, 270)
 #: escape stub leaves in. Empty means the profile cannot tell.
 DIRECTIONS: tuple[str, ...] = ("left", "right", "up", "down")
 
-#: Where a pin's direction came from. Only one value today: derived from the tip
-#: against the body box. Named per pin so a later parser that reads the PIN
-#: row's own ``rotation`` can say so without this field silently changing
-#: meaning.
+#: Where a pin's direction came from: derived from the tip against the body box.
+#: Never used for a pin whose row stated a usable rotation — that one is
+#: :data:`DIRECTION_SOURCE_PIN` — so a derivation can never be read as a
+#: measurement.
 DIRECTION_SOURCE_BODY = "body-box"
+
+#: Where a pin's direction came from: the **PIN row's own ``rotation``** field.
+#: ``0/90/180/270`` map to ``left/down/right/up`` outward, because the row's
+#: angle points from the tip toward the body and `SymbolPin.direction` is the
+#: escape direction from the body outward (see :data:`PIN_ROTATION_DIRECTIONS`).
+#: This is a symbol-local pin field, **not** ``COMPONENT.rotation``: it neither
+#: reads nor implies a placed part's pose.
+DIRECTION_SOURCE_PIN = "pin-record"
+
+#: ``PIN.rotation`` -> the outward direction the row implies. The angle is
+#: measured from the connection point **toward the body** (0 right, 90 up,
+#: 180 left, 270 down — the direction the original ``.esch2`` rows express),
+#: while a pin's direction is the escape from the body **outward**, so each
+#: angle maps to the opposite side. Only these four angles are mapped: an
+#: arbitrary angle is not guessed at, and nothing here is a ``COMPONENT`` pose
+#: formula (mirror / 90 / 270 placement remains unproven).
+PIN_ROTATION_DIRECTIONS: dict[int, str] = {
+    0: "left",
+    90: "down",
+    180: "right",
+    270: "up",
+}
 
 #: Where the allowed pose set came from. A parsed symbol file states no pose
 #: restriction (there is no such field), so the default set is *assumed*, not
@@ -265,9 +294,10 @@ class SymbolPin:
     #: verbatim. Carried rather than folded into the role because it is a
     #: measured fact and the role is an inference.
     pin_type: str = ""
-    #: The pin's drawn length. **Never filled today**: `SymbolDetail` exposes
-    #: tips only, though the file's own ``PIN`` rows carry ``length``. Left here
-    #: with its honest ``None`` so the gap is visible rather than assumed away.
+    #: The pin's drawn length, as the ``PIN`` row stated it. ``None`` when the
+    #: row states none **or** states a value this build cannot use as a finite
+    #: number; the second case is named in the profile's ``notes``, so an
+    #: unreadable value is never silently spelled like a silent one.
     length: float | None = None
 
 
@@ -773,6 +803,32 @@ def role_of_pin(pin: SymbolPin) -> str:
     return ROLE_BY_PIN_NAME.get((pin.name or "").strip().upper(), "")
 
 
+def _is_backup_supply(pin: SymbolPin) -> bool:
+    """Is this pin the part's **backup** supply — a ``VBAT``, not a main one? (068F)
+
+    Read off the pin's *name*, normalized the way the role itself is read, because
+    that is the only place the difference is stated: :data:`ROLE_BY_PIN_NAME`
+    folds ``VBAT`` into the coarse ``VIN`` on purpose (both are supply inputs), so
+    an inferred ``electricalRole`` says ``VIN`` for either. The backup rail is a
+    *wiring* decision — 068E's input declared ten pins on a flag net and the
+    drawing grew twelve — so the coarse role alone may not join the two.
+    """
+    return (pin.name or "").strip().upper() == "VBAT"
+
+
+def _supplies_apart(here: SymbolPin, pin: SymbolPin, role: str) -> bool:
+    """Do two pins of one coarse role belong to **different** supplies? (068F)
+
+    Only the coarse ``VIN`` is split, and only on backup-vs-main: every other
+    role (``VOUT``'s two pads, ``VSS``, an explicit dedicated role) keeps the old
+    "one role, one node" rule untouched.
+    """
+    return (
+        role.strip().upper() == "VIN"
+        and _is_backup_supply(here) != _is_backup_supply(pin)
+    )
+
+
 def role_siblings(profile: SymbolProfile, token: str) -> tuple[SymbolPin, ...]:
     """Every **other** pin of `profile` that plays the same role as `token` does.
 
@@ -798,6 +854,11 @@ def role_siblings(profile: SymbolProfile, token: str) -> tuple[SymbolPin, ...]:
     then held different roles to be siblings of — the exact shape of "wired
     correctly, reported as an undeclared short" this function's docstring warns
     about.
+
+    068F: the role ``VIN`` is **coarse** — it says "a supply input", not "the same
+    supply". A ``VBAT`` is the backup rail, so it is never a sibling of a
+    non-``VBAT`` ``VIN`` in either direction (:func:`_supplies_apart`); duplicates
+    of the *same* supply, and every dedicated non-``VIN`` role, still fold.
     """
     if not token:
         return ()
@@ -815,6 +876,7 @@ def role_siblings(profile: SymbolProfile, token: str) -> tuple[SymbolPin, ...]:
     return tuple(
         pin for pin in profile.pins
         if pin is not here and role_of_pin(pin) == role
+        and not _supplies_apart(here, pin, role)
     )
 
 
@@ -834,17 +896,24 @@ def from_parsed_symbol(
     into `notes`; nothing here computes a fact the file did not state. The two
     exceptions are named, derived and labelled:
 
-    * each pin's **direction** comes from its tip against the body box, and the
-      pin records :data:`DIRECTION_SOURCE_BODY`;
+    * each pin's **direction** comes from the PIN row's own ``rotation`` when it
+      states one of the four angles this build maps (source
+      :data:`DIRECTION_SOURCE_PIN`), and otherwise from its tip against the body
+      box (source :data:`DIRECTION_SOURCE_BODY`);
     * each pin's **electrical role** comes from :data:`ROLE_BY_PIN_NAME`, and the
       pin records :data:`ROLE_SOURCE_PIN_NAME`.
 
-    The three maps are read through **one key space**: `offsets` may be keyed by
-    int and `pin_names`/`pin_types` by `str` (the parser's own contract is
-    `str`), so the two attribute maps are normalized to `str` keys and every
-    query is made with `str(number)` — the same spelling that becomes the pin's
-    `number`. A map that shares no key with `offsets` at all is named in `notes`
-    rather than passed off as a symbol whose pages state no names.
+    A pin's ``length`` is carried as the row stated it; a value that is not a
+    finite number leaves it empty and is named in `notes` — never reported as if
+    the row had stated no length, and never given the ``pin-record`` source.
+
+    Five pin-keyed maps are read through **one key space**: `offsets` may be
+    keyed by int while `pin_names`/`pin_types`/`pin_lengths`/`pin_rotations` are
+    keyed by `str` (the parser's own contract), so every map is normalized to
+    `str` keys and every query is made with `str(number)` — the same spelling
+    that becomes the pin's `number`. A map that shares no key with `offsets` at
+    all is named in `notes` rather than passed off as a symbol whose pages state
+    no names.
 
     A library symbol whose pins cannot be told apart (two pins sharing one tip)
     is refused: 053 sec.2 makes that the entry point for "禁止换脚号迁就版式" —
@@ -866,9 +935,13 @@ def from_parsed_symbol(
         )
     names = _attr_map(detail, "pin_names")
     types = _attr_map(detail, "pin_types")
+    lengths = _raw_map(detail, "pin_lengths")
+    rotations = _raw_map(detail, "pin_rotations")
+    text_map = _pin_text_map(detail)
     body = check_box(getattr(detail, "body", None), "symbol.body")
 
     pins: list[SymbolPin] = []
+    field_notes: list[str] = []
     for number in sorted(offsets, key=_pin_sort_key):
         tip = _point(offsets[number], f"symbol.offsets[{number!r}]")
         # The lookup is `str(number)` because `_attr_map` keys by `str` — the two
@@ -880,19 +953,25 @@ def from_parsed_symbol(
         # goes through the same normalization.
         name = names.get(str(number), "")
         role = ROLE_BY_PIN_NAME.get(name.strip().upper(), "")
-        direction = _direction(tip, body)
+        length, length_note = _pin_length(lengths.get(str(number)), number)
+        direction, direction_source, rotation_note = _pin_direction(
+            tip, body, rotations.get(str(number)), number,
+        )
+        field_notes.extend(note for note in (length_note, rotation_note) if note)
         pins.append(SymbolPin(
             number=str(number),
             tip=tip,
             name=name,
             direction=direction,
-            # Only a pin the geometry actually answered names its source: a pin
-            # sitting on or inside the body has no direction, and claiming one
-            # came from the box would be claiming an answer that was not given.
-            direction_source=DIRECTION_SOURCE_BODY if direction else "",
+            # One or the other, never both: a pin the file answered is
+            # `pin-record`, a pin only the geometry answered is `body-box`, and
+            # a pin neither answered keeps an empty source rather than claiming
+            # an answer that was not given.
+            direction_source=direction_source,
             electrical_role=role,
             role_source=ROLE_SOURCE_PIN_NAME if role else "",
             pin_type=types.get(str(number), ""),
+            length=length,
         ))
     _refuse_shared_tips(pins)
 
@@ -904,10 +983,22 @@ def from_parsed_symbol(
         "texts: the parser exposes no symbol text records (collect_symbol_details "
         "reads RECT/POLY/CIRCLE only), so no reference/value position or text box "
         "is claimed here",
-        "pin length: not available (SymbolDetail exposes tips only, though the "
-        "file's PIN rows carry `length`)",
     ]
-    notes += _keyed_apart_notes(offsets, names, types)
+    # The old blanket "length is never available" is gone: the field now reaches
+    # the profile when the file states it. What is still true — and is a fact
+    # about *this* symbol, not about the parser — is that a symbol whose rows
+    # state none leaves every pin empty, and that must not look like a value the
+    # parser lost.
+    if pins and all(pin.length is None for pin in pins):
+        notes.append(
+            "pin length: this symbol's PIN rows state no `length` (or none this "
+            "build can read), so every pin's `length` stays None rather than "
+            "being guessed"
+        )
+    notes += field_notes
+    notes += _keyed_apart_notes(offsets, names, types, lengths, rotations)
+    pin_text_kinds, pin_text_offsets, text_notes = _pin_text_projection(pins, text_map)
+    notes += text_notes
     profile = SymbolProfile(
         symbol_ref=symbol_ref,
         title=str(getattr(symbol, "title", "") or ""),
@@ -916,6 +1007,11 @@ def from_parsed_symbol(
         poses=list(DEFAULT_POSES),
         pose_source=POSES_SOURCE_UNRESTRICTED,
         texts=[],
+        # 708B: the only half of the pin-text ATTR the existing contract can state
+        # without inventing one. `fontSize`/`rotation`/`align` stay in
+        # `SymbolDetail.pin_texts`; nothing here claims the layout layer reads them.
+        pin_text_offsets=pin_text_offsets,
+        pin_text_kinds=pin_text_kinds,
         source=source or f"parsed-symbol:{symbol_ref}",
         notes=notes,
     )
@@ -1038,8 +1134,227 @@ def _attr_map(symbol: Any, name: str) -> dict[str, str]:
     return {str(key): str(item) for key, item in value.items()}
 
 
+def _raw_map(symbol: Any, name: str) -> dict[str, Any]:
+    """One of the parser's pin-keyed **raw value** maps, normalized to `str` keys.
+
+    Unlike :func:`_attr_map` this keeps values as they came: ``length`` and
+    ``rotation`` have to stay numbers, and a value the file got wrong has to stay
+    distinguishable from a field the file never wrote. A ``None`` value is
+    dropped — "stated as null" is "stated nothing", not an unreadable value.
+    """
+    value = getattr(symbol, name, None)
+    if not isinstance(value, dict):
+        return {}
+    return {str(key): item for key, item in value.items() if item is not None}
+
+
+def _finite_number(value: Any) -> float | None:
+    """``value`` as a finite float, or ``None`` when it is not one.
+
+    Booleans are refused rather than read as 1/0: a JSON ``true`` is not a
+    measurement, and quietly turning it into a length would be inventing one.
+    """
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _pin_length(value: Any, number: Any) -> tuple[float | None, str]:
+    """``(length, note)`` for one pin: the row's length when usable, else empty.
+
+    ``value is None`` means the row stated no length at all — the old fallback,
+    silently. A stated value that is not finite is **not** treated as a
+    measurement: it leaves the field empty and gets a note, because "the file
+    said something unreadable" and "the file said nothing" are different facts.
+    """
+    if value is None:
+        return None, ""
+    length = _finite_number(value)
+    if length is None:
+        return None, (
+            f"pin {number}: the PIN row states length {value!r}, which is not a "
+            "finite number, so the pin's `length` stays None instead of being "
+            "passed off as measured"
+        )
+    return length, ""
+
+
+def _pin_direction(
+    tip: tuple[float, float], body: Box | None, rotation: Any, number: Any,
+) -> tuple[str, str, str]:
+    """``(direction, source, note)`` for one pin.
+
+    The file wins when it states one of the four angles
+    :data:`PIN_ROTATION_DIRECTIONS` maps, and the pin says so. A stated but
+    unsupported / unreadable angle is **not** measured: it falls back to the
+    body-box reading (empty when the body answers nothing) and gets a note.
+    A field that is simply absent is the long-standing body-box path, silently —
+    that is what every pre-708A container states.
+
+    Only the pin's direction is decided here. Nothing in this function reads or
+    changes ``COMPONENT.rotation`` / `_transform_point`: the placement pose is a
+    separate fact this batch does not touch.
+    """
+    if rotation is not None:
+        angle = _finite_number(rotation)
+        if angle is not None and angle.is_integer():
+            mapped = PIN_ROTATION_DIRECTIONS.get(int(angle))
+            if mapped is not None:
+                return mapped, DIRECTION_SOURCE_PIN, ""
+        derived = _direction(tip, body)
+        return (
+            derived,
+            DIRECTION_SOURCE_BODY if derived else "",
+            f"pin {number}: the PIN row states rotation {rotation!r}, which is "
+            "not one of 0/90/180/270; the direction falls back to the body-box "
+            "reading rather than being passed off as pin-record",
+        )
+    derived = _direction(tip, body)
+    return derived, DIRECTION_SOURCE_BODY if derived else "", ""
+
+
+#: How close two pins' measured text offsets have to be to count as the same
+#: symbol-wide offset (708B). The rows carry canvas geometry to ~5 decimals, so
+#: two pins a reader would call "the same offset" differ only by float noise,
+#: while a real disagreement (another font step, a moved row) is orders of
+#: magnitude larger. The tolerance never *corrects* a value: it only decides
+#: whether this symbol may claim one offset for a kind at all.
+PIN_TEXT_OFFSET_TOLERANCE = 1e-6
+
+
+def _pin_text_map(symbol: Any) -> dict[str, dict[str, dict[str, Any]]]:
+    """The parser's raw pin-text ATTR map, normalized to `str` pin numbers.
+
+    Same key-space rule as :func:`_raw_map` — the profile queries with
+    ``str(number)``, so the two have to agree. A hand-built symbol without the
+    field reads as "no text records at all", which is exactly what every profile
+    written before 708B states.
+    """
+    value = getattr(symbol, "pin_texts", None)
+    if not isinstance(value, dict):
+        return {}
+    out: dict[str, dict[str, dict[str, Any]]] = {}
+    for number, rows in value.items():
+        if not isinstance(rows, dict):
+            continue
+        out[str(number)] = {
+            str(kind): dict(row) for kind, row in rows.items() if isinstance(row, dict)
+        }
+    return out
+
+
+def _text_is_visible(row: Mapping[str, Any]) -> bool:
+    """Does the host actually draw this text row?
+
+    Exactly ``valueVisible is True`` — a boolean, not a truthy value — **and** a
+    non-empty text. An absent flag, ``false`` or the string ``"true"`` is not a
+    row the file states as drawn, and treating any of them as visible would put
+    a text box on a canvas where the host prints nothing.
+    """
+    return (
+        row.get("valueVisible") is True
+        and str(row.get("value") or "").strip() != ""
+    )
+
+
+def _pin_text_projection(
+    pins: list[SymbolPin],
+    text_map: dict[str, dict[str, dict[str, Any]]],
+) -> tuple[dict[str, tuple[str, ...]], dict[str, tuple[float, float]], list[str]]:
+    """``(kinds, offsets, notes)`` for the existing ``pinTexts`` contract (708B).
+
+    ``kinds`` is per pin: the rows the file states as drawn. ``offsets`` is per
+    **kind** and only when the measurement is unambiguous — every visible pin of
+    that kind is horizontal, states finite coordinates, and the resulting
+    ``(|dx|, dy)`` agrees across those pins. A missing coordinate, a vertical or
+    unknown direction, or two disagreeing rows leaves that kind empty and says
+    why in ``notes``. Picking the first row (or averaging two) would present a
+    measurement the file did not state, which is the one thing this module may
+    not do.
+
+    The two halves are independent: a symbol can state *which* rows it draws
+    without stating a symbol-wide offset for them, and a kind with no visible
+    pin at all claims nothing (and needs no note — nothing was asserted).
+
+    ``dx`` is ``abs(attr.x - tip.x)`` and ``dy`` is ``attr.y - tip.y``, both in
+    canvas coordinates (the parser already put the ATTR's y through ``page_y``).
+    """
+    kinds: dict[str, tuple[str, ...]] = {}
+    for pin in pins:
+        rows = text_map.get(pin.number) or {}
+        visible = tuple(
+            kind
+            for kind in ("name", "number")
+            if _text_is_visible(rows.get(kind) or {})
+        )
+        if visible:
+            kinds[pin.number] = visible
+
+    offsets: dict[str, tuple[float, float]] = {}
+    notes: list[str] = []
+    for kind in ("name", "number"):
+        holders = [pin for pin in pins if kind in kinds.get(pin.number, ())]
+        if not holders:
+            continue
+        named = ", ".join(pin.number for pin in holders)
+        sideways = [pin for pin in holders if pin.direction not in ("left", "right")]
+        if sideways:
+            notes.append(
+                f"pin text offsets: the {kind} row is drawn for pin(s) {named}, "
+                f"and pin(s) {', '.join(pin.number for pin in sideways)} are not "
+                "horizontal (direction "
+                f"{', '.join(pin.direction or 'unknown' for pin in sideways)}); "
+                f"`pinTexts.offsets.{kind}` stays empty because this build has no "
+                "measured offset for a pin that is not on the x axis"
+            )
+            continue
+        anchors: list[tuple[float, float]] = []
+        missing: list[str] = []
+        for pin in holders:
+            row = (text_map.get(pin.number) or {}).get(kind) or {}
+            x = _finite_number(row.get("x"))
+            y = _finite_number(row.get("y"))
+            if x is None or y is None:
+                missing.append(pin.number)
+                continue
+            anchors.append((abs(x - pin.tip[0]), y - pin.tip[1]))
+        if missing:
+            notes.append(
+                f"pin text offsets: the {kind} row is drawn for pin(s) {named}, "
+                f"and pin(s) {', '.join(missing)} state no usable x/y; "
+                f"`pinTexts.offsets.{kind}` stays empty rather than borrowing "
+                "another pin's anchor"
+            )
+            continue
+        first = anchors[0]
+        if any(
+            abs(dx - first[0]) > PIN_TEXT_OFFSET_TOLERANCE
+            or abs(dy - first[1]) > PIN_TEXT_OFFSET_TOLERANCE
+            for dx, dy in anchors[1:]
+        ):
+            notes.append(
+                f"pin text offsets: the {kind} row's offset differs across this "
+                f"symbol's horizontal pins ({named}), so no symbol-wide "
+                f"`pinTexts.offsets.{kind}` is claimed"
+            )
+            continue
+        offsets[kind] = (
+            round(first[0], COORD_PRECISION),
+            round(first[1], COORD_PRECISION),
+        )
+    return kinds, offsets, notes
+
+
 def _keyed_apart_notes(
-    offsets: Mapping[Any, Any], names: Mapping[str, str], types: Mapping[str, str]
+    offsets: Mapping[Any, Any],
+    names: Mapping[str, str],
+    types: Mapping[str, str],
+    lengths: Mapping[str, Any] | None = None,
+    rotations: Mapping[str, Any] | None = None,
 ) -> list[str]:
     """A note for each parser map that shares **no** key with ``offsets``.
 
@@ -1053,7 +1368,12 @@ def _keyed_apart_notes(
     """
     notes: list[str] = []
     keys = {str(item) for item in offsets}
-    for label, table in (("pin_names", names), ("pin_types", types)):
+    for label, table in (
+        ("pin_names", names),
+        ("pin_types", types),
+        ("pin_lengths", lengths or {}),
+        ("pin_rotations", rotations or {}),
+    ):
         if table and not (set(table) & keys):
             notes.append(
                 f"{label}: the parser gave {len(table)} entry/entries keyed "
@@ -1104,8 +1424,9 @@ def _direction(tip: tuple[float, float], body: Box | None) -> str:
     * on or inside the box -> "" (a zero-length or interior pin: the geometry
       does not say, and guessing would put the escape stub inside the body).
 
-    Derived, never read: a real ``PIN`` row carries ``rotation``, which
-    `SymbolDetail` drops. The caller is told by each pin's
+    Derived, used only when the file did not answer: a real ``PIN`` row may
+    carry ``rotation``, and a usable one is read by :func:`_pin_direction`
+    instead of this function. The caller is told which happened by each pin's
     ``direction_source``.
     """
     if body is None:

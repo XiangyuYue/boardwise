@@ -1,0 +1,21 @@
+{
+  "origin": [
+    115.0,
+    570.0
+  ],
+  "built": false,
+  "refusal": "net 'GND' is named by a flag of its own on R8.2 at (120, 585) (069 sec.1), and no lead fits anywhere around that pad: every direction the ladder tries — the pad's own escape side first, then up, down and both across — lands the flag's glyph, its name row and their clearance on a part, a text row, another net's wire or the page's edge. The flag is not drawn on the pin instead: standing there its glyph opens across the run that leaves the pin and its name row prints over whatever is beside it, which is the shape 岳 read as a short on the landed page",
+  "violations": [],
+  "negative": {
+    "point": [
+      120.0,
+      585.0
+    ],
+    "blocked": 69,
+    "solids": 139,
+    "bodies": 50,
+    "flag_walls": 8,
+    "trials": 136,
+    "hits": []
+  }
+}

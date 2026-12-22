@@ -81,9 +81,14 @@ def _body_records(
     ticket = 4
     for index, (number, name, x, y) in enumerate(pins):
         ident = f"{pin_id_prefix}{index}"
+        # A PIN row's ``rotation`` points from the tip toward the body, so a
+        # left-side pin states 0 and a right-side pin states 180 (708A: the
+        # profile now reads this field; a synthetic right-side pin claiming 0
+        # would be a row that contradicts its own side).
+        rotation = 180 if x > 0 else 0
         out.append(_line("PIN", ticket, ident,
                          {"partId": "pid1", "zIndex": 3 + index * 4,
-                          "x": x, "y": y, "length": 10, "rotation": 0}))
+                          "x": x, "y": y, "length": 10, "rotation": rotation}))
         for key, value, offset in (
             ("Pin Name", name, 0),
             ("Pin Number", number, 1),
@@ -258,17 +263,28 @@ def test_the_measured_shape_maps_to_the_expected_pins_and_body(tmp_path):
 
 
 def test_the_profile_states_the_gaps_it_inherits_instead_of_hiding_them(tmp_path):
-    """No field grows in this batch; the notes still say what is missing."""
+    """What the row states is carried; what is still missing is still named.
+
+    708A changed the first half: ``PIN.length`` / ``PIN.rotation`` now reach
+    ``SymbolDetail`` and the profile, so the old "length is never available"
+    note is gone and the four pins carry their stated length and a
+    ``pin-record`` direction. The text-record gap is untouched.
+    """
     profile = _read(_archive(tmp_path / "demo.elibz2")).symbol_profile()
     joined = " ".join(profile.notes)
-    assert "pin length: not available" in joined, "length is still not carried"
-    assert "rotation" in joined and "SymbolDetail" in joined, (
-        "the derived direction must not be passed off as the row's rotation"
+    assert "pin length: not available" not in joined, (
+        "the stale 'length never reaches SymbolDetail' claim must be gone"
     )
+    assert "texts" in joined.lower(), "the text-record gap is still named"
     assert "pin_id" in joined, "the pin key this container uses is named"
     assert "2 SYMBOL DOCHEAD(s)" in joined, "the merge is disclosed, not silent"
     assert profile.texts == []
-    assert all(pin.length is None for pin in profile.pins), "no length is invented"
+    # The stream states length 10 on every row, so every pin carries exactly that
+    # — and its direction is the row's rotation, not a body-box derivation.
+    assert all(pin.length == 10.0 for pin in profile.pins), (
+        "the stated length must arrive unchanged"
+    )
+    assert all(pin.direction_source == "pin-record" for pin in profile.pins)
 
 
 def test_a_second_read_of_the_same_file_is_byte_identical(tmp_path):

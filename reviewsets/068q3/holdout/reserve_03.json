@@ -1,0 +1,16 @@
+{
+  "board": "reserve_03",
+  "source": "reviewsets/068q3/holdout/reserve_03.enet",
+  "schema": "boardwise-review-annotations/1",
+  "split_default": "holdout",
+  "items": [
+    {
+      "kind": "defect",
+      "ref": "R7",
+      "rule_hint": "param-value-mpn-match",
+      "note": "P2。标为 22 kΩ 的上拉与型号 222 所指的 2.2 kΩ 不符。",
+      "severity": "WARN"
+    }
+  ],
+  "notes": "Synthetic 068Q3 reserve. Independent review pending."
+}

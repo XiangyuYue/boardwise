@@ -88,7 +88,7 @@ boardwise CLI（`boardwise bridge call …`，短命进程）
 - **审板子**：`boardwise checkup` 一条出报告（ERC/DRC + 自有规则 + 手册闸 + 分诊/器件/总结槽位），一键出 `board-report.md`（**整板报告**，末段答「整工程能不能投板」）。
   **首轮检查点先交付**：完成环境/身份确认与一次 checkup 后，先交付 `initial/partial` 首轮检查点（连接与版本、`report.conclusion`、ERROR/宿主 DRC、待确认项、产物位置，五字段模板见 `docs/review-sop.md` §3.0a），再按批深挖；**不许一上来自由探索**，每批结束先更新阶段报告再决定继续；每批最多 3 条 finding、约 15 分钟，约 30 分钟（自首轮检查点后累计）必交付。
   **收尾固定顺序**（537E，完整口径见 `docs/review-sop.md`）：结构化读取（`boardwise_review_read` 只读完整 JSON 文件，不解析 `runBoardwise` 截断 stdout）→
-  分诊（`needs-manual` 仍 pending，不能用有益/有害/无害关掉无细节项）→ environment/evidence 覆盖补全（live 与 archive 分开，`partial` 只描述覆盖）→
+  分诊（`needs-manual` 仍 pending，不能用有益/有害/无害关掉无细节项）→ environment/evidence 覆盖补全（live 与 archive 分开，`partial` 只描述覆盖）→ 基础检查后做产品安规（默认开启，用户可关闭；依据由用户选，先说明范围与风险，变更及时告知；`boardwise review --safety-source DOC` 出候选，`boardwise review --safety-source DOC --safety-plan CHOICE` 缺项按 `questions` 只追问所选项缺少的产品实况，代填 `conditions`，不照抄标准限值；补齐出提案，用户确认后预览，带板（`FILE.epro2`）才测，`--json NEW_PATH` 可选；无原件仍用 `boardwise review --safety-plan PLAN` 预览，见 `docs/review-sop.md` §3.0c）→
   人工填 `review-summary.md` → `review finalize --out DIR` 校验交付并签 CLI 收据 → 顺序交付。**`finalize.ok`/退出 0 只是交付校验，板级结论只认 `report.conclusion`**；
   `partial`/needs-manual/open-items 披露一致即可交付，不许为过闸编证据。DSH：`boardwise_review_finalize` 成功后本 Session 才有 receipt，`present` 必须等它、不能并行；手写 `finalize.json` 没有 Session 特权；未重启就别声称当前 DSH 已加载新闸。
   连接状态第一句、架构走查、逐段读法、「文件留档 + 当面把结论讲给工程师」全在 `docs/review-sop.md`；**调度/批次预算属「未形成硬约束」**：没跑的 checkup/DRC 不许写成工具已执行。
@@ -259,12 +259,11 @@ boardwise CLI（`boardwise bridge call …`，短命进程）
 ## 7. 红线（开发/测试，改代码也照办）
 
 - **不动 git**：不 `commit` / `add` / `checkout` / `restore`。任何 git 变更逐次经xianyuyijinban点头。
-- **pytest 必带 `--basetemp=.tmp_pt_home`**：Windows 上否则汇总行被吞、假 exit 1。在**你的 checkout 根目录**跑：
-  `.venv/Scripts/python.exe -m pytest tests/ -q --basetemp=.tmp_pt_home`（`.venv` 是仓库自己的虚拟环境）。
-  dsh（pwsh 工具）下 python 子进程写不了工作区外：basetemp 用工作区内路径（`.tmp_pt_*`），「0 红」读数到非沙箱终端取。
-- **四线全绿才交卷**：pytest / `cd connector && npm test`（= build + `node --test`）/
-  `npm run typecheck`（= `tsc --noEmit`；以 `connector/package.json` 实际脚本名为准）/
-  `cd dsh-plugin && npm run typecheck && npm test && npm run build`（045 起；`npm run smoke` 要真 daemon + 夹具，属真机验收不进默认线）。
+- 仓库内先看 `.venv/Scripts/python.exe tools/release_check.py report`，分级范围见 `AGENTS.md`「测试成本与全量闸」。
+  L0 `quick` 点名用例，L1 `focused` 关联回归，普通补丁默认 L2 `release`，重大变更或集成经明确授权才跑 L3 `full`。
+  pytest 必带独立 `--basetemp=.tmp_pt_<批名>`，入口自动分配。环境修复只复测失败项和关联用例，用 `retry-failed <轮次>`。
+  同一版本第二次及以后全量须岳逐次明确批准。保留原始结果，聚焦通过不得改写为全量通过。
+  按风险补验受影响组件及真机路径。发布件构建、冒烟、保密、哈希和发布授权仍必需。
 - **新功能同步 dsh-plugin（045 §7，xianyuyijinban定的长期纪律）**：CLI 命令面变更时检查 dsh-plugin
   工具面要不要跟（跟=工具+bump+重 pack；不跟在交卷记录写明理由）；release 从 v0.4.26 起
   带第三附件 boardwise-dsh tgz；市场上架后 registry 版本同步 PR。漂移哨兵

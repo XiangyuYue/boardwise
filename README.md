@@ -81,6 +81,31 @@ See the [power review guide (Chinese)](tasks/l4_usage.md) for operating conditio
 missing evidence and the limits of the estimates. Verify startup, protection
 and temperature on hardware before sign-off.
 
+### Try an offline power review
+
+From the repository root, install the current source with `python -m pip install -e .`
+in a virtual environment. This example uses the bundled parts library and needs
+no editor or connector. Run either command independently.
+
+```bash
+boardwise review reviewsets/injected/ldo-no-headroom.epro2
+boardwise checkup --file reviewsets/injected/ldo-no-headroom.epro2 --out outputs/review/ldo-demo
+```
+
+**Expect exit code `1` from both commands.** The sample ties regulator U5's input
+and output to the same 3.3 V rail. The `path-ldo-dropout` rule reports **0 mV**
+of headroom where the regulator needs **400 mV**.
+
+`review` prints the finding. `checkup` also writes `report.md` and `report.json`
+under `outputs/review/ldo-demo`. In `power_paths.boards[]`, follow `paths` from
+`U5.5` to `U1.16`, then read `questions`. The wiring identifies the load, but
+the engineer still needs to confirm its operating mode (`Boardwise.SupplyMode`).
+
+For your own project, replace the sample path and choose a fresh output directory.
+See the [power review guide (Chinese)](tasks/l4_usage.md) for operating conditions,
+missing evidence and the limits of the estimates. Verify startup, protection
+and temperature on hardware before sign-off.
+
 ### Example: a full A2 schematic in EasyEDA Pro
 
 [![DER-114-based smart-lock flyback power and control schematic, rendered natively by EasyEDA Pro](docs/assets/der114-flyback-a2.png)](docs/assets/der114-flyback-a2.png)
@@ -351,6 +376,28 @@ boardwise checkup
 经你授权，Boardwise 也可以在已打开的编辑器里放件，拉线前先回读引脚，保存后再渲染。
 多个模块可以共用一页，已有图元作为禁布区，锁定位置保持不动，电源轨用旗标表示。
 一条 `draw discard` 能把落好的整页撤下来。
+
+### 试跑离线供电审查
+
+在仓库根目录激活虚拟环境，用 `python -m pip install -e .` 安装当前源码。
+样例使用仓库自带的器件库，无需打开编辑器或连接扩展。下面两条命令可以单独运行。
+
+```bash
+boardwise review reviewsets/injected/ldo-no-headroom.epro2
+boardwise checkup --file reviewsets/injected/ldo-no-headroom.epro2 --out outputs/review/ldo-demo
+```
+
+**两条命令都应返回 `1`。** 样例故意把稳压器 U5 的输入和输出接在同一条 3.3 V
+电源轨上。`path-ldo-dropout` 报出输入输出压差只有 **0 mV**，而这颗稳压器需要 **400 mV**。
+
+`review` 在终端列出问题。`checkup` 还会在 `outputs/review/ldo-demo` 下生成
+`report.md` 和 `report.json`。在 JSON 的 `power_paths.boards[]` 中，先看 `paths`
+里从 `U5.5` 到 `U1.16` 的通路，再看 `questions`。接线能确认 U1 的供电脚，
+但要判断它在该工况下需要多大电流，仍需工程师确认工作模式 `Boardwise.SupplyMode`。
+
+审自己的板时，替换样例路径并指定新的输出目录。工况怎么填、缺证项怎么核对、
+估算有哪些限制，见[供电与功能联合审查指南](tasks/l4_usage.md)。上电时序、保护动作
+和温升仍需实板验证。
 
 ### 试跑离线供电审查
 

@@ -1,0 +1,22 @@
+candidate=0 geometry 0bc7c7127c06baec6e7d2cda96116f0a6f7b0063f4c269c6bd0b7abc17a2b307 03095db48b511da8e7dcfdaf3ee68d68cab3c77a08be9a1d79c7026c3acfc16f
+parts True 5 5
+segments True 9 9
+labels True 1 1
+power_symbols True 6 6
+texts True 10 10
+junctions True 1 1
+diff_count 3
+.geometrySha256 "0bc7c7127c06baec6e7d2cda96116f0a6f7b0063f4c269c6bd0b7abc17a2b307" => "03095db48b511da8e7dcfdaf3ee68d68cab3c77a08be9a1d79c7026c3acfc16f"
+.provenanceSha256 "0463f0b4596e004197409743a34c9463c7c3bb5e42d4951a04fa8fb123e5283c" => "33e959969e46cd6928346dca6ba7059f5fe98a8c51d7666cd7b0d5b7e9741260"
+.source.presentationSha256 "02fe26da82408db50e2c22bd3609dbc7c2b36672f7de47bda1d8aa7d070a8c37" => "2294d2867aebac935cd86c7649144fa68558939c891598efc20d9e21dc89fc40"
+candidate=1 geometry b89c6aaae69778ccb5467dfe9b247128c1211ecf5b46927fdff9c3c34cb70da1 fd1ac0a3f5f2df7e12a1cc7207ccaceb7b9fb7e8649691f544b317c2d26817e3
+parts True 5 5
+segments True 9 9
+labels True 1 1
+power_symbols True 6 6
+texts True 10 10
+junctions True 1 1
+diff_count 3
+.geometrySha256 "b89c6aaae69778ccb5467dfe9b247128c1211ecf5b46927fdff9c3c34cb70da1" => "fd1ac0a3f5f2df7e12a1cc7207ccaceb7b9fb7e8649691f544b317c2d26817e3"
+.provenanceSha256 "f2bed252e5a39165baa73325a94ade472020cc18df9ae6fba6a4f3a7cb48e983" => "685f631897cd049b09d3579c27ee7b4ed9b7fa7642099178de8627d7ae42e7c0"
+.source.presentationSha256 "02fe26da82408db50e2c22bd3609dbc7c2b36672f7de47bda1d8aa7d070a8c37" => "2294d2867aebac935cd86c7649144fa68558939c891598efc20d9e21dc89fc40"

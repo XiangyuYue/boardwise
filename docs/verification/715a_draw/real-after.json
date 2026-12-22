@@ -1,0 +1,81 @@
+{
+  "ldo_sha256": "1d65a5389dc2213c25dbe0bb53059160a88b17ede1f7bc16f987dbaa55267ae0",
+  "ok": true,
+  "candidates": 1,
+  "failures": [],
+  "binding_ok": true,
+  "symbol_title": "LDO3",
+  "symbol_ref": "b1a0ad60c8f1bde3",
+  "core_evidence": [
+    "role=core: the part whose symbol profile puts VIN, VOUT and GND on three different nets; part U1: 1→GND@unstated, 2→VCC_3V3@unstated, 3→VCC_5V@unstated (part provenance=unstated); profile b1a0ad60c8f1bde3: VIN→spec pin 3 (matched by number), VOUT→spec pin 2 (matched by number), GND→spec pin 1 (matched by number); LDO supply alias OUT→VOUT on pin 2; LDO supply alias IN→VIN on pin 3; core chosen: U1(b1a0ad60c8f1bde3): VIN→VCC_5V VOUT→VCC_3V3 GND→GND; not usable as a branch: U1 (its symbol b1a0ad60c8f1bde3 has 3 pins, 3 of them on a net); provenance=unstated"
+  ],
+  "hard_violations": [],
+  "grammar_findings": [],
+  "wired_pin_count": 9,
+  "groups": {
+    "U1.3": [
+      "C1.1",
+      "U1.3"
+    ],
+    "C1.1": [
+      "C1.1",
+      "U1.3"
+    ],
+    "U1.2": [
+      "C2.1",
+      "R1.1",
+      "U1.2"
+    ],
+    "C2.1": [
+      "C2.1",
+      "R1.1",
+      "U1.2"
+    ],
+    "R1.1": [
+      "C2.1",
+      "R1.1",
+      "U1.2"
+    ],
+    "U1.1": [
+      "C1.2",
+      "C2.2",
+      "R1.2",
+      "U1.1"
+    ],
+    "C1.2": [
+      "C1.2",
+      "C2.2",
+      "R1.2",
+      "U1.1"
+    ],
+    "C2.2": [
+      "C1.2",
+      "C2.2",
+      "R1.2",
+      "U1.1"
+    ],
+    "R1.2": [
+      "C1.2",
+      "C2.2",
+      "R1.2",
+      "U1.1"
+    ]
+  },
+  "conductor_groups": [
+    [
+      "C1.1",
+      "U1.3"
+    ],
+    [
+      "C2.1",
+      "R1.1",
+      "U1.2"
+    ],
+    [
+      "C1.2",
+      "C2.2",
+      "R1.2",
+      "U1.1"
+    ]
+  ]
+}

@@ -1,0 +1,224 @@
+{
+  "schema": "boardwise.717k-k6-renders/1",
+  "diagnosticOnly": true,
+  "status": "diagnostic-preview-unverified",
+  "warning": "synthetic/offline diagnostic preview of real module_plan delivery wires; native symbol art, calibrated text anchors and native editor write-back/read-back are not verified; T3 refusal remains",
+  "renderSettings": {
+    "svgWriter": "boardwise.engines.svgpreview.write_preview",
+    "svgRenderer": "boardwise.engines.svgpreview.render_svg",
+    "deliveryOption": "delivery_wires=module_plan.change.draw_wires",
+    "rasterizer": "PyQt6 QSvgRenderer on QImage ARGB32 via QPainter",
+    "qtPlatform": "offscreen",
+    "fontFamily": "Arial",
+    "loadedFontFiles": [
+      "C:\\Windows\\Fonts\\arial.ttf",
+      "C:\\Windows\\Fonts\\arialbd.ttf",
+      "C:\\Windows\\Fonts\\ariali.ttf",
+      "C:\\Windows\\Fonts\\arialbi.ttf"
+    ],
+    "pageBox": [
+      0.0,
+      0.0,
+      1170.0,
+      825.0
+    ],
+    "scale": 4.0,
+    "pixelSize": [
+      4680,
+      3300
+    ],
+    "background": "#FFFFFFFF"
+  },
+  "arms": {
+    "t0": {
+      "planGeometrySha256": "0bc7c7127c06baec6e7d2cda96116f0a6f7b0063f4c269c6bd0b7abc17a2b307",
+      "suppliedDeliveryWireCount": 10,
+      "projectedDeliveryWireCount": 1,
+      "hostOutWire": {
+        "net": "HOST_OUT",
+        "points": [
+          [
+            355.0,
+            715.0
+          ],
+          [
+            365.0,
+            715.0
+          ]
+        ],
+        "fromPin": "J1.2",
+        "purpose": "name stub (057: stands in for a label this host cannot place)"
+      },
+      "hostOutRow": {
+        "box": [
+          360.0,
+          715.0,
+          398.922722513089,
+          725.0
+        ],
+        "axis": "h",
+        "run": [
+          [
+            355.0,
+            715.0
+          ],
+          [
+            365.0,
+            715.0
+          ]
+        ]
+      },
+      "svgFacts": {
+        "deliveryPolylines": [
+          {
+            "net": "HOST_OUT",
+            "points": "1420.000,440.000 1460.000,440.000"
+          }
+        ],
+        "hostOutTexts": [
+          {
+            "x": "1440.000",
+            "y": "428.000",
+            "fill": "#1d4ed8",
+            "text-anchor": "start",
+            "font-size": "28.5934"
+          }
+        ],
+        "labelRects": [
+          {
+            "x": "1440.000",
+            "y": "400.000",
+            "width": "155.691",
+            "height": "40.000"
+          }
+        ],
+        "canvas": {
+          "width": "4680",
+          "height": "3450",
+          "viewBox": "0 0 4680 3450"
+        }
+      },
+      "files": {
+        "svg": {
+          "path": "t0/t0-delivery.svg",
+          "sha256": "8085575ad99ff7917eada59ac07c724861d7be812dbf708c7050ff9af16bc6c0",
+          "bytes": 14190
+        },
+        "png": {
+          "path": "t0/t0-delivery.png",
+          "sha256": "32a464ed7931f24576794433da987f0234fec3d3c9023be0566919f092650459",
+          "bytes": 175576,
+          "width": 4680,
+          "height": 3300
+        },
+        "wires": {
+          "path": "t0/t0-delivery-wires.json",
+          "sha256": "8a3c8777f7fa9834ca44e2a5a61f1cdb8e8797bfed302782bee25233db54c5ea",
+          "bytes": 2879
+        }
+      }
+    },
+    "t1": {
+      "planGeometrySha256": "03095db48b511da8e7dcfdaf3ee68d68cab3c77a08be9a1d79c7026c3acfc16f",
+      "suppliedDeliveryWireCount": 10,
+      "projectedDeliveryWireCount": 1,
+      "hostOutWire": {
+        "net": "HOST_OUT",
+        "points": [
+          [
+            355.0,
+            715.0
+          ],
+          [
+            365.0,
+            715.0
+          ]
+        ],
+        "fromPin": "J1.2",
+        "purpose": "name stub (057: stands in for a label this host cannot place)"
+      },
+      "hostOutRow": {
+        "box": [
+          360.0,
+          715.0,
+          398.922722513089,
+          725.0
+        ],
+        "axis": "h",
+        "run": [
+          [
+            355.0,
+            715.0
+          ],
+          [
+            365.0,
+            715.0
+          ]
+        ]
+      },
+      "svgFacts": {
+        "deliveryPolylines": [
+          {
+            "net": "HOST_OUT",
+            "points": "1420.000,440.000 1460.000,440.000"
+          }
+        ],
+        "hostOutTexts": [
+          {
+            "x": "1440.000",
+            "y": "428.000",
+            "fill": "#1d4ed8",
+            "text-anchor": "start",
+            "font-size": "28.5934"
+          }
+        ],
+        "labelRects": [
+          {
+            "x": "1440.000",
+            "y": "400.000",
+            "width": "155.691",
+            "height": "40.000"
+          }
+        ],
+        "canvas": {
+          "width": "4680",
+          "height": "3450",
+          "viewBox": "0 0 4680 3450"
+        }
+      },
+      "files": {
+        "svg": {
+          "path": "t1/t1-delivery.svg",
+          "sha256": "f266fd872d32239a2f5654adf3747b4e200a7cc62844a53a891bd4f9528acff8",
+          "bytes": 14190
+        },
+        "png": {
+          "path": "t1/t1-delivery.png",
+          "sha256": "c679b30ae424c496ee18e76fee9c650d1ab4fb7dac6fdadb15c242d03da0409d",
+          "bytes": 175974,
+          "width": 4680,
+          "height": 3300
+        },
+        "wires": {
+          "path": "t1/t1-delivery-wires.json",
+          "sha256": "4e1f41677b66e00516787fbbcd25da0a42f3f9916c9faeee7adcb09aa73cde52",
+          "bytes": 2879
+        }
+      }
+    }
+  },
+  "limitations": [
+    "synthetic/offline diagnostic preview only; no native symbol art",
+    "host text anchors are not calibrated and rasterizer uses offline Arial",
+    "no native editor apply/save/read-back was performed",
+    "delivery projection shows the supplied module_plan draw_wires; it does not repair T3's native-off-carrier refusal or other K5 visual rejections",
+    "independent visual review is not a signature by the implementer"
+  ],
+  "t3Rejection": {
+    "arm": "t3",
+    "status": "rejected",
+    "errorType": "DrawPlanError",
+    "message": "543I: every visible `native` name must print on the conductor that carries it, and every non-continuous run of a named net must carry one visible name. Refused: net OUT: the visible name at (305, 630) prints at (273, 625.5)-(297, 634.5), which is not on the y 625..630 run of wire[7] that carries it; net OUT: the visible name at (420, 630) prints at (388, 625.5)-(412, 634.5), which is not on the y 625..630 run of wire[9] that carries it",
+    "planGeometrySha256": "0b21d11855f69626e9c785a259e79d0c8ea6f2c4495d5c860a58617346bd77f5"
+  }
+}

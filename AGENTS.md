@@ -56,20 +56,19 @@
 ## 红线
 
 1. **不动 git**：不 `commit` / `add` / `checkout` / `restore` / `push`。任何 git 变更逐次经用户点头。
-2. **pytest 必带 `--basetemp=.tmp_pt_home`**：Windows 上否则汇总行被吞、假 exit 1。
+2. **pytest 必带独立 `--basetemp=.tmp_pt_<批名>`**，Windows 上否则可能丢失汇总行、假 exit 1。
    全量/并行默认 `-n 6 --dist loadfile`，单 run 上限 6（**不许 `-n auto`**——打满主机被岳叫停过；
    不许 `--dist load`——它把同文件的测试对拆到不同 worker，test_bridge_cli 的
    审计序就这么死过）；多前场并行时各用各的 basetemp（`.tmp_pt_<批名>`）。
 
    ```bash
-   .venv/Scripts/python.exe -m pytest tests/ -q -n 6 --dist loadfile --basetemp=.tmp_pt_home
-   cd connector && npm test && npm run typecheck
-   cd dsh-plugin && npm run typecheck && npm test && npm run build
-   cd rust && cargo fmt --check && cargo clippy -- -D warnings && cargo test
+   .venv/Scripts/python.exe tools/release_check.py report
+   .venv/Scripts/python.exe tools/release_check.py focused tests/test_release_check.py
    ```
 
-   集成/发布验收的既有四线（pytest / connector / dsh-plugin / tsc）与 540C Rust workspace
-   全绿才算全量通过；日常小批按下文「测试成本与全量闸」交卷，不把全量当默认侦察。
+   上例演示查询历史与点名测试，按实际影响面替换。Rust 组件包含 `cargo fmt --check`、
+   `cargo clippy -- -D warnings`、`cargo test --workspace`。只有 L3 的 Python、Connector、DSH、Rust
+   都通过才可报全量通过。普通补丁默认 L2。
    Rust 构建/差分与迁移派单见 [`docs/rust-platform.md`](docs/rust-platform.md)。
 3. **真机只碰 `test` / `test2`**：动手前先 `boardwise bridge status`（daemon 会自行死亡），
    `doc.list` 报的焦点工程名与任务书**逐字一致**才算对上身份。**禁地**：毕设FOC驱动板、
@@ -87,19 +86,22 @@
 
 ## 测试成本与全量闸
 
-不得用减少必要审查、测试或验收来省时间；要消除的是**把全量当侦察、影响面漏算和无效复跑**。
+执行入口为 `tools/release_check.py`。先看 `report`，按本次变更及调用方选择级别，
+详见 [分级发布规则](docs/testing-doctrine.md#发布闸)。交卷、修环境和发布指令均不自动授权全量。
 
-1. **日常小批不默认跑全量**：按任务书跑受影响测试、owner/layer、真实输入或模型差分及必要变异；
-   发现新缺口只扩大对应聚焦范围。全量、真机仍须任务书明确点名，不因“交卷”二字自动升级。
+1. **L0 `quick`** 点名直接用例。**L1 `focused`** 覆盖受影响模块、owner/layer、合同、真实输入或模型差分及必要变异。
+   **L2 `release`** 用于常规补丁，做变更审查、关联回归、受影响组件和发布件验收。**L3 `full`** 留给
+   明确授权的阶段集成、大版本和重大共享变更。真机按影响面单独授权，绘图交付三关与保密检查照常执行。
 2. **全量前先算影响面**：shared parser/model 批次必须先列所有已知派生钉及对应聚焦测试，
    至少按实际涉及维度覆盖网表/成员、net/group/edge、digest、report/markdown、crossView、
    unproven/NC 和 CBB；一次算全再启动全量。禁止首轮漏算后拿第二轮全量寻找已知类型的遗漏。
-3. **全量时机与复跑**：放在集成点和发布验收，同一议题原则上一次；只有已定位并修掉的本批新红
-   才允许完整复跑一次，第三轮必须先向岳说明原因。其他线的既有红项归其 owner 披露和处置，
-   不得无新证据反复陪跑；也不得隐藏红项或把“非本批”写成“全绿”。
-4. **发布闸不降级**：`docs/testing-doctrine.md` 的挖洞、上机、实测、四线和发布要求不变；
-   日常小批收窄测试范围不等于发布可以少验，其他线红项也不等于可以带病发版。
-5. **性能靠逐测试证据**：下一次必要的全量起附带 `--durations=50 --durations-min=1.0` 和
+3. **环境修复只复测失败项和关联用例**。`preflight` 一次列出已知缺项，修完用 `retry-failed <轮次>`。
+   没有失败节点时点名文件或组件，禁止空选回落全量。相同失败无新证据就停并报告。
+   保留原始结果，聚焦通过不得改写为全量通过。其他线既有红项核对基线并按归属披露。
+4. **同一版本第二次及以后全量须岳逐次明确批准**。先说明上次结果、为何聚焦不足、预计耗时。
+   未获批准不得传 `--approve-repeat`，不得换目录、改版本、清记录或直调 pytest 绕过限制。
+   上次中断也计次。发布授权与全量授权分开，未通过的必要项、未知风险和例外须先交岳裁定。
+5. **性能靠逐测试证据**。入口在 L3 附带 `--durations=50 --durations-min=1.0` 和
    `--junitxml=.tmp_perf_pytest/junit-<round>.xml`（先建父目录，basetemp 仍按批次独立）。
    同树同参数跨轮 diff，先区分测试本体、调度长尾和机器环境再优化；不得擅自加 worker、
    改 `--dist`、skip/xfail，或为了补计时额外跑一轮全量。
@@ -203,8 +205,8 @@ OMP/MKL/OpenBLAS/NumExpr 线程数封顶 1；`BOARDWISE_NO_TEST_GUARDS=1` 一次
 
 6. **工具与测试**
    - 不主动使用 workflow；用户明确要求时参数不得超过 32KB，不得包含占位字段、重复片段或原始测试日志。一次无效后改普通子代理，不盲目重试。
-   - 日常小批只跑任务书点名的聚焦测试与差分；全量按上文「测试成本与全量闸」放在集成点/发布验收。同一议题原则上一次，已定位的本批新红修完后完整复跑最多一次；需要第三轮必须先说明原因。
-   - 本节不得被解释成减少仓库要求的四线检查、发布闸、真机验收或保密检查。
+   - 按上文「测试成本与全量闸」选 L0–L3。环境修复后定向复测，禁止代理自行追加全量。
+   - 按选定级别报告实测范围、跳过项、未做项和风险。保密、真机身份、写入授权及 git 纪律不变。
 7. **交卷报告**
    - 报告主代理步骤数、子代理数量及各自实际完成内容。
    - 报告关键证据、实际测试命令与结果，以及范围漂移、重复重试、超长参数和预算接近情况。

@@ -1,0 +1,99 @@
+{
+  "ok": true,
+  "candidates": 1,
+  "geometry_sha256": "0f255c2357ee8113d3f1fb1d5b77d6b3156e4321e8a2df4f037babbe5672fcd6",
+  "saved_grammar_findings": [],
+  "hard_violations": [],
+  "grammar_findings": [],
+  "wired_pin_count": 12,
+  "conductor_groups": [
+    [
+      "U1.2"
+    ],
+    [
+      "R2.1"
+    ],
+    [
+      "C1.2",
+      "R3.2",
+      "U1.3"
+    ],
+    [
+      "R1.2",
+      "U1.1"
+    ]
+  ],
+  "p44": {
+    "P1": {
+      "R1.2_to_U1.1": 140.0,
+      "R2.2_to_U1.4": 130.0,
+      "R3.1_to_U1.4": 200.0,
+      "status": "unverified"
+    },
+    "P2": {
+      "flags_by_net": {
+        "GND_PRI": 1,
+        "VCC_5V": 1,
+        "GND_SEC": 1
+      },
+      "status": "unverified"
+    },
+    "P3": {
+      "segments": [
+        {
+          "index": 0,
+          "net": "GND_PRI",
+          "path": 55.0,
+          "direct": 55.0,
+          "excess": 0.0
+        },
+        {
+          "index": 1,
+          "net": "VCC_5V",
+          "path": 42.5,
+          "direct": 42.5,
+          "excess": 0.0
+        },
+        {
+          "index": 2,
+          "net": "GND_SEC",
+          "path": 200.0,
+          "direct": 200.0,
+          "excess": 0.0
+        },
+        {
+          "index": 3,
+          "net": "GND_SEC",
+          "path": 10.0,
+          "direct": 10.0,
+          "excess": 0.0
+        },
+        {
+          "index": 4,
+          "net": "AN",
+          "path": 300.0,
+          "direct": 160.0,
+          "excess": 140.0
+        },
+        {
+          "index": 5,
+          "net": "GND_SEC",
+          "path": 25.0,
+          "direct": 25.0,
+          "excess": 0.0
+        }
+      ],
+      "largest_excess": 140.0,
+      "status": "unverified"
+    },
+    "P4": {
+      "origin_span": [
+        225.0,
+        65.0
+      ],
+      "status": "unverified"
+    }
+  },
+  "fixture_source": "tests/fixtures/drawapply/library.json::PWR-VIN fixture alias, not a new host measurement",
+  "visual_review": "required"
+}

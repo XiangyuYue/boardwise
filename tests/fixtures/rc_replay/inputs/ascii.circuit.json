@@ -1,0 +1,15 @@
+{
+  "parts": [
+    {"id": "R1", "symbolRef": "R0402", "value": "10k"},
+    {"id": "R2", "symbolRef": "R0402", "value": "10k"},
+    {"id": "C1", "symbolRef": "C0402", "value": "100n"},
+    {"id": "C2", "symbolRef": "C0402", "value": "100n"},
+    {"id": "J1", "symbolRef": "J1", "value": "3-pin interface", "mpn": "synthetic-interface"}
+  ],
+  "nets": [
+    {"id": "VIN", "class": "power", "members": ["R1.1", "C2.1", "J1.3"]},
+    {"id": "iiiiii", "class": "signal", "members": ["R1.2", "R2.1", "C1.1"]},
+    {"id": "GND", "class": "gnd", "members": ["R2.2", "C1.2", "C2.2", "J1.1"]},
+    {"id": "HOST_OUT", "class": "signal", "members": ["J1.2"]}
+  ]
+}

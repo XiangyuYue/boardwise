@@ -50,6 +50,60 @@
 | **0.6.0 后（独立方向）** | **AI 电路语义编译层**：网表 → 类型化、类 C 的可读语言，AI 读编译结果而非原始网表；调研任务 `tasks/038_v4_review_line_research.md` 只登记 V3/V4 共用语义边界，不实施编译器 | 先定义语义合同与可验证还原，再逐规则/逐视图小批接入；不与 V4 适配同批 | — |
 | 远景 | **R5 SPICE**：岳 10-17 裁——等**原理图绘制过关** + **041 跨板网络**搞定后再开 | 冻结 | 两个前置 |
 
+## 0.6.8 绘制线开发重点（2026-12-14 启动）
+
+[068D 轻量绘制与局部修改](draw_lightweight_068.md) 与审查线分别排期。先在四类电路上固定无坐标手调的首编读数。用 712I 单独检验简化声明、局部几何保持和型号文字重排，再处理输出取样。最后在相同缩放下做原生回读和独立盲读。保留电气与交付检查，按图面改善和所需干预决定后续投入。
+
+**2026-12-16 泛化推进（岳明确授权）**：713A 建立四题匿名化和并联扰动对照，生产未改。713B 窄补丁无候选，生产恢复。713C/D/E 排除文字单根因、确认旗墙归属并证实异网脚尖重合。713F 左移一格虽分离脚尖，R8.2 地旗仍无位，136 个单盒负控 0 命中，局部方案停止。713G 四组联合座位均为空，生产构建 0 次，MCU 当前候选族停止。714A/B 已完成隔离光耦离线覆盖，1 候选、两地两旗独立、37 项回归通过，两项地网变异均先红后恢复绿。下一步按 LDO 新型号和反激分区继续留出验证，不把局部空集写成全局无解，也不把隔离分组写成安规或视觉通过。见 [714A/B 证据](../evidence/714a_draw/REPORT.md)。见 [713A](../evidence/713a_draw/REPORT.md)、[713D](../evidence/713d_draw/REPORT.md)、[713E](../evidence/713e_draw/REPORT.md)、[713F 候选停止](../evidence/713f_draw/CANDIDATE-REPORT.md) 与 [713G 任务书](713g_parallel_joint_seat.md)。
+
+**715A 已关闭 LDO 的 IN/OUT 角色缺口（离线指定范围）**：归一化只在 `grammar/ldo.py` 的局部 profile 副本生效，公共 IN/OUT 角色不改。真实 LDO3 使用解析器原始 UUID 键，旧代码 0 候选、新代码 1 候选，9/9 脚与三组导体通过，hard/grammar 为空；邻域 **161 passed / 2 skipped**，IN、OUT 两项变异各 3 failed，恢复后 6 passed 且 SHA 一致。下一步优先验证别名与既有同名脚同网/异网边界及更多真实 LDO 符号；未做视觉、真机、全量或发布。见 [715A 报告](../evidence/715a_draw/REPORT.md)。
+
+**715B 补齐同网重复脚回归，生产未改**：IN/VIN 同 SUPPLY、OUT/VOUT 同 REG 各 1 候选、10/10 已接脚、三组导体、hard/grammar 为空，证据含别名和 one role, one node。全部 8 条通过，邻域 **163 passed / 2 skipped**；IN、OUT 两项变异各 **5 failed / 3 passed**，恢复后 8 passed 且 SHA 一致。后续扩展更多真实 LDO 符号与原生视觉，不把同网/异网边界外推为任意 LDO 或真机通过。见 [715B 报告](../evidence/715b_draw/REPORT.md)。
+
+**715C 视觉闸未通过**：真实 LDO3 的离线匿名图经独立盲读判 fail，两电源轨缺旗、网名和电压不可辨，输入来源与外部去向不清，GND/IN 脚号误读。保存的两条 finding 与 checker 空列表已分开，715A 已加勘误。下一批先解决有依据的电源旗 profile 与轨名表达，再重编和盲读；不得用未实测合成旗冒充真实库，不端当前图、不写真机。见 [715C 报告](../evidence/715c_draw/REPORT.md)。
+
+**715D 补旗对照完成但视觉仍失败**：B/C 均 1 候选、9/9 脚、三组导体、saved finding 0，C 的 VCC_5V/VCC_3V3/GND 各 1 旗且轨名电压最清楚。A/B/C 独立盲读仍全部 fail，剩余左侧 IN/GND 走线歧义。下一批只诊断左侧回流，不再调网名或旗标；夹具别名不冒充新实测，生产未改、不端图。见 [715D 报告](../evidence/715d_draw/REPORT.md)。
+
+**715E 左侧细节通过，整页待验**：同一份 C 布局的 4× 左区图经独立盲读，U1.1 可追到底部 GND，U1.3 与 C1.1、VCC_5V 同网且支旗未接 GND，IN/GND 无短接。此前小图疑点为分辨率误读，生产与布局未改。下一批只用同布局复核高清整页及 R1/出画去向，不端当前整页结论为通过。见 [715E 报告](../evidence/715e_draw/REPORT.md)。
+
+**715F 离线整页三关通过**：同一 C 布局经独立整页盲读，5V 输入、3.3V 输出、C1/C2 去耦、R1 本地泄放与全部地回路均可追踪，主审另核 S-22。生产 compile/readability、9/9 逐脚与三组导体、独立整页视觉分别通过，生产与布局未改。后续转向更多真实拓扑与原生回读，不把夹具别名或离线整页通过写成真机交付。见 [715F 报告](../evidence/715f_draw/REPORT.md)。
+
+**716A 隔离光耦视觉未过**：补 VCC_5V 后 saved finding 0，GND_PRI/GND_SEC 与 12/12 脚保持，PC817 方框圆点缺内部图元，AN excess 140。盲读误称 R2.2=AN、副边无正电源，已按网表校正，不把误读当拒因。下一批先接有依据的 PC817 原生符号，另批评估输入串阻自然摆位，安规与真机未做。见 [716A 报告](../evidence/716a_draw/REPORT.md)。
+
+**716B PC817 原生图元使 B 离线三关通过**：A 方框 fail，B 的内部 LED、光敏管、光箭头及支路交叉项通过；AN 无文字按 S-12 非缺陷，主审 S-22 通过。生产与布局未改，原生历史捕获不冒充当前实测，安规与真机未做。后续转向其它真实拓扑与原生回读。见 [716B 报告](../evidence/716b_draw/REPORT.md)。
+
+**717A MCU 密图视觉未过**：补 VCC_3V3 并启用 native-attr 后 saved finding 0，28 已接脚、52 未提及脚，VCC 旗 11、GND 旗 1。NC 无显式标记，R2 下拉被误读为电源支路，BOOT0_N excess 350，另有 GND excess 310。下一批做 R2/去耦地局部高清和 NC 标记复核，生产未改、真机未做。见 [717A 报告](../evidence/717a_draw/REPORT.md)。
+
+**717B R2/C5 局部视觉仍未过**：电气分组正确，但 C5 VCC 竖线距 R2 本体仅 0.5，R2.2/C5.1 相隔 5，4× 下贴线并被误读为串联支路。零宽盒无穿越、hard 为空，无电气短接。下一批只修可视间隙，长网与 NC 另留。见 [717B 报告](../evidence/717b_draw/REPORT.md)。
+
+**717C R2/C5 可视贴线已修，局部独立视觉 pass**：普通旗标阶梯以 2 单位间距偏好选择保 S-22 的偏置，C5.1 先直出 5 再横移 20，最小 gap 4.528；生产候选、28 wired、52 未提及脚、saved/hard 保持。关联 focused 90 项通过，两类变异先红恢复。整页 NC/长网/原生未做。见 [717C 报告](../evidence/717c_draw/REPORT.md)。
+
+**717D NC 合同纠偏**：原 MCU 显式 NC=0，52 是未提及脚，不能未经授权打叉。LayoutPlan/write_preview 无 NC 入口，drawapply 无 NO_CONNECT 写入。717A–C 新增勘误，旧证据与 manifest 不改，当前文档改用 unmentioned。下一步先取得显式设计意图，再走 shared model/CLI 集成锁。见 [717D 报告](../evidence/717d_draw/REPORT.md)。
+
+**717E BOOT0_N 标签声明未出候选**：default、reserved-auto、reserved-straight 均在 C5.1 VCC 旗处拒绝 7 变体，没有视觉验收。生产未改，不能把声明试验写成自动长网修复。下一批做标签/旗标联合通道选位，不再重试 stub 模式。见 [717E 报告](../evidence/717e_draw/REPORT.md)。
+
+**717F 显式 BOOT0_N 标签路径三项视觉 pass**：联合旗标错位、标签属性框预约和同轴优先得到 1 候选；R2.1 竖直 5、U1.12 水平向左 5，旧 U 线消失，C5 gap 4.5。三类变异先红恢复，focused 21+39 项通过。自动长网策略、公共地和原生未做。见 [717F 报告](../evidence/717f_draw/REPORT.md)。
+
+**717G 自动过弯标签当前停止/未验收**：实际 >2 弯的两成员 signal 自动派生标签，来源与短网对照曾过 191+39 focused；主代理高倍发现 C5 横段穿 R2.2 pin wall。guard 后显式 0 候选、自动回 U 线，当前 2 failed, 6 passed。下一步新增通用合法首段方向/横向行，不得删除 guard。见 [717G 报告](../evidence/717g_draw/REPORT.md)。
+
+**717H 拒绝 70 外轴并保持停止态**：70 单位远座位违反 `FLAG_LEAD_LIMIT=60`，已撤回，生产恢复 `9148DD9B…AC4BFD`。≤60 单行、fits 与五腿搜索均无解；主代理上限/pin-wall 3 passed，合并聚焦 2 failed, 23 passed。下一步做标签预留与 C4/C5 旗框/GND 走线联合选位或局部座位重排。见 [717H 报告](../evidence/717h_draw/REPORT.md)。
+
+**717I 局部座位重排通过，717G/F 红项转绿**：拒因驱动 branch 件沿行轴外移，完整 build/gate 与墙钟预算复用。C5 左移 10，自动/显式均 1 候选，近端旗距 10、pin-wall 0、R2 gap 4.5277；独立视觉四项 pass，focused 36 项通过，两类变异先红恢复。后续转向未见拓扑与声明扰动，不以参考模板冒充泛化。见 [717I 报告](../evidence/717i_draw/REPORT.md)。
+
+**717J 机制对照完成**：逆向支持关系推导、首次适配、成功登记和局部回退，未证明全局联合求解或文字进入碰撞。Boardwise 补真实文字包络、独立 readability、逐脚和审计回退。717K 预注册非 MCU R/C 四输入，验预约因果、字形宽度、三成员标签与 P44，拒绝图片相似度指标。见 [机制对照](../evidence/717j_draw/MECHANISM-MAP.md) 与 [试验预注册](../evidence/717j_draw/NEXT-EXPERIMENT.md)。
+
+**717K-K6B HOST_OUT 单项通过，下一批 T3 native-off-carrier**：`render_svg` 可选消费真实 `delivery_wires`，缺省与 K5 逐字节一致；T0/T1 的 HOST_OUT 短桩和 name-row 已显示，主 focused **126 passed**，两类生产变异先红、恢复分别 **6/7 passed** 且 SHA 一致。局部独立视觉两臂均 PASS，仅关闭 HOST_OUT。下一批只处理 T3 在 `module_plan` 中 OUT 名字离载体的拒绝；K5 的 GND、支路、S-22、小蓝标和原生/全量未做。见 [K6B 主审](../evidence/717k_draw/K6B-MAIN-REVIEW.md)。
+
+## 0.6.8 审查线开发重点（2026-12-14 规划）
+
+[068Q 审查质量与可复现性](review_quality_068.md) 从覆盖矩阵和评测基线开始。以下顺序用于分批派单，现有[产品安规专题](review_safety_068.md)按原计划推进。
+
+| 顺序 | 工作 | 下一步所需证据 |
+|---|---|---|
+| 1 | Q1 列出应审对象与检查项，Q3 在改动前固定标注样本并测基线 | 可核对的分母、已知缺陷与例外、现有公开入口的原始结果 |
+| 2 | Q2 将高价值检查接入常规流程，Q4 按已确认的项目范围复用设计意图和免审决定 | 正反例、同输入复跑差异、跨会话与跨项目对照 |
+| 3 | Q5 从同一份结果生成报告首页，Q3 用留出样本复验 | 一分钟读报记录、误报与漏报、覆盖缺口、耗时和资源消耗对比 |
+
 ## 当前主攻（2026-11-24：566–579 修复集成在途）
 
 - **566–578 的 14 条 reproduced 已逐批修复并独立复验**：569 标题栏、570 空页、571 页面锁、572/573/574 量化/合线/census、575 文本、576 empty-legacy、577 实时写闸、578 删页回读；579 另关闭 575 引入的内置 sum 舍入回归。每批任务书与 `evidence/<批号>/PARENT-ACCEPTANCE.md` 已落，Connector **900 passed + typecheck**；DSH **218 passed / 1 skipped** + typecheck/build；Rust fmt/clippy/test 通过（**177 passed / 4 ignored**）；最终全量 Python **12343 passed / 26 skipped / 2 xfailed / 9 failed**，9 条与 564 既有失败逐名一致，没有本批新增红项；不写成全仓全绿、已提交或已发布。

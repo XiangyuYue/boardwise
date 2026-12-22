@@ -1,0 +1,63 @@
+{
+  "command": "compile",
+  "ok": false,
+  "labelFallbacks": [],
+  "candidates": [],
+  "failures": [
+    {
+      "category": "layout-unsat",
+      "detail": "the 4 island block(s) pack into (20.484, 190)-(889.465, 849.5), which is outside the stated page (0.0, 0.0, 1170.0, 825.0): top by 24.5 units (islands 'sense', 'compensation'); 1 keep-out box(es) and the 15% bottom blank band set the packing floor at y=190, so the sheet has that much less room than its own size suggests — 1 variant(s) were built and refused inside the budget (a finite search says 'not found inside the budget', never 'no solution')",
+      "action": "Inspect the reported edges and the local layout of the islands there. Adjust their layout or arrangement on the same sheet within its keep-outs and recompile."
+    }
+  ],
+  "failureRounds": [
+    {
+      "round": "base",
+      "category": "layout-unsat",
+      "detail": "the 4 island block(s) pack into (20.484, 190)-(889.465, 849.5), which is outside the stated page (0.0, 0.0, 1170.0, 825.0): top by 24.5 units (islands 'sense', 'compensation'); 1 keep-out box(es) and the 15% bottom blank band set the packing floor at y=190, so the sheet has that much less room than its own size suggests"
+    }
+  ],
+  "categories": [
+    "layout-unsat"
+  ],
+  "rejected": [
+    {
+      "variant": "island-page (4 islands)",
+      "reason": "the 4 island block(s) pack into (20.484, 190)-(889.465, 849.5), which is outside the stated page (0.0, 0.0, 1170.0, 825.0): top by 24.5 units (islands 'sense', 'compensation'); 1 keep-out box(es) and the 15% bottom blank band set the packing floor at y=190, so the sheet has that much less room than its own size suggests"
+    }
+  ],
+  "notes": [
+    "title block: this call was handed a page box and no sheet attributes, so the corner is assumed to be '3' and the inset is the measured default 10",
+    "title block: the page states no `Title Block Position`, so the measured corner '3' was assumed",
+    "S-01: reserving the sheet's title block (460.0, 10.0, 1160.0, 190.0) as a keep-out for the island page (derived from the run's sheet box by core.pageframe; the block is the sheet symbol's own table, anchored to the sheet corner)",
+    "S-01 plan keep-out: page box (0, 0, 1170, 825), title block (460, 10, 1160, 190); corner 3 (assumed / position not read at compile time), fits yes — the sheet's own table is a keep-out, so the packing was told to clear it",
+    "boardwise-drawcompiler/1: lattice 5 units; spacing ladder 1x, 1.5x, 2.2x",
+    "title block: this call was handed a page box and no sheet attributes, so the corner is assumed to be '3' and the inset is the measured default 10",
+    "title block: the page states no `Title Block Position`, so the measured corner '3' was assumed",
+    "boardwise-island-page/1: 4 island block(s) in 2 column(s); channel 40 between rows, 80 between columns; page 890.222 x 658 before margins",
+    "S-01 blank band: the sheet is 825 tall, so the drawing starts at y=123.75 — 15% of the sheet is left blank below it",
+    "S-01 keep-out: 1 keep-out box(es) share the drawing's x-range 20..890.222 — (460, 10)-(1160, 190) — so the drawing is packed up from y=190, above every one of them",
+    "island 'power_stage' (role bridge) at (675, 705) — moved whole, nothing inside recomputed",
+    "island 'clamp' (role primary) at (140, 210) — moved whole, nothing inside recomputed",
+    "island 'sense' (role control) at (145, 800) — moved whole, nothing inside recomputed",
+    "island 'compensation' (role control) at (605, 800) — moved whole, nothing inside recomputed",
+    "no wire joins two islands: the crossing nets are expressed by their own name in each island (岳: 岛内地线连，岛间名字接)",
+    "page_box (0.0, 0.0, 1170.0, 825.0): the drawing does NOT fit (drawing extent (20.5, 190.0, 889.5, 849.5))"
+  ],
+  "previews": [],
+  "recovery": {
+    "scope": "single-module",
+    "route": "agent-adjusted",
+    "automaticCandidates": 0,
+    "reason": "the automatic single-module compile produced no legal candidate; check the input against the failures above, then ask the user to choose the guarded manual adjustment (agent-adjusted) — this is a decision point, not a reason to retry or to create pages",
+    "reuseEmptyPage": true,
+    "command": "boardwise edit plan --move",
+    "commandNote": "an entry only: the designators, the delta and the page come from the user after the failures are read",
+    "forbidden": [
+      "blind retry of the same input",
+      "batch-creating pages",
+      "deleting a page without the user's confirmation",
+      "running an unguarded executor"
+    ]
+  }
+}

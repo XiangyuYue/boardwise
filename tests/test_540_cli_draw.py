@@ -100,9 +100,12 @@ def test_owner_manifest_covers_the_two_command_modules():
     # Offline move adds `engines/layoutgeometry.py` (draw) — 178.
     # 0.6.6 adds `engines/lcedaapply.py` (assembly) — 179.
     # official-CLI consumption adds `engines/officialcli.py` (review) — 180.
-    assert data["modules"]["engines/protection.py"] == "review"  # 068Q2e
+    # 068B adds `engines/reviewsafety.py` (review) — 181.
+    # 068Q2b adds `core/pcbreturn.py` (review) — 182.
     assert data["modules"]["core/pcbreturn.py"] == "review"
     assert data["modules"]["core/pcbpower.py"] == "review"  # 068Q2c
+    assert data["modules"]["engines/pcbspacing.py"] == "review"  # 068Q2d
+    assert data["modules"]["engines/protection.py"] == "review"  # 068Q2e
     assert data["modules"]["engines/reviewfront.py"] == "review"
     assert data["modules"]["engines/powerroles.py"] == "review"
     assert data["modules"]["engines/powerreview.py"] == "review"
@@ -113,7 +116,7 @@ def test_owner_manifest_covers_the_two_command_modules():
     assert data["modules"]["engines/powerconversion.py"] == "review"
     assert data["modules"]["engines/powermodules.py"] == "review"
     assert data["modules"]["engines/powerevents.py"] == "review"
-    assert len(data["modules"]) == 193
+    assert len(data["modules"]) == 195
     assert test_owner_rules.LEGACY_EDGES == frozenset()
 
 

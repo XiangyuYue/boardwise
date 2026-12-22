@@ -1,0 +1,81 @@
+{
+  "version": "1.0",
+  "components": {
+    "J8": {
+      "props": {
+        "Designator": "J8",
+        "Value": "Header"
+      },
+      "pinInfoMap": {
+        "1": {
+          "net": "3V3"
+        },
+        "2": {
+          "net": "GND"
+        },
+        "3": {
+          "net": "SIG"
+        }
+      }
+    },
+    "C21": {
+      "props": {
+        "Designator": "C21",
+        "Value": "100nF"
+      },
+      "pinInfoMap": {
+        "1": {
+          "net": "3V3"
+        },
+        "2": {
+          "net": "GND"
+        }
+      }
+    },
+    "R7": {
+      "props": {
+        "Designator": "R7",
+        "Value": "2.2k"
+      },
+      "pinInfoMap": {
+        "1": {
+          "net": "3V3"
+        },
+        "2": {
+          "net": "SIG"
+        }
+      }
+    },
+    "U6": {
+      "props": {
+        "Designator": "U6",
+        "Value": "Open-drain"
+      },
+      "pinInfoMap": {
+        "1": {
+          "net": "SIG"
+        },
+        "2": {
+          "net": "3V3"
+        },
+        "3": {
+          "net": "GND"
+        }
+      }
+    },
+    "J6": {
+      "props": {
+        "Designator": "J6",
+        "Value": "Output"
+      },
+      "pinInfoMap": {
+        "1": {
+          "net": "SIG"
+        },
+        "2": {
+          "net": "GND"
+        }
+      }
+    }
+  }
+}

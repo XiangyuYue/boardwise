@@ -1,0 +1,48 @@
+{
+  "returncode": 0,
+  "ok": true,
+  "candidates": 1,
+  "failures": [],
+  "groups": {
+    "GND_PRI": {
+      "U1.2": [
+        "U1.2"
+      ]
+    },
+    "GND_SEC": {
+      "R3.2": [
+        "C1.2",
+        "R3.2",
+        "U1.3"
+      ],
+      "C1.2": [
+        "C1.2",
+        "R3.2",
+        "U1.3"
+      ],
+      "U1.3": [
+        "C1.2",
+        "R3.2",
+        "U1.3"
+      ]
+    }
+  },
+  "hard": [],
+  "grammar": [],
+  "power_symbols": [
+    {
+      "net": "GND_PRI",
+      "anchor": [
+        85.0,
+        695.0
+      ]
+    },
+    {
+      "net": "GND_SEC",
+      "anchor": [
+        385.0,
+        675.0
+      ]
+    }
+  ]
+}

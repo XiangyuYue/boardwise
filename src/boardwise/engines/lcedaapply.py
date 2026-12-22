@@ -29,9 +29,13 @@ Safety shape (deliberately the same discipline as ``lceda_cli``):
   that case, ``False`` only where the host answered before the write started.
 * saving is opt-in.  ``execute_plan(..., save=False)`` is the default and then
   ``sch.doc.save`` is never called.
-* a declared draw baseline currently fails closed as ``UNVERIFIED_BASELINE``:
-  the official geometry sections are not the bridge census shape, so only an
-  empty/offline baseline proceeds.  This module does not invent a second census.
+* the official geometry read answers ten ``sections``; :func:`_verify_baseline`
+  projects them onto the flat dump ``sch.geometry`` promises and hands that to
+  ``drawapply.guard_problems``, so a declared baseline is compared by the same
+  census a bridge plan uses.  A section that is missing, unavailable, carries a
+  read error, a non-list payload, a missing/duplicate primitive id or another
+  page is ``UNVERIFIED_BASELINE`` with zero writes.  This module does not invent
+  a second census.
 
 Everything the executor claims about a run is a receipt: the action, the expected
 identity, the source hash, the argv, the transport, the host's payload and — for
@@ -678,50 +682,417 @@ if (!__bwApi || typeof __bwApi.get !== 'function') {
 """
 
 _BODY_GEOMETRY = """const __bwParams = @PARAMS@;
-const __bwSections = {};
-for (const __bwNamespace of ['sch_PrimitiveComponent', 'sch_PrimitiveWire']) {
-  const __bwApi = eda[__bwNamespace];
-  if (!__bwApi || typeof __bwApi.getAllPrimitiveId !== 'function') {
-    __bwSections[__bwNamespace] = {
-      available: false,
-      reason: __bwNamespace + '.getAllPrimitiveId is not available',
-      items: []
-    };
-    continue;
-  }
-  let __bwIds = null;
-  try {
-    __bwIds = await __bwApi.getAllPrimitiveId();
-  } catch (__bwError) {
-    __bwSections[__bwNamespace] = {
-      available: false,
-      reason: __bwNamespace + '.getAllPrimitiveId threw: '
-        + String(__bwError && __bwError.message ? __bwError.message : __bwError),
-      items: []
-    };
-    continue;
-  }
-  const __bwItems = [];
-  for (const __bwId of Array.isArray(__bwIds) ? __bwIds : []) {
-    const __bwRow = {primitiveId: String(__bwId)};
-    if (typeof __bwApi.get === 'function') {
-      try {
-        const __bwPrimitive = await __bwApi.get(String(__bwId));
-        for (const __bwName of ['X', 'Y', 'Rotation', 'Net', 'Designator']) {
-          const __bwFn = __bwPrimitive ? __bwPrimitive['getState_' + __bwName] : null;
-          if (typeof __bwFn === 'function') {
-            try { __bwRow[__bwName] = await __bwFn.call(__bwPrimitive); } catch (__bwError) {}
-          }
-        }
-      } catch (__bwError) {
-        __bwRow.readError = String(__bwError && __bwError.message
-          ? __bwError.message : __bwError);
-      }
-    }
-    __bwItems.push(__bwRow);
-  }
-  __bwSections[__bwNamespace] = {available: true, items: __bwItems};
+const __bwStops = [];
+if (typeof Object !== 'undefined' && Object !== null && Object.prototype) {
+  __bwStops.push(Object.prototype);
 }
+try {
+  __bwStops.push(Object.getPrototypeOf(() => {}));
+} catch (__bwError) {}
+
+const __bwReadMember = (__bwObj, __bwKey) => {
+  try {
+    return {value: __bwObj === null || __bwObj === undefined ? undefined : __bwObj[__bwKey]};
+  } catch (__bwError) {
+    return {error: String(__bwError && __bwError.message ? __bwError.message : __bwError)};
+  }
+};
+
+const __bwWalkNames = (__bwObject, __bwFilter, __bwErrors) => {
+  const __bwNames = [];
+  const __bwSeen = new Set();
+  let __bwCurrent = __bwObject;
+  let __bwLevel = 0;
+  while (__bwCurrent !== null && __bwCurrent !== undefined
+    && __bwStops.indexOf(__bwCurrent) === -1) {
+    if (__bwLevel > 32) {
+      __bwErrors.push('prototype chain deeper than 32 levels; stopped');
+      break;
+    }
+    try {
+      for (const __bwName of Object.getOwnPropertyNames(__bwCurrent)) {
+        if (__bwSeen.has(__bwName) || !__bwFilter(__bwName)) continue;
+        __bwSeen.add(__bwName);
+        __bwNames.push(__bwName);
+      }
+    } catch (__bwError) {
+      __bwErrors.push('getOwnPropertyNames at level ' + __bwLevel + ': '
+        + String(__bwError && __bwError.message ? __bwError.message : __bwError));
+    }
+    try {
+      __bwCurrent = Object.getPrototypeOf(__bwCurrent);
+    } catch (__bwError) {
+      __bwErrors.push('getPrototypeOf at level ' + __bwLevel + ': '
+        + String(__bwError && __bwError.message ? __bwError.message : __bwError));
+      __bwCurrent = null;
+    }
+    __bwLevel += 1;
+  }
+  return __bwNames;
+};
+
+const __bwGetState = async (__bwObj, __bwName, __bwErrors) => {
+  let __bwFn;
+  try {
+    __bwFn = __bwObj === null || __bwObj === undefined
+      ? undefined : __bwObj['getState_' + __bwName];
+  } catch (__bwError) {
+    __bwErrors.push('read getState_' + __bwName + ': '
+      + String(__bwError && __bwError.message ? __bwError.message : __bwError));
+    return undefined;
+  }
+  if (typeof __bwFn !== 'function') return undefined;
+  try {
+    return await __bwFn.call(__bwObj);
+  } catch (__bwError) {
+    __bwErrors.push('call getState_' + __bwName + ': '
+      + String(__bwError && __bwError.message ? __bwError.message : __bwError));
+    return undefined;
+  }
+};
+
+const __bwReadAttributeField = async (__bwObj, __bwName) => {
+  let __bwFn;
+  try {
+    __bwFn = __bwObj === null || __bwObj === undefined
+      ? undefined : __bwObj['getState_' + __bwName];
+  } catch (__bwError) {
+    return {error: 'read getState_' + __bwName + ': '
+      + String(__bwError && __bwError.message ? __bwError.message : __bwError)};
+  }
+  if (typeof __bwFn !== 'function') {
+    return {error: 'getState_' + __bwName + ' is not present on this host'};
+  }
+  try {
+    return {value: await __bwFn.call(__bwObj)};
+  } catch (__bwError) {
+    return {error: 'call getState_' + __bwName + ': '
+      + String(__bwError && __bwError.message ? __bwError.message : __bwError)};
+  }
+};
+
+const __bwDeepDump = async (__bwValue, __bwDepth, __bwMaxDepth, __bwMaxArray, __bwErrors) => {
+  if (__bwValue === null || __bwValue === undefined) return null;
+  const __bwType = typeof __bwValue;
+  if (__bwType === 'string' || __bwType === 'number' || __bwType === 'boolean') {
+    return __bwValue;
+  }
+  if (__bwType !== 'object' && __bwType !== 'function') return null;
+  if (__bwDepth >= __bwMaxDepth) return {__truncated: true};
+  if (Array.isArray(__bwValue)) {
+    if (__bwValue.length > __bwMaxArray) {
+      return {__truncated: true, length: __bwValue.length};
+    }
+    const __bwList = [];
+    for (const __bwItem of __bwValue) {
+      __bwList.push(await __bwDeepDump(
+        __bwItem, __bwDepth + 1, __bwMaxDepth, __bwMaxArray, __bwErrors,
+      ));
+    }
+    return __bwList;
+  }
+  try {
+    if (typeof Blob !== 'undefined' && __bwValue instanceof Blob) {
+      return {__blob: __bwValue.size === undefined ? null : __bwValue.size};
+    }
+    if (typeof File !== 'undefined' && __bwValue instanceof File) {
+      return {__blob: __bwValue.size === undefined ? null : __bwValue.size};
+    }
+  } catch (__bwError) {}
+  const __bwOut = {};
+  const __bwNames = new Set();
+  for (const __bwName of __bwWalkNames(
+    __bwValue, (__bwKey) => __bwKey.indexOf('getState_') === 0, __bwErrors,
+  )) {
+    __bwNames.add(__bwName.slice('getState_'.length));
+  }
+  for (const __bwName of __bwNames) {
+    const __bwRead = await __bwGetState(__bwValue, __bwName, __bwErrors);
+    if (__bwRead === undefined) continue;
+    __bwOut[__bwName] = await __bwDeepDump(
+      __bwRead, __bwDepth + 1, __bwMaxDepth, __bwMaxArray, __bwErrors,
+    );
+  }
+  if (Object.keys(__bwOut).length === 0) {
+    const __bwOwn = __bwWalkNames(
+      __bwValue, (__bwKey) => __bwKey !== 'constructor', __bwErrors,
+    ).slice(0, 64);
+    for (const __bwKey of __bwOwn) {
+      const __bwMember = __bwReadMember(__bwValue, __bwKey);
+      if (__bwMember.error !== undefined) {
+        __bwErrors.push('read ' + __bwKey + ': ' + __bwMember.error);
+        continue;
+      }
+      if (typeof __bwMember.value === 'function') {
+        if (__bwKey.indexOf('getState_') !== 0) continue;
+        let __bwCalled;
+        try {
+          __bwCalled = await __bwMember.value.call(__bwValue);
+        } catch (__bwError) {
+          __bwErrors.push('call ' + __bwKey + ': '
+            + String(__bwError && __bwError.message ? __bwError.message : __bwError));
+          continue;
+        }
+        if (__bwCalled === undefined) continue;
+        __bwOut[__bwKey] = await __bwDeepDump(
+          __bwCalled, __bwDepth + 1, __bwMaxDepth, __bwMaxArray, __bwErrors,
+        );
+        continue;
+      }
+      __bwOut[__bwKey] = await __bwDeepDump(
+        __bwMember.value, __bwDepth + 1, __bwMaxDepth, __bwMaxArray, __bwErrors,
+      );
+    }
+  }
+  return __bwOut;
+};
+
+const __bwGeometryFrom = async (__bwNamespace, __bwNsRead) => {
+  const __bwNs = __bwNsRead.value;
+  if (__bwNsRead.error !== undefined || !__bwNs || typeof __bwNs !== 'object') {
+    return {
+      available: false,
+      items: [],
+      reason: 'read ' + __bwNamespace + ': '
+        + (__bwNsRead.error === undefined ? 'absent' : __bwNsRead.error)
+    };
+  }
+  const __bwIdRead = __bwReadMember(__bwNs, 'getAllPrimitiveId');
+  const __bwIdFn = __bwIdRead.value;
+  let __bwRaw = null;
+  let __bwMode = 'ids';
+  if (typeof __bwIdFn === 'function') {
+    try {
+      __bwRaw = await __bwIdFn.call(__bwNs);
+    } catch (__bwError) {
+      return {available: false, items: [], reason: 'call ' + __bwNamespace
+        + '.getAllPrimitiveId(): '
+        + String(__bwError && __bwError.message ? __bwError.message : __bwError)};
+    }
+  } else {
+    const __bwAllRead = __bwReadMember(__bwNs, 'getAll');
+    const __bwAll = __bwAllRead.value;
+    if (typeof __bwAll !== 'function') {
+      return {
+        available: false,
+        items: [],
+        reason: 'read ' + __bwNamespace + '.getAllPrimitiveId / getAll: '
+          + (__bwIdRead.error !== undefined ? __bwIdRead.error
+            : (__bwAllRead.error === undefined ? 'not a function' : __bwAllRead.error))
+      };
+    }
+    __bwMode = 'all';
+    try {
+      __bwRaw = await __bwAll.call(__bwNs);
+    } catch (__bwError) {
+      return {available: false, items: [], reason: 'call ' + __bwNamespace
+        + '.getAll(): '
+        + String(__bwError && __bwError.message ? __bwError.message : __bwError)};
+    }
+  }
+  if (!Array.isArray(__bwRaw)) {
+    return {
+      available: false,
+      items: [],
+      reason: __bwNamespace + (__bwMode === 'ids' ? '.getAllPrimitiveId' : '.getAll')
+        + ' answered ' + (__bwRaw === undefined ? 'undefined' : typeof __bwRaw)
+        + ' instead of an array — the list is unknown, not empty'
+    };
+  }
+  const __bwOut = [];
+  const __bwFailures = [];
+  const __bwReadErrors = [];
+  for (const __bwEntry of __bwRaw) {
+    try {
+      let __bwPrimitive = __bwEntry;
+      if (__bwMode === 'ids') {
+        const __bwGetRead = __bwReadMember(__bwNs, 'get');
+        const __bwGet = __bwGetRead.value;
+        if (typeof __bwGet !== 'function') {
+          return {
+            available: false,
+            items: [],
+            reason: 'read ' + __bwNamespace + '.get: '
+              + (__bwGetRead.error === undefined ? 'not a function' : __bwGetRead.error)
+          };
+        }
+        __bwPrimitive = await __bwGet.call(__bwNs, String(__bwEntry));
+        if (__bwPrimitive === null || __bwPrimitive === undefined) {
+          throw new Error('get(' + String(__bwEntry) + ') returned nothing');
+        }
+      }
+      const __bwId = await __bwGetState(__bwPrimitive, 'PrimitiveId', __bwReadErrors);
+      __bwOut.push({
+        primitiveId: __bwId === null || __bwId === undefined ? null : String(__bwId),
+        state: await __bwDeepDump(__bwPrimitive, 0, 4, 512, __bwReadErrors)
+      });
+    } catch (__bwError) {
+      __bwFailures.push(String(__bwError && __bwError.message
+        ? __bwError.message : __bwError));
+    }
+  }
+  const __bwProblems = [];
+  for (const __bwFailure of __bwFailures) {
+    __bwProblems.push('primitive skipped: ' + __bwFailure);
+  }
+  for (const __bwReadError of __bwReadErrors) __bwProblems.push(__bwReadError);
+  const __bwSection = {available: true, items: __bwOut};
+  if (__bwProblems.length) {
+    __bwSection.reason = __bwProblems.length + ' read(s) failed; first: '
+      + __bwProblems[0];
+  }
+  return __bwSection;
+};
+
+const __bwWireNets = (__bwWires) => {
+  const __bwNets = new Map();
+  for (const __bwItem of __bwWires.items) {
+    const __bwId = __bwItem && __bwItem.primitiveId !== null
+      && __bwItem.primitiveId !== undefined ? String(__bwItem.primitiveId) : '';
+    if (!__bwId) continue;
+    const __bwState = __bwItem && __bwItem.state ? __bwItem.state : {};
+    const __bwNet = __bwState.Net;
+    __bwNets.set(
+      __bwId, __bwNet === null || __bwNet === undefined ? '' : String(__bwNet),
+    );
+  }
+  return {
+    available: __bwWires.available === true && !__bwWires.reason,
+    nets: __bwNets,
+    reason: __bwWires.reason
+  };
+};
+
+const __bwNetlabelsFromAttributes = async (__bwWires) => {
+  const __bwNsRead = __bwReadMember(eda, 'sch_PrimitiveAttribute');
+  const __bwNs = __bwNsRead.value;
+  if (__bwNsRead.error !== undefined || !__bwNs || typeof __bwNs !== 'object') {
+    return {available: false, items: [], reason: 'read sch_PrimitiveAttribute '
+      + '(no sch_PrimitiveNetLabel on this host): '
+      + (__bwNsRead.error === undefined ? 'absent' : __bwNsRead.error)};
+  }
+  const __bwAllRead = __bwReadMember(__bwNs, 'getAll');
+  const __bwAll = __bwAllRead.value;
+  if (typeof __bwAll !== 'function') {
+    return {available: false, items: [], reason: 'read '
+      + 'sch_PrimitiveAttribute.getAll (no sch_PrimitiveNetLabel on this host): '
+      + (__bwAllRead.error === undefined ? 'not a function' : __bwAllRead.error)};
+  }
+  let __bwRaw;
+  try {
+    __bwRaw = await __bwAll.call(__bwNs);
+  } catch (__bwError) {
+    return {available: false, items: [], reason: 'call '
+      + 'sch_PrimitiveAttribute.getAll() (no sch_PrimitiveNetLabel on this host): '
+      + String(__bwError && __bwError.message ? __bwError.message : __bwError)};
+  }
+  if (!Array.isArray(__bwRaw)) {
+    return {available: false, items: [], reason: 'sch_PrimitiveAttribute.getAll '
+      + 'answered ' + (__bwRaw === undefined ? 'undefined' : typeof __bwRaw)
+      + ' instead of an array — the attribute list is unknown, not empty'};
+  }
+  const __bwOut = [];
+  const __bwReadErrors = [];
+  const __bwWireInfo = __bwWireNets(__bwWires);
+  let __bwIndex = 0;
+  for (const __bwItem of __bwRaw) {
+    const __bwLabel = 'attribute[' + __bwIndex + ']';
+    __bwIndex += 1;
+    const __bwKey = await __bwReadAttributeField(__bwItem, 'Key');
+    if (__bwKey.error !== undefined) {
+      return {available: false, items: [], reason: __bwLabel + ': ' + __bwKey.error
+        + ' — this attribute cannot be classified, so the net-label list is '
+        + 'unknown, not empty'};
+    }
+    if (__bwKey.value === 'NET') {
+      const __bwId = await __bwGetState(__bwItem, 'PrimitiveId', __bwReadErrors);
+      __bwOut.push({
+        primitiveId: __bwId === null || __bwId === undefined ? null : String(__bwId),
+        state: await __bwDeepDump(__bwItem, 0, 4, 512, __bwReadErrors)
+      });
+      continue;
+    }
+    if (__bwKey.value !== 'Name') continue;
+    const __bwValue = await __bwReadAttributeField(__bwItem, 'Value');
+    if (__bwValue.error !== undefined) {
+      return {available: false, items: [], reason: __bwLabel + ': '
+        + __bwValue.error + ' — a Name attribute value cannot be read, so the '
+        + 'net-label list is unknown, not empty'};
+    }
+    const __bwName = __bwValue.value === null || __bwValue.value === undefined
+      ? '' : String(__bwValue.value);
+    if (!__bwName) continue;
+    const __bwParentRead = await __bwReadAttributeField(__bwItem, 'ParentPrimitiveId');
+    if (__bwParentRead.error !== undefined) {
+      return {available: false, items: [], reason: __bwLabel + ': '
+        + __bwParentRead.error + ' — a Name attribute parent cannot be read, so the '
+        + 'net-label list is unknown, not empty'};
+    }
+    const __bwParent = __bwParentRead.value === null
+      || __bwParentRead.value === undefined ? '' : String(__bwParentRead.value);
+    if (!__bwParent) continue;
+    if (!__bwWireInfo.available) {
+      return {available: false, items: [], reason: 'the wire dump could not be '
+        + 'read (' + (__bwWireInfo.reason === undefined ? 'absent'
+          : __bwWireInfo.reason) + '), so a Name attribute cannot be shown to sit '
+        + 'on a wire — the net-label list is unknown, not empty'};
+    }
+    const __bwWireNet = __bwWireInfo.nets.get(__bwParent);
+    if (__bwWireNet === undefined || __bwWireNet === ''
+      || __bwWireNet !== __bwName) continue;
+    const __bwId = await __bwGetState(__bwItem, 'PrimitiveId', __bwReadErrors);
+    __bwOut.push({
+      primitiveId: __bwId === null || __bwId === undefined ? null : String(__bwId),
+      state: await __bwDeepDump(__bwItem, 0, 4, 512, __bwReadErrors)
+    });
+  }
+  if (__bwReadErrors.length) {
+    return {available: false, items: [], reason: __bwReadErrors.length
+      + ' read(s) failed; first: ' + __bwReadErrors[0]};
+  }
+  return {available: true, items: __bwOut};
+};
+
+const __bwNetlabels = async (__bwWires) => {
+  const __bwNsRead = __bwReadMember(eda, 'sch_PrimitiveNetLabel');
+  const __bwNativeAbsent = __bwNsRead.error === undefined
+    && (__bwNsRead.value === undefined || __bwNsRead.value === null);
+  if (!__bwNativeAbsent) {
+    return await __bwGeometryFrom('sch_PrimitiveNetLabel', __bwNsRead);
+  }
+  return await __bwNetlabelsFromAttributes(__bwWires);
+};
+
+const __bwSections = {};
+__bwSections.sch_PrimitiveComponent = await __bwGeometryFrom(
+  'sch_PrimitiveComponent', __bwReadMember(eda, 'sch_PrimitiveComponent'),
+);
+const __bwWires = await __bwGeometryFrom(
+  'sch_PrimitiveWire', __bwReadMember(eda, 'sch_PrimitiveWire'),
+);
+__bwSections.sch_PrimitiveWire = __bwWires;
+__bwSections.sch_PrimitivePin = await __bwGeometryFrom(
+  'sch_PrimitivePin', __bwReadMember(eda, 'sch_PrimitivePin'),
+);
+__bwSections.sch_PrimitiveNetLabel = await __bwNetlabels(__bwWires);
+__bwSections.sch_PrimitiveText = await __bwGeometryFrom(
+  'sch_PrimitiveText', __bwReadMember(eda, 'sch_PrimitiveText'),
+);
+__bwSections.sch_PrimitiveBus = await __bwGeometryFrom(
+  'sch_PrimitiveBus', __bwReadMember(eda, 'sch_PrimitiveBus'),
+);
+__bwSections.sch_PrimitiveCircle = await __bwGeometryFrom(
+  'sch_PrimitiveCircle', __bwReadMember(eda, 'sch_PrimitiveCircle'),
+);
+__bwSections.sch_PrimitiveRectangle = await __bwGeometryFrom(
+  'sch_PrimitiveRectangle', __bwReadMember(eda, 'sch_PrimitiveRectangle'),
+);
+__bwSections.sch_PrimitiveArc = await __bwGeometryFrom(
+  'sch_PrimitiveArc', __bwReadMember(eda, 'sch_PrimitiveArc'),
+);
+__bwSections.sch_PrimitivePolygon = await __bwGeometryFrom(
+  'sch_PrimitivePolygon', __bwReadMember(eda, 'sch_PrimitivePolygon'),
+);
 const __bwPayload = {
   pageUuid: __bwIdentity.pageUuid,
   sections: __bwSections
@@ -1020,6 +1391,130 @@ def _geometry_shape_problem(geometry: Any) -> str | None:
         if not isinstance(geometry.get(section), list):
             return f"the page's {section!r} section is not a primitive list"
     return None
+
+
+#: The connector's ten ``sch.geometry`` namespaces, mapped to the section key the
+#: flat dump uses. Order is the read order in ``_BODY_GEOMETRY`` and the order a
+#: projection reports a missing section in.
+OFFICIAL_GEOMETRY_SECTIONS: dict[str, str] = {
+    "sch_PrimitiveComponent": "components",
+    "sch_PrimitiveWire": "wires",
+    "sch_PrimitivePin": "pins",
+    "sch_PrimitiveNetLabel": "netlabels",
+    "sch_PrimitiveText": "texts",
+    "sch_PrimitiveBus": "buses",
+    "sch_PrimitiveCircle": "circles",
+    "sch_PrimitiveRectangle": "rectangles",
+    "sch_PrimitiveArc": "arcs",
+    "sch_PrimitivePolygon": "polygons",
+}
+
+
+def _official_primitive_id(entry: Mapping[str, Any], state: Mapping[str, Any]) -> str:
+    """The primitive's id, from the row's own key or its dumped state."""
+    for candidate in (entry.get("primitiveId"), state.get("PrimitiveId")):
+        if isinstance(candidate, str) and candidate.strip():
+            return candidate
+        if isinstance(candidate, int) and not isinstance(candidate, bool):
+            return str(candidate)
+    return ""
+
+
+def _project_official_sections(
+    geometry: Any, expected_page_uuid: str,
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Project the transport's ``sections`` answer onto a flat geometry dump.
+
+    This is a *projection*, not a census: the rows are the host's own
+    ``primitiveId`` + deep state and the counters/digest stay
+    ``drawapply.guard_problems``' decision. Every section must be present, marked
+    available, free of a disclosed read failure, a list, and every item a mapping
+    whose ``state`` is a mapping carrying a non-empty id unique inside its section
+    — a section that failed is **unknown**, never an empty page, so anything short
+    of that is returned as the refusal sentence with no projection.
+    """
+    if not isinstance(geometry, Mapping):
+        return None, "the geometry read carried no object, so the page cannot be compared"
+    sections = geometry.get("sections")
+    if not isinstance(sections, Mapping):
+        return None, "the official geometry answer carries no sections object"
+    page_uuid = geometry.get("pageUuid")
+    if page_uuid != expected_page_uuid:
+        return None, (
+            f"the official geometry read is for page {page_uuid!r}, not the authorised "
+            f"page {expected_page_uuid!r}; the plan's baseline cannot be compared"
+        )
+    flat: dict[str, Any] = {}
+    for namespace, key in OFFICIAL_GEOMETRY_SECTIONS.items():
+        section = sections.get(namespace)
+        if not isinstance(section, Mapping):
+            return None, (
+                f"the official geometry did not carry the {namespace!r} section, so the "
+                f"page's {key!r} census is unknown"
+            )
+        if section.get("available") is not True:
+            return None, (
+                f"the page's {namespace!r} section could not be read "
+                f"({section.get('available')!r}), so the page's {key!r} census is unknown"
+            )
+        reason = section.get("reason")
+        if reason not in (None, ""):
+            return None, (
+                f"the page's {namespace!r} section discloses a read failure "
+                f"({reason!r}), so the page's {key!r} census is unknown"
+            )
+        read_errors = section.get("readErrors")
+        if read_errors:
+            return None, (
+                f"the page's {namespace!r} section discloses readErrors "
+                f"({read_errors!r}), so the page's {key!r} census is unknown"
+            )
+        items = section.get("items")
+        if not isinstance(items, list):
+            return None, (
+                f"the page's {namespace!r} section is not a primitive list, so the "
+                f"page's {key!r} census is unknown"
+            )
+        rows: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for index, item in enumerate(items):
+            if not isinstance(item, Mapping):
+                return None, (
+                    f"the page's {namespace!r} item {index} is not a mapping, so the "
+                    f"page's {key!r} census is unknown"
+                )
+            state = item.get("state")
+            if not isinstance(state, Mapping):
+                return None, (
+                    f"the page's {namespace!r} item {index} carries no state mapping, "
+                    f"so the page's {key!r} census is unknown"
+                )
+            primitive_id = _official_primitive_id(item, state)
+            if not primitive_id:
+                return None, (
+                    f"the page's {namespace!r} item {index} carries no primitiveId, so "
+                    f"the page's {key!r} census is unknown"
+                )
+            if primitive_id in seen:
+                return None, (
+                    f"the page's {namespace!r} section carries primitiveId "
+                    f"{primitive_id!r} twice, so the page's {key!r} census cannot be "
+                    "addressed"
+                )
+            seen.add(primitive_id)
+            rows.append({"primitiveId": primitive_id, "state": dict(state)})
+        flat[key] = rows
+    sheets = [
+        row["primitiveId"] for row in flat["components"]
+        if str(row["state"].get("ComponentType") or "") == "sheet"
+    ]
+    available: dict[str, bool] = {
+        key: True for key in OFFICIAL_GEOMETRY_SECTIONS.values()
+    }
+    available["bboxes"] = False
+    flat["bboxes"] = {}
+    flat["meta"] = {"available": available, "sheets": sheets}
+    return flat, None
 
 
 class LcedaApplier:
@@ -1615,6 +2110,19 @@ class LcedaApplier:
                 components=list(baseline.components),
             )
         geometry = receipt["payload"]
+        if isinstance(geometry, Mapping) and isinstance(geometry.get("sections"), Mapping):
+            # The transport's own snippet answers `sections`; project it onto the
+            # flat dump the census consumes. A section that failed, is absent or
+            # is malformed is unknown — never an empty page.
+            projected, projection = _project_official_sections(
+                geometry, self.expected_page_uuid,
+            )
+            if projection is not None:
+                raise LcedaPlanError(
+                    "UNVERIFIED_BASELINE", projection,
+                    pageUuid=self.expected_page_uuid,
+                )
+            geometry = projected
         shape = _geometry_shape_problem(geometry)
         if shape is not None:
             raise LcedaPlanError(

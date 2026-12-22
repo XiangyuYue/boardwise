@@ -1,0 +1,183 @@
+{
+  "arm": "t1",
+  "planGeometrySha256": "03095db48b511da8e7dcfdaf3ee68d68cab3c77a08be9a1d79c7026c3acfc16f",
+  "suppliedDeliveryWires": [
+    {
+      "net": "OUT",
+      "points": [
+        [
+          360.0,
+          525.0
+        ],
+        [
+          405.0,
+          525.0
+        ],
+        [
+          405.0,
+          625.0
+        ],
+        [
+          420.0,
+          625.0
+        ]
+      ],
+      "fromPin": "R1.2",
+      "purpose": ""
+    },
+    {
+      "net": "OUT",
+      "points": [
+        [
+          305.0,
+          625.0
+        ],
+        [
+          305.0,
+          620.0
+        ],
+        [
+          405.0,
+          620.0
+        ]
+      ],
+      "fromPin": "C1.1",
+      "purpose": ""
+    },
+    {
+      "net": "VIN",
+      "points": [
+        [
+          205.0,
+          715.0
+        ],
+        [
+          235.0,
+          715.0
+        ]
+      ],
+      "fromPin": "C2.1",
+      "purpose": ""
+    },
+    {
+      "net": "GND",
+      "points": [
+        [
+          305.0,
+          545.0
+        ],
+        [
+          305.0,
+          520.0
+        ]
+      ],
+      "fromPin": "C1.2",
+      "purpose": ""
+    },
+    {
+      "net": "GND",
+      "points": [
+        [
+          125.0,
+          715.0
+        ],
+        [
+          125.0,
+          690.0
+        ]
+      ],
+      "fromPin": "C2.2",
+      "purpose": ""
+    },
+    {
+      "net": "GND",
+      "points": [
+        [
+          295.0,
+          655.0
+        ],
+        [
+          295.0,
+          665.0
+        ]
+      ],
+      "fromPin": "J1.1",
+      "purpose": ""
+    },
+    {
+      "net": "GND",
+      "points": [
+        [
+          420.0,
+          525.0
+        ],
+        [
+          420.0,
+          500.0
+        ]
+      ],
+      "fromPin": "R2.2",
+      "purpose": ""
+    },
+    {
+      "net": "VIN",
+      "points": [
+        [
+          235.0,
+          715.0
+        ],
+        [
+          235.0,
+          740.0
+        ]
+      ],
+      "fromPin": "J1.3",
+      "purpose": ""
+    },
+    {
+      "net": "VIN",
+      "points": [
+        [
+          360.0,
+          625.0
+        ],
+        [
+          360.0,
+          650.0
+        ]
+      ],
+      "fromPin": "R1.1",
+      "purpose": ""
+    },
+    {
+      "net": "HOST_OUT",
+      "points": [
+        [
+          355.0,
+          715.0
+        ],
+        [
+          365.0,
+          715.0
+        ]
+      ],
+      "fromPin": "J1.2",
+      "purpose": "name stub (057: stands in for a label this host cannot place)"
+    }
+  ],
+  "projectedDeliveryWires": [
+    {
+      "net": "HOST_OUT",
+      "points": [
+        [
+          355.0,
+          715.0
+        ],
+        [
+          365.0,
+          715.0
+        ]
+      ]
+    }
+  ]
+}

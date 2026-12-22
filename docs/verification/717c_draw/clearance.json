@@ -1,0 +1,88 @@
+{
+  "R2_body": [
+    115.5,
+    594.5,
+    124.5,
+    615.5
+  ],
+  "R2_pins": {
+    "1": [
+      120.0,
+      625.0
+    ],
+    "2": [
+      120.0,
+      585.0
+    ]
+  },
+  "C5_pins": {
+    "1": [
+      125.0,
+      585.0
+    ],
+    "2": [
+      125.0,
+      545.0
+    ]
+  },
+  "C5_VCC_flag_lead_edges": [
+    {
+      "segment_index": 15,
+      "points": [
+        [
+          125.0,
+          585.0
+        ],
+        [
+          125.0,
+          590.0
+        ]
+      ],
+      "distance_to_R2_body": 4.527692569068709
+    },
+    {
+      "segment_index": 15,
+      "points": [
+        [
+          125.0,
+          590.0
+        ],
+        [
+          145.0,
+          590.0
+        ]
+      ],
+      "distance_to_R2_body": 4.527692569068709
+    },
+    {
+      "segment_index": 15,
+      "points": [
+        [
+          145.0,
+          590.0
+        ],
+        [
+          145.0,
+          645.0
+        ]
+      ],
+      "distance_to_R2_body": 20.5
+    }
+  ],
+  "S22_first_segment": [
+    [
+      125.0,
+      585.0
+    ],
+    [
+      125.0,
+      590.0
+    ]
+  ],
+  "minimum_R2_body_gap": 4.527692569068709,
+  "wired_pin_count": 28,
+  "nc_count": 52,
+  "hard_violations": [],
+  "saved_grammar_findings": [],
+  "required_gap": 2.0
+}

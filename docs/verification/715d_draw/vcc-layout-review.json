@@ -1,0 +1,114 @@
+{
+  "geometry_sha256": "2608c6c359b3b3c774d2bdd421ba62509295a3fa91000cd44dd3e186dc835d72",
+  "saved_grammar_findings": [],
+  "wired_pin_count": 9,
+  "conductor_groups": [
+    [
+      "C1.1",
+      "U1.3"
+    ],
+    [
+      "C2.1",
+      "R1.1",
+      "U1.2"
+    ],
+    [
+      "C1.2",
+      "C2.2",
+      "R1.2",
+      "U1.1"
+    ]
+  ],
+  "p44": {
+    "P1": {
+      "C1_origin_to_U1.3": 105.0,
+      "C2_origin_to_U1.2": 105.0,
+      "status": "unverified"
+    },
+    "P2": {
+      "flags_by_net": {
+        "VCC_5V": 1,
+        "VCC_3V3": 1,
+        "GND": 1
+      },
+      "status": "unverified"
+    },
+    "P3": {
+      "segments": [
+        {
+          "index": 0,
+          "net": "VCC_5V",
+          "path": 90.0,
+          "direct": 90.0,
+          "excess": 0.0
+        },
+        {
+          "index": 1,
+          "net": "VCC_3V3",
+          "path": 190.0,
+          "direct": 180.0,
+          "excess": 10.0
+        },
+        {
+          "index": 2,
+          "net": "VCC_3V3",
+          "path": 5.0,
+          "direct": 5.0,
+          "excess": 0.0
+        },
+        {
+          "index": 3,
+          "net": "GND",
+          "path": 410.0,
+          "direct": 380.0,
+          "excess": 30.0
+        },
+        {
+          "index": 4,
+          "net": "GND",
+          "path": 150.0,
+          "direct": 130.0,
+          "excess": 20.0
+        },
+        {
+          "index": 5,
+          "net": "GND",
+          "path": 25.0,
+          "direct": 25.0,
+          "excess": 0.0
+        },
+        {
+          "index": 6,
+          "net": "VCC_5V",
+          "path": 25.0,
+          "direct": 25.0,
+          "excess": 0.0
+        },
+        {
+          "index": 7,
+          "net": "VCC_3V3",
+          "path": 25.0,
+          "direct": 25.0,
+          "excess": 0.0
+        },
+        {
+          "index": 8,
+          "net": "GND",
+          "path": 25.0,
+          "direct": 25.0,
+          "excess": 0.0
+        }
+      ],
+      "largest_excess": 30.0,
+      "status": "unverified"
+    },
+    "P4": {
+      "origin_span": [
+        370.0,
+        20.0
+      ],
+      "status": "unverified"
+    }
+  },
+  "visual_review": "required"
+}

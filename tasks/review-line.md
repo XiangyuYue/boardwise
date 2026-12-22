@@ -59,17 +59,21 @@ import review。Finding、severity、mode 与报告措辞仍归 review；B1–B3
 
 - [M9 后续复验](../outputs/review/l4_next/acceptance.md)完成历史位号核查、阻值双证据、信号接口、器件工况与串联铜损开发。定向 L2 通过 1,513 项。独立新样本首次执行 8/9，7 项相符，解封后修复回归 9/9。**L4 未通过**，独立高风险真值与实际板况仍缺证。[逐项证据](../outputs/review/l4_next/index.html)和[工程核对清单](../outputs/review/l4_next/engineering.xlsx)可按位号、板和证据状态核对。
 
-- [M4–M9 供电与功能联合审查](l4_usage.md)已接入离线 `review` 和 `checkup`。定向 L2 通过 1086 项，未打包。**L4 未通过**。独立补测执行 8/14，高风险缺陷召回缺少真值。[逐项核对](../outputs/review/l4/index.html)可筛选首次盲测、已见样本回归和独立补测。[验收记录](../outputs/review/l4/acceptance.md)列出定量边界、历史漏检和复跑证据。
+- [M4–M9 供电与功能联合审查](l4_usage.md)已接入离线 `review` 和 `checkup`。定向 L2 通过 1086 项，随 v0.6.8-rc.1 预发布候选打包。**L4 未通过**。独立补测执行 8/14，高风险缺陷召回缺少真值。[逐项核对](../outputs/review/l4/index.html)可筛选首次盲测、已见样本回归和独立补测。[验收记录](../outputs/review/l4/acceptance.md)列出定量边界、历史漏检和复跑证据。
 
-- [多入口供电与切换](power_m2c.md)已完成离线验收。[10 个可切换案例](../outputs/review/power_m2c/index.html)可查看入口间回供、逐负载供电和单点开路。[验收记录](../outputs/review/power_m2c/acceptance.md)列出证据和适用边界。定向 L2 通过 676 项，未打包。
+- [审查线资产索引](../docs/review-assets.md)记录供电与功能审查的模块责任、真实消费路径、扩展器件与工况的改动入口及定向测试。它是源码导航，不替代任务验收或独立留出真值；当前 L4 仍未通过。
+- [多入口供电与切换](power_m2c.md)已完成离线验收。[10 个可切换案例](../outputs/review/power_m2c/index.html)可查看入口间回供、逐负载供电和单点开路。[验收记录](../outputs/review/power_m2c/acceptance.md)列出证据和适用边界。定向 L2 通过 676 项，纳入 v0.6.8-rc.1。
 
-- [指定工况下的供电方向与反向回供](power_m2b.md)已完成离线验收。[11 组接线和工况](../outputs/review/power_m2b/index.html)可切换单点开路，核对进出引脚与手册依据。定向 L2 通过 549 项，未打包。
+- [指定工况下的供电方向与反向回供](power_m2b.md)已完成离线验收。[11 组接线和工况](../outputs/review/power_m2b/index.html)可切换单点开路，核对进出引脚与手册依据。定向 L2 通过 549 项，纳入 v0.6.8-rc.1。
 
-- [受控供电路径 · 开关与 MOSFET](power_m2a.md)已完成离线验收。[五组接线对照](../outputs/review/power_m2a/index.html)可以查看通流假设、单点开路与保护件所在支路的关系。定向 L2 通过 488 项，未打包。
+- [受控供电路径 · 开关与 MOSFET](power_m2a.md)已完成离线验收。[五组接线对照](../outputs/review/power_m2a/index.html)可以查看通流假设、单点开路与保护件所在支路的关系。定向 L2 通过 488 项，纳入 v0.6.8-rc.1。
 
-- [第一里程碑 · 主动审查供电路径](power_m1.md)已接入 `review` 和 `checkup`。可查看[三种装配状态的实测结果](../outputs/review/power_m1/index.html)和[验收范围](../outputs/review/power_m1/acceptance.md)。离线验收完成，未发布。
+- [第一里程碑 · 主动审查供电路径](power_m1.md)已接入 `review` 和 `checkup`。可查看[三种装配状态的实测结果](../outputs/review/power_m1/index.html)和[验收范围](../outputs/review/power_m1/acceptance.md)。离线验收完成，随 v0.6.8-rc.1 预发布候选打包。
 
 - [068Q2e 逐负载保护路径](review_quality_068q2e.md)已接入 `review-net --protection`，可查旁路、反向回供及单个器件开路的影响。
+- [068Q2f 标称阻值](review_quality_068q2f.md)提供显式严格核对。[068Q4 选型免审](review_quality_068q4.md)限定决定的作用范围。[068Q5 首页](review_quality_068q5.md)已接入整板报告和安规计划，人工一分钟阅读验收待做。
+
+- **0.6.8 开发重点（在途）**　[068Q 审查质量与可复现性](review_quality_068.md) 按[滚动排期](SCHEDULE.md)拆批。[首批基线](review_quality_068q1.md)已补齐[晶振负载证据](review_quality_068q1b.md)，[068Q1c](review_quality_068q1c.md)独立验证了主控供电与必接脚。[068Q1d](review_quality_068q1d.md)验证主回路铜颈定位与铜损缺证处理。[068Q1e](review_quality_068q1e.md)验证矩形焊盘最近对迁移、异层投影与绝缘缺证处理。[068Q1f](review_quality_068q1f.md)核对保护旁路、反向回供和单点开路的逐负载影响。[068Q1g](review_quality_068q1g.md)已按对象汇总五批开发集证据。[068Q1i](review_quality_068q1i.md)已恢复安规分派和联合回归。[068Q2a](review_quality_068q2a.md)已在开发集逐对核对实际铺铜。[068Q3](review_quality_068q3.md)固定了五批开发样本和独立留出清单，提供[逐项差异与成本](../outputs/review/068q3/run-2/report.html)。留出样本待独立复验。[068Q2b](review_quality_068q2b.md)已在 `pcb net-path` 接入可选的过孔和实际填充证据，见[逐板对照](../outputs/review/068q2b/final-1/report.html)。[068Q2c](review_quality_068q2c.md)已接入 `pcb power-loop`，见[九组主回路对照](../outputs/review/068q2c/final-1/report.md)。[068Q2d](review_quality_068q2d.md)已接入 `pcb net-clearance`，见[十二组跨网对照](../outputs/review/068q2d/report.html)。保留[产品安规专题](review_safety_068.md)的开关及证据要求，沿用现有板级结论和交付校验。
 
 - **大工程 checkup 与提交前挖洞（2026-12-13，集成验收完成、未发布）**：B01–B11 与 DSH
   参数透传已验收，board/timings/progress 三视图、resume 续跑与 review-read 的 run-state

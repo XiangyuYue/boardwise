@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import collections
 import re
+
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -1366,6 +1367,14 @@ REVIEW_SUMMARY_HEADER = """\
 REVIEW_SUMMARY_BLANK_ANALYSIS = "<!-- 分析：为什么是问题、根因在哪 -->"
 REVIEW_SUMMARY_BLANK_ADVICE = "<!-- 建议：怎么改/怎么确认 -->"
 
+# A separate section: even a filled safety plan is not an engineering next step.
+SAFETY_HEADING = "## 产品安规（本轮）"
+SAFETY_DEFAULT = f"""{SAFETY_HEADING}
+
+产品安规默认开启。本轮待指定依据，尚未检查。
+请提供适用的标准文件或企业参数表，也可以允许检索候选资料供你确认，或告知「本次关闭」。
+"""
+
 
 def render_review_summary(report: dict, chains: list[dict]) -> str:
     """The `review-summary.md` **skeleton**: one prefilled row per finding.
@@ -1430,6 +1439,7 @@ def render_review_summary(report: dict, chains: list[dict]) -> str:
         "\n## 4. 下一步（按优先级）\n\n"
         "<!-- 1. / 2. / 3. …工程师照着做就行，别写「建议进一步分析」。 -->\n"
     )
+    lines.append("\n" + SAFETY_DEFAULT)
     return "".join(lines)
 
 
@@ -3173,6 +3183,738 @@ def accepted_unknown_section(
         if not used[index]:
             rows.append(_accepted_absent_row(entry, tokens))
     return remaining, rows
+
+
+# --------------------------------------------------------------------------
+# selection decisions — 068Q4: project/placement-scoped acceptance of an
+# automatically selected part.  These live in DesignIntent.decisions under
+# their own versioned namespace; the old acceptedUnknown section is untouched.
+# --------------------------------------------------------------------------
+
+#: The fixed structured payload written into `IntentDecision.decision`.  A
+#: different kind or version is not this batch's record and is never read as a
+#: selection decision; a malformed v1 record is reported inactive, never applied.
+SELECTION_DECISION_KIND = "boardwise.selection-decision"
+SELECTION_DECISION_VERSION = 1
+SELECTION_DECISION_SUBJECT_PREFIX = "selection-decision/1:"
+_SELECTION_DECISION_KEYS = (
+    "kind", "version", "project", "part", "board", "scope", "basis",
+    "who", "when", "revoke",
+)
+_SELECTION_REVOKE_CONDITION = (
+    "器件值/MPN/封装/厂家/供应料号/引脚网络任一变化、器件或板不在、位号重复、"
+    "来源不是 user_stated、条目损坏或标记 stale 时不生效；"
+    "撤销用 update_selection_decision(..., revoke=True)，无需器件仍在"
+)
+
+
+def _selection_project(project: object) -> str:
+    """The opaque caller-owned project fingerprint (path + UUID), non-empty."""
+    if not isinstance(project, str) or not project.strip():
+        raise ValueError("selection decision needs a non-empty project fingerprint")
+    return project.strip()
+
+
+def _selection_text(value: object, what: str) -> str:
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        raise ValueError(f"selection decision {what} must be a string")
+    return value.strip()
+
+
+def _selection_json(payload: dict) -> str:
+    import json
+
+    return json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def _selection_subject(project: str, part: str, board: str) -> str:
+    """Stable namespace key: the project, board and designator all participate."""
+    return SELECTION_DECISION_SUBJECT_PREFIX + _selection_json(
+        {"project": project, "part": part, "board": board}
+    )
+
+
+def _selection_board_title(board_model: object) -> str:
+    ref = getattr(board_model, "board", None)
+    return str(getattr(ref, "title", "") or "")
+
+
+def _selection_find_components(board_model: object, token: str):
+    """All placements of one designator token on one board, or why ambiguous."""
+    from ..core.designintent import part_token
+
+    repeated = {
+        part_token(name)
+        for name in (getattr(board_model, "duplicate_designators", None) or [])
+    }
+    repeated.update(
+        part_token(name)
+        for name in (getattr(board_model, "cross_page_designators", None) or {})
+    )
+    if token in repeated:
+        return None, "位号在这块板上重复（duplicate designator）"
+    matches: list[tuple[str, object]] = []
+    for key, component in sorted(
+        (getattr(board_model, "components", None) or {}).items()
+    ):
+        names = {part_token(key), part_token(getattr(component, "designator", ""))}
+        if token in names:
+            matches.append((str(key), component))
+    if len(matches) > 1:
+        return None, "位号匹配到多个器件（ambiguous designator）"
+    return matches, ""
+
+
+def _selection_effective_single(model: object):
+    """The one board for a single-board model, else ``(None, multi=True)``."""
+    from ..core.model import ProjectModel
+
+    if isinstance(model, ProjectModel):
+        boards = list(model.boards)
+        if len(boards) == 1:
+            return boards[0], True, False
+        return None, True, len(boards) > 1
+    return model, False, False
+
+
+def _selection_find_board(model: object, board: str, *, apply: bool):
+    """Resolve a board name; return ``(status, board_model, canonical_title, why)``.
+
+    ``status`` is ``"ok"``, ``"absent"`` or ``"inactive"``.  Explicit writes use
+    strict errors; saved/apply reads turn a missing or ambiguous board into a
+    non-waiving state.
+    """
+    from ..core.designintent import part_token
+    from ..core.model import ProjectModel
+
+    def fail(status: str, why: str):
+        if apply:
+            return status, None, "", why
+        raise ValueError(why)
+
+    want = part_token(board)
+    if isinstance(model, ProjectModel):
+        boards = list(model.boards)
+        if not boards:
+            return fail("absent", "工程没有板（no board）")
+        if len(boards) == 1:
+            bm = boards[0]
+            title = _selection_board_title(bm)
+            if want and want != part_token(title):
+                return fail("absent", f"板上没有 {board!r}（该工程只有 {title!r}）")
+            return "ok", bm, "", ""
+        if not want:
+            return fail("inactive", "多板工程必须选定具体 board，不能按空板作用域匹配")
+        matches = [
+            bm for bm in boards if part_token(_selection_board_title(bm)) == want
+        ]
+        if not matches:
+            return fail("absent", f"工程里没有板 {board!r}")
+        if len(matches) > 1:
+            return fail("inactive", f"板名 {board!r} 不唯一（ambiguous board）")
+        return "ok", matches[0], _selection_board_title(matches[0]), ""
+    title = _selection_board_title(model)
+    if want and title and want != part_token(title):
+        return fail("absent", f"单板模型的板名是 {title!r}，不是 {board!r}")
+    if want and not title:
+        # A plain DesignModel has no board identity; its only scope is empty.
+        return fail("inactive", f"单板模型没有名为 {board!r} 的板")
+    return "ok", model, "", ""
+
+
+def _selection_locate_unique(model: object, token: str):
+    """Resolve one designator for an explicit ``once`` write, strictly."""
+    from ..core.model import ProjectModel
+
+    if isinstance(model, ProjectModel):
+        boards = list(model.boards)
+        placements = []
+        for index, bm in enumerate(boards):
+            matches, why = _selection_find_components(bm, token)
+            if why:
+                raise ValueError(why)
+            for designator, component in matches or []:
+                placements.append((index, bm, designator, component))
+        if not placements:
+            raise ValueError(f"图纸上没有位号 {token!r}")
+        if len(placements) > 1:
+            raise ValueError(
+                f"位号 {token!r} 在全工程不唯一（{len(placements)} 处），"
+                "本次必须指明唯一位置；请选定单板后再执行"
+            )
+        _index, bm, designator, component = placements[0]
+        board = "" if len(boards) == 1 else _selection_board_title(bm)
+        return bm, board, designator, component
+    matches, why = _selection_find_components(model, token)
+    if why:
+        raise ValueError(why)
+    if not matches:
+        raise ValueError(f"图纸上没有位号 {token!r}")
+    designator, component = matches[0]
+    return model, "", designator, component
+
+
+def _selection_basis(board_model: object, designator: str, component: object) -> dict:
+    """The re-checkable device/placement fingerprint a saved decision pins."""
+    from ..core.designintent import part_token
+
+    pins = []
+    for pin in getattr(component, "pins", None) or []:
+        pins.append([
+            str(getattr(pin, "number", "") or ""),
+            str(getattr(pin, "name", "") or ""),
+            str(getattr(pin, "net", "") or ""),
+        ])
+    pins.sort()
+    wanted = part_token(designator)
+    net_pins = []
+    for net_name, net in sorted(
+        (getattr(board_model, "nets", None) or {}).items()
+    ):
+        members = sorted(
+            str(pin_number)
+            for member, pin_number in (getattr(net, "pins", None) or [])
+            if part_token(member) == wanted
+        )
+        if members:
+            net_pins.append([str(net_name), members])
+    net_pins.sort()
+    props = getattr(component, "props", None) or {}
+    return {
+        "boardUuid": str(getattr(getattr(board_model, "board", None), "uuid", "") or ""),
+        "boardTitle": _selection_board_title(board_model),
+        "value": str(getattr(component, "value", "") or ""),
+        "mpn": str(getattr(component, "mpn", "") or ""),
+        "footprint": str(getattr(component, "footprint", "") or ""),
+        "manufacturer": str(getattr(component, "manufacturer", "") or ""),
+        "propsManufacturer": str(props.get("manufacturer") or ""),
+        "deviceName": str(props.get("device_name") or ""),
+        "supplier": str(getattr(component, "lcsc_part", "") or ""),
+        "pins": pins,
+        "netPins": net_pins,
+    }
+
+
+def _selection_entry_identity(entry: object):
+    """Lenient identity of a saved selection record, for explicit rewrite/revoke."""
+    import json
+
+    text = getattr(entry, "decision", None)
+    if not isinstance(text, str):
+        return None
+    try:
+        payload = json.loads(text)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(payload, dict):
+        return None
+    if payload.get("kind") != SELECTION_DECISION_KIND:
+        return None
+    if payload.get("version") != SELECTION_DECISION_VERSION:
+        return None
+    project = payload.get("project")
+    part = payload.get("part")
+    board = payload.get("board")
+    if not all(isinstance(value, str) for value in (project, part, board)):
+        return None
+    if not project.strip() or not part.strip():
+        return None
+    return project, part, board
+
+
+def _selection_payload(entry: object):
+    """Return ``(payload, issue)`` for one v1 record; ``(None, "")`` if foreign."""
+    import json
+    from ..core.designintent import PROVENANCE_USER_STATED, part_token
+
+    text = getattr(entry, "decision", None)
+    if not isinstance(text, str):
+        return None, ""
+    try:
+        raw = json.loads(text)
+    except (TypeError, ValueError):
+        return None, ""
+    if not isinstance(raw, dict):
+        return None, ""
+    if raw.get("kind") != SELECTION_DECISION_KIND:
+        return None, ""
+    if raw.get("version") != SELECTION_DECISION_VERSION:
+        return None, ""
+    project = raw.get("project")
+    part = raw.get("part")
+    board = raw.get("board")
+    if not all(isinstance(value, str) for value in (project, part, board)):
+        return None, ""
+    if not project.strip() or not part.strip() or not part_token(part):
+        return None, ""
+    payload = dict(raw)
+    issues: list[str] = []
+    if set(payload) != set(_SELECTION_DECISION_KEYS):
+        issues.append("v1 structured decision 的字段集合不完整或含未知字段")
+    if getattr(entry, "subject", "") != _selection_subject(project, part, board):
+        issues.append("subject 与结构化 project/board/part 不一致")
+    if getattr(entry, "provenance", "") != PROVENANCE_USER_STATED:
+        issues.append("provenance 不是 user_stated")
+    if bool(getattr(entry, "stale", False)):
+        issues.append("保存条目已标记 stale")
+    if not str(getattr(entry, "rationale", "") or "").strip():
+        issues.append("缺少 rationale（reason）")
+    if payload.get("scope") != "project":
+        issues.append("保存条目的 scope 不是 project")
+    if not isinstance(payload.get("basis"), dict):
+        issues.append("basis 不是结构化指纹")
+    if not isinstance(payload.get("who"), str) or not isinstance(payload.get("when"), str):
+        issues.append("who/when 不是字符串")
+    if not isinstance(payload.get("revoke"), dict):
+        issues.append("revoke 撤销说明缺失或损坏")
+    return payload, "；".join(issues)
+
+
+def update_selection_decision(
+    document,
+    model,
+    *,
+    project: str,
+    part: str,
+    board: str,
+    reason: str,
+    who: str,
+    when: str,
+    revoke: bool,
+) -> tuple[object, str]:
+    """Write or revoke one project-scoped selection decision (068Q4).
+
+    Only ``DesignIntent.decisions`` is touched.  The subject and fixed v1
+    ``decision`` payload live in a selection namespace, never in
+    ``acceptedUnknown``, so old readers cannot silently apply it.  Revocation is
+    by ``(project, part, board)`` alone; it deliberately does not query the
+    component, so a decision can be withdrawn after the part or board is gone.
+    Invalid explicit writes (empty project/reason, unknown or ambiguous board,
+    missing or duplicate designator) raise :class:`ValueError`.
+    """
+    from ..core.designintent import (
+        PROVENANCE_USER_STATED,
+        IntentDecision,
+        part_token,
+    )
+
+    project = _selection_project(project)
+    if document is None or not hasattr(document, "decisions"):
+        raise ValueError("selection decision needs a DesignIntent document")
+    if not isinstance(part, str) or not (token := part_token(part)):
+        raise ValueError("selection decision needs a non-empty part designator")
+    if not isinstance(revoke, bool):
+        raise ValueError("revoke must be a bool")
+    reason_text = _selection_text(reason, "reason")
+    who_text = _selection_text(who, "who")
+    when_text = _selection_text(when, "when")
+
+    if revoke:
+        from ..core.model import ProjectModel
+
+        if isinstance(model, ProjectModel) and len(model.boards) > 1:
+            canonical_board = _selection_text(board, "board")
+            if not canonical_board:
+                raise ValueError("多板工程撤销 selection decision 必须指定具体 board")
+        else:
+            canonical_board = ""
+        updated = document.copy()
+        kept, removed = [], 0
+        for entry in updated.decisions:
+            identity = _selection_entry_identity(entry)
+            if (
+                identity is not None
+                and identity[0] == project
+                and part_token(identity[1]) == token
+                and part_token(identity[2]) == part_token(canonical_board)
+            ):
+                removed += 1
+                continue
+            kept.append(entry)
+        if not removed:
+            where = part.strip() + (f"（{canonical_board}）" if canonical_board else "")
+            raise ValueError(f"没有可撤销的 selection decision：{where}（project 不匹配或不存在）")
+        updated.decisions = kept
+        where = part.strip() + (f"（{canonical_board}）" if canonical_board else "")
+        return updated, f"撤销 selection decision：{where}（{removed} 条）"
+
+    if not reason_text:
+        raise ValueError("selection decision 必须写明 reason（理由为空会变成静默免审）")
+    board = "" if board is None else board
+    if not isinstance(board, str):
+        raise ValueError("board must be a string")
+    status, bm, canonical_board, why = _selection_find_board(model, board, apply=False)
+    if status != "ok" or bm is None:
+        raise ValueError(why)
+    matches, why = _selection_find_components(bm, token)
+    if why:
+        raise ValueError(why)
+    if not matches:
+        raise ValueError(f"图纸上没有位号 {part.strip()!r}")
+    designator, component = matches[0]
+    basis = _selection_basis(bm, designator, component)
+    part_text = str(designator).strip()
+    payload = {
+        "kind": SELECTION_DECISION_KIND,
+        "version": SELECTION_DECISION_VERSION,
+        "project": project,
+        "part": part_text,
+        "board": canonical_board,
+        "scope": "project",
+        "basis": basis,
+        "who": who_text,
+        "when": when_text,
+        "revoke": {
+            "method": "update_selection_decision(..., revoke=True)",
+            "condition": _SELECTION_REVOKE_CONDITION,
+        },
+    }
+    entry = IntentDecision(
+        subject=_selection_subject(project, part_text, canonical_board),
+        decision=_selection_json(payload),
+        rationale=reason_text,
+        provenance=PROVENANCE_USER_STATED,
+        stale=False,
+    )
+    updated = document.copy()
+    out, placed, existing, duplicates = [], False, None, 0
+    for old in updated.decisions:
+        identity = _selection_entry_identity(old)
+        if (
+            identity is not None
+            and identity[0] == project
+            and part_token(identity[1]) == token
+            and part_token(identity[2]) == part_token(canonical_board)
+        ):
+            if not placed:
+                out.append(entry)
+                placed = True
+                existing = old
+            else:
+                duplicates += 1
+            continue
+        out.append(old)
+    if not placed:
+        out.append(entry)
+    updated.decisions = out
+    where = part_text + (f"（{canonical_board}）" if canonical_board else "")
+    unchanged = (
+        existing is not None
+        and duplicates == 0
+        and getattr(existing, "subject", "") == entry.subject
+        and getattr(existing, "decision", "") == entry.decision
+        and getattr(existing, "rationale", "") == entry.rationale
+        and getattr(existing, "provenance", "") == entry.provenance
+        and not bool(getattr(existing, "stale", False))
+    )
+    if unchanged:
+        return updated, f"{where}: 已存在且逐字相同（重复执行，没改任何东西）"
+    if existing is None:
+        return updated, f"new selection decision：{where}"
+    return updated, f"{where}: 已更新 selection decision（reason/basis/who/when）"
+
+
+def _selection_row_indices(rows: list, designator: str, board: str, model, bm) -> list[int]:
+    """Indices of the unreviewed-row shape naming this placement, preserving order."""
+    from ..core.designintent import part_token
+    from ..core.model import ProjectModel
+
+    token = part_token(designator)
+    is_project = isinstance(model, ProjectModel)
+    single_title = ""
+    if not is_project or len(getattr(model, "boards", None) or []) == 1:
+        single_title = _selection_board_title(bm)
+    out: list[int] = []
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict):
+            continue
+        if part_token(row.get("designator")) != token:
+            continue
+        titles = [part_token(name) for name in board_titles(row.get("boards"))]
+        if single_title:
+            if titles and titles != [part_token(single_title)]:
+                continue
+        elif board:
+            if titles != [part_token(board)]:
+                continue
+        elif titles:
+            continue
+        out.append(index)
+    return out
+
+
+def _selection_row_blocked(row: dict) -> bool:
+    """Pinout obligations are not part-selection unknowns and cannot be waived."""
+    obligation = str(row.get("obligation") or "").strip().casefold()
+    if obligation == OBLIGATION_CONNECTOR_PINOUT or "pinout" in obligation:
+        return True
+    for key, value in row.items():
+        low = str(key).casefold()
+        if "pinout" in low and value not in (None, "", False, [], {}):
+            return True
+    return False
+
+
+def apply_selection_decisions(
+    model,
+    unreviewed,
+    document,
+    *,
+    project: str,
+    once: list,
+    who: str,
+    when: str,
+) -> tuple[list[dict], list[dict], list[dict]]:
+    """Apply current-run and saved project selection decisions (068Q4).
+
+    Returns ``(remaining, accepted_rows, decisions)``.  ``once`` rows are
+    ``[REF, REASON]`` for this call only and are never written to the document.
+    A saved project decision is re-evaluated against the current project and
+    placement basis every run; foreign-project records and malformed/stale
+    records never remove anything.  Only the automatic selection rows are
+    removed: connector-pinout / pinout rows stay, and this function never touches
+    findings, electrical risks, manual marks or the old acceptedUnknown list.
+    Invalid explicit ``once`` requests raise :class:`ValueError` before any row
+    is removed; saved malformed records are reported inactive instead.
+    """
+    from ..core.designintent import (
+        PROVENANCE_USER_STATED,
+        IntentAccepted,
+        part_token,
+    )
+    from ..core.model import ProjectModel
+
+    project = _selection_project(project)
+    rows = list(unreviewed or [])
+    who_text = _selection_text(who, "who")
+    when_text = _selection_text(when, "when")
+    if document is None or not hasattr(document, "decisions"):
+        raise ValueError("selection decision needs a DesignIntent document")
+    if once is None:
+        once = []
+    if not isinstance(once, (list, tuple)):
+        raise ValueError("once must be a list of [REF, REASON] pairs")
+
+    once_specs: list[dict] = []
+    seen_once: set[str] = set()
+    for item in once:
+        if not isinstance(item, (list, tuple)) or len(item) != 2:
+            raise ValueError("once 的每一项必须是 [REF, REASON]")
+        ref, reason = item
+        if not isinstance(ref, str) or not isinstance(reason, str):
+            raise ValueError("once 的 REF 与 REASON 必须是字符串")
+        ref_text, reason_text = ref.strip(), reason.strip()
+        if not ref_text or not reason_text:
+            raise ValueError("once 的 REF 与 REASON 都不能为空")
+        token = part_token(ref_text)
+        if token in seen_once:
+            raise ValueError(f"once 里位号 {ref_text!r} 重复，本次要求唯一位号")
+        seen_once.add(token)
+        bm, board, designator, component = _selection_locate_unique(model, token)
+        once_specs.append({
+            "token": token,
+            "ref": ref_text,
+            "reason": reason_text,
+            "bm": bm,
+            "board": board,
+            "designator": designator,
+            "component": component,
+            "basis": _selection_basis(bm, designator, component),
+        })
+    once_targets = {
+        (id(spec["bm"]), part_token(spec["designator"])): spec for spec in once_specs
+    }
+
+    def base_record(
+        *, part: str, board: str, scope: str, state: str, reason: str,
+        who: str, when: str, basis: object, why: str,
+    ) -> dict:
+        record = {
+            "part": part,
+            "board": board,
+            "scope": scope,
+            "state": state,
+            "reason": reason,
+            "who": who,
+            "when": when,
+            "basis": basis,
+            "why": why,
+            "provenance": PROVENANCE_USER_STATED,
+            "revoke": {
+                "method": (
+                    "本次运行，不写入合同；下次不继承"
+                    if scope == "once"
+                    else "update_selection_decision(..., revoke=True)"
+                ),
+                "condition": (
+                    "仅本次调用有效，未保存"
+                    if scope == "once"
+                    else _SELECTION_REVOKE_CONDITION
+                ),
+                "project": project,
+                "part": part,
+                "board": board,
+            },
+        }
+        return record
+
+    decisions_out: list[dict] = []
+    removals: dict[int, dict] = {}
+
+    # Group saved v1 records of *this* project; foreign/malformed ones are not
+    # disclosed and cannot influence any row.
+    saved: list[tuple[object, dict, str]] = []
+    for entry in getattr(document, "decisions", None) or []:
+        payload, issue = _selection_payload(entry)
+        if payload is None or payload.get("project") != project:
+            continue
+        saved.append((entry, payload, issue))
+    counts: dict[tuple[str, str], int] = {}
+    for _entry, payload, _issue in saved:
+        key = (part_token(payload["part"]), part_token(payload["board"]))
+        counts[key] = counts.get(key, 0) + 1
+
+    for entry, payload, issue in saved:
+        part = str(payload.get("part") or "")
+        board = str(payload.get("board") or "")
+        reason = str(getattr(entry, "rationale", "") or "")
+        who_text_p = str(payload.get("who") or "")
+        when_text_p = str(payload.get("when") or "")
+        saved_basis = payload.get("basis")
+        key = (part_token(part), part_token(board))
+        record = base_record(
+            part=part, board=board, scope="project", state="inactive",
+            reason=reason, who=who_text_p, when=when_text_p,
+            basis=saved_basis if isinstance(saved_basis, dict) else {},
+            why="",
+        )
+        record["provenance"] = str(getattr(entry, "provenance", "") or "")
+        decisions_out.append(record)
+        if issue:
+            record["why"] = issue
+            continue
+        if counts.get(key, 0) > 1:
+            record["why"] = "同一 project/board/part 有多条保存决定，无法确定要采用哪一条"
+            continue
+        status, bm, canonical_board, why = _selection_find_board(
+            model, board, apply=True
+        )
+        if status != "ok" or bm is None:
+            record["state"] = "absent" if status == "absent" else "inactive"
+            record["why"] = why
+            continue
+        matches, why = _selection_find_components(bm, part_token(part))
+        if why:
+            record["why"] = why
+            continue
+        if not matches:
+            record["state"] = "absent"
+            record["why"] = "当前图纸上没有这个位号"
+            continue
+        designator, component = matches[0]
+        target_key = (id(bm), part_token(designator))
+        record["board"] = canonical_board
+        if target_key in once_targets:
+            record["why"] = "本次 once 对同一位置作了显式选择，覆盖保存的 project 决定"
+            continue
+        current_basis = _selection_basis(bm, designator, component)
+        if current_basis != saved_basis:
+            record["state"] = "changed"
+            record["why"] = "板标识、器件或引脚网络已变化，原选型依据失效"
+            record["currentBasis"] = current_basis
+            continue
+        indices = _selection_row_indices(rows, designator, canonical_board, model, bm)
+        if not indices:
+            record["state"] = "absent"
+            record["why"] = "器件仍在且 basis 未变，但本轮没有匹配的未审自动选型行"
+            continue
+        if len(indices) > 1:
+            record["why"] = "本轮未审清单里有多行匹配该位置，不冒险跳过"
+            continue
+        index = indices[0]
+        if _selection_row_blocked(rows[index]):
+            record["why"] = "connector-pinout / pinout 核查不能由选型决定跳过"
+            continue
+        if index in removals:
+            record["why"] = "该未审行已由另一条显式决定处理"
+            continue
+        accepted_entry = IntentAccepted(
+            part=part,
+            reason=reason,
+            who=who_text_p,
+            when=when_text_p,
+            board=canonical_board,
+            provenance=PROVENANCE_USER_STATED,
+        )
+        removals[index] = {
+            "scope": "project",
+            "entry": accepted_entry,
+            "matchedBy": "designator",
+        }
+        record["state"] = "applied"
+        record["why"] = "project 决定与当前项目/位置/basis 相符，本轮移出未审"
+
+    for spec in once_specs:
+        designator = spec["designator"]
+        board = spec["board"]
+        record = base_record(
+            part=designator, board=board, scope="once", state="inactive",
+            reason=spec["reason"], who=who_text, when=when_text,
+            basis=spec["basis"], why="",
+        )
+        decisions_out.append(record)
+        indices = _selection_row_indices(
+            rows, designator, board, model, spec["bm"]
+        )
+        if not indices:
+            record["state"] = "absent"
+            record["why"] = "位号存在，但本轮没有匹配的未审自动选型行"
+            continue
+        if len(indices) > 1:
+            raise ValueError(
+                f"位号 {designator!r} 在本轮未审清单里有多行匹配，显式 once 拒绝推进"
+            )
+        index = indices[0]
+        if _selection_row_blocked(rows[index]):
+            raise ValueError(
+                f"位号 {designator!r} 的 connector-pinout / pinout 核查"
+                "不能用本次选型决定跳过"
+            )
+        if index in removals:
+            record["why"] = "该未审行已由另一条显式决定处理"
+            continue
+        entry = IntentAccepted(
+            part=str(designator),
+            reason=spec["reason"],
+            who=who_text,
+            when=when_text,
+            board=board,
+            provenance=PROVENANCE_USER_STATED,
+        )
+        removals[index] = {
+            "scope": "once",
+            "entry": entry,
+            "matchedBy": "designator",
+        }
+        record["state"] = "applied"
+        record["why"] = "本次 once 显式选择，仅本次运行生效"
+
+    remaining: list[dict] = []
+    accepted_rows: list[dict] = []
+    for index, row in enumerate(rows):
+        if index not in removals:
+            remaining.append(row)
+            continue
+        if not isinstance(row, dict):
+            remaining.append(row)
+            continue
+        moved = removals[index]
+        accepted = _accepted_row(moved["entry"], row, moved["matchedBy"])
+        accepted["scope"] = moved["scope"]
+        accepted_rows.append(accepted)
+    return remaining, accepted_rows, decisions_out
 
 
 #: What the accepted-unknown section says the acceptance did to the verdict, per
@@ -6291,6 +7033,10 @@ def render_board_report(
     )
     lines.append("")
 
+    if report.get("safetyPlan"):
+        lines.extend(['<a id="review-safety"></a>', "", "### 产品安规专题依据", "",
+                      "原始计划、范围与各项读数见 `report.json` 的 `safetyPlan`。", "",
+                      report["safetyPlan"].get("summaryMarkdown", "").partition("\n")[2], ""])
     boards = section.get("boards") or []
     if not boards:
         lines.append("（本工程没有可分组的结构。）")

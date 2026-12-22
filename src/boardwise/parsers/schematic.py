@@ -146,6 +146,21 @@ class _SymbolDef:
     #: pins name no part may not be read per unit: the unit pins would silently
     #: drop the unnamed ones, and dropping pins is what this parser may not do.
     parts_complete: bool = False
+    #: Pin number -> the raw ``length`` its ``PIN`` row stated, verbatim (a
+    #: number normally, the file's own scalar when the row got it wrong). A key
+    #: **absent** means that row stated none. Kept raw so the profile layer can
+    #: tell "not stated" from "stated but unusable" without this parser deciding
+    #: which numbers are legal.
+    pin_lengths: dict[str, Any] = field(default_factory=dict)
+    #: Pin number -> the raw ``rotation`` its ``PIN`` row stated, same rules.
+    pin_rotations: dict[str, Any] = field(default_factory=dict)
+    #: Pin number -> ``"name"``/``"number"`` -> the ``Pin Name``/``Pin Number``
+    #: ATTR record that names that pin, geometry included (708B). Same key space
+    #: as :attr:`pins`; a pin whose document states no such row has no key here.
+    #: The merge stays first-wins per ``(pin, kind)``, exactly like the pin
+    #: fields above: two copies are compared (:func:`_pin_text_conflicts`), never
+    #: merged. The profile decides what of this it can state.
+    pin_texts: dict[str, dict[str, dict[str, Any]]] = field(default_factory=dict)
 
 
 @dataclass
@@ -1233,6 +1248,15 @@ class _PinRun:
     #: ``TLV9062IDR.1`` / ``TLV9062IDR.2``); empty on a document that does not
     #: partition its pins.
     part_id: str = ""
+    #: The row's own ``length`` / ``rotation`` as stated, or ``None`` when the
+    #: row says nothing. Kept un-normalized: a malformed scalar must stay
+    #: distinguishable from an absent field so the profile can report it.
+    length: Any = None
+    rotation: Any = None
+    #: ``"name"``/``"number"`` -> the text ATTR that draws this pin's name or
+    #: number, geometry included (708B). Filed by ``parentId`` with the same
+    #: two-step rule as the string fields, first-wins per kind.
+    pin_texts: dict[str, dict[str, Any]] = field(default_factory=dict)
 
 
 def _pin_ref(record: Any, pin_key: str) -> str:
@@ -1270,6 +1294,53 @@ def _fill_pin_attr(run: _PinRun, key: str, value: str) -> bool:
     return True
 
 
+#: The two pin ATTR keys that are *drawn* text, mapped to the kind name the
+#: profile's ``pinTexts.pins`` speaks. ``Pin Type`` draws nothing and is not one.
+_PIN_TEXT_KEYS = {"Pin Name": "name", "Pin Number": "number"}
+
+
+def _pin_text_record(body: Mapping[str, Any]) -> dict[str, Any]:
+    """One ``Pin Name``/``Pin Number`` ATTR as the record this parser keeps.
+
+    ``value``/``rotation``/``fontSize``/``align``/``valueVisible`` are kept as
+    the file wrote them — ``valueVisible`` in particular has to stay
+    distinguishable from a missing flag, because "the row does not say" and "the
+    row says hidden" are different facts the profile reports differently.
+
+    ``x``/``y`` are the row's own anchor in **canvas** coordinates: the y goes
+    through :func:`page_y` exactly once, with the pin tip, and both are rounded
+    like every other coordinate this parser hands over. A malformed coordinate
+    stays **verbatim** (not rounded, not zeroed) so the profile can name it
+    instead of being handed a silent guess.
+    """
+    x = _normalized_pin_field(body.get("x"))
+    y = _normalized_pin_field(body.get("y"))
+    return {
+        "value": str(body.get("value") or "").strip(),
+        "x": body.get("x") if x is None else round(x, COORD_PRECISION),
+        "y": body.get("y") if y is None else round(_page_y(y), COORD_PRECISION),
+        "rotation": body.get("rotation"),
+        "fontSize": body.get("fontSize"),
+        "align": str(body.get("align") or ""),
+        "valueVisible": body.get("valueVisible"),
+    }
+
+
+def _fill_pin_text(run: _PinRun, kind: str, body: Mapping[str, Any]) -> bool:
+    """File one text ATTR record on ``run`` unless that kind is already filed.
+
+    The same first-wins rule as :func:`_fill_pin_attr`, one level down: a pin
+    draws at most one name and one number. A second copy is *not* merged into
+    the first — merging would silently splice one document's text onto another's
+    geometry, and :func:`_pin_text_conflicts` is where the disagreement is
+    counted instead.
+    """
+    if kind in run.pin_texts:
+        return False
+    run.pin_texts[kind] = _pin_text_record(body)
+    return True
+
+
 def _symbol_definition(symbol: _SymbolDef) -> tuple[Any, ...]:
     """The definition projection two copies of one library symbol are compared by.
 
@@ -1285,6 +1356,12 @@ def _symbol_definition(symbol: _SymbolDef) -> tuple[Any, ...]:
     the refs of the document first-wins kept, and it is a separate relation —
     a pin whose renumbered copy would break that link is not what this count
     reports.
+
+    ``PIN.length`` / ``PIN.rotation`` are **not** in this tuple: they are
+    compared separately by :func:`_pin_field_conflicts`, because their
+    disagreement is three-state (stated/stated, stated/silent, silent/silent)
+    and a tuple equality cannot express "one copy said nothing, which is not a
+    disagreement".
     """
     return (
         symbol.uuid,
@@ -1318,6 +1395,74 @@ def _normalized_pin_field(value: Any) -> float | None:
     except (TypeError, ValueError):
         return None
     return number if math.isfinite(number) else None
+
+
+def _pin_field_conflicts(first: _SymbolDef, second: _SymbolDef) -> bool:
+    """Do two copies of one uuid state **different** ``length``/``rotation``?
+
+    Three-state on purpose, and the asymmetry is the point: a definition
+    difference is two *stated* values that differ. A partial copy that omits a
+    field on one side is not a disagreement about the symbol — it is silence,
+    and silence conflicts with nothing. So ``1`` vs ``1.0`` is agreement, one
+    side missing is agreement, and only two usable values that diverge count.
+    The merge itself stays first-wins (:func:`_commit_symbol`); this function
+    only decides whether the dropped copy is counted.
+    """
+    for attribute in ("pin_lengths", "pin_rotations"):
+        left = getattr(first, attribute)
+        right = getattr(second, attribute)
+        for number in set(left) & set(right):
+            here = _normalized_pin_field(left[number])
+            there = _normalized_pin_field(right[number])
+            if here is not None and there is not None and here != there:
+                return True
+    return False
+
+
+#: The text ATTR fields compared as **numbers** between two copies of one
+#: symbol. ``align`` and ``valueVisible`` have their own stated-value rules, and
+#: the text's own content is already covered by the definition tuple
+#: (``pin_names`` / the pin map), so it is not repeated here.
+_PIN_TEXT_NUMERIC_FIELDS = ("x", "y", "rotation", "fontSize")
+
+
+def _pin_text_conflicts(first: _SymbolDef, second: _SymbolDef) -> bool:
+    """Do two copies of one uuid draw a shared pin's name/number differently?
+
+    The same three-state asymmetry as :func:`_pin_field_conflicts`, applied to
+    the text ATTR: a disagreement is two **usable** values that differ. A copy
+    that omits a coordinate (or writes something unreadable) is silence and
+    conflicts with nothing; ``1`` vs ``1.0`` is the same measurement; ``align``
+    only counts when both sides state one; ``valueVisible`` only when both sides
+    state a boolean. What is compared is the shared ``(pin number, kind)`` set —
+    a row only one copy carries says nothing about the other.
+
+    The merge itself stays first-wins (:func:`_commit_symbol`): this function
+    only decides whether the dropped copy is counted.
+    """
+    for number in set(first.pin_texts) & set(second.pin_texts):
+        left = first.pin_texts[number]
+        right = second.pin_texts[number]
+        for kind in set(left) & set(right):
+            here, there = left[kind], right[kind]
+            for attribute in _PIN_TEXT_NUMERIC_FIELDS:
+                a = _normalized_pin_field(here.get(attribute))
+                b = _normalized_pin_field(there.get(attribute))
+                if a is not None and b is not None and a != b:
+                    return True
+            align_here = str(here.get("align") or "")
+            align_there = str(there.get("align") or "")
+            if align_here and align_there and align_here != align_there:
+                return True
+            visible_here = here.get("valueVisible")
+            visible_there = there.get("valueVisible")
+            if (
+                isinstance(visible_here, bool)
+                and isinstance(visible_there, bool)
+                and visible_here != visible_there
+            ):
+                return True
+    return False
 
 
 def _commit_symbol(
@@ -1397,6 +1542,8 @@ def _commit_symbol(
                    round(_page_y(body.get("y")), COORD_PRECISION)),
             ref=_pin_ref(record, pin_key),
             part_id=str(body.get("partId") or "").strip(),
+            length=body.get("length"),
+            rotation=body.get("rotation"),
         )
         runs.append(run)
         if record.id:
@@ -1426,9 +1573,21 @@ def _commit_symbol(
         if not value or value == "null":
             continue
         named = run_named_by(str(body.get("parentId") or ""))
+        key = str(body.get("key"))
         for run in (named, open_run):
-            if run is not None and _fill_pin_attr(run, str(body.get("key")), value):
+            if run is not None and _fill_pin_attr(run, key, value):
                 break
+        # 708B: the same row, one level down, keeps its drawn geometry too. The
+        # two filings are independent (a string is filled by one rule, a text
+        # record by the same rule on its own field), so neither can block the
+        # other. An empty ``value`` never reaches here (skipped above), which is
+        # what makes "no text, no record" — an ATTR with nothing to draw is not
+        # a row anybody could measure.
+        kind = _PIN_TEXT_KEYS.get(key)
+        if kind is not None:
+            for run in (named, open_run):
+                if run is not None and _fill_pin_text(run, kind, body):
+                    break
 
     parts_complete = True
     for run in runs:
@@ -1440,16 +1599,28 @@ def _commit_symbol(
                 parse_stats.pins_dropped_no_number += 1
             continue
         symbol.pins[run.number] = (run.point, run.ref)
+        if run.length is not None:
+            symbol.pin_lengths[run.number] = run.length
+        if run.rotation is not None:
+            symbol.pin_rotations[run.number] = run.rotation
         if run.name:
             symbol.pin_names[run.number] = run.name
         if run.type:
             symbol.pin_types[run.number] = run.type
+        if run.pin_texts:
+            symbol.pin_texts[run.number] = dict(run.pin_texts)
         if not run.part_id:
             parts_complete = False
             continue
         unit = symbol.parts.setdefault(run.part_id, _PinSet())
         unit.duplicate_numbers |= run.number in unit.pins
         unit.pins[run.number] = (run.point, run.ref)
+        if run.length is not None:
+            unit.pin_lengths[run.number] = run.length
+        if run.rotation is not None:
+            unit.pin_rotations[run.number] = run.rotation
+        if run.pin_texts:
+            unit.pin_texts[run.number] = dict(run.pin_texts)
         if run.name:
             unit.pin_names[run.number] = run.name
         if run.type:
@@ -1460,12 +1631,18 @@ def _commit_symbol(
         if first is None:
             symbols[symbol.uuid] = symbol
         elif (_symbol_definition(first) != _symbol_definition(symbol)
-              and parse_stats is not None):
+              or _pin_field_conflicts(first, symbol)
+              or _pin_text_conflicts(first, symbol)):
             # Same uuid, a different definition: the first document wins (V4
             # copies the library per page, and a page's copy is not a new
             # definition), but the drop is now counted instead of silent. The
             # pin refs are outside the comparison — see `_symbol_definition`.
-            parse_stats.conflicting_library_documents += 1
+            #
+            # `PIN.length`/`PIN.rotation` are compared by their own three-state
+            # rule (`_pin_field_conflicts`): one copy omitting a field is not a
+            # definition conflict, two stated values that differ are.
+            if parse_stats is not None:
+                parse_stats.conflicting_library_documents += 1
 
 
 def _collect_symbols(
@@ -1616,7 +1793,7 @@ class SymbolUnitPrimitive:
 
     `part_id` is the raw ``partId`` the record stated ("" when it stated none),
     `symbol`/`record_id` name the document and record it came from.  `points`
-    are canvas coordinates (file Y inverted); `box` is the unit's
+    are canvas coordinates (`_placed_coordinate` rules); `box` is the unit's
     own envelope in the same canvas space, or ``None`` when no exact envelope
     could be computed from the record (never replaced by a guessed box).
     """
@@ -1674,6 +1851,24 @@ class SymbolDetail:
     pin_types: dict[str, str] = field(default_factory=dict)
     #: Measured drawn extent (RECT/POLY/CIRCLE union), or ``None``.
     body: tuple[float, float, float, float] | None = None
+    #: Pin number -> the raw ``length`` its ``PIN`` row stated, in the same key
+    #: space as :attr:`offsets`. A pin whose row stated none has **no key** —
+    #: an absent field is not filled with a guess. The scalar is kept verbatim
+    #: (number, or the malformed value the file wrote) so
+    #: :func:`boardwise.core.symbolprofile.from_parsed_symbol` can leave an
+    #: unusable value empty **and** say so, instead of two different facts
+    #: ("silent" and "unreadable") collapsing into one ``None``.
+    pin_lengths: dict[str, Any] = field(default_factory=dict)
+    #: Pin number -> the raw ``rotation`` its ``PIN`` row stated, same rules.
+    #: The profile turns a stated 0/90/180/270 into the outward ``direction``.
+    pin_rotations: dict[str, Any] = field(default_factory=dict)
+    #: Pin number -> ``"name"``/``"number"`` -> the ``Pin Name``/``Pin Number``
+    #: ATTR record, geometry included (708B): ``value``, canvas ``x``/``y``,
+    #: ``rotation``, ``fontSize``, ``align`` and ``valueVisible``, each as
+    #: stated. Same key space as :attr:`offsets`. This is the fidelity half of
+    #: the batch: ``fontSize``/``rotation``/``align`` end **here** — the profile
+    #: and the layout compiler do not claim to consume them.
+    pin_texts: dict[str, dict[str, dict[str, Any]]] = field(default_factory=dict)
     #: P1b: partId -> that unit's own pins, drawn body and primitives.  Built
     #: from the same records as the whole-symbol maps; absent when the SYMBOL
     #: has no complete pin partition (then no unit profile may be invented).
@@ -2345,9 +2540,7 @@ def _unit_primitive(
     part_id = str(body.get("partId") or "").strip()
 
     def canvas(x: Any, y: Any) -> tuple[Any, Any]:
-        if _numeric_box([(x, y)]) is None:
-            return (x, y)
-        return _round_point(x, _page_y(y))
+        return (_placed_coordinate(x), _placed_coordinate(y, negate=True))
 
     if record_type == "RECT":
         x1, y1 = body.get("dotX1"), body.get("dotY1")
@@ -2561,12 +2754,224 @@ def _symbol_details_from_records(
             pin_names=dict(symbol.pin_names),
             pin_types=dict(symbol.pin_types),
             body=None if box is None else _page_box(box),
+            pin_lengths=dict(symbol.pin_lengths),
+            pin_rotations=dict(symbol.pin_rotations),
+            pin_texts={
+                number: {kind: dict(record) for kind, record in rows.items()}
+                for number, rows in symbol.pin_texts.items()
+            },
             units=unit_map,
             units_refusal=units_refusal,
         )
     for key, box in extents.items():
         details.setdefault(key, SymbolDetail(uuid=key, body=_page_box(box)))
     return details
+
+
+@dataclass(frozen=True)
+class SymbolGraphic:
+    """One ``RECT``/``POLY``/``CIRCLE``/``ARC`` primitive of a ``SYMBOL`` document (709E).
+
+    :class:`SymbolDetail` keeps only the union bbox of these primitives, so a
+    diode's triangle or a cathode bar cannot be checked against the source.
+    This is the read-only projection that keeps each primitive instead: source
+    order, its own envelope id and its own document.
+
+    ``document`` is the 0-based ordinal among **every** ``DOCHEAD`` in the
+    stream, including documents the schematic reader drops (a ``FOOTPRINT``
+    head still occupies a slot). A ``SYMBOL`` uuid may repeat; the ordinal, not
+    the uuid, is what makes two such documents distinguishable, so nothing
+    here is merged by ``symbol``.
+
+    ``points`` is a tuple of ``(x, y)`` pairs in **canvas** coordinates: x is
+    normalized and y is negated exactly once through :func:`_placed_coordinate`.
+    A malformed coordinate is kept verbatim, never turned into ``0``. ``RECT``
+    keeps exactly the two source corners (``x1/y1`` then ``x2/y2``, not sorted)
+    and has ``closed=None``; ``POLY`` keeps every source point in order and the
+    source ``closed`` value as stated; ``CIRCLE`` (711G) keeps exactly one
+    point, its source centre, and the source ``radius`` in :attr:`radius`.
+    The radius is a length, so it is never negated and never repaired: an
+    unreadable radius is kept exactly as written, and a ``RECT``/``POLY`` row
+    has ``radius=None``. ``ARC`` (711L) keeps exactly the three source anchors
+    in source order — ``start``, ``refer``, ``end`` — each ``(x, y)`` with y
+    negated exactly once. ``refer`` is the arc's own middle anchor, never a
+    centre: no radius is inferred or invented, so an ``ARC`` row also has
+    ``radius=None`` and ``closed=None``.
+    """
+
+    symbol: str
+    document: int
+    record: str | None
+    kind: str
+    points: tuple[tuple[Any, Any], ...]
+    closed: Any = None
+    radius: Any = None
+
+
+def _graphic_point(point: Any) -> tuple[Any, Any]:
+    """One POLY point as a canvas ``(x, y)`` pair, malformed values verbatim."""
+    if not isinstance(point, Mapping):
+        return (point, None)
+    return (
+        _placed_coordinate(point.get("x")),
+        _placed_coordinate(point.get("y"), negate=True),
+    )
+
+
+def _stream_documents(text: str, stats: ParseStats) -> list[tuple[str, str]]:
+    """Every raw-stream ``DOCHEAD`` as ``(docType, uuid)``, in stream order.
+
+    ``_iter_schematic_records`` deliberately drops the heads of documents the
+    schematic reader does not consume. The ordinal this projection reports is
+    over the **whole** stream, so the raw order is read once here through the
+    same low-level reader and used to locate each retained head.
+    """
+    out: list[tuple[str, str]] = []
+    for record in resolve_records(iter_epru_records(text, stats), stats):
+        if record.type != "DOCHEAD":
+            continue
+        head = record.body or {}
+        out.append(
+            (str(head.get("docType") or ""), str(head.get("uuid") or ""))
+        )
+    return out
+
+
+def _symbol_graphics_from_records(
+    records: list[Any], documents: list[tuple[str, str]]
+) -> tuple[SymbolGraphic, ...]:
+    """The projection loop of :func:`collect_symbol_graphics`, over records.
+
+    Split out (710A) so the ``kind="symbol"`` JSON reader projects exactly the
+    same primitives through one implementation instead of a second copy: the
+    rules are unchanged — only a record under a ``DOCHEAD`` whose ``docType`` is
+    exactly ``SYMBOL`` is projected, duplicate records are not deduplicated, an
+    unreadable coordinate or radius is kept as written, and two ``SYMBOL``
+    documents sharing a uuid stay two documents via ``document``.
+
+    ``records`` is the shape :func:`_iter_schematic_records` returns;
+    ``documents`` is every raw-stream ``DOCHEAD`` as ``(docType, uuid)`` in
+    stream order (:func:`_stream_documents`), because ``document`` counts every
+    head, including the documents the schematic view drops.
+    """
+    out: list[SymbolGraphic] = []
+    cursor = 0
+    document = -1
+    symbol = ""
+    for record in records:
+        if record.type == "DOCHEAD":
+            head = record.body or {}
+            doc_type = str(head.get("docType") or "")
+            uuid = str(head.get("uuid") or "")
+            while cursor < len(documents) and documents[cursor] != (doc_type, uuid):
+                cursor += 1
+            if cursor >= len(documents):
+                document = -1
+                symbol = ""
+                continue
+            document = cursor
+            cursor += 1
+            symbol = uuid if doc_type == "SYMBOL" else ""
+            continue
+        if not symbol or record.body is None:
+            continue
+        body = record.body
+        if record.type == "RECT":
+            out.append(
+                SymbolGraphic(
+                    symbol=symbol,
+                    document=document,
+                    record=record.id,
+                    kind="rect",
+                    points=(
+                        (
+                            _placed_coordinate(body.get("dotX1")),
+                            _placed_coordinate(body.get("dotY1"), negate=True),
+                        ),
+                        (
+                            _placed_coordinate(body.get("dotX2")),
+                            _placed_coordinate(body.get("dotY2"), negate=True),
+                        ),
+                    ),
+                )
+            )
+            continue
+        if record.type == "POLY":
+            out.append(
+                SymbolGraphic(
+                    symbol=symbol,
+                    document=document,
+                    record=record.id,
+                    kind="poly",
+                    points=tuple(
+                        _graphic_point(point)
+                        for point in (body.get("points") or [])
+                    ),
+                    closed=body.get("closed"),
+                )
+            )
+            continue
+        if record.type == "CIRCLE":
+            out.append(
+                SymbolGraphic(
+                    symbol=symbol,
+                    document=document,
+                    record=record.id,
+                    kind="circle",
+                    points=(
+                        (
+                            _placed_coordinate(body.get("centerX")),
+                            _placed_coordinate(body.get("centerY"), negate=True),
+                        ),
+                    ),
+                    radius=body.get("radius"),
+                )
+            )
+            continue
+        if record.type == "ARC":
+            # 711L: three source anchors in order. ``refer`` is the middle
+            # anchor of the arc, not a centre, so no radius is derived here.
+            out.append(
+                SymbolGraphic(
+                    symbol=symbol,
+                    document=document,
+                    record=record.id,
+                    kind="arc",
+                    points=(
+                        (
+                            _placed_coordinate(body.get("startX")),
+                            _placed_coordinate(body.get("startY"), negate=True),
+                        ),
+                        (
+                            _placed_coordinate(body.get("referX")),
+                            _placed_coordinate(body.get("referY"), negate=True),
+                        ),
+                        (
+                            _placed_coordinate(body.get("endX")),
+                            _placed_coordinate(body.get("endY"), negate=True),
+                        ),
+                    ),
+                )
+            )
+    return tuple(out)
+
+
+def collect_symbol_graphics(path: str | Path) -> list[SymbolGraphic]:
+    """Every ``RECT``/``POLY``/``CIRCLE``/``ARC`` inside a ``SYMBOL``, in source order.
+
+    Only a record under a ``DOCHEAD`` whose ``docType`` is exactly ``SYMBOL``
+    is projected; a page frame's rectangle, a footprint's polyline and every
+    other document are not part of a symbol's drawn body. Duplicate records are
+    not deduplicated, an unreadable coordinate or radius is kept as written, and
+    two ``SYMBOL`` documents sharing a uuid stay two documents via ``document``.
+    """
+    text, meta = load_epru_text(Path(path))
+    stats = ParseStats(source=str(path), editor_version=meta.get("editorVersion"))
+    records = _iter_schematic_records(text, stats)
+    documents = _stream_documents(
+        text, ParseStats(source=str(path), editor_version=meta.get("editorVersion"))
+    )
+    return list(_symbol_graphics_from_records(records, documents))
 
 
 def collect_symbol_defs(path: str | Path) -> dict[str, dict[str, tuple[float, float]]]:
@@ -2894,6 +3299,19 @@ def _fill_board_model(
         component.props["device_uuid"] = (inst.attrs.get("Device") or "").strip()
         if meta.get("symbol"):
             component.props["library_symbol_uuid"] = meta["symbol"]
+        # 711K: the placement's own ``Unique ID`` ATTR, verbatim, under its own
+        # key. On a real page this is the handle that tells two placements apart
+        # (``gge1``…``gge6`` on the reference ``demo01``), and it is **not** the
+        # symbol uuid: ``Component.uid`` above stays the SYMBOL's, so two
+        # capacitor placements that share one symbol share one ``uid`` while
+        # their ``Unique ID``s differ. Without this key no reader can reconcile a
+        # piece of page-level identity against the drawing, because the only
+        # identity the model kept was the library one. A part that declares no
+        # such ATTR gets **no key and no default** — the props shape of every
+        # other component, and of this one, is exactly what it was before.
+        unique_id = inst.attrs.get("Unique ID")
+        if unique_id:
+            component.props["unique_id"] = unique_id
         # 702B: the placed part's 「投不投板」 declaration, **verbatim** — the PCB
         # footprint rule (`rules/pcb/footprint.py`) reads it to tell 「按设计不进
         # PCB」 from 「同步缺失」, and without it that rule has no input on a real

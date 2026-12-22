@@ -268,6 +268,14 @@ def _designator_prefix(comp: Component) -> str:
     return match.group(1).upper() if match else ""
 
 
+def _is_connector(comp: Component, kind: str, category: str | None) -> bool:
+    return (
+        kind == KIND_CONNECTOR
+        or category == "connector"
+        or _designator_prefix(comp) in {"J", "P", "H", "CN", "USB"}
+    )
+
+
 def _pin_name(pin: Pin) -> str:
     return re.sub(r"\s+", " ", (pin.name or "").strip()).upper()
 
@@ -990,6 +998,7 @@ def discover_power(
         usable, bad_numbers, missing_number = _collect_pins(model, comp, gaps)
         text = _declared_text(comp, entry)
         regulator_basis = _regulator_basis(comp, entry, kind)
+        category = shelf_declaration(entry)
         info[comp.designator] = {
             "comp": comp,
             "entry": entry,
@@ -998,13 +1007,23 @@ def discover_power(
             "usable": usable,
             "bad": bad_numbers,
             "missing_number": missing_number,
-            "category": shelf_declaration(entry),
+            "category": category,
+            "connector": _is_connector(comp, kind, category),
             "regulator": regulator_basis,
             "controlled": not regulator_basis and _is_controlled_path_component(comp),
         }
 
+    endpoint_owners = {
+        _pin_ref(item["comp"], pin): designator
+        for designator, item in info.items()
+        for pin in item["usable"].values()
+    }
     sources: list[Endpoint] = []
     loads: list[Endpoint] = []
+    source_keys: set[tuple[str, str]] = set()
+    load_keys: set[tuple[str, str]] = set()
+    source_refs: set[str] = set()
+    load_refs: set[str] = set()
     conflicts: dict[str, str] = {}
 
     for designator in sorted(info):
@@ -1012,11 +1031,7 @@ def discover_power(
         comp: Component = item["comp"]
         category = item["category"]
         prefix = _designator_prefix(comp)
-        is_connector = (
-            item["kind"] == KIND_CONNECTOR
-            or category == "connector"
-            or prefix in {"J", "P", "H", "CN", "USB"}
-        )
+        is_connector = item["connector"]
         label = "连接器" if is_connector else "器件"
         for pin in item["usable"].values():
             net = (pin.net or "").strip()
@@ -1030,12 +1045,18 @@ def discover_power(
                 )
 
     def add_source(endpoint: Endpoint) -> None:
-        if not any(item.pin == endpoint.pin and item.net == endpoint.net for item in sources):
+        key = (endpoint.pin, endpoint.net)
+        if key not in source_keys:
             sources.append(endpoint)
+            source_keys.add(key)
+            source_refs.add(endpoint_owners[endpoint.pin])
 
     def add_load(endpoint: Endpoint) -> None:
-        if not any(item.pin == endpoint.pin and item.net == endpoint.net for item in loads):
+        key = (endpoint.pin, endpoint.net)
+        if key not in load_keys:
             loads.append(endpoint)
+            load_keys.add(key)
+            load_refs.add(endpoint_owners[endpoint.pin])
 
     # --- regulators: outputs are sources, supply inputs are loads -------------
     regulated_nets: set[str] = set()
@@ -1262,12 +1283,7 @@ def discover_power(
         usable = item["usable"]
         text = item["text"]
         prefix = _designator_prefix(comp)
-        is_connector = (
-            kind == KIND_CONNECTOR
-            or category == "connector"
-            or prefix in {"J", "P", "H", "CN", "USB"}
-        )
-        if not is_connector:
+        if not item["connector"]:
             continue
         is_battery, battery_strong = _is_battery(comp, text)
         if is_battery:
@@ -1496,7 +1512,7 @@ def discover_power(
             # an explicit OUT/VOUT pin is an output, never an uncertain inlet
             continue
         if kind == KIND_CONNECTOR:
-            if any(existing.pin.startswith(comp.designator + ".") for existing in sources):
+            if comp.designator in source_refs:
                 continue
             if net in protection_nets:
                 add_source(
@@ -1509,7 +1525,7 @@ def discover_power(
                     )
                 )
         elif looks_ic and comp.designator not in labelled_loads:
-            if any(existing.pin.startswith(comp.designator + ".") for existing in loads):
+            if comp.designator in load_refs:
                 continue
             if not item["regulator"] and _is_supply_input_pin(pin.name):
                 add_load(_endpoint(comp, pin, net,

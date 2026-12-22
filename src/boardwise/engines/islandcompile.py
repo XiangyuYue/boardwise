@@ -77,7 +77,7 @@ from ..core.archipelago import (
 from ..core.circuitspec import CircuitSpec
 from ..core.islands import cross_island_nets
 from ..core.layoutplan import LayoutEvidence, LayoutPlan, LayoutSource
-from ..core.presentationspec import PresentationSpec
+from ..core.presentationspec import TEXT_PLACEMENT_NATIVE, PresentationSpec
 from ..core.symbolprofile import SymbolProfile
 from . import islandlayout, readability
 from .grammar.base import (
@@ -536,6 +536,30 @@ def _compile_one(
             side_preferences=islandlayout.side_preferences_for(
                 presentation, subgraph.group,
             ),
+            # 068d: the document's own text switch, passed through on the same
+            # terms as the two declarations above — the local placer is the one
+            # consumer of it, and a `native-attr` page's flags may not be seated
+            # where that switch's own ruler refuses the lead (712I).
+            # Stated only when it is on, so a caller (or a test's spy) that wraps
+            # `layout_island` sees the same keyword list a default page always had.
+            **(
+                {"native_text": True}
+                if getattr(presentation, "text_placement", "")
+                == TEXT_PLACEMENT_NATIVE
+                else {}
+            ),
+            # 068d: the document's `partTexts` sides travel with that switch on
+            # the same terms — the local placer is the one consumer, and a stated
+            # side is a promise about where the part's own two rows are drawn.
+            # Stated only when there is something to state, so a page without a
+            # declared side hands the placer the keyword list it always had.
+            **(
+                {"part_texts": dict(presentation.part_texts)}
+                if getattr(presentation, "text_placement", "")
+                == TEXT_PLACEMENT_NATIVE
+                and getattr(presentation, "part_texts", None)
+                else {}
+            ),
         )
     except (ValueError, KeyError) as exc:
         return _stage_refusal(island_id, _STAGE_LAYOUT, exc, request)
@@ -655,7 +679,11 @@ def _stage_refusal(
     reading exists for a stage that raised before or during the check.
     """
     original = f"{type(exc).__name__}: {exc}"
-    if stage == _STAGE_PLAN and isinstance(exc, ArchipelagoError):
+    if isinstance(exc, islandlayout.IslandTextSeatError):
+        category = FAILURE_PRESENTATION_POOR
+        detail = f"island {island_id!r}: {original}"
+        action = exc.action
+    elif stage == _STAGE_PLAN and isinstance(exc, ArchipelagoError):
         category = FAILURE_PRESENTATION_POOR
         detail = (
             f"island {island_id!r}: the {stage} stage refused the drawn plan — "

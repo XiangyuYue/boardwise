@@ -55,7 +55,10 @@ and transport are kept as evidence (`boardwise.lceda-cli-evidence/1`); an absent
 or incomplete host answer is never read as an empty DRC. The top-level command
 surface is `boardwise lceda status | preflight | drc | netlist | render`. DSH
 exposes these five tools and a sixth, `boardwise_review_official_evidence`,
-which attaches native DRC only. Neither export is implicitly merged. The
+which attaches native DRC by default or cites the schematic Protel2 capture
+on an explicit `--channel netlist` request. The netlist text stays in its local
+capture; the report carries the identity, coverage, size and digests. Neither
+export is implicitly merged, and render has no report integration yet. The
 adapter does not open, stop, close, switch or focus a window.
 
 The netlist reader switched to the File API on 2026-12-09. For a multi-page
@@ -133,13 +136,29 @@ no line there is a failing test, never a silent default.
 | Owner | May import | Covers |
 |---|---|---|
 | `shared` | `shared` | `parsers/**`, `bridge/**`, `render/**`, `resources.py`, `pdf_text.py`, `rules.base`/`rules.values` (the published contract and its forwarding shell), `engines/assemble.py`, and `core/**` except the two sets below |
-| `review` | `shared`, `review` | `rules/**` except the two shells, `core.annotations`, `core.railquery`, and the review engines (`review`, `checkup`, `drc`, `pcbreview`, `review_eval`, `reviewread`, `reviewfinalize`, `evidence`, `liveevidence`, `canvasrender`, `bom`, `select`, `catalog`, `harvest`, `datasheet`, `hunt`) |
-| `draw` | `shared`, `draw` | the drawing model in `core/**` (`presentationspec`, `layoutplan`, `pagelayoutplan`, `islands`, `archipelago`, `candidate`, `verify`, `pageframe`, `textmetrics`) and every engine not named above |
+| `review` | `shared`, `review` | `rules/**` except the two shells, `core.annotations`, `core.railquery`, `core.pcbpower`, `core.pcbreturn`, and review-owned engines including `reviewfront` and `power*` |
+| `draw` | `shared`, `draw` | the drawing model in `core/**` (`presentationspec`, `layoutplan`, `pagelayoutplan`, `islands`, `archipelago`, `candidate`, `verify`, `pageframe`, `textmetrics`) and draw-owned engines such as `grammar/power_entry.py`; there is no fallback owner for other modules |
 | `assembly` | any owner | `boardwise/__init__.py`, `cli.py`, `skill_install.py`, `engines/__init__.py` — where the layers are wired together |
 
 [`tests/test_owner_rules.py`](../tests/test_owner_rules.py) parses every import of
 every module and rejects the ones that cross an owner the table does not allow.
-Four things it has to get right, each with a test of its own:
+The table names examples rather than replacing the exhaustive contract. In
+particular, `core/power_domains.py` is shared, while the power review algorithms
+and the copper power/return evidence projections are review-owned. The draw
+grammar module `engines/grammar/power_entry.py` is separate; similar names do
+not make it part of the review path. The machine-readable owner manifest and its
+tests remain authoritative. For the consumer and extension map, see the
+[review asset index](review-assets.md).
+
+Four things the guard has to get right, each with a test of its own:
+
+The table names examples rather than replacing the exhaustive contract. In
+particular, `core/power_domains.py` is shared, while the power review algorithms
+and the copper power/return evidence projections are review-owned. The draw
+grammar module `engines/grammar/power_entry.py` is separate; similar names do
+not make it part of the review path. The machine-readable owner manifest and its
+tests remain authoritative. For the consumer and extension map, see the
+[review asset index](review-assets.md).
 
 1. **Depth.** A module-level import and a function-local one are the same
    violation, so nothing is skipped for being out of sight. B0.1's function-local

@@ -23,6 +23,46 @@
 
 ## 当前状态（2026-12-12 更新；下面 12-07、12-05 与 11-30 各段是上一版读数，保留为历史）
 
+- **2026-12-16 跨题型泛化新授权**：岳要求利用 `D:\dsh\easyedatool-re-bundle` 的行为逆向资料继续推进，不停在反激，并同步文档。713A 四题匿名化首编全过，并联扰动仅 LDO、光耦通过逐脚回验。713B 窄补丁无候选，生产恢复。713C/D/E 排除文字单根因并确认旗墙属 C4.2，直接证实 C_GEN.1 与 R8.2 异网脚尖同 at `(120,585)`。713F 左移一格后 R8.2 地旗仍无位，136 个单盒负控 0 命中，局部方案停止。713G 四组联合座位均为空，生产构建 0 次，MCU 当前候选族停止；预检只覆盖 parts-only，不能外推全部座位。714A/B 已完成隔离光耦离线覆盖：1 候选、两地两旗独立、37 项回归通过，合并地网及错分成员均先红后恢复绿。下一批转 LDO 新型号或反激分区，当前未通过视觉、安规、真机或任意拓扑验收。证据 [714A/B](../evidence/714a_draw/REPORT.md)。当前未通过视觉、真机或任意拓扑验收。入口 [713A](../evidence/713a_draw/REPORT.md)、[713D](../evidence/713d_draw/REPORT.md)、[713E](../evidence/713e_draw/REPORT.md)、[713F 候选停止](../evidence/713f_draw/CANDIDATE-REPORT.md)。
+
+- **715A LDO 角色归一化已落工作树**：`grammar/ldo.py` 新增局部 `_supply_role_profile`，只把无冲突的 IN/OUT 写成局部 VIN/VOUT，公共角色表不变；068N 固定地证据与别名证据分开。真实 LDO3 使用原始 UUID `b1a0ad60c8f1bde3`，修正键后旧代码 0 候选、新代码 1 候选，9/9 脚、三组导体、hard/grammar 全过。新反例 6 passed，直接邻域 **161 passed / 2 skipped**；IN、OUT 两项独立变异各 **3 failed / 3 passed**，恢复后 6 passed，SHA `1d65a538…67ae0` 一致。未做视觉、真机、全量、提交或发布。复验入口 [报告](../evidence/715a_draw/REPORT.md)、[真实结果](../evidence/715a_draw/real-after.json)、[变异记录](../evidence/715a_draw/mutations.json)。
+
+- **715B 同网重复脚覆盖完成，生产未改**：`tests/test_715a_ldo_supply_aliases.py` 新增 IN+既有 VIN 同 SUPPLY、OUT+既有 VOUT 同 REG 两条。各 1 候选、10/10 已接脚、三组导体、hard/grammar 为空，证据同时含 IN/OUT 别名与 one role, one node；异网拒绝保持。全部 8 条通过，邻域 **163 passed / 2 skipped**。分别移除 IN、OUT 映射均 **5 failed / 3 passed**，新同网用例均参与变红；恢复后 8 passed，SHA `1d65a538…67ae0` 一致。未做视觉、真机、全量、提交或发布。证据 [715B 报告](../evidence/715b_draw/REPORT.md) 与 [变异记录](../evidence/715b_draw/mutations.json)。
+
+- **715C 真实 LDO3 离线视觉 fail**：独立盲读判两电源轨缺旗、网名和电压不可辨，输入来源与外部去向不清，并把 GND/IN 脚号读反。保存的 `LayoutEvidence.grammarFindings` 有两条，`readability.check` 未注入 grammar_checker 时返回空列表，两者已分开，715A 增加 `ADDENDUM-715C.md` 勘误。P44：P1=105/105、P2=GND 1/电源旗 0、P3 最大 excess 20、P4=370×20。生产未改，不端图、不写真机。下一批先解决有依据的电源旗 profile 与轨名，再重编盲读。见 [715C 报告](../evidence/715c_draw/REPORT.md)。
+
+- **715D 补旗后 C 相对最可读但仍 fail**：B（VIN/OUT）与 C（保留 VCC_5V/VCC_3V3 的具名旗）均为 1 候选、9/9 脚、三组导体、saved finding 0。C 的 VCC_5V/VCC_3V3/GND 各 1 旗，输入 5V、输出 3.3V 可由图辨认；但 A/B/C 独立视觉均失败，剩余左侧 IN/GND 走线歧义。P44 最大 excess 30、370×20。夹具别名不冒充新实测，生产未改、不端图。下一批只诊断左侧回流，不再调旗名。见 [715D 报告](../evidence/715d_draw/REPORT.md)。
+
+- **715E 左侧 4× 视觉 pass，整页未验收**：同一 C 布局经独立盲读，U1.1(GND) 可逐段追到底部 GND 横轨，U1.3(IN) 与 C1.1、VCC_5V 同网，支旗与 GND 有可见间隔，IN/GND 无短接。此前小图疑点为分辨率误读，生产与布局未改。下一批只复核同布局的高清整页、右侧器件、R1 与出画去向。见 [715E 报告](../evidence/715e_draw/REPORT.md)。
+
+- **715F 离线整页三关通过**：同一未改 C 布局经独立整页盲读，5V 输入、3.3V 输出、C1/C2 去耦、R1 本地泄放及全部地回路均可追踪，未见穿体、跨网交叉或悬空去向。生产 compile/readability、9/9 逐脚与三组导体、独立整页视觉分别通过，主审另核 S-22。P44 最大 excess 30、370×20。夹具别名不冒充新实测，原生编辑器、真机和其它拓扑未验收。见 [715F 报告](../evidence/715f_draw/REPORT.md)。
+
+- **716A 隔离光耦视觉 fail，未验收**：补 VCC_5V 后 saved finding 0，GND_PRI/GND_SEC 与 12/12 脚保持，三旗各 1。PC817 方框圆点缺内部 LED/光敏管/光箭头，AN excess 140。盲读误称 R2.2=AN、副边无正电源，已校正 R2.2=OPT_OUT、R2.1=VCC_5V，不把误读当拒因。下一批先接有依据的 PC817 原生图元，安规与真机未做。见 [716A 报告](../evidence/716a_draw/REPORT.md)。
+
+- **716B PC817 原生图元使 B 离线三关通过**：A 方框 fail，B 的内部 LED、光敏管、光箭头清楚，支路和交叉项通过；AN 无文字按 S-12 非缺陷，主审 S-22 通过。原生 SHA `e29317ae…`、primitive `edf504493cf779d2`、0°未镜像均核验，生产与布局未改。原生历史捕获不冒充当前实测，安规与真机未做。见 [716B 报告](../evidence/716b_draw/REPORT.md)。
+
+- **717A MCU 密脚视觉 fail，未验收**：补 VCC_3V3 并启用 native-attr 后 saved finding 0，28 已接脚、52 未提及脚，VCC 旗 11、GND 旗 1。独立盲读指出 NC 无显式标记、R2 下拉像电源支路、BOOT0_N excess 350 及 GND 回路未决。源网表证明 R2 是下拉，但不能替代图面阅读。下一批做 R2/去耦地局部高清与 NC 标记复核，生产与原始输入未改。见 [717A 报告](../evidence/717a_draw/REPORT.md)。
+
+- **717B R2/C5 局部 fail，已测得 0.5 单位可视贴线**：R2.1=BOOT0_N、R2.2=GND、C5.1=VCC 分组正确，无电气短接；但 VCC 竖线距 R2 本体右缘 0.5，R2.2/C5.1 相隔 5，4× 下仍像串联支路。零宽盒无穿越、hard 为空，不覆盖实际线宽。下一批只修该间隙，长网与 NC 另留。见 [717B 报告](../evidence/717b_draw/REPORT.md)。
+
+- **717C R2/C5 局部修复 pass，整页仍未验收**：`drawcompiler.py` 普通旗标阶梯新增 2 单位外来本体间距偏好，`_lateral_flag_path` 保证先沿轴直出一个 grid 再横移。C5.1 最终路径 `(125,585)→(125,590)→(145,590)→(145,645)`，最小 gap 4.528；1 候选、28 wired、52 未提及脚、saved/hard 为空。独立视觉本项 pass，关联 focused 90 项通过，两类变异先红恢复。下一步 NC 显式标记，长网与原生另留。见 [717C 报告](../evidence/717c_draw/REPORT.md)。
+
+- **717D NC 合同纠偏，禁止给未提及脚冒充打叉**：原 MCU `CircuitSpec.nc=0`，52 是未提及脚；LayoutPlan 无 NC 字段、write_preview 无 NC 参数、drawapply 无 NO_CONNECT 写入。717A–C 的旧 `nc_count` 由各目录 ERRATUM-717D 解释为 unmentioned，旧文件不改；当前文档已纠偏。下一步先取得显式设计意图，再走 shared model/CLI 集成锁。见 [717D 报告](../evidence/717d_draw/REPORT.md)。
+
+- **717E BOOT0_N 成对标签声明均失败**：default、reserved-auto、reserved-straight 均在 C5.1 VCC 旗处得到 0 候选、7 变体拒绝，未做视觉。标签与旗标通道互相冲突，生产未改，不能宣称自动长网策略完成。下一批只查联合通道选位，不再重试 stub 模式。见 [717E 报告](../evidence/717e_draw/REPORT.md)。
+
+- **717F 显式 BOOT0_N 标签路径三项视觉 pass**：`_lateral_flag_lead` 处理标签带阻挡，`_reserve_local_label_box` 预约 native-attr 真实标签框，local-label 优先 `_pin_direction`。R2.1 竖直 5、U1.12 水平向左 5，旧 U 线消失；C5 gap 4.5，28 wired/52 unmentioned、saved/hard 空。三类变异先红恢复，focused 21+39 通过。自动长网策略、公共地、源网 BOOT0 语义和原生未做。见 [717F 报告](../evidence/717f_draw/REPORT.md)。
+
+- **717G 当前停止态优先于 717F 历史通过**：自动过弯策略、来源审计与短网对照已实现并曾过 191+39 focused；主代理随后实测 C5 横段穿 R2.2 pin wall。`_foreign_pin_lead_walls`/`_lead_hits_pin_wall` 已接入，但显式标签 0 候选、自动回 U 线，当前 SHA `9148DD9B…AC4BFD`，主代理复现 **2 failed, 6 passed**。下一步新增通用合法首段方向/横向行；不得删除 guard 或恢复旧缺陷路径。见 [717G 报告](../evidence/717g_draw/REPORT.md) 与 `current-state.json`。
+
+- **717H 停止/未交付，70 外轴已撤回**：首轮 `(150,655)` 距引脚 70，违反 `FLAG_LEAD_LIMIT=60`，生产已逐字节恢复 `9148DD9B…AC4BFD`。≤60 单行、fits、五腿搜索均无合法候选；主代理 `focused-cb90d1a644` 3 passed，合并 `focused-0db81bdc88` 2 failed, 23 passed。下一步只能做标签预留与 C4/C5 旗框/GND 走线联合选位或局部座位重排，不扩大预算、不删 guard。见 [717H 报告](../evidence/717h_draw/REPORT.md)。
+
+- **717I 局部座位重排通过，717G/F 红项转绿**：`flag-body-on-wire` 拒因定位 branch pin，`_branch_offset_direction` 逐格外移，完整 build/gate 和 `_time_budget_gate` 复用。生产仅将 C5 从 `(125,565)` 移到 `(115,565)`，自动/显式均 1 候选，旗距 10、pin-wall 0、R2 gap 4.5277；独立视觉四项 pass。主代理 focused 36 项通过，M1/M2 先红，恢复后 11 项通过。后续以未见拓扑/声明扰动验证，不再以参考模板当泛化。见 [717I 报告](../evidence/717i_draw/REPORT.md)。
+
+- **717J 机制借鉴与架构边界已写清**：竞品可借鉴关系推导、首次适配、成功登记和局部回退；没有证据证明全局联合求解或文字进入碰撞。新机制只作 `_Placement`/`_Variant` 来源，复用 Boardwise 的 LayoutPlan、独立 gate、逐脚、真实文字包络和审计回退，不搬第三方模型。下一批 717K 已预注册非 MCU R/C 四输入，验预约因果、真实字形宽度、三成员标签、P44与生产变异，不再按图片调图。见 [机制对照](../evidence/717j_draw/MECHANISM-MAP.md) 与 [试验预注册](../evidence/717j_draw/NEXT-EXPERIMENT.md)。
+
+- **717K-K6B HOST_OUT 单项通过，K6C 转 T3 native-off-carrier**：`render_svg` 可选消费真实 `delivery_wires`，缺省与 K5 逐字节一致；T0/T1 的 HOST_OUT 短桩和 name-row 已显示，主 focused **126 passed**。丢线变异 **6 failed, 120 passed**，忽略 name-row **4 failed, 119 passed, 3 errors**，恢复分别 **6/7 passed** 且 SHA 一致。局部独立视觉两臂均 PASS，仅关闭 HOST_OUT。下一批只处理 T3 在 `module_plan` 中 OUT 名字离载体的拒绝，K5 的 GND、支路、S-22、小蓝标和原生/全量仍未做。见 [K6B 主审](../evidence/717k_draw/K6B-MAIN-REVIEW.md)。
+
 - **0.6.6 绘制线发布基线**：本批只纳入绘制功能与必要 shared/CLI 支撑，审查报告消费、公开 netlist/render 命令和 701 的 DSH 改动不在本批。多 group assembler 已有两组 LDO/四子岛合成回归与单组几何锚，任意组数/拓扑/CBB/真机视觉不承诺；part-first 偶数步链具名拒绝，decap 首个共享脚的 `sign` 未初始化崩溃已修。内部 `lcedaapply` 的身份、属性、脚数、baseline、runner unknown 与 PNG 校验经六缝审计加固；声明 baseline 因官方 geometry 与 bridge census 不兼容而具名 `UNVERIFIED_BASELINE`，只有空 baseline 离线计划可继续，value 写入具名 `NOT_IMPLEMENTED`。最终 Python 全量 **15979 passed / 113 skipped / 1 xfailed**，候选聚焦 **897 passed / 6 skipped**，Connector **983**、DSH **279/1 skipped**、Rust 全绿；六缝报告在 `outputs/hole066/s1…s6`。下一步是统一官方 geometry 与 census、另批决定内部写传输的公开入口，不把这些边界写成通用能力。
 
 - **2026-12-09 P7 原生落图交接**：test V4 新 P7（`f22507d3d27273da`，A2、95 件）已完成落图、保存、原生渲染和逐脚对账：离线 68/68 网、21/21 NC、shorts 0，原生映射 274 脚/68 网一致且错网负控有效；但独立布局视觉 **fail**，原生 DRC 还有 303 个 warning 组，native symbol art 未验收，**不得写成通过或交付**。真实拒因是 U101 压字、C101/C113 串联错觉、竖排网名、JP/VR/连接器压脚及 S-22 出线，不是继续调岛框能掩盖的。七条新坑在 `docs/pits.md` 54–60，操作清单在 `docs/draw.md`「Native-apply reconciliation and visual acceptance」，绘制线硬纪律在 `boardwise-draw` §5C；失败证据 `evidence/doorlock-a2-engineered/native-v2/`。下一批先修原生文字/旗标/出线，不盲目扩新页。
@@ -151,7 +191,7 @@ daemon/connector 只要求 major.minor 系列同步、补丁号独立。
    abort/mode switch/切页，不跑任意 JS；bridge 只显式回退，不替代离线模型或 verdict。
    插件变更只在会话边界做，改完用全新顶层会话。
 3. **本机 beta 不是发布**：`boardwise-dsh 0.6.5-beta.700an.2` 的读数与边界在
-   [`tasks/700ap_dsh_beta.md`](../tasks/700ap_dsh_beta.md)；要发版仍走三闸与岳的字。
+   [`tasks/700ap_dsh_beta.md`](../tasks/700ap_dsh_beta.md)。发版按下述分级验收，仍由岳决定。
 
 ## 先读哪几份（入口路由）
 
@@ -183,25 +223,25 @@ daemon/connector 只要求 major.minor 系列同步、补丁号独立。
 | 公开产物里公司板只用 `PCB1/PCB2/PCB3` 匿名代号 | SKILL.md §4 R4b |
 | **绘图交付三关**：`ok=True` 自审闸 → 连通回验 → 视觉自审，缺一关不许端 | `docs/schematic-style-spec.md`；`boardwise-draw/SKILL.md` |
 | 文档里 load-bearing 的声明必须**机器可验**（文案不许跑赢数据） | SKILL.md §7；`tests/test_doc_claims.py` |
-| 发布闸三闸（挖洞 swarm / 上机 / 实测）缺一不发；何时发由岳定 | `docs/testing-doctrine.md` §发布闸；`docs/roadmap.md` §1 |
+| 普通补丁默认 L2，L3 须明确授权，何时发由岳定 | [分级发布规则](testing-doctrine.md#发布闸)、`docs/roadmap.md` §1 |
 | 新增 bridge 动作三处同步（`protocol.py` 目录 + connector handler + `docs/bridge.md` §4） | SKILL.md §7 |
 
 ## 怎么干活
 
-**四线（全绿才交卷）**
+**接手先看 `tools/release_check.py report`**，从原候选目录读取历史。以下以流程工具自身为例。
 
 ```bash
-.venv/Scripts/python.exe -m pytest tests/ -q -n 6 --dist loadfile --basetemp=.tmp_pt_home
-cd connector && npm test && npm run typecheck
-cd dsh-plugin && npm run typecheck && npm test && npm run build
-cd rust && cargo fmt --check && cargo clippy -- -D warnings && cargo test
+.venv/Scripts/python.exe tools/release_check.py report
+.venv/Scripts/python.exe tools/release_check.py focused tests/test_release_check.py
 ```
 
 - `--basetemp` 一个字都不能省（Windows 上否则汇总行被吞、假 exit 1）；单 run 上限 6——
   `-n auto` 打满主机被岳叫停过，`--dist load` 会把同文件的测试对拆到不同 worker；
   多前场并行时各用各的 `.tmp_pt_<批名>`。
-- **日常小批不跑全量**：按任务书跑受影响测试 + 变异；全量与真机只在集成点/发布验收跑，
-  且先算影响面。**闸的范围按调用图算，不按「本批改了哪些文件」算**——2026-11-30 的教训：
+- L0 `quick` 点名直接用例，L1 `focused` 做关联回归和必要变异，L2 `release` 做补丁验证，
+  L3 `full` 需明确授权。环境修复只复测失败项和关联用例，用 `retry-failed <轮次>`，
+  无节点时点名组件或文件。原始失败保留，不能用 L1 覆盖 L3。同版再次全量须岳逐次明确批准。
+  **闸的范围按调用图算，不按「本批改了哪些文件」算**——2026-11-30 的教训：
   固定 149 文件子集漏掉了 `test_145d`，691 的行为改动因此一直没被发现。
 - **引擎证据三连**（改 `drawcompiler.py`/`placement.py`/`pagecompiler.py` 之后）：
   `evidence/548P126/replay/replay.py` → `.tmp_631b/refresh_provenance.py` →

@@ -334,6 +334,35 @@ def test_nominal_development_shape() -> None:
     assert roles.gaps == []
 
 
+def test_endpoint_indexes_keep_first_evidence_and_distinct_pins() -> None:
+    regulator = comp(
+        "U1", "LDO",
+        [("1", "VIN", "VIN"), ("2", "VOUT", "3V3"), ("3", "GND", "GND")],
+        mpn="REG-X",
+    )
+    inlet = comp("J1", "Supply", [("1", "VIN", "VIN"), ("2", "GND", "GND")])
+    output_header = comp(
+        "J2", "Supply", [("1", "VIN", "3V3"), ("2", "GND", "GND")]
+    )
+    load = comp(
+        "U2", "MCU",
+        [("1", "VCC", "3V3"), ("2", "VDD", "3V3"), ("3", "GND", "GND")],
+    )
+
+    roles = discover_power(
+        model(output_header, load, inlet, regulator),
+        library=PartLibrary(parts=[ldo_entry()]),
+    )
+
+    assert [(item.pin, item.net) for item in roles.sources] == [
+        ("J1.1", "VIN"), ("U1.2", "3V3"),
+    ]
+    assert "连接器 J1" in roles.sources[0].basis
+    assert [(item.pin, item.net) for item in roles.loads] == [
+        ("U1.1", "VIN"), ("U2.1", "3V3"), ("U2.2", "3V3"),
+    ]
+
+
 def test_positive_supply_named_ground_port_is_evidence_not_inlet() -> None:
     m = model(
         comp(

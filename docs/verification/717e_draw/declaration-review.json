@@ -1,0 +1,40 @@
+{
+  "production_changed": false,
+  "candidate_found": false,
+  "attempts": [
+    {
+      "mode": "default",
+      "stub": "auto",
+      "stubLaneReserve": false,
+      "ok": false,
+      "candidates": 0,
+      "failures": [
+        "net 'VCC_3V3' is named by a flag of its own on C5.1 at (125, 585) (069 sec.1), and no lead fits anywhere around that pad: every direction the ladder tries — the pad's own escape side first, then up, down and both across — lands the flag's glyph, its name row and their clearance on a part, a text row, another net's wire or the page's edge. The flag is not drawn on the pin instead: standing there its glyph opens across the run that leaves the pin and its name row prints over whatever is beside it, which is the shape 岳 read as a short on the landed page — 7 variant(s) were built and refused inside the budget (a finite search says 'not found inside the budget', never 'no solution')"
+      ]
+    },
+    {
+      "mode": "reserved-auto",
+      "stub": "auto",
+      "stubLaneReserve": true,
+      "ok": false,
+      "candidates": 0,
+      "failures": [
+        "net 'VCC_3V3' is named by a flag of its own on C5.1 at (125, 585) (069 sec.1), and no lead fits anywhere around that pad: every direction the ladder tries — the pad's own escape side first, then up, down and both across — lands the flag's glyph, its name row and their clearance on a part, a text row, another net's wire or the page's edge. The flag is not drawn on the pin instead: standing there its glyph opens across the run that leaves the pin and its name row prints over whatever is beside it, which is the shape 岳 read as a short on the landed page — 7 variant(s) were built and refused inside the budget (a finite search says 'not found inside the budget', never 'no solution')"
+      ]
+    },
+    {
+      "mode": "reserved-straight",
+      "stub": "straight",
+      "stubLaneReserve": true,
+      "ok": false,
+      "candidates": 0,
+      "failures": [
+        "net 'VCC_3V3' is named by a flag of its own on C5.1 at (125, 585) (069 sec.1), and no lead fits anywhere around that pad: every direction the ladder tries — the pad's own escape side first, then up, down and both across — lands the flag's glyph, its name row and their clearance on a part, a text row, another net's wire or the page's edge. The flag is not drawn on the pin instead: standing there its glyph opens across the run that leaves the pin and its name row prints over whatever is beside it, which is the shape 岳 read as a short on the landed page — 7 variant(s) were built and refused inside the budget (a finite search says 'not found inside the budget', never 'no solution')"
+      ]
+    }
+  ],
+  "conclusion": "paired BOOT0_N labels conflict with the existing C5.1 VCC flag seat in all three declared modes",
+  "not_global_unsat": "all attempts are bounded compiler results; no global no-solution claim",
+  "visual_review": "not run: no candidate",
+  "next_gap": "joint label/flag corridor selection, not another stub-mode retry"
+}

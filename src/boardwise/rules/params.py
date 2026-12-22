@@ -583,7 +583,23 @@ class ValueMpnMatch(FactsRule):
     one — cannot drift apart. Severity, verdict and the target are untouched by it:
     an intent states a *direction*, and A3 is where intent reaches grading.
     ``edit plan`` still refuses to build a plan without a direction being stated —
-    see ``cli._cmd_edit_plan_value``."""
+    see ``cli._cmd_edit_plan_value``.
+
+    **Opt-in strict nominal check for ordinary resistors** (068Q2f): the
+    amplitude waiver above is an oracle ruling, not a default to retune. A
+    caller that explicitly passes ``strict_resistors=True`` — directly or
+    through ``engines.review.run_review`` / ``rules_for`` — narrows only that
+    one reading: a non-shunt resistor whose value is not nominally close to
+    the decoded MPN skips the below-tolerance OK waiver and reaches the
+    existing contradiction path (including its anchor gate). The message
+    names the strict nominal comparison and the observed ratio instead of
+    claiming a multiple threshold was reached. Shunts keep their 1.5x band,
+    capacitors keep 25x, a missing/unparsable value or MPN stays UNKNOWN, an
+    uncorroborated unanchored reading stays UNKNOWN, and the closest-reading selection is
+    unchanged. In strict mode a below-tolerance resistor whose MPN offers
+    several *different* candidate readings is also UNKNOWN — with a missing
+    unique value code — rather than accusing on the nearest guess. The flag
+    is per-instance state, never module state."""
 
     id = "param-value-mpn-match"
     title = "The board's value field matches the MPN's decoded value"
@@ -601,6 +617,7 @@ class ValueMpnMatch(FactsRule):
         self,
         library=None,
         intent: IntentSource | None = None,
+        strict_resistors: bool = False,
     ) -> None:
         super().__init__(library)
         #: The design intent this reading was handed (091 A2a), or ``None`` for a
@@ -610,6 +627,10 @@ class ValueMpnMatch(FactsRule):
         #: where a contract lives (and which one) is the caller's question, not the
         #: rule's (`engines.review` builds the per-run instance).
         self.intent = intent
+        #: 068Q2f: per-run opt-in for the strict nominal check of ordinary
+        #: resistors. Default ``False`` leaves the 015 amplitude ruling exactly
+        #: as it was; a fresh instance carries the flag for one run only.
+        self.strict_resistors = bool(strict_resistors)
 
     def outcomes(self, model: DesignModel) -> list[Outcome]:
         return [row[0] for row in self._rows(model)]
@@ -773,6 +794,13 @@ class ValueMpnMatch(FactsRule):
                     else MPN_AMPLITUDE_TOLERANCE_R if kind == "resistor"
                     else MPN_AMPLITUDE_TOLERANCE_C
                 )
+                # 068Q2f: only an explicit per-run choice, and only an ordinary
+                # (non-shunt) resistor, steps over the below-tolerance OK
+                # waiver below. The default reading and every other kind keep
+                # exactly the rows they had.
+                strict = (
+                    self.strict_resistors and kind == "resistor" and not shunt
+                )
                 # ``min <= 0`` has no ratio: 0/0 is undefined and anything/0 is
                 # infinite, and neither is an amplitude a reader can judge. It
                 # stays a contradiction, as it always was.
@@ -787,7 +815,7 @@ class ValueMpnMatch(FactsRule):
                 below = (
                     ratio is not None and round(ratio, 9) < tolerance
                 )
-                if below:
+                if below and not strict:
                     ruling = (
                         "oracle ruling 2026-10-30, milliohm shunts only: a "
                         "0.1 Ω MPN against a 0.05 Ω board value is 2.00x and "
@@ -816,13 +844,69 @@ class ValueMpnMatch(FactsRule):
                         None,
                     ))
                     continue
-                amplitude = (
-                    f"{ratio:.2f}x apart, at or above the {tolerance:g}x "
-                    "tolerance"
-                    if ratio is not None else
-                    f"a zero side ({declared:.4g} vs {decoded:.4g} {unit}) "
-                    "leaves the ratio undefined, so no tolerance applies"
-                )
+                # 068Q2f: in strict mode a below-tolerance ordinary resistor
+                # normally steps over the OK waiver. When the MPN has more than
+                # one *different* legitimate reading, the nearest one alone is
+                # not a unique value code: do not accuse on a guess, withhold
+                # the row as UNKNOWN and name what is missing. Only this
+                # strict + below + ambiguous case changes; the default reading
+                # never enters here.
+                if (
+                    strict and below
+                    and len({value for value, _text, _anchor in candidates}) > 1
+                ):
+                    ambiguous_readings = " / ".join(
+                        f"{value:g} ({text})"
+                        for value, text, _anchor in candidates
+                    )
+                    rows.append((
+                        Outcome(
+                            rule_id=self.id,
+                            state="UNKNOWN",
+                            subject=comp.designator,
+                            message=(
+                                f"{comp.designator}: 严格标称核对"
+                                "（--strict-resistors）下，板值 "
+                                f"{declared:.4g} {unit} 与 MPN "
+                                f"{comp.mpn!r} 的最近读数 "
+                                f"{decoded:.4g} {unit} 相差 {ratio:.2f}x，"
+                                f"但该料号有多个不同读数（{ambiguous_readings}）"
+                                "——缺唯一值码，无法确定应按哪个读数判违，"
+                                "故不报警，留作 UNKNOWN"
+                            ),
+                            evidence=[
+                                f"{comp.designator} value {comp.value!r}",
+                                f"{comp.designator} mpn {comp.mpn!r}",
+                                *notation_evidence,
+                            ],
+                            missing_fact=(
+                                f"MPN {comp.mpn!r} 的唯一值码（候选读数："
+                                f"{ambiguous_readings}），才能做严格标称核对"
+                            ),
+                        ),
+                        None,
+                    ))
+                    continue
+                if strict:
+                    # The default message says "at or above the 3x tolerance";
+                    # in strict mode a 2.13x row never reached 3x, so quote the
+                    # measured ratio and the strict nominal comparison instead.
+                    strict_note = "严格标称核对（--strict-resistors）"
+                    amplitude = (
+                        f"{ratio:.2f}x apart，{strict_note}"
+                        if ratio is not None else
+                        f"a zero side ({declared:.4g} vs {decoded:.4g} {unit}) "
+                        "leaves the ratio undefined, so no tolerance applies；"
+                        f"{strict_note}"
+                    )
+                else:
+                    amplitude = (
+                        f"{ratio:.2f}x apart, at or above the {tolerance:g}x "
+                        "tolerance"
+                        if ratio is not None else
+                        f"a zero side ({declared:.4g} vs {decoded:.4g} {unit}) "
+                        "leaves the ratio undefined, so no tolerance applies"
+                    )
                 # 071 §1 C, the anchor gate (oracle ruling 2026-09-29). The
                 # reading may accuse the board only if the token states the value
                 # in a *code field* -- an E-96/厚声 code with its letter, the

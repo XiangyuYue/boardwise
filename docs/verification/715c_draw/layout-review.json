@@ -1,0 +1,123 @@
+{
+  "input_sha256": "099567ce41e196e6dbb085ac0f1b20b0b277d2b36cef6e3a9ffe488ff15b32f8",
+  "geometry_sha256": "e455773447f7971071b5cece4799c49d9d342afa947a51906215d579d1b6fee1",
+  "svg_sha256": "1fb6a752be72031494fd433e09253afec3cfdfa0709c37672f9f23f1ff1d3ba2",
+  "saved_verdict": "pass",
+  "saved_hard_violations": [],
+  "saved_grammar_findings": [
+    "[grammar-obligation-missing] circuitSpec.nets[VCC_5V]: power net 'VCC_5V' is drawn without a power flag — a rail is named by its own flag at the pin it supplies, and text alone leaves the reader chasing a name (069 sec.7)",
+    "[grammar-obligation-missing] circuitSpec.nets[VCC_3V3]: power net 'VCC_3V3' is drawn without a power flag — a rail is named by its own flag at the pin it supplies, and text alone leaves the reader chasing a name (069 sec.7)"
+  ],
+  "readability_hard_violations": [],
+  "readability_grammar_findings": [],
+  "wired_pin_count": 9,
+  "conductor_groups": [
+    [
+      "C1.1",
+      "U1.3"
+    ],
+    [
+      "C2.1",
+      "R1.1",
+      "U1.2"
+    ],
+    [
+      "C1.2",
+      "C2.2",
+      "R1.2",
+      "U1.1"
+    ]
+  ],
+  "p44": {
+    "P1": {
+      "functional_group": "VCC_5V→U1.3(IN)→U1.2(OUT)→VCC_3V3; C1 input, C2 output",
+      "C1_origin_to_U1.3": 105.0,
+      "C2_origin_to_U1.2": 105.0,
+      "status": "unverified"
+    },
+    "P2": {
+      "flags_by_net": {
+        "GND": 1
+      },
+      "missing_power_flags": [
+        "VCC_5V",
+        "VCC_3V3"
+      ],
+      "status": "unverified"
+    },
+    "P3": {
+      "segments": [
+        {
+          "index": 0,
+          "net": "VCC_5V",
+          "path": 90.0,
+          "direct": 90.0,
+          "excess": 0.0
+        },
+        {
+          "index": 1,
+          "net": "VCC_3V3",
+          "path": 190.0,
+          "direct": 180.0,
+          "excess": 10.0
+        },
+        {
+          "index": 2,
+          "net": "VCC_3V3",
+          "path": 5.0,
+          "direct": 5.0,
+          "excess": 0.0
+        },
+        {
+          "index": 3,
+          "net": "GND",
+          "path": 380.0,
+          "direct": 380.0,
+          "excess": 0.0
+        },
+        {
+          "index": 4,
+          "net": "GND",
+          "path": 150.0,
+          "direct": 130.0,
+          "excess": 20.0
+        },
+        {
+          "index": 5,
+          "net": "GND",
+          "path": 10.0,
+          "direct": 10.0,
+          "excess": 0.0
+        },
+        {
+          "index": 6,
+          "net": "GND",
+          "path": 25.0,
+          "direct": 25.0,
+          "excess": 0.0
+        }
+      ],
+      "largest_excess": 20.0,
+      "status": "unverified"
+    },
+    "P4": {
+      "origin_span": [
+        370.0,
+        20.0
+      ],
+      "status": "unverified"
+    }
+  },
+  "notes": [
+    "compiled by boardwise-drawcompiler/1: spacing=1.5 pose-variant=0 covered pad rows; axis row, grid 5",
+    "references are the CircuitSpec's own ids: an offline plan has not landed, so the designator is assigned when it does",
+    "net VCC_5V: collinear trunk: one straight wire, no bend",
+    "net VCC_3V3: trunk between the two farthest pins, then L-attachments",
+    "net GND: trunk between the two farthest pins, then L-attachments",
+    "downgrade: net VCC_5V: its class (power) says it is stated by a flag, and the library carries no flag symbol 'PWR-VCC_5V' — its rail is drawn with the net's name on the wire itself and **no symbol of its own**. The drawing you are authorising has no flag for this net",
+    "downgrade: net VCC_3V3: its class (power) says it is stated by a flag, and the library carries no flag symbol 'PWR-VCC_3V3' — its rail is drawn with the net's name on the wire itself and **no symbol of its own**. The drawing you are authorising has no flag for this net",
+    "net GND: a ground rail is stated by one symbol of its own — hung at (490, 665) by a 25-unit vertical run off the rail at its far end beside R1.2 (201A sec.1, 088b sec.1); the pads are joined by the rail, so no pad needs a mark of its own",
+    "Re-seated reference and value rows covering both pads of C1, C2"
+  ],
+  "visual_review": "required"
+}

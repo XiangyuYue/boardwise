@@ -1,0 +1,37 @@
+{
+  "reviewOk": true,
+  "verify": "PASSED",
+  "hardViolations": [],
+  "softFloor": [],
+  "collinear": [],
+  "crossings": [],
+  "junctionsAfter": [
+    [
+      "FB_SENSE",
+      1005.0,
+      335.0
+    ]
+  ],
+  "junctionsOk": true,
+  "pinEscapesOk": true,
+  "auditAfter": {
+    "required": 32,
+    "nc": 2,
+    "rows": 34,
+    "missing": [],
+    "extra": [],
+    "unwired": [],
+    "wiredNc": [],
+    "partitionEqual": true,
+    "pinsNotInSpec": []
+  },
+  "l10After": {
+    "anchor": [
+      990.0,
+      305.0
+    ],
+    "net": "LED_K",
+    "textBox": null
+  },
+  "visual": "unverified"
+}

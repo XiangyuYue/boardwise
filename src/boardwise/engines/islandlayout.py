@@ -83,7 +83,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field, replace
-from typing import Iterable, Mapping, Sequence
+from typing import TYPE_CHECKING, Iterable, Mapping, Sequence
 
 from ..core.circuitspec import CircuitSpec
 from ..core.islands import LayoutIsland, cross_island_nets
@@ -106,9 +106,12 @@ from ..core.partkind import (
     classify_part,
 )
 from ..core.presentationspec import (
+    PART_TEXT_SIDES,
+    PathAttachment,
     PresentationPath,
     PresentationSpec,
     SeriesBranch,
+    TEXT_PLACEMENT_NATIVE,
     UserLock,
 )
 from ..core.symbolprofile import (
@@ -141,6 +144,9 @@ from ..core.netdomains import domain_of
 #: Imported from the engine that owns it rather than restated here — a second
 #: number for "the same point" is how the generator and the proof drift apart.
 from . import patchpin
+
+if TYPE_CHECKING:
+    from .grammar.base import GrammarResult
 
 __all__ = [
     "ISLAND_LAYOUT_KIND",
@@ -1118,6 +1124,107 @@ def _parallel_decap_arms(
     return arms
 
 
+@dataclass(frozen=True)
+class _OutputBranch:
+    """A declared series path with two equal drops to the source return."""
+
+    source: str
+    rail: str
+    follower: str
+    out: tuple[float, float]
+    poses: Mapping[str, SymbolPose]
+
+
+def _output_branch(
+    chain_arms: Sequence[_ChainArm], decap_arms: Sequence[_ChainArm], *,
+    services: Mapping[str, _Service | None], decaps: Mapping[str, tuple[str, str]],
+    facts: IslandFacts, side_preferences: Mapping[str, str],
+    book: Mapping[str, SymbolProfile], circuit: CircuitSpec,
+    anchor: str, anchor_pose: SymbolPose,
+) -> _OutputBranch | None:
+    """Only turn an unambiguous part-first chain with a matching parallel return.
+
+    The normal service direction would send the follower back along the first
+    branch's supply pin. Check the legal poses and the actual terminal spans
+    before committing to a common pair of rails. Other services keep their axes.
+    """
+    side = side_preferences.get("output")
+    if (not decap_arms or side not in ("left", "right")
+            or side_preferences.get("power") != "top"
+            or side_preferences.get("gnd") != "bottom"):
+        return None
+    out = _PIN_AXIS[side]
+    up, down = _PIN_AXIS["up"], _PIN_AXIS["down"]
+    by_path: dict[str, list[_ChainArm]] = {}
+    for arm in chain_arms:
+        by_path.setdefault(arm.id, []).append(arm)
+
+    def profile(part: str) -> SymbolProfile:
+        return book[circuit.part(part).symbol_ref]
+
+    def faces(symbol: SymbolProfile, pin: str, pose: SymbolPose, axis: tuple[float, float]) -> bool:
+        # Quarter turns leave a small cosine residue on the perpendicular axis.
+        dx, dy = _pin_outward(symbol, pin, pose)
+        return dx * axis[0] + dy * axis[1] == 1.0
+
+    found = []
+    for arms in by_path.values():
+        if len(arms) != 2 or arms[0].parts[1] != arms[1].parts[0]:
+            continue
+        source, series = arms[0].parts
+        rail = arms[1].parts[1]
+        followers = [a.parts[1] for a in decap_arms if a.parts[0] == rail
+                     and a.middle_net == arms[1].middle_net]
+        if len(followers) != 1 or rail not in decaps:
+            continue
+        follower = followers[0]
+        supply, ground = decaps[rail]
+        if (supply != arms[1].middle_net or decaps.get(follower) != decaps[rail]
+                or facts.pin_count[source] < ANCHOR_MIN_PINS or facts.pin_count[series] != 2
+                or facts.cls_of.get(arms[0].middle_net) in ("power", "gnd")):
+            continue
+        first, second = services.get(source), services.get(series)
+        third, fourth = services.get(rail), services.get(follower)
+        if (first is None or first.parent != anchor
+                or second is None or second.parent != source or second.net_id != arms[0].middle_net
+                or third is None or third.parent != series or third.net_id != supply
+                or fourth is None or fourth.parent != rail or fourth.net_id != supply
+                or not faces(profile(anchor), first.parent_pin.pin, anchor_pose, up)):
+            continue
+        poses = {}
+        drops = []
+        for part, service, direction in ((source, first, (-out[0], 0.0)),
+                                         (series, second, (-out[0], 0.0)),
+                                         (rail, third, up), (follower, fourth, up)):
+            symbol = profile(part)
+            number = service.own_pin.pin
+            pose = _facing_pose(symbol, number, direction)
+            if not faces(symbol, number, pose, direction):
+                break
+            poses[part] = pose
+            if part == series:
+                if not faces(symbol, third.parent_pin.pin, pose, out):
+                    break
+                continue
+            high = second.parent_pin.pin if part == source else number
+            low = [p.pin for p in facts.net_pins_here.get(ground, ()) if p.part_id == part]
+            if (len(low) != 1 or not faces(symbol, low[0], pose, out if part == source else down)
+                    or (part == source and not faces(symbol, high, pose, out))):
+                break
+            top_pin, bottom_pin = symbol.pin(high), symbol.pin(low[0])
+            if top_pin is None or bottom_pin is None:
+                break
+            x, y = _posed_point(top_pin.tip, pose, (0.0, 0.0))
+            xx, yy = _posed_point(bottom_pin.tip, pose, (0.0, 0.0))
+            if x != xx or y <= yy:
+                break
+            drops.append(y - yy)
+        else:
+            if len(set(drops)) == 1:
+                found.append(_OutputBranch(source, rail, follower, out, poses))
+    return found[0] if len(found) == 1 else None
+
+
 def _arm_name(branch: SeriesBranch | _ChainArm) -> str:
     """How a refusal names the arm: the key the document actually wrote it under.
 
@@ -1285,6 +1392,29 @@ class IslandUserLockError(IslandAttachmentError):
     catch.  The detail text names ``presentationSpec.userLocks[…]`` itself, so
     the reader is sent to the lock rather than to ``mainPaths[].attachments``.
     """
+
+
+class IslandTextSeatError(IslandAttachmentError):
+    """A stated ``partTexts`` side this island cannot honour (068d).
+
+    ``partTexts`` is the document's own answer to "where does this part's
+    reference and value sit", and on the flyback the answer matters: the
+    transformer's declared anchor puts its type number across its own pins, so
+    the old pass hid the row.  A side no rung of the compiler's ladder can seat,
+    or a symbol with no declared row to move, is refused **by name** rather than
+    silently drawn back at the anchor — the same reading as
+    :class:`IslandUserLockError`, and the same class the page path already turns
+    into a named ``presentation-poor`` refusal.
+    """
+
+    #: What ``drawcompiler``'s island catch names when this error reaches it: a
+    #: stated side is not an attachment, and the reader must be sent to the key
+    #: that actually decided.
+    subject = "partTexts"
+    action = (
+        "Check the symbol's native text anchors and choose a clear side for "
+        "the named part in partTexts."
+    )
 
 
 def _seat_attachments(
@@ -2045,6 +2175,11 @@ def place_service_tree(
                 "「两个中心并排、各自带着自己的跨岛名」, not a scatter)"
             )
 
+    branch = _output_branch(
+        chain_arms, decap_arms, services=services, decaps=decaps, facts=facts,
+        side_preferences=side_preferences or {}, book=book, circuit=circuit,
+        anchor=anchor, anchor_pose=poses[anchor],
+    )
     # -- 2. every served part's pose: its serving pin faces the pin it serves.
     for part_id in order:
         service = services[part_id]
@@ -2052,6 +2187,9 @@ def place_service_tree(
             continue
         parent_profile = book[circuit.part(service.parent).symbol_ref]
         d = _pin_outward(parent_profile, service.parent_pin.pin, poses[service.parent])
+        if branch is not None and part_id in branch.poses:
+            poses[part_id] = branch.poses[part_id]
+            continue
         poses[part_id] = _facing_pose(
             book[circuit.part(part_id).symbol_ref], service.own_pin.pin,
             (-d[0], -d[1]),
@@ -2105,7 +2243,8 @@ def place_service_tree(
             continue
         parent_profile = book[circuit.part(service.parent).symbol_ref]
         d = _pin_outward(parent_profile, service.parent_pin.pin, poses[service.parent])
-        axis = (-d[1], d[0])
+        axis = (branch.out if branch is not None and part_id in (branch.rail, branch.follower)
+                else (-d[1], d[0]))
         box = _part_box(profile, poses[part_id], (0.0, 0.0))
         spans[part_id] = max(
             abs(box[2] - box[0]) * abs(axis[0]) + abs(box[3] - box[1]) * abs(axis[1]),
@@ -2226,6 +2365,20 @@ def place_service_tree(
         lead, lead_note = _lead(
             parent_profile, service.parent_pin.pin, profile, service.own_pin.pin, budget,
         )
+        if branch is not None and part_id in (branch.source, branch.rail, branch.follower):
+            # Position the actual supply tip on the rail. Keep the ordinary
+            # channel ladder and body checks for every subsequent step.
+            own = profile.pin(service.own_pin.pin)
+            assert own is not None
+            dx, dy = _posed_point(own.tip, poses[part_id], (0.0, 0.0))
+            tip = (tip[0] - dx, tip[1] - dy)
+            if part_id == branch.source:
+                tip = (tip[0] + branch.out[0] * lead, tip[1])
+            else:
+                d = branch.out
+                if part_id == branch.follower:
+                    previous = rows[branch.rail][0]
+                    lead = max(lead, _snap_up(pair_pitch(previous, key), budget.grid))
         # 532: and the lead has to clear the part's **own rows** as well.  A row is
         # printed at the symbol's declared offset, and the offset can point back
         # toward the pin the part serves: the flyback's 220uF SMD at rot 90 mirrored
@@ -3541,6 +3694,7 @@ def island_blocks(
     *,
     budget: IslandBudget | None = None,
     series: Sequence[SeriesBranch] = (),
+    _feedback: IslandBlock | None = None,
 ) -> list[IslandBlock]:
     """Every island of a presentation, each in its own local frame.
 
@@ -3563,15 +3717,33 @@ def island_blocks(
     # out, so the page cannot silently drop one (`_refuse_unheld_locks`).
     locks = list(presentation.user_locks)
     _refuse_unheld_locks(circuit, subgraphs, locks)
+    #: 068d: the document's own text switch, read once here and handed to every
+    #: island — a ``native-attr`` page's flags may not be seated where that
+    #: switch's own ruler refuses the lead (see :func:`_name_one_net`).
+    native_text = (
+        getattr(presentation, "text_placement", "") == TEXT_PLACEMENT_NATIVE
+    )
     blocks: list[IslandBlock] = []
     for subgraph in subgraphs:
         held = set(subgraph.parts)
-        block = layout_island(
-            circuit, subgraph, book, budget=budget, series=series,
-            main_paths=presentation.main_paths,
-            side_preferences=side_preferences_for(presentation, subgraph.group),
-            user_locks=[lock for lock in locks if lock.part_id in held],
-        )
+        if _feedback is not None and _feedback.island_id == subgraph.island_id:
+            block = _feedback
+        else:
+            block = layout_island(
+                circuit, subgraph, book, budget=budget, series=series,
+                main_paths=presentation.main_paths,
+                side_preferences=side_preferences_for(presentation, subgraph.group),
+                user_locks=[lock for lock in locks if lock.part_id in held],
+                **({"native_text": True} if native_text else {}),
+                # 068d: the document's `partTexts` sides travel with the same switch,
+                # stated only when there is something to state — a page with no
+                # declared side hands the placer the keyword list it always had.
+                **(
+                    {"part_texts": dict(getattr(presentation, "part_texts", {}))}
+                    if native_text and getattr(presentation, "part_texts", None)
+                    else {}
+                ),
+            )
         name = names.get(subgraph.island_id)
         if name:
             block.notes.insert(0, island_name_note(subgraph.island_id, name))
@@ -4252,10 +4424,12 @@ def island_page(
     *,
     budget: IslandBudget | None = None,
     page_budget: PageBudget | None = None,
+    _feedback: IslandBlock | None = None,
 ) -> PackedPage:
     """The whole multi-island page: layout every island, then pack them."""
     return pack_islands(
-        island_blocks(circuit, presentation, profiles, budget=budget),
+        island_blocks(circuit, presentation, profiles, budget=budget,
+                      **({'_feedback': _feedback} if _feedback is not None else {})),
         budget=page_budget,
     )
 
@@ -4273,6 +4447,8 @@ def layout_island(
     main_paths: Sequence[PresentationPath] = (),
     side_preferences: Mapping[str, str] | None = None,
     user_locks: Sequence[UserLock] = (),
+    native_text: bool = False,
+    part_texts: Mapping[str, str] | None = None,
 ) -> IslandBlock:
     """One island's local picture: every part beside the pin it serves, then wired.
 
@@ -4296,6 +4472,17 @@ def layout_island(
     page lock, a dangling part, another island's part, a duplicate lock and a
     rotation the symbol cannot draw are refused by name; with no lock the block
     is byte for byte the drawing it was before this parameter existed.
+
+    068d: ``native_text`` is the document's ``textPlacement == "native-attr"``
+    switch (passed in: this module holds no `PresentationSpec`).  It adds one
+    rule — a flag's own lead may not cross its own glyph, asked through
+    :func:`_flag_lead_offends` — and ``False`` draws exactly the old block.
+
+    068d: ``part_texts`` is that document's ``partTexts`` map.  Under the switch
+    a part the map names has its rows **moved to the stated side** by
+    :func:`_seat_stated_texts` instead of being read off the symbol's own
+    anchors; a part it does not name keeps the anchor rows it always had, and
+    with no map the block is byte for byte the drawing it was.
     """
     budget = budget or IslandBudget()
     book = {str(key): value for key, value in profiles.items()}
@@ -4307,6 +4494,17 @@ def layout_island(
         series=series, main_paths=main_paths,
         side_preferences=side_preferences, user_locks=user_locks,
     )
+    return _placed_island(circuit, subgraph, book, facts, anchor, placement, budget,
+                          main_paths, native_text=native_text, part_texts=part_texts)
+
+
+def _placed_island(
+    circuit: CircuitSpec, subgraph: IslandSubgraph, book: Mapping[str, SymbolProfile],
+    facts: IslandFacts, anchor: str, placement: _Placement, budget: IslandBudget,
+    main_paths: Sequence[PresentationPath], *, native_text: bool = False,
+    part_texts: Mapping[str, str] | None = None,
+) -> IslandBlock:
+    """Wire and label the declared subgraph once its poses are known."""
     origins = placement.origins
     poses = placement.poses
     ring = [anchor, *subgraph.bfs_order(anchor)]
@@ -4315,6 +4513,15 @@ def layout_island(
         part_id: _part_box(book[circuit.part(part_id).symbol_ref],
                            poses[part_id], origins[part_id])
         for part_id in ring
+    }
+    #: 068d: the document's stated text side, kept to this island's own parts —
+    #: the map speaks about the whole document and each block moves only its own.
+    #: A side is honored only under the native switch, because it is the landing
+    #: step that writes those boxes through the host's attribute API.
+    stated_texts: dict[str, str] = {
+        part_id: side
+        for part_id, side in (part_texts or {}).items()
+        if native_text and side and part_id in extents
     }
     #: The body each part draws, through the pose it was placed with — computed
     #: once here and used twice: the text gate's `obstacles` (a body text may not
@@ -4411,8 +4618,17 @@ def layout_island(
                hidden_values=placement.hidden_values)
     _add_boundary_names(
         block, subgraph, tips, poses, book, circuit, field, extents, budget, drawn,
+        native_text=native_text,
     )
     _drop_pressed_texts(block, circuit, book)
+    # 068d, after the pressed pass and before the decap account: every obstacle
+    # the page carries is on the block by now (names, flags, conductors, the
+    # host's own name rows), so a stated side is measured against the page it
+    # will land on rather than against a half-built one.
+    _seat_stated_texts(
+        block, stated_texts, circuit, book, extents, part_rows, ring,
+        origins=origins, poses=poses,
+    )
     _account_decap(facts, subgraph, anchor, placement, circuit, book, block, budget)
 
     wired = len(subgraph.wired_nets)
@@ -4439,6 +4655,190 @@ def layout_island(
             "of those pins is the whole of what this island contributes."
         )
     return block
+
+
+def _feedback_return_hint(
+    circuit: CircuitSpec, presentation: PresentationSpec,
+    book: Mapping[str, SymbolProfile], binding: GrammarResult,
+    feedback_parts: set[str],
+) -> PresentationPath | None:
+    """Align one unclaimed return neighbour when estimating feedback poses.
+
+    The neighbour shares ground only. Its other terminal stays on its own net.
+    """
+    opto = binding.parts_of('opto')
+    comp = binding.parts_of('compensation')
+    pgnd, ground = binding.net_of('pgnd'), binding.net_of('sec-gnd')
+    if (len(opto) != 1 or len(comp) != 1 or not pgnd or not ground
+            or pgnd == ground or circuit.net(pgnd).cls != 'gnd' or circuit.net(ground).cls != 'gnd'):
+        return None
+    opto_id, comp_id = opto[0], comp[0]
+    if not {opto_id, comp_id} <= feedback_parts:
+        return None
+
+    def pins(part_id: str) -> tuple[str, ...]:
+        part = circuit.part(part_id)
+        profile = book.get(part.symbol_ref) if part is not None else None
+        return () if profile is None else tuple(
+            f'{part_id}.{pin.number}' for pin in profile.pins
+        )
+
+    opto_pins, comp_pins = set(pins(opto_id)), set(pins(comp_id))
+    if len(comp_pins) != 2 or not opto_pins.intersection(circuit.net(pgnd).members):
+        return None
+    links = [
+        net for net in circuit.nets
+        if net.cls == 'signal' and len(net.members) == 2
+        and len(set(net.members) & opto_pins) == 1
+        and len(set(net.members) & comp_pins) == 1
+    ]
+    if len(links) != 1:
+        return None
+    comp_signal = links[0]
+    on_signal = set(comp_signal.members) & comp_pins
+    if any(circuit.net_of_pin(pin) != pgnd for pin in comp_pins - on_signal):
+        return None
+
+    # Count every competing return first, including parts claimed by other roles.
+    tied = [
+        part for part in feedback_parts - {opto_id, comp_id}
+        if any(circuit.net_of_pin(pin) == pgnd for pin in pins(part))
+    ]
+    if len(tied) != 1 or any(item.part_id == tied[0] for item in binding.bindings):
+        return None
+    ret = tied[0]
+    ret_pins = pins(ret)
+    on_pgnd = [pin for pin in ret_pins if circuit.net_of_pin(pin) == pgnd]
+    if len(ret_pins) != 2 or len(on_pgnd) != 1:
+        return None
+    ret_pin = next(pin for pin in ret_pins if pin != on_pgnd[0])
+    ret_net_id = circuit.net_of_pin(ret_pin)
+    ret_net = circuit.net(ret_net_id) if ret_net_id else None
+    if (ret_net is None or ret_net.cls != 'signal'
+            or len(ret_net.members) != 1 or ret_net.members[0] != ret_pin):
+        return None
+
+    reserved = {f'part:{opto_id}', f'part:{comp_id}', f'part:{ret}',
+                f'net:{comp_signal.id}', f'net:{ret_net.id}'}
+    if any(reserved.intersection(path.chain) or path.id == 'feedback-return-hint'
+           for path in (*presentation.main_paths, *presentation.feedback_paths)):
+        return None
+    return PresentationPath(
+        id='feedback-return-hint',
+        chain=[f'part:{opto_id}', f'net:{comp_signal.id}', f'part:{comp_id}',
+               f'net:{pgnd}', f'part:{ret}'],
+    )
+
+
+def flyback_feedback_block(
+    circuit: CircuitSpec, presentation: PresentationSpec, book: Mapping[str, SymbolProfile],
+    binding: GrammarResult, budget: IslandBudget,
+) -> IslandBlock | None:
+    """Estimate two local rows for a single, already bound flyback core.
+
+    The divider's third pin is a pose hint only. Its temporary attachment and
+    the subgroups' boundary names never enter the final island's wiring.
+    """
+    p = presentation
+    if (len(p.modules) != 1 or p.modules[0].branch_order or p.modules[0].free_parts
+            or p.user_locks or p.text_placement or p.part_texts or p.series_branches
+            or p.panel_groups or p.service_groups or p.service_layout or p.port_roles
+            or p.direct_wiring_obligations or p.local_label_obligations or p.feedback_paths
+            or p.flow or p.module_order or p.module_columns or p.page_arrangement
+            or p.flag_lead_limit or p.gnd_cluster_radius or p.rail_cluster_radius
+            or p.flag_share_groups or p.shared_parts or any(q.attachments for q in p.main_paths)):
+        return None
+    transformer = binding.parts_of('transformer')
+    amp = binding.parts_of('error-amp')
+    opto = binding.parts_of('opto')
+    divider = binding.parts_of('feedback-divider')
+    caps = binding.parts_of('output-caps')
+    rectifier = binding.parts_of('sec-D')
+    if (len(transformer) != 1 or len(amp) != 1 or len(opto) != 1 or len(rectifier) != 1
+            or len(divider) != 2 or len(caps) != 2):
+        return None
+    power = {*transformer, *binding.parts_of('switch'), *binding.parts_of('sense'), *rectifier, *caps}
+    islands = presentation.effective_islands()
+    core = next((i for i in islands if transformer[0] in i.parts), None)
+    if (core is None or core.kind != 'core' or core.owner != transformer[0]
+            or not power | {*amp, *opto, *divider} <= set(core.parts)):
+        return None
+    sides = side_preferences_for(presentation, core.group)
+    if (sides.get('input'), sides.get('output'), sides.get('power'), sides.get('gnd')) != (
+            'left', 'right', 'top', 'bottom'):
+        return None
+    other = set(core.parts) - power
+    rail, middle, ground = (binding.net_of(role) for role in ('vout', 'fb-sense', 'sec-gnd'))
+    if not all((rail, middle, ground)):
+        return None
+    paths = presentation.main_paths
+    taps = [q for q in paths if q.chain == [f'net:{rail}', f'part:{divider[0]}', f'net:{middle}',
+                                            f'part:{divider[1]}', f'net:{ground}']]
+    output = [q for q in paths if len(q.chain) == 5 and q.chain[:4] == [
+        f'part:{transformer[0]}', f"net:{binding.net_of('secondary-node')}",
+        f'part:{rectifier[0]}', f'net:{rail}'] and q.chain[4] in {f'part:{k}' for k in caps}]
+    if len(taps) != 1 or len(output) != 1:
+        return None
+    # A stated cross-row chain or an additional shared signal needs its own
+    # geometry. The supply and returns are the only links these rows can share.
+    for path in paths:
+        parts = {s[5:] for s in path.chain if s.startswith('part:')}
+        if parts & power and parts & other:
+            return None
+    graph = island_subgraph(circuit, core, cross_island_nets(circuit, islands))
+    facts = _facts(graph, circuit, book)
+    for net, pins in facts.net_pins_here.items():
+        parts = {p.part_id for p in pins}
+        if parts & power and parts & other and facts.cls_of[net] not in ('power', 'gnd'):
+            return None
+    pins = facts.net_pins_here.get(middle, ())
+    if (len(pins) != 3 or len(circuit.net(middle).members) != 3
+            or {p.part_id for p in pins} != {*divider, *amp}
+            or any(facts.pin_count[k] != 2 for k in divider)):
+        return None
+    foot = next(p for p in pins if p.part_id == amp[0])
+    hint = PathAttachment(foot.part_id, foot.pin, sides['power'])
+    local_paths = [replace(q, attachments=[hint]) if q is taps[0] else q for q in paths]
+    return_hint = _feedback_return_hint(circuit, p, book, binding, other)
+    # Separate projections are only used to compute the two pose sets and
+    # their envelopes. Use the existing cross-net calculation for both.
+    rows = [replace(core, id=f'{core.id}-row-{index}', parts=[k for k in core.parts if k in group])
+            for index, group in enumerate((power, other))]
+    rest = [i for i in islands if i is not core]
+    if any(i.id == row.id for row in rows for i in rest):
+        return None
+    cross = cross_island_nets(circuit, [*rest, *rows])
+    estimates = []
+    for row in rows:
+        local = island_subgraph(circuit, row, cross)
+        view = _facts(local, circuit, book)
+        centre = anchor_of(view, local)
+        if row is rows[1] and centre != opto[0]:
+            return None
+        row_paths = (
+            (*local_paths, return_hint)
+            if row is rows[1] and return_hint is not None else local_paths
+        )
+        placed = place_service_tree(view, local, centre, book=book, circuit=circuit, budget=budget,
+                                    main_paths=row_paths, side_preferences=sides)
+        bounds = _placed_island(circuit, local, book, view, centre, placed, budget, local_paths).bbox()
+        estimates.append((placed, bounds))
+    (lower, lo), (upper, hi) = estimates
+    # Put the optocoupler just inside the output envelope, leaving the
+    # right-hand lane clear for the continuous secondary return.
+    dx = _snap_down(lo[2], budget.grid)
+    dy = _snap_up(lo[3] - hi[1] + budget.channel, budget.grid)
+    origins = dict(lower.origins)
+    origins.update({k: (x + dx, y + dy) for k, (x, y) in upper.origins.items()})
+    anchor = anchor_of(facts, graph)
+    ax, ay = origins[anchor]
+    combined = _Placement(
+        origins={k: (x - ax, y - ay) for k, (x, y) in origins.items()},
+        poses=lower.poses | upper.poses, rows=lower.rows | upper.rows,
+        hidden_values=lower.hidden_values | upper.hidden_values,
+        notes=[f'flyback feedback above rectifier in island {core.id!r}, tap at {foot}'],
+    )
+    return _placed_island(circuit, graph, book, facts, anchor, combined, budget, paths)
 
 
 # --------------------------------------------------------------------- poses
@@ -5031,6 +5431,7 @@ def _wire_net(
             foreign=[(name, item) for name, item in drawn if name != net.net_id],
             own=(str(first),) if second is None else (str(first), str(second)),
             net_id=net.net_id,
+            same_net=tuple(str(pin) for pin in pinned),
         )
         if second is None and (routed is None or routed[1] != 1):
             detail = "; ".join(routed[2]) if routed else "no straight route"
@@ -5186,6 +5587,7 @@ def _route(
     foreign: Sequence[tuple[str, Sequence[tuple[float, float]]]] = (),
     own: Sequence[str] = (),
     net_id: str = "",
+    same_net: Sequence[str] = (),
 ) -> tuple[list[tuple[float, float]], int, list[str]] | None:
     """The best Manhattan path from ``start`` to ``end``, and what "best" means.
 
@@ -5218,7 +5620,7 @@ def _route(
       gate (`wire-through-body` is a hard violation, `readability.py`).  T3
       exists so a failure can be read, not so a page can pass.
 
-    **The keys**, in order (lower is better) — fourteen slots, and the list is the
+    **The keys**, in order (lower is better) — fifteen slots, and the list is the
     tuple the loop below actually builds::
 
         1 (crossings)          # a wire through a part: wire-through-body, S-10
@@ -5239,7 +5641,9 @@ def _route(
                                # zero-clearance line the host's two-decimal
                                # landing turns into a conductor inside the row
        13 (row_hits)           # the host's own name row, printed over a part
-       14 (length)             # and only here does length matter
+        14 (length)             # and only here does length matter
+        15 (lead_crossings)     # strict interior crossing of a foreign pin lead;
+                                # an exact-tie key only, never traded for any cost
 
     Key 3 is the one that was missing: ``foreign_overlap`` reads collinear runs
     only (:func:`_run_overlap` returns ``0.0`` the moment the runs are not
@@ -5291,6 +5695,13 @@ def _route(
     ``(net name, path)``: the names are carried so a T2/T3 note can name the net
     whose conductor was crossed instead of saying "something".
 
+    ``same_net`` is every pin of the net routed on this island, because a
+    multi-pin net's other pins are not in ``own``. Its leads are not foreign.
+    ``lead_crossings`` is appended after every existing key, including length:
+    it breaks an exact tie in favour of a candidate that avoids a perpendicular,
+    strictly interior crossing of another net's drawn pin lead. It can never
+    buy a shorter wire, fewer bends, fewer crossings or a lower tier.
+
     ``None`` is returned when no candidate is Manhattan (:func:`_tidy`), when
     every one of them needs more than :data:`ROUTE_MAX_BENDS` bends, and — 711C —
     when a **near-zero detour was not offered** (:func:`_near_zero_end_run`) and
@@ -5335,6 +5746,7 @@ def _route(
 
     mine = {str(key) for key in own}
     mine_parts = {key.partition(".")[0] for key in mine}
+    same_pins = {str(key) for key in same_net} if same_net else mine
     #: Rows the **host** will print on the links already drawn — this net's own
     #: earlier ones and every other net's.  They are obstacles for the row this
     #: candidate will bring with it, for the same reason every other pair of
@@ -5421,6 +5833,11 @@ def _route(
             _run_overlap(*run, lead[0], lead[1])
             for _key, lead in field.leads
             for run in runs
+        )
+        lead_crossings = sum(
+            1 for key, (a, b) in field.leads
+            if key not in same_pins
+            and any(_true_crossing(*run, a, b) for run in runs)
         )
         # 700O: the same measurement, kept **per lead**, so a route that has to
         # be retained can name the pin whose line it rides.  Computed only when
@@ -5525,7 +5942,7 @@ def _route(
             crossings, landing + pin_hits, true_crossings, own_tees, extent_hits,
             text_hits,
             _bends(clean), foreign_overlap, lead_overlap, doubled,
-            grazes, row_chords, row_hits, _length(clean),
+            grazes, row_chords, row_hits, _length(clean), lead_crossings,
         )
 
         complaints: list[str] = []
@@ -5997,6 +6414,7 @@ def _add_boundary_names(
     extents: Mapping[str, Box],
     budget: IslandBudget,
     drawn: Sequence[tuple[str, list[tuple[float, float]]]] = (),
+    native_text: bool = False,
 ) -> None:
     """One **name** per crossing blob — a flag for a rail, a label for a signal.
 
@@ -6157,6 +6575,7 @@ def _add_boundary_names(
                 single_pin=single_pin, attach_hint=attach,
                 statement_boxes=statement_boxes,
                 statement_gap=SOFT_FLOOR_TEXT_GAP,
+                native_text=native_text,
             )
             if clear:
                 break
@@ -6178,8 +6597,8 @@ def _add_boundary_names(
             del foreign_runs[mark[8]:]
             del statement_boxes[mark[9]:]
         if not clear:
-            # No end had a clear way out: put the outward end's own least-damaging
-            # answer back, which is the one the module's note is about.
+            # All ends blocked. The outward end may still be able to turn a
+            # flag before the obstacle. Otherwise keep its original fallback.
             _name_one_net(
                 block, net, pins, tips=tips, poses=poses, book=book,
                 circuit=circuit, field=field, others=others, budget=budget,
@@ -6188,6 +6607,7 @@ def _add_boundary_names(
                 single_pin=single_pin,
                 statement_boxes=statement_boxes,
                 statement_gap=SOFT_FLOOR_TEXT_GAP,
+                native_text=native_text,
             )
 
 def _stub_leg_hits(
@@ -6318,6 +6738,7 @@ def _name_one_net(
     attach_hint: IslandPin | None = None,
     statement_boxes: list[tuple[str, Box]] | None = None,
     statement_gap: float = 0.0,
+    native_text: bool = False,
 ) -> bool:
     """One net's name at this island's own end of it — a flag or a label.
 
@@ -6351,6 +6772,12 @@ def _name_one_net(
     ends one at a time (532, :func:`_boundary_ends`) and rolls this call back when
     the answer is no, which is only possible if the answer is stated rather than
     left in a note.
+
+    **068d:** a seat is also judged against its **own** lead.  The nine keys only
+    compare `box` with the *other* things on the island, so a horizontal stub into
+    an upright flag (712I: `HVDC`, `SEC_GND`) was called clear and the gate refused
+    the island.  Under ``native_text`` such a seat is not a way out, nor the
+    fallback while any other seat exists.
     """
     pinned = [pin for pin in pins if pin in tips]
     if not pinned:
@@ -6437,6 +6864,10 @@ def _name_one_net(
         for step in range(budget.slot_rungs)
     )
     best: tuple[tuple[float, ...], tuple[tuple[float, float], tuple[float, float], Box, float]] | None = None
+    #: 068d: the least-damaging seat whose **own lead** the native ruler refuses.
+    #: Consulted only when no other seat was found, so an island that has a clean
+    #: way out never falls back to a flag the gate would report.
+    spare: tuple[tuple[float, ...], tuple[tuple[float, float], tuple[float, float], Box, float]] | None = None
     clear: list[
         tuple[tuple[float, ...],
               tuple[tuple[float, float], tuple[float, float], Box, float],
@@ -6557,6 +6988,18 @@ def _name_one_net(
                 wire_name_box([tip, end], net.net_id) if flag is None else None
             )
             key = _stub_cost([tip, end], box, row)
+            # 068d: the gate's ruler, asked before this seat is a way out — the
+            # keys above never compare a flag's box with its own lead.
+            lead_offends = bool(
+                native_text and flag is not None
+                and _flag_lead_offends(flag, rotation, end, net.net_id, [tip, end])
+            )
+            if lead_offends:
+                # Least-damaging spare: no other seat keeps today's answer (and
+                # its note) instead of a zero-sized box.
+                if spare is None or key < spare[0]:
+                    spare = (key, (direction, end, box, rotation))
+                continue
             if best is None or key < best[0]:
                 best = (key, (direction, end, box, rotation))
             if not any(key[:-1]):
@@ -6569,6 +7012,11 @@ def _name_one_net(
                 # as having no row key at all, because on the flyback no
                 # direction at the first rung is clear.
                 clear.append((key, (direction, end, box, rotation), index))
+    if best is None and spare is not None:
+        # 068d: every seat this search could reach offends the native ruler, so the
+        # island keeps the least-damaging one — exactly today's answer — and the
+        # note below still says it is not legible.
+        best, spare = spare, None
     repaired: list[tuple[float, float]] | None = None
     #: 700Q: whether the answer this call hands back is a **clear way out**.  A
     #: bend found out of the fallback is one too — the path is judged by the same
@@ -6708,6 +7156,54 @@ def _name_one_net(
                     chosen = bent[1]
                     repaired = bent[2]
                     clear_way_out = True
+    # Try a single bend only after the straight flag seats have failed. For a
+    # multi-pin blob the caller tries every pin first, then retries the outward
+    # end without a hint. As for the label repair, check both legs together.
+    if (flag is not None and not clear and best is not None and budget.grid > 0
+            and (len(pinned) == 1 or attach_hint is None)):
+        axis = candidates[0]  # pin's own outward axis, snapped to the compass
+        shortest = math.inf
+        for step in range(1, int(max(reaches) // budget.grid) + 1):
+            first = step * budget.grid
+            if first + min(reaches) >= shortest:
+                break
+            corner = (tip[0] + first * axis[0], tip[1] + first * axis[1])
+            if any(_on_run(a, b, corner) for a, b in foreign_runs):
+                continue
+            for turn in candidates:
+                if axis[0] * turn[0] + axis[1] * turn[1] != 0:
+                    continue
+                for reach in reaches:
+                    if reach <= 0 or first + reach >= shortest:
+                        continue
+                    far = (corner[0] + reach * turn[0], corner[1] + reach * turn[1])
+                    path2 = [tip, corner, far]
+                    rotation2, box2 = _flag_seat(flag, turn, far, net.net_id)
+                    if native_text and _flag_lead_offends(
+                        flag, rotation2, far, net.net_id, path2,
+                    ):
+                        # 068d: the same ruler on the bent carrier — a flag turned
+                        # at a corner is only a repair if its own two legs leave
+                        # its glyph clear.
+                        continue
+                    if any(_stub_cost(path2, box2, None)):
+                        continue
+                    # Earlier stubs enter the run list after occupied's wire
+                    # boxes were built. Keep the glyph and name off those too.
+                    if _crosses(tip, corner, box2, 0.0):
+                        continue
+                    if any(_crosses(s, t, box2, 0.0) for s, t in foreign_runs):
+                        continue
+                    # Also reject a T formed by an old endpoint on the new leg
+                    # or a fresh crossing en route. The shared pin is legal.
+                    if any(_true_crossing(a, b, s, t) or
+                           any(point != tip and _on_run(a, b, point) for point in (s, t))
+                           for a, b in zip(path2, path2[1:]) for s, t in foreign_runs):
+                        continue
+                    chosen = (turn, far, box2, rotation2)
+                    repaired = path2
+                    shortest = first + reach
+                    clear_way_out = True
     if chosen is None or not clear_way_out:
         if chosen is None:
             chosen = best[1] if best is not None else (candidates[0], tip, (0.0, 0.0, 0.0, 0.0), 0.0)
@@ -6823,6 +7319,28 @@ def _flag_seat(
         min(glyph[0], row[0]), min(glyph[1], row[1]),
         max(glyph[2], row[2]), max(glyph[3], row[3]),
     ))
+
+
+def _flag_lead_offends(
+    profile: SymbolProfile,
+    rotation: float,
+    anchor: tuple[float, float],
+    net_id: str,
+    path: Sequence[tuple[float, float]],
+) -> bool:
+    """Would the gate report **this flag's own lead** through its own glyph? (068d)
+
+    The gate's ruler, not a second one: `readability._flag_body_offence`, the same
+    function `drawcompiler._flag_wire_ruler` asks before a page flag is seated.
+    ``path`` is the whole stub ending on ``anchor``, so the lead exemption stays
+    `_flag_lead_exempt`'s reading.  No body, no box, no offence.
+    """
+    from .readability import _flag_body_offence
+
+    glyph = flag_glyph_box(profile, rotation=rotation, anchor=anchor)
+    if glyph is None:
+        return False
+    return _flag_body_offence(net_id, anchor, list(path), glyph) is not None
 
 
 def _flag_rotation(direction: tuple[float, float], kind: str) -> float:
@@ -7244,6 +7762,166 @@ def _ring_order(ring: Sequence[str], anchor: str) -> list[str]:
     order is part of the result rather than a detail of it.
     """
     return [anchor, *sorted(part_id for part_id in ring if part_id != anchor)]
+
+
+def _seat_stated_texts(
+    block: IslandBlock,
+    stated: Mapping[str, str],
+    circuit: CircuitSpec,
+    book: Mapping[str, SymbolProfile],
+    extents: Mapping[str, Box],
+    part_rows: Mapping[str, Sequence[tuple[str, str, Box]]],
+    ring: Sequence[str],
+    *,
+    origins: Mapping[str, tuple[float, float]],
+    poses: Mapping[str, SymbolPose],
+) -> None:
+    """Put a part's rows on the side the document states (``partTexts``, 068d).
+
+    :func:`_add_texts` reads the host's own anchors, which is right for a symbol
+    that declares them and wrong for one whose anchor sits inside its own
+    artwork: on the flyback the transformer's value row lands across its own
+    **pin typography** (`pin_rows` — `pinName[2]`, `pinName[5]`,
+    `pinNumber[5]`), so :func:`_drop_pressed_texts` hid it and the type number
+    never reached the page.  The rows are left where `_add_texts` put them until
+    here, because the boundary names and flags are seated against that list and
+    a row they cannot see is a row they may land on; then they are replaced.
+    A stated side is the document's answer, and it is measured with
+    the single-module path's own ruler — :func:`drawcompiler._line_boxes` for the
+    rung and :func:`boardwise.core.textmetrics.host_row_box` for the ink the host
+    paints — over :data:`drawcompiler.TEXT_ESCALATION_STEPS` rungs, against
+    everything already on this island.
+
+    Refused by name when the symbol declares no row to move, or when no rung is
+    clear: a side nobody can honour is not quietly replaced by the anchor this
+    rule exists to leave, and a bare ``TypeError`` is not an answer the page can
+    report.
+    """
+    if not stated:
+        return
+    # Lazy: `drawcompiler` imports this module (its island page calls
+    # `island_page`), so the ruler is only readable when a block is being built.
+    from .drawcompiler import TEXT_ESCALATION_STEPS, TEXT_GAP, _line_boxes
+    from ..core.textmetrics import host_row_box, render_width
+
+    #: Every box this island already draws, plus the moving parts' **pin
+    #: typography** (their own included: that is what pressed the value) and the
+    #: rows that stay.  The stated parts' anchor rows are left out on purpose —
+    #: they are the rows this pass replaces, so treating them as walls would
+    #: forbid the only seats the document asked for.
+    obstacles: list[Box] = [extents[part_id] for part_id in ring]
+    obstacles.extend(
+        box
+        for row_part, rows in part_rows.items()
+        if row_part not in stated
+        for _kind, _text_, box in rows
+    )
+    obstacles.extend(
+        box
+        for part_id in ring
+        for _kind, _text_, box in pin_rows(
+            book[circuit.part(part_id).symbol_ref], origins[part_id],
+            pose=poses[part_id],
+        )
+    )
+    obstacles.extend(
+        tuple(text.bbox) for text in block.texts if text.part_id not in stated
+    )
+    obstacles.extend(tuple(label.bbox) for label in block.labels)
+    obstacles.extend(tuple(box) for box in block.power_boxes)
+    obstacles.extend(_wire_boxes(block))
+    obstacles.extend(_host_name_boxes(block))
+
+    for part_id in sorted(stated):
+        side = stated[part_id]
+        if side not in PART_TEXT_SIDES:
+            raise IslandTextSeatError(
+                f"{part_id}: partTexts states {side!r}; expected one of "
+                f"{', '.join(PART_TEXT_SIDES)}"
+            )
+        rows = list(part_rows.get(part_id, ()))
+        part = circuit.part(part_id)
+        expected = {"reference"}
+        if book[part.symbol_ref].value_row or part.value:
+            expected.add("value")
+        missing = expected.difference(kind for kind, _, _ in rows)
+        if missing:
+            reason = ("no text anchors" if not rows
+                      else f"missing {', '.join(sorted(missing))} anchor")
+            raise IslandTextSeatError(
+                f"{part_id}: partTexts states {side!r}, but symbol "
+                f"{part.symbol_ref} has {reason} for this pose"
+            )
+        extent = extents[part_id]
+        lines = [text for _kind, text, _host_box in rows]
+        width = max(render_width(line) for line in lines)
+        centre = (extent[0] + extent[2]) / 2.0
+        seats: list[Box] | None = None
+        for rung in range(1, TEXT_ESCALATION_STEPS + 1):
+            # The compiler's own reading of this side gives the rung's distance
+            # and, per line, the row's bottom (`box[1]`); the **width and x** are
+            # the host's, because these are the host's rows: `host_row_box` is
+            # the box the landing writes and the gate measures.
+            drawn = _line_boxes(extent, lines, side, rung)
+            gap = TEXT_GAP * rung
+            candidate: list[Box] = []
+            for line, seat in zip(lines, drawn):
+                if side in ("above", "below"):
+                    x = centre - width / 2.0
+                elif side == "left":
+                    x = extent[0] - gap - render_width(line)
+                else:
+                    x = extent[2] + gap
+                candidate.append(host_row_box((x, seat[1]), line))
+            if all(
+                not any(_overlaps(box, other) for other in obstacles)
+                for box in candidate
+            ):
+                seats = candidate
+                break
+        if seats is None:
+            raise IslandTextSeatError(
+                f"{part_id}: partTexts states {side!r}, and no rung within "
+                f"{TEXT_ESCALATION_STEPS} of its own extent "
+                f"({extent[0]:g}, {extent[1]:g})-({extent[2]:g}, {extent[3]:g}) "
+                "is clear of this island's parts, rows, conductors, names and "
+                "flags — the page would have to print the rows through them"
+            )
+        # One seat per part: the anchor rows `_add_texts` drew are replaced, the
+        # pressed/hidden notes that only described them are withdrawn, and a
+        # value the pressed pass hid is printed again — the stated side is
+        # exactly the promise that it fits.
+        block.texts[:] = [text for text in block.texts if text.part_id != part_id]
+        block.notes[:] = [
+            note for note in block.notes
+            if not (
+                note.startswith(f"{part_id}: the value ")
+                and "is not drawn" in note
+            )
+            and not (
+                note.startswith(f"{part_id}: its ")
+                and " row " in note
+                and "is where the host draws it" in note
+            )
+        ]
+        if "value" in expected:
+            for placed in block.parts:
+                if placed.part_id == part_id:
+                    placed.value_visible = True
+                    break
+        for (kind, text, _host_box), box in zip(rows, seats):
+            block.texts.append(_text(text, kind, part_id, box))
+            obstacles.append(box)
+        printed = ", ".join(
+            f"{kind} {text!r} at ({box[0]:g}, {box[1]:g})"
+            for (kind, text, _host_box), box in zip(rows, seats)
+        )
+        block.notes.append(
+            f"{part_id}: partTexts states {side!r}, so its rows are not read from "
+            f"the symbol's own anchors — {printed}, rung {rung} of "
+            f"{TEXT_ESCALATION_STEPS} off the part's extent; the landing writes "
+            "these boxes as the host's own attribute positions"
+        )
 
 
 

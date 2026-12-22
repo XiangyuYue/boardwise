@@ -1,0 +1,15 @@
+{
+  "before_sha256": "1d65a5389dc2213c25dbe0bb53059160a88b17ede1f7bc16f987dbaa55267ae0",
+  "mutations": {
+    "remove-in": {
+      "returncode": 1,
+      "restored_sha256": "1d65a5389dc2213c25dbe0bb53059160a88b17ede1f7bc16f987dbaa55267ae0"
+    },
+    "remove-out": {
+      "returncode": 1,
+      "restored_sha256": "1d65a5389dc2213c25dbe0bb53059160a88b17ede1f7bc16f987dbaa55267ae0"
+    }
+  },
+  "restored_returncode": 0,
+  "after_sha256": "1d65a5389dc2213c25dbe0bb53059160a88b17ede1f7bc16f987dbaa55267ae0"
+}

@@ -43,7 +43,10 @@ from __future__ import annotations
 
 import hashlib
 import re
-from dataclasses import dataclass, field
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from ..core.annotations import AnnotationSet
@@ -55,6 +58,26 @@ SPLIT_DEV = "dev"
 SPLIT_HOLDOUT = "holdout"
 SPLIT_ALL = "all"
 SPLIT_CHOICES = (SPLIT_DEV, SPLIT_HOLDOUT, SPLIT_ALL)
+
+# Optional per-run evidence for in-process consumers of the CLI. Keep the
+# published aggregate report unchanged and never attach state to BUILTIN_RULES.
+_capture: ContextVar[tuple[frozenset[str], list[dict]] | None] = ContextVar('review_eval_capture', default=None)
+
+
+@contextmanager
+def capture_outcomes(rule_id: str, *additional_ids: str) -> Iterator[list[dict]]:
+    """Collect the selected rules' actual four-state rows during evaluation.
+
+    ``board`` is the annotation set's name. ``board_index`` distinguishes
+    repeated references in different boards within that set, including boards
+    with no UUID. Nested captures temporarily replace the outer selection.
+    """
+    rows: list[dict] = []
+    token = _capture.set((frozenset((rule_id, *additional_ids)), rows))
+    try:
+        yield rows
+    finally:
+        _capture.reset(token)
 
 #: A finding at one of these severities is a **determinate claim** -- the rule
 #: says something is wrong, and a reader is expected to act. INFO means "here is
@@ -342,10 +365,16 @@ def evaluate_annotations(
         rule = next(rule for rule in rules if rule.id == metric.rule_id)
         totals: dict[str, int] = {state: 0 for state in OUTCOME_STATES}
         makes_outcomes = False
-        for board_model in board_models:
+        capture = _capture.get()
+        for board_index, board_model in enumerate(board_models):
             outcomes = _rule_outcomes(rule, board_model)
             if outcomes is None:
                 continue
+            if capture is not None and rule.id in capture[0]:
+                capture[1].extend(
+                    dict(board=aset.board, board_index=board_index, **asdict(row))
+                    for row in outcomes
+                )
             makes_outcomes = True
             if outcomes:
                 metric.outcome_pairs += 1

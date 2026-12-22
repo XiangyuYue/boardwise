@@ -1,0 +1,174 @@
+{
+  "reviewOk": true,
+  "verify": "PASSED",
+  "hardViolations": [],
+  "identityDifferences": [],
+  "hardBefore": [
+    "[text-overlap] texts[2] + labels[3]: texts[2] 'U5' [580, 295, 589.136, 305] and labels[3] 'LED_A' [588, 295, 610.646, 305] intersect — overlapping text is unreadable whichever of the two it hides",
+    "[text-overlap] texts[2] + segments[5]: texts[2] 'U5' [580, 295, 589.136, 305] and segments[5] 'LED_A' [570, 300, 592.646, 310] intersect — overlapping text is unreadable whichever of the two it hides"
+  ],
+  "hardAfter": [],
+  "u5": {
+    "at": [
+      655.0,
+      290.0
+    ],
+    "rotation": 0.0,
+    "pins": {
+      "1": [
+        610.0,
+        300.0
+      ],
+      "2": [
+        610.0,
+        280.0
+      ],
+      "3": [
+        700.0,
+        280.0
+      ],
+      "4": [
+        700.0,
+        300.0
+      ]
+    }
+  },
+  "decisions": {
+    "l2": "move-with-group",
+    "l3": "keep",
+    "f0": "move-with-group",
+    "l5": "move-with-group"
+  },
+  "stubs": {
+    "w4": {
+      "net": "LED_K",
+      "points": [
+        [
+          610.0,
+          280.0
+        ],
+        [
+          580.0,
+          280.0
+        ]
+      ],
+      "length": 30.0,
+      "expected": [
+        [
+          610.0,
+          280.0
+        ],
+        [
+          580.0,
+          280.0
+        ]
+      ],
+      "ok": true
+    },
+    "w5": {
+      "net": "LED_A",
+      "points": [
+        [
+          610.0,
+          300.0
+        ],
+        [
+          580.0,
+          300.0
+        ]
+      ],
+      "length": 30.0,
+      "expected": [
+        [
+          610.0,
+          300.0
+        ],
+        [
+          580.0,
+          300.0
+        ]
+      ],
+      "ok": true
+    },
+    "w1": {
+      "net": "PGND",
+      "points": [
+        [
+          700.0,
+          280.0
+        ],
+        [
+          730.0,
+          280.0
+        ]
+      ],
+      "length": 30.0,
+      "expected": [
+        [
+          700.0,
+          280.0
+        ],
+        [
+          730.0,
+          280.0
+        ]
+      ],
+      "ok": true
+    },
+    "w9": {
+      "net": "COMP",
+      "points": [
+        [
+          700.0,
+          300.0
+        ],
+        [
+          730.0,
+          300.0
+        ]
+      ],
+      "length": 30.0,
+      "expected": [
+        [
+          700.0,
+          300.0
+        ],
+        [
+          730.0,
+          300.0
+        ]
+      ],
+      "ok": true
+    }
+  },
+  "controls": {
+    "N1_w5_as_move_with_group_bent_stub": {
+      "refused": true,
+      "raw": "the wire w5 reports 3 points; move-with-group 只接受点表恰好两点的直线 stub —— 有弯折、T 或重复点时整条线的两端不全是「唯一 group pin + 唯一附件」，不猜"
+    },
+    "N2_l3_decision_missing": {
+      "refused": true,
+      "raw": "no decision for 'l3' — every attachment on a wire this move takes off has to be decided (keep / move-with-group); 缺决策就是让执行器替 agent 猜"
+    },
+    "N3_l3_keep_with_target": {
+      "refused": true,
+      "raw": "attachmentTargets names 'l3' whose decision is 'keep' — only a move-to decision states a target coordinate; keep / move-with-group 的目标由合同自己决定"
+    },
+    "N4_l2_op_dropped_carrier_left_behind": {
+      "refused": true,
+      "raw": "labels[2] ('LED_K') belongs to moved part 'U5' but no attachment op names it — 留下孤儿名字"
+    },
+    "N5_l2_keep_row_still_at_moved_point": {
+      "refused": true,
+      "raw": "attachment_ops[1].action is 'keep' but its to point (580, 280) is not its from point (530, 265) — keep means the attachment stays exactly where the plan measured it"
+    },
+    "N6_proof_afterLayout_tampered": {
+      "refused": true,
+      "raw": "move-after proof: afterLayout differs from the recomputed document — the proof is not the one this plan and input produce (the whole JSON must be equal)"
+    },
+    "N7_plan_file_bytes_changed": {
+      "refused": true,
+      "raw": "move-after proof: planSha256 is 'ac387174bf4ee8d35e9297e0c638bcbe500af402081f749df2bd3fc9de464cd9'; the plan file now hashes to 'd2f3f7bc3f2820f70d4d25b345874a4975ac1add9fdf4a84582bcf6e160445d0' — the plan changed after the proof"
+    }
+  }
+}

@@ -61,6 +61,14 @@ def register_review_parser(sub: Any) -> None:
         "--md", dest="md_path", metavar="PATH", help="Write a Markdown report."
     )
     review.add_argument(
+        "--strict-resistors", action="store_true", default=argparse.SUPPRESS,
+        help=(
+            "Offline review only. Check ordinary resistor nominal values against "
+            "anchored MPN readings even below the usual 3x alert threshold. "
+            "Shunt and capacitor thresholds are unchanged."
+        ),
+    )
+    review.add_argument(
         "--view",
         choices=("pcb", "schematic"),
         # Resolved in `_cmd_review`: `schematic` for a file (017's ruling: the
@@ -150,6 +158,37 @@ def register_review_parser(sub: Any) -> None:
             "before. A plain file review ignores this flag."
         ),
     )
+    review.add_argument(
+        "--safety-gap", metavar="TABLE", action="append", default=argparse.SUPPRESS,
+        help=(
+            "Instead of a normal review, screen same-layer copper gaps on a single "
+            "PCB in FILE.epro2. Give one JSON table: schema=boardwise.safetyGap/1, "
+            "source, groupA and groupB (net name arrays), minimumMm (positive). "
+            "JSON to stdout or --json NEW_PATH. Exit 0 meets the supplied limit, "
+            "1 below limit, 2 invalid input/output, 3 unknown. Not a creepage, "
+            "air clearance or product compliance assessment."
+        ),
+    )
+    review.add_argument(
+        "--safety-plan", metavar="PLAN", action="append", default=argparse.SUPPRESS,
+        help=(
+            "Preview a boardwise.safetyPlan/1 JSON plan without FILE; supply FILE.epro2 "
+            "to measure only selected, confirmed same-layer gap items after checkup. "
+            "Returns JSON including summaryMarkdown; does not edit reports. "
+            "Exit 0 off or selected limits met, 1 shortfall, 2 invalid input/output, "
+            "3 pending, preview or unknown. Not a compliance verdict."
+        ),
+    )
+    review.add_argument(
+        "--safety-source", metavar="DOC", action="append", default=argparse.SUPPRESS,
+        help=(
+            "Extract candidate same-layer copper gap limits from one local PDF, TXT, MD or CSV. "
+            "With this option --safety-plan takes a boardwise.safetySelection/1 JSON file: "
+            "preview the selection, then confirm its digest before supplying FILE.epro2. "
+            "Exit 3 for candidates, preview or unknown, 2 invalid input/output, "
+            "1 shortfall, 0 selected limits met. Not a compliance verdict."
+        ),
+    )
 
 
 def register_checkup_parser(sub: Any) -> None:
@@ -165,6 +204,18 @@ def register_checkup_parser(sub: Any) -> None:
         help=(
             "Offline fallback: an exported .epro2 to report on, with no editor "
             "and no daemon involved. Mutually exclusive with --project/--instance."
+        ),
+    )
+    checkup.add_argument(
+        "--safety-plan",
+        metavar="PLAN",
+        action="append",
+        default=argparse.SUPPRESS,
+        help=(
+            "核对一份已确认的安规计划，并把原始 boardwise.safetyPlanResult/1 "
+            "写入本次 report.json 的 safetyPlan 节；只支持离线 --file，"
+            "不能与 --strict、--resume、--board 或覆盖本次输出机器文件的路径合用。"
+            "计划缺失时保持默认安规提示。"
         ),
     )
     checkup.add_argument(
@@ -259,6 +310,15 @@ def register_checkup_parser(sub: Any) -> None:
             "~/.boardwise/design-intent/<projectUuid>.json when that file exists. "
             "checkup only **reads** it (regeneration is `boardwise arch --intent`), "
             "and the report's `intent` section names every slot it still owes."
+        ),
+    )
+    checkup.add_argument(
+        "--waive-selection-once", nargs=2, action="append", default=argparse.SUPPRESS,
+        metavar=("REF", "REASON"),
+        help=(
+            "For this offline run only, waive automatic selection requests for a "
+            "unique designator. Repeat for other parts. Does not change the "
+            "intent contract, electrical checks or reviewer marks."
         ),
     )
     checkup.add_argument(
@@ -1214,6 +1274,14 @@ def register_parts_parser(sub: Any) -> None:
         ),
     )
     parts_accept.add_argument("part", help="MPN 或位号（checkup 的未审清单用这两个键认件）。")
+    parts_accept.add_argument(
+        "--save-selection", action="store_true", default=argparse.SUPPRESS,
+        help=(
+            "Explicitly save a project-scoped selection waiver in --intent for "
+            "a designator in --file. Reuse requires the same project, board, "
+            "part and pin connections. Combine with --revoke to withdraw it."
+        ),
+    )
     parts_accept.add_argument(
         "--reason", default="", metavar="TEXT",
         help=(

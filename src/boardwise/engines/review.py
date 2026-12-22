@@ -129,7 +129,9 @@ INTENT_RULES: tuple[type[Rule], ...] = (
 )
 
 
-def _rules_for(intent: IntentSource | None) -> list[Rule]:
+def _rules_for(
+    intent: IntentSource | None, strict_resistors: bool = False
+) -> list[Rule]:
     """The rule list one reading runs.
 
     Without a contract this returns :data:`BUILTIN_RULES` **itself** — the same
@@ -139,16 +141,33 @@ def _rules_for(intent: IntentSource | None) -> list[Rule]:
     shared by every run in the process, so setting the answer on one of them would
     leak this reading's contract into the next one (the same reason
     `LibraryPinConsistency` takes its resolver at construction).
+
+    ``strict_resistors`` (068Q2f) is the explicit per-run opt-in for the strict
+    nominal check of ordinary resistors; its default ``False`` keeps the
+    no-intent list identity above and the default review byte-for-byte the same.
+    When either the intent or the opt-in is named, ``ValueMpnMatch`` is a fresh
+    instance carrying exactly these two values, so the choice cannot leak into
+    the next reading; the module-level instance in :data:`BUILTIN_RULES` never
+    takes either flag.
     """
-    if intent is None:
+    if intent is None and not strict_resistors:
         return BUILTIN_RULES
-    return [
-        rule.__class__(intent=intent) if isinstance(rule, INTENT_RULES) else rule
-        for rule in BUILTIN_RULES
-    ]
+    rules: list[Rule] = []
+    for rule in BUILTIN_RULES:
+        if isinstance(rule, ValueMpnMatch):
+            rules.append(
+                ValueMpnMatch(intent=intent, strict_resistors=strict_resistors)
+            )
+        elif intent is not None and isinstance(rule, INTENT_RULES):
+            rules.append(rule.__class__(intent=intent))
+        else:
+            rules.append(rule)
+    return rules
 
 
-def rules_for(intent: IntentSource | None) -> list[Rule]:
+def rules_for(
+    intent: IntentSource | None, strict_resistors: bool = False
+) -> list[Rule]:
     """:func:`_rules_for` under the name other layers may use.
 
     Issue #66 A2 needed the *same* rule list :func:`run_review` judged with, not
@@ -160,8 +179,11 @@ def rules_for(intent: IntentSource | None) -> list[Rule]:
     ``tests/test_layer_rules.py`` forbids. The private name stays the internal
     spelling (it is referenced from the rules' own docstrings and from the 092
     tests); this is the same function, published.
+
+    ``strict_resistors`` is the same optional per-run opt-in as
+    :func:`_rules_for` (068Q2f); omitted or ``False`` keeps the old list.
     """
-    return _rules_for(intent)
+    return _rules_for(intent, strict_resistors=strict_resistors)
 
 
 def run_review(
@@ -169,6 +191,7 @@ def run_review(
     *,
     rules_errored: list[str] | None = None,
     intent: IntentSource | None = None,
+    strict_resistors: bool = False,
     on_board: Any = None,
     board_uuids: set[str] | None = None,
 ) -> list[Finding]:
@@ -192,10 +215,16 @@ def run_review(
     unchanged (:func:`_rules_for`), and the contract's *file* is not read here —
     the caller resolves it (``IntentSource.load``), because which file a project's
     intent lives in is the caller's question, and a rule must not reach for a disk.
+
+    ``strict_resistors`` is the explicit per-run opt-in (068Q2f) for a strict
+    nominal check of ordinary resistors in ``param-value-mpn-match``; it reaches
+    only the fresh ``ValueMpnMatch`` instance built for this call (alongside
+    ``intent``). Omitting it, or passing ``False``, leaves the default 3x
+    amplitude ruling, shunts, capacitors and the rule-list identity unchanged.
     """
     from ..core.model import ProjectModel
 
-    rules = _rules_for(intent)
+    rules = _rules_for(intent, strict_resistors=strict_resistors)
     if not isinstance(model, ProjectModel):
         findings = _run_rules(model, rules, rules_errored=rules_errored)
         _notify_board(on_board, "", findings)

@@ -676,3 +676,15 @@ VDD/VSS必须被驱动或有本地旗，禁止删脚/隐藏NC/P42坐标/userLock
 核对 `build_schematic_model` 与 `collect_symbol_details` 两个消费者的读数。未覆盖在线、
 多板工程、CBB 或宿主落图。回退前先停用依赖这两项接口的读回入口，再撤独立页分支和属性投影，
 保留既有归档、目录读取及其他解析改动。
+
+## 068F1 供电角色的同节点判定（2026-12-14）
+
+单独复核 `core/symbolprofile.py` 的 `role_siblings`。旧版把 `VBAT` 和其他名称的 `VIN` 都视作同一节点。补脚时，若双方角色都是 `VIN`，按去除首尾空白并转大写后的名称是否为 `VBAT` 分组。`role_of_pin`、符号文件、序列化、命令参数及显式声明不变。此规则没有推断其他电源域是否独立。
+
+| 离线单板普通器件 | 旧行为 | 预期与反向检查 |
+|---|---|---|
+| MCU 未写后备脚 | 10 个主网成员扩成 12 个 | 只补同名 VDD，得到 11 个 |
+| MCU 单列后备网 | U1.64 被补进两网 | U1.64 只归主网，U1.1 只归后备网 |
+| 显式同网、NC、重复 VOUT、专用角色 | 沿用原声明及同节点规则 | 四项保持原义 |
+
+调用方为编译器 `_sibling_members`、计划端 `_role_siblings_of_net` 和可读性 `_role_node_expectations`。`evidence/068f/supply.py` 保留原输入和内存对照。回退时只撤本批 `role_siblings` 的过滤及两个私有辅助，保留并行修改，重新验证三处消费者。聚焦 `tests/test_068f_backup_pin.py`、`tests/test_143f_symbolprofile.py`、`tests/test_owner_rules.py`、`tests/test_layer_rules.py`，其余见 `tasks/draw_lightweight_068.md`。独立排字批不依赖此行为。未覆盖在线、原生工程格式、多板或 CBB。
