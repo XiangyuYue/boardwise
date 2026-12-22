@@ -110,7 +110,13 @@ def test_owner_manifest_covers_review_commands():
     assert data["modules"]["engines/powerconversion.py"] == "review"
     assert data["modules"]["engines/powermodules.py"] == "review"
     assert data["modules"]["engines/powerevents.py"] == "review"
-    assert len(data["modules"]) == 195
+    # ca5cf37 adds four offline drawing modules — directlabels, fixedjunctions,
+    # lockframes and pageimport (draw) — 199 rows.
+    assert data["modules"]["engines/directlabels.py"] == "draw"
+    assert data["modules"]["engines/fixedjunctions.py"] == "draw"
+    assert data["modules"]["engines/lockframes.py"] == "draw"
+    assert data["modules"]["engines/pageimport.py"] == "draw"
+    assert len(data["modules"]) == 199
     assert test_owner_rules.LEGACY_EDGES == frozenset()
 
 
