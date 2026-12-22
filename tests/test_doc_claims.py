@@ -2522,7 +2522,7 @@ def test_713a_generalization_evidence_and_docs_keep_their_boundaries():
     assert [case for case, row in parallel.items() if row["ok"]] == ["ldo", "opto"]
     assert parallel["mcu"]["returncode"] == 5 and parallel["flyback"]["returncode"] == 5
     for path in ("docs/archive/roadmap-history-2026-10-12.md", "docs/draw-agent-assets.md", "docs/archive/handoff-history-2026-12.md",
-                 "tasks/SCHEDULE.md", "tasks/TASKMAP.md", "tasks/draw-line.md"):
+                 "docs/archive/draw-manual-and-index-history-2026-12.md", "tasks/TASKMAP.md"):
         text = (REPO / path).read_text(encoding="utf-8")
         assert "713A" in text and "713B" in text, path
     report = (REPO / "docs/verification/713a_draw/REPORT.md").read_text(encoding="utf-8")
@@ -3510,8 +3510,8 @@ def test_ldo_supply_alias_docs_match_local_implementation_and_real_evidence():
     assert real["hard_violations"] == real["grammar_findings"] == []
     assert "IN→VIN" in real["core_evidence"][0] and "OUT→VOUT" in real["core_evidence"][0]
     for relative in (
-        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/archive/handoff-history-2026-12.md",
-        "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
+        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "docs/archive/handoff-history-2026-12.md",
+        "docs/draw-agent-assets.md", "docs/archive/draw-manual-and-index-history-2026-12.md",
         "tasks/715a_ldo_supply_aliases.md", "docs/verification/715a_draw/REPORT.md",
     ):
         text = (REPO / relative).read_text(encoding="utf-8")
@@ -3537,8 +3537,8 @@ def test_ldo_same_net_duplicate_docs_and_mutation_evidence():
         assert sum("test_alias_and_existing_supply_role_on_same_net_is_one_node" in line
                    for line in failed_nodes) == 2
     for relative in (
-        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/archive/handoff-history-2026-12.md",
-        "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
+        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "docs/archive/handoff-history-2026-12.md",
+        "docs/draw-agent-assets.md", "docs/archive/draw-manual-and-index-history-2026-12.md",
         "tasks/715b_ldo_duplicate_supply_pins.md", "docs/verification/715b_draw/REPORT.md",
     ):
         assert "715B" in (REPO / relative).read_text(encoding="utf-8"), relative
@@ -3559,8 +3559,8 @@ def test_ldo_visual_review_keeps_saved_findings_separate_from_checker_and_verdic
     blind = (REPO / "docs/verification/715c_draw/blind_reply.txt").read_text(encoding="utf-8")
     assert "结论：fail" in blind
     for relative in (
-        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/archive/handoff-history-2026-12.md",
-        "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
+        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "docs/archive/handoff-history-2026-12.md",
+        "docs/draw-agent-assets.md", "docs/archive/draw-manual-and-index-history-2026-12.md",
         "tasks/715c_ldo_visual_review.md", "docs/verification/715a_draw/ADDENDUM-715C.md",
     ):
         assert "715C" in (REPO / relative).read_text(encoding="utf-8"), relative
@@ -3582,8 +3582,8 @@ def test_ldo_power_flag_comparison_keeps_visual_failure_and_fixture_provenance()
     report = (REPO / "docs/verification/715d_draw/REPORT.md").read_text(encoding="utf-8")
     assert "C 相对最可读，但三候选均视觉 fail，未验收，不端图" in report
     for relative in (
-        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/archive/handoff-history-2026-12.md",
-        "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
+        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "docs/archive/handoff-history-2026-12.md",
+        "docs/draw-agent-assets.md", "docs/archive/draw-manual-and-index-history-2026-12.md",
         "tasks/715d_ldo_power_flags.md", "docs/verification/715c_draw/ADDENDUM-715D.md",
     ):
         assert "715D" in (REPO / relative).read_text(encoding="utf-8"), relative
@@ -3603,8 +3603,8 @@ def test_ldo_left_detail_pass_does_not_become_whole_page_acceptance():
     report = (REPO / "docs/verification/715e_draw/REPORT.md").read_text(encoding="utf-8")
     assert "整页仍未验收" in report and "不宣称整页视觉通过" in report
     for relative in (
-        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/archive/handoff-history-2026-12.md",
-        "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
+        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "docs/archive/handoff-history-2026-12.md",
+        "docs/draw-agent-assets.md", "docs/archive/draw-manual-and-index-history-2026-12.md",
         "tasks/715e_ldo_left_return_detail.md", "docs/verification/715d_draw/ADDENDUM-715E.md",
     ):
         assert "715E" in (REPO / relative).read_text(encoding="utf-8"), relative
@@ -3623,8 +3623,8 @@ def test_ldo_full_visual_pass_keeps_three_gates_and_native_boundary():
     assert "离线三关均满足" in report and "主审另逐根完成 S-22 检查" in report
     assert "原生符号、宿主保存回读、原生 PNG、真机与其它拓扑未验收" in report
     for relative in (
-        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/archive/handoff-history-2026-12.md",
-        "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
+        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "docs/archive/handoff-history-2026-12.md",
+        "docs/draw-agent-assets.md", "docs/archive/draw-manual-and-index-history-2026-12.md",
         "tasks/715f_ldo_full_visual.md", "docs/verification/715c_draw/ADDENDUM-715F.md",
     ):
         assert "715F" in (REPO / relative).read_text(encoding="utf-8"), relative
@@ -3643,8 +3643,8 @@ def test_opto_visual_failure_preserves_netlist_corrections_and_real_rejections()
     assert "R2.2=OPT_OUT" in report and "R2.1 接 VCC_5V" in report
     assert "不能作为拒因" in report
     for relative in (
-        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/archive/handoff-history-2026-12.md",
-        "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
+        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "docs/archive/handoff-history-2026-12.md",
+        "docs/draw-agent-assets.md", "docs/archive/draw-manual-and-index-history-2026-12.md",
         "tasks/716a_isolated_opto_visual.md",
     ):
         assert "716A" in (REPO / relative).read_text(encoding="utf-8"), relative
@@ -3667,8 +3667,8 @@ def test_opto_native_art_pass_keeps_an_label_rule_and_source_boundary():
     assert "A（方框）fail，B（同布局原生图元）离线三关通过" in report
     assert "不证明原生编辑器写入、当前宿主重开" in report
     for relative in (
-        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/archive/handoff-history-2026-12.md",
-        "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
+        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "docs/archive/handoff-history-2026-12.md",
+        "docs/draw-agent-assets.md", "docs/archive/draw-manual-and-index-history-2026-12.md",
         "tasks/716b_pc817_native_art.md",
     ):
         assert "716B" in (REPO / relative).read_text(encoding="utf-8"), relative
@@ -3692,8 +3692,8 @@ def test_mcu_visual_failure_keeps_unmentioned_boot0_and_ground_boundaries():
     assert "R2.1=BOOT0_N、R2.2=GND" in report
     assert "native-attr" in report
     for relative in (
-        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/archive/handoff-history-2026-12.md",
-        "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
+        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "docs/archive/handoff-history-2026-12.md",
+        "docs/draw-agent-assets.md", "docs/archive/draw-manual-and-index-history-2026-12.md",
         "tasks/717a_mcu_visual.md",
     ):
         assert "717A" in (REPO / relative).read_text(encoding="utf-8"), relative
@@ -3712,8 +3712,8 @@ def test_mcu_r2_ground_detail_separates_visual_clearance_from_short():
     assert "局部视觉 fail" in report and "没有据此断言电气短接" in report
     assert "本体到异网导线仅 0.5 单位" in report
     for relative in (
-        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/archive/handoff-history-2026-12.md",
-        "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
+        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "docs/archive/handoff-history-2026-12.md",
+        "docs/draw-agent-assets.md", "docs/archive/draw-manual-and-index-history-2026-12.md",
         "tasks/717b_mcu_r2_ground_detail.md",
     ):
         assert "717B" in (REPO / relative).read_text(encoding="utf-8"), relative
@@ -3734,8 +3734,8 @@ def test_mcu_clearance_fix_preserves_s22_and_visual_boundary():
     assert "MCU 整页仍未验收" in report and "90 项关联 focused，不是全量" in report
     assert "(125,585)→(125,590)→(145,590)→(145,645)" in report
     for relative in (
-        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/archive/handoff-history-2026-12.md",
-        "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
+        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "docs/archive/handoff-history-2026-12.md",
+        "docs/draw-agent-assets.md", "docs/archive/draw-manual-and-index-history-2026-12.md",
         "tasks/717c_mcu_visual_clearance.md",
     ):
         assert "717C" in (REPO / relative).read_text(encoding="utf-8"), relative
@@ -3755,8 +3755,8 @@ def test_nc_contract_does_not_turn_unmentioned_pins_into_explicit_nc():
         erratum = (REPO / f"docs/verification/{batch}/ERRATUM-717D.md").read_text(encoding="utf-8")
         assert "未提及脚" in erratum and "CircuitSpec" in erratum
     for relative in (
-        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/archive/handoff-history-2026-12.md",
-        "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
+        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "docs/archive/handoff-history-2026-12.md",
+        "docs/draw-agent-assets.md", "docs/archive/draw-manual-and-index-history-2026-12.md",
         "tasks/717d_nc_contract_audit.md",
     ):
         text = (REPO / relative).read_text(encoding="utf-8")
@@ -3775,8 +3775,8 @@ def test_boot0_label_ab_preserves_zero_candidate_and_joint_corridor_boundary():
     assert evidence["visual_review"] == "not run: no candidate"
     assert evidence["next_gap"] == "joint label/flag corridor selection, not another stub-mode retry"
     for relative in (
-        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/archive/handoff-history-2026-12.md",
-        "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
+        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "docs/archive/handoff-history-2026-12.md",
+        "docs/draw-agent-assets.md", "docs/archive/draw-manual-and-index-history-2026-12.md",
         "tasks/717e_boot0_label_ab.md",
     ):
         assert "717E" in (REPO / relative).read_text(encoding="utf-8"), relative
@@ -3801,8 +3801,8 @@ def test_boot0_joint_corridor_preserves_s22_and_declaration_boundary():
     assert "三项独立视觉均 pass" in report and "自动长网策略" in report
     assert "v1 盲读虽给 pass" in report and "未用于验收" in report
     for relative in (
-        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/archive/handoff-history-2026-12.md",
-        "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
+        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "docs/archive/handoff-history-2026-12.md",
+        "docs/draw-agent-assets.md", "docs/archive/draw-manual-and-index-history-2026-12.md",
         "tasks/717f_boot0_flag_joint_corridor.md",
     ):
         assert "717F" in (REPO / relative).read_text(encoding="utf-8"), relative
@@ -3823,8 +3823,8 @@ def test_auto_label_stop_preserves_pin_wall_and_current_red_state():
     assert "停止/未验收" in report and "2 failed, 6 passed" in report
     assert "不得删除 guard" in report and "历史 SHA" in report
     for relative in (
-        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/archive/handoff-history-2026-12.md",
-        "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
+        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "docs/archive/handoff-history-2026-12.md",
+        "docs/draw-agent-assets.md", "docs/archive/draw-manual-and-index-history-2026-12.md",
         "tasks/717g_auto_long_signal_labels.md",
     ):
         assert "717G" in (REPO / relative).read_text(encoding="utf-8"), relative
@@ -3848,8 +3848,8 @@ def test_lateral_row_stop_rejects_far_anchor_and_keeps_current_baseline():
     assert "test_generic_lateral_still_refuses_foreign_pin_wall_at_requested_anchor" in test_text
     assert "anchor_distance <= 4.0 * dc.FLAG_LEAD" not in test_text
     for relative in (
-        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/archive/handoff-history-2026-12.md",
-        "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
+        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "docs/archive/handoff-history-2026-12.md",
+        "docs/draw-agent-assets.md", "docs/archive/draw-manual-and-index-history-2026-12.md",
         "tasks/717h_legal_lateral_row.md",
     ):
         assert "717H" in (REPO / relative).read_text(encoding="utf-8"), relative
@@ -3876,8 +3876,8 @@ def test_local_seat_retry_is_automatic_bounded_and_not_reference_replay():
     assert "独立视觉均 pass" in report and "36 passed" in report
     assert "参考电路只作反例与测量尺，不作布局模板" in report
     for relative in (
-        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/archive/handoff-history-2026-12.md",
-        "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
+        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "docs/archive/handoff-history-2026-12.md",
+        "docs/draw-agent-assets.md", "docs/archive/draw-manual-and-index-history-2026-12.md",
         "tasks/717i_local_seat_retry.md",
     ):
         assert "717I" in (REPO / relative).read_text(encoding="utf-8"), relative
@@ -3895,8 +3895,8 @@ def test_mechanism_study_combines_first_fit_text_metrics_and_unseen_experiment()
     assert "预注册读数与判伪" in experiment and "P44" in experiment
     assert "图片相似度" in experiment and "停止线" in experiment
     for relative in (
-        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/archive/handoff-history-2026-12.md",
-        "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
+        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "docs/archive/handoff-history-2026-12.md",
+        "docs/draw-agent-assets.md", "docs/archive/draw-manual-and-index-history-2026-12.md",
         "tasks/717j_mechanism_study.md",
     ):
         assert "717J" in (REPO / relative).read_text(encoding="utf-8"), relative
@@ -3936,8 +3936,8 @@ def test_717k_k1_frozen_inputs_pin_audit_and_mutation_boundaries():
     for name in ("k1-m1-restored.log", "k1-m2-restored.log"):
         assert "1 passed" in (REPO / "docs/verification/717k_draw" / name).read_text(encoding="utf-8")
     for relative in (
-        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/archive/handoff-history-2026-12.md",
-        "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
+        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "docs/archive/handoff-history-2026-12.md",
+        "docs/draw-agent-assets.md", "docs/archive/draw-manual-and-index-history-2026-12.md",
         "tasks/717k_rc_mechanism_plan.md",
     ):
         text = (REPO / relative).read_text(encoding="utf-8")
@@ -3993,8 +3993,8 @@ def test_717k_k2_pre_group_local_first_and_geometry_digest_boundaries():
     assert "5 passed" in (REPO / "docs/verification/717k_draw/k2-m1-restored.log").read_text(encoding="utf-8")
     assert "4 passed" in (REPO / "docs/verification/717k_draw/k2-m2-restored.log").read_text(encoding="utf-8")
     for relative in (
-        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/archive/handoff-history-2026-12.md",
-        "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
+        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "docs/archive/handoff-history-2026-12.md",
+        "docs/draw-agent-assets.md", "docs/archive/draw-manual-and-index-history-2026-12.md",
         "tasks/717k_rc_mechanism_plan.md",
     ):
         assert "717K" in (REPO / relative).read_text(encoding="utf-8"), relative
@@ -4041,8 +4041,8 @@ def test_717k_k3_glyph_envelope_two_rulers_and_mutation_boundaries():
     assert "6 passed" in (REPO / "docs/verification/717k_draw/k3-m1-restored.log").read_text(encoding="utf-8")
     assert "7 passed" in (REPO / "docs/verification/717k_draw/k3-m2-restored.log").read_text(encoding="utf-8")
     for relative in (
-        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/archive/handoff-history-2026-12.md",
-        "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
+        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "docs/archive/handoff-history-2026-12.md",
+        "docs/draw-agent-assets.md", "docs/archive/draw-manual-and-index-history-2026-12.md",
         "tasks/717k_rc_mechanism_plan.md",
     ):
         assert "717K" in (REPO / relative).read_text(encoding="utf-8"), relative
@@ -4093,8 +4093,8 @@ def test_717k_k4_visible_carriers_reservations_and_mutation_boundaries():
     test_source = (REPO / "tests/test_717k_rc_mechanism_experiment.py").read_text(encoding="utf-8")
     assert test_source.count("_review_without_test_version") >= 3
     for relative in (
-        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/archive/handoff-history-2026-12.md",
-        "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
+        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "docs/archive/handoff-history-2026-12.md",
+        "docs/draw-agent-assets.md", "docs/archive/draw-manual-and-index-history-2026-12.md",
         "tasks/717k_rc_mechanism_plan.md",
     ):
         assert "717K" in (REPO / relative).read_text(encoding="utf-8"), relative
@@ -4143,8 +4143,8 @@ def test_717k_k5_p44_complete_but_visual_and_topology_claims_are_not_overstated(
     assert "C2 是 VIN→GND 的输入旁路" in erratum
     assert "R2 与 C1 是 OUT→GND 的并联" in erratum
     for relative in (
-        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/archive/handoff-history-2026-12.md",
-        "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
+        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "docs/archive/handoff-history-2026-12.md",
+        "docs/draw-agent-assets.md", "docs/archive/draw-manual-and-index-history-2026-12.md",
         "tasks/717k_rc_mechanism_plan.md",
     ):
         text = (REPO / relative).read_text(encoding="utf-8")
@@ -4164,8 +4164,8 @@ def test_717k_k6_host_out_recon_distinguishes_preview_gap_from_delivery_refusal(
     assert "DrawPlanError" in t3 and "not on the" in t3
     assert "wire[7]" in t3 and "wire[9]" in t3
     for relative in (
-        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/archive/handoff-history-2026-12.md",
-        "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
+        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "docs/archive/handoff-history-2026-12.md",
+        "docs/draw-agent-assets.md", "docs/archive/draw-manual-and-index-history-2026-12.md",
         "tasks/717k_rc_mechanism_plan.md",
     ):
         assert "K6" in (REPO / relative).read_text(encoding="utf-8"), relative
@@ -4199,8 +4199,8 @@ def test_717k_k6_delivery_preview_passes_only_host_out_visual_item():
     assert "T0 PASS；T1 PASS" in blind
     assert "绿色短横线" in blind and "不是整页验收" in blind
     for relative in (
-        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "tasks/SCHEDULE.md", "docs/archive/handoff-history-2026-12.md",
-        "docs/draw-agent-assets.md", "tasks/draw-line.md", "docs/draw.md",
+        "docs/archive/roadmap-history-2026-10-12.md", "tasks/TASKMAP.md", "docs/archive/handoff-history-2026-12.md",
+        "docs/draw-agent-assets.md", "docs/archive/draw-manual-and-index-history-2026-12.md",
         "tasks/717k_rc_mechanism_plan.md",
     ):
         text = (REPO / relative).read_text(encoding="utf-8")

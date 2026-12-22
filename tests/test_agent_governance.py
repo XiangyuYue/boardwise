@@ -1041,11 +1041,11 @@ def test_no_new_positive_stale_worktree_state_pins():
 
 def test_core_rolling_docs_size_ratchet():
     caps = {
-        "docs/draw.md": 2482,  # 待清理手册：在瘦身批前严格不许再长行
-        "docs/draw-agent-assets.md": 395,
-        "tasks/draw-line.md": 300,
-        "tasks/SCHEDULE.md": 475,
-        "tasks/TASKMAP.md": 850,
+        "docs/draw.md": 600,  # 2026-12-22 瘦身后：573 行，历史在 docs/archive
+        "docs/draw-agent-assets.md": 320,
+        "tasks/draw-line.md": 140,
+        "tasks/SCHEDULE.md": 200,
+        "tasks/TASKMAP.md": 650,
     }
     over = {}
     for rel, cap in caps.items():
