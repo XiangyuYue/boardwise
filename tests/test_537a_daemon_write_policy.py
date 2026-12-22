@@ -204,15 +204,15 @@ def _refusal(daemon: BridgeDaemon, action: str, **kwargs) -> BridgeError:
 
 
 # --------------------------------------------------------------------------
-# 1. The default policy: test / test2, and nothing else
+# 1. The default policy: test v4, and nothing else
 # --------------------------------------------------------------------------
 
 
-def test_the_production_default_is_test_and_test2(tmp_path, monkeypatch):
-    """No environment, no injection: exactly the two scratch projects."""
+def test_the_production_default_is_test_v4(tmp_path, monkeypatch):
+    """No environment, no injection: only the V4 scratch project."""
     daemon, _forwarded = _daemon(tmp_path, monkeypatch)
 
-    assert daemon.write_projects == frozenset({"test", "test2"})
+    assert daemon.write_projects == frozenset({"test v4"})
 
 
 def test_a_write_into_a_real_project_is_refused_before_it_is_forwarded(
@@ -238,7 +238,7 @@ def test_a_write_into_a_real_project_is_refused_before_it_is_forwarded(
     assert error.code == ErrorCodes.WRITE_PROJECT_FORBIDDEN
     assert "sch.place_component" in error.message
     assert REAL_NAME in error.message or REAL_UUID in error.message
-    assert "test" in error.message and "test2" in error.message
+    assert "test v4" in error.message and "test2" not in error.message
     assert "allowed" in error.message
     assert "No design write was forwarded" in error.message
     # The spy is the proof: not a message claim — one read, zero writes.
@@ -272,8 +272,8 @@ def test_a_window_whose_project_cannot_be_read_is_refused(tmp_path, monkeypatch)
     assert routed == {}
 
 
-@pytest.mark.parametrize("name", ["test", "/test", "TEST", "Test2", "test2", "/test2"])
-def test_writes_into_test_and_test2_are_allowed(tmp_path, monkeypatch, name):
+@pytest.mark.parametrize("name", ["test v4", "/test v4", "TEST V4", "Test V4", "/TEST v4"])
+def test_writes_into_test_v4_are_allowed(tmp_path, monkeypatch, name):
     daemon, forwarded = _daemon(tmp_path, monkeypatch)
     _attach(daemon, _window(name=name, uuid=f"uuid-{name.strip('/').lower()}"))
 
@@ -281,6 +281,18 @@ def test_writes_into_test_and_test2_are_allowed(tmp_path, monkeypatch, name):
 
     assert result == {"spy": "sch.place_component"}
     assert [entry[0] for entry in forwarded] == [PROBE, "sch.place_component"]
+
+
+@pytest.mark.parametrize("name", ["test", "test2", "/test", "/test2", "test1"])
+def test_legacy_v3_test_projects_are_refused_by_default(tmp_path, monkeypatch, name):
+    """V3-era scratch projects are not in the V4 default write allowlist."""
+    daemon, forwarded = _daemon(tmp_path, monkeypatch)
+    _attach(daemon, _window(name=name, uuid=f"uuid-{name.strip('/').lower()}"))
+
+    error = _refusal(daemon, "sch.place_component", params={"designator": "R1"})
+
+    assert error.code == ErrorCodes.WRITE_PROJECT_FORBIDDEN
+    assert _writes(forwarded) == []
 
 
 # --------------------------------------------------------------------------
@@ -364,7 +376,7 @@ def test_an_explicitly_empty_environment_denies_every_project(tmp_path, monkeypa
     """``""`` is a policy ("write nowhere"), not a missing value.
 
     Treating it as absent would silently restore the default — the one reading
-    that turns an operator's "nothing" into "test and test2", which is the
+    that turns an operator's "nothing" into "test v4", which is the
     direction that writes when the operator said not to.
     """
     daemon, forwarded = _daemon(tmp_path, monkeypatch, env="")

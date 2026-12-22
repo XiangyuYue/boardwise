@@ -170,7 +170,12 @@ def _daemon(tmp_path, monkeypatch, *, env: str | None = None):
         monkeypatch.delenv("BOARDWISE_WRITE_PROJECTS", raising=False)
     else:
         monkeypatch.setenv("BOARDWISE_WRITE_PROJECTS", env)
-    daemon = BridgeDaemon(token=TOKEN, home=tmp_path)
+    # Pin this suite's fixture allowlist explicitly rather than relying on the
+    # production DEFAULT_WRITE_PROJECTS (which targets the V4 test project).
+    daemon = BridgeDaemon(
+        token=TOKEN, home=tmp_path,
+        write_projects={"test", "test2"} if env is None else None,
+    )
     editor = Editor()
     monkeypatch.setattr(daemon, "_forward", editor)
     return daemon, editor

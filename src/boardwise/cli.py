@@ -23461,7 +23461,7 @@ def _cmd_draw_preflight(args: argparse.Namespace) -> int:
                 wanted = project_name or project_uuid or "<PROJECT>"
                 exact = (
                     f"{raw},{wanted}" if raw
-                    else f"test,test2,{wanted}"
+                    else f"{','.join(sorted(bridge_daemon.DEFAULT_WRITE_PROJECTS))},{wanted}"
                 )
                 problems.append(_draw_preflight_problem(
                     "write-project-not-authorized",

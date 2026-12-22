@@ -8,7 +8,7 @@
 本报告严格区分以下维度，绝不混称「已追平 / 已交付」：
 
 1. **上游声明 vs 零声明默认**：凡写了 `highFanout`、`seriesBranches`、`partTexts` 等上游显式声明后编译通过的结果，记为「显式上游声明后的自动编译」，不等于 `propose()` 裸输出零声明默认泛化。其中 `highFanout` / `seriesBranches` / `partTexts` 中的一部分已由上游纯函数 `enrich_auto_first_draft` 自动派生（仍属 opt-in 显式入口，未改默认 `propose()`）。
-2. **离线 `LayoutPlan` 几何/连通尺 vs 原生真机三关**：离线编译 `ok=True`、hard/grammar 尺、连通回验属于自审与连通层；离线简化灰框渲染不等于原生字锚/symbol art。未经真机 `test`/`test2` 落图回读，一律不计「原生真机验收通过」。
+2. **离线 `LayoutPlan` 几何/连通尺 vs 原生真机三关**：离线编译 `ok=True`、hard/grammar 尺、连通回验属于自审与连通层；离线简化灰框渲染不等于原生字锚/symbol art。未经真机 `test v4` 落图回读，一律不计「原生真机验收通过」。
 3. **机器闸 vs 视觉闸**：`TALL` 即典型案例——机器指标全绿但官方 `exits` 直出为 0 且视觉穿脚/穿字，视觉闸一票判废。
 
 ## 2. 15 题对标切片：显式上游声明后 15/15 离线通过
@@ -118,14 +118,14 @@
 
 ### 7.1 剩余技术差距（按优先级）
 
-1. **电源旗符号实测 profile**：`PWR-VCC_5V` / `PWR-VCC_3V3` 的真实符号 profile 测量与入库（须真机 `test`/`test2` 授权），消除 LDO/MCU/光耦剩余 `grammar` 非零。
+1. **电源旗符号实测 profile**：`PWR-VCC_5V` / `PWR-VCC_3V3` 的真实符号 profile 测量与入库（须在 V4 `test v4` 真机测量），消除 LDO/MCU/光耦剩余 `grammar` 非零。
 2. **Test V4 反激「一眼认出反激」默认泛化**：解决四岛默认首稿的 15 条 `grammar relation-broken`、跨岛 `COMP` 连接与岛内绕行，在不往编译器堆补丁的前提下优先从分岛/`PresentationSpec` 声明策略上游突破。
 3. **零声明默认泛化比例提升**：把目前依赖 `enrich_auto_first_draft` 显式 opt-in 的规则，评估哪些可安全进入 Agent 默认出单链路（仍不直接改默认 `propose()` 的裸行为合同）。
 4. **`SP2GAP`/`SP3` 类局部几何缺口**：只在证明是明确缺口且不破坏既有 31 题哈希/合同时再评估最小补法，否则维持上游声明绕行。
-5. **原生真机三关与发布验收**：在 V4 `test`/`test2` 做真机落图、回读连通核对与原生视觉验收；`0.6.9 RC.1` 发布前按发布闸完成 L2（及发布要求的 Python/Connector/DSH/Rust 组件验收），L3 全量须岳明确授权。
+5. **原生真机三关与发布验收**：在 V4 `test v4` 做真机落图、回读连通核对与原生视觉验收；`0.6.9 RC.1` 发布前按发布闸完成 L2（及发布要求的 Python/Connector/DSH/Rust 组件验收），L3 全量须岳明确授权。
 
 ### 7.2 需岳拍板事项
 
-1. 是否授权后续在 V4 `test`/`test2` 真机实测 `PWR-VCC_5V` / `PWR-VCC_3V3` 电源旗 profile（今晚未授权，未执行）。
+1. 电源旗真机测量目标工程已确认为 V4 `test v4`（2026-12-22 23:15 岳裁定：`/test v4` 为 V4 测试工程，`test`/`test2` 为老版本工程；daemon 默认写白名单与文档已同步改为 `test v4`）。
 2. `0.6.9 RC.1` 版本号 bump 与发布时机（当前保持 `0.6.8`）。
 3. `push` 时机（当前本地领先 `origin/main` 16 个提交，全部未 push），以及判废未合入 worktree `.tmp_wt/tall-decap-column-1222` 与分支 `task/tall-decap-column-1222` 是否允许回收/删除。

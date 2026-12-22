@@ -1050,7 +1050,7 @@ ALLOWED_NEXT_ACTIONS: tuple[dict, ...] = (
     {
         "id": "authorized-test-project",
         "mode": "explicit-authorization",
-        "projects": ["test", "test2"],
+        "projects": ["test v4"],
         "description": "仅在任务明确授权且完成工程身份核对后，按测试工程流程执行",
     },
 )

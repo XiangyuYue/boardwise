@@ -62,7 +62,7 @@ boardwise CLI（`boardwise bridge call …`，短命进程）
   daemon 全部登记；`bridge call --project <工程名或uuid>` 只落到那个窗口，`bridge status` 列出所有
   在线窗口（`windowKey` / 工程 / 页 / 路由次数）。不带 hint 且开了多个窗口时会明确报
   `WINDOW_UNSPECIFIED` 并列候选，指错工程报 `PROJECT_NOT_CONNECTED`，同名多窗口报
-  `PROJECT_AMBIGUOUS`——**daemon 不猜**。写动作仍只碰 `test` / `test2`；
+  `PROJECT_AMBIGUOUS`——**daemon 不猜**。写动作默认只放行 V4 `test v4`；
   018 的拒绝逻辑与 `CONNECTOR_ALREADY_ACTIVE` 拒绝码已退役（码留在词表里）。
   **编辑器刚重启时**每个窗口的 `context` 可能全是 null（API 还没起来），此时 `--project` 谁也匹配
   不上——用 `bridge call --instance <windowKey>` 按实例 id 直达（两个 hint 同时给时 instance 优先，
@@ -133,10 +133,10 @@ boardwise CLI（`boardwise bridge call …`，短命进程）
 **R3 找不到 ≠ 已清**：目标缺失就停下来问，不许自行解释、不许自行替代。
 
 **白名单与禁地**：
-- 可以写：任务书**逐字点名**的测试工程（`/test` = `test.eprj2`；018 起含 `test2`）。
+- 可以写：V4 测试工程 `test v4`（`doc.list` 报 `/test v4` 或 `test v4`，比较忽略大小写与前导 `/`）且经任务书/岳点名授权；`test`/`test2` 是 V3 老工程，须显式 `BOARDWISE_WRITE_PROJECTS` 放行。
 - **禁地（任何情况下不许写）**：`毕设FOC驱动板`、`CH340G.eprj2`、`ROBOT ctrl FOC.eprj2`
-  ……以及一切真实工程。`tasks/012` 曾把 `test2` 与 CH340G 一并列为禁写，口径以**当前任务书**
-  为准；任务书没点名 = 不许写，不靠猜。
+  ……以及一切真实工程。测试工程同样须**当前任务书或岳**点名；
+  任务书没点名 = 不许写，不靠猜，也不把 `test v4` 自行替换成老 `test`/`test2`。
 - 写动作一律带 `pageUuid`（守卫实测拦下过两次错位写，见坑 1）。
 - 破坏性/外向型操作（删除、推送、发布）先确认再动手；主仓与 main 的本地 commit/合入由主代理/Integrator 按岳 2026-12-22 晚授权自主执行（一次性令牌核销），push 一律逐次经xianyuyijinban点头批准（worktree 分支白名单内自主 commit 按 §7 分区 git 纪律）。
 

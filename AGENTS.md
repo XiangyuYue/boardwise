@@ -81,8 +81,8 @@
    `cargo clippy -- -D warnings`、`cargo test --workspace`。只有 L3 的 Python、Connector、DSH、Rust
    都通过才可报全量通过。普通补丁默认 L2。
    Rust 构建/差分与迁移派单见 [`docs/rust-platform.md`](docs/rust-platform.md)。
-3. **真机只碰 `test` / `test2`**：动手前先 `boardwise bridge status`（daemon 会自行死亡），
-   `doc.list` 报的焦点工程名与任务书**逐字一致**才算对上身份。**禁地**：毕设FOC驱动板、
+3. **真机只碰 V4 测试工程 `test v4`**（岳 2026-12-22 夜裁：`test`/`test2` 是老版本 V3 工程，不作 V4 默认目标）：动手前先 `boardwise bridge status`（daemon 会自行死亡），
+   `doc.list` 报的焦点工程名（`"/test v4"` 或 `"test v4"`）与任务书**逐字一致**才算对上身份；daemon 默认写白名单只含 `test v4`（规范化忽略大小写与前导 `/`），`test`/`test2` 须显式 `BOARDWISE_WRITE_PROJECTS` 放行。**禁地**：毕设FOC驱动板、
    `CH340G.eprj2`、`ROBOT ctrl FOC.eprj2`，以及一切真实工程；任务书没点名 = 不许写。
    目标缺失就停下来问（R3），不许自行解释、自行替代。
 4. **删除一律进回收站，禁止任何直删命令**（xianyuyijinban 2026-09-28 定、2026-10-02 重申、
@@ -236,7 +236,7 @@ OMP/MKL/OpenBLAS/NumExpr 线程数封顶 1；`BOARDWISE_NO_TEST_GUARDS=1` 一次
 
 1. **角色与单写者**：只有主代理 / 唯一 Integrator 把任务分支合入 `main`、更新 `TASKMAP.md`/`PROGRESS.md`/`handoff.md` 等共享台账、签发主仓令牌；Worker 只在自己的任务 worktree 分支改白名单文件、小批 commit。
 2. **认领先于开工**：并行写任务必须先 `swarm_task.py claim` 登记非重叠文件白名单（冲突即拒）；账本、互斥锁和 pytest 全机槽统一放在主仓 `.boardwise_swarm/`（跨 worktree 同一物理路径，DSH 受限令牌可写），禁止用各 worktree 私有路径拆散全机锁。
-3. **分级与真机硬闸**：Worker 默认只跑 L0 `quick` / L1 `focused`（`run-tests` 机器拦截超级别运行）；L3 `full` 须任务含 `L3` 权限并占 `l3-full` 全局锁（仍受 `release_check.py` 全量授权闸约束）；bridge/真机写必须 `lock-run --name bridge-real` 全局串行且 `allow_bridge=true`，R1–R3 与 `test`/`test2` 白名单不变。
+3. **分级与真机硬闸**：Worker 默认只跑 L0 `quick` / L1 `focused`（`run-tests` 机器拦截超级别运行）；L3 `full` 须任务含 `L3` 权限并占 `l3-full` 全局锁（仍受 `release_check.py` 全量授权闸约束）；bridge/真机写必须 `lock-run --name bridge-real` 全局串行且 `allow_bridge=true`，R1–R3 与 V4 `test v4` 白名单（`test`/`test2` 老工程须显式放行）不变。
 4. **证据随分支走**：跨 worktree 需保留与验收的报告/JSON 放**跟踪的** `docs/verification/<批号>/` 并列入任务 `allowed`；只写进 worktree 本地 gitignored `evidence/` 的读数合并分支时不会带进主仓。引用 `evidence/outputs/.tmp` 本地产物一律写行内代码路径，不写 Markdown 链接（GitHub 上是死链）。
 5. **文档单一事实源（反沉积）**：批号状态只写 `TASKMAP` 一行索引（由 Integrator 写），批次过程与读数只写该批任务书或 `docs/verification/<批号>/`；长期手册（`draw.md` 等）原位更新当前事实正文、不叠日期补丁段，大段历史原文移 `docs/archive/` 跟踪归档。测试禁止新增跨 ≥3 个 md 的齐刷文案循环、禁止给现行 `handoff`/`roadmap` 加新字面量钉、禁止正向钉“混合未提交/未 commit”——元测试棘轮只减不增（`tests/test_agent_governance.py`）。
 

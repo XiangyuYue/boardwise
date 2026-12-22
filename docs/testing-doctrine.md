@@ -138,7 +138,7 @@ G4（文档说向下、代码向上，测试钉的是代码）。
 
 每波功能开发仍做缺陷审查。发布时核对自上一版以来的差异与审查记录，重大变更沿用 `tasks/161` 的六缝审计。
 发现问题要修复或由岳明确接受并在发布说明中披露。真机只在相关行为需要时做，先 `bridge status`，再 `doc.list`
-逐字确认获准的 `test` 或 `test2` 及页面身份。按影响面选在线 checkup 与 `--file` 对拍、`draw lint` 或新动作实测。
+逐字确认获准的 V4 测试工程 `test v4`（或任务显式放行的测试工程）及页面身份。按影响面选在线 checkup 与 `--file` 对拍、`draw lint` 或新动作实测。
 缺宿主或连接时报告未覆盖的行为，禁止拿离线测试或重复全量代替。写入仍须另行授权。
 
 ### 从失败恢复
@@ -274,7 +274,7 @@ python tools/swarm_task.py run-tests --mode quick tests/test_agent_governance.py
 
 `python tools/swarm_task.py lock-run --name <锁名> --timeout-seconds N -- <命令>` 在主仓 `.boardwise_swarm/locks/<锁名>.lock` 上持跨进程文件锁运行子命令，进程退出或崩溃锁自动释放；等锁超时返回退出码 3 且不执行命令。
 
-- `bridge-real`：真机 / bridge 写命令专用全局串行锁。任务清单存在时要求 `allow_bridge=true`（在 `claim` 时由主代理按岳点名 `test`/`test2` 的授权设置），否则直接拒绝退出码 2；执行时仍须遵守 R1–R3、`doc.list` 逐字焦点核验与 `BOARDWISE_WRITE_PROJECTS`。
+- `bridge-real`：真机 / bridge 写命令专用全局串行锁。任务清单存在时要求 `allow_bridge=true`（在 `claim` 时由主代理按岳点名 `test v4` 或显式放行工程的授权设置），否则直接拒绝退出码 2；执行时仍须遵守 R1–R3、`doc.list` 逐字焦点核验与 `BOARDWISE_WRITE_PROJECTS`。
 - `l3-full`：全量测试串行锁（任务须含 `L3`）。
 - `integration`：Integrator 合入 `main` 或跑批次合并验证时的串行锁（任意集成 worktree/主仓共用同一把锁）。
 

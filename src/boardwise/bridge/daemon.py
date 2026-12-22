@@ -1116,7 +1116,7 @@ def _normalise_project_hint(value: Any) -> str:
     or a correct hint is refused: a leading ``/`` (the connector's friendly name),
     surrounding whitespace (a shell, a copy-paste), and letter case (uuid hex and
     how people type a project name). Nothing else is folded — ``test`` and
-    ``test2`` stay different projects.
+    ``test v4`` stay different projects.
     """
     return str(value or "").strip().lstrip("/").casefold()
 
@@ -1212,10 +1212,11 @@ def _verified_identity(payload: Any) -> tuple[tuple[str, str], str]:
 
 
 #: The projects this daemon may **design-write** into when nobody says
-#: otherwise (537A3). The scratch projects are the only ones the project's own
-#: rules allow an AI to write at all, so "silence" has to mean them and nothing
-#: else: a real board is refused by default, not by a prompt.
-DEFAULT_WRITE_PROJECTS: frozenset[str] = frozenset({"test", "test2"})
+#: otherwise (537A3). The V4 scratch project ``test v4`` is the default target
+#: (岳 2026-12-22 夜裁：V4 只碰 test v4；``test``/``test2`` 是 V3 老工程，须显式
+#: ``BOARDWISE_WRITE_PROJECTS`` 放行）；"silence" means it and nothing else:
+#: a real board is refused by default, not by a prompt.
+DEFAULT_WRITE_PROJECTS: frozenset[str] = frozenset({"test v4"})
 
 
 def _normalise_write_projects(value: Any) -> frozenset[str]:
@@ -1223,7 +1224,7 @@ def _normalise_write_projects(value: Any) -> frozenset[str]:
 
     The same folding as a routing hint (:func:`_normalise_project_hint`), so the
     name an operator types and the name the connector reports compare equal:
-    ``/test``, ``TEST`` and ``test`` are one project. ``*`` passes through as
+    ``/test v4``, ``TEST V4`` and ``test v4`` are one project. ``*`` passes through as
     itself — it is a literal switch, not a project name.
 
     A string is split on commas because that is the environment variable's
@@ -1247,7 +1248,7 @@ def _resolve_write_projects(injected: Any) -> frozenset[str]:
     ``None`` means "not injected" and *only* ``None`` does: an empty string or
     an empty collection is a policy — "write nowhere" — and must not be read as
     an absent value, because that would turn an operator's explicit nothing into
-    the default ``test`` / ``test2``. Injection outranks the environment so a
+    the default ``test v4``. Injection outranks the environment so a
     test can pin a policy without touching the process environment.
     """
     if injected is not None:

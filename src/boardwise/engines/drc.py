@@ -1138,7 +1138,7 @@ def offline_section(reason: str) -> dict:
         "checked": False,
         "source": OFFLINE_SOURCE,
         "reason": reason,
-        "note": "离线路径不连编辑器，故没有主机 DRC；要它就给一个在线的 test/test2 工程",
+        "note": "离线路径不连编辑器，故没有主机 DRC；要它就给一个在线的 test v4 测试工程",
     }
 
 

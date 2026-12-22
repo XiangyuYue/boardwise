@@ -2027,7 +2027,7 @@ class ErrorCodes:
     #: write into (537A3). Raised after routing and before the frame is
     #: forwarded, so the editor never sees the call — the whole point is that the
     #: refusal does not depend on a caller (or a model) remembering to stay out
-    #: of real projects. The daemon allows ``test`` / ``test2`` by default; an
+    #: of real projects. The daemon allows ``test v4`` by default; an
     #: operator can name other projects in ``BOARDWISE_WRITE_PROJECTS``, where
     #: ``*`` is the legacy full-allow switch and an explicitly empty value denies
     #: everything. Reads, navigation (``doc.open`` / ``doc.focus``) and
