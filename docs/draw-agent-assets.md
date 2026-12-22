@@ -9,6 +9,8 @@
 
 ### 0.6.8 轻量绘制与局部修改
 
+**显式小核心**　`mixed-island` 仅在当前模块明确指定核心、声明不冲突、核心脚表与符号完全一致，且同组有完整二端件通过非地网相连时，才允许以一脚或两脚器件为核心。`ic-periphery` 和结构推断不变。证据不足仍拒绝；不补脚、不推定器件用途，不保证布局可读。回归见 `tests/test_explicit_host.py`。
+
 **713A 跨题型泛化基线**　`evidence/713a_draw/probe.py` 在四题上只匿名化位号和网名，`parallel_probe.py` 各新增一条并联两端支路，均复用生产 `draw compile` 与 `readability`。前者四题首编全过，后者只有 LDO、光耦通过逐脚回验。探针不是第二套布局器，成功也不代表视觉通过。MCU 通用修复归 713B，反激分区问题另批。逆向资料只提供可证伪行为关系，不提供可复制的通用寻路器。
 
 **713C–F 新增支路阻挡证据**　`evidence/713c_draw/probe.py` 枚举 U7.16 旗位，`evidence/713d_draw/probe.py` 使用有效 native-attr 前后对照，`evidence/713e_draw/probe_owner.py` 追踪落旗归属，`evidence/713f_draw/repro.py` 直接复算异网脚尖。当前因果样本为 C_GEN.1(VCC_3V3) 与 R8.2(GND) 同 at `(120,585)`。这些脚本只做只读诊断，不是替代布局器或已通过修复。后续只复用现有 `_place`、局部队列和 `_build_one_variant`，不得从旗墙症状另起一套算法。

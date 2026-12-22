@@ -257,6 +257,22 @@ class IcPeripheryGrammar:
         """
         return ()
 
+    def accept_small_declared_core(
+        self,
+        circuit: CircuitSpec,
+        presentation: PresentationSpec,
+        core: str,
+        scope_id: str,
+        scope_parts: tuple[str, ...],
+    ) -> bool:
+        """Whether an explicitly declared small core has a positive proof.
+
+        ``ic-periphery`` never takes this path: a stated core of two pins or
+        fewer is the branch shape this grammar refuses. ``mixed-island``
+        overrides it with the stricter evidence its own island shape needs.
+        """
+        return False
+
     # -------------------------------------------------------------- binding
 
     def bind(
@@ -322,7 +338,14 @@ class IcPeripheryGrammar:
         for part_id in sorted(claims):
             problem = _core_problem(circuit, part_id, scope_id, scope_parts)
             if problem is not None:
-                return refused_result([problem])
+                if (
+                    conflict is not None
+                    or claims[part_id].source != _DECLARED_SOURCE
+                    or not self.accept_small_declared_core(
+                        circuit, presentation, part_id, scope_id, scope_parts
+                    )
+                ):
+                    return refused_result([problem])
         if conflict is not None:
             return refused_result([conflict])
         core = sorted(claims)[0] if len(claims) == 1 else ""

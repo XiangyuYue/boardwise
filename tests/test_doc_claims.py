@@ -2491,6 +2491,7 @@ def test_draw_agent_assets_inventory_is_routed_and_covers_agent_workflow():
         "068I 信号下拉", "直连时保留原位", "tests/test_068i_signal_shunt.py",
         "068J 局部读图", "虚线轮廓只标出几何缺口", "原生图面未验收",
         "tests/test_068j_preview.py", "tests/test_068j_local_reading.py",
+        "显式小核心", "核心脚表与符号完全一致", "非地网相连", "tests/test_explicit_host.py",
     )
     for claim in required:
         assert claim in text, f"draw-agent-assets lost the required asset/boundary: {claim}"

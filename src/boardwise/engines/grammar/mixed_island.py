@@ -43,9 +43,12 @@ from __future__ import annotations
 
 from typing import Mapping
 
+from ...core.circuitspec import CircuitSpec
 from ...core.presentationspec import PresentationSpec
 from ...core.symbolprofile import SymbolProfile
+from .base import nets_of_class, pins_of_part, two_terminal_parts
 from .ic_periphery import IcPeripheryGrammar
+from .ic_periphery import MIN_CORE_PINS
 from .ic_periphery import ROLES as _IC_PERIPHERY_ROLES
 
 __all__ = ["GRAMMAR", "NAME", "ROLES", "MixedIslandGrammar", "grammar"]
@@ -89,6 +92,71 @@ class MixedIslandGrammar(IcPeripheryGrammar):
             if module.id == scope_id:
                 return tuple(module.free_parts)
         return ()
+
+    def accept_small_declared_core(
+        self,
+        circuit: CircuitSpec,
+        presentation: PresentationSpec,
+        core: str,
+        scope_id: str,
+        scope_parts: tuple[str, ...],
+    ) -> bool:
+        """A declared one/two-pin core, read only with complete, real evidence.
+
+        The module must be the single declared owner of this drawing and must
+        name this part as its core and list it in its own parts. The symbol
+        profile must exist and its pin numbers must equal the CircuitSpec's
+        stated pins exactly: a three-pin symbol with one stated pin is not a
+        one-pin core. A same-module two-terminal part must have its own complete
+        two-pin profile and touch a core pin net that is not a ground net.
+        """
+        module = next(
+            (item for item in presentation.modules if item.id == scope_id), None
+        )
+        if module is None or module.core != core or core not in module.parts:
+            return False
+        claimants = [item for item in presentation.modules if item.core]
+        if len(claimants) != 1 or claimants[0] is not module:
+            return False
+        if not scope_parts or core not in scope_parts:
+            return False
+        part = circuit.part(core)
+        if part is None:
+            return False
+        profile = self.profiles.get(part.symbol_ref)
+        if profile is None:
+            return False
+        declared = pins_of_part(circuit, core)
+        if not declared or len(declared) > MIN_CORE_PINS:
+            return False
+        numbers = [str(pin.number) for pin in profile.pins]
+        if len(numbers) != len(set(numbers)) or set(numbers) != set(declared):
+            return False
+        live = set(declared.values()) - set(nets_of_class(circuit, "gnd"))
+        if not live:
+            return False
+        edges = two_terminal_parts(circuit)
+        for part_id in sorted(edges):
+            if part_id == core or part_id not in scope_parts:
+                continue
+            other = circuit.part(part_id)
+            if other is None:
+                continue
+            other_profile = self.profiles.get(other.symbol_ref)
+            if other_profile is None:
+                continue
+            other_numbers = [str(pin.number) for pin in other_profile.pins]
+            other_declared = pins_of_part(circuit, part_id)
+            if (
+                len(other_numbers) != 2
+                or len(set(other_numbers)) != 2
+                or set(other_numbers) != set(other_declared)
+                or len(other_declared) != 2
+            ):
+                continue
+            if set(edges[part_id]) & live:
+                return True
+        return False
 
 
 GRAMMAR = MixedIslandGrammar
