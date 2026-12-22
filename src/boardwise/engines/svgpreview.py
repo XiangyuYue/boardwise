@@ -83,6 +83,7 @@ from boardwise.parsers.epru_stream import iter_epru_records, load_epru_text, res
 from boardwise.parsers.schematic import (
     PlacedPart,
     PlacedFlag,
+    SourceGlyph,
     SymbolDetail,
     SymbolGraphic,
     WireRun,
@@ -439,7 +440,8 @@ def _source_wires(wires: Sequence[WireRun]) -> list[str]:
     return [*lines, '</g>']
 
 
-def _source_page_records(text: str, placements: Sequence[PlacedPart | PlacedFlag]):
+def _source_page_records(text: str, placements: Sequence[PlacedPart | PlacedFlag | SourceGlyph],
+                         frame_id: str):
     # The public geometry collectors omit page annotations and unit counts.
     documents, units = Counter(), Counter()
     doc_type = uuid = None
@@ -464,7 +466,10 @@ def _source_page_records(text: str, placements: Sequence[PlacedPart | PlacedFlag
                         and str(body.get('value') or '').strip()):
                     visible_nets.append(body.get('valueVisible') is not False)
             elif record.type == 'COMPONENT':
-                (frames if body.get('zIndex') is None else placed).add(record.id)
+                # Attached frame declarations can belong to a component with
+                # zIndex. It is the frame already drawn from Width/Height.
+                is_frame = body.get('zIndex') is None or (frame_id and record.id == frame_id)
+                (frames if is_frame else placed).add(record.id)
     if len(placed) != len(placements) or len(frames) > 1:
         raise ValueError('unresolved source placement or ambiguous sheet frame')
     for item in placements:
@@ -518,10 +523,23 @@ def render_schematic_svg(path: str | Path) -> str:
             attrs = {**sheet.loose, **sheet.attached}
     w, h = _source_sheet_size(attrs)
     ox, oy = map(_finite, layout.sheet_origin)
-    if layout.notes:
-        raise ValueError('incomplete wire runs: ' + ', '.join(layout.notes))
-    placements = [*layout.parts, *layout.flags]
-    annotations, frames, visible_nets = _source_page_records(text, placements)
+    # A verified zero segment has no ink or junction degree. Preserve its
+    # exact location and diagnostic in the SVG, including mixed groups.
+    zero_descriptions = []
+    unresolved = Counter(layout.notes)
+    for trace in layout.wire_evidence:
+        if not trace.zero_points:
+            continue
+        points = ' '.join(f'{_finite(x):.12g},{-_finite(y):.12g}' for x, y in trace.zero_points)
+        zero_descriptions.append(f'<desc data-zero-group="{_text(trace.group)}" data-points="{points}">'
+                                 f'{_text(trace.diagnostic)}</desc>')
+        if trace.state == 'zero-only' and len(trace.segments) == len(trace.zero_points):
+            unresolved[trace.diagnostic] -= 1
+    if any(v > 0 for v in unresolved.values()):
+        raise ValueError('incomplete wire runs: ' + ', '.join(unresolved.elements()))
+    placements = [*layout.parts, *layout.flags, *layout.source_glyphs]
+    frame_id = next(iter(layout.sheets.values())).frame_id if layout.sheets else ''
+    annotations, frames, visible_nets = _source_page_records(text, placements, frame_id)
     if len({p.designator for p in layout.parts}) != len(layout.parts):
         raise ValueError('ambiguous component designator')
     details = collect_symbol_details(source)
@@ -551,12 +569,16 @@ def render_schematic_svg(path: str | Path) -> str:
                 align=body.get('align') or 'LEFT_BOTTOM', turns=_quarter_turn(body.get('rotation') or 0),
                 mirror=False, font_size=body.get('fontSize'), bounds=bounds, role='title',
             ))
+    lines.extend(zero_descriptions)
     lines.extend(_source_wires(layout.wires))
     for item in placements:
         key = item.symbol_uuid
         if key not in details:
             raise ValueError(f'missing symbol detail {key!r}')
-        owner = item.designator if isinstance(item, PlacedPart) else item.net
+        if isinstance(item, SourceGlyph):
+            owner = item.record_id
+        else:
+            owner = item.designator if isinstance(item, PlacedPart) else item.net
         lines.append(f'<g data-owner="{_text(owner)}">')
         lines.append(_symbol_fragment(details[key], graphics[key], origin=(item.x, item.y),
                                       rotation=item.rotation, mirror=item.mirror, bounds=bounds))

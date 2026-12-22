@@ -124,3 +124,37 @@ def test_different_pages_do_not_share_frame_even_when_ids_match(tmp_path):
     assert s.collect_page_layout(path, page_uuid='b').sheet_attrs == {'Width': '1170', 'Height': '825'}
     with pytest.raises(ValueError, match='absent'):
         s.collect_page_layout(path, page_uuid='missing')
+
+
+def test_preview_preserves_non_power_glyphs_and_zero_evidence_without_false_ink(tmp_path):
+    from xml.etree import ElementTree as ET
+    from boardwise.engines.svgpreview import render_schematic_svg
+
+    rows = [page('p'), row('COMPONENT', 'frame', zIndex=1, x=0, y=0),
+            *sheet('s', 'frame', Width='150', Height='100')]
+    for i, title in enumerate(('Netport-IN', 'Short-Symbol')):
+        uid = f'c{i}'
+        rows += [row('COMPONENT', uid, zIndex=i+2, x=30+i*30, y=-25),
+                 *sheet(uid, uid, Symbol=f'sym{i}', Name='IN')]
+    rows += [row('WIRE', 'w', zIndex=5),
+             row('LINE', 'z', lineGroup='w', startX=30, startY=-25, endX=30, endY=-25),
+             row('ATTR', 'label', key='NET', value='IN', parentId='w', x=40, y=-20)]
+    for i, title in enumerate(('Netport-IN', 'Short-Symbol')):
+        rows += [row('DOCHEAD', f'head{i}', docType='SYMBOL', uuid=f'sym{i}'),
+                 row('META', 'meta', title=title, docType=(19, 22)[i]),
+                 row('RECT', 'r', dotX1=-2, dotY1=-2, dotX2=2, dotY2=2)]
+    path = tmp_path / 'native.esch2'
+    path.write_text('\n'.join(rows)+'\n', encoding='utf-8')
+    layout = s.collect_page_layout(path)
+    assert not layout.flags and not layout.wires and 'wire p/w: zero-only' in layout.notes
+    root = ET.fromstring(render_schematic_svg(path))
+    assert {g.get('data-symbol') for g in root.findall('.//{*}g[@data-symbol]')} == {'sym0', 'sym1'}
+    assert not root.findall('.//{*}polyline') and not root.findall('.//{*}circle')
+    zero, = root.findall('.//{*}desc[@data-zero-group]')
+    assert (zero.get('data-zero-group'), zero.get('data-points'), zero.text) == ('w', '30,-25', 'wire p/w: zero-only')
+    assert root.find('.//{*}text[@data-role="net"]').text == 'IN'
+    # A real hole must still stop preview even if another group is a documented zero.
+    bad = tmp_path / 'missing.esch2'
+    bad.write_text('\n'.join([*rows[:1], row('WIRE', 'lost', zIndex=7), *rows[1:]])+'\n', encoding='utf-8')
+    with pytest.raises(ValueError, match='lost: empty'):
+        render_schematic_svg(bad)
