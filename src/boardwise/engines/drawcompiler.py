@@ -133,7 +133,7 @@ from boardwise.core.layoutplan import (
 from boardwise.core import textmetrics
 from boardwise.core.presentationspec import (
     LABEL_LABEL, LABEL_STUB_STRAIGHT, LABEL_WIRE, TEXT_PLACEMENT_NATIVE,
-    FlagShareGroups, LocalLabelObligation, PresentationSpec, main_path_wire,
+    FlagShareGroups, PresentationSpec, main_path_wire,
 )
 #: 540B1: the isolation-domain word list now lives in the shared vocabulary
 #: (``core/netdomains.py``), so the drawing chain and the reviewer read one copy
@@ -2340,94 +2340,6 @@ def _compile_once(  # noqa: A001 - the core of the 053 sec.4 compile entry
     return result
 
 
-#: S-09's single-root upper bound: a continuous conductor needing more bends
-#: than this is the structure rule's own "改用标签切断" case, not a length
-#: threshold.  It is the style spec's stated upper limit (2), never a new
-#: page-specific distance constant.
-S09_MAX_ROUTE_BENDS = 2
-AUTO_LOCAL_LABEL_NOTE_PREFIX = "auto-local-label: "
-AUTO_LOCAL_LABEL_STAGE = "route-bends"
-
-
-def _route_bend_count(points: Sequence[tuple[float, float]]) -> int:
-    """Direction changes along one drawn polyline, ignoring zero-length legs."""
-    changes = 0
-    previous: tuple[int, int] | None = None
-    for start, end in zip(points, points[1:]):
-        dx = end[0] - start[0]
-        dy = end[1] - start[1]
-        if abs(dx) <= 1e-9 and abs(dy) <= 1e-9:
-            continue
-        if abs(dy) <= 1e-9:
-            direction = (1 if dx > 0 else -1, 0)
-        elif abs(dx) <= 1e-9:
-            direction = (0, 1 if dy > 0 else -1)
-        else:
-            direction = (0, 0)
-        if previous is not None and direction != previous:
-            changes += 1
-        previous = direction
-    return changes
-
-
-def _auto_local_label_targets(
-    result: CompileResult,
-    circuit_spec: CircuitSpec,
-    presentation_spec: PresentationSpec,
-) -> list[dict[str, Any]]:
-    """Two-pin signal wires whose **drawn route** exceeds S-09's bend limit.
-
-    The trigger is the finished candidate's own geometry, never a net name,
-    part id, coordinate or length threshold: a local signal net is promised a
-    wire by 053 sec.7, and S-09's upper bound cuts that wire into names only
-    when the single conductor actually needs more than
-    :data:`S09_MAX_ROUTE_BENDS` direction changes.  A straight or one/two-bend
-    short net stays a continuous wire.  Explicit promises
-    (``localLabelObligations`` / ``direct-wire`` obligations) and rails or
-    grounds are left to their own owners.
-    """
-    if not result.candidates:
-        return []
-    plan = result.candidates[0]
-    local = local_label_nets(presentation_spec)
-    obligated: set[str] = set()
-    grammar = getattr(result, "grammar", None)
-    for item in getattr(grammar, "obligations", ()) or ():
-        if getattr(item, "kind", "") == DIRECT_WIRE:
-            obligated.update(getattr(item, "nets", ()) or ())
-    for item in getattr(presentation_spec, "direct_wiring_obligations", ()) or ():
-        obligated.update(item.nets)
-    labelled = {label.net for label in plan.labels} | {
-        symbol.net for symbol in plan.power_symbols
-    }
-    by_net: dict[str, list[LayoutSegment]] = {}
-    for segment in plan.segments:
-        by_net.setdefault(segment.net, []).append(segment)
-    targets: list[dict[str, Any]] = []
-    for net_id in sorted(by_net):
-        if net_id in local or net_id in obligated or net_id in labelled:
-            continue
-        net = circuit_spec.net(net_id)
-        if net is None or net.cls != "signal":
-            continue
-        members = tuple(sorted(set(net.members)))
-        if len(members) != 2:
-            continue
-        segments = by_net[net_id]
-        if len(segments) != 1:
-            continue
-        bends = _route_bend_count(segments[0].points)
-        if bends <= S09_MAX_ROUTE_BENDS:
-            continue
-        targets.append({
-            "net": net_id,
-            "members": members,
-            "bends": bends,
-            "points": tuple(segments[0].points),
-        })
-    return targets
-
-
 def compile(  # noqa: A001 - the name 053 sec.4 fixes for the entry point
     circuit_spec: CircuitSpec,
     presentation_spec: PresentationSpec,
@@ -2439,142 +2351,23 @@ def compile(  # noqa: A001 - the name 053 sec.4 fixes for the entry point
     page_net_members: Mapping[str, int] | None = None,
     spec_path: str | None = None,
 ) -> CompileResult:
-    """Compile a drawing, adding automatic S-09 local-label derivation.
+    """Compile a drawing through one ordinary variant-ladder pass.
 
-    The ordinary 053 sec.4 pipeline runs unchanged first (see
-    :func:`_compile_once`).  If its winning candidate draws a two-pin local
-    signal net as one wire whose actual route exceeds S-09's single-root bend
-    upper limit, the net's existing local-label expression is derived for a
-    second run through the **same** variant ladder, reselection, fallbacks and
-    717F joint corridor.  The caller's PresentationSpec is never mutated: the
-    derived obligations live only in an in-memory copy, every plan keeps the
-    original presentation digest, and each derived decision is recorded in
-    ``notes`` and ``label_fallbacks``.
+    Explicit PresentationSpec obligations are honoured as before.  The
+    compiler does not derive local-label obligations from the winning route
+    and does not start a second complete compile behind the caller's back:
+    an over-bent continuous signal wire stays as drawn and is a style finding,
+    not permission to rewrite the declared presentation.
     """
     budget = budget or CompileBudget()
     _check_budget(budget)
     time_budget_started = _start_time_budget(budget)
-    result = _compile_once(
+    return _compile_once(
         circuit_spec, presentation_spec, profiles, budget,
         intent=intent, page_ground_domains=page_ground_domains,
         page_net_members=page_net_members, spec_path=spec_path,
         _time_budget_started=time_budget_started,
     )
-    if not result.ok or result.truncated:
-        return result
-    targets = _auto_local_label_targets(result, circuit_spec, presentation_spec)
-    if not targets:
-        return result
-    original_digest = presentation_spec.sha256()
-    time_limit = budget.time_budget_s
-    if time_limit is not None and time_budget_started is not None:
-        elapsed = time.monotonic() - time_budget_started
-        if elapsed >= time_limit:
-            stop = _TimeBudgetStop(
-                "auto local-label derivation", 0, 1, elapsed, float(time_limit),
-            )
-            result.stop = stop.as_dict()
-            result.truncated = True
-            result.notes.append(
-                AUTO_LOCAL_LABEL_NOTE_PREFIX
-                + "the S-09 route structure asked for local labels on "
-                + ", ".join(item["net"] for item in targets)
-                + "; the derived compile was cut short: " + stop.sentence()
-                + "; kept the original continuous-wire candidate"
-            )
-            return result
-    derived_obligations = [
-        *presentation_spec.local_label_obligations,
-        *[
-            LocalLabelObligation(
-                nets=[item["net"]],
-                note=(
-                    "auto-derived from the S-09 route structure of the original "
-                    f"presentation (sha256 {original_digest})"
-                ),
-            )
-            for item in targets
-        ],
-    ]
-    derived_presentation = replace(
-        presentation_spec, local_label_obligations=derived_obligations
-    )
-    retry = _compile_once(
-        circuit_spec, derived_presentation, profiles, budget,
-        intent=intent, page_ground_domains=page_ground_domains,
-        page_net_members=page_net_members, spec_path=spec_path,
-        _time_budget_started=time_budget_started,
-    )
-    if not retry.ok:
-        if retry.truncated and retry.stop is not None:
-            result.stop = dict(retry.stop)
-            result.truncated = True
-            stopped = _TimeBudgetStop(
-                retry.stop["stage"], retry.stop["done"], retry.stop["planned"],
-                retry.stop["elapsed"], retry.stop["limit"],
-            )
-            result.notes.append(
-                AUTO_LOCAL_LABEL_NOTE_PREFIX
-                + "the S-09 route structure asked for local labels on "
-                + ", ".join(item["net"] for item in targets)
-                + "; the derived compile was cut short: "
-                + stopped.sentence()
-                + "; kept the original continuous-wire candidate"
-            )
-        else:
-            result.notes.append(
-                AUTO_LOCAL_LABEL_NOTE_PREFIX
-                + "the S-09 route structure asked for local labels on "
-                + ", ".join(item["net"] for item in targets)
-                + ", but that expression found no legal candidate; kept the "
-                "original continuous-wire candidate"
-            )
-        return result
-    fallbacks: list[LabelFallback] = []
-    for item in targets:
-        net_id = item["net"]
-        members = item["members"]
-        bends = item["bends"]
-        points = item["points"]
-        note = (
-            f"{AUTO_LOCAL_LABEL_NOTE_PREFIX}net {net_id}: the drawn continuous "
-            f"wire {points} needs {bends} bends, above the S-09 single-root "
-            f"upper limit of {S09_MAX_ROUTE_BENDS}; the original presentation "
-            f"(sha256 {original_digest}) states no localLabelObligations for "
-            "this net, so the compiler derived the existing local-label "
-            "expression for both pins from the actual route structure; the "
-            "original presentation digest is retained and this decision is "
-            "recorded in label_fallbacks"
-        )
-        fallbacks.append(LabelFallback(
-            net=net_id,
-            members=members,
-            promised="wire",
-            role=(
-                "a local signal topology is drawn as a wire (053 sec.7; "
-                "labelPolicy.local is 'wire')"
-            ),
-            stage=AUTO_LOCAL_LABEL_STAGE,
-            reason=(
-                f"single continuous route {points} needs {bends} bends > "
-                f"S-09 single-root upper limit {S09_MAX_ROUTE_BENDS}"
-            ),
-            gave_up=(
-                f"the continuous wire between {', '.join(members)}; each pin "
-                "is named by a short same-axis carrier instead"
-            ),
-            note=note,
-        ))
-        retry.notes.append(note)
-        for plan in retry.candidates:
-            plan.notes.append(note)
-    for plan in retry.candidates:
-        plan.source.presentation_sha256 = original_digest
-    for candidate in retry.ranked:
-        candidate.plan.source.presentation_sha256 = original_digest
-        candidate.label_fallbacks = list(candidate.label_fallbacks) + fallbacks
-    retry.label_fallbacks = list(retry.label_fallbacks) + fallbacks
-    return retry
 
 
 # -------------------------------------------------------------------- budget

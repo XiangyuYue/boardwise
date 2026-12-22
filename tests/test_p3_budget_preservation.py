@@ -105,29 +105,6 @@ def test_order_baseline_is_third_clock_read_and_has_structured_stop(circuit, pre
     assert result.failures and result.failures[0].category == "layout-unsat"
 
 
-def test_already_truncated_compile_does_not_derive(circuit, presentation, profiles):
-    clock = [0.0]
-    auto_calls = []
-    old_try = dc._try_variants
-
-    def stop_after_candidates(ctx, variants, result, *args, **kwargs):
-        seed = old_try(ctx, variants, result, *args, **kwargs)
-        assert result.ranked and all(item.plan.evidence.checked for item in result.ranked)
-        clock[0] = 2.0
-        dc._time_budget_gate(ctx, "verified candidate probe", 1, 2)
-        return seed
-
-    def targets(*args, **kwargs):
-        auto_calls.append(True)
-        return []
-
-    with patch.object(dc.time, "monotonic", lambda: clock[0]), \
-            patch.object(dc, "_try_variants", stop_after_candidates), \
-            patch.object(dc, "_auto_local_label_targets", targets):
-        result = _compile(circuit, presentation, profiles, time_budget_s=1.0)
-    assert result.ok and _digests(result)
-    assert auto_calls == [], "a candidate compile already cut short must not start derivation"
-    _assert_stop(result, stage="verified candidate probe", elapsed=2.0, limit=1.0, done=1)
 
 
 def test_two_dimensional_rescue_passes_verified_ranking_through_stop(circuit, presentation, profiles):
@@ -160,107 +137,10 @@ def test_two_dimensional_rescue_passes_verified_ranking_through_stop(circuit, pr
     )
 
 
-def test_auto_retry_shares_one_clock_and_stops_expired_derivation(circuit, presentation, profiles):
-    baseline = _compile(circuit, presentation, profiles)
-    assert baseline.ok
-    original_digest = presentation.sha256()
-    clock = [0.0]
-    starts = []
-    binds_after_expiry = []
-    old_start = dc._start_time_budget
-    old_bind = dc.bind_grammar
-    target = dict(net="TAP", members=("R1.2", "R2.1"), bends=3, points=())
-
-    def trace_start(budget):
-        starts.append(clock[0])
-        return old_start(budget)
-
-    def targets(result, *args):
-        assert result.ok and result.candidates[0].evidence.checked
-        clock[0] = 2.0
-        return [target]
-
-    def observe_bind(*args, **kwargs):
-        if clock[0] >= 1.0:
-            binds_after_expiry.append(clock[0])
-        return old_bind(*args, **kwargs)
-
-    with patch.object(dc.time, "monotonic", lambda: clock[0]), \
-            patch.object(dc, "_start_time_budget", trace_start), \
-            patch.object(dc, "_auto_local_label_targets", targets), \
-            patch.object(dc, "bind_grammar", observe_bind):
-        result = _compile(circuit, presentation, profiles, time_budget_s=1.0)
-    assert starts == [0.0], "the derivable retry must not restart the compile clock"
-    assert binds_after_expiry == [], "an expired auto-derivation must stop before binding"
-    assert result.ok
-    assert _digests(result) == _digests(baseline)
-    assert result.candidates[0].source.presentation_sha256 == original_digest
-    assert presentation.sha256() == original_digest
-    assert result.label_fallbacks == []
-    _assert_stop(result, stage="auto local-label derivation", elapsed=2.0, limit=1.0)
-    note = result.notes[-1]
-    assert "kept the original continuous-wire candidate" in note
-    assert "time_budget_s" in note
 
 
-def test_second_compile_pass_reuses_original_clock_start(circuit, presentation, profiles):
-    baseline = _compile(circuit, presentation, profiles)
-    clock = [0.0]
-    starts = []
-    old_start = dc._start_time_budget
-    target = dict(net="TAP", members=("R1.2", "R2.1"), bends=3, points=())
-
-    def trace_start(budget):
-        starts.append(clock[0])
-        return old_start(budget)
-
-    def targets(result, *args):
-        clock[0] = 0.5
-        return [target]
-
-    with patch.object(dc.time, "monotonic", lambda: clock[0]), \
-            patch.object(dc, "_start_time_budget", trace_start), \
-            patch.object(dc, "_auto_local_label_targets", targets):
-        result = _compile(circuit, presentation, profiles, time_budget_s=1.0)
-    assert starts == [0.0], "a second _compile_once must reuse the first start"
-    assert result.ok
-    assert _digests(result) == _digests(baseline)
-    assert result.truncated is False and result.stop is None
 
 
-def test_derived_pass_truncated_with_no_candidate_keeps_original(circuit, presentation, profiles):
-    baseline = _compile(circuit, presentation, profiles)
-    original_digest = presentation.sha256()
-    target = dict(net="TAP", members=("R1.2", "R2.1"), bends=3, points=())
-    old_once = dc._compile_once
-    calls = []
-
-    def second_pass(circuit_spec, presentation_spec, book, budget, **kwargs):
-        calls.append(presentation_spec.sha256())
-        if len(calls) == 1:
-            return old_once(circuit_spec, presentation_spec, book, budget, **kwargs)
-        retry = dc.CompileResult()
-        retry.truncated = True
-        retry.stop = {
-            "stage": "derived variant ladder", "elapsed": 1.25,
-            "limit": 1.0, "done": 0, "planned": 2,
-        }
-        return retry
-
-    with patch.object(dc, "_compile_once", second_pass), \
-            patch.object(dc, "_auto_local_label_targets", lambda *args: [target]):
-        result = _compile(circuit, presentation, profiles, time_budget_s=1.0)
-    assert len(calls) == 2 and calls[0] == original_digest and calls[1] != original_digest
-    assert result.ok
-    assert _digests(result) == _digests(baseline)
-    assert result.candidates[0].source.presentation_sha256 == original_digest
-    assert presentation.sha256() == original_digest
-    assert result.label_fallbacks == []
-    _assert_stop(result, stage="derived variant ladder", elapsed=1.25, limit=1.0)
-    note = result.notes[-1]
-    assert "cut short" in note and "time_budget_s" in note
-    assert "kept the original continuous-wire candidate" in note
-    assert "found no legal candidate" not in note
 
 
 def test_optional_ground_shunt_interruption_preserves_verified_candidate(circuit, presentation, profiles):
@@ -327,46 +207,3 @@ def test_island_first_build_is_gated_before_layout(circuit, profiles):
     _assert_stop(result, stage="island page build", elapsed=0.0, limit=0.0)
 
 
-def test_legal_derivation_restores_original_digest_and_records_fallback(circuit, presentation, profiles):
-    baseline = _compile(circuit, presentation, profiles)
-    original_digest = presentation.sha256()
-    target = dict(net="TAP", members=("R1.2", "R2.1"), bends=3, points=())
-    old_once = dc._compile_once
-    calls = []
-    derived_digest = []
-
-    def legal_retry(circuit_spec, presentation_spec, book, budget, **kwargs):
-        calls.append(presentation_spec.sha256())
-        if len(calls) == 1:
-            return old_once(circuit_spec, presentation_spec, book, budget, **kwargs)
-        derived_digest.append(presentation_spec.sha256())
-        retry = old_once(circuit, presentation, book, budget, **kwargs)
-        assert retry.ok and retry.ranked
-        for plan in retry.candidates:
-            plan.source = replace(plan.source, presentation_sha256=derived_digest[0])
-        for candidate in retry.ranked:
-            candidate.plan.source = replace(
-                candidate.plan.source, presentation_sha256=derived_digest[0],
-            )
-        return retry
-
-    with patch.object(dc, "_compile_once", legal_retry), \
-            patch.object(dc, "_auto_local_label_targets", lambda *args: [target]):
-        result = _compile(circuit, presentation, profiles)
-    assert len(calls) == 2 and calls[0] == original_digest
-    assert derived_digest and derived_digest[0] != original_digest
-    assert result.ok and not result.truncated and result.stop is None
-    assert _digests(result) == _digests(baseline)
-    assert presentation.sha256() == original_digest
-    assert not presentation.local_label_obligations
-    assert result.candidates[0].source.presentation_sha256 == original_digest
-    [fallback] = result.label_fallbacks
-    assert fallback.net == "TAP"
-    assert fallback.promised == "wire"
-    assert fallback.stage == dc.AUTO_LOCAL_LABEL_STAGE
-    assert "needs 3 bends" in fallback.reason
-    assert original_digest in fallback.note
-    assert any(
-        note.startswith(dc.AUTO_LOCAL_LABEL_NOTE_PREFIX) and "TAP" in note
-        for note in result.candidates[0].notes
-    )

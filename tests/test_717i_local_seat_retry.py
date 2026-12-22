@@ -397,22 +397,8 @@ def _assert_mcu_candidate(explicit):
             for a, b in zip(points, points[1:])]
     assert min(gaps) >= dc.LEAD_BODY_CLEARANCE, (gaps, points)
 
-    if explicit:
-        assert result.label_fallbacks == []
-    else:
-        assert plan.source.presentation_sha256 == digest_before
-        assert [fallback.net for fallback in result.label_fallbacks] == ["BOOT0_N"]
-        fallback = result.label_fallbacks[0]
-        assert fallback.stage == dc.AUTO_LOCAL_LABEL_STAGE
-        assert "needs 3 bends" in fallback.reason, fallback.reason
-        assert any(
-            note.startswith(dc.AUTO_LOCAL_LABEL_NOTE_PREFIX)
-            and "BOOT0_N" in note for note in plan.notes
-        )
-
-
-def test_mcu_auto_path_derives_labels_and_accepts_the_seat_retry():
-    _assert_mcu_candidate(explicit=False)
+    assert explicit
+    assert result.label_fallbacks == []
 
 
 def test_mcu_explicit_boot0_labels_accept_the_same_seat_retry():

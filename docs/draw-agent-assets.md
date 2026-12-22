@@ -43,7 +43,7 @@
 
 **717F 标签/旗标联合通道资产**　`drawcompiler.py` 复用 `_lateral_flag_lead` 处理标签带阻挡，新增 `_reserve_local_label_box` 预约 native-attr 属性框，local-label 优先 `_pin_direction` 保持 S-22。`tests/test_717f_boot0_flag_joint_corridor.py` 钉通用预约反例、2 标签/2 同轴短载体、C5 gap 和全网表；`evidence/717f_draw/main_replay.py` 独立重编渲染。最终仅显式声明路径三项视觉 pass，自动长网策略未做。
 
-**717G 自动过弯标签与 pin-wall 停止资产**　`_route_bend_count`/`_auto_local_label_targets` 以真实 >2 弯筛选两成员 signal，`compile` 用内存声明副本复用 `_compile_once`，来源写 notes/label_fallbacks。`_foreign_pin_lead_walls`/`_lead_hits_pin_wall` 复用 `_pin_walls` 拒绝外来引脚线穿越。`current-state.json` 记录 guard 后显式 0 候选、自动回 U 线与当前 2 failed/6 passed；下一步是通用首段方向/横向行，不是删 guard。
+**717G 自动过弯标签（减负批已退役）**　原 `_route_bend_count`/`_auto_local_label_targets` 与 `compile` 自动派生第二遍已移除；显式 `localLabelObligations`、显式标签载体与通用 `LabelFallback` 保留。`_foreign_pin_lead_walls`/`_lead_hits_pin_wall` 的 pin-wall guard 保留。历史停止证据仍在 `evidence/717g_draw/current-state.json`，不改写旧验收。
 
 **717H 旗标 reach 上限与停止证据**　`tests/test_717h_legal_lateral_row.py` 钉住 `FLAG_LEAD_LIMIT=60` 内标准 S-22 正例、超上限 None 和 pin-wall None；生产恢复停止基线。`evidence/717h_draw/implementation.md` 与 `.tmp_717h_draw/search_summary.log`、`fits_scan.py`、`dogleg_probe2.log`、`search_multileg.py` 记录 ≤60 无解。70 外轴只留 `.tmp` 作被拒证据，不得用于交付。
 
