@@ -12,6 +12,24 @@ from test_621e1_rust_distribution import _toml_version
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = "0.6.8"
+RC_VERSION = "0.6.9-rc.1"
+
+
+def test_v069_rc1_prerelease_note_names_boundary_and_isolation_blind_spot() -> None:
+    note = (ROOT / f"docs/releases/v{RC_VERSION}.md").read_text(encoding="utf-8")
+    assert f"# Boardwise v{RC_VERSION}" in note
+    assert "预发布候选" in note and "不是正式版" in note
+    assert "L4 未通过" in note and "8/14" in note
+    assert "completion.verdict" in note
+    assert "PGND" in note and "GND" in note and "agent-adjusted" in note
+    assert "光耦" in note and "端到端性能保证" in note
+    assert f"boardwise-dsh-{RC_VERSION}.tgz" in note
+    assert "boardwise-connector-0.6.4.eext" in note
+    assert f"/download/v{RC_VERSION}/VERIFICATION.md" in note
+
+    verification = (ROOT / f"docs/releases/v{RC_VERSION}-verification.md").read_text(encoding="utf-8")
+    assert f"v{RC_VERSION}" in verification and "L4 未通过" in verification
+    assert len(re.findall(r"`[a-f0-9]{64}`", verification)) >= 5
 
 
 def test_release_note_names_formal_release_and_l4_boundary() -> None:
