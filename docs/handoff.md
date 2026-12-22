@@ -21,6 +21,18 @@
   `XiangyuYue/boardwise`（`origin` 仍写旧名，要不要改 URL 待岳定）。Python 一律用仓库自己的
   `.venv/Scripts/python.exe`；桥 daemon 默认 `127.0.0.1:61190`。
 
+## 当前状态（2026-12-22 晚 · 分支整合与追平第一枪后最新，覆盖下方 12-16 以前的工作树/发布口径）
+
+> 下方 12-16 至 12-12 各段与 12-07/12-05/11-30 段保留为当时历史记录（含当时“未提交/混合工作树”快照）；最新合入与推送状态以本节为准。
+
+- **版本与 Git 状态**：正式版 `v0.6.8` 已发布（tag `v0.6.8` 在 `8ed670f`）。本地 `main` 已通过真实双亲 merge `c89eb39` 合入本地文档提交 `e2d44a3`（默认 Agent 主导绘图、先分清任务）与 `origin/main` `8ed670f`；此前其余 10 个本地分支已全部包含在 `origin/main` 中。随后依次提交：`127a5e4`（slim 第一刀减负落库，撤自动局部标签第二遍整编）、`a46569f`（离线预览 SourceGlyph 与零线段证据）、`8f7e88e`（owner 架构说明）、`70add0e`（显式小核心 binding 准入）、`e8af7d5`（R8 核心脚分列摆位与附件回流首段移植）。以上 6 笔均已快进推送到 GitHub `origin/main`（`main == origin/main == e8af7d5`），工作树跟踪文件干净（0 修改、0 暂存）。
+- **未合入的本地 WIP 分支（刻意不进 `main`）**：`wip/drawapply-carrier-legs-untested`（`439019c`，`_native_carrier_run` delta 2 次变异全绿无因果测试）、`wip/dsh-draw-workflow-unfinished`（`72ab94d`，`boardwise_draw_workflow` DSH 工具 gate 另挂 `tools/pre-execute` listener，vitest 8 个 listener 槽位/工具顺序失败未修）。**已知文档超前尾巴**：本地 `e2d44a3` 合入的 `boardwise-draw` SKILL 与 `docs/draw-agent-quickstart.md` 写了 DSH 首调 `boardwise_draw_workflow`，但该 DSH 工具实现尚未合入 `main`（现有测试不因此红；后续要么补合工具、要么先把文档口径退回当前工具面）。工作树只剩 13 个 `??` 未跟踪临时垃圾条目（未删，改动前全量备份在 `.tmp_main_integrate_backup_1222/`）。
+- **第一刀 slim 减负（`127a5e4`）**：`compile()` 对 `_compile_once` 只调用一次，删除 `_auto_local_label_targets`/`_route_bend_count`；测试改用仓库跟踪的 `mcu_synthetic` 夹具后原基线红也转绿。原聚焦 5 文件 **68 passed / 0 failed**，两次独立变异先红、`write_bytes` 按 SHA-256 还原后复绿。
+- **追平第一枪 · 显式小核心 binding 准入（`70add0e`）**：`mixed-island` 仅在显式声明核心、无冲突、profile 脚号与声明脚集合精确相等、有非地网且同组有完整二端件相连时允许 1–2 脚小核心绑定；严格 `ic-periphery` 与缺证据拒绝不变。聚焦 **287 passed / 2 skipped**（`focused-7df97e635a`），两次变异先红并还原。合入后 `P01–P07` 在原版全 `circuit-invalid` 的情况下全部 `bind=True, ok=True`。
+- **追平第一枪 · R8 摆位/回流增量移植（`e8af7d5`）**：AST 逐函数从 R8 快照剥离纯布局/回流增量（`_place_core_pin_attachments`、`_attachment_rail_stems`、`_attachment_rail_one` 与 `attachment_hosts` 可选 plumbing），未整搬快照、未回滚 slim 与主线座位重试。4 个新测试先红 **21 failed / 2 passed**，移植后 **23 passed**；两次变异先红并还原；16 文件广回归 **298 passed / 2 skipped / 0 failed**（`focused-0fb402da9a`）；doc-claims 钉 1 passed。
+- **三关口径与未过边界（重要，不许夸大）**：`hiddenA` 七题在显式声明既有意图 `labelPolicy.highFanout="wire"` 下，生产 `main` 自动出图 `ok=True`、逐脚 exact、无断线、`hard=0`、`gram=0`、0 标签、`bends=1`、`crossings=0`，`geometrySha256` 与 R8 独立视觉 PASS 存档 **7/7 完全相等**，主代理亲眼目检渲染图是干净双轨梯形并联图。**但**：① 七题是同一并联母题变体；② `highFanout="wire"` 是显式输入意图，不是编译器自动推导（默认意图下抽样仍有本地标签与 `disconnected`）；③ 预览是离线诊断简化灰框与非校准文字锚，未做原生符号/文字校准；④ `P07_chain` 虽已自动出候选（`ok=True`），仍有 U1.1→R1.1 下折左绕 U 形（`bends=3`），**视觉未过**；⑤ 归档光耦自动首稿仍 REFUSE（`SIG` 标签 `bbox` 偏离锚点而机器只查锚点、VCC 缺电源旗、PC817 值框贴/压本体）；⑥ MCU 仍因源输入 `BOOT0_N` 脚映射矛盾与电源脚未声明而阻塞，须权威脚映射。未做原生宿主落图回读、真机或 L3 全量。
+- **基线红与测试纪律**：`origin/main` 自带基线红（本次已核实 18 个发版 L2 节点 + 2 个 `543h` 节点共 20 个，未跑 L3 不声称全集）。测试一律走 `tools/release_check.py` 分级闸；环境修复只复测失败项和关联用例（`retry-failed`），禁止为过闸放宽断言。完整证据入口：[第一枪报告](../evidence/sch-binding-integrate-1222/REPORT.md)、[整合报告](../evidence/main-integration-1222/REPORT.md)。
+
 ## 当前状态（2026-12-12 更新；下面 12-07、12-05 与 11-30 各段是上一版读数，保留为历史）
 
 - **2026-12-16 跨题型泛化新授权**：岳要求利用 `D:\dsh\easyedatool-re-bundle` 的行为逆向资料继续推进，不停在反激，并同步文档。713A 四题匿名化首编全过，并联扰动仅 LDO、光耦通过逐脚回验。713B 窄补丁无候选，生产恢复。713C/D/E 排除文字单根因并确认旗墙属 C4.2，直接证实 C_GEN.1 与 R8.2 异网脚尖同 at `(120,585)`。713F 左移一格后 R8.2 地旗仍无位，136 个单盒负控 0 命中，局部方案停止。713G 四组联合座位均为空，生产构建 0 次，MCU 当前候选族停止；预检只覆盖 parts-only，不能外推全部座位。714A/B 已完成隔离光耦离线覆盖：1 候选、两地两旗独立、37 项回归通过，合并地网及错分成员均先红后恢复绿。下一批转 LDO 新型号或反激分区，当前未通过视觉、安规、真机或任意拓扑验收。证据 [714A/B](../evidence/714a_draw/REPORT.md)。当前未通过视觉、真机或任意拓扑验收。入口 [713A](../evidence/713a_draw/REPORT.md)、[713D](../evidence/713d_draw/REPORT.md)、[713E](../evidence/713e_draw/REPORT.md)、[713F 候选停止](../evidence/713f_draw/CANDIDATE-REPORT.md)。

@@ -9,6 +9,19 @@
 - **绘图能力建设（默认）**：按[绘制入门](../docs/draw-agent-quickstart.md)用现有工具画图。派单写明电路功能、要读通的主链和验收时要看的图面关系。交付看成图、逐脚连通和独立读图，不以补丁数或测试通过数代替。
 - **绘图引擎开发（另立任务）**：按[绘制专项 SOP](../.agents/skills/boardwise-draw/SKILL.md) §6 排除意图遗漏和工具误用后，附上现有接口无法表达的关系或可复现的执行错误，再进入下文工程实现流程。
 
+## 当前整合与自动首稿进度（2026-12-22，追平 easyedatool 第一枪后最新）
+
+- **代码基线**：正式版 `v0.6.8` 已发布；本地文档提交 `e2d44a3` 已通过双亲 merge `c89eb39` 与 `origin/main` `8ed670f` 合并，连同 `127a5e4`（slim 减负）、`a46569f`（预览修复）、`8f7e88e`（架构说明）、`70add0e`（显式小核心 binding 准入）、`e8af7d5`（R8 核心脚分列摆位与附件回流首段）共 6 笔已推至 GitHub `origin/main`（`e8af7d5`）。工作树跟踪文件干净。下方 12-14/12-16 与 715–717 各段保留为历史派单与当时验收读数。
+- **已完成的小批合入（均有测试与 ≥2 变异先红还原）**：
+  - slim 第一刀：撤 `compile()` 自动局部标签派生与第二遍 `_compile_once`，聚焦 5 文件 68 passed / 0 failed。
+  - `mixed-island` 显式小核心绑定准入：聚焦 287 passed / 2 skipped；`P01–P07` 不再 `circuit-invalid`。
+  - R8 布局/回流增量：只取 `_place_core_pin_attachments` 与 `_attachment_rail_stems`/`_attachment_rail_one` 纯增量（不动 slim、不动主线座位重试），4 个新测试从 21 failed 转 23 passed，16 文件广回归 298 passed / 2 skipped / 0 failed。
+- **当前真实画得到哪、还差什么**：
+  - `hiddenA` 七题在显式 `labelPolicy.highFanout="wire"` 下已能由生产 `main` 自动编出干净双轨梯形并联页（7/7 几何哈希与 R8 已签存档一致，主代理目检双轨梯形可读；但属同母题变体、`wire` 是显式声明非自动推断、离线简化灰框非原生校准）。
+  - `P07_chain` 已能自动出候选但 U1.1→R1.1 仍 U 形绕行（`bends=3`），视觉未过；下一枪候选为 R12 `_inline_series_direction` 串联内联方向小批评估。归档光耦自动首稿仍因 `SIG` 标签框偏离锚点、VCC 缺旗、值框压本体 REFUSE。MCU 仍需权威脚映射。
+  - 本地另有两条未合并 WIP 分支：`wip/drawapply-carrier-legs-untested`（无测试咬住）、`wip/dsh-draw-workflow-unfinished`（vitest 8 个注册/listener 合同红，未修）。`boardwise-draw` SKILL 与 `docs/draw-agent-quickstart.md` 暂写有 DSH 首调 `boardwise_draw_workflow`，该 DSH 工具未在 `main` 工具面内，改文档/派单时不得向使用者宣称 `main` 已具备此 DSH 工具。
+  - 详细三关读数与证据路径见 [`evidence/sch-binding-integrate-1222/REPORT.md`](../evidence/sch-binding-integrate-1222/REPORT.md)。
+
 ## 0.6.8 轻量绘制（2026-12-14）
 
 当前按 [068D](draw_lightweight_068.md) 派单。以 712I 四岛版的补偿实线和副边横排为对照。712J 两种合岛均有 16 项硬错误，不再反复改岛名、顺序或阈值试图过关。先验普通电路的默认画法和局部修改，再验 19 件反激图。下文保留第一轮的起点与后续扩页条件。
