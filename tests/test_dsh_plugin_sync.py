@@ -454,7 +454,18 @@ def test_every_command_the_dsh_plugin_spawns_exists_in_the_cli():
 
 
 def test_review_finalize_subcommand_is_wrapped_and_still_dispatched():
-    """537D3a: the subcommand is pinned on both sides, not just its `review` group."""
+    """537D3a / base-dsh-1222: pin both sides; dispatch is checked on the branch AST.
+
+    A fixed character window around the ``args.file == "finalize"`` test turned
+    red when the ``--strict-resistors`` guard grew above it, even though the
+    finalize branch still returned ``_cmd_review_finalize(args)``. The guard and
+    the handler call are now anchored to the actual ``if`` body of
+    ``_cmd_review``: renaming the handler, moving the call outside the branch
+    (or under another conditional), or putting it after an unconditional
+    ``return`` / ``raise`` is red regardless of how much text surrounds it.
+    """
+    import ast
+
     plugin = REVIEW_FINALIZE_MODULE.read_text(encoding="utf-8")
     assert REVIEW_FINALIZE_ARGV.search(plugin), (
         "dsh-plugin/src/review-finalize.ts no longer builds a `['review', 'finalize', …]` argv — "
@@ -466,10 +477,162 @@ def test_review_finalize_subcommand_is_wrapped_and_still_dispatched():
     assert dispatch, (
         "src/boardwise/cli.py no longer dispatches `review finalize` on args.file == \"finalize\""
     )
-    window = cli[dispatch.start(): dispatch.start() + 400]
-    assert REVIEW_FINALIZE_HANDLER in window, (
-        "the `review finalize` dispatch no longer calls _cmd_review_finalize — "
-        "the subcommand is wired to a handler that moved or disappeared"
+
+    tree = ast.parse(cli, filename=str(CLI))
+    handler_name = REVIEW_FINALIZE_HANDLER.removesuffix("(")
+    review_cmd = next(
+        (
+            node
+            for node in tree.body
+            if isinstance(node, ast.FunctionDef) and node.name == "_cmd_review"
+        ),
+        None,
+    )
+    assert review_cmd is not None, (
+        "AST: src/boardwise/cli.py no longer defines _cmd_review(args), so the "
+        "`review finalize` dispatch has no entry point"
+    )
+
+    def is_args_file(node: ast.AST) -> bool:
+        return (
+            isinstance(node, ast.Attribute)
+            and node.attr == "file"
+            and isinstance(node.value, ast.Name)
+            and node.value.id == "args"
+        ) or (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "getattr"
+            and len(node.args) >= 2
+            and isinstance(node.args[0], ast.Name)
+            and node.args[0].id == "args"
+            and isinstance(node.args[1], ast.Constant)
+            and node.args[1].value == "file"
+        )
+
+    def is_finalize_dispatch_test(test: ast.expr) -> bool:
+        for node in ast.walk(test):
+            if (
+                isinstance(node, ast.Compare)
+                and len(node.ops) == 1
+                and isinstance(node.ops[0], ast.Eq)
+            ):
+                left, right = node.left, node.comparators[0]
+                if (
+                    is_args_file(left)
+                    and isinstance(right, ast.Constant)
+                    and right.value == "finalize"
+                ) or (
+                    is_args_file(right)
+                    and isinstance(left, ast.Constant)
+                    and left.value == "finalize"
+                ):
+                    return True
+        return False
+
+    def is_handler_call(node: ast.AST) -> bool:
+        return (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == handler_name
+        )
+
+    def requires_strict_resistors(test: ast.expr) -> bool:
+        if isinstance(test, ast.Name):
+            return test.id == "strict_resistors"
+        if (
+            isinstance(test, ast.Call)
+            and isinstance(test.func, ast.Name)
+            and test.func.id == "getattr"
+            and len(test.args) >= 2
+            and isinstance(test.args[0], ast.Name)
+            and test.args[0].id == "args"
+            and isinstance(test.args[1], ast.Constant)
+            and test.args[1].value == "strict_resistors"
+        ):
+            return True
+        if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.And):
+            return any(requires_strict_resistors(value) for value in test.values)
+        return False
+
+    dispatch_ifs = [
+        node
+        for node in ast.walk(review_cmd)
+        if isinstance(node, ast.If)
+        and is_finalize_dispatch_test(node.test)
+        # The `--strict-resistors` guard spells the same comparison inside
+        # `strict_resistors and (...)`; that is an early-exit guard, not the
+        # finalize dispatch branch.
+        and not any(
+            isinstance(child, ast.Name) and child.id == "strict_resistors"
+            for child in ast.walk(node.test)
+        )
+    ]
+    assert len(dispatch_ifs) == 1, (
+        "AST: expected exactly one `if ... == \"finalize\"` dispatch in _cmd_review, found "
+        f"{len(dispatch_ifs)} — the subcommand is split, duplicated or gone"
+    )
+    dispatch_if = dispatch_ifs[0]
+    body = review_cmd.body
+    assert dispatch_if in body, (
+        "AST: the `review finalize` dispatch is nested inside another branch of _cmd_review — "
+        "a plain `review finalize` request can now miss _cmd_review_finalize"
+    )
+
+    def exits(block: list[ast.stmt]) -> bool:
+        return any(
+            isinstance(node, (ast.Return, ast.Raise))
+            for stmt in block
+            for node in ast.walk(stmt)
+        )
+
+    strict_guards: list[ast.If] = []
+    for stmt in body[: body.index(dispatch_if)]:
+        if isinstance(stmt, (ast.Return, ast.Raise)):
+            raise AssertionError(
+                "AST: _cmd_review returns/raises before the `review finalize` dispatch"
+            )
+        if not isinstance(stmt, ast.If) or not exits(stmt.body + stmt.orelse):
+            continue
+        mentions_strict = any(
+            isinstance(node, ast.Name) and node.id == "strict_resistors"
+            for node in ast.walk(stmt.test)
+        )
+        if mentions_strict:
+            assert requires_strict_resistors(stmt.test), (
+                "AST: the early-exit branch that mentions strict_resistors is not "
+                "syntactically guarded by strict_resistors — a plain `review finalize` "
+                "request (strict_resistors=False) can be returned early"
+            )
+            strict_guards.append(stmt)
+    assert strict_guards, (
+        "AST: _cmd_review no longer has an early-exit guard mentioning strict_resistors "
+        "before the finalize dispatch — the --strict-resistors contract is no longer pinned"
+    )
+
+    reached = False
+    stopped_by = "the branch body is empty"
+    for stmt in dispatch_if.body:
+        if isinstance(stmt, (ast.Return, ast.Raise)):
+            if any(is_handler_call(node) for node in ast.walk(stmt)):
+                reached = True
+            else:
+                stopped_by = (
+                    f"an unconditional {type(stmt).__name__.lower()} at line "
+                    f"{stmt.lineno} precedes any call to {handler_name}()"
+                )
+            break
+        if isinstance(stmt, ast.If):
+            # A call hidden under a conditional (e.g. `if safety:`) is not the
+            # normal `review finalize` path; keep looking for a direct call.
+            continue
+        if any(is_handler_call(node) for node in ast.walk(stmt)):
+            reached = True
+            break
+    assert reached, (
+        f"AST: the `args.file == \"finalize\"` branch of _cmd_review does not reachably "
+        f"call {handler_name}() — {stopped_by}; the handler was renamed, removed, moved "
+        "outside the branch, or bypassed by an earlier return/raise"
     )
 
 
