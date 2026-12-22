@@ -41,8 +41,12 @@
 
 清理任何 `.tmp_*` 前先看 `git worktree list --porcelain`。**注册 worktree 绝不能按普通临时目录处理。**
 主仓与 `E:\boardwise-wt520` 证据档案不动；旧实验 worktree 必须逐个核对未提交 diff、未跟踪/忽略文件、
-独有证据与任务记录。`git worktree add` 在派单任务书点名标准路径与分支时已视为预授权（见 §5.1）；未点名路径与所有
-`git worktree remove/prune` 仍必须逐次另获岳明确批准，不能用回收站绕过 worktree 的身份与历史核查。
+独有证据与任务记录。`git worktree add` 在派单任务书点名标准路径与分支时已视为预授权（见 §5.1）。
+**已合入 `main`（tip 为 `main` 祖先）且 `git status --porcelain` 为空、无未跟踪非忽略文件、无独有未备份证据的
+swarm/任务 worktree，由 Integrator 在合入核验与 `mark-merged` 后及时回收**：先核对独有 ignored 备份
+（有需要先拷出并 SHA-256 核对），再将目录整体送 Windows 回收站并 `git worktree prune`（或 `git worktree remove`，
+绝不 `--force` 强删、不用 `rm`）。删分支、未合入或含未提交/未跟踪独有内容的 worktree、外部或旧实验 worktree
+仍逐次经岳批准，绝不自动回收他人 worktree；不能用回收站绕过 worktree 的身份与历史核查。
 
 ## 4. 代理执行规则
 
@@ -65,7 +69,7 @@
 ### 5.1 worktree 目录与生命周期
 
 - **任务 worktree 默认路径**：`<主仓根>/.tmp_wt/<task_id>`。原因：① `.tmp_*` 已被 `.gitignore` 忽略，主仓 `git status` 永远干净；② 名字以 `.` 开头且 `pyproject.toml` `testpaths = ["tests"]`，pytest 绝不会进 worktree 子目录重复收集测试；③ DSH `pwsh` 子进程带受限令牌，实测写不了 `E:\` 根新目录（如 `E:\boardwise_wt`）和用户目录 `C:\Users\<user>\.boardwise`（WinError 5），放主仓目录内则任何 worktree 里的子进程都有写权限。非沙箱普通终端若用仓库外路径（如 `E:\boardwise_wt\<task_id>`）也可，`swarm_task.py claim` 均支持；**仓库内非忽略目录（如 `worktrees/x`）会被 `claim` 拒绝**。
-- **预授权边界**：派单任务书或派单 prompt 写明标准路径 `worktree` 与 `branch` 即视为岳对该次 `git worktree add` 的批准（主代理也可直接调 `swarm_task.py claim` 一步建账本+worktree+清单）。**`worktree remove`、`worktree prune`、删分支、移动或回收站删除文件仍逐次经岳批准**，且移除前必须确认无未提交改动与未合并独有提交；脚本从不自动删 worktree 或分支（`mark-merged` 只改账本状态并提示保留清理确认）。
+- **预授权边界**：派单任务书或派单 prompt 写明标准路径 `worktree` 与 `branch` 即视为岳对该次 `git worktree add` 的批准（主代理也可直接调 `swarm_task.py claim` 一步建账本+worktree+清单）。**已合入 `main`（tip 为 `main` 祖先）且 `git status --porcelain` 为空、无未跟踪非忽略文件、无独有未备份证据的 swarm/任务 worktree，由 Integrator 在合入核验与 `mark-merged` 后及时回收**：先核对独有 ignored 备份（有需要先拷出并 SHA-256 核对），再将目录整体送 Windows 回收站并 `git worktree prune`（或 `git worktree remove`，绝不 `--force` 强删、不用 `rm`）。删分支、未合入或含未提交/未跟踪独有内容的 worktree、外部或旧实验 worktree 仍逐次经岳批准，绝不自动回收他人 worktree；移动或回收站删除其它文件仍逐次经岳批准。脚本不会自动删 worktree 或分支（`mark-merged` 只改账本状态）。
 - **并行冲突预防**：`claim` 在跨进程账本锁内做文件域静态前缀保守重叠检查——两个 `active` 任务只要 `allowed` 前缀有包含/交叉关系（如 `src/a/*.py` 与 `src/a/b.py`）即拒绝后者认领，把合并冲突拦在开工前。任务默认租约 3600 秒，`heartbeat` / `run-tests` / `closeout` 自动刷新；超时无心跳任务转 `stale` 释放文件域（不删它的 worktree）。
 
 ### 5.2 `.boardwise-task.json` 与热文件单写者
@@ -90,4 +94,4 @@
 3. 完工运行 `python tools/swarm_task.py closeout`（或 `check_git_governance.py --closeout`）：`ok=true` 时账本状态为 `ready_for_integration`，交卷附 JSON 收据与 commit SHA 区间；`ok=false` 只能交停止/未验收交接。
 4. Integrator 收齐一批 ready 任务，持 `integration` 互斥锁逐个（或按已验证顺序）在干净集成环境合并最新 `main` 并跑受影响 L1/L2 回归与主代理变异复验；把 `TASKMAP`/`PROGRESS` 等台账更新作为独立小步一并提交；冲突或测试红退回对应任务分支修复，不由 Integrator 盲目硬揉。
 5. Integrator 向岳呈报本批拟合入分支、diff 统计、测试与变异读数、台账改动；**岳点头后**执行 `main` 合并与 `push`（非快进 merge 需要 commit 时走一次性令牌或 `--ff-only` 线性合入），随后 `mark-merged` 释放各任务文件域占用。
-6. 任务 worktree 与分支攒成清理清单报岳逐次批准后按回收站/git 安全规则回收；未获批准前原样保留，不自动清理。
+6. Integrator 在合入核验与 `mark-merged` 后，对已合入 `main` 且 `git status --porcelain` 为空、无未跟踪非忽略文件、无独有未备份证据的 swarm/任务 worktree，先核对独有 ignored 备份（有需要先拷出并 SHA-256 核对），再及时将目录整体送 Windows 回收站并 `git worktree prune`（或 `git worktree remove`，绝不 `--force` 强删、不用 `rm`）；删分支、未合入或含未提交/未跟踪独有内容的 worktree、外部或旧实验 worktree 仍逐次报岳批准，绝不自动回收他人 worktree。

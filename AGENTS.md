@@ -43,8 +43,12 @@
 - shared、全量测试与真机串行；算法与迁移不得同批。旧 `E:\boardwise\.tmp_review_line` 只标记废弃，不自动回收。
   **子代理与 swarm 派单默认在任务 worktree 的非 `main` 分支开发**（岳 2026-12-22 裁，取代旧“审查线直接在主仓
   `main` 开发”的常规口径；岳另行逐字点名的主仓集成批除外），按任务书白名单隔离文件域，不碰他人未提交改动。
-  派单任务书点名的任务 worktree 路径与分支（默认 `<主仓>\.tmp_wt\<批号>`）视为已预授权 `git worktree add`；
-  `git worktree remove/prune`、删分支仍逐次经岳批准，绝不自动回收他人 worktree。
+  派单任务书点名的任务 worktree 路径与分支（默认 `<主仓>\.tmp_wt\<批号>`）视为已预授权 `git worktree add`。
+  **已合入 `main`（tip 为 `main` 祖先）且 `git status --porcelain` 为空、无未跟踪非忽略文件、无独有未备份证据的
+  swarm/任务 worktree，由 Integrator 在合入核验与 `mark-merged` 后及时回收**：先核对独有 ignored 备份
+  （有需要先拷出并 SHA-256 核对），再将目录整体送 Windows 回收站并 `git worktree prune`（或 `git worktree remove`，
+  绝不 `--force` 强删、不用 `rm`）。删分支、未合入或含未提交/未跟踪独有内容的 worktree、外部或旧实验 worktree
+  仍逐次经岳批准，绝不自动回收他人 worktree。
 
 ## 工作区落点
 
@@ -52,9 +56,10 @@
 - 长期依据放 `evidence/<批号>/`，可重跑审查产物放 `outputs/review/<批号>/`；两者默认本地，
   未跟踪/ignored 不等于可回收。实验说明与生成物分别按 `experiments/`、`outputs/experiments/` 落位。
 - 分类、保留/归档/回收判据和 worktree 边界见
-  [`docs/workspace-conventions.md`](docs/workspace-conventions.md)；**移动文件、文件回收删除、worktree remove/prune
-  与删分支仍逐次问岳**（任务 worktree 白名单内自主 commit 按红线 1 执行）。DSH `pwsh` 受限令牌写不了仓库外目录，
-  仓库内任务 worktree 统一放已 gitignore 的点目录 `.tmp_wt/<批号>`（pytest `testpaths=["tests"]` 不会收集）。
+  [`docs/workspace-conventions.md`](docs/workspace-conventions.md)；**移动文件、文件回收删除与删分支仍逐次问岳**；
+  已合入且核验干净的 swarm/任务 worktree 按上节由 Integrator 及时回收（任务 worktree 白名单内自主 commit 按红线 1 执行）。
+  DSH `pwsh` 受限令牌写不了仓库外目录，仓库内任务 worktree 统一放已 gitignore 的点目录 `.tmp_wt/<批号>`
+  （pytest `testpaths=["tests"]` 不会收集）。
 
 ## 红线
 
