@@ -537,16 +537,30 @@ ACTIONS: tuple[Action, ...] = (
             "them, or all three null with a `notes` line when the focus moved "
             "during the read."
         ),
-        params=("maxChars", "uuid"),
+        params=("maxChars", "uuid", "offset", "withHash"),
         returns=(
             "{source, uuid, name, type, chars, maxChars, truncated, data, headLines, "
-            "tail?, note?, notes?}"
+            "tail?, note?, notes?} by default. When an `offset` key is passed "
+            "(including offset: 0) or `withHash: true`, the paged shape adds "
+            "`offset` (UTF-16 code-unit start), `totalChars` (the full source length) "
+            "and `nextOffset` (`offset + data.length` while more remains, else "
+            "null); `data` is exactly source.slice(offset, offset + maxChars) and "
+            "never includes `tail`. `withHash: true` also adds `sourceSha256`: the "
+            "lowercase hex SHA-256 of the **whole** source text's UTF-8 bytes, "
+            "identical on every page of the same snapshot"
         ),
         params_schema=(
             "maxChars: 256..4000000 (default 65536); `data` is the head, `tail` "
             "the last 1024 characters, present only when truncated; uuid: optional, "
             "must be the active document's uuid (from doc.list) or the call is "
-            "refused with DOC_NOT_ACTIVE"
+            "refused with DOC_NOT_ACTIVE. offset: optional non-negative integer "
+            "(UTF-16 code-unit start, default 0; must be <= chars or BAD_REQUEST); "
+            "passing the key explicitly selects the paged shape even when it is 0. "
+            "withHash: optional boolean, default false; non-boolean is BAD_REQUEST; "
+            "true adds `sourceSha256` over the full source (not the slice) and also "
+            "selects the paged shape. Without either key (or withHash: false alone) "
+            "the legacy response has exactly its old keys and values; withHash: "
+            "false is not echoed as a new key"
         ),
         risk="read",
     ),
@@ -946,9 +960,11 @@ ACTIONS: tuple[Action, ...] = (
             "Refused with PAGE_MISMATCH when the focused document is a PCB (527B): "
             "the read answers in whatever namespace it is named after, not in the "
             "focused page's, so a wrong-page call used to return a phantom row or "
-            "die on `null`."
+            "die on `null`. 1223 adds opt-in `refs` / `offset` / `limit` / "
+            "`withHash` / `uuid` without changing the default shape; `nets` is "
+            "refused here."
         ),
-        params=("includePrimitives",),
+        params=("includePrimitives", "refs", "offset", "limit", "withHash", "uuid"),
         returns=(
             "{kind, components: [...], primitives: [...], componentCount, "
             "unreadable?: int (count of unreadable rows + failed reads + null "
@@ -961,7 +977,31 @@ ACTIONS: tuple[Action, ...] = (
             "Part'|'ManufacturerPart'|'partNumber']`, blanks read as null and a "
             "failed getter keeps the row and is counted — an old connector "
             "without these keys still answers, so callers keep the archive "
-            "fallback instead of inventing an empty value"
+            "fallback instead of inventing an empty value. 1223: the legacy shape "
+            "is unchanged when none of refs/offset/limit/withHash is passed "
+            "(withHash: false counts as not passed). Passing any explicit filter "
+            "or paging key, or withHash: true, adds `totalComponents` (filtered "
+            "count before the slice), `offset`, `nextOffset` (offset + returned "
+            "component count while more remain, else null) and `snapshotHash` "
+            "(SHA-256 hex of JSON.stringify({kind, components: all rows read, ..."
+            "(includePrimitives ? {primitives: all primitive rows read} : {})}) "
+            "before filtering and paging — equal on every page of one unchanged "
+            "read). refs filters components by exact `designator`; `nets` is not "
+            "accepted here (BAD_REQUEST)"
+        ),
+        params_schema=(
+            "includePrimitives: optional truthy to read non-component primitives; "
+            "refs: optional array of up to 1000 non-empty strings (deduplicated) "
+            "matching component `designator` exactly; offset: optional "
+            "non-negative integer slice start over filtered components (default "
+            "0); limit: optional integer 1..5000 slice length over filtered "
+            "components; withHash: optional boolean (default false) — true alone "
+            "or any refs/offset/limit key selects the enhanced shape with "
+            "totalComponents/offset/nextOffset/snapshotHash (snapshotHash is "
+            "SHA-256 over the full pre-filter pre-page read); uuid: optional "
+            "string that must equal the focused document's uuid or DOC_NOT_ACTIVE; "
+            "nets: refused with BAD_REQUEST on a schematic read; primitives are "
+            "never sliced"
         ),
         risk="read",
     ),
@@ -970,13 +1010,39 @@ ACTIONS: tuple[Action, ...] = (
         summary=(
             "PCB components and a primitive subset (pads / tracks / vias). Same "
             "PAGE_MISMATCH refusal as sch.readback, mirrored for a schematic page "
-            "in front (527B)."
+            "in front (527B). 1223 adds opt-in `refs` / `nets` / `offset` / "
+            "`limit` / `withHash` / `uuid`; `nets` requires includePrimitives."
         ),
-        params=("includePrimitives",),
+        params=("includePrimitives", "refs", "nets", "offset", "limit", "withHash", "uuid"),
         returns=(
             "same shape with kind 'pcb'; includePrimitives adds "
             "{__meta: {unavailable: [namespace], returned, nullEntries?}} as "
-            "primitives[0]"
+            "primitives[0]. 1223: as sch.readback, the legacy shape is unchanged "
+            "unless refs/nets/offset/limit is passed or withHash: true; an "
+            "explicit filter or paging key (or withHash: true) adds totalComponents, "
+            "offset, nextOffset and snapshotHash (full read before filtering and "
+            "paging; primitives included when includePrimitives is truthy). refs "
+            "filters components by exact designator. nets is allowed only with "
+            "includePrimitives truthy and keeps only primitive rows whose "
+            "fields.Net equals a listed net (rows without a Net field and the "
+            "leading __meta row are not matches; __meta is still returned and its "
+            "`returned` stays the host's pre-filter count). offset/limit slice "
+            "components only — primitives are never sliced, only nets-filtered"
+        ),
+        params_schema=(
+            "includePrimitives: optional truthy to read pads/tracks/vias and other "
+            "primitives; refs: optional array of at most 1000 non-empty strings "
+            "(deduplicated) matching component `designator` exactly; nets: optional "
+            "array of at most 1000 non-empty strings (deduplicated), allowed only "
+            "when includePrimitives is truthy (BAD_REQUEST otherwise) — keeps "
+            "primitive rows whose fields.Net is one of them, never rows without a "
+            "string Net; offset: optional non-negative integer slice start over "
+            "filtered components (default 0); limit: optional integer 1..5000 slice "
+            "length over filtered components; withHash: optional boolean (default "
+            "false) — true alone or any filter/paging key selects the enhanced "
+            "shape with totalComponents/offset/nextOffset/snapshotHash; uuid: "
+            "optional string that must equal the focused document's uuid or "
+            "DOC_NOT_ACTIVE; primitives are filtered by nets but never sliced"
         ),
         risk="read",
     ),
