@@ -40,6 +40,18 @@ whenToUse: 提到原理图绘制、画图/落图、PresentationSpec、功能岛/
   误打标签、桥式整流的输入/输出方向、反激主功率链和反馈读向、地旗对称性、连接器间距、
   电阻支路的无故折线，以及 5V→3.3V 电源链的顺序与岛间净距。
 
+## 0-pre. 工程级 `.eprj3` 生成路线与编译链的分工（岳裁默认）
+
+- **新建整份多页原理图工程**：默认官方 CLI 新建独立 `.eprj3` + 离线生成 `.esch2` + 官方 `lceda-pro format validate`
+  （`error=0, warning=0`）+ 宿主 Protel2 逐脚回读 + 原生 PNG 独立视觉三关；具体步骤、同步行为与旗标/标签几何铁律
+  全部在 `docs/draw.md` 的 **Project-file generation route (.eprj3 + offline .esch2)** 小节（唯一操作手册，不在此复制）。
+- **单页/局部受控编译、回放与守卫改图**：仍走 `profile → boardwise draw preflight → draw compile → draw plan → draw apply`
+  链，`boardwise draw preflight` 是前门（图幅读不到就拒、**不默认 A4**），compile/plan 带 `--preflight <报告>`。
+- **本路线最常被漏的几何铁律（摘要，完整细则看 `docs/draw.md`）**：移动旗 `COMPONENT.x/y` 必须同步把 `Name` `ATTR.x/y`
+  写成非空绝对坐标（`x/y=null` 会让字留在旧位置而横杠移走）；`LINE`/旗锚/标签坐标取 **5 的倍数**（原生网格是 5）；
+  `NET` 归属看 `ATTR.parentId`、改 `x/y` 不改电气，但每个 LED 阴极 `LCOM/RCOM` 标签必须贴**自己短桩外端点上方**，
+  不许掉到行间空档里。三关缺任何一关都不得交付。
+
 ## 0. 分工与责任边界（先划清，再谈图）
 
 - **Agent 决定语义**：从资料和网表确认功能分组、核心器件（`core`）、主链、附件归属和阅读方向，

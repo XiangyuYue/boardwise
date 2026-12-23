@@ -106,14 +106,14 @@ boardwise CLI（`boardwise bridge call …`，短命进程）
   `boardwise intent set-rail <网名> --voltage <值> --file <合同>` 落设计意图合同，
   **问一次不再问**（065；口径与收据形态见 `docs/review-sop.md` §3.1b）。
 - **断连兜底**：重连、watchdog、匿名期、多窗口见 `docs/review-sop.md`；机制见 `docs/bridge.md`。
-- **画图（画法编译器落图）**：唯一默认链 `profile → boardwise draw preflight
-  → draw compile → draw plan → draw apply → readback → render → draw lint`；
-  `preflight` 只读，先证项目/页身份、真实图幅（读不到就拒，不默认 A4）、项目级
-  位号池与写授权，`ok` 才给 nextCommand；compile/plan 都带 `--preflight <报告>`，live plan 重读目标页；
-  apply 读不到真实图幅时手工 `--page-box` 也不能放行；画完先过 `boardwise draw lint --page …`；
-  SOP 在 `docs/draw.md`，分岛/成对支路/两道闸在 `boardwise-draw` skill
-  （绘制线任务必须加载）。**铁律**：`--profiles` 必须先在真机上量；
-  `boardwise draw propose` 是 PresentationSpec 草稿入口。
+- **画图（按场景选路线，铁律三关不变）**：**新建整份多页原理图工程**默认官方 CLI 新建独立 `.eprj3` +
+  离线写 `.esch2` + `lceda-pro format validate`（error=0/warning=0）+ 宿主 Protel2/原生 PNG 三关回读（规程与
+  旗 `Name` 非空绝对坐标/5 网格/矩阵标签贴线端坑见 `docs/draw.md` 工程级生成节）；**单页/局部受控编译链**走
+  `profile → boardwise draw preflight → draw compile → draw plan → draw apply` → 回读渲染 → 画完跑 `boardwise draw lint`；
+  `preflight` 只读先证项目/页身份与真实图幅（读不到就拒，不默认 A4）、位号池与写授权，`ok` 才给 nextCommand；
+  compile/plan 都带 `--preflight <报告>`，live plan 重读目标页；SOP 在 `docs/draw.md`，分岛/成对支路/两道闸在
+  `boardwise-draw` skill（绘制线任务必须加载）。**铁律**：`--profiles` 必须先在真机上量；`boardwise draw propose`
+  是 PresentationSpec 草稿入口。
 - **官方只读**：`boardwise lceda status`（`runtimeVerified=true`）→ `preflight`（会话、工程、页逐字核对）→ `drc` / `netlist` / `render`；Low 强制标签下改用正常目录启动。
   `boardwise.lceda-cli-evidence/1` 的 `source=lceda-cli` 与 bridge 分列；退出 0 仅说明取证完整，26 条 warn **不是 clean**。真实 DSH 另页 0 项不能覆盖它。
   命令、`boardwise_lceda_netlist` 与选页边界见 `docs/review-sop.md` §3.0b；验收见 `tasks/lceda_cli_acceptance.md`（本地 `REAL-CALL.md`、`PCB-ACCEPTANCE.md`）。

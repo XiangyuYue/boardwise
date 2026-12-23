@@ -8,9 +8,9 @@ usable by coding agents such as Claude Code, Codex, Kimi Code and DeepSeek Harne
 
 **Version status.** Latest stable release: **`v0.6.8`**
 ([release notes](docs/releases/v0.6.8.md)). Current development / pre-release
-version: **`0.6.9-rc.1`** — pre-release candidate `v0.6.9-rc.1` is published on
+version: **`0.6.9-rc.2`** — pre-release candidate `v0.6.9-rc.2` is published on
 [Releases](https://github.com/XiangyuYue/boardwise/releases)
-([notes](docs/releases/v0.6.9-rc.1.md)), and `main` continues to receive review
+([notes](docs/releases/v0.6.9-rc.2.md)), and `main` continues to receive review
 fixes on top of that candidate.
 
 **Channel and host scope.** Offline parsing and judgment run headless on `.epro2`,
@@ -165,7 +165,7 @@ EasyEDA Pro V4 editor · KiCad (offline file review today)
 **From Releases.** [Releases](https://github.com/XiangyuYue/boardwise/releases)
 carries `boardwise.exe` (single-file Windows CLI with embedded Rust core and parts
 library), `boardwise-connector-0.6.4.eext` (or `boardwise-connector-x.x.x.eext` for
-live editor access; offline review needs no extension) and `boardwise-dsh-0.6.9-rc.1.tgz`
+live editor access; offline review needs no extension) and `boardwise-dsh-0.6.9-rc.2.tgz`
 (or `boardwise-dsh-x.x.x.tgz`, the optional DeepSeek Harness plugin — see
 [dsh-plugin/README.md](dsh-plugin/README.md)), plus `VERIFICATION.md` with build
 hashes. Windows `boardwise.exe` is unsigned and may trigger SmartScreen; verify
@@ -211,7 +211,7 @@ UI channel; we build the offline, domain-aware judgment layer that dares to say
 [docs/roadmap.md](docs/roadmap.md) and
 [docs/product-boundary.md](docs/product-boundary.md).
 
-- **Current stage (`0.6.9-rc.1` development cycle).** `v0.6.8` delivered source-to-load
+- **Current stage (`0.6.9-rc.2` development cycle).** `v0.6.8` delivered source-to-load
   power paths, protection and reverse-feed review, front-page risk prioritization,
   native-fidelity reads and cross-page identity isolation. The current `main` work
   focuses on **review credibility and reproducibility**: the multi-PCB scope gate,
@@ -282,8 +282,8 @@ the current `.eprj3` generation-route evidence.
 你授权、再回读」地改图。支持 Claude Code、Codex、Kimi Code、DeepSeek Harness 等编码助手。
 
 **版本状态**：最新正式版为 **`v0.6.8`**（见[发布说明](docs/releases/v0.6.8.md)，也是 Releases
-页面的 Latest）。当前开发与预发布版本为 **`0.6.9-rc.1`**：预发布候选 `v0.6.9-rc.1` 已发布在
-[Releases](https://github.com/XiangyuYue/boardwise/releases)（见[候选说明](docs/releases/v0.6.9-rc.1.md)），
+页面的 Latest）。当前开发与预发布版本为 **`0.6.9-rc.2`**：预发布候选 `v0.6.9-rc.2` 已发布在
+[Releases](https://github.com/XiangyuYue/boardwise/releases)（见[候选说明](docs/releases/v0.6.9-rc.2.md)），
 本地与远端 `main` 分支在这个候选之上继续合入审查线修复。
 
 **通道与宿主口径**：离线解析与判断层不需要打开编辑器。在线操作以**官方 `lceda-pro` CLI 为主通道**，
@@ -398,7 +398,7 @@ lceda-pro CLI / bridge daemon + EasyEDA Pro V4 扩展（.eext）
 **从 Releases 安装。** [Releases](https://github.com/XiangyuYue/boardwise/releases) 提供
 `boardwise.exe`（单文件 Windows CLI，内嵌同版本 Rust 内核与器件库）、`boardwise-connector-0.6.4.eext`
 （或 `boardwise-connector-x.x.x.eext`，在线读编辑器时导入；离线审查不需要它）与
-`boardwise-dsh-0.6.9-rc.1.tgz`（或 `boardwise-dsh-x.x.x.tgz`，可选 DeepSeek Harness 插件，详见
+`boardwise-dsh-0.6.9-rc.2.tgz`（或 `boardwise-dsh-x.x.x.tgz`，可选 DeepSeek Harness 插件，详见
 [dsh-plugin/README.md](dsh-plugin/README.md)），以及记录构建哈希的 `VERIFICATION.md`。Windows 未签名
 的 exe 可能触发 SmartScreen，请按发布验证说明核对 SHA-256。只有源码安装才需要 Python ≥ 3.10。
 主环境是 Windows；macOS/Linux 上离线审查理论上可运行，但 bridge 与在线宿主路径在这些平台尚未验证。
@@ -427,7 +427,7 @@ lceda-pro CLI / bridge daemon + EasyEDA Pro V4 扩展（.eext）
 我们的策略很窄：**让官方做通道和界面，我们做离线的、懂电路领域、敢说「说不清」的判断层。** 完整权威
 方向与硬边界见 [docs/roadmap.md](docs/roadmap.md) 和 [docs/product-boundary.md](docs/product-boundary.md)。
 
-- **当前阶段（`0.6.9-rc.1` 开发周期）**：正式版 `v0.6.8` 已交付从电源入口到逐负载的供电路径、保护、反向
+- **当前阶段（`0.6.9-rc.2` 开发周期）**：正式版 `v0.6.8` 已交付从电源入口到逐负载的供电路径、保护、反向
   回供与工作条件审查、首页优先风险、原生保真读取与跨页身份隔离。当前 `main` 的主线是**审查可信度与可复现性**：
   上文列出的多 PCB 封装作用域门控、板外端点披露、三档重号、dry-run / cache-only、分页快照读取，加上
   finalize 文案 lint 误杀收窄与审查 SOP 收紧（批次自停预算、阶段性 partial 交付、作用域披露）。官方
