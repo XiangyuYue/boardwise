@@ -1086,6 +1086,131 @@ async function readback(eda: Eda, kind: 'sch' | 'pcb', params: Record<string, un
   const components: Array<{ primitiveId: string; [key: string]: unknown }> = [];
   const action = kind === 'pcb' ? 'pcb.readback' : 'sch.readback';
 
+  // 1223: optional filtering / paging / snapshot-hash parameters. Every one is
+  // opt-in: a call that passes none of `refs` / `nets` / `offset` / `limit` /
+  // `withHash: true` (nor an explicit `uuid`) takes the untouched legacy path
+  // below and returns the same keys and values it always did. Invalid values
+  // are refused with BAD_REQUEST instead of being silently ignored, and
+  // `nets` is refused outright where it cannot be applied.
+  const bag: Record<string, unknown> = params ?? {};
+  const hasParam = (key: string): boolean => key in bag;
+  const readNameSet = (name: 'refs' | 'nets', raw: unknown): string[] => {
+    if (!Array.isArray(raw)) {
+      throw new ActionError(
+        'BAD_REQUEST',
+        `${action} params.${name} must be an array of non-empty strings`,
+        { param: name },
+      );
+    }
+    if (raw.length > 1000) {
+      throw new ActionError(
+        'BAD_REQUEST',
+        `${action} params.${name} accepts at most 1000 entries (got ${raw.length})`,
+        { param: name },
+      );
+    }
+    const out: string[] = [];
+    const seen = new Set<string>();
+    for (const entry of raw) {
+      if (typeof entry !== 'string' || entry.trim() === '') {
+        throw new ActionError(
+          'BAD_REQUEST',
+          `${action} params.${name} must contain non-empty strings only `
+            + `(got ${JSON.stringify(entry)})`,
+          { param: name },
+        );
+      }
+      if (!seen.has(entry)) {
+        seen.add(entry);
+        out.push(entry);
+      }
+    }
+    return out;
+  };
+
+  let refsFilter: string[] | null = null;
+  if (hasParam('refs')) refsFilter = readNameSet('refs', bag.refs);
+
+  let netsFilter: string[] | null = null;
+  if (hasParam('nets')) {
+    if (kind !== 'pcb') {
+      throw new ActionError(
+        'BAD_REQUEST',
+        'sch.readback does not accept params.nets — the nets filter applies to PCB '
+          + 'primitive rows only; filter schematic components by designator with refs, '
+          + 'or read a PCB with pcb.readback + includePrimitives: true',
+        { param: 'nets', kind },
+      );
+    }
+    if (!params?.includePrimitives) {
+      throw new ActionError(
+        'BAD_REQUEST',
+        'pcb.readback params.nets requires includePrimitives: true — no primitive '
+          + 'rows are read otherwise, so the filter would be silently ignored',
+        { param: 'nets' },
+      );
+    }
+    netsFilter = readNameSet('nets', bag.nets);
+  }
+
+  let pageOffset = 0;
+  if (hasParam('offset')) {
+    const value = bag.offset;
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+      throw new ActionError(
+        'BAD_REQUEST',
+        `${action} params.offset must be a non-negative integer (got ${JSON.stringify(value)})`,
+        { param: 'offset' },
+      );
+    }
+    pageOffset = value;
+  }
+
+  let pageLimit: number | null = null;
+  if (hasParam('limit')) {
+    const value = bag.limit;
+    if (
+      typeof value !== 'number'
+      || !Number.isInteger(value)
+      || value < 1
+      || value > 5000
+    ) {
+      throw new ActionError(
+        'BAD_REQUEST',
+        `${action} params.limit must be an integer between 1 and 5000 `
+          + `(got ${JSON.stringify(value)})`,
+        { param: 'limit' },
+      );
+    }
+    pageLimit = value;
+  }
+
+  if (bag.withHash !== undefined && typeof bag.withHash !== 'boolean') {
+    throw new ActionError(
+      'BAD_REQUEST',
+      `${action} params.withHash must be a boolean (got ${JSON.stringify(bag.withHash)})`,
+      { param: 'withHash' },
+    );
+  }
+
+  let requestedUuid: string | null = null;
+  if (hasParam('uuid')) {
+    if (typeof bag.uuid !== 'string' || bag.uuid.trim() === '') {
+      throw new ActionError(
+        'BAD_REQUEST',
+        `${action} params.uuid must be a non-empty string when given`,
+        { param: 'uuid' },
+      );
+    }
+    requestedUuid = bag.uuid.trim();
+  }
+
+  const enhanced = refsFilter !== null
+    || netsFilter !== null
+    || hasParam('offset')
+    || hasParam('limit')
+    || bag.withHash === true;
+
   // B4 (527B) — refuse a read aimed at a page the window does not have in
   // front. `getAll()` of the other kind's namespace answers `null` (or a list
   // with null holes) on a window whose focus is elsewhere; the read then either
@@ -1122,6 +1247,18 @@ async function readback(eda: Eda, kind: 'sch' | 'pcb', params: Record<string, un
   // refusal as a payload.
   const problems: string[] = [];
   const active = await activeDocument(eda, problems);
+  if (requestedUuid !== null && active?.uuid !== requestedUuid) {
+    // Fail-closed page guard: a named document that is not the focused one is
+    // refused before any namespace is read, so no other page's rows can be
+    // returned under the requested name.
+    throw new ActionError(
+      'DOC_NOT_ACTIVE',
+      `${action} reads the focused document only, and asked for uuid ${requestedUuid} `
+        + `while the active document is ${active?.uuid ?? '(none)'} — focus the document `
+        + `you meant (doc.open / doc.focus) and read again, or omit uuid to read whatever is active`,
+      { uuid: requestedUuid, activeUuid: active?.uuid ?? null, kind },
+    );
+  }
   const activeKind = active === null ? null : readbackKindOf(active.type);
   if (
     active !== null
@@ -1221,9 +1358,80 @@ async function readback(eda: Eda, kind: 'sch' | 'pcb', params: Record<string, un
     primitives = await readOtherPrimitives(eda, kind);
   }
 
+  // 1223: everything below is derived from the **whole** read above. Both
+  // arrays are the rows exactly as read, before any refs/nets filter or
+  // paging slice; `snapshotHash` is taken over these full arrays, so two pages
+  // of one unchanged read hash identically and any changed row changes it.
+  const wholeComponents = components;
+  const wholePrimitives = primitives;
+
+  let keptComponents = wholeComponents;
+  if (refsFilter !== null) {
+    for (const row of wholeComponents) {
+      if (!('designator' in row)) {
+        throw new ActionError(
+          'CONNECTOR_ERROR',
+          `${action} produced a component row with no designator field, so refs cannot be matched`,
+          { kind },
+        );
+      }
+    }
+    const wanted = new Set(refsFilter);
+    keptComponents = wholeComponents.filter(
+      (row) => typeof row.designator === 'string' && wanted.has(row.designator),
+    );
+  }
+
+  let keptPrimitives = wholePrimitives;
+  if (netsFilter !== null) {
+    const wanted = new Set(netsFilter);
+    const isMeta = (row: unknown): boolean =>
+      row !== null && typeof row === 'object' && '__meta' in (row as Record<string, unknown>);
+    const metaRows = wholePrimitives.filter(isMeta);
+    const matchedRows = wholePrimitives.filter((row) => {
+      if (row === null || typeof row !== 'object' || isMeta(row)) return false;
+      const fields = (row as { fields?: unknown }).fields;
+      if (fields === null || typeof fields !== 'object') return false;
+      const net = (fields as Record<string, unknown>).Net;
+      // A row whose Net is absent or not a string (and the leading __meta row)
+      // never matches: missing evidence is not a wildcard.
+      return typeof net === 'string' && wanted.has(net);
+    });
+    keptPrimitives = [...metaRows, ...matchedRows];
+  }
+
+  const totalComponents = keptComponents.length;
+  const pageComponents = keptComponents.slice(
+    pageOffset,
+    pageLimit === null ? undefined : pageOffset + pageLimit,
+  );
+  const nextOffset = pageOffset + pageComponents.length < totalComponents
+    ? pageOffset + pageComponents.length
+    : null;
+
+  let snapshotHash: string | undefined;
+  if (enhanced) {
+    const hashInput = {
+      kind,
+      components: wholeComponents,
+      ...(params.includePrimitives ? { primitives: wholePrimitives } : {}),
+    };
+    snapshotHash = sha256HexUtf8(JSON.stringify(hashInput));
+  }
+
   return {
-    kind, components, primitives,
-    componentCount: components.length,
+    kind,
+    components: enhanced ? pageComponents : wholeComponents,
+    primitives: enhanced ? keptPrimitives : wholePrimitives,
+    componentCount: (enhanced ? pageComponents : wholeComponents).length,
+    ...(enhanced
+      ? {
+          totalComponents,
+          offset: pageOffset,
+          nextOffset,
+          snapshotHash,
+        }
+      : {}),
     // 527B F3: the focus reading travels with the answer, the way
     // `document.current` sends its own. Without it, "the host could not say
     // which document is in front" and "I confirmed it is this board" came back
@@ -12648,6 +12856,135 @@ const SOURCE_MAX_MAX_CHARS = 4_000_000;
 /** How much of a truncated source is echoed from the end, to recognise its shape. */
 const SOURCE_TAIL_CHARS = 1_024;
 
+// --------------------------------------------------------------------------
+// 1223: self-contained UTF-8 + SHA-256 (no host crypto / TextEncoder needed)
+// --------------------------------------------------------------------------
+
+/**
+ * Encode a JS string to UTF-8 bytes.
+ *
+ * Written out rather than delegating to `TextEncoder`: the extension realm's
+ * globals are not guaranteed (`sys.probe` measures `TextEncoder` as one of the
+ * unknowns), and a lone surrogate becomes U+FFFD exactly as the Encoding
+ * standard specifies. Surrogate pairs are combined into one scalar.
+ */
+function utf8BytesOf(text: string): Uint8Array {
+  const bytes = new Uint8Array(text.length * 3);
+  let at = 0;
+  const push = (byte: number): void => { bytes[at++] = byte; };
+  for (let i = 0; i < text.length; i++) {
+    let code = text.charCodeAt(i);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = i + 1 < text.length ? text.charCodeAt(i + 1) : 0;
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        code = 0x10000 + ((code - 0xd800) << 10) + (next - 0xdc00);
+        i += 1;
+      } else {
+        code = 0xfffd;
+      }
+    } else if (code >= 0xdc00 && code <= 0xdfff) {
+      code = 0xfffd;
+    }
+    if (code < 0x80) {
+      push(code);
+    } else if (code < 0x800) {
+      push(0xc0 | (code >> 6));
+      push(0x80 | (code & 0x3f));
+    } else if (code < 0x10000) {
+      push(0xe0 | (code >> 12));
+      push(0x80 | ((code >> 6) & 0x3f));
+      push(0x80 | (code & 0x3f));
+    } else {
+      push(0xf0 | (code >> 18));
+      push(0x80 | ((code >> 12) & 0x3f));
+      push(0x80 | ((code >> 6) & 0x3f));
+      push(0x80 | (code & 0x3f));
+    }
+  }
+  return bytes.slice(0, at);
+}
+
+/** SHA-256 round constants (FIPS 180-4 §4.2.2). */
+const SHA256_K = new Uint32Array([
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+]);
+
+/** Rotate a 32-bit word right. */
+function rotr32(value: number, bits: number): number {
+  return ((value >>> bits) | (value << (32 - bits))) >>> 0;
+}
+
+/**
+ * SHA-256 over the UTF-8 bytes of `text`, as 64 lowercase hex characters.
+ *
+ * Pure arithmetic + typed arrays — no ambient crypto, no `Math.random`, no
+ * host API — so it behaves identically in Node tests and inside the editor
+ * extension realm. Reference-checked byte-for-byte against `node:crypto`'s
+ * `createHash('sha256')` over ASCII, `"abc"`, CJK/emoji and >1 MB inputs.
+ */
+function sha256HexUtf8(text: string): string {
+  const msg = utf8BytesOf(text);
+  const bitLen = msg.length * 8;
+  const lenHi = Math.floor(bitLen / 0x100000000) >>> 0;
+  const lenLo = bitLen >>> 0;
+  const total = ((msg.length + 9 + 63) >> 6) << 6;
+  const padded = new Uint8Array(total);
+  padded.set(msg);
+  padded[msg.length] = 0x80;
+  padded[total - 8] = (lenHi >>> 24) & 0xff;
+  padded[total - 7] = (lenHi >>> 16) & 0xff;
+  padded[total - 6] = (lenHi >>> 8) & 0xff;
+  padded[total - 5] = lenHi & 0xff;
+  padded[total - 4] = (lenLo >>> 24) & 0xff;
+  padded[total - 3] = (lenLo >>> 16) & 0xff;
+  padded[total - 2] = (lenLo >>> 8) & 0xff;
+  padded[total - 1] = lenLo & 0xff;
+
+  const h = new Uint32Array([
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+  ]);
+  const w = new Uint32Array(64);
+  for (let off = 0; off < total; off += 64) {
+    for (let t = 0; t < 16; t++) {
+      const at = off + t * 4;
+      w[t] = ((padded[at] << 24) | (padded[at + 1] << 16)
+        | (padded[at + 2] << 8) | padded[at + 3]) >>> 0;
+    }
+    for (let t = 16; t < 64; t++) {
+      const s0 = (rotr32(w[t - 15], 7) ^ rotr32(w[t - 15], 18) ^ (w[t - 15] >>> 3)) >>> 0;
+      const s1 = (rotr32(w[t - 2], 17) ^ rotr32(w[t - 2], 19) ^ (w[t - 2] >>> 10)) >>> 0;
+      w[t] = (w[t - 16] + s0 + w[t - 7] + s1) >>> 0;
+    }
+    let a = h[0]; let b = h[1]; let c = h[2]; let d = h[3];
+    let e = h[4]; let f = h[5]; let g = h[6]; let hh = h[7];
+    for (let t = 0; t < 64; t++) {
+      const S1 = (rotr32(e, 6) ^ rotr32(e, 11) ^ rotr32(e, 25)) >>> 0;
+      const ch = ((e & f) ^ (~e & g)) >>> 0;
+      const temp1 = (hh + S1 + ch + SHA256_K[t] + w[t]) >>> 0;
+      const S0 = (rotr32(a, 2) ^ rotr32(a, 13) ^ rotr32(a, 22)) >>> 0;
+      const maj = ((a & b) ^ (a & c) ^ (b & c)) >>> 0;
+      const temp2 = (S0 + maj) >>> 0;
+      hh = g; g = f; f = e; e = (d + temp1) >>> 0;
+      d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+    }
+    h[0] = (h[0] + a) >>> 0; h[1] = (h[1] + b) >>> 0;
+    h[2] = (h[2] + c) >>> 0; h[3] = (h[3] + d) >>> 0;
+    h[4] = (h[4] + e) >>> 0; h[5] = (h[5] + f) >>> 0;
+    h[6] = (h[6] + g) >>> 0; h[7] = (h[7] + hh) >>> 0;
+  }
+  let hex = '';
+  for (let i = 0; i < 8; i++) hex += h[i].toString(16).padStart(8, '0');
+  return hex;
+}
+
 /**
  * `sys.get_document_source` — one document's source text, **by uuid or the active one**.
  *
@@ -12680,6 +13017,7 @@ const SOURCE_TAIL_CHARS = 1_024;
  */
 export const sysGetDocumentSource: ActionHandler = async (params, eda) => {
   const PATH = 'sys_FileManager.getDocumentSource';
+  const bag: Record<string, unknown> = params ?? {};
   let maxChars = SOURCE_DEFAULT_MAX_CHARS;
   if (params?.maxChars !== undefined) {
     const wanted = Number(params.maxChars);
@@ -12692,6 +13030,35 @@ export const sysGetDocumentSource: ActionHandler = async (params, eda) => {
     }
     maxChars = Math.floor(wanted);
   }
+
+  // 1223: opt-in paging and whole-source hash. The legacy shape is untouched
+  // unless the caller passes an explicit `offset` key (including offset: 0)
+  // or `withHash: true`; see the return branch below.
+  const explicitOffset = 'offset' in bag;
+  let offset = 0;
+  if (explicitOffset) {
+    const wantedOffset = bag.offset;
+    if (
+      typeof wantedOffset !== 'number'
+      || !Number.isInteger(wantedOffset)
+      || wantedOffset < 0
+    ) {
+      throw new ActionError(
+        'BAD_REQUEST',
+        'sys.get_document_source params.offset must be a non-negative integer '
+          + `(got ${JSON.stringify(wantedOffset)})`,
+      );
+    }
+    offset = wantedOffset;
+  }
+  if (bag.withHash !== undefined && typeof bag.withHash !== 'boolean') {
+    throw new ActionError(
+      'BAD_REQUEST',
+      'sys.get_document_source params.withHash must be a boolean '
+        + `(got ${JSON.stringify(bag.withHash)})`,
+    );
+  }
+  const paged = explicitOffset || bag.withHash === true;
 
   // The guard 178b's立案 asked for: a `uuid` that is not the active document's
   // cannot be answered by this host call, so it is refused rather than answered
@@ -12751,6 +13118,44 @@ export const sysGetDocumentSource: ActionHandler = async (params, eda) => {
   }
   const identity = await sourceIdentity(eda, active, problems);
   const chars = source.length;
+  if (paged) {
+    if (offset > chars) {
+      throw new ActionError(
+        'BAD_REQUEST',
+        `sys.get_document_source params.offset ${offset} is beyond the source `
+          + `length ${chars} (offset must be <= chars)`,
+        { offset, chars },
+      );
+    }
+    // M1 marker: the slice starts at the caller's offset. Mutating this to a
+    // constant 0 must turn the multi-page reconstruction test red.
+    const pageStart = offset;
+    const truncated = (pageStart + maxChars) < chars;
+    const data = source.slice(pageStart, pageStart + maxChars);
+    const nextOffset = truncated ? pageStart + data.length : null;
+    const windowNote = truncated
+      ? `paged: \`data\` is the window [${pageStart}, ${pageStart + data.length}) of `
+        + `${chars} characters; \`tail\` echoes the last ${SOURCE_TAIL_CHARS} for `
+        + 'orientation only and is never part of `data`'
+      : `paged: \`data\` is the window [${pageStart}, ${pageStart + data.length}) of `
+        + `${chars} characters (the end of the source)`;
+    return {
+      source: PATH,
+      ...identity,
+      chars,
+      maxChars,
+      offset: pageStart,
+      truncated,
+      data,
+      headLines: (data.match(/\n/g) ?? []).length,
+      totalChars: chars,
+      nextOffset,
+      ...(bag.withHash === true ? { sourceSha256: sha256HexUtf8(source) } : {}),
+      ...(truncated ? { tail: source.slice(-SOURCE_TAIL_CHARS) } : {}),
+      note: windowNote,
+      ...(problems.length ? { notes: problems } : {}),
+    };
+  }
   const truncated = chars > maxChars;
   const data = truncated ? source.slice(0, maxChars) : source;
   return {
