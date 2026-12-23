@@ -37,6 +37,7 @@ RULE_NAMES_ZH: dict[str, str] = {
     "decap-required-caps": "去耦电容是否齐备",
     "conn-nc-and-must-connect": "NC 与必连引脚",
     "conn-library-pins": "库符号引脚一致性",
+    "conn-optocoupler-shared-return": "光耦隔离两侧共地",
     "pwr-supply-on-known-domain": "供电引脚电压未知",
     "pwr-domain-vs-range": "供电电压与工作范围",
     "path-ldo-dropout": "LDO 压差余量",

@@ -5,6 +5,7 @@ from .connectivity import (
     CrystalLoadCaps,
     DecouplingPerIC,
     DuplicateDesignators,
+    OptocouplerSharedReturn,
     ShuntSenseLink,
 )
 from .decap import DecapRequiredCaps
@@ -30,6 +31,7 @@ __all__ = [
     "CrystalLoadCaps",
     "DecouplingPerIC",
     "DuplicateDesignators",
+    "OptocouplerSharedReturn",
     "ShuntSenseLink",
     "SamplingBias",
     "NcAndMustConnect",

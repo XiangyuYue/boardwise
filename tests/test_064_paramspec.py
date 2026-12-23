@@ -700,7 +700,7 @@ def test_both_rules_are_builtins_and_23_is_the_count_now():
     """
     ids = [rule.id for rule in BUILTIN_RULES]
     assert TVS_RULE in ids and LDO_RULE in ids
-    assert len(ids) == 23
+    assert len(ids) == 24  # 24 since conn-optocoupler-shared-return
 
 
 def test_both_rules_take_the_contract_at_construction_and_are_carriers():

@@ -201,7 +201,8 @@ def test_the_builtin_pcb_rule_list_is_the_126b_distance_pair_then_the_126c_pair(
     # through ``len`` rather than by value, which is what keeps this pin about
     # "the PCB file did not move the schematic list"; the length belonging to
     # 064/176 is pinned in test_064's own registry test and in test_011d's count.
-    assert len(BUILTIN_RULES) == 23
+    # 24 since conn-optocoupler-shared-return joined the built-in list.
+    assert len(BUILTIN_RULES) == 24
     assert BUILTIN_PCB_RULES is not BUILTIN_RULES
 
 

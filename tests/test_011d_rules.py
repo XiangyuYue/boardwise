@@ -2116,7 +2116,8 @@ def test_decoupling_per_ic_is_retired_from_the_builtin_rules():
     # read the shelf's own spec fields, 23 since 176 added
     # `path-sampling-bias` (issue #76: a sampling chain's bias voltage); the id
     # that was retired here is still retired.
-    assert len(ids) == 23
+    # 24 since conn-optocoupler-shared-return joined the built-in list.
+    assert len(ids) == 24
     # Retirement is not deletion: the rule is still importable, still its own
     # id, still runnable on its own (its own tests stay in test_rules.py).
     assert DecouplingPerIC().id == "decoupling-per-ic"

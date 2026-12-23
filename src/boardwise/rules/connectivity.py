@@ -29,7 +29,7 @@ import re
 
 from ..core.model import Component, DesignModel, is_ground_net
 from ..core.partkind import KIND_CAPACITOR, KIND_IC, KIND_RESISTOR, classify_part
-from .base import Finding, Outcome, OutcomeRule, Rule
+from .base import Finding, FindingTarget, Outcome, OutcomeRule, Rule
 from .unproven import unproven_nets, unproven_outcome
 
 LEVEL = "L1-connectivity"
@@ -467,4 +467,175 @@ class ShuntSenseLink(Rule):
                         evidence=_pin_net_evidence(comp),
                     )
                 )
+        return findings
+
+
+#: Pin names an optocoupler's input LED anode may carry, after normalisation
+#: (uppercase, letters and digits only).
+_OPTO_ANODE_NAMES = frozenset({"AN", "ANODE", "A"})
+_OPTO_CATHODE_NAMES = frozenset({"CAT", "CATHODE", "K"})
+_OPTO_EMITTER_NAMES = frozenset({"EM", "EMITTER", "E"})
+_OPTO_COLLECTOR_NAMES = frozenset({"COL", "COLLECTOR", "C"})
+
+#: Four-pin transistor-output optocoupler families read from a part's own
+#: identity strings. Each pattern is anchored on the left (a prefix letter
+#: cannot turn another part into a match) and refuses an immediately following
+#: digit (a longer number such as ``PC8170`` is not ``PC817``); a letter suffix
+#: such as ``PC817X2NIP0F`` is accepted. Families with different pin logic
+#: (triac drivers, logic-output parts) are deliberately not in this list.
+_OPTO_FAMILY_PATTERNS = tuple(
+    re.compile(pattern)
+    for pattern in (
+        r"(?<![A-Z0-9])PC[- ]?817(?!\d)",
+        r"(?<![A-Z0-9])LTV[- ]?817(?!\d)",
+        r"(?<![A-Z0-9])EL[- ]?817(?!\d)",
+        r"(?<![A-Z0-9])TLP(?:181|291)(?!\d)",
+        r"(?<![A-Z0-9])PS2501(?!\d)",
+        r"(?<![A-Z0-9])CNY[- ]?17(?!\d)",
+        r"(?<![A-Z0-9])4N(?:25|26|28|35|37)(?!\d)",
+    )
+)
+
+
+class OptocouplerSharedReturn(Rule):
+    """A 4-pin optocoupler's LED cathode and transistor emitter must not share a net.
+
+    Pins 1/2 of a transistor-output optocoupler are the input LED's anode and
+    cathode; pins 3/4 are the output phototransistor's emitter and collector.
+    Wiring the LED cathode directly to the phototransistor emitter puts a DC
+    conductor across the isolation barrier and defeats the part's purpose. The
+    rule judges exactly that pin/net topology: when a recognised optocoupler's
+    cathode and emitter sit on the same non-empty net (whatever its name — the
+    check is not restricted to nets called GND), it files one ERROR per part.
+
+    **Recognition needs no shelf or datasheet.** A part qualifies either by a
+    known 4-pin transistor-output optocoupler family in its MPN, value or
+    property names, or by pin names that unambiguously spell out all four
+    roles (anode, cathode, emitter, collector) on four different pins.
+    Cathode/emitter pin roles come from those explicit pin-name sets first;
+    only when that is not decisive and the family matched may the standard
+    pins 2/3 be used, and only if their names do not contradict that reading.
+    A part whose pins cannot be resolved is skipped rather than guessed.
+
+    The rule states no repair direction: which side should move to another
+    return net is a design decision, so ``expected_before`` and
+    ``suggested_after`` stay empty.
+    """
+
+    id = "conn-optocoupler-shared-return"
+    title = "Optocoupler LED cathode and transistor emitter share a net"
+    level = LEVEL
+    source = (
+        "Optocoupler package pin convention: pin 1/2 are the input LED "
+        "anode/cathode and pin 3/4 the output phototransistor emitter/collector. "
+        "A direct net between the LED cathode and the phototransistor emitter "
+        "conducts across the isolation barrier. Pure pin/net topology; no shelf "
+        "or datasheet facts are read."
+    )
+
+    @staticmethod
+    def _role_name(name: str) -> str:
+        return re.sub(r"[^A-Z0-9]", "", (name or "").upper())
+
+    @classmethod
+    def _unique_named_pin(cls, pins: list, names: frozenset[str]):
+        matched = [pin for pin in pins if cls._role_name(pin.name) in names]
+        return matched[0] if len(matched) == 1 else None
+
+    @staticmethod
+    def _family_matches(comp: Component) -> bool:
+        props = comp.props or {}
+        identities = (
+            comp.mpn,
+            comp.value,
+            props.get("device_name", ""),
+            props.get("LCSC Part Name", ""),
+        )
+        return any(
+            pattern.search(str(identity or "").upper())
+            for identity in identities
+            for pattern in _OPTO_FAMILY_PATTERNS
+        )
+
+    def _roles(self, comp: Component):
+        pins = list(comp.pins)
+        anode = self._unique_named_pin(pins, _OPTO_ANODE_NAMES)
+        cathode = self._unique_named_pin(pins, _OPTO_CATHODE_NAMES)
+        emitter = self._unique_named_pin(pins, _OPTO_EMITTER_NAMES)
+        collector = self._unique_named_pin(pins, _OPTO_COLLECTOR_NAMES)
+        named = (anode, cathode, emitter, collector)
+        four_named = all(pin is not None for pin in named) and len(
+            {id(pin) for pin in named}
+        ) == 4
+        family = self._family_matches(comp)
+        if not (family or four_named):
+            return None
+        # 1. Explicit cathode/emitter names win whenever they are unambiguous.
+        if cathode is not None and emitter is not None and cathode is not emitter:
+            return anode, cathode, emitter, collector
+        if not family:
+            return None
+        # 2. Standard pins 2/3, only for a matched family and only when neither
+        #    name contradicts the roles those numbers would receive.
+        pin2 = [pin for pin in pins if pin.number == "2"]
+        pin3 = [pin for pin in pins if pin.number == "3"]
+        if len(pin2) != 1 or len(pin3) != 1 or pin2[0] is pin3[0]:
+            return None
+        name2 = self._role_name(pin2[0].name)
+        name3 = self._role_name(pin3[0].name)
+        if name2 in _OPTO_EMITTER_NAMES or name2 in _OPTO_COLLECTOR_NAMES:
+            return None
+        if name3 in _OPTO_ANODE_NAMES or name3 in _OPTO_COLLECTOR_NAMES:
+            return None
+        return anode, pin2[0], pin3[0], collector
+
+    @staticmethod
+    def _connected_net(pin) -> str | None:
+        net = pin.net
+        if not isinstance(net, str):
+            return None
+        label = net.strip()
+        if not label or label.upper() in {"NC", "N/C"}:
+            return None
+        return net
+
+    def check(self, model: DesignModel) -> list[Finding]:
+        findings: list[Finding] = []
+        for comp in sorted(model.components.values(), key=lambda item: item.designator):
+            roles = self._roles(comp)
+            if roles is None:
+                continue
+            _, cathode, emitter, _ = roles
+            cathode_net = self._connected_net(cathode)
+            emitter_net = self._connected_net(emitter)
+            if cathode_net is None or emitter_net is None:
+                continue
+            if cathode.net != emitter.net:
+                continue
+            findings.append(
+                Finding(
+                    rule_id=self.id,
+                    severity="ERROR",
+                    level=self.level,
+                    message=(
+                        f"{comp.designator}: optocoupler LED cathode "
+                        f"pin{cathode.number} ({cathode.name}) and phototransistor "
+                        f"emitter pin{emitter.number} ({emitter.name}) share net "
+                        f"'{cathode.net}'. That net is a direct conductor between "
+                        "the LED-side and transistor-side reference returns, "
+                        "bridging the optocoupler isolation barrier. This is a "
+                        "pure pin/net topology judgement: no shelf entry or "
+                        "datasheet is read, and no repair direction is assumed."
+                    ),
+                    evidence=[
+                        f"{comp.designator} pin{cathode.number} ({cathode.name}) @ {cathode.net}",
+                        f"{comp.designator} pin{emitter.number} ({emitter.name}) @ {emitter.net}",
+                    ],
+                    target=FindingTarget(
+                        component_ref=comp.designator,
+                        pin_refs=[cathode.number, emitter.number],
+                        net_refs=[cathode.net],
+                    ),
+                )
+            )
         return findings
