@@ -28,6 +28,7 @@
     "core/archipelago.py": "draw",
     "core/architecture.py": "shared",
     "core/blocks.py": "shared",
+    "core/board_endpoints.py": "shared",
     "core/boardjson.py": "shared",
     "core/candidate.py": "draw",
     "core/changeplan.py": "shared",
