@@ -1357,6 +1357,12 @@ class PlacementInput:
     #: stage 2). Empty is a legitimate request — a circuit whose rails carry no
     #: flag symbols states none — and the term is then not evaluated at all.
     flag_seats: tuple[FlagReservation, ...] = ()
+    #: When true, `_flag_room_term` protects **every** rung in `flag_seats` (all
+    #: alternatives of each net's seat ladder) against foreign bodies, text rows
+    #: and foreign-net pin tips, instead of pricing only `_priced_seats`'s head.
+    #: Off by default so existing callers keep their cost list byte for byte;
+    #: the topology search opts in because the draw pass may stand on any rung.
+    protect_all_flag_rungs: bool = False
     #: Whether two pin tips of **different nets** must keep :data:`PIN_CLEARANCE_GRID`
     #: lattice steps apart (:func:`_pin_clearance_term`). Off by default, because
     #: turning it on for every page is a different question from the bug that put
@@ -2462,7 +2468,7 @@ def evaluate(
     out.append(_clearance_term(boxes))
 
     # 4c. the room the plan's own flags need at the pins they hang from.
-    out.append(_flag_room_term(request, pins, boxes))
+    out.append(_flag_room_term(request, pins, boxes, state))
 
     # 4d. the air two **foreign** pin tips need (see PIN_CLEARANCE_GRID). Only
     #     when the request asks for it: the topology round does, and every page
@@ -2581,6 +2587,7 @@ def _flag_room_term(
     request: PlacementInput,
     pins: Mapping[str, Mapping[str, tuple[float, float]]],
     boxes: Mapping[str, Box],
+    state: _State | None = None,
 ) -> CostTerm:
     """How much of the room the plan's own flags need is taken by parts.
 
@@ -2616,6 +2623,8 @@ def _flag_room_term(
     illegal still find its reserved room. One ruler, two uses: the head is priced,
     the tail is covered.
     """
+    if getattr(request, "protect_all_flag_rungs", False):
+        return _flag_ladder_room_term(request, pins, boxes, state)
     seats = _priced_seats(request.flag_seats)
     if not seats:
         return CostTerm(
@@ -2650,6 +2659,131 @@ def _flag_room_term(
     )
 
 
+def _rects_union_area(rects: list[Box]) -> float:
+    """Area covered by at least one rectangle in ``rects`` (union, not sum)."""
+    if not rects:
+        return 0.0
+    xs = sorted({v for r in rects for v in (r[0], r[2])})
+    ys = sorted({v for r in rects for v in (r[1], r[3])})
+    area = 0.0
+    for i in range(len(xs) - 1):
+        for j in range(len(ys) - 1):
+            x0, y0, x1, y1 = xs[i], ys[j], xs[i + 1], ys[j + 1]
+            for r in rects:
+                if r[0] <= x0 and r[2] >= x1 and r[1] <= y0 and r[3] >= y1:
+                    area += (x1 - x0) * (y1 - y0)
+                    break
+    return area
+
+
+_FLAG_REL_TEXT_CACHE: dict[tuple, list[Box]] = {}
+
+
+def _flag_ladder_room_term(
+    request: PlacementInput,
+    pins: Mapping[str, Mapping[str, tuple[float, float]]],
+    boxes: Mapping[str, Box],
+    state: _State | None,
+) -> CostTerm:
+    """Price room taken inside every rung of each net's flag-seat ladder.
+
+    The compiler states every rung of a power/ground net's seat ladder because
+    which pin the flag stands on is decided at draw time on placed coordinates
+    (515A-6). Protecting only the ladder head leaves the fallback pins unreserved
+    even though `request.flag_seats` named them. Here the reserved boxes of one
+    net are treated as one coverage region per net (overlapping rungs are a
+    union, not extra flags): the area of foreign parts' bodies and text rows
+    inside that union, plus the burial depth (`_burial_depth`) of foreign-net
+    pin tips inside it. A part's own body and own text rows are excluded for its
+    own pin's reservation, matching the symbol-geometry convention of
+    :func:`_pin_text_term`. Soft, exactly like the head-only branch.
+    """
+    by_net: dict[str, list[FlagReservation]] = {}
+    for seat in request.flag_seats:
+        by_net.setdefault(seat.net_id, []).append(seat)
+    if not by_net:
+        return CostTerm(
+            'flag-room', 0.0,
+            'this request states no flag seat, so nothing is reserved',
+        )
+    pin_net: dict[tuple[str, str], str] = {}
+    for net in request.nets:
+        for owner, token in net.members:
+            pin_net.setdefault((owner, token), net.net_id)
+    text_by_part: dict[str, list[Box]] = {}
+    if state is not None:
+        for part in request.parts:
+            origin = state.origins.get(part.part_id)
+            if origin is None:
+                continue
+            pose = state.poses.get(part.part_id)
+            key = (part.profile.symbol_ref, part.part_id, part.value, repr(pose))
+            rel = _FLAG_REL_TEXT_CACHE.get(key)
+            if rel is None:
+                if len(_FLAG_REL_TEXT_CACHE) > 2048:
+                    _FLAG_REL_TEXT_CACHE.clear()
+                rel = [
+                    tb for _kind, _text, tb in text_rows(
+                        request, part.part_id, (0.0, 0.0), pose=pose,
+                    )
+                ]
+                _FLAG_REL_TEXT_CACHE[key] = rel
+            text_by_part[part.part_id] = [
+                (tb[0] + origin[0], tb[1] + origin[1], tb[2] + origin[0], tb[3] + origin[1])
+                for tb in rel
+            ]
+    total = 0.0
+    worst = ('', 0.0)
+    rung_count = 0
+    for net_id, nseats in by_net.items():
+        net_res: list[tuple[FlagReservation, Box]] = []
+        for seat in nseats:
+            pin = (pins.get(seat.part_id) or {}).get(seat.token)
+            if pin is not None:
+                net_res.append((seat, seat.box_at(pin)))
+        if not net_res:
+            continue
+        rung_count += len(net_res)
+        overlaps: list[Box] = []
+        for pid, body in boxes.items():
+            rbs = [rb for s, rb in net_res if s.part_id != pid]
+            for rb in rbs:
+                x0, y0 = max(rb[0], body[0]), max(rb[1], body[1])
+                x1, y1 = min(rb[2], body[2]), min(rb[3], body[3])
+                if x1 > x0 and y1 > y0:
+                    overlaps.append((x0, y0, x1, y1))
+            for tb in text_by_part.get(pid, ()):
+                for rb in rbs:
+                    x0, y0 = max(rb[0], tb[0]), max(rb[1], tb[1])
+                    x1, y1 = min(rb[2], tb[2]), min(rb[3], tb[3])
+                    if x1 > x0 and y1 > y0:
+                        overlaps.append((x0, y0, x1, y1))
+        area_taken = _rects_union_area(overlaps)
+        pin_depth = 0.0
+        for (owner, token) in sorted(pin_net):
+            if pin_net[(owner, token)] == net_id:
+                continue
+            point = (pins.get(owner) or {}).get(token)
+            if point is None:
+                continue
+            depths = [
+                _burial_depth(point, rb)
+                for s, rb in net_res if s.part_id != owner
+            ]
+            if depths:
+                pin_depth += max(depths)
+        net_taken = area_taken + pin_depth
+        total += net_taken
+        if net_taken > worst[1]:
+            worst = (net_id, net_taken)
+    return CostTerm(
+        'flag-room', total,
+        'foreign bodies, text rows and foreign-net pin tips in the union of all ' +
+        f'{rung_count} reserved ladder rung(s) across {len(by_net)} net(s) ' +
+        (f'— the worst is {worst[0]} at {worst[1]:g}' if worst[1] > 0.0
+         else '— every rung is clear'),
+    )
+
 def _clearance_term(boxes: Mapping[str, Box]) -> CostTerm:
     """How much air neighbouring parts are short of — priced, not enforced.
 

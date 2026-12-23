@@ -5816,6 +5816,16 @@ def _topology_placement(ctx: _Context) -> _Placement | GrammarFailure:
         ctx.topology = answer
         return answer
     checkpoint = _search_checkpoint(ctx, "placement ")
+    # All ladder rungs are stated in `flag_seats` (515A-⑥); protect every rung in
+    # this search (opt-in so `_topology_request` and ladder pages stay unchanged).
+    request = replace(
+        request,
+        protect_all_flag_rungs=(
+            bool(ctx.presentation.grammar_ref)
+            and not getattr(ctx.presentation, "islands", ())
+            and not getattr(ctx.presentation, "modules", ())
+        ),
+    )
     if checkpoint is not None:
         request = replace(request, checkpoint=checkpoint)
     result = placement.place(request)
