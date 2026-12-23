@@ -262,26 +262,46 @@ def test_verbatim_values_and_json_serialization(tmp_path):
     ][0]["convert_to_pcb"] is False
 
 
-def test_duplicate_rule_output_does_not_change_with_the_field(tmp_path):
+def test_duplicate_rule_output_follows_the_three_tiers_with_the_field(tmp_path):
+    """The parser batch exposed the flags without a ruling; 1223 consumes them.
+
+    A mixed pair (one fitted copy, one explicitly unmounted copy) is WARN;
+    all copies explicitly unmounted is INFO; fitted or undeclared copies keep
+    the legacy ERROR. Clearing the field restores the legacy ERROR, so the
+    default no-facts path is unchanged.
+    """
     path_bom = _same_page_duplicate(tmp_path, with_bom=True)
     path_plain = _same_page_duplicate(tmp_path, with_bom=False)
+
+    def signature(rows):
+        return [
+            (row.rule_id, row.severity, row.message, str(row.target))
+            for row in rows
+        ]
+
+    def review_signature(model):
+        return [
+            (finding.rule_id, finding.severity, finding.message, str(finding.target))
+            for finding in run_review(model)
+            if finding.rule_id == "conn-duplicate-designators"
+        ]
+
     model = build_project_model(path_bom)
     board = model.boards[0]
-    filled = board.duplicate_placement_flags
-    assert filled, "paired fixture must fill the new field"
-    with_field = DuplicateDesignators().check(board)
-    project_with_field = [
-        (finding.rule_id, finding.severity, finding.message, str(finding.target))
-        for finding in run_review(model)
-        if finding.rule_id == "conn-duplicate-designators"
+    assert [item["add_into_bom"] for item in board.duplicate_placement_flags["R1"]] == [
+        "yes", "no",
     ]
+    mixed_rows = DuplicateDesignators().check(board)
+    mixed_project = review_signature(model)
+    assert [row.severity for row in mixed_rows] == ["WARN"]
+    assert [row[1] for row in mixed_project] == ["WARN"]
+
     board.duplicate_placement_flags = {}
     without_field = DuplicateDesignators().check(board)
-    project_without_field = [
-        (finding.rule_id, finding.severity, finding.message, str(finding.target))
-        for finding in run_review(model)
-        if finding.rule_id == "conn-duplicate-designators"
-    ]
+    project_without_field = review_signature(model)
+    assert [row.severity for row in without_field] == ["ERROR"]
+    assert [row[1] for row in project_without_field] == ["ERROR"]
+
     baseline = build_project_model(path_plain)
     baseline_board = baseline.boards[0]
     assert baseline_board.duplicate_designators == ["R1"]
@@ -291,24 +311,33 @@ def test_duplicate_rule_output_does_not_change_with_the_field(tmp_path):
         for item in baseline_board.duplicate_placement_flags["R1"]
     )
     baseline_rows = DuplicateDesignators().check(baseline_board)
-    baseline_project = [
-        (finding.rule_id, finding.severity, finding.message, str(finding.target))
-        for finding in run_review(baseline)
-        if finding.rule_id == "conn-duplicate-designators"
+    baseline_project = review_signature(baseline)
+    assert [row.severity for row in baseline_rows] == ["ERROR"]
+    assert [row[1] for row in baseline_project] == ["ERROR"]
+    assert signature(without_field) == signature(baseline_rows)
+    assert project_without_field == baseline_project
+
+    lines = _device("dev-main", "R-0603", {"Designator": "R?", "Name": "R-0603"})
+    lines += _page_head("p1")
+    ticket = 10
+    for index in range(2):
+        chunk, ticket = _placement(
+            "allno", index, x=50.0 * index, designator="R1",
+            device="dev-main", ticket=ticket, value=f"v{index}",
+            extra=[(BOM, "no"), (CONVERT, "yes")],
+        )
+        lines += chunk
+    all_no = build_project_model(
+        _write_epro2(tmp_path, "sh1223_all_no.epro2", lines)
+    )
+    all_no_board = all_no.boards[0]
+    assert [item["add_into_bom"] for item in all_no_board.duplicate_placement_flags["R1"]] == [
+        "no", "no",
     ]
-
-    def signature(rows):
-        return [
-            (row.rule_id, row.severity, row.message, str(row.target))
-            for row in rows
-        ]
-
-    assert signature(with_field) == signature(without_field)
-    assert project_with_field == project_without_field
-    assert project_with_field == baseline_project
-    assert signature(with_field) == signature(baseline_rows)
-    assert project_with_field, "paired fixture must exercise the duplicate rule"
-    assert all(row[1] == "ERROR" for row in project_with_field)
+    all_no_rows = DuplicateDesignators().check(all_no_board)
+    all_no_project = review_signature(all_no)
+    assert [row.severity for row in all_no_rows] == ["INFO"]
+    assert [row[1] for row in all_no_project] == ["INFO"]
 
 
 def test_public_fixtures_flags_are_a_subset_of_repeated_designators():
