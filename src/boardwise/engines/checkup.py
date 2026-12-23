@@ -7448,6 +7448,92 @@ def _severity_counts(findings: list[dict]) -> dict[str, int]:
 #: 「只想要那一份」 form of it.
 BOARD_REPORT_FILE = "board-report.md"
 
+#: Heading and closing boundary of the optional board-endpoint disclosure.  The
+#: section is additive: with no endpoint reading, nothing is emitted at all.
+BOARD_ENDPOINTS_HEADING = "板外端点与安装焊盘披露（附加视图）"
+BOARD_ENDPOINTS_NOTE = (
+    "本节为板外端点附加披露，不改变本报告结论、封装对账状态或网络连通判定。"
+)
+
+
+def _render_board_endpoints_section(report: dict) -> str:
+    """Render ``pcb_review.boards[].boardEndpoints`` as an additive section.
+
+    Facts only: board title/uuid, the non-component endpoint total, the key
+    counts and the nets that need external circuit evidence. A report with no
+    endpoint reading (or only zero-endpoint boards) returns ``""`` so its
+    Markdown stays byte-for-byte unchanged. Never a verdict or a Finding.
+    """
+    rows: list[tuple[dict, dict, list[dict]]] = []
+    pcb_boards = ((report or {}).get("pcb_review") or {}).get("boards") or []
+    for board in pcb_boards:
+        if not isinstance(board, dict):
+            continue
+        endpoints = board.get("boardEndpoints")
+        if not isinstance(endpoints, dict):
+            continue
+        by_net = [
+            row for row in (endpoints.get("byNet") or []) if isinstance(row, dict)
+        ]
+        requires = [
+            row
+            for row in by_net
+            if row.get("requiresExternalCircuitEvidence") is True
+        ]
+        total = _scope_count(endpoints.get("totalEndpoints"))
+        if total <= 0 and not requires:
+            continue
+        rows.append((board, endpoints, by_net))
+    if not rows:
+        return ""
+
+    lines: list[str] = [f"### {BOARD_ENDPOINTS_HEADING}", ""]
+    for board, endpoints, by_net in rows:
+        title = _md_front_safe(board.get("title") or "(unnamed board)")
+        board_uuid = str(board.get("boardUuid") or "").strip()
+        lines.append(
+            f"#### 板：{title}"
+            + (
+                f"（boardUuid：`{_md_front_safe(board_uuid)}`）"
+                if board_uuid
+                else ""
+            )
+        )
+        lines.append("")
+        lines.append(
+            "- 非普通器件脚端点总数："
+            f"{_scope_count(endpoints.get('totalEndpoints'))}"
+        )
+        counts = endpoints.get("counts")
+        counts = counts if isinstance(counts, dict) else {}
+        lines.append(
+            "- 关键计数：镀铜孔端点 "
+            f"{_scope_count(counts.get('platedHoleEndpointCount'))}，"
+            "裸机械孔 "
+            f"{_scope_count(counts.get('bareMechanicalHoleCount'))}，"
+            "无网端点 "
+            f"{_scope_count(counts.get('noNetEndpointCount'))}"
+        )
+        for row in by_net:
+            if row.get("requiresExternalCircuitEvidence") is not True:
+                continue
+            lines.append(
+                f"- 需外部电路证据：`{_md_front_safe(row.get('net'))}`，"
+                f"{_scope_count(row.get('endpointCount'))} 个端点 —— "
+                f"{_md_front_safe(row.get('statusText'))}"
+            )
+        if (
+            by_net
+            and all(row.get("hasComponentPins") is True for row in by_net)
+            and _scope_count(counts.get("noNetEndpointCount")) == 0
+        ):
+            lines.append(
+                "- 这些端点所在网络均有器件引脚（仍为附加披露，不替代连通审查）"
+            )
+        lines.append("")
+    lines.append(BOARD_ENDPOINTS_NOTE)
+    return "\n".join(lines)
+
 
 def render_board_report(
     report: dict, section: dict | None = None, *, with_parts: bool = True
@@ -7578,6 +7664,10 @@ def render_board_report(
                 f"{_cell(entry.get('line'))}{reason}"
                 + evidence_line(entry, report)
             )
+        lines.append("")
+    endpoint_section = _render_board_endpoints_section(report)
+    if endpoint_section:
+        lines.append(endpoint_section)
         lines.append("")
     if with_parts:
         # 200A §3: the same device ledger `report.md` prints, from the same

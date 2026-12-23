@@ -1942,6 +1942,44 @@ def review_unit_identities(source_path: str | Path) -> list[tuple[str, str, str]
     ]
 
 
+def _offline_board_endpoints_summary(board: Any) -> dict:
+    """Summarise the board's non-component endpoints from its geometry pads.
+
+    One reading shared by a fresh review and a resumed entry, so the same board
+    cannot disclose two different endpoint totals. This is a display value only:
+    it never adds a finding or a ``checksRun`` entry.
+    """
+    pads = getattr(board, "pads", None) or []
+    components = getattr(board, "components", None) or []
+    named_designators = {
+        str(component.designator).strip()
+        for component in components
+        if getattr(component, "designator", None)
+        and str(component.designator).strip()
+    }
+    return summarize_board_endpoints(
+        endpoints_from_geometry_pads(
+            pads,
+            named_designators=named_designators,
+            valid_component_ids={
+                str(component.id).strip()
+                for component in components
+                if getattr(component, "id", None)
+                and str(component.id).strip()
+            },
+        ),
+        component_nets={
+            pad.net
+            for pad in pads
+            if getattr(pad, "component", None)
+            and str(pad.component).strip() in named_designators
+            and isinstance(getattr(pad, "net", None), str)
+            and pad.net.strip()
+        },
+        coverage={"source": "offline-pcb-pads"},
+    )
+
+
 def run_pcb_review(
     source_path: str | Path,
     model: Any = None,
@@ -2155,7 +2193,14 @@ def run_pcb_review(
             board = read_board()
             if boards_out is not None:
                 boards_out.append(board)
-            boards.append(copy.deepcopy(entry))
+            resumed_entry = copy.deepcopy(entry)
+            # Display key only: recompute it from this run's own board read so
+            # an old checkpoint cannot keep a stale reading. The checkpoint
+            # itself is never written; only its deep copy gets the value.
+            resumed_entry["boardEndpoints"] = _offline_board_endpoints_summary(
+                board
+            )
+            boards.append(resumed_entry)
             rules_errored.extend(
                 str(rule_id) for rule_id in checkpoint.get("ruleErrors") or []
             )
@@ -2270,38 +2315,8 @@ def run_pcb_review(
         board_findings.sort(key=lambda f: (SEVERITY_ORDER[f.severity], f.rule_id))
         start = len(findings)
         findings.extend(board_findings)
-        # rev 1223: offline board endpoint disclosure. Designators and ids are
-        # the board's own placements; a component net is a net carried by at
-        # least one pad of one of those named placements. Never a Finding.
-        board_pads = getattr(board, "pads", None) or []
-        board_components = getattr(board, "components", None) or []
-        named_designators = {
-            str(component.designator).strip()
-            for component in board_components
-            if getattr(component, "designator", None)
-            and str(component.designator).strip()
-        }
-        board_endpoints = summarize_board_endpoints(
-            endpoints_from_geometry_pads(
-                board_pads,
-                named_designators=named_designators,
-                valid_component_ids={
-                    str(component.id).strip()
-                    for component in board_components
-                    if getattr(component, "id", None)
-                    and str(component.id).strip()
-                },
-            ),
-            component_nets={
-                pad.net
-                for pad in board_pads
-                if getattr(pad, "component", None)
-                and str(pad.component).strip() in named_designators
-                and isinstance(getattr(pad, "net", None), str)
-                and pad.net.strip()
-            },
-            coverage={"source": "offline-pcb-pads"},
-        )
+        # rev 1223: offline board endpoint disclosure. Never a Finding.
+        board_endpoints = _offline_board_endpoints_summary(board)
         entry = _board_entry(
             title=title,
             board=board,
