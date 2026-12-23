@@ -2,7 +2,7 @@
 
 - worktree / 分支：`E:/boardwise/.tmp_wt/wp-flyback-grammar` / `task/wp-flyback-grammar`；`base_sha` = `c810afe5a9640de951567f98ddd7470ab7fd2b32`（含 A 的 `_repair_relation_origins`）。
 - 全程纯离线（`BOARDWISE_NO_AUTO_DAEMON=1`），未触碰 bridge/真机，未改任何阈值/净空/字距/页边距/权重常量，未改网表，未改除 `tests/test_wp_flyback_grammar.py` 以外任何测试文件。
-- 最终文件 SHA-256：`placement.py` = `b3abdef28566156daa78047ed47b3efa4834f0cecd4257c65e46900f5a068c46`；`drawcompiler.py` = `60bc7dd61c9dab4053a9270ca01cf5fa97144e212dc609e15e82451320a42c7f`。
+- 最终文件 SHA-256：`placement.py` = `94e55f7f5d5f5a8dc3f4380190252a50431ff122e2fec855352f9da2c63980cd`；`drawcompiler.py` = `60bc7dd61c9dab4053a9270ca01cf5fa97144e212dc609e15e82451320a42c7f`。
 
 ## 1. 根因实证与对「终态门」前提的关键纠正
 
@@ -58,7 +58,7 @@
 - 生产 CLI `draw compile`（`.tmp_wpf_b/v1_after_spec.json` 已写）：实测 rc = **5**，`cand1.svg` 存在 = **False**（无候选故无 SVG，不造假；详见 `.tmp_wpf_b/cli_result.json`）。
 
 ## 6. 变异验证（字节备份 + try/finally 恢复 + SHA-256 一致）
-- 恢复后 `placement.py` SHA-256 与改后原字节一致（`b3abdef28566156daa78047ed47b3efa4834f0cecd4257c65e46900f5a068c46`），恢复后复跑 `4 passed in 0.31s`。
+- 恢复后 `placement.py` SHA-256 与改后原字节一致（`94e55f7f5d5f5a8dc3f4380190252a50431ff122e2fec855352f9da2c63980cd`），恢复后复跑 `4 passed in 0.31s`。
 | 变异 | 内容 | 汇总行 | 变红测试 | 仍绿测试 |
 | --- | --- | --- | --- | --- |
 | M-B1 | 恢复每网只算一个 rung | `2 failed, 2 passed in 0.44s` | `test_t_c_all_flag_rungs_are_protected_not_only_head,test_t_c_negative_control_flag_protection_monotonic_and_non_vacuous` | `test_t_a_aligned_order_origins_repaired_and_one_ruler,test_t_a_negative_control_wrong_side_still_refused` |
@@ -87,3 +87,5 @@ M-B1 使 T-C 红；M-B2 只使 N-C 红而 T-C 仍绿；M-NEG 使 N-C 与 T-C 同
 1. 构造梯 `_place_chain_and_shelf` 仍把 `spacing=1 pose-variant=0` 的 `C13.2` 放进死胡同，且 `_no_candidate_failures` 只报 `failures[0]`；后续判断拓扑候选应看 `res.rejected` 的 `topology-search`。
 2. `topology-search` 现已越过关系、全部旗座、布线与标签闸，卡在最终可读性闸的 **15 条 `text-overlap`**（如 `220uF/25V-SMT` 与 `R4`）——属于文字落座/字框拥挤的独立第 3 缺口，需下一批在不放宽字距/净空判据前提下解决。
 3. 本地证据：`.tmp_wpf_b/baseline_probe.json`、`.tmp_wpf_b/regression_logs.json`、`.tmp_wpf_b/final_ab_runs.json`、`.tmp_wpf_b/test201b_final.json`、`.tmp_wpf_b/cli_result.json`。
+
+补充：提交后核对发现 `placement.py` 曾被行尾归一误写为全 CRLF（17844 行噪音 diff），已恢复为基线 LF 行尾（逻辑零改动）并复跑 `tests/test_wp_flyback_grammar.py` 得 `4 passed in 0.39s`，上方 `placement.py` SHA-256 已同步更新为 LF 字节哈希。
