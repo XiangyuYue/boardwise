@@ -1726,7 +1726,14 @@ def test_the_rulebody_digest_covers_the_pcb_subpackage():
     # **1223 review-line fixes (2026-12-23)**: `rules/connectivity.py` changed by
     # `rev-dup-bom-rule-1223` (DuplicateDesignators three-tier assembly-flag
     # triage) and `opto-iso-rule-1223` lineage; direct 13b01bc6 -> 8999186d.
-    assert old_digest == "8999186d"
+    # **r4-opto-common-ground-1223 (2026-12-23 实测)**: only
+    # `rules/connectivity.py`'s `OptocouplerSharedReturn` changed (two different
+    # ground names joined by explicit conductive ties + explicit
+    # Boardwise.Isolation='non-isolated' waiver). Independent derivation from the
+    # recipe and file bytes: connectivity.py LF-folded SHA-256 6ffa5d40... ->
+    # 700847b6..., the other 35 rules files unchanged, so direct 8999186d ->
+    # 26f320e8 (recursive e860054b -> b177dca4); recipe unchanged.
+    assert old_digest == "26f320e8"
     # **038Y4**：recursive 3f90b257 -> **1cc2bff3**。新文件 `rules/pcb/silkbody.py`
     # （`pcb-silk-under-body`）同样只在 `rules/pcb/` 里：递归口径看得见、直接
     # 口径（d345bfc0）不动。本批没有改动任何既有规则体——recursive 的移动只有
@@ -1774,7 +1781,11 @@ def test_the_rulebody_digest_covers_the_pcb_subpackage():
     # `rules/pcb/footprint.py` (multi-PCB missing-footprint suppression from
     # `rev-crossboard-pcb-1223`) plus `rules/connectivity.py`; fingerprint recipe
     # and frozen differential golden `dcc659a6` untouched: 719795a3 -> e860054b.
-    assert recursive == "e860054b", (
+    # **r4-opto-common-ground-1223 (2026-12-23 实测)**: recursive e860054b ->
+    # b177dca4 from the same single-file `rules/connectivity.py` change above
+    # (independent before/after derivation in
+    # docs/verification/r4-opto-common-ground/REPORT.md); recipe untouched.
+    assert recursive == "b177dca4", (
         "the measured value of the widened recipe over this tree; if a rule body "
         "changed since, update this together with the note in test_017"
     )
