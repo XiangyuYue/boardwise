@@ -37,14 +37,17 @@
 
 改源码前基线红（`ORIG_MATCH=True` 原字节上 `run-tests --mode focused tests/test_wp_flyback_grammar.py`）：`2 failed, 2 passed in 0.21s`；T-A 红原文 `AssertionError: _repair_relation_origins is missing (alignment gap unrepaired)`、原型 T-B 红原文 `AssertionError: flag lead must leave a pad that sits inside a start box`，两条负控在基线均绿。
 
-最终 A-only 字节（SHA-256 `E7E7FF030AE7A5CA38D0E241E220365EEC738505E18046C4AF5147E0EA20EE5D`）上的 `run-tests` 汇总行：
-- `FINAL_REG_tests/test_547_shared_branch_nets.py`：rc=0，`13 passed in 0.17s`；`L1 focused passed  0.69s  E:\boardwise\.tmp_wt\wp-flyback-grammar\.tmp_release_checks\v0.6.9-rc.3\focused-1c12d74509\result.json`
-- `FINAL_REG_tests/test_098_ic_periphery.py`：rc=0，`57 passed in 23.21s`；`L1 focused passed  23.82s  E:\boardwise\.tmp_wt\wp-flyback-grammar\.tmp_release_checks\v0.6.9-rc.3\focused-b5584db160\result.json`
-- `FINAL_REG_tests/test_548p107_signal_endpoints.py`：rc=0，`4 passed in 0.13s`；`L1 focused passed  0.66s  E:\boardwise\.tmp_wt\wp-flyback-grammar\.tmp_release_checks\v0.6.9-rc.3\focused-aeb08c048c\result.json`
-- `FINAL_REG_tests/test_548d_flag_orientation.py`：rc=0，`5 passed in 0.65s`；`L1 focused passed  1.17s  E:\boardwise\.tmp_wt\wp-flyback-grammar\.tmp_release_checks\v0.6.9-rc.3\focused-57b0657394\result.json`
-- `FINAL_REG_tests/test_owner_rules.py`：rc=0，`16 passed in 10.79s`；`L1 focused passed  11.4s  E:\boardwise\.tmp_wt\wp-flyback-grammar\.tmp_release_checks\v0.6.9-rc.3\focused-3ad09fd4ea\result.json`
-- `FINAL_REG_test_201b_placement.py`：rc=0，`45 passed in 62.63s (0:01:02)`；`L1 focused passed  63.25s  E:\boardwise\.tmp_wt\wp-flyback-grammar\.tmp_release_checks\v0.6.9-rc.3\focused-48ac8bdd5e\result.json`
-- `tests/test_053b_drawcompiler.py` 最终全文件实测：见上方 `FINAL_053b_full`（与基线 `98 passed, 2 skipped` 完全一致）。
+最终 A-only 字节（SHA-256 `E7E7FF030AE7A5CA38D0E241E220365EEC738505E18046C4AF5147E0EA20EE5D`）上的 `run-tests` 原始汇总行：
+
+- 新测试 tests/test_wp_flyback_grammar.py（`FINAL_new_tests`，rc=0）：`2 passed in 2.01s`；`L1 focused passed  2.54s  E:\boardwise\.tmp_wt\wp-flyback-grammar\.tmp_release_checks\v0.6.9-rc.3\focused-3564907fe7\result.json`
+- tests/test_053b_drawcompiler.py（与基线 98 passed, 2 skipped 完全一致）（`FINAL_053b_full`，rc=0）：`98 passed, 2 skipped in 64.81s (0:01:04)`；`L1 focused passed  65.45s  E:\boardwise\.tmp_wt\wp-flyback-grammar\.tmp_release_checks\v0.6.9-rc.3\focused-d6b74d9e97\result.json`
+- 变异恢复后新测试复跑（`FINAL_green_after_mut`，rc=0）：`2 passed in 2.02s`；`L1 focused passed  2.56s  E:\boardwise\.tmp_wt\wp-flyback-grammar\.tmp_release_checks\v0.6.9-rc.3\focused-6f2a885735\result.json`
+- `tests/test_547_shared_branch_nets.py`：`13 passed in 0.17s` / `L1 focused passed 0.69s`
+- `tests/test_098_ic_periphery.py`：`57 passed in 23.21s` / `L1 focused passed 23.82s`
+- `tests/test_548p107_signal_endpoints.py`：`4 passed in 0.13s` / `L1 focused passed 0.66s`
+- `tests/test_548d_flag_orientation.py`：`5 passed in 0.65s` / `L1 focused passed 1.17s`
+- `tests/test_owner_rules.py`：`16 passed in 10.79s` / `L1 focused passed 11.4s`
+- `tests/test_201b_placement.py`：`45 passed in 62.63s` / `L1 focused passed 63.25s`
 
 最终代码上的变异（`.tmp_wpf` 字节写回恢复 + SHA-256 断言一致）：
 - `M-A`：rc=1，failed=['test_t_a_aligned_order_origins_repaired_and_one_ruler']，`['FAILED tests/test_wp_flyback_grammar.py::test_t_a_aligned_order_origins_repaired_and_one_ruler', '1 failed, 1 passed in 2.06s', 'L1 focused failed  2.58s  E:\\boardwise\\.tmp_wt\\wp-flyback-grammar\\.tmp_release_checks\\v0.6.9-rc.3\\focused-eadd314f96\\result.json', '修复后仅复测失败项  python tools/release_check.py retry-failed focused-eadd314f96']`，恢复后 SHA-256 一致=True
