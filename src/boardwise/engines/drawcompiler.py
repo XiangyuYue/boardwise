@@ -29096,6 +29096,27 @@ def _flag_on_pin_refusal(
     )
 
 
+def _lead_starts_along_escape(
+    point: tuple[float, float],
+    lead: Sequence[tuple[float, float]] | None,
+    escape: tuple[float, float] | None,
+) -> bool:
+    """Does ``lead`` leave ``point`` straight along the pin's ``escape`` axis?
+
+    S-22 and 069 sec.10: a flag lead may turn (for example down onto a ground
+    glyph) only after a visible first leg along the pin's own outward axis.
+    ``escape`` is measured only in native placement; when ``escape`` is None
+    (non-native drawings) the historical straight-lead answer is unchanged.
+    """
+    if escape is None:
+        return True
+    if lead is None or len(lead) < 2:
+        return False
+    dx, dy = lead[1][0] - point[0], lead[1][1] - point[1]
+    return (dx * escape[1] - dy * escape[0] == 0.0
+            and dx * escape[0] + dy * escape[1] > 0.0)
+
+
 def _rail_flag_seat(
     ctx: _Context,
     placed: _Placement,
@@ -29217,7 +29238,12 @@ def _rail_flag_seat(
                     _flag_rotation((0.0, hang), family),
                     new_lead, None,
                 )
-        if lead is not None:
+        # S-22 / 069 sec.10: only take the straight vertical run when its first
+        # leg follows the pin escape axis (always when escape is None, i.e.
+        # non-native, or a vertical escape).  A horizontal pin would turn 90
+        # degrees right at the toe; leave that to _flag_pin_lead (run out along
+        # escape first, then jog).
+        if lead is not None and _lead_starts_along_escape(point, lead, escape):
             if _lead_body_too_close(lead, foreign_bodies) is not None:
                 if body_fallback is None:
                     body_fallback = (anchor, placed_hang, lead)
