@@ -14,6 +14,7 @@ from ..core.model import (
     TRUNCATED_BY_DESIGNATOR,
     WELDED_BY_NAME,
     DesignModel,
+    ProjectModel,
 )
 from ..core.parts import DESIGNATOR_CATEGORIES
 from ..rules.archclosure import (
@@ -278,6 +279,221 @@ def unproven_truncation_summary(report: dict | None) -> dict[str, Any] | None:
         "other": other,
         "unclassified": unclassified,
     }
+
+
+#: R3 placement-level pin -> net side view (``boardwise.placementPinView/1``).
+#: Facts-only disclosure: never read by any rule, verdict or gate.
+PLACEMENT_PIN_VIEW_VERSION = 1
+PLACEMENT_PIN_VIEW_CONTRACT = "boardwise.placementPinView/1"
+PLACEMENT_PIN_VIEW_NOTE = (
+    "并列事实披露：`net.pins` 仍只含首放置，相关网仍按截断判 UNKNOWN；"
+    "此处列出各放置副本自身的引脚-网络归属供人工核对"
+)
+
+
+def _pin_view_sources(view_or_model: Any) -> list[tuple[str, Any]]:
+    if isinstance(view_or_model, ProjectModel):
+        return [
+            (str(getattr(b.board, "uuid", "") or ""), getattr(b, "placement_pin_view", None))
+            for b in view_or_model.boards
+        ]
+    if isinstance(view_or_model, DesignModel):
+        return [("", getattr(view_or_model, "placement_pin_view", None))]
+    if isinstance(view_or_model, dict):
+        return [("", view_or_model)]
+    return []
+
+
+def placement_pin_view_summary(view_or_model: Any) -> dict[str, Any] | None:
+    """Compact read-only projection of ``DesignModel.placement_pin_view`` (R3).
+
+    Accepts a ``DesignModel``/``BoardModel``, a ``ProjectModel`` (per-board
+    ``placement_pin_view`` maps summed by designator, with ``boardUuid`` kept
+    on every ``pinRef``), or a raw ``placement_pin_view`` ``dict``. Returns
+    ``None`` when nothing is there to disclose so callers omit the key, and
+    returns a freshly built JSON-native structure that shares no mutable
+    list/dict with the input. ``boardUuid`` in ``pinRef`` is ``""`` for
+    ``DesignModel``/``dict`` inputs (already board-scoped) so they project
+    identically, and the board uuid for ``ProjectModel`` aggregation.
+    Never reads or mutates rules, ``net.pins``, ``unproven_nets`` or verdicts.
+    """
+    sources = _pin_view_sources(view_or_model)
+    if not sources:
+        return None
+    grouped: dict[str, list[tuple[str, dict[str, Any]]]] = {}
+    for board_uuid, view in sources:
+        if not isinstance(view, dict):
+            continue
+        for designator, items in view.items():
+            if (
+                not isinstance(designator, str)
+                or not isinstance(items, (list, tuple))
+                or not items
+            ):
+                continue
+            bucket = grouped.setdefault(designator, [])
+            for item in items:
+                if isinstance(item, dict):
+                    bucket.append((board_uuid, item))
+
+    entries: list[dict[str, Any]] = []
+    total_placements = 0
+    total_dropped_placements = 0
+    total_pins = 0
+    total_dropped_pins = 0
+    for designator in sorted(grouped):
+        instances = grouped[designator]
+        if not instances:
+            continue
+        net_buckets: dict[str | None, tuple[list[dict[str, Any]], list[dict[str, Any]]]] = {}
+        dropped_placements = 0
+        pin_count = 0
+        dropped_pin_count = 0
+        for board_uuid, inst in instances:
+            is_kept = bool(inst.get("inNetPins"))
+            if not is_kept:
+                dropped_placements += 1
+            raw_key = inst.get("instanceKey")
+            instance_key = "" if raw_key is None else str(raw_key)
+            raw_page = inst.get("pageUuid")
+            page_uuid = "" if raw_page is None else str(raw_page)
+            pins = inst.get("pins")
+            if not isinstance(pins, (list, tuple)):
+                continue
+            for pin in pins:
+                if not isinstance(pin, dict):
+                    continue
+                raw_num = pin.get("number")
+                number = "" if raw_num is None else str(raw_num)
+                raw_name = pin.get("name")
+                pin_name = "" if raw_name is None else str(raw_name)
+                raw_net = pin.get("net")
+                net_name = raw_net if isinstance(raw_net, str) and raw_net else None
+                pair = net_buckets.setdefault(net_name, ([], []))
+                ref = {
+                    "instanceKey": instance_key,
+                    "number": number,
+                    "name": pin_name,
+                    "pageUuid": page_uuid,
+                    "boardUuid": board_uuid,
+                }
+                if is_kept:
+                    pair[0].append(ref)
+                else:
+                    pair[1].append(ref)
+                pin_count += 1
+                if not is_kept:
+                    dropped_pin_count += 1
+        ordered_nets: list[str | None] = sorted(
+            net for net in net_buckets if net is not None
+        )
+        if None in net_buckets:
+            ordered_nets.append(None)
+        by_net = [
+            {
+                "net": net,
+                "keptPins": net_buckets[net][0],
+                "droppedPins": net_buckets[net][1],
+            }
+            for net in ordered_nets
+        ]
+        placement_count = len(instances)
+        entries.append({
+            "designator": designator,
+            "placementCount": placement_count,
+            "droppedPlacementCount": dropped_placements,
+            "totalPinCount": pin_count,
+            "droppedPinCount": dropped_pin_count,
+            "byNet": by_net,
+        })
+        total_placements += placement_count
+        total_dropped_placements += dropped_placements
+        total_pins += pin_count
+        total_dropped_pins += dropped_pin_count
+
+    if not entries:
+        return None
+    return {
+        "version": PLACEMENT_PIN_VIEW_VERSION,
+        "contract": PLACEMENT_PIN_VIEW_CONTRACT,
+        "note": PLACEMENT_PIN_VIEW_NOTE,
+        "designatorCount": len(entries),
+        "placementCount": total_placements,
+        "droppedPlacementCount": total_dropped_placements,
+        "totalPinCount": total_pins,
+        "droppedPinCount": total_dropped_pins,
+        "designators": entries,
+    }
+
+
+def _placement_pin_view_cell(text: Any) -> str:
+    return str("" if text is None else text).replace("|", "\\|").replace("\r", " ").replace("\n", " ")
+
+
+def _placement_pin_view_refs(rows: Any) -> str:
+    if not isinstance(rows, list):
+        return ""
+    parts: list[str] = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        key = _placement_pin_view_cell(row.get("instanceKey"))
+        num = _placement_pin_view_cell(row.get("number"))
+        parts.append(f"`{key}`.{num}")
+    return "、".join(parts) if parts else "—"
+
+
+def render_placement_pin_view_markdown(summary: dict | None) -> str:
+    """Render the additive ``placementPinView`` Markdown section (``""`` when absent).
+
+    Pure read of ``placement_pin_view_summary`` output; returns ``""`` for
+    ``None`` or a summary with no ``designators`` so callers leave legacy
+    Markdown byte-identical.
+    """
+    if not isinstance(summary, dict):
+        return ""
+    entries = summary.get("designators")
+    if not isinstance(entries, list) or not entries:
+        return ""
+    lines = [
+        "## 重复位号放置实例网络视图（并列事实披露）",
+        "",
+        f"> **{PLACEMENT_PIN_VIEW_NOTE}**。合同 `{PLACEMENT_PIN_VIEW_CONTRACT}`；"
+        "本小节不改动 `net.pins`、网表成员、unproven 判定、规则结论或投板闸门。",
+        "",
+        (
+            f"- 汇总：受影响重号位号 {summary.get('designatorCount', len(entries))} 个；"
+            f"放置实例共 {summary.get('placementCount', 0)} 个（未进 `net.pins` 的副本 "
+            f"{summary.get('droppedPlacementCount', 0)} 个）；引脚共 {summary.get('totalPinCount', 0)} 脚"
+            f"（属于被排除副本的引脚 {summary.get('droppedPinCount', 0)} 脚）。"
+        ),
+    ]
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        designator = _placement_pin_view_cell(entry.get("designator"))
+        lines.extend([
+            "",
+            (
+                f"### 位号 `{designator}`（放置 {entry.get('placementCount', 0)} 个 / "
+                f"被排除副本 {entry.get('droppedPlacementCount', 0)} 个；引脚 "
+                f"{entry.get('totalPinCount', 0)} 脚 / 副本引脚 {entry.get('droppedPinCount', 0)} 脚）"
+            ),
+            "",
+            "| 网名 | kept 首放置引脚（实例.脚） | 被截断副本引脚（实例.脚） |",
+            "|---|---|---|",
+        ])
+        by_net = entry.get("byNet")
+        if isinstance(by_net, list):
+            for row in by_net:
+                if not isinstance(row, dict):
+                    continue
+                net_label = "（NC/未命名）" if row.get("net") is None else _placement_pin_view_cell(row.get("net"))
+                kept_cell = _placement_pin_view_refs(row.get("keptPins"))
+                dropped_cell = _placement_pin_view_refs(row.get("droppedPins"))
+                lines.append(f"| {net_label} | {kept_cell} | {dropped_cell} |")
+    return "\n".join(lines) + "\n"
+
 
 def run_review(
     model: DesignModel,

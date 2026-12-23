@@ -248,6 +248,19 @@ class DesignModel:
     duplicate_placement_flags: dict[str, list[dict[str, Any]]] = field(
         default_factory=dict
     )
+    #: Per-placement pin-to-net facts for designators this board places more
+    #: than once outside 552 multi-unit parts (``duplicate_designators`` union
+    #: ``cross_page_designators``). Keyed by designator in sorted order; each
+    #: list follows placement traversal order (the same order as
+    #: ``duplicate_placement_flags``) and each item carries the seven
+    #: JSON-native keys ``instanceKey``, ``designator``, ``pageUuid``,
+    #: ``inNetPins``, ``pins``, ``addIntoBom`` and ``convertToPcb``. Facts only
+    #: (contract ``boardwise.placementPinView/1``): ``net.pins``,
+    #: ``unproven_nets`` and rule refusals never read it. Left ``{}`` by
+    #: ``.enet``, per-page merges and ``reconcile_names``.
+    placement_pin_view: dict[str, list[dict[str, Any]]] = field(
+        default_factory=dict
+    )
 
     def unproven_pages(self, name: str | None) -> tuple[str, ...] | None:
         """The pages ``name`` was seen on when it is unproven, else ``None``.

@@ -3927,6 +3927,15 @@ def _fill_board_model(
         if len(placement_flags.get(name, ())) >= 2
     }
 
+    # R3: facts-only per-placement pin->net side view for repeated designators
+    # (boardwise.placementPinView/1). Reads only the placement/label/NC locals
+    # above; ``net.pins`` and ``unproven_*`` below are neither read nor touched.
+    model.placement_pin_view = _placement_pin_view_for_board(
+        placed, kept, merged_units,
+        set(model.duplicate_designators) | set(model.cross_page_designators),
+        labels, uf, nc_set,
+    )
+
     # --- the nets whose member list those drops may have truncated (107)
     #
     # Filed into the same channel the per-page merge uses
@@ -4011,6 +4020,69 @@ def _dropped_pages(
         for designator in designators
         for page in placements_seen.get(designator, {})
     }
+
+
+def _placement_pin_view_for_board(
+    placed: list[tuple[_Instance, Component, list[tuple[str, Point, str, str]]]],
+    kept: set[int],
+    merged_units: dict[str, tuple[int, ...]],
+    repeated_names: set[str],
+    labels: dict[Any, str],
+    uf: _UnionFind,
+    nc_set: set[tuple[str, str, str]],
+) -> dict[str, list[dict[str, Any]]]:
+    """Per-placement pin->net rows for repeated designators (R3, side view).
+
+    Reads each placement's own ``pins`` tuple and its own cluster root in
+    ``labels``/``uf``/``nc_set`` — the exact inputs that set ``Pin.net`` in the
+    netlist loop — never ``model.nets``/``net.pins``, because a dropped copy
+    is deliberately absent from ``net.pins``. ``instanceKey`` is unique
+    within the board even when ``Unique ID`` is shared or missing.
+    """
+    by_designator: dict[str, list[int]] = {}
+    for index, (_inst, component, _pins) in enumerate(placed):
+        by_designator.setdefault(component.designator, []).append(index)
+
+    used_keys: set[str] = set()
+    view: dict[str, list[dict[str, Any]]] = {}
+    for name in sorted(repeated_names):
+        if name in merged_units:
+            continue
+        rows: list[dict[str, Any]] = []
+        for placement in by_designator.get(name, []):
+            inst, component, pins = placed[placement]
+            pin_rows: list[dict[str, Any]] = []
+            for number, _point, ez, pin_name in pins:
+                node = (inst.page, component.designator, number, placement)
+                net_name = labels.get(uf.find(node), "")
+                is_nc = (inst.page, inst.container_id, ez) in nc_set
+                pin_rows.append({
+                    "number": number,
+                    "name": pin_name,
+                    "net": None if is_nc else (net_name or None),
+                })
+            base = (inst.attrs.get("Unique ID") or "").strip() or inst.record_id.strip()
+            if base and base not in used_keys:
+                instance_key = base
+            else:
+                seed = base or f"placement@{inst.page}"
+                suffix = 2
+                while f"{seed}#{suffix}" in used_keys:
+                    suffix += 1
+                instance_key = f"{seed}#{suffix}"
+            used_keys.add(instance_key)
+            rows.append({
+                "instanceKey": instance_key,
+                "designator": name,
+                "pageUuid": str(inst.page),
+                "inNetPins": placement in kept,
+                "pins": pin_rows,
+                "addIntoBom": component.props.get("Add into BOM"),
+                "convertToPcb": component.props.get("Convert to PCB"),
+            })
+        if len(rows) >= 2:
+            view[name] = rows
+    return view
 
 
 #: One block port that meets a wire end: ``(primitive id, block label, port, page)``.
