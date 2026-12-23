@@ -22,7 +22,7 @@ offline review of flat, single-sheet schematics and PCB files.
 boardwise checkup
 ```
 
-The report brings together 23 design rules, available editor checks and
+The report brings together 24 design rules, available editor checks and
 missing datasheets. Follow a finding back to the relevant components, pins
 and nets. Use `review-mark` to mark findings on the active page. If a rail's
 target voltage is missing, `intent audit` lists the gap and `intent set-rail`
@@ -352,7 +352,7 @@ KiCad 目前支持离线审查单页非分层原理图和 PCB 文件。
 boardwise checkup
 ```
 
-报告汇总 23 条设计规则、编辑器实际完成的检查和缺少数据手册的器件。
+报告汇总 24 条设计规则、编辑器实际完成的检查和缺少数据手册的器件。
 可以从问题追到相关器件、引脚和网络，用 `review-mark` 在当前页标记。
 电源网缺少目标电压时，先用 `intent audit` 找出缺项，再用 `intent set-rail`
 记录设计要求，供后续审查使用。

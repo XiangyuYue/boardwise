@@ -20,6 +20,7 @@ from ..rules.base import SEVERITY_ORDER, Finding, Rule
 from ..rules.connectivity import (
     CrystalLoadCaps,
     DuplicateDesignators,
+    OptocouplerSharedReturn,
     ShuntSenseLink,
 )
 from ..rules.decap import DecapRequiredCaps
@@ -87,6 +88,7 @@ BUILTIN_RULES: list[Rule] = [
     # `parts.json` with nothing consuming them.
     TvsStandoffRail(),
     LdoFixedOutput(),
+    OptocouplerSharedReturn(),
 ]
 
 #: The rules that read a **DesignIntent** (091 A2a), by class. It is a table
