@@ -417,6 +417,7 @@ PCB 模块 → 器件）→ 模块/规则族」分组、层内按严重度、每
   把每对 RC 都拒掉。
   报告在 `source.unprovenNets`（网名 + 各自出现在哪些页 + 拒绝的规则名单）与 notes/档位说明里写明；
   `per-page` 档位说明就是那句「agreement by name is not a verified connection」。
+  **截断原因分桶只读披露**（`TRUNCATED_BY_*`）：有些未证明网的成员清单可能被截断——重复位号（同页 `truncated-by-duplicate-designator` / 跨页 `truncated-by-cross-page-designator`）丢弃了第 2+ 份 placement，或原生 CBB 块端口（`truncated-by-block-port`）没有展开成网表成员；这些网仍只报 UNKNOWN，parser 与拒绝规则不变。报告只在 `board_report.frontPage.unprovenTruncation` 增加一个纯读分桶（schema 的 `$defs.unprovenTruncation`）：`version` 恒为 1；`truncatedByReason` 固定三键 `truncated-by-duplicate-designator` / `truncated-by-cross-page-designator` / `truncated-by-block-port`（缺项补 0）；`truncatedTotal = Σ truncatedByReason`；`totalUnproven = truncatedTotal + other + unclassified`，其中 `other` 是明确 `welded-by-name` 或缺省原因的非截断项，`unclassified` 是未识别原因码的兜底桶（不计入任何截断桶）。它只读 `source.unprovenNets.nets/reasons`，**不改**原有 `source.unprovenNets`（网名、页、`reasons`、`rulesRefused`、`note`）、`summary`、`completion.verdict` 或 `conclusion` 的任何字段与判据。首屏「一分钟审查」以同一份数据加一行「未证明网的截断披露」；**报告没有 `source.unprovenNets`、或其中没有网名、或全部未证明网都非截断且无未识别原因码（全零）时，`unprovenTruncation` 键与首屏该行都不输出**，旧报告与仅有同名焊接的报告形状/字节不变，不是输出全零占位。分桶披露≠逐脚连通已证：显示截断数只说明成员清单可能不完整，不把 UNKNOWN 变成通过或违规，也不补画缺失成员。
   **单页工程与 project-file 档行为一字不变**（单页的网按构造即为已验证）。
   `drc.*.checked=false` + `reason` 一律是"**没查**"，不是"零错误"。
   **工程真有 PCB 文档而这回宿主 PCB DRC 没跑（`drc.pcb.checked=false`，离线/在线拒绝一样）时，
@@ -596,6 +597,7 @@ verdict 至少是 `complete-with-open-items`；别的缺口还在时它仍是 `i
    （网络、坐标、孔径、是否金属化及对应铜皮）。某网只连到独立焊盘而无器件脚时标「**板外端点，需外部电路
    证据**」，不报成空网或开路缺陷。覆盖范围里同时写清「已读到但没有参与规则判断的对象」（如
    `AddIntoPcb=False` 停放在图框外的器件、非金属化孔、未建模的块内图元）及原因。
+   离线 `checkup` 把这份读数作为附加披露挂在 `report.json` 的 `pcb_review.boards[].boardEndpoints`（固定键 `version`=1、`totalEndpoints`、`endpoints[]`、`byNet[]`、`counts`、`coverage`；逐字段类型与枚举见 `contracts/json/review-report-v1.schema.json` 的 `$defs.boardEndpoints` 及其子定义），并在 `report.md` / `board-report.md` 后部的「板外端点与安装焊盘披露（附加视图）」小节呈现；JSON 里它是可选附加键（schema 不把它列入 `required`，缺省旧报告仍合法，零端点读数也可作为 JSON 读数存在），但 Markdown 小节在该板 `totalEndpoints == 0` 且没有 `requiresExternalCircuitEvidence=true` 的网络时整节省略，缺省端点读数的旧报告渲染字节不变。`byNet[].statusText` 只取「板外端点，需外部电路证据」或「已连接器件引脚」，`counts` 五项是 `platedHoleEndpointCount` / `bareMechanicalHoleCount` / `unknownPlatedCount` / `noNetEndpointCount` / `copperLayerUnknownCount`。这也是**披露≠逐脚连通已证**：`requiresExternalCircuitEvidence=true` 只说明该网没有器件引脚、需要外部电路证据，不能据此宣称已连接或已断开；`已连接器件引脚` 也只表示该网有器件引脚，不证明每个脚都连通。端点披露不新增 finding、不进 `checksRun`、不改任何结论或判据。
 4. **DNP / 选焊 / 待选料与适用条件写进结论，不让人反查 BOM**：硬件结论尽量带四要素——装配状态
    （贴/不贴/可选/待定，核对 `Add into BOM` 与 `Convert to PCB`，并注明读的是实时属性还是离线归档）、
    使用条件（电压/电流/温度/装配条件）、该判断没检查什么、什么证据能一锤定音。后果只在特定条件下成立的，
