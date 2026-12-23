@@ -3739,6 +3739,10 @@ def _completion_body(
     # 522: the shelf's judged rows, so `factsTrust` can count all three tiers
     # over every part the shelf spoke about rather than only the unreviewed half.
     judged_rows: list[dict] | None = None,
+    # rev 1223: a PCB board entry said footprintScope.checked == false — one
+    # BOARD linked by several PCB documents with no partition mapping, so the
+    # footprint reconciliation never happened. Not an ERROR, but not a pass.
+    pcb_footprint_unchecked: bool = False,
 ) -> dict:
     """`completion` from counts a caller already has — one shape, two callers.
 
@@ -3924,6 +3928,10 @@ def _completion_body(
     # in that order since 053).
     coverage_reasons = _coverage_reasons(coverage)
     why.extend(coverage_reasons)
+    if pcb_footprint_unchecked:
+        why.append(
+            "同一 board 关联多份 PCB 且缺器件分区映射，封装对账未做（非检查通过）"
+        )
 
     if (
         errors or error_entries or counts_incomplete
@@ -3955,6 +3963,7 @@ def _completion_body(
         # happen to be exempt from the datasheet gate. Read with `.get` for the
         # re-gate reason spelled out above.
         or coverage.get("shelfUnreadable")
+        or pcb_footprint_unchecked
     ):
         verdict = "incomplete"
     elif (
@@ -3973,7 +3982,7 @@ def _completion_body(
     from .engines.review_eval import rulebody_fingerprint, ruleset_fingerprint
 
     rule_ids = [rule.id for rule in BUILTIN_RULES]
-    return {
+    section = {
         "scope": dict(scope),
         "errors": errors,
         "unreviewedParts": unreviewed_count,
@@ -4072,6 +4081,22 @@ def _completion_body(
         "verdict": verdict,
         "verdictWhy": why,
     }
+    if pcb_footprint_unchecked:
+        section["pcbFootprintUnchecked"] = True
+    return section
+
+
+def _pcb_footprint_unchecked(pcb_review: dict | None) -> bool:
+    """rev 1223: did any PCB board entry say its footprint reconciliation
+    did not run (``footprintScope.checked`` false / ambiguous partition)?"""
+    for entry in (pcb_review or {}).get("boards") or []:
+        scope = entry.get("footprintScope") if isinstance(entry, dict) else None
+        if isinstance(scope, dict) and (
+            scope.get("checked") is False
+            or scope.get("status") == "ambiguous-partition"
+        ):
+            return True
+    return False
 
 
 def _completion_section(
@@ -4091,6 +4116,7 @@ def _completion_section(
     # 522: the run's own `reviewedByShelf[]` rows — the judged half of the shelf,
     # so the tier counts cover every part the shelf spoke about.
     judged_rows: list[dict] | None = None,
+    pcb_review: dict | None = None,
 ) -> dict:
     """`completion` for a **live run** — the coverage counts come from the model.
 
@@ -4125,6 +4151,7 @@ def _completion_section(
         metadata_states=metadata_states,
         sidecar_needs=sidecar_needs,
         judged_rows=judged_rows,
+        pcb_footprint_unchecked=_pcb_footprint_unchecked(pcb_review),
     )
 
 
@@ -4243,6 +4270,7 @@ def _completion_from_report(report: dict, *, needs_datasheet: list[dict]) -> dic
         # dropping the tier counts to zero (the same discipline 191A's
         # `accepted_unknown` and 192B ⑤'s `declaredPassiveExempt` follow).
         judged_rows=report.get("reviewedByShelf") or [],
+        pcb_footprint_unchecked=_pcb_footprint_unchecked(report.get("pcb_review")),
     )
     # B02C (B01 §C4): the explicit-scope gate is derived from the fact the run
     # wrote (`report["scope"]`), never remembered from the completion being
@@ -4395,6 +4423,8 @@ def _review_conclusion(
     coverage_missing: bool = False,
     coverage_gaps: int = 0,
     pcb_review_missing: bool = False,
+    # rev 1223: footprintScope.checked == false — reconciliation not done.
+    pcb_footprint_unchecked: bool = False,
     independent_pcb_checks: bool = False,
     accepted_unknown: int = 0,
     # B02C: the explicit-scope sentence, derived from `completion` by
@@ -4490,6 +4520,8 @@ def _review_conclusion(
     # would say `incomplete` while the quotable line said a plain "无 ERROR".
     if pcb_review_missing:
         text += "；PCB 版面几何未审（工程含 PCB 文档但本次无 pcb_review 一节）"
+    if pcb_footprint_unchecked:
+        text += "；同一 board 关联多份 PCB 且缺器件分区映射，封装对账未做（非检查通过）"
     if explicit_scope_clause:
         # B01 §C3: the quotable line may never read as a whole-project pass.
         # Last, exactly where the first run used to paste it by hand.
@@ -4554,6 +4586,9 @@ def _completion_coverage_gates(*, completion: dict) -> dict:
         **({"independent_pcb_checks": True} if missing and coverage.get("independentPcbChecks") else {}),
         "coverage_gaps": sum(1 for gap in gaps if gap),
         "pcb_review_missing": bool(coverage.get("pcbReviewMissing")),
+        "pcb_footprint_unchecked": bool(
+            (completion or {}).get("pcbFootprintUnchecked")
+        ),
     }
 
 
@@ -9867,10 +9902,28 @@ def _checkup_resume_preflight(
         )
     duplicate_keys: list[str] = []
     seen_keys: set[tuple[str, str]] = set()
-    for unit in units:
-        key = str(unit.get("boardUuid") or "") or (
-            "title:" + str(unit.get("title") or "")
+    # rev 1223: a PCB unit's identity is the same disambiguated key the runner
+    # uses (one BOARD uuid linked by two PCB documents gets `::pcb:0/1`), so
+    # the two checkpoints are two units here instead of one duplicate. The
+    # schematic units keep their bare uuid/title identity exactly as before.
+    from .engines.pcbreview import pcb_resume_keys
+
+    pcb_partial_keys = iter(
+        pcb_resume_keys(
+            [
+                (str(unit.get("title") or ""), str(unit.get("boardUuid") or ""))
+                for unit in units
+                if unit.get("kind") == CHECKUP_RESUME_PCB_UNIT_KIND
+            ]
         )
+    )
+    for unit in units:
+        if unit.get("kind") == CHECKUP_RESUME_PCB_UNIT_KIND:
+            key = next(pcb_partial_keys)
+        else:
+            key = str(unit.get("boardUuid") or "") or (
+                "title:" + str(unit.get("title") or "")
+            )
         identity = (str(unit.get("kind") or ""), key)
         if identity in seen_keys:
             duplicate_keys.append(key)
@@ -10056,23 +10109,34 @@ def _checkup_resume_pcb_rows(
     a different board title, or when the new entries do not account for every
     finding the runner returned. 「缺行」 and 「歧义」 are never guessed around.
     """
-    from .engines.pcbreview import pcb_resume_key
+    from .engines.pcbreview import pcb_resume_keys
 
+    entries = list((section or {}).get("boards") or [])
+    # rev 1223: the keys are the runner's own — computed once over the whole
+    # unit list, so two PCB documents under one BOARD uuid are `::pcb:0/1`
+    # instead of collapsing onto the bare uuid. The partial's completed PCB
+    # units are a prefix of this run's unit order (validated before the walk),
+    # which is what pairs each checkpoint with its own entry.
+    entry_keys = pcb_resume_keys(
+        [
+            (str(entry.get("title") or ""), str(entry.get("boardUuid") or ""))
+            for entry in entries
+        ]
+    )
     checkpoints: dict[str, dict] = {}
-    for unit in (partial or {}).get("units") or []:
-        if unit.get("kind") != CHECKUP_RESUME_PCB_UNIT_KIND:
-            continue
+    partial_pcb_units = [
+        unit
+        for unit in (partial or {}).get("units") or []
+        if unit.get("kind") == CHECKUP_RESUME_PCB_UNIT_KIND
+    ]
+    for unit, key in zip(partial_pcb_units, entry_keys):
         checkpoint = unit.get("checkpoint")
         if isinstance(checkpoint, dict):
-            checkpoints[
-                pcb_resume_key(unit.get("boardUuid"), unit.get("title"))
-            ] = checkpoint
+            checkpoints[key] = checkpoint
     combined: list = []
     claimed: set[int] = set()
-    entries = list((section or {}).get("boards") or [])
-    for entry in entries:
+    for entry, key in zip(entries, entry_keys):
         title = str(entry.get("title") or "")
-        key = pcb_resume_key(entry.get("boardUuid"), title)
         checkpoint = checkpoints.get(key)
         if checkpoint is not None:
             rows = checkpoint.get("findingRows")
@@ -11692,7 +11756,7 @@ def _cmd_checkup_run(
             ]
         )
     if resume_partial is not None:
-        from .engines.pcbreview import pcb_resume_key, review_units
+        from .engines.pcbreview import pcb_resume_keys, review_units
 
         # B10B: the completed set is compared with the **whole** walk's order —
         # schematic boards first, then PCB documents, exactly the order the
@@ -11702,13 +11766,18 @@ def _cmd_checkup_run(
         pcb_order_units = (
             pcb_units if pcb_units is not None else review_units(path)
         )
+        # rev 1223: one key table for the whole unit list, paired by index with
+        # the units this run hands the runner. `pcb_order_units` is exactly the
+        # list `_run_pcb_runner` will receive (`pcb_units` or the runner's own
+        # `review_units(path)`), so the CLI's keys and the runner's keys agree
+        # unit for unit — including `::pcb:0/1` under an ambiguous BOARD.
+        pcb_order_keys = pcb_resume_keys(pcb_order_units)
         order: list[tuple[str, str]] = [
             (CHECKUP_RESUME_UNIT_KIND, str(board_model.board.uuid))
             for board_model in (getattr(model, "boards", None) or [])
         ]
         order += [
-            (CHECKUP_RESUME_PCB_UNIT_KIND, pcb_resume_key(unit[1], unit[0]))
-            for unit in pcb_order_units
+            (CHECKUP_RESUME_PCB_UNIT_KIND, key) for key in pcb_order_keys
         ]
         uuid_by_title: dict[str, str | None] = {}
         for board_model in getattr(model, "boards", None) or []:
@@ -11729,7 +11798,24 @@ def _cmd_checkup_run(
                     return kind, mapped
             return kind, board_uuid or "title:" + title
 
-        done = [completed_key(unit) for unit in (resume_partial.get("units") or [])]
+        # rev 1223: a PCB unit's completed key is its position in the same
+        # disambiguated key table as `order` — the partial stores no key of
+        # its own, so the bare uuid would never match `::pcb:0/1`.
+        done: list[tuple[str, str]] = []
+        done_pcb_index = 0
+        for unit in resume_partial.get("units") or []:
+            kind = str(unit.get("kind") or CHECKUP_RESUME_UNIT_KIND)
+            if kind == CHECKUP_RESUME_PCB_UNIT_KIND:
+                key = (
+                    pcb_order_keys[done_pcb_index]
+                    if done_pcb_index < len(pcb_order_keys)
+                    else str(unit.get("boardUuid") or "")
+                    or "title:" + str(unit.get("title") or "")
+                )
+                done_pcb_index += 1
+                done.append((kind, key))
+            else:
+                done.append(completed_key(unit))
         if done != order[: len(done)]:
             message = (
                 "resume-partial-not-prefix — partial 的已完成单元不是本次审查顺序的"
@@ -11759,8 +11845,8 @@ def _cmd_checkup_run(
         }
         pcb_run_titles = [
             unit[0]
-            for unit in pcb_order_units
-            if pcb_resume_key(unit[1], unit[0]) in remaining_pcb_keys
+            for unit, key in zip(pcb_order_units, pcb_order_keys)
+            if key in remaining_pcb_keys
         ]
         old_rows = list(resume_partial.get("findings") or [])
         for unit in resume_partial.get("units") or []:
@@ -11782,12 +11868,12 @@ def _cmd_checkup_run(
     resume_pcb_entries: dict | None = None
     if resume_partial is not None:
         resume_pcb_entries = {}
-        for unit in resume_partial.get("units") or []:
-            if unit.get("kind") != CHECKUP_RESUME_PCB_UNIT_KIND:
-                continue
-            key = str(unit.get("boardUuid") or "") or (
-                "title:" + str(unit.get("title") or "")
-            )
+        partial_pcb_units = [
+            unit
+            for unit in resume_partial.get("units") or []
+            if unit.get("kind") == CHECKUP_RESUME_PCB_UNIT_KIND
+        ]
+        for unit, key in zip(partial_pcb_units, pcb_order_keys):
             resume_pcb_entries[key] = unit.get("checkpoint")
 
     rules_errored: list[str] = []
@@ -12528,6 +12614,9 @@ def _cmd_checkup_run(
         # 522: the judged half, read once above (`reviewed`) so the tier counts
         # and the report section are two renderings of one walk.
         judged_rows=reviewed,
+        # rev 1223: the same PCB section the report will carry — its
+        # footprintScope.checked==false entries gate the verdict as incomplete.
+        pcb_review=pcb_review,
     )
     # B02B/B02C (B01 §C4): an explicit `--board` (any coverage, even every board
     # of the project) means the project was **not** reviewed whole, so the
