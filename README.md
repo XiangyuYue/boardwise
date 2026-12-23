@@ -5,7 +5,7 @@ English | [中文](#中文)
 Review a schematic with your AI assistant, trace power from source to load,
 and check proposed edits before applying them in EasyEDA Pro.
 
-Current development version: **0.6.7**. Published packages are in
+Current development version: **0.6.9-rc.1**. Published packages are in
 [Releases](https://github.com/XiangyuYue/boardwise/releases).
 
 Boardwise gives coding agents such as Claude Code, Codex and Kimi Code access
@@ -81,31 +81,6 @@ See the [power review guide (Chinese)](tasks/l4_usage.md) for operating conditio
 missing evidence and the limits of the estimates. Verify startup, protection
 and temperature on hardware before sign-off.
 
-### Try an offline power review
-
-From the repository root, install the current source with `python -m pip install -e .`
-in a virtual environment. This example uses the bundled parts library and needs
-no editor or connector. Run either command independently.
-
-```bash
-boardwise review reviewsets/injected/ldo-no-headroom.epro2
-boardwise checkup --file reviewsets/injected/ldo-no-headroom.epro2 --out outputs/review/ldo-demo
-```
-
-**Expect exit code `1` from both commands.** The sample ties regulator U5's input
-and output to the same 3.3 V rail. The `path-ldo-dropout` rule reports **0 mV**
-of headroom where the regulator needs **400 mV**.
-
-`review` prints the finding. `checkup` also writes `report.md` and `report.json`
-under `outputs/review/ldo-demo`. In `power_paths.boards[]`, follow `paths` from
-`U5.5` to `U1.16`, then read `questions`. The wiring identifies the load, but
-the engineer still needs to confirm its operating mode (`Boardwise.SupplyMode`).
-
-For your own project, replace the sample path and choose a fresh output directory.
-See the [power review guide (Chinese)](tasks/l4_usage.md) for operating conditions,
-missing evidence and the limits of the estimates. Verify startup, protection
-and temperature on hardware before sign-off.
-
 ### Example: a full A2 schematic in EasyEDA Pro
 
 [![DER-114-based smart-lock flyback power and control schematic, rendered natively by EasyEDA Pro](docs/assets/der114-flyback-a2.png)](docs/assets/der114-flyback-a2.png)
@@ -125,6 +100,44 @@ This is an agent-assisted reference example, not a promise of one-click generati
 for an arbitrary schematic. It is **not DRC-clean or production-signed-off**: grid,
 attribute and net-name DRC items remain open, while transformer artwork, BOM,
 safety, EMC and thermal reviews remain engineering work.
+
+### Example: a 256-LED matrix badge schematic (3 A2 sheets)
+
+[![Prompt badge schematic sheet P1: USB-C power, 3.3V LDO, CH32V203C8T6 MCU, IMU and SWD, rendered natively by EasyEDA Pro](docs/assets/badge-schematic-p1.png)](docs/assets/badge-schematic-p1.png)
+
+[![Prompt badge schematic sheet P2: left 128-LED matrix LED1-LED128 and HT16K33A U4 with I2C1 pull-ups, native EasyEDA Pro render](docs/assets/badge-schematic-p2.png)](docs/assets/badge-schematic-p2.png)
+
+[![Prompt badge schematic sheet P3: right 128-LED matrix LED129-LED256 and HT16K33A U5 with I2C2 pull-ups, native EasyEDA Pro render](docs/assets/badge-schematic-p3.png)](docs/assets/badge-schematic-p3.png)
+
+These three A2 sheets are native EasyEDA Pro renders of a standalone `.eprj3`
+project built from scratch (no mouse-drawn edits and no composite mock-up): an
+offline generator wrote the `.esch2` pages and checked them with the official
+`lceda-pro format validate` CLI before opening them in the host. Open each image
+for the full-size sheet.
+
+The circuit is a 32×8 red 0402 LED matrix (256 LEDs) driven by two 28-pin HT16K33A
+drivers — one 16×8 half per driver, with separate I²C buses (`I2C1` and `I2C2`)
+and 4.7 kΩ pull-ups to 5 V. A CH32V203C8T6 MCU with a 12 MHz crystal talks to the
+host over USB-C (5.1 kΩ CC pull-downs, 33 Ω series resistors); power comes from
+USB-C through a 0.75 A PPTC fuse into a ME6211 3.3 V LDO, while the drivers run on
+5 V. A LSM6DS3TR-C six-axis IMU runs on SPI at 3.3 V, and the board also has RESET,
+BOOT and MODE buttons plus a 1×4 SWD header.
+
+Measured verification on the delivered host project: `format validate` reports
+**0 errors and 0 warnings** on all three pages; the host's exported Protel2 netlist
+matches all **73 expected multi-pin net member sets exactly** (**73/73**), keeps
+all **31 NC pins** off every multi-pin net, and puts **0 pins on more than one
+net**; the **294 business components** (30 + 132 + 132) match the page designators
+exactly. Native visual review covered full sheets and detail crops, and host ERC
+reports **0 errors** (`NETOBJECTONGRID` is **0**; 9 `ATTRMATCHCODE` attribute-match
+warning groups remain as hints).
+
+Scope and boundaries: this is a **schematic-only** delivery — PCB layout was not
+part of it, and it is not production sign-off. Every component carries an LCSC
+C-number, but JLCPCB SMT stock for 28-pin HT16K33A (`C5444738` SSOP / `C5444737`
+SOP) was **0** when checked at selection time; smaller HT16K33A packages have
+too few ROW lines for a 16×8 half matrix, so stock must be confirmed or sourcing
+arranged before assembly.
 
 Newer pieces worth knowing:
 
@@ -194,6 +207,26 @@ Newer pieces worth knowing:
   baseline, and `review finalize --strict-partial` validates the four evidence
   categories. These opt-in gates do not claim a harness-wide pre-execute guard;
   that piece is not implemented.
+- **Honest multi-PCB footprint scope** — when one BOARD links to several PCB
+  documents without a partition mapping, footprint reconciliation does not run
+  and reports `footprintScope.checked: false` instead of false missing-footprint
+  ERRORs; CLI `--resume` keeps those PCB units apart with disambiguated keys, and
+  `completion.verdict` stays `incomplete` (never quotable as passed) until the
+  footprint scope is actually checked.
+- **Assembly-aware duplicate designators** — `DuplicateDesignators` reads each
+  placement's `Add into BOM` and `Convert to PCB` facts: all copies explicitly
+  unmounted report `INFO`, a mixed set reports `WARN`, and fitted, undeclared or
+  conflicting copies keep the legacy `ERROR` (missing flags keep legacy behaviour).
+- **Board endpoint disclosure** — `pcb_review` adds an additive `boardEndpoints`
+  summary per PCB entry separating non-component mounting/unnamed/unassigned pads
+  from ordinary component pads and flagging nets whose endpoints need external
+  circuit evidence; it never emits a Finding or changes `verdict`.
+- **Faster and resumable review runs** — `review finalize --dry-run` checks a
+  delivery without writing files or issuing receipts; `parts hunt --cache-only`
+  uses only locally cached documents with zero network calls. Bridge source and
+  readback calls accept optional `offset`/`limit` paging and `withHash` snapshot
+  hashes, and `checkup` adds `reviewScope` plus a front-page manufacturability
+  summary to `board-report.md`.
 
 ## Architecture and roadmap
 
@@ -337,7 +370,7 @@ MIT
 
 让 AI 助手读原理图、从电源入口追到负载，在立创 EDA 专业版里预览并按你的授权改图。
 
-当前开发版本：**0.6.7**。已发布安装包见
+当前开发版本：**0.6.9-rc.1**。已发布安装包见
 [Releases](https://github.com/XiangyuYue/boardwise/releases)。
 
 boardwise 让 Claude Code、Codex、Kimi Code 等助手直接读取设计文件中的器件、引脚和网络。可以用仓库自带的样例
@@ -399,28 +432,6 @@ boardwise checkup --file reviewsets/injected/ldo-no-headroom.epro2 --out outputs
 估算有哪些限制，见[供电与功能联合审查指南](tasks/l4_usage.md)。上电时序、保护动作
 和温升仍需实板验证。
 
-### 试跑离线供电审查
-
-在仓库根目录激活虚拟环境，用 `python -m pip install -e .` 安装当前源码。
-样例使用仓库自带的器件库，无需打开编辑器或连接扩展。下面两条命令可以单独运行。
-
-```bash
-boardwise review reviewsets/injected/ldo-no-headroom.epro2
-boardwise checkup --file reviewsets/injected/ldo-no-headroom.epro2 --out outputs/review/ldo-demo
-```
-
-**两条命令都应返回 `1`。** 样例故意把稳压器 U5 的输入和输出接在同一条 3.3 V
-电源轨上。`path-ldo-dropout` 报出输入输出压差只有 **0 mV**，而这颗稳压器需要 **400 mV**。
-
-`review` 在终端列出问题。`checkup` 还会在 `outputs/review/ldo-demo` 下生成
-`report.md` 和 `report.json`。在 JSON 的 `power_paths.boards[]` 中，先看 `paths`
-里从 `U5.5` 到 `U1.16` 的通路，再看 `questions`。接线能确认 U1 的供电脚，
-但要判断它在该工况下需要多大电流，仍需工程师确认工作模式 `Boardwise.SupplyMode`。
-
-审自己的板时，替换样例路径并指定新的输出目录。工况怎么填、缺证项怎么核对、
-估算有哪些限制，见[供电与功能联合审查指南](tasks/l4_usage.md)。上电时序、保护动作
-和温升仍需实板验证。
-
 ### 示范：立创 EDA 专业版里的完整 A2 原理图
 
 [![DER-114 反激供电智能门锁原理图，立创 EDA 专业版原生渲染](docs/assets/der114-flyback-a2.png)](docs/assets/der114-flyback-a2.png)
@@ -436,6 +447,35 @@ P7 候选在独立原生视觉复核中被判废，仅保留为拒收证据。
 它是 agent-assisted 的参考示范，不承诺任意原理图一键全自动生成，也不声称
 **DRC 全绿或生产签核**：网格、属性与网名类 DRC 项仍未关闭，变压器符号、BOM、
 安规、EMC 与热设计仍需工程师签核。
+
+### 示范：256 灯点阵徽章三页原理图（A2，共 3 页）
+
+[![提示符徽章原理图 P1：USB-C 供电、3.3V LDO、CH32V203C8T6 主控、IMU 与 SWD，立创 EDA 专业版原生渲染](docs/assets/badge-schematic-p1.png)](docs/assets/badge-schematic-p1.png)
+
+[![提示符徽章原理图 P2：左半 128 灯矩阵 LED1–LED128 与 HT16K33A U4、I2C1 上拉，立创 EDA 原生渲染](docs/assets/badge-schematic-p2.png)](docs/assets/badge-schematic-p2.png)
+
+[![提示符徽章原理图 P3：右半 128 灯矩阵 LED129–LED256 与 HT16K33A U5、I2C2 上拉，立创 EDA 原生渲染](docs/assets/badge-schematic-p3.png)](docs/assets/badge-schematic-p3.png)
+
+这三页 A2 图来自一个独立从零创建的 `.eprj3` 工程：离线脚本生成 `.esch2` 页并先过官方
+`lceda-pro format validate` 格式闸，再交给立创 EDA 专业版宿主原生渲染导出——不是鼠标手画，
+也不是后期拼接的效果图。点开每张图片可看完整尺寸原图。
+
+电路是一块 32×8 共 256 颗 0402 红灯的点阵徽章：两颗 28 脚 HT16K33A 各管一半（每颗 16×8），
+各走独立的一路 I²C（`I2C1` 与 `I2C2`）并配 4.7 kΩ 上拉到 5 V。主控是 CH32V203C8T6 加 12 MHz
+晶振，USB-C 既供电又走 USB 通信（CC 5.1 kΩ 下拉、数据线 33 Ω 串阻），5 V 经 0.75 A 自恢复
+保险丝进 ME6211 LDO 输出 3.3 V，而两颗驱动 IC 用 5 V 供电。LSM6DS3TR-C 六轴 IMU 走 3.3 V
+SPI，板上还有 RESET、BOOT、MODE 三个按键和一个 1×4 SWD 排针。
+
+在已交付的宿主工程里实测：`format validate` 三页全部 **0 错误、0 警告**；从宿主导出的
+Protel2 网表逐脚比对，**73 个期望多脚网络成员集合 73/73 精确相等**，**31 个 NC 脚**全部没有
+混入任何多脚网，落在多个网里的脚数为 **0**；**294 颗业务器件**（30 + 132 + 132）位号与页面
+逐一相符。视觉复核看过三页整图与局部放大图；宿主 ERC 为 **0 error**（`NETOBJECTONGRID` 为
+**0**，另有 9 组 `ATTRMATCHCODE` 属性匹配提示性警告未关）。
+
+边界说明：这是**仅原理图**示范——本次交付不包含 PCB 布局布线，也不构成生产签核。所有器件
+都有立创 C 号，但选型时实测 28 脚 HT16K33A（`C5444738` SSOP / `C5444737` SOP）在嘉立创 SMT
+的库存为 **0**；小封装（24 脚 / 20 脚）ROW 路数不够带 16×8 半屏，所以装配前需要确认补货
+或安排采购。
 
 几件新东西值得知道：
 
@@ -474,6 +514,20 @@ P7 候选在独立原生视觉复核中被判废，仅保留为拒收证据。
   中止的 run 基于已在盘上的产物整理成 `partial`。首轮顺序仍是流程约束；显式
   `checkup --file --strict` 可拒绝同基准重算，`review finalize --strict-partial` 可校验
   四类证据披露。它们都是 opt-in，不代表 harness 级 pre-execute 闸已经实现。
+- **多 PCB 封装作用域如实门控**——同一个 BOARD 关联多份 PCB 且没有器件分区映射时，不再把
+  没对账说成「缺封装 ERROR」，而是给出 `footprintScope.checked: false`；CLI `--resume` 用
+  消歧键区分这几份 PCB 单元，且 `completion.verdict` 保持 `incomplete`（不可引用为通过），
+  直到封装对账真正做过。
+- **按装配标志分流重号**——`DuplicateDesignators` 读取各放置的 `Add into BOM` 与
+  `Convert to PCB` 事实：全部副本明确不贴报 `INFO`，部分不贴报 `WARN`，多贴、未声明或标志
+  矛盾保持 `ERROR`（没有标志字段时维持原 `ERROR` 行为）。
+- **板外端点披露**——`pcb_review` 的每块板新增纯增量 `boardEndpoints` 汇总，把安装孔/未命名
+  放置等非普通器件脚焊盘与正常器件焊盘分开统计，并标出需要板外电路证据的网络；它绝不产生
+  Finding，也不改变 `verdict`。
+- **更快、可断点续跑的审查与预览**——`review finalize --dry-run` 只校验交付，不写盘也不签
+  收据；`parts hunt --cache-only` 只读本地缓存手册，零外呼。bridge 的源文本与回读接口支持
+  可选 `offset`/`limit` 分页与 `withHash` 快照哈希；`checkup` 还会输出 `reviewScope` 作用域
+  披露，并在 `board-report.md` 首屏给出可制造性速览。
 
 ### 架构和规划
 
