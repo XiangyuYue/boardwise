@@ -6652,23 +6652,13 @@ def _stub_leg_hits(
     * a test can hand this function a path where one leg is *not* clear and prove
       that the repair refuses it (`tests/test_542_horizontal_label_carriers.py`).
 
-    Flag 0 also refuses an S-11 ``_true_crossing`` of any leg with a foreign run:
-    crossing through a foreign conductor draws no junction dot but still reads as
-    a cross (and fails S-11's gate), while a meeting at an endpoint of either run
-    is not a cross by ``_true_crossing``'s contract (``far`` landing stays above).
-
     It is deliberately the *whole* electrical/clearance half and nothing else: the
     box, the occupancy count and the host's own row key stay with
     :func:`_name_one_net`, because they are about the name's seat rather than the
     conductor.
     """
     return (
-        any(_on_run(a, b, far) for a, b in foreign_runs)
-        or any(
-            _true_crossing(a, b, s, t)
-            for a, b in legs
-            for s, t in foreign_runs
-        ),
+        any(_on_run(a, b, far) for a, b in foreign_runs),
         any(_on_run(a, b, point) for a, b in legs for _name, point in foreign_tips),
         any(
             _run_overlap(a, b, s, t) > 0.0 for a, b in legs for s, t in own_runs
@@ -6688,6 +6678,32 @@ def _stub_leg_hits(
         ),
     )
 
+
+def _legs_cross_foreign_runs(
+    legs: Sequence[tuple[tuple[float, float], tuple[float, float]]],
+    far: tuple[float, float],
+    foreign_runs: Sequence[tuple[tuple[float, float], tuple[float, float]]],
+    grid: float,
+) -> bool:
+    """True when a leg S-11 crosses a foreign run and ``far`` clears it by ``grid``.
+
+    Endpoint T/L meetings are not ``_true_crossing`` crosses.  The six
+    ``_stub_leg_hits`` flags stay electrical/clearance refusals only; this soft
+    crossing term is ranked in ``_stub_cost`` last (after key 5 part-extent box
+    overlap), outside ``key[:-1]`` so clear membership and rollback are unchanged.
+    """
+    for a, b in legs:
+        for s, t in foreign_runs:
+            if not _true_crossing(a, b, s, t):
+                continue
+            dx, dy = t[0] - s[0], t[1] - s[1]
+            length2 = dx * dx + dy * dy
+            u = ((far[0] - s[0]) * dx + (far[1] - s[1]) * dy) / length2 if length2 else 0.0
+            u = max(0.0, min(1.0, u))
+            px, py = s[0] + u * dx, s[1] + u * dy
+            if math.hypot(far[0] - px, far[1] - py) >= grid:
+                return True
+    return False
 
 def _longest_run(
     points: Sequence[tuple[float, float]],
@@ -6929,6 +6945,7 @@ def _name_one_net(
             own_runs=own_runs, hard_boxes=hard_boxes, others=leg_others,
             texts=block.texts, lead_lines=field.leads,
         )
+        leg_cross = _legs_cross_foreign_runs(legs, far, foreign_runs, budget.grid)
         return (
             1.0 if leg_hits[0] else 0.0,
             1.0 if leg_hits[1] else 0.0,
@@ -6952,11 +6969,11 @@ def _name_one_net(
                     and box_gap(box, other_box) < statement_gap
                 )
             ),
-            float(
+            (float(
                 sum(1 for _id, extent in others if _overlaps(row, extent))
                 + sum(1 for other in occupied if _overlaps(row, other))
                 + sum(1 for other in block.texts if _overlaps(row, other.bbox))
-            ) if row is not None else 0.0,
+            ) if row is not None else 0.0) + (1.0 if leg_cross else 0.0),
         )
 
     for index, group in enumerate(passes):
@@ -7062,6 +7079,19 @@ def _name_one_net(
             # is clear, S-20 outranks the legibility keys that rank between equally
             # clear candidates: a flat name is worth the longer stub.
             flat = [item for item in clear if item[2] == 1]
+            if flat and (
+                not _legs_cross_foreign_runs(
+                    [(tip, chosen[1])], chosen[1], foreign_runs, budget.grid,
+                )
+                and _legs_cross_foreign_runs(
+                    [(tip, min(flat, key=lambda item: item[0])[1][1])],
+                    min(flat, key=lambda item: item[0])[1][1],
+                    foreign_runs, budget.grid,
+                )
+            ):
+                # A flat name may not buy itself a foreign-run cross over a
+                # cross-free upright way out; rank whole bent carriers instead.
+                flat = []
             if flat:
                 chosen = min(flat, key=lambda item: item[0])[1]
             else:

@@ -220,77 +220,158 @@ if __name__ == "__main__":  # pragma: no cover - manual probe
 # ------------------------------------- wp-b-cross: stub true-crossing on foreign runs
 
 
-def test_stub_leg_true_crossing_with_foreign_run_is_refused() -> None:
-    """T1 (wp-b-cross): a leg crossing a foreign run through both interiors trips flag 0.
+def test_stub_leg_true_crossing_penalty_breaks_clear_tie() -> None:
+    """T1a (wp-b-cross-r2): soft cross penalty breaks ties after key 5, inside key 8.
 
-    ``_true_crossing`` is S-11's cross-and-continue-through reading.  Here ``far``
-    sits past the crossing and is not on the foreign run, and no pin tip, body,
-    extent or text is touched, so only the missing leg-crossing term can flag it.
+    Both ``+x`` (pin own escape) and ``-x`` straight stubs are clear on every
+    ``key[:-1]`` key.  ``+x`` crosses the foreign run at x=1022 and lands at
+    x=1030 (8 units past the crossing >= grid 5); ``-x`` does not cross.  With
+    the cross term in key 8, ``min`` over clear picks ``-x``; without it (M1)
+    all nine keys tie at 0 and first-seen ``+x`` wins through the wire.
     """
-    legs = [((0.0, 0.0), (0.0, 30.0))]
-    far = (0.0, 30.0)
-    foreign = [((-40.0, 22.0), (40.0, 22.0))]
-    assert not il._on_run(foreign[0][0], foreign[0][1], far)
-    assert il._true_crossing(legs[0][0], legs[0][1], foreign[0][0], foreign[0][1])
-    hits = il._stub_leg_hits(
-        legs, far,
-        foreign_runs=foreign, foreign_tips=(), own_runs=(),
-        hard_boxes=(), others=(), texts=(),
+    tip = (1000.0, 500.0)
+    prof = SymbolProfile(
+        symbol_ref="R_CROSS",
+        body=(960.0, 485.0, 985.0, 515.0),
+        pins=[SymbolPin(number="1", tip=tip, direction="right", length=15.0)],
     )
-    assert hits[0] is True, hits
-    assert hits == (True, False, False, False, False, False), hits
-    assert len(hits) == 6, hits
+    book = {"R_CROSS": prof}
+    circuit = CircuitSpec(
+        parts=[SpecPart(id="R1", symbol_ref="R_CROSS")],
+        nets=[SpecNet(id="N_X", cls="signal", members=["R1.1"])],
+    )
+    pin = il.IslandPin("R1", "1")
+    foreign = [((1022.0, 480.0), (1022.0, 520.0))]
+    cross_legs = [(tip, (1030.0, 500.0))]
+    assert il._legs_cross_foreign_runs(cross_legs, (1030.0, 500.0), foreign, 5.0) is True
+    # Same crossing geometry, far barely past the wire (< one grid step): unpenalized.
+    assert il._legs_cross_foreign_runs(
+        cross_legs, (1024.0, 500.0), foreign, 5.0,
+    ) is False
 
-    # A crossing on the *first* leg of a two-leg path must be caught too (not just
-    # the leg ending on ``far``).
-    legs_bent = [((0.0, 0.0), (0.0, 30.0)), ((0.0, 30.0), (50.0, 30.0))]
-    far_bent = (50.0, 30.0)
-    assert not il._on_run(foreign[0][0], foreign[0][1], far_bent)
-    hits_bent = il._stub_leg_hits(
-        legs_bent, far_bent,
-        foreign_runs=foreign, foreign_tips=(), own_runs=(),
-        hard_boxes=(), others=(), texts=(),
+    block = il.IslandBlock(island_id="t1a", role="test", anchor="R1")
+    clear = il._name_one_net(
+        block, il.IslandNet("N_X", (pin,), crossing=True), [pin],
+        tips={pin: tip}, poses={"R1": SymbolPose(rotation=0)}, book=book,
+        circuit=circuit, field=_field((), ()), others=(),
+        budget=il.IslandBudget(), occupied=[], own_runs=[], hard_boxes=[],
+        foreign_runs=foreign, ground_domains=frozenset(), single_pin=False,
+        attach_hint=pin,
     )
-    assert hits_bent[0] is True, hits_bent
-    assert hits_bent == (True, False, False, False, False, False), hits_bent
+    paths = [[tuple(point) for point in segment.points] for segment in block.segments]
+    assert clear is True, (paths, list(block.notes))
+    assert paths, block.notes
+    crossings = [
+        (a, b) for pts in paths for a, b in zip(pts, pts[1:])
+        for s, t in foreign if il._true_crossing(a, b, s, t)
+    ]
+    assert crossings == [], (paths, crossings)
+
+
+def test_cross_penalty_ranked_after_key5_hard_part_overlap(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """T1b (wp-b-cross-r2): cross penalty must not outrank hard key 5 box overlap.
+
+    Mirrors 700q's ``LED_K`` x ``R8`` mechanism: ``+x`` crosses a foreign run
+    (soft S-11) but its label box is clean (key 5 == 0); every non-crossing
+    direction has its label box overlapping ``others`` part extent (key 5 == 1).
+    The search must tolerate the soft cross to avoid putting the label on the
+    part.  If cross moves back to flag 0 / key 0 (mutation M2, wp-b-cross A),
+    ``+x`` gets key 0 == 1, clear becomes empty and ``best`` picks a key 0 == 0,
+    key 5 == 1 label-on-part seat instead.
+    """
+    tip = (1000.0, 500.0)
+    extent = (1045.0, 543.0, 1055.0, 547.0)  # off y=500 and x=1000 leg lines
+    box_clean = (1040.0, 460.0, 1060.0, 470.0)
+    box_on_part = (1040.0, 540.0, 1060.0, 550.0)
+    assert not il._overlaps(box_clean, extent)
+    assert il._overlaps(box_on_part, extent)
+
+    def fake_name_box(net_id, end, direction, budget):
+        return box_clean if abs(direction[1]) <= 1e-9 and direction[0] > 0 else box_on_part
+
+    monkeypatch.setattr(il, "_name_box", fake_name_box)
+    prof = SymbolProfile(
+        symbol_ref="R_CROSS2",
+        body=(960.0, 485.0, 985.0, 515.0),
+        pins=[SymbolPin(number="1", tip=tip, direction="right", length=15.0)],
+    )
+    book = {"R_CROSS2": prof}
+    circuit = CircuitSpec(
+        parts=[SpecPart(id="R1", symbol_ref="R_CROSS2")],
+        nets=[SpecNet(id="LED_K", cls="signal", members=["R1.1"])],
+    )
+    pin = il.IslandPin("R1", "1")
+    foreign = [((1022.0, 480.0), (1022.0, 520.0))]
+    block = il.IslandBlock(island_id="t1b", role="test", anchor="R1")
+    clear = il._name_one_net(
+        block, il.IslandNet("LED_K", (pin,), crossing=True), [pin],
+        tips={pin: tip}, poses={"R1": SymbolPose(rotation=0)}, book=book,
+        circuit=circuit, field=_field((), ()), others=(("R8", extent),),
+        budget=il.IslandBudget(), occupied=[], own_runs=[], hard_boxes=[],
+        foreign_runs=foreign, ground_domains=frozenset(), single_pin=False,
+        attach_hint=pin,
+    )
+    assert clear is True, (block.labels, block.notes)
+    assert block.labels, block.notes
+    assert not il._overlaps(block.labels[0].bbox, extent), (
+        "label box was pushed onto part extent to avoid a soft cross",
+        block.labels[0].bbox,
+    )
+    paths = [[tuple(point) for point in segment.points] for segment in block.segments]
+    legs = [(a, b) for pts in paths for a, b in zip(pts, pts[1:])]
+    assert any(
+        il._true_crossing(a, b, s, t) for a, b in legs for s, t in foreign
+    ), paths
 
 
 def test_stub_leg_endpoint_touch_is_not_a_true_crossing() -> None:
-    """T2 (wp-b-cross): endpoint T/L meetings are not S-11 crosses (negative control).
+    """T2 (wp-b-cross-r2): endpoint meetings stay non-crosses; six flags unchanged.
 
-    Every meeting point below is an **endpoint** of at least one segment, with no
-    overlapping stretch and ``far`` off the foreign run (so ``_on_run(a, b, far)``
-    stays ``False``).  ``_true_crossing`` says False here; an endpoint-inclusive
-    intersection predicate (mutation M2) must turn these red.
+    Pins the division of labour after r2: ``_true_crossing`` ignores endpoint
+    T/L meetings, ``_stub_leg_hits`` keeps its original six flags (flag 0 only
+    checks ``far`` on a foreign run, NOT leg-interior true crosses), and ``far``
+    landing on a foreign run still trips flag 0.
     """
-    # (a) Foreign wire's endpoint (0, 20) meets the interior of leg 1 at (0, 20)
-    # and stops there (T, not cross-through).  Leg 2 leaves leftwards at y = 40.
+    # (a) Foreign wire endpoint T-meets interior of leg 1; far off the wire.
     legs_a = [((0.0, 0.0), (0.0, 40.0)), ((0.0, 40.0), (-30.0, 40.0))]
     far_a = (-30.0, 40.0)
     foreign_a = [((0.0, 20.0), (25.0, 20.0))]
     assert not il._on_run(foreign_a[0][0], foreign_a[0][1], far_a)
-    hits_a = il._stub_leg_hits(
+    assert not il._legs_cross_foreign_runs(legs_a, far_a, foreign_a, 5.0)
+    assert il._stub_leg_hits(
         legs_a, far_a,
         foreign_runs=foreign_a, foreign_tips=(), own_runs=(),
         hard_boxes=(), others=(), texts=(),
-    )
-    assert hits_a == (False, False, False, False, False, False), hits_a
+    ) == (False, False, False, False, False, False)
 
-    # (b) L-shaped shared corner at (0, 40): leg 1's end meets foreign run's start;
-    # leg 2 turns away to -x while the foreign run goes to +x (zero overlap).
+    # (b) L-shaped shared corner at (0, 40), no overlapping stretch.
     legs_b = [((0.0, 0.0), (0.0, 40.0)), ((0.0, 40.0), (-30.0, 40.0))]
     far_b = (-30.0, 40.0)
     foreign_b = [((0.0, 40.0), (25.0, 40.0))]
-    assert not il._on_run(foreign_b[0][0], foreign_b[0][1], far_b)
-    hits_b = il._stub_leg_hits(
+    assert not il._legs_cross_foreign_runs(legs_b, far_b, foreign_b, 5.0)
+    assert il._stub_leg_hits(
         legs_b, far_b,
         foreign_runs=foreign_b, foreign_tips=(), own_runs=(),
         hard_boxes=(), others=(), texts=(),
-    )
-    assert hits_b == (False, False, False, False, False, False), hits_b
+    ) == (False, False, False, False, False, False)
 
-    # (c) Legacy behaviour is kept: ``far`` landing on a foreign run still trips
-    # flag 0 even when nothing crosses (collinear / T at the far end).
+    # (c) Pure interior true cross: cross helper True, but flag 0 stays False.
+    legs_c = [((0.0, 0.0), (0.0, 30.0)), ((0.0, 30.0), (50.0, 30.0))]
+    far_c = (50.0, 30.0)
+    foreign_c = [((-40.0, 22.0), (40.0, 22.0))]
+    assert not il._on_run(foreign_c[0][0], foreign_c[0][1], far_c)
+    assert il._true_crossing(legs_c[0][0], legs_c[0][1], *foreign_c[0])
+    assert il._legs_cross_foreign_runs(legs_c, far_c, foreign_c, 5.0) is True
+    hits_c = il._stub_leg_hits(
+        legs_c, far_c,
+        foreign_runs=foreign_c, foreign_tips=(), own_runs=(),
+        hard_boxes=(), others=(), texts=(),
+    )
+    assert hits_c == (False, False, False, False, False, False), hits_c
+
+    # (d) Legacy behaviour kept: far landing on a foreign run still trips flag 0.
     far_on = il._stub_leg_hits(
         [((0.0, 0.0), (0.0, 40.0))], (0.0, 40.0),
         foreign_runs=[((-20.0, 40.0), (20.0, 40.0))],
@@ -302,23 +383,23 @@ def test_stub_leg_endpoint_touch_is_not_a_true_crossing() -> None:
 def test_name_one_net_avoids_foreign_run_crossing_and_consumes_stub_leg_hits(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """T3 (wp-b-cross): the production search (_name_one_net -> _stub_cost) uses it.
+    """T3 (wp-b-cross-r2): production _name_one_net consumes cross penalty in _stub_cost.
 
-    ``C11.1`` sits at (1045, 240) pointing -x.  A vertical foreign conductor at
-    x = 1030 (15 units out, clear of C11's own +x lead) crosses every -x straight
-    rung (30/62/94) strictly inside both segments while never touching ``far``.
-    Vertical ways out along x = 1045 stay parallel and clear.  Before wp-b-cross
-    the search called the -x stub clear and drew it through the foreign run.
+    ``C11.1`` tip (1045, 240) points -x; a vertical foreign conductor at x=1030
+    crosses every -x straight rung strictly inside both segments, with ``far``
+    15 units past the crossing (>= grid 5).  Spies on _legs_cross_foreign_runs
+    prove the production search calls it and uses its verdict to pick a path
+    that does not cross the foreign wire.
     """
-    real_hits = il._stub_leg_hits
-    spy_calls = []
+    real_cross = il._legs_cross_foreign_runs
+    cross_calls = []
 
-    def spy(legs, far, **kwargs):
-        result = real_hits(legs, far, **kwargs)
-        spy_calls.append((list(legs), far, result))
+    def cross_spy(legs, far, foreign_runs, grid):
+        result = real_cross(legs, far, foreign_runs, grid)
+        cross_calls.append((list(legs), far, result))
         return result
 
-    monkeypatch.setattr(il, "_stub_leg_hits", spy)
+    monkeypatch.setattr(il, "_legs_cross_foreign_runs", cross_spy)
     foreign = [((1030.0, 200.0), (1030.0, 280.0))]
     book = {"R_LEAD": _profile()}
     circuit = CircuitSpec(
@@ -335,7 +416,8 @@ def test_name_one_net_avoids_foreign_run_crossing_and_consumes_stub_leg_hits(
         foreign_runs=foreign, ground_domains=frozenset(), single_pin=False,
         attach_hint=pin,
     )
-    assert len(spy_calls) > 0, "_name_one_net must consume _stub_leg_hits"
+    assert len(cross_calls) > 0, "_name_one_net -> _stub_cost must call cross helper"
+    assert any(item[2] is True for item in cross_calls), "cross penalty never fired True"
     paths = [[tuple(point) for point in segment.points] for segment in block.segments]
     assert clear is True, (paths, list(block.notes))
     assert paths, block.notes
