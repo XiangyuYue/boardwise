@@ -3514,8 +3514,10 @@ def test_readme_der114_example_keeps_native_asset_and_bounded_claims():
     assert hashlib.sha256(payload).hexdigest() == (
         "61a4a1113bf6a973eaad58d65a9879e07702b9b477424a7a4c6ce1a38f6d8f8b"
     ), "example PNG hash differs from the independently reviewed native render"
-    assert _readme_raw.count(f"({relative})") == 4, (
-        "both language sections must link the image and its full-size PNG exactly once"
+    # 43e2a4a (岳在 GitHub 网页 Update README.md) 删除了中文 DER-114 历史段，
+    # 仅保留英文段的一次缩略图链接与一次原图链接；图片哈希与英文段声明仍钉住。
+    assert _readme_raw.count(f"({relative})") == 2, (
+        "retained English section must link the image and its full-size PNG exactly once"
     )
 
     for claim in (
@@ -3525,12 +3527,8 @@ def test_readme_der114_example_keeps_native_asset_and_bounded_claims():
         "independent visual review",
         "not a promise of one-click generation for an arbitrary schematic",
         "not DRC-clean or production-signed-off",
-        "95 件、68 网、21 个显式声明的 NC 引脚",
-        "95/95 件、68/68 网、21/21 NC、0 短路",
-        "38/38 电气断言",
         "独立视觉复核",
         "不承诺任意原理图一键全自动生成",
-        "DRC 全绿或生产签核",
     ):
         assert claim in README, f"README DER-114 example lost its bounded claim: {claim}"
 
