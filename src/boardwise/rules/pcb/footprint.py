@@ -228,6 +228,20 @@ def declares_not_for_pcb(component: object) -> bool:
     return False
 
 
+def _ambiguous_partition_without_mapping(explicit_scope: object, scope_note: object) -> bool:
+    """rev 1223: skip missing-part judgement only when asked to (M1 guards here).
+
+    True only for a runner-declared ``ambiguous-partition`` scope with no
+    explicit designator subset. Any explicit subset, any single-PCB context
+    (``scope_note`` absent) and every unchanged legacy caller return False.
+    """
+    return (
+        explicit_scope is None
+        and isinstance(scope_note, dict)
+        and scope_note.get("status") == "ambiguous-partition"
+    )
+
+
 #: 库件 uuid 的样子：16 / 32 位十六进制，或用 ``_`` 接起来的两段（
 #: ``308cffdb9f930ec1_c4dc0f6ef1616584702a893414cd16c7`` 是实测的螺丝封装 id）。
 #: 与 ``parsers/schematic.py::FOOTPRINT_ID_RE`` 同一个形状；两处分开写是分层
@@ -647,6 +661,39 @@ class FootprintConsistency(PcbRule):
             )
             return findings
 
+        # --- rev 1223: 同一 BOARD 多 PCB 且无显式分区 ---------------------
+        # 一份原理图板对应多份 PCB 文档、调用方又没有给出本 PCB 的位号子集时，
+        # 整块原理图与单份 PCB 的差集会把兄弟 PCB 的器件算成「没摆」。跨 PCB
+        # 归属未知就不判缺失：只出范围披露（INFO），绝不说成通过/无差异。
+        explicit_scope = getattr(ctx, "schematic_designator_scope", None)
+        scope_note = getattr(ctx, "footprint_scope", None)
+        if _ambiguous_partition_without_mapping(explicit_scope, scope_note):
+            pcb_documents = [
+                str(title or "") for title in scope_note.get("pcbDocuments") or []
+            ]
+            titles = "、".join(pcb_documents) or "（标题未知）"
+            count = len(pcb_documents)
+            findings.append(
+                Finding(
+                    rule_id=self.id,
+                    severity="INFO",
+                    level=self.level,
+                    message=(
+                        f"{ctx.board_title}：封装对账未做——同一 board 关联 {count} 份 PCB"
+                        f"（{titles}），本批无器件分区映射，跨 PCB 归属未知，"
+                        "未做器件缺失判定（不等于检查通过/无差异）；"
+                        "请勿据此判未摆/补摆"
+                    ),
+                    evidence=[
+                        f"board uuid read from the PCB document: "
+                        f"{getattr(ctx, 'board_uuid', '') or '(none)'}",
+                        f"PCB documents linked to this BOARD: {titles}",
+                        "partition mapping: none; missing-part reconciliation skipped",
+                    ],
+                )
+            )
+            return findings
+
         sch_components = getattr(sch_board, "components", {}) or {}
         pcb_components = getattr(pcb_model, "components", {}) or {}
         sch_refs = {name for name in sch_components if str(name or "").strip()}
@@ -657,7 +704,16 @@ class FootprintConsistency(PcbRule):
         # 豁免只作用于本板（这块 PCB 文档配对的这块原理图板），且 unplaced 记的
         # 仍是原始位号差（含声明件），被排除的另记 notForPcb，两个数在 summary
         # 里各自说清。
-        missing = sorted(sch_refs - pcb_refs)
+        # rev 1223: an explicit per-PCB partition bounds the missing-part
+        # verdict to the designators that belong to this PCB. ``None`` keeps the
+        # original whole-board subtraction.
+        scope_refs = sch_refs
+        if explicit_scope is not None:
+            scope_refs = sch_refs & {
+                str(designator).strip() for designator in explicit_scope
+                if str(designator).strip()
+            }
+        missing = sorted(scope_refs - pcb_refs)
         not_for_pcb = [
             designator for designator in missing
             if declares_not_for_pcb(sch_components[designator])
@@ -1010,6 +1066,12 @@ class FootprintConsistency(PcbRule):
             evidence.append(
                 f"声明不进 PCB、已从「没摆」ERROR 排除的器件（{len(excluded)} 个）："
                 + ", ".join(sorted(excluded))
+            )
+        explicit_scope = getattr(ctx, "schematic_designator_scope", None)
+        if explicit_scope is not None:
+            evidence.append(
+                "显式分区口径：只对本 PCB 给定子集内的位号判缺失（子集 "
+                f"{len(explicit_scope)} 个位号）"
             )
         return Finding(
             rule_id=self.id,

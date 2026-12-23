@@ -1373,6 +1373,7 @@ def _board_entry(
     checks_run: list[str],
     finding_indexes: list[int],
     cross_view: dict | None = None,
+    footprint_scope: dict | None = None,
 ) -> dict:
     """One entry of ``pcb_review.boards[]``.
 
@@ -1440,6 +1441,16 @@ def _board_entry(
         # carries that comment where the shift happens.
         "findings": list(finding_indexes),
     }
+    # rev 1223: additive disclosure only for a BOARD uuid linked by more than
+    # one PCB document. ``checked: false`` says the footprint reconciliation did
+    # not run; it is never a pass. Single-PCB entries carry no such key.
+    if footprint_scope is not None:
+        entry["footprintScope"] = {
+            "status": str(footprint_scope.get("status") or ""),
+            "boardUuid": str(footprint_scope.get("boardUuid") or ""),
+            "pcbDocuments": list(footprint_scope.get("pcbDocuments") or []),
+            "checked": bool(footprint_scope.get("checked")),
+        }
     if cross_view is not None:
         entry["crossView"] = dict(cross_view)
     # bug98（岳转的现场报告）：板框读不出来时「出板框」检查是**没跑**，不是
@@ -1642,7 +1653,9 @@ def _review_units(source_path: str | Path) -> list[tuple[str, str, Any, Any]]:
 PCB_RESUME_CHECKPOINT_SCHEMA = "boardwise.checkup-pcb-checkpoint/1"
 
 
-def pcb_resume_key(board_uuid: str, title: str) -> str:
+def pcb_resume_key(
+    board_uuid: str, title: str, disambiguator: str | None = None
+) -> str:
     """The identity one PCB unit is resumed by: its BOARD uuid, else its title.
 
     A PCB document normally names the schematic ``BOARD`` it belongs to
@@ -1651,11 +1664,48 @@ def pcb_resume_key(board_uuid: str, title: str) -> str:
     title is the only identity the file states; ``title:`` keeps that namespace
     disjoint from a uuid. Never both and never a guess: a unit that states
     neither is not resumable at all (the CLI refuses it by name).
+
+    ``disambiguator`` (rev 1223) is the optional per-document factor a caller
+    adds **only** when one BOARD uuid is linked by several PCB documents. The
+    two-argument call is byte-for-byte the old contract: no suffix is ever
+    invented for a single PCB unit. :func:`pcb_resume_keys` decides that for a
+    whole unit list (see there).
     """
     uuid_text = str(board_uuid or "")
-    if uuid_text:
-        return uuid_text
-    return "title:" + str(title or "")
+    base = uuid_text if uuid_text else "title:" + str(title or "")
+    if disambiguator is None:
+        return base
+    return f"{base}::pcb:{disambiguator}"
+
+
+def pcb_resume_keys(units: list[tuple]) -> list[str]:
+    """The resume key of each PCB unit, in walk order (rev 1223).
+
+    One BOARD uuid normally names one PCB document, so every unit keeps the
+    plain :func:`pcb_resume_key` of ``(board uuid, title)``. When a BOARD uuid
+    is linked by two or more PCB **documents**, the uuid alone collapses them
+    onto one checkpoint key and a ``--resume`` run would replay one PCB's result
+    as the other's. Those units get a deterministic per-unit suffix — the
+    positions are the container's own file order, stable across rounds and
+    distinct even when two documents share a title — while every other unit is
+    untouched. This is a pure function of the unit list; it reads no clock and
+    no randomness.
+    """
+    board_uuids = [str(unit[1] or "") for unit in units]
+    counts: dict[str, int] = {}
+    for uuid_text in board_uuids:
+        if uuid_text:
+            counts[uuid_text] = counts.get(uuid_text, 0) + 1
+    seen: dict[str, int] = {}
+    keys: list[str] = []
+    for unit, uuid_text in zip(units, board_uuids):
+        disambiguator = None
+        if uuid_text and counts.get(uuid_text, 0) >= 2:
+            ordinal = seen.get(uuid_text, 0)
+            seen[uuid_text] = ordinal + 1
+            disambiguator = str(ordinal)
+        keys.append(pcb_resume_key(uuid_text, unit[0], disambiguator))
+    return keys
 
 
 def review_units(source_path: str | Path) -> list[tuple[str, str, Any, Any]]:
@@ -2003,6 +2053,16 @@ def run_pcb_review(
     through still leaves the not-run rules named instead of absent. ``totalMs``
     covers only this unit's own work (read → cross-view → rules, not the
     observer), and the parts are disjoint windows inside it.
+
+    A unit may carry an optional fifth element (rev 1223) — an explicit
+    partition: an iterable of schematic designators that belong to this PCB
+    (``None`` meaning "none supplied"). An explicit subset lets
+    ``pcb-footprint-consistency`` judge missing parts inside that subset only.
+    The four-element shape is unchanged for every existing caller. When a BOARD
+    uuid is linked by two or more PCB documents and no subset is given, the
+    runner records an ``ambiguous-partition`` scope on the context and on the
+    board entry instead of letting each PCB subtract the whole schematic from
+    itself.
     """
     rule_list = BUILTIN_PCB_RULES if rules is None else rules
     # B02B: an explicit `checkup --board` hands in the units it already resolved
@@ -2011,8 +2071,23 @@ def run_pcb_review(
     # rules and the section shape are untouched, and a caller that passes neither
     # gets exactly the old whole-file walk.
     units = _review_units(source_path) if units is None else list(units)
+    scopes: list[Any] = [
+        unit[4] if len(unit) > 4 else None for unit in units
+    ]
+    all_units = list(units)
+    every_key = pcb_resume_keys(all_units)
+    all_unit_keys = list(every_key)
+    docs_by_board: dict[str, list[str]] = {}
+    for unit in all_units:
+        uuid_text = str(unit[1] or "")
+        if uuid_text:
+            docs_by_board.setdefault(uuid_text, []).append(str(unit[0] or ""))
     if board_uuid is not None:
-        units = [unit for unit in units if str(unit[1]) == str(board_uuid)]
+        keep = [i for i, unit in enumerate(units) if str(unit[1]) == str(board_uuid)]
+        units = [units[i] for i in keep]
+        all_unit_keys = [all_unit_keys[i] for i in keep]
+        scopes = [scopes[i] for i in keep]
+    unit_keys = all_unit_keys
     if not units:
         return [], None  # 缺席而非空: nothing was reviewed, so nothing is claimed
 
@@ -2035,8 +2110,10 @@ def run_pcb_review(
     resume = dict(resume_entries or {})
     resumed_keys: set[str] = set()
 
-    for title, board_uuid, read_board, read_pcb_model in units:
-        checkpoint = resume.get(pcb_resume_key(board_uuid, title))
+    for index in range(len(units)):
+        title, board_uuid, read_board, read_pcb_model = units[index][:4]
+        resume_key = unit_keys[index]
+        checkpoint = resume.get(resume_key)
         if checkpoint is not None:
             # B10B — a unit completed by an earlier run. The geometry is read
             # **again** (the canvas is drawn from this run's own read, never
@@ -2048,7 +2125,7 @@ def run_pcb_review(
             # re-derives the finding indices from the unit's own text.
             if not isinstance(checkpoint, dict):
                 raise ValueError(
-                    f"resume-entry-unusable — {pcb_resume_key(board_uuid, title)!r} "
+                    f"resume-entry-unusable — {resume_key!r} "
                     "的 checkpoint 不是对象"
                 )
             if str(checkpoint.get("boardUuid") or "") != str(board_uuid or "") or str(
@@ -2062,7 +2139,7 @@ def run_pcb_review(
             entry = checkpoint.get("entry")
             if not isinstance(entry, dict):
                 raise ValueError(
-                    f"resume-entry-unusable — {pcb_resume_key(board_uuid, title)!r} "
+                    f"resume-entry-unusable — {resume_key!r} "
                     "的 checkpoint 没有 entry 对象"
                 )
             board = read_board()
@@ -2072,7 +2149,7 @@ def run_pcb_review(
             rules_errored.extend(
                 str(rule_id) for rule_id in checkpoint.get("ruleErrors") or []
             )
-            resumed_keys.add(pcb_resume_key(board_uuid, title))
+            resumed_keys.add(resume_key)
             continue
         profile: dict | None = None
         if profiling:
@@ -2113,6 +2190,26 @@ def run_pcb_review(
             pcb_model=pcb_model,
             board_uuid=board_uuid,
         )
+        # rev 1223: the optional explicit partition lives on the context as an
+        # additive attribute (PcbReviewContext itself is outside this batch's
+        # file domain). ``None`` keeps the old whole-board semantics.
+        explicit_scope = scopes[index]
+        ctx.schematic_designator_scope = (
+            None if explicit_scope is None
+            else frozenset(
+                str(designator).strip() for designator in explicit_scope
+                if str(designator).strip()
+            )
+        )
+        board_docs = docs_by_board.get(str(board_uuid or ""), [])
+        if len(board_docs) >= 2:
+            ctx.footprint_scope = {
+                "status": ("ambiguous-partition" if explicit_scope is None
+                           else "explicit-partition"),
+                "boardUuid": board_uuid,
+                "pcbDocuments": list(board_docs),
+                "checked": explicit_scope is not None,
+            }
         # 189A2: the two views of this one document, compared — outside the rule
         # list on purpose, so it is not a ``checksRun`` entry and cannot change
         # what the rules see.
@@ -2170,6 +2267,7 @@ def run_pcb_review(
             checks_run=checks_run,
             finding_indexes=list(range(start, len(findings))),
             cross_view=cross_view,
+            footprint_scope=getattr(ctx, "footprint_scope", None),
         )
         boards.append(entry)
         # B04: one PCB document is one finished unit, reported **after** its
@@ -2194,7 +2292,13 @@ def run_pcb_review(
                 on_entry(entry, list(board_findings), list(unit_errors))
             except Exception:  # noqa: BLE001 — an observer may not change the reading
                 pass
-    leftover = sorted(set(resume) - resumed_keys)
+    # rev 1223: legacy checkpoints keyed by the bare BOARD uuid are known keys,
+    # not leftovers. For an ambiguous BOARD (two or more PCB documents) they are
+    # deliberately **not** reused — replaying one PCB's rows under both titles
+    # is the cross-contamination this batch removes — so those units are simply
+    # reviewed fresh.
+    known_keys = set(every_key) | {pcb_resume_key(unit[1], unit[0]) for unit in all_units}
+    leftover = sorted(set(resume) - resumed_keys - known_keys)
     if leftover:
         raise ValueError(
             "resume-entry-unmatched — resume_entries 里的单元没有出现在本次单元表里："
