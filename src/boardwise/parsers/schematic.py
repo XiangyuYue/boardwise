@@ -551,6 +551,13 @@ DECLARED_TYPE_KEY = "declared_type"
 #: editor's spelling (``"Convert to PCB"``), because that is what a rule looks up.
 LIBRARY_CONVERT_KEY = "convert_to_pcb"
 
+#: Where the **library** DEVICE's own 「加入 BOM」 flag travels in a
+#: ``device_meta`` entry (1223), mirroring :data:`LIBRARY_CONVERT_KEY`. The
+#: props key stays the editor's spelling (``"Add into BOM"``). Like the PCB
+#: flag this is only a model fact exposed for later review rules; this batch
+#: changes no rule output. Absent stays absent — there is no default.
+LIBRARY_BOM_KEY = "add_into_bom"
+
 
 def _collect_device_meta(
     records: list[Any], parse_stats: ParseStats | None = None, *, product_only: bool = False,
@@ -598,7 +605,9 @@ def _collect_device_meta(
     :data:`DEVICE_ATTR_FIELDS` values, the library ``Symbol``, the declared type
     keys, ``is_part``, and since 702B2 the library's own ``Convert to PCB`` flag
     — it is compared because it is model-visible now: it decides whether a PCB
-    rule exempts the part). ``editVersion``, ``zIndex``/record order and raw text
+    rule exempts the part — and since 1223 the library's own ``Add into BOM``
+    flag, exposed as a model fact for later review rules). ``editVersion``,
+    ``zIndex``/record order and raw text
     are deliberately outside the comparison — they differ without changing a
     reading, so counting them would be a false alarm.
 
@@ -672,6 +681,13 @@ def _collect_device_meta(
             library_convert = attributes.get("Convert to PCB")
             if library_convert is not None:
                 meta[LIBRARY_CONVERT_KEY] = str(library_convert)
+            # 1223: the library's own 「加入 BOM」 flag, **verbatim**, same shape
+            # as ``Convert to PCB`` above. This is a model fact exposed for
+            # later review rules; this batch changes no rule output. Absent
+            # stays absent so a library that never declared it writes no key.
+            library_bom = attributes.get("Add into BOM")
+            if library_bom is not None:
+                meta[LIBRARY_BOM_KEY] = str(library_bom)
             if product_only and (flags := output_exclusions(attributes)):
                 meta["output_exclusions"] = flags
         first = out.get(uuid)
@@ -3329,6 +3345,16 @@ def _fill_board_model(
             component.props["Convert to PCB"] = inst.attrs["Convert to PCB"]
         elif LIBRARY_CONVERT_KEY in meta:
             component.props["Convert to PCB"] = meta[LIBRARY_CONVERT_KEY]
+        # 1223: the placed part's 「加入 BOM」 declaration, **verbatim** and
+        # with the same instance-first / library-fallback rule as
+        # ``Convert to PCB`` above. This only exposes a model fact whose
+        # consumer is later review rules; this batch changes no rule verdict.
+        # No bool normalisation and no default key: a part declared nowhere
+        # keeps its old props shape exactly.
+        if "Add into BOM" in inst.attrs:
+            component.props["Add into BOM"] = inst.attrs["Add into BOM"]
+        elif LIBRARY_BOM_KEY in meta:
+            component.props["Add into BOM"] = meta[LIBRARY_BOM_KEY]
         if product_only:
             component.props.update({k: v for k, v in inst.attrs.items() if k.startswith("Boardwise.")})
         # Count placements per page for the repeat classification below. The
