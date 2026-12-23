@@ -2,8 +2,9 @@
 
 038Y5 added the 25th top-level command (`pcb gate`), assembly-owned (`pcb_gate.py`).
 652 added the 26th (`review-net`) plus the `draw explain` subcommand registration.
-700AI adds draw preflight and LCEDA-CLI adds the 27th top-level command:
-29 `register_` calls in `build_parser`, 27 top-level `main` branches.
+700AI adds draw preflight and LCEDA-CLI adds the 27th top-level command; later net
+queries brought `main` to 28 branches. D1-CLI appends `draw eprj3` after preflight:
+31 `register_` calls in `build_parser`, 28 top-level `main` branches.
 """
 
 from __future__ import annotations
@@ -32,7 +33,7 @@ SHARED_DIRECT = {
 
 def test_entry_is_only_parser_assembly_and_28_routes():
     parser_body = inspect.getsource(cli.build_parser)
-    assert parser_body.count("register_") == 30
+    assert parser_body.count("register_") == 31
     assert ".add_parser(" not in parser_body
     main_body = inspect.getsource(cli.main)
     assert main_body.count("if args.command ==") == 28
