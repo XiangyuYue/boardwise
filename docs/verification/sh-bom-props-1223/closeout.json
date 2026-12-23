@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "task_id": "sh-bom-props-1223",
+  "worktree": "E:\\boardwise\\.tmp_wt\\sh-bom-props-1223",
+  "branch": "swarm/sh-bom-props-1223",
+  "base_sha": "af45dd83d402fb2462062f01c1da29613d8e5533",
+  "head_sha": "341af2ccac67176f55d4280ed9ff9a1847771b8f",
+  "commits": [
+    {
+      "sha": "341af2ccac67176f55d4280ed9ff9a1847771b8f",
+      "subject": "sh-bom-props-1223: expose Add into BOM as a model fact"
+    }
+  ],
+  "changed_files": [
+    "docs/verification/sh-bom-props-1223/contract.md",
+    "docs/verification/sh-bom-props-1223/mutation.md",
+    "src/boardwise/parsers/schematic.py",
+    "tests/test_702_convert_to_pcb.py",
+    "tests/test_sh1223_add_into_bom.py"
+  ],
+  "dirty_tracked": [],
+  "untracked": [],
+  "violations": []
+}
