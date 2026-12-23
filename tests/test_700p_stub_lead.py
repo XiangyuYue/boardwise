@@ -215,3 +215,135 @@ def test_with_no_other_way_out_the_stub_is_kept_and_says_so() -> None:
 
 if __name__ == "__main__":  # pragma: no cover - manual probe
     raise SystemExit(pytest.main([__file__, "-q"]))
+
+
+# ------------------------------------- wp-b-cross: stub true-crossing on foreign runs
+
+
+def test_stub_leg_true_crossing_with_foreign_run_is_refused() -> None:
+    """T1 (wp-b-cross): a leg crossing a foreign run through both interiors trips flag 0.
+
+    ``_true_crossing`` is S-11's cross-and-continue-through reading.  Here ``far``
+    sits past the crossing and is not on the foreign run, and no pin tip, body,
+    extent or text is touched, so only the missing leg-crossing term can flag it.
+    """
+    legs = [((0.0, 0.0), (0.0, 30.0))]
+    far = (0.0, 30.0)
+    foreign = [((-40.0, 22.0), (40.0, 22.0))]
+    assert not il._on_run(foreign[0][0], foreign[0][1], far)
+    assert il._true_crossing(legs[0][0], legs[0][1], foreign[0][0], foreign[0][1])
+    hits = il._stub_leg_hits(
+        legs, far,
+        foreign_runs=foreign, foreign_tips=(), own_runs=(),
+        hard_boxes=(), others=(), texts=(),
+    )
+    assert hits[0] is True, hits
+    assert hits == (True, False, False, False, False, False), hits
+    assert len(hits) == 6, hits
+
+    # A crossing on the *first* leg of a two-leg path must be caught too (not just
+    # the leg ending on ``far``).
+    legs_bent = [((0.0, 0.0), (0.0, 30.0)), ((0.0, 30.0), (50.0, 30.0))]
+    far_bent = (50.0, 30.0)
+    assert not il._on_run(foreign[0][0], foreign[0][1], far_bent)
+    hits_bent = il._stub_leg_hits(
+        legs_bent, far_bent,
+        foreign_runs=foreign, foreign_tips=(), own_runs=(),
+        hard_boxes=(), others=(), texts=(),
+    )
+    assert hits_bent[0] is True, hits_bent
+    assert hits_bent == (True, False, False, False, False, False), hits_bent
+
+
+def test_stub_leg_endpoint_touch_is_not_a_true_crossing() -> None:
+    """T2 (wp-b-cross): endpoint T/L meetings are not S-11 crosses (negative control).
+
+    Every meeting point below is an **endpoint** of at least one segment, with no
+    overlapping stretch and ``far`` off the foreign run (so ``_on_run(a, b, far)``
+    stays ``False``).  ``_true_crossing`` says False here; an endpoint-inclusive
+    intersection predicate (mutation M2) must turn these red.
+    """
+    # (a) Foreign wire's endpoint (0, 20) meets the interior of leg 1 at (0, 20)
+    # and stops there (T, not cross-through).  Leg 2 leaves leftwards at y = 40.
+    legs_a = [((0.0, 0.0), (0.0, 40.0)), ((0.0, 40.0), (-30.0, 40.0))]
+    far_a = (-30.0, 40.0)
+    foreign_a = [((0.0, 20.0), (25.0, 20.0))]
+    assert not il._on_run(foreign_a[0][0], foreign_a[0][1], far_a)
+    hits_a = il._stub_leg_hits(
+        legs_a, far_a,
+        foreign_runs=foreign_a, foreign_tips=(), own_runs=(),
+        hard_boxes=(), others=(), texts=(),
+    )
+    assert hits_a == (False, False, False, False, False, False), hits_a
+
+    # (b) L-shaped shared corner at (0, 40): leg 1's end meets foreign run's start;
+    # leg 2 turns away to -x while the foreign run goes to +x (zero overlap).
+    legs_b = [((0.0, 0.0), (0.0, 40.0)), ((0.0, 40.0), (-30.0, 40.0))]
+    far_b = (-30.0, 40.0)
+    foreign_b = [((0.0, 40.0), (25.0, 40.0))]
+    assert not il._on_run(foreign_b[0][0], foreign_b[0][1], far_b)
+    hits_b = il._stub_leg_hits(
+        legs_b, far_b,
+        foreign_runs=foreign_b, foreign_tips=(), own_runs=(),
+        hard_boxes=(), others=(), texts=(),
+    )
+    assert hits_b == (False, False, False, False, False, False), hits_b
+
+    # (c) Legacy behaviour is kept: ``far`` landing on a foreign run still trips
+    # flag 0 even when nothing crosses (collinear / T at the far end).
+    far_on = il._stub_leg_hits(
+        [((0.0, 0.0), (0.0, 40.0))], (0.0, 40.0),
+        foreign_runs=[((-20.0, 40.0), (20.0, 40.0))],
+        foreign_tips=(), own_runs=(), hard_boxes=(), others=(), texts=(),
+    )
+    assert far_on[0] is True, far_on
+
+
+def test_name_one_net_avoids_foreign_run_crossing_and_consumes_stub_leg_hits(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """T3 (wp-b-cross): the production search (_name_one_net -> _stub_cost) uses it.
+
+    ``C11.1`` sits at (1045, 240) pointing -x.  A vertical foreign conductor at
+    x = 1030 (15 units out, clear of C11's own +x lead) crosses every -x straight
+    rung (30/62/94) strictly inside both segments while never touching ``far``.
+    Vertical ways out along x = 1045 stay parallel and clear.  Before wp-b-cross
+    the search called the -x stub clear and drew it through the foreign run.
+    """
+    real_hits = il._stub_leg_hits
+    spy_calls = []
+
+    def spy(legs, far, **kwargs):
+        result = real_hits(legs, far, **kwargs)
+        spy_calls.append((list(legs), far, result))
+        return result
+
+    monkeypatch.setattr(il, "_stub_leg_hits", spy)
+    foreign = [((1030.0, 200.0), (1030.0, 280.0))]
+    book = {"R_LEAD": _profile()}
+    circuit = CircuitSpec(
+        parts=[SpecPart(id="C11", symbol_ref="R_LEAD")],
+        nets=[SpecNet(id="VOUT", cls="signal", members=["C11.1"])],
+    )
+    pin = il.IslandPin("C11", "1")
+    block = il.IslandBlock(island_id="wpbcross", role="test", anchor="C11")
+    clear = il._name_one_net(
+        block, il.IslandNet("VOUT", (pin,), crossing=True), [pin],
+        tips={pin: C11_TIP}, poses={"C11": SymbolPose(rotation=0)}, book=book,
+        circuit=circuit, field=_field((C11_LEAD,), ()), others=(),
+        budget=il.IslandBudget(), occupied=[], own_runs=[], hard_boxes=[],
+        foreign_runs=foreign, ground_domains=frozenset(), single_pin=False,
+        attach_hint=pin,
+    )
+    assert len(spy_calls) > 0, "_name_one_net must consume _stub_leg_hits"
+    paths = [[tuple(point) for point in segment.points] for segment in block.segments]
+    assert clear is True, (paths, list(block.notes))
+    assert paths, block.notes
+    crossings = [
+        (pts, (a, b), (s, t))
+        for pts in paths
+        for a, b in zip(pts, pts[1:])
+        for s, t in foreign
+        if il._true_crossing(a, b, s, t)
+    ]
+    assert crossings == [], (paths, crossings)

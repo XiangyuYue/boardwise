@@ -6652,13 +6652,23 @@ def _stub_leg_hits(
     * a test can hand this function a path where one leg is *not* clear and prove
       that the repair refuses it (`tests/test_542_horizontal_label_carriers.py`).
 
+    Flag 0 also refuses an S-11 ``_true_crossing`` of any leg with a foreign run:
+    crossing through a foreign conductor draws no junction dot but still reads as
+    a cross (and fails S-11's gate), while a meeting at an endpoint of either run
+    is not a cross by ``_true_crossing``'s contract (``far`` landing stays above).
+
     It is deliberately the *whole* electrical/clearance half and nothing else: the
     box, the occupancy count and the host's own row key stay with
     :func:`_name_one_net`, because they are about the name's seat rather than the
     conductor.
     """
     return (
-        any(_on_run(a, b, far) for a, b in foreign_runs),
+        any(_on_run(a, b, far) for a, b in foreign_runs)
+        or any(
+            _true_crossing(a, b, s, t)
+            for a, b in legs
+            for s, t in foreign_runs
+        ),
         any(_on_run(a, b, point) for a, b in legs for _name, point in foreign_tips),
         any(
             _run_overlap(a, b, s, t) > 0.0 for a, b in legs for s, t in own_runs
