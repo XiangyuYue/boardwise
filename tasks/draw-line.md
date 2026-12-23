@@ -11,10 +11,10 @@
 
 ## 当前整合与自动首稿进度（2026-12-23）
 
-- **代码基线与工程路线**：正式版 `v0.6.8` 仍为 Latest，预发布 `v0.6.9-rc.2` 已于 12-23 发布（tag `dce1257`），`main` 与 `origin/main` 同步。新建多页原理图默认走 `.eprj3` 离线生成路线（`docs/draw.md` 的 Project-file generation route 小节 + 双份 `boardwise` / `boardwise-draw` SKILL 已固化）；单页/局部受控修改仍走 `draw preflight` 编译链。
+- **代码基线与工程路线**：正式版 `v0.6.8` 仍为 Latest，预发布 `v0.6.9-rc.3` 已于 12-23 发布（tag 指向 `ab5858a`）并已推送 `main`（同步 `origin/main`）。新建多页原理图默认走 `.eprj3` 离线生成路线（`docs/draw.md` 的 Project-file generation route 小节 + 双份 SKILL）；单页/局部受控修改与整页三关验证仍走 `draw preflight → compile → plan → apply → lint` 链。
 - **徽章实证**：「提示符徽章」三页原理图（本地工程 `E:\LC Project\提示符徽章`，不入 git；按岳裁只做原理图、不做 PCB）经 `.eprj3` 路线产出；P2/P3 共 256 个 LED 阴极 `LCOM`/`RCOM` 标签已贴各自短桩端点上方、32 个母线 `LROW`/`RROW` 标签对齐母线顶端。三关：官方 `format validate` 0E/0W、Protel2 73/73 网络精确相等 + 31/31 NC + 294 器件、渲染视觉与像素审计通过；README 展示图已更新。
-- **当前编译链真实读数**：P07 声明型内联与上游 opt-in `enrich_auto_first_draft` 已在 `main`（离线原尺 `P01–P08` + `hiddenA` 显式声明 15/15 过尺；`P07_chain` 裸输入引擎仍 abstain）；光耦与 P07 原生整页三关均已在 `/test v4` 完成：① 6 件隔离光耦见 `b143ade` 与 `docs/verification/parity-isolated-opto-1223/`（上游显式声明后编译 + 4 处地脚 `agent-adjusted` 修正、14/14 脚 Protel2 与导出分区一致、lint `0/0/0`、3 项错网变异先红后恢复绿、独立视觉 PASS）；② P07 输出负载支路见 `docs/verification/d2-p07-native/REPORT.md`（真实 `A3144`/`C18221460` 与 `R0603` 实测校准 profile，上游显式 `mainPaths` 声明后 `automatic` 编译、零画布手调，落图页 `2e2aa107ff1f4ba7` 7/7 脚 Protel2 与导出模型复核全过、4 次错网负控先红后恢复绿、lint 页级 `0E/0W/1I skipped=[]`、独立盲测 critic 视觉 PASS 与主代理亲看 PASS）。过程中修复了 `_rail_flag_seat` 水平出脚地/电源旗脚尖急折 S-22 通用引擎缺口（merge `55df44a`、L2 `release-374a5ed28e` 过）；MCU 脚映射经 D3 裁定 `BOOT0_N` 接 `U1.12(PA0)` 属源网表脚功能冲突（`docs/verification/d3-mcu-pinmap/REPORT.md`），改接 61 还是改网名仍待设计者确认。
-- **候选与 WIP 状态（本地 `main`，未 push）**：D1 受控模块 `src/boardwise/engines/eprj3gen.py` 及其 CLI 组 `boardwise draw eprj3`（`audit-page`/`sync-flags`/`grid-audit`/`snap-grid` 四个离线子命令，`contracts/cli/v1.json` 已同步，merge `46e43ae`，L2 `release-e5667e9951` 通过；`ensure_flag_library_blocks` 与 `plan_label_placement` 尚未接 CLI，D1 未跑官方 `format validate` 与整工程原生三关）、D3 只读侦察证据、D4 `boardwise_draw_workflow` 与 `tools.guard` 前置闸均已合入本地 `main`（未 push）；`wip/dsh-draw-workflow-unfinished` 与 `wip/drawapply-carrier-legs-untested` 两个分支仍未合入、保留未删。D2 光耦与 P07 原生三关已通过（口径与边界见上条）；`_rail_flag_seat` 修复顺带消除了本地 548P126 P43 回放旧几何中 5 处 S-22 脚尖急折的 3 处，本地 `PROVENANCE.md` 已按合同记 `not-replayable`（`test_620a` 2/2 过、`test_618` 3 条历史几何/状态钉红，未改旧测试期望，待岳裁定）；700AO/P7 未验收锚与「新自动整页须逐案批准」边界不变，本结果不承诺跨题型整页泛化。
+- **当前编译链真实读数**：P07 声明型内联与 `enrich_auto_first_draft` 已在 `main`（离线原尺显式声明下 15/15 过尺；`P07_chain` 裸输入引擎仍 abstain）；光耦与 P07 两个具体电路原生三关已通过并随 `rc.3` 发布：6 件隔离光耦见 `b143ade` 与 `docs/verification/parity-isolated-opto-1223/`（显式声明编译 + 4 处地脚 `agent-adjusted`、14/14 脚、独立视觉 PASS）；P07 输出支路见 `docs/verification/d2-p07-native/REPORT.md`（真实 `A3144`/`R0603` 校准 profile、上游显式 `mainPaths` 后 `automatic` 零手调，页 `2e2aa107ff1f4ba7` 7/7 脚核对与错网负控、lint `0E/0W/1I`、独立盲测视觉 PASS）；`_rail_flag_seat` 水平脚地旗 S-22 通用修复已合入。MCU `BOOT0_N` 经 D3 裁定为源网表 `U1.12(PA0)` 冲突，改法待设计者定。
+- **候选与 WIP 状态（已随 `v0.6.9-rc.3` 预发布推送）**：D1 受控模块 `eprj3gen.py` 及 `draw eprj3` 四个离线子命令（`audit-page`/`sync-flags`/`grid-audit`/`snap-grid`；`ensure-lib`/`place-labels` 未接 CLI，未跑官方 `format validate`）、D2 光耦与 P07 原生三关证据、D3 侦察、D4 `boardwise_draw_workflow` 与 `_rail_flag_seat` S-22 修复均已推送远端 `main` 并打包进 `rc.3` 预发布（未跑 L3，L4 未通过）；`wip/dsh-draw-workflow-unfinished` 与 `wip/drawapply-carrier-legs-untested` 仍未合入、保留未删。本地 `test_618` 3 条历史几何钉按合同记 `not-replayable` 留待裁定；下一主攻转为下方**突破整页绘制**。
 
 ## 0.6.8 轻量绘制（2026-12-14）
 
@@ -92,7 +92,7 @@
 
 ## 当前缺口与下一小批（按优先级）
 
-1. **自动首稿追平（068D，第一优先）**：候选 A `P07_chain` 的串联内联 U 形绕行（`bends=3`）与候选 B 归档光耦自动首稿的 SIG 标签框偏离锚点 / VCC 缺电源旗 / 值框贴压本体 REFUSE，按排期二选一先派；按 068D 先验普通电路的默认画法与局部修改，再验 19 件反激图，MUST 保留显式小核心、直接接地附件、附件回流直出与正对脚排字避让的现有边界，不把它们外推成任意电路自动通过。
+1. **突破整页绘制（岳最新指令，第一优先）**：不再把单点链三关当作整页完成。第一旗舰靶锁定 068D 的 Test V4 反激 19 件 16 网、1170×825 原框整页（从 `068P` 离线最接近点出发复测当前 `main` 基线，推进到 44/44 接网脚、T1.2/T1.5 独立、11/11 关键实线可追、S-11 交叉上限内且不拆坏回流、文字不压脚、原生保存回读与独立盲读能指出绕组/开关/整流/隔离/反馈五要素）。手段只走 Agent 上游语义声明与引擎最小通用能力补缺，禁模板换皮、手调冒充自动、改网表或放宽阈值。
 2. **MCU 权威脚映射只读侦察**：候选 1 收口后再派；未证可解不改布局引擎、不扩大已停止的 MCU 距离扫描。跨题型复用 713A 留出集与 713B–713G 停止证据，新的自动整页任务仍逐案批准，先交证据再排期。
 3. **文档与证据**：现行手册只写当前合同；批次读数进任务书或 `docs/verification/<批号>/`；历史原文进 `docs/archive/`。引用本地产物写行内代码路径，不写 Markdown 链接。
 
@@ -105,7 +105,7 @@
 
 ## 当前待派队列（按优先级，2026-12-22）
 
-1. **自动首稿追平（068D，先派）**：按排期在候选 A（`P07_chain` 串联内联 U 形绕行 `bends=3`）与候选 B（归档光耦 SIG 标签框偏离锚点 / VCC 缺电源旗 / 值框贴压本体 REFUSE）中二选一先派；按 [068D](draw_lightweight_068.md) 的顺序，普通电路默认画法 → 局部修改 → 反激 19 件，每个候选都要有来源摘要、逐脚与独立视觉分开的记录。
+1. **整页突破顺序（先基线侦察再分批实施）**：先只读复测当前 `main` 上反激 19 件（068P/712I/极简声明三档输入）与 LDO / MCU 去耦极简整页的真实编译拒因与几何读数，定位决定拒因的最小源码函数（含已知残余 `FLAG_LEAD=30` 水平脚脚尖急折路径、钳位交叉与 `U5.4–C10.1` 跨岛同名连接表达）；随后按「一个缺口一批」小批推进，每批带变异先红与独立视觉盲签，普通电路整页默认画法追平后再验更大组合，不拿局部改值重放冒充整页突破。
 2. **MCU 权威脚映射只读侦察**：候选 1 收口后再派；未证可解不改布局引擎、不扩大已停止的 MCU 距离扫描。复用 713A 留出集与 713B–713G 停止证据，新的自动整页任务仍逐案批准。
 3. **717K-K6B 之后**：只关闭 HOST_OUT 交付预览这一项；T3 `native-off-carrier` 与 K5 其它视觉拒因另批，不得把单项预览说成整页通过。
 
