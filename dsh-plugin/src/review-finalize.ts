@@ -27,14 +27,17 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 import { appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session-store'
 import type { Session } from '@deepseek-ai/dsh-session'
 import type { SessionProjectionRegistry } from '@deepseek-ai/dsh-session-projection'
+import { spawn } from 'node:child_process'
 import { isAbsolute, join, resolve } from 'node:path'
 import { z } from 'zod'
+import { resolveCli } from './cli.ts'
 import {
   STRUCTURED_OUTPUT,
   describeValue,
   requireOut,
   runStructuredCli,
   text,
+  type Cancellable,
 } from './transport.ts'
 
 /** The tool name (the eighth boardwise tool). */
@@ -126,6 +129,105 @@ declare module '@deepseek-ai/dsh-session-projection/types' {
 
 /** A sha256 as Python writes it: exactly 64 lowercase hex digits. */
 const SHA256_LOWER = /^[0-9a-f]{64}$/
+
+/**
+ * One CLI call whose **complete** stdout is returned — never the 32 KiB
+ * head/tail view of `runBoardwise()`.
+ *
+ * `review finalize --dry-run` is the one structured answer the CLI writes to
+ * stdout instead of a `--json`/receipt file (by contract it writes NO file).
+ * A validation failure with hundreds of issues is easily 60–100 KiB, so
+ * `runBoardwise()`'s `BoundedCapture` would make `JSON.parse` impossible. This
+ * helper is the same file-channel discipline as the formal finalize's
+ * `runStructuredCli`: run the resolved CLI, wait for it, carry the whole
+ * payload, and only then parse. Nothing is truncated and nothing is recorded.
+ */
+interface FullStdoutRun {
+  readonly code: number | null
+  readonly stdout: string
+  readonly stderr: string
+  readonly timedOut: boolean
+  readonly aborted: boolean
+}
+
+async function runFullStdoutCli(
+  tool: string,
+  argv: readonly string[],
+  timeoutMs: number,
+  exec: Cancellable,
+): Promise<FullStdoutRun> {
+  const cli = resolveCli()
+  const fullArgv = [...cli.prefix, ...argv]
+  const out: Buffer[] = []
+  const err: Buffer[] = []
+  let errTotal = 0
+  const stderrCap = 16 * 1024
+  let timedOut = false
+  let aborted = false
+  if (exec.signal?.aborted === true) {
+    return { code: null, stdout: '', stderr: '', timedOut: false, aborted: true }
+  }
+  return await new Promise<FullStdoutRun>((resolvePromise, reject) => {
+    let child
+    try {
+      child = spawn(cli.command, fullArgv, { windowsHide: true })
+    } catch (error) {
+      reject(new Error(`${tool}: cannot run the boardwise CLI: ${(error as Error).message}`))
+      return
+    }
+    let settled = false
+    let timer: NodeJS.Timeout | undefined
+    const kill = (): void => {
+      try {
+        child.kill('SIGKILL')
+      } catch {
+        // Already gone: the close event tells the story.
+      }
+    }
+    const onAbort = (): void => {
+      aborted = true
+      kill()
+    }
+    const settle = (code: number | null): void => {
+      if (settled) return
+      settled = true
+      if (timer !== undefined) clearTimeout(timer)
+      exec.signal?.removeEventListener('abort', onAbort)
+      resolvePromise({
+        code,
+        stdout: Buffer.concat(out).toString('utf8'),
+        stderr: Buffer.concat(err).toString('utf8'),
+        timedOut,
+        aborted,
+      })
+    }
+    timer = setTimeout(() => {
+      timedOut = true
+      kill()
+    }, timeoutMs)
+    timer.unref?.()
+    exec.signal?.addEventListener('abort', onAbort, { once: true })
+    child.stdout?.on('data', (chunk: Buffer | string) => {
+      // Unbounded on purpose: this is the dry-run validation JSON.
+      out.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
+    })
+    child.stderr?.on('data', (chunk: Buffer | string) => {
+      if (errTotal >= stderrCap) return
+      const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+      const part = buffer.subarray(0, stderrCap - errTotal)
+      err.push(part)
+      errTotal += part.length
+    })
+    child.on('error', (error: Error) => {
+      if (settled) return
+      settled = true
+      if (timer !== undefined) clearTimeout(timer)
+      exec.signal?.removeEventListener('abort', onAbort)
+      reject(new Error(`${tool}: cannot run the boardwise CLI: ${error.message}`))
+    })
+    child.on('close', (code: number | null) => settle(code))
+  })
+}
 
 /**
  * The receipt's own transport contract, shared by the file check and the
@@ -430,7 +532,11 @@ function registerFinalizeTool(ctx: Context, reader: ReviewProjectionReader | und
       '2 = unusable input; 3 = no report.json to finalize. ' +
       '`stage` is optional and only scheduling metadata: `initial` (first checkpoint of a batch) or `partial` ' +
       '(a checkpoint of an unfinished batch) appends `--strict-partial` to the CLI argv, which is what the stage ' +
-      'gate accepts as a checkpoint for the next deep dive. It is never a board verdict and never claims complete.',
+      'gate accepts as a checkpoint for the next deep dive. It is never a board verdict and never claims complete.' +
+      ' Run `dryRun: true` FIRST, before writing the final report: it adds `--dry-run` to the CLI, runs the same ' +
+      'validation and returns `{dryRun, ok, issues, stage}` without writing any file, signing finalize.json, ' +
+      'recording a Session receipt or advancing any stage gate — exit 0 with `ok: true` only means the dry ' +
+      'validation found no issues. A dry run NEVER counts as finalize/HARD FLOW completion.',
     parameters: {
       out: {
         type: 'string',
@@ -446,12 +552,68 @@ function registerFinalizeTool(ctx: Context, reader: ReviewProjectionReader | und
           'Optional stage: `initial` (first checkpoint of this review batch) or `partial` (a checkpoint of an ' +
           'unfinished batch). Adds `--strict-partial` to the CLI. Scheduling metadata only — not a board verdict.',
       },
+      dryRun: {
+        type: 'boolean',
+        description:
+          'Preflight only (default false). true adds `--dry-run`: the CLI validates and returns ' +
+          '`{dryRun: true, ok, issues, stage}` without writing or signing anything. No `finalize.json` is read, ' +
+          'no `review-finalized` Session receipt is recorded and no stage gate is advanced — even when exit 0 ' +
+          'and `ok: true`. Run this before the real finalize.',
+      },
     },
     output: STRUCTURED_OUTPUT,
     execute: async (args, exec) => {
       const tool = REVIEW_FINALIZE_TOOL
       const out = requireOut(tool, text(args.out))
       const stage = stageOf(args.stage)
+      const dryRun = args.dryRun === true
+      if (dryRun) {
+        // Preflight only: return before any projection/session requirement,
+        // before reading finalize.json and before appendPluginRecord, so a dry
+        // run can never create a Session receipt or advance a stage gate.
+        const dryArgv = ['review', 'finalize', '--out', out, '--dry-run']
+        if (stage !== undefined) dryArgv.push(REVIEW_FINALIZE_STAGE_FLAG)
+        const result = await runFullStdoutCli(
+          tool,
+          dryArgv,
+          REVIEW_FINALIZE_TIMEOUT_MS,
+          exec,
+        )
+        if (result.timedOut || result.aborted) {
+          throw new Error(
+            `${tool}: the dry-run CLI ` +
+              `${result.timedOut ? `did not finish within ${REVIEW_FINALIZE_TIMEOUT_MS}ms` : 'was cancelled'} ` +
+              'and was killed; no dry-run result exists.',
+          )
+        }
+        if (result.code !== 0 && result.code !== 1) {
+          throw new Error(
+            `${tool}: dry-run exited ${result.code === null ? 'without a code' : String(result.code)}; ` +
+              'no validation JSON may be read from a failed run. ' +
+              `stderr: ${(result.stderr ?? '').trim().slice(0, 1000)}`,
+          )
+        }
+        let parsed: unknown
+        try {
+          parsed = JSON.parse(result.stdout)
+        } catch (error) {
+          throw new Error(
+            `${tool}: dry-run exit ${String(result.code)} but stdout is not the validation JSON ` +
+              `(${(error as Error).message}); nothing was recorded.`,
+          )
+        }
+        if (
+          parsed === null ||
+          typeof parsed !== 'object' ||
+          Array.isArray(parsed) ||
+          (parsed as Record<string, unknown>)['dryRun'] !== true
+        ) {
+          throw new Error(
+            `${tool}: dry-run stdout is not {dryRun: true, ok, issues, stage}; nothing was recorded.`,
+          )
+        }
+        return parsed as Record<string, never>
+      }
       if (reader === undefined) {
         throw new Error(
           `${tool}: no session-projection service is available (or its registration never became ready), so the ` +

@@ -12,6 +12,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@deepseek-ai/dsh-tools', () => ({ defineTool: (options: unknown) => options }))
 vi.mock('node:child_process', () => ({ spawn: vi.fn() }))
+vi.mock('@deepseek-ai/dsh-session-store', async importOriginal => {
+  const actual = await importOriginal<typeof import('@deepseek-ai/dsh-session-store')>()
+  return { ...actual, appendPluginRecord: vi.fn(actual.appendPluginRecord) }
+})
 
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -197,6 +201,7 @@ function serveReceipt(
 }
 
 beforeEach(() => {
+  vi.clearAllMocks()
   const exe = join(tempDir('boardwise-bin-'), 'boardwise.exe')
   writeFileSync(exe, '')
   process.env['BOARDWISE_EXE'] = exe
@@ -261,6 +266,84 @@ describe('boardwise_review_finalize: the receipt comes from the file and lands i
     serveReceipt(receipt(), { code: 2, stdout: 'boardwise review finalize: 内容不一致\n' })
 
     await expect(toolOf(tools).execute({ out }, execFor(session))).rejects.toThrow(/exit 2/)
+    expect(session.seq).toBe(0)
+    expect(stateOf(projections, session).receipts).toEqual({})
+  })
+
+  it('dryRun: true passes --dry-run, returns the dry JSON and records no Session receipt', async () => {
+    const { projections, tools } = await harness()
+    const session = newSession('session-finalize-dryrun-ok')
+    const out = tempDir()
+    const dry = {
+      dryRun: true,
+      ok: true,
+      issues: [],
+      stage: 'validation',
+      receiptPreview: { previewOnly: true, wouldSign: true },
+    }
+    const mock = installSpawn(child => {
+      child.out(`${JSON.stringify(dry)}\n`)
+      child.finish(0)
+    })
+
+    const result = await toolOf(tools).execute({ out, dryRun: true }, execFor(session))
+
+    expect(spawnedCommand(mock).slice(1)).toEqual(['review', 'finalize', '--out', out, '--dry-run'])
+    expect(result).toEqual(dry)
+    expect(result['sessionRecord']).toBeUndefined()
+    // No appendPluginRecord, no projected receipt, no stage-gate state change.
+    expect(session.seq).toBe(0)
+    expect(stateOf(projections, session).receipts).toEqual({})
+    expect(toolOf(tools).description).toContain('dryRun')
+  })
+
+  it('dryRun: true on exit 1 returns ok:false issues and still records nothing', async () => {
+    const { projections, tools } = await harness()
+    const session = newSession('session-finalize-dryrun-bad')
+    const out = tempDir()
+    const issues = [{ code: 'summary-conclusion-mismatch', path: 'summary', message: 'synthetic' }]
+    const dry = { dryRun: true, ok: false, issues, stage: 'validation' }
+    installSpawn(child => {
+      child.out(`${JSON.stringify(dry)}\n`)
+      child.finish(1)
+    })
+
+    const result = await toolOf(tools).execute({ out, dryRun: true }, execFor(session))
+
+    expect(result['ok']).toBe(false)
+    expect(result['issues']).toEqual(issues)
+    expect(session.seq).toBe(0)
+    expect(stateOf(projections, session).receipts).toEqual({})
+  })
+
+  it('dryRun: true carries >64 KiB stdout whole (300 issues) and never calls appendPluginRecord', async () => {
+    const { projections, tools } = await harness()
+    const session = newSession('session-finalize-dryrun-big')
+    const out = tempDir()
+    const issues = Array.from({ length: 300 }, (_, index) => ({
+      code: 'artifact-missing',
+      path: `sections/${'合成路径'.repeat(12)}-${index}.pdf`,
+      message: '这是一条带长说明的合成校验问题。'.repeat(12),
+    }))
+    const dry = { dryRun: true, ok: false, issues, stage: 'validation' }
+    const stdout = `${JSON.stringify(dry)}\n`
+    expect(Buffer.byteLength(stdout, 'utf8')).toBeGreaterThan(64 * 1024)
+    const mock = installSpawn(child => {
+      // More than one stdout chunk: every byte must be carried, none dropped.
+      for (let i = 0; i < stdout.length; i += 8192) child.out(stdout.slice(i, i + 8192))
+      child.finish(1)
+    })
+
+    const result = await toolOf(tools).execute({ out, dryRun: true }, execFor(session))
+
+    expect(spawnedCommand(mock).slice(1)).toEqual([
+      'review', 'finalize', '--out', out, '--dry-run',
+    ])
+    expect(result['ok']).toBe(false)
+    expect(result['issues']).toEqual(issues)
+    expect((result['issues'] as unknown[]).length).toBe(300)
+    expect(vi.isMockFunction(appendPluginRecord)).toBe(true)
+    expect(appendPluginRecord).not.toHaveBeenCalled()
     expect(session.seq).toBe(0)
     expect(stateOf(projections, session).receipts).toEqual({})
   })
