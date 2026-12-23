@@ -212,4 +212,32 @@ Native 旗标实测（`r3_live_readback_summary.json` `netflagsLive`）：`VCC_5
   3. 落图为单组 3 件 P07 最小电路（`U1`/`R1`/`R2`）在整页 `A4` 图幅上的局部左中排布，不代表跨题型整页泛化能力；`U1.2` 竖脚的 `GND` 脚名由 native 符号自身竖排绘制（native symbol art 固有属性，非本批添加文字）。
   4. Gate 3 视觉关按 `boardwise-draw` §5B 必须由全新盲测独立 critic 与主代理亲看裁决，本报告不作视觉通过声明。
 
-Gate 3 独立视觉结论由主代理填入，本 builder 不代签
+## 11. Gate 3 独立视觉终稿与主代理独立复核（Integrator 填入）
+
+**Gate 3 视觉裁决：PASS（独立盲测 critic PASS + 主代理亲看 PASS；整页三关全部通过，记账 `automatic`＝上游显式声明后编译、零画布手调）。**
+
+### 11.1 全新盲测独立 critic（§5B）
+- 成员：`memberId=9be5ca59-9d9a-437f-a64f-4c904dd3e13e`（全新上下文，非实现者，未读过 R1/R2 结果，输入未提示 S-20 也未预设电阻姿态）。
+- 裁决：**`VERDICT: PASS`**（完整逐字原文见 [VISUAL_CRITIC_R3.md](VISUAL_CRITIC_R3.md)）。
+- 要点：`S-01…S-22` 全部适用硬项 PASS（`S-20` 实测 `dx=0`、位号左上正上方/值左下正下方，`S-22` 7/7 首段沿朝外轴直出且 3 旗挂点偏差 0），P7 清单适用项全 PASS（`判废理由：无`）。
+
+### 11.2 主代理亲看原生 PNG 与亲手复跑对账
+- 主代理用 `read_image` 亲看 `E:\boardwise\evidence\d2-p07-native\p07_r3_native_final.png`（SHA-256 `0ff183ec397d54832f393e335d16dc7510fcc6afa78065257a53ae30abb38777`，363394 B，与 builder 报告一致）：
+  - ① 功能归属：`U15`（A3144 霍尔）供电接地与 `VOUT` 经 `R13`/`R14` 串联到地的负载支路，单岛一眼可辨；
+  - ② 同类一致性：两只 `1k` 同向水平共线等节距，位号均在左上正上方、值 `1k` 均在左下正下方；两面地旗同形同向各自本地回流，电源旗 `VCC_5V` 横杠在上字清晰；
+  - ③ 拐点/穿越：仅 2 处自然入旗/入地 L 弯（`VCC_5V` 先横 10 后上 25；末端 `R14` 后先向右平出 30 再下折 25），其余全为直铜（`OUT` 40、`MID` 20、`U15.2` 直下 25），0 跨网交叉、0 穿本体、0 脚尖急折、0 裸桩；
+  - ④ 读向：左电源→霍尔→右出 `VOUT`→两只电阻→地旗，左进右出自然；远离右下标题栏，文字互不压叠。主代理独立同意 `Gate 3 PASS`。`U15` 内 `GND` 脚名竖排属该库符号 native symbol art 自身绘制，非添加文字。
+- 主代理在独立进程对 `scripts/protel2_audit.py`（未改一字节）复跑四模式（`--out` 写临时文件，输入用 R3 的 `r3_protel2.net` 与 `r3_mapping.json`），实测：
+  - `run0 clean`: `rc=0 ok=True nets=4/4 pins=7/7 desMatch=True`
+  - `run1 tamper-expect`: `rc=1 ok=False nets=2/4 pins=3/7 desMatch=True`
+  - `run2 tamper-protel`: `rc=1 ok=False nets=2/4 pins=3/7 desMatch=True`
+  - `run3 clean`（恢复）: `rc=0 ok=True nets=4/4 pins=7/7 desMatch=True`
+- 分支与落图边界复核：R3 分支相对 `55df44a` 改动的 26 个文件全部位于 `docs/verification/d2-p07-native/` 下，零容器/PNG 入库，closeout `ok=true`；R3 零新建页（沿用 R1 创建、R2 已清空的自建页 `2e2aa107ff1f4ba7`）、零 `draw discard`、零 `attributeMoves`；11 个既有页结构指纹/器件数/命名网分配均未变（仅无名自动铜网编号 `NET<n>` 位移，连接分区不变，已在 `r3_census_audit.json` 记录）。
+
+### 11.3 透明披露：R3 一次只读脚本笔误与 548P126 本地回放影响
+- R3 builder 披露：首次锁内脚本在 `apply` 已成功完成后，于本地只读阶段保存 Protel2 哈希时因变量别名笔误中断；随后只重跑只读回读与渲染，**未重跑 `plan`/`apply`**，两次 `UniqueId` 映射完全一致（`r3_mapping.json` 与 `r3_apply_summary.json` 已对得上）。
+- `_rail_flag_seat` 引擎修复（merge `55df44a`）顺带改变了本机 gitignored `evidence/548P126` 的历史回放读数：P43 原几何实测含 **5 处 S-22 脚尖急折缺陷**，本修复消除了其中 3 处 25 长轨/地旗引线（`U1.64`、`U1.1`、`C1.1`），剩余 2 处 30 长引线（`C1.2`、`R1.2`）属另一旗位路径未在本批扩项修改；P43 `pinTipsIdentical=True`、`ok=True`、20 声明脚分区与 NC 核对均不变，WiFi 回放 `geometryEqual=True` 完全不变。
+- 按 618/620A 合同纪律：真实重跑 `replay.py` 刷新了本地 `replay/result.json`（新实测几何），`PROVENANCE.md` 更新了 `engineSha256` 与当前实测几何哈希字段，并将 `status` 如实写为 **`not-replayable`**（历史 `geometrySha256` 原样保留作事实，绝不覆写历史指纹冒充重放一致）。
+- 实测复跑 `release_check.py focused tests/test_620a_replay_engine_current.py tests/test_618_p126_provenance.py tests/test_548p140_local_evidence_guards.py`（轮次 `focused-6ea3bfa2fb`，原结果保留）：**`3 failed, 15 passed`**——`test_620a` 2/2 全过、`test_548p140` 全过，`test_618` 的输入哈希钉与 20 脚分区/NC 钉通过，红的 3 条精确为 `test_the_record_does_not_claim_the_original_argv_was_kept`（`status` 非 reference-replay）、`test_the_record_agrees_with_the_stored_result_and_the_original_reports`（历史几何不等于当前重放）、`test_p43_still_replays_to_the_recorded_geometry`（历史几何指纹钉）。依 620A「不得改 `test_618` 来掩盖失败」纪律未改该测试断言，待岳裁定是否授权刷新历史基线测试或改其状态分支。
+
+**三关总结论：R3 P07 编译自审闸 PASS（compile/lint `0E/0W/1I` 且页级 `skipped=[]`）、逐脚连通回验 PASS（Protel2 与导出模型 7/7、错网负控先红后绿、Lead 复跑一致）、视觉自审与独立视觉 PASS。光耦部分在 `b143ade` 已通过三关（`agent-adjusted`）。**
