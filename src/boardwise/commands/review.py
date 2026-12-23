@@ -586,6 +586,29 @@ def register_triage_parser(sub: Any) -> None:
         ),
     )
     triage.add_argument(
+        "--disposition",
+        choices=["explained", "accepted"],
+        default=None,
+        help=(
+            "Optional disposition for this judgement. `explained`: who/why the "
+            "warning was explained; `accepted`: an engineer's acceptance (requires "
+            "--by-engineer; caps the verdict at complete-with-open-items and never "
+            "turns it into complete). needs-manual rows cannot carry a disposition. "
+            "The disposition is versioned and bound to the warning and verdict by a "
+            "contextHash; a changed warning or verdict reopens it. Omit to keep the "
+            "old behaviour exactly."
+        ),
+    )
+    triage.add_argument(
+        "--by-engineer",
+        action="store_true",
+        help=(
+            "The disposition is the engineer's own (actor=engineer). Required for "
+            "`accepted` — AI may not accept on an engineer's behalf; optional for "
+            "`explained` (default actor=ai). Refused without --disposition."
+        ),
+    )
+    triage.add_argument(
         "--json-path",
         "--json",
         dest="json_path",

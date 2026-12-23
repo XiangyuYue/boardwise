@@ -45,6 +45,9 @@ from .engines.checkup import (
     PAGE_ATTRIBUTION_UNRESOLVED,
     STATE_ACCEPTED,
     STATE_ACCEPTED_STALE,
+    TRIAGE_DISPOSITION_FIELDS,
+    TRIAGE_DISPOSITION_SCHEMA,
+    TRIAGE_DISPOSITION_SUMMARY_SCHEMA,
     TRIAGE_UNJUDGEABLE,
     TRIAGE_VERDICT_CHOICES,
     TRIAGE_VERDICTS,
@@ -90,6 +93,10 @@ from .engines.checkup import (
     summary_template,
     # 537B: the one triage predicate pair — the command and the sidecar merge read
     # the same rule, so 「能不能关掉这条」 has a single answer in the codebase.
+    triage_context_hash,
+    triage_disposition_problem,
+    triage_disposition_summary,
+    triage_disposition_summary_active,
     triage_slot_is_closed,
     triage_slot_is_manual,
     triage_slot_text_missing,
@@ -2271,18 +2278,29 @@ def _cmd_review_finalize(args: argparse.Namespace) -> int:
     # field `--strict-partial` exists to refuse. A missing section stays `None`
     # and the validator falls back to the report's own (pre-existing behaviour).
     original_evidence = copy.deepcopy(report.get("evidence"))
+    # R2: the disclosure the delivered report makes, captured before the
+    # re-gate overwrites it.  A hand-edited report that hides an accepted
+    # disposition (or a hand-edited sidecar that drops one the report still
+    # claims) must be named, not silently repaired into a clean-looking pass.
+    stored_disposition_summary = copy.deepcopy(report.get("warningDispositionSummary"))
+    stored_completion_disposition = copy.deepcopy(
+        report["completion"].get("warningDisposition")
+        if isinstance(report.get("completion"), dict)
+        else None
+    )
+    disposition_summary: dict = {}
 
     regated = copy.deepcopy(report)
     try:
         refused: list[dict] = []
         slots, merged_count, unmatched_count = merge_triage_sidecar(
-            triage, entries, refused=refused
+            triage, entries, refused=refused, dispositions=disposition_summary
         )
         regated["warning_triage"] = slots
         # A re-gate, exactly like `boardwise triage`/`need-datasheet`: one call,
         # and only after the sidecar's verdicts are on the slots — otherwise the
         # rebuilt `completion` would count the pre-merge ledger.
-        _apply_warning_triage(regated, slots)
+        _apply_warning_triage(regated, slots, dispositions=disposition_summary)
         if isinstance(regated.get("evidence"), dict):
             regated["evidence"] = refresh_datasheets(
                 regated["evidence"],
@@ -2336,6 +2354,38 @@ def _cmd_review_finalize(args: argparse.Namespace) -> int:
         regated["renderErrors"] = derived_errors
 
     issues: list[dict] = []
+    # R2: the recomputed disclosure and the delivered one must be one statement.
+    recomputed_disposition_summary = regated.get("warningDispositionSummary")
+    recomputed_completion_disposition = (regated.get("completion") or {}).get(
+        "warningDisposition"
+    )
+    if (stored_disposition_summary or None) != (recomputed_disposition_summary or None):
+        issues.append(
+            {
+                "code": "triage-disposition-summary-mismatch",
+                "path": "report.warningDispositionSummary",
+                "message": (
+                    "交付报告披露的 warningDispositionSummary 与按侧车+槽位重算的结果不一致"
+                    "（手改 report.json/sidecar 藏掉或虚报 disposition）："
+                    f"存的是 {(stored_disposition_summary or None)!r}，"
+                    f"重算是 {(recomputed_disposition_summary or None)!r}——不能签发。"
+                ),
+            }
+        )
+    if (stored_completion_disposition or None) != (
+        recomputed_completion_disposition or None
+    ):
+        issues.append(
+            {
+                "code": "triage-disposition-completion-mismatch",
+                "path": "report.completion.warningDisposition",
+                "message": (
+                    "交付报告 completion.warningDisposition 与按侧车+槽位重算的结果不一致："
+                    f"存的是 {(stored_completion_disposition or None)!r}，"
+                    f"重算是 {(recomputed_completion_disposition or None)!r}——不能签发。"
+                ),
+            }
+        )
     # Derivation errors are never signed: a section that could not be derived
     # would otherwise reach the engineer as a stale copy from an earlier run.
     # The field is a **list of failures**: a stored value of any other type is a
@@ -2455,6 +2505,19 @@ def _cmd_review_finalize(args: argparse.Namespace) -> int:
                     ),
                     "warningsNeedsManual": int(
                         completion.get("warningsNeedsManual") or 0
+                    ),
+                    # R2: additive only when dispositions exist; the dry-run
+                    # preview otherwise keeps its old key set.
+                    **(
+                        {
+                            "warningDispositionSummary": regated[
+                                "warningDispositionSummary"
+                            ]
+                        }
+                        if triage_disposition_summary_active(
+                            regated.get("warningDispositionSummary")
+                        )
+                        else {}
                     ),
                     "delivery": str(delivery.get("status") or "missing"),
                     "receiptPreview": {
@@ -2690,6 +2753,10 @@ def _checkup_report(
     # B02B: the explicit board scope, and **only** that. `None` keeps the default
     # report's key set byte-identical (B01 §C2); a dict adds one top-level key.
     scope: dict | None = None,
+    # R2: the triage-disposition disclosure summary, built by the caller from
+    # the merged sidecar.  Absent when there is nothing to disclose, so an old
+    # report's key set stays byte-identical.
+    warning_disposition_summary: dict | None = None,
 ) -> dict:
     """Assemble the report: what was read (batch 2), what was found (batch 3),
     what it means and what the model still has to do (batch 4).
@@ -2932,6 +2999,10 @@ def _checkup_report(
         # Additive, explicit-scope-only (B02B / B01 §C3). Deliberately last: the
         # default report's top-level order and key set are untouched.
         body["scope"] = scope
+    if triage_disposition_summary_active(warning_disposition_summary):
+        # R2: additive reading; absent on every report with no triage
+        # disposition, so old reports keep their exact key set.
+        body["warningDispositionSummary"] = warning_disposition_summary
     return body
 
 
@@ -3743,6 +3814,10 @@ def _completion_body(
     # BOARD linked by several PCB documents with no partition mapping, so the
     # footprint reconciliation never happened. Not an ERROR, but not a pass.
     pcb_footprint_unchecked: bool = False,
+    # R2: the triage-disposition disclosure.  `None` derives it from the slots
+    # themselves; callers that just merged a sidecar pass the sidecar-based
+    # summary so reopened/invalid records are disclosed too.
+    warning_disposition: dict | None = None,
 ) -> dict:
     """`completion` from counts a caller already has — one shape, two callers.
 
@@ -3842,6 +3917,15 @@ def _completion_body(
     # word outside the vocabulary all count as pending — `needs-manual` is not a
     # way to close a warning, it is a way to *name* the debt.
     pending = sum(1 for entry in triage if not triage_slot_is_closed(entry))
+    # R2: effective (valid, still-matching) dispositions only.  A needs-manual
+    # row, a stale contextHash and a malformed object are all rejected by the
+    # summary and never count here; accepted caps the verdict, explained does not.
+    disposition_summary = (
+        warning_disposition
+        if isinstance(warning_disposition, dict)
+        else triage_disposition_summary(triage)
+    )
+    accepted_dispositions = int(disposition_summary.get("accepted") or 0)
     # The same rows, under the question a reader has next — 「还有几条要人去看」 —
     # with enough context to go and look. Built here so `report.md`, the console
     # and `verdictWhy` all read one list (additive: no key was renamed).
@@ -3921,6 +4005,11 @@ def _completion_body(
                 if manual_review else ""
             )
         )
+    if accepted_dispositions:
+        why.append(
+            f"{accepted_dispositions} 条 warning 工程师接受处置"
+            "（accepted disposition：接受不等于审过，不是关闭依据）"
+        )
     if architecture is None:
         why.append("架构骨架未生成（report.json 无 architecture 键）")
     # #30: the coverage failures come last, so every clause the earlier batches
@@ -3973,6 +4062,10 @@ def _completion_body(
         # exactly (an open item is a statement *about* the board with a hole named
         # in it; `incomplete` is the absence of a statement).
         or accepted_count
+        # R2: an engineer's acceptance of a warning is an open item, not a
+        # judgement — it can cap `complete` at `complete-with-open-items` and can
+        # never lift an `incomplete` above (the branch above already decided).
+        or accepted_dispositions
     ):
         verdict = "complete-with-open-items"
     else:
@@ -3982,6 +4075,16 @@ def _completion_body(
     from .engines.review_eval import rulebody_fingerprint, ruleset_fingerprint
 
     rule_ids = [rule.id for rule in BUILTIN_RULES]
+    disposition_counts: dict = {}
+    if triage_disposition_summary_active(disposition_summary):
+        disposition_counts = {
+            "warningDisposition": {
+                "explained": int(disposition_summary.get("explained") or 0),
+                "accepted": accepted_dispositions,
+                "reopened": int(disposition_summary.get("reopened") or 0),
+                "invalid": int(disposition_summary.get("invalid") or 0),
+            }
+        }
     section = {
         "scope": dict(scope),
         "errors": errors,
@@ -4026,6 +4129,9 @@ def _completion_body(
         # a `needs-manual` row is a named debt, never a closed one.
         "warningsNeedsManual": len(manual_review),
         "manualReviewRequired": manual_review,
+        # R2: additive, only when at least one disposition/reopened/invalid row
+        # exists; accepted is the count that caps the verdict above.
+        **disposition_counts,
         "architectureSlots": architecture_slots,
         "openTodos": open_todos,
         # 191A: the accepted-unknown reading. `acceptedUnknown` is the count the
@@ -4117,6 +4223,8 @@ def _completion_section(
     # so the tier counts cover every part the shelf spoke about.
     judged_rows: list[dict] | None = None,
     pcb_review: dict | None = None,
+    # R2: the sidecar-derived triage-disposition summary (see _completion_body).
+    warning_disposition: dict | None = None,
 ) -> dict:
     """`completion` for a **live run** — the coverage counts come from the model.
 
@@ -4152,6 +4260,7 @@ def _completion_section(
         sidecar_needs=sidecar_needs,
         judged_rows=judged_rows,
         pcb_footprint_unchecked=_pcb_footprint_unchecked(pcb_review),
+        warning_disposition=warning_disposition,
     )
 
 
@@ -4206,7 +4315,9 @@ def _fold_accepted_stale(intent_section_payload: dict, stale_rows: list[dict]) -
         totals["staleTotal"] = len(entries)
 
 
-def _completion_from_report(report: dict, *, needs_datasheet: list[dict]) -> dict:
+def _completion_from_report(
+    report: dict, *, needs_datasheet: list[dict], dispositions: dict | None = None
+) -> dict:
     """Re-gate an **existing** report after `boardwise need-datasheet` (058 §三).
 
     The marking command does not re-run anything: the sections it does not touch
@@ -4238,6 +4349,17 @@ def _completion_from_report(report: dict, *, needs_datasheet: list[dict]) -> dic
         _scope_empty_schematic(
             coverage, view=model_section.get("view"), pcb_review=report.get("pcb_review")
         )
+    if dispositions is None:
+        # A re-gate that does not touch triage (need-datasheet) keeps the
+        # disclosure the run wrote; anything else derives it from the slots.
+        stored_dispositions = report.get("warningDispositionSummary")
+        if (
+            isinstance(stored_dispositions, dict)
+            and stored_dispositions.get("schema") == TRIAGE_DISPOSITION_SUMMARY_SCHEMA
+        ):
+            dispositions = stored_dispositions
+        else:
+            dispositions = triage_disposition_summary(report.get("warning_triage") or [])
     completion = _completion_body(
         scope=scope,
         summary=report.get("summary") or {},
@@ -4271,6 +4393,7 @@ def _completion_from_report(report: dict, *, needs_datasheet: list[dict]) -> dic
         # `accepted_unknown` and 192B ⑤'s `declaredPassiveExempt` follow).
         judged_rows=report.get("reviewedByShelf") or [],
         pcb_footprint_unchecked=_pcb_footprint_unchecked(report.get("pcb_review")),
+        warning_disposition=dispositions,
     )
     # B02C (B01 §C4): the explicit-scope gate is derived from the fact the run
     # wrote (`report["scope"]`), never remembered from the completion being
@@ -4427,6 +4550,8 @@ def _review_conclusion(
     pcb_footprint_unchecked: bool = False,
     independent_pcb_checks: bool = False,
     accepted_unknown: int = 0,
+    # R2: effective accepted triage dispositions — an open item, not a judgement.
+    accepted_dispositions: int = 0,
     # B02C: the explicit-scope sentence, derived from `completion` by
     # `_conclusion_scope_gates`. Empty for the default whole-project report.
     explicit_scope_clause: str = "",
@@ -4490,6 +4615,11 @@ def _review_conclusion(
         text += (
             f"；另有 {accepted_unknown} 颗工程师接受未审"
             "（设计意图合同 `accepted_unknown[]`：**不是审过**，是工程师明示不查）"
+        )
+    if accepted_dispositions:
+        text += (
+            f"；另有 {accepted_dispositions} 条 warning 工程师接受处置"
+            "（accepted disposition：**不是审过**，是工程师接受风险）"
         )
     if skeleton_missing:
         text += "；架构骨架未生成（报告里没有 architecture 一节，未审项不可枚举）"
@@ -4636,6 +4766,9 @@ def _apply_needs_datasheet(report: dict, needs_datasheet: list[dict]) -> dict:
         # 191A: read from the section just rebuilt, which carried the report's
         # own accepted-unknown rows through `_completion_from_report`.
         accepted_unknown=int(report["completion"].get("acceptedUnknown") or 0),
+        accepted_dispositions=int(
+            (report["completion"].get("warningDisposition") or {}).get("accepted") or 0
+        ),
         **_conclusion_skeleton_gates(
             architecture=report.get("architecture"), completion=report["completion"]
         ),
@@ -4715,7 +4848,14 @@ def _write_triage_entries(out_dir: Path, entries: list[dict]) -> Path:
 
 
 def _merge_triage_entry(
-    entries: list[dict], *, key: str, verdict: str, reason: str, source: str, text: str
+    entries: list[dict],
+    *,
+    key: str,
+    verdict: str,
+    reason: str,
+    source: str,
+    text: str,
+    disposition: dict | None = None,
 ) -> tuple[list[dict], int, int]:
     """Merge one verdict into the sidecar's entries, keyed by the slot's `key`.
 
@@ -4726,6 +4866,10 @@ def _merge_triage_entry(
     the key was about — the match never looks at them (063 §2).
     """
     row = {"key": key, "verdict": verdict, "reason": reason, "source": source, "text": text}
+    if disposition is not None:
+        # R2: only an explicit disposition is written.  Without one the merge is
+        # the old one, so an existing entry's keys are preserved untouched.
+        row["disposition"] = dict(disposition)
     out = [dict(entry) for entry in entries]
     for index, entry in enumerate(out):
         if str(entry.get("key") or "") == key:
@@ -4735,7 +4879,9 @@ def _merge_triage_entry(
     return out, 1, 0
 
 
-def _apply_warning_triage(report: dict, triage: list[dict]) -> dict:
+def _apply_warning_triage(
+    report: dict, triage: list[dict], *, dispositions: dict | None = None
+) -> dict:
     """Re-gate a report in place after a verdict: section + completion + conclusion.
 
     Exactly the things a verdict can change, and nothing else — the rule
@@ -4749,11 +4895,41 @@ def _apply_warning_triage(report: dict, triage: list[dict]) -> dict:
     075 added `summary.exitCode` to what a re-gate recomputes
     (:func:`_regate_exit_code`): a verdict that turns `complete` cannot leave the
     report recording the exit code of the verdict it replaced.
+
+    R2 (disposition): `dispositions` is the sidecar-derived summary from
+    :func:`triage_disposition_summary` when the caller has one; `None` derives it
+    from the slots.  Only valid, still-matching rows stay on a slot — anything
+    reopened, invalid or on a needs-manual row is stripped from
+    `warning_triage[]` and disclosed in `warningDispositionSummary` instead.
     """
+    if dispositions is None:
+        dispositions = triage_disposition_summary(triage)
+    valid_rows: dict[str, dict] = {}
+    for row in [
+        *(dispositions.get("acceptedRows") or []),
+        *(dispositions.get("explainedRows") or []),
+    ]:
+        if isinstance(row, dict) and str(row.get("key") or ""):
+            valid_rows[str(row["key"])] = {
+                name: row.get(name) for name in TRIAGE_DISPOSITION_FIELDS
+            }
+    for slot in triage:
+        if not isinstance(slot, dict):
+            continue
+        slot.pop("disposition", None)
+        row = valid_rows.get(str(slot.get("key") or ""))
+        if row is not None:
+            slot["disposition"] = dict(row)
     report["schema"] = CHECKUP_SCHEMA
     report["warning_triage"] = triage
+    if triage_disposition_summary_active(dispositions):
+        report["warningDispositionSummary"] = dispositions
+    else:
+        report.pop("warningDispositionSummary", None)
     report["completion"] = _completion_from_report(
-        report, needs_datasheet=report.get("needs_datasheet") or []
+        report,
+        needs_datasheet=report.get("needs_datasheet") or [],
+        dispositions=dispositions,
     )
     report["summary"]["exitCode"] = _regate_exit_code(
         report["summary"], report["completion"]["verdict"]
@@ -4766,6 +4942,8 @@ def _apply_warning_triage(report: dict, triage: list[dict]) -> dict:
         # 191A: same read as the other re-gate — a verdict that moves must not
         # drop the accepted-unknown clause on the way (075's drift, one key over).
         accepted_unknown=int(report["completion"].get("acceptedUnknown") or 0),
+        # R2: accepted dispositions cap the verdict at complete-with-open-items.
+        accepted_dispositions=int((dispositions or {}).get("accepted") or 0),
         **_conclusion_skeleton_gates(
             architecture=report.get("architecture"), completion=report["completion"]
         ),
@@ -12522,8 +12700,9 @@ def _cmd_checkup_run(
         stale_triage = []
         notes.append(f"分诊侧车读不了（{exc}）：本次报告的 warning_triage 按未分诊出，文件一个字没动")
     triage_refused: list[dict] = []
+    triage_dispositions: dict = {}
     triage, triage_merged, triage_unmatched = merge_triage_sidecar(
-        triage, stale_triage, refused=triage_refused
+        triage, stale_triage, refused=triage_refused, dispositions=triage_dispositions
     )
     if triage_refused:
         # 537B §4: the sidecar used to be a way around the command's own gate — a
@@ -12549,6 +12728,18 @@ def _cmd_checkup_run(
         notes.append(
             f"侧车 {WARNING_TRIAGE_FILE} 里另有 {triage_unmatched} 条分诊结论没有对应槽位"
             f"（旧警告可能已消失）：条目留在侧车当审计轨迹，不删"
+        )
+    if triage_dispositions.get("reopened"):
+        notes.append(
+            f"侧车 {WARNING_TRIAGE_FILE} 里有 {triage_dispositions['reopened']} 条 disposition "
+            f"因 contextHash 与本次槽位/判决不符而自动重开（reopenedDispositions）："
+            f"不再计入已处置，条目留在侧车；逐条见 warningDispositionSummary"
+        )
+    if triage_dispositions.get("invalid"):
+        notes.append(
+            f"侧车 {WARNING_TRIAGE_FILE} 里有 {triage_dispositions['invalid']} 条 disposition "
+            f"非法被拒收（形状/词表/actor/contextHash/needs-manual 槽位不合法）："
+            f"不认作已处置，条目原样留在侧车；逐条见 warningDispositionSummary.invalidDispositions"
         )
     # 044 M1 / 053 §2.2's architecture skeleton and 090 A1's contract now run
     # **above the rule walk** (092 A2b): the rule walk reads the contract, and the
@@ -12617,6 +12808,9 @@ def _cmd_checkup_run(
         # rev 1223: the same PCB section the report will carry — its
         # footprintScope.checked==false entries gate the verdict as incomplete.
         pcb_review=pcb_review,
+        # R2: triage dispositions (valid/reopened/invalid) for the verdict cap
+        # and the disclosure counts.
+        warning_disposition=triage_dispositions,
     )
     # B02B/B02C (B01 §C4): an explicit `--board` (any coverage, even every board
     # of the project) means the project was **not** reviewed whole, so the
@@ -12653,6 +12847,9 @@ def _cmd_checkup_run(
         # 191A: the ninth clause, read from the section the report carries (one
         # arithmetic, two renderings — the same rule every clause above follows).
         accepted_unknown=int(completion.get("acceptedUnknown") or 0),
+        accepted_dispositions=int(
+            (completion.get("warningDisposition") or {}).get("accepted") or 0
+        ),
         **_conclusion_skeleton_gates(
             architecture=architecture_section, completion=completion
         ),
@@ -12720,6 +12917,7 @@ def _cmd_checkup_run(
         # note, and `shelfPath` beside it names the file that was missing.
         shelf_missing=shelf is None,
         evidence=evidence_ledger,
+        warning_disposition_summary=triage_dispositions,
     )
     # Recompute on the scoped input, including when old rule rows were resumed.
     paired_copper = []
@@ -13073,6 +13271,16 @@ def _cmd_checkup_run(
            + "|".join(TRIAGE_VERDICT_CHOICES) + " --reason …` 填（无逐条文本的槽位只能标 "
            + TRIAGE_UNJUDGEABLE + "）" if pending_triage else "")
     )
+    if triage_disposition_summary_active(triage_dispositions):
+        print(
+            f"  disposition: 已处置 {triage_dispositions.get('dispositioned', 0)} 条"
+            f"（explained {triage_dispositions.get('explained', 0)} / "
+            f"accepted {triage_dispositions.get('accepted', 0)}）"
+            + (f"，自动重开 {triage_dispositions.get('reopened', 0)} 条"
+               if triage_dispositions.get("reopened") else "")
+            + (f"，非法被拒 {triage_dispositions.get('invalid', 0)} 条"
+               if triage_dispositions.get("invalid") else "")
+        )
     print(f"  report: {report_path}")
     print(f"  report.md: {report_md_path}")
     if architecture_path is not None and architecture is not None:
@@ -13471,6 +13679,60 @@ def _cmd_triage(args: argparse.Namespace) -> int:
             )
         return 2
 
+    # R2: optional disposition.  Every refusal here happens before any writer,
+    # so the report and the sidecar stay byte-identical on a rejected call.
+    disposition_kind = getattr(args, "disposition", None)
+    by_engineer = bool(getattr(args, "by_engineer", False))
+    if by_engineer and not disposition_kind:
+        print(
+            "boardwise triage: --by-engineer 只能和 --disposition 一起用"
+            "（它说明这条处置由工程师本人作出）——不写成判决，什么都不写",
+            file=sys.stderr,
+        )
+        return 2
+    disposition_obj: dict | None = None
+    if disposition_kind:
+        if disposition_kind not in ("explained", "accepted"):
+            print(
+                f"boardwise triage: --disposition {disposition_kind!r} 不在词表里"
+                "（explained / accepted）——不写成判决",
+                file=sys.stderr,
+            )
+            return 2
+        if verdict == TRIAGE_UNJUDGEABLE:
+            print(
+                "boardwise triage: needs-manual 槽位不能写 disposition——"
+                "needs-manual 仍需先人工给出三词判断或补证据（它仍计 warningsPendingTriage "
+                "与 warningsNeedsManual）；关闭性 disposition 只作用于非 needs-manual 的三词判决",
+                file=sys.stderr,
+            )
+            return 2
+        if disposition_kind == "accepted" and not by_engineer:
+            print(
+                "boardwise triage: accepted disposition 必须显式传 --by-engineer——"
+                "AI 不许替工程师接受风险（仿 191A parts accept-unknown）；"
+                "explained 可不带（记 actor=ai）",
+                file=sys.stderr,
+            )
+            return 2
+        disposition_obj = {
+            "schema": TRIAGE_DISPOSITION_SCHEMA,
+            "kind": disposition_kind,
+            "reason": reason,
+            "actor": "engineer" if by_engineer else "ai",
+            # Bind to the report's matched slot under this verdict: the warning's
+            # stable disclosure fields + verdict, hashed as canonical JSON.
+            "contextHash": triage_context_hash({**matched[0], "verdict": verdict}),
+            "createdAt": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        }
+        problem = triage_disposition_problem(disposition_obj)
+        if problem:
+            print(
+                f"boardwise triage: disposition 不合法（{problem}）——不写成判决，什么都不写",
+                file=sys.stderr,
+            )
+            return 2
+
     # Every row carrying this key is the same warning by construction (that is
     # what the key is for), so a key that appears twice is judged once, in both
     # places — never half-answered.
@@ -13491,6 +13753,8 @@ def _cmd_triage(args: argparse.Namespace) -> int:
     for slot in matched:
         slot["verdict"] = verdict
         slot["reason"] = reason
+        if disposition_obj is not None:
+            slot["disposition"] = dict(disposition_obj)
     first = matched[0]
     entries, added, updated = _merge_triage_entry(
         entries,
@@ -13499,10 +13763,14 @@ def _cmd_triage(args: argparse.Namespace) -> int:
         reason=reason,
         source=str(first.get("source") or ""),
         text=str(first.get("text") or ""),
+        disposition=disposition_obj,
     )
     # Rebuilt from the report's own sections, never from a fresh read: a verdict
-    # judges a warning, it does not re-run the review.
-    _apply_warning_triage(report, triage)
+    # judges a warning, it does not re-run the review.  The disposition summary
+    # is classified against the whole sidecar (not only this row), so stale,
+    # reopened and invalid records are disclosed on every re-gate.
+    disposition_summary = triage_disposition_summary(triage, entries)
+    _apply_warning_triage(report, triage, dispositions=disposition_summary)
     sidecar_path = _write_triage_entries(out_dir, entries)
     _write_checkup_report(out_dir, report)
     report_md_path = _write_checkup_markdown(out_dir, report)
@@ -13511,7 +13779,8 @@ def _cmd_triage(args: argparse.Namespace) -> int:
     _write_board_report(out_dir, report)
 
     for line in _triage_lines(
-        report, triage, entries, key=key, added=added, updated=updated, matched=len(matched)
+        report, triage, entries, key=key, added=added, updated=updated, matched=len(matched),
+        disposition_summary=disposition_summary,
     ):
         print(line)
     if args.json_path is not None:
@@ -13520,6 +13789,14 @@ def _cmd_triage(args: argparse.Namespace) -> int:
                 "key": key,
                 "verdict": verdict,
                 "reason": reason,
+                **(
+                    {
+                        "disposition": disposition_obj,
+                        "warningDisposition": disposition_summary,
+                    }
+                    if disposition_obj is not None
+                    else {}
+                ),
                 "added": added,
                 "updated": updated,
                 "warning_triage": triage,
@@ -13606,6 +13883,10 @@ def _load_triage_batch(path: Path) -> list[dict]:
         raw_key = raw.get("key")
         raw_reason = raw.get("reason")
         raw_verdict = raw.get("verdict")
+        has_disposition = "disposition" in raw
+        raw_disposition = raw.get("disposition")
+        has_by_engineer = "byEngineer" in raw
+        raw_by_engineer = raw.get("byEngineer")
         # JSON strings, not "whatever `str()` makes of it" (main review, 537D1b1):
         # a `reason` of `{"not": "text"}` is not a reason, and coercing it wrote
         # `"{'not': 'text'}"` into the report with exit 0. The type is the
@@ -13641,6 +13922,41 @@ def _load_triage_batch(path: Path) -> list[dict]:
                 f"不在词表里（{' / '.join(TRIAGE_VERDICT_CHOICES)}）——"
                 "不写成判决，整批也不写"
             )
+        # R2: optional disposition, validated before any row is returned so a
+        # bad disposition refuses the whole batch with zero writes.
+        disposition: str | None = None
+        by_engineer = False
+        if has_by_engineer and not isinstance(raw_by_engineer, bool):
+            raise TriageBatchInputError(
+                f"{path}: 第 {index} 行的 byEngineer 必须是 JSON 布尔"
+                f"（读到 {type(raw_by_engineer).__name__}）"
+            )
+        if has_by_engineer and not has_disposition:
+            raise TriageBatchInputError(
+                f"{path}: 第 {index} 行给了 byEngineer 却没有 disposition——"
+                "byEngineer 只能和 disposition 同用"
+            )
+        if has_disposition:
+            if not isinstance(raw_disposition, str) or raw_disposition not in (
+                "explained", "accepted"
+            ):
+                raise TriageBatchInputError(
+                    f"{path}: 第 {index} 行的 disposition 必须是 explained 或 accepted"
+                    f"（读到 {raw_disposition!r}）——整批不写"
+                )
+            disposition = raw_disposition
+            if verdict == TRIAGE_UNJUDGEABLE:
+                raise TriageBatchInputError(
+                    f"{path}: 第 {index} 行是 needs-manual，不能带 disposition——"
+                    "needs-manual 需先人工给出三词判断或补证据（仍计 warningsPendingTriage "
+                    "与 warningsNeedsManual）；整批不写"
+                )
+            if disposition == "accepted" and raw_by_engineer is not True:
+                raise TriageBatchInputError(
+                    f"{path}: 第 {index} 行 accepted disposition 必须显式 \"byEngineer\": true"
+                    "——AI 不许替工程师接受风险（仿 191A）；整批不写"
+                )
+            by_engineer = raw_by_engineer is True
         if key in seen:
             raise TriageBatchInputError(
                 f"{path}: 第 {seen[key]} 行与第 {index} 行是重复的输入 key = {key}"
@@ -13648,7 +13964,13 @@ def _load_triage_batch(path: Path) -> list[dict]:
                 "（伪幂等，不是幂等）"
             )
         seen[key] = index
-        rows.append({"key": key, "verdict": verdict, "reason": reason})
+        rows.append({
+            "key": key,
+            "verdict": verdict,
+            "reason": reason,
+            "disposition": disposition,
+            "byEngineer": by_engineer,
+        })
     return rows
 
 
@@ -13728,6 +14050,7 @@ def _triage_batch_lines(
     entries: list[dict],
     applied: list[dict],
     duplicate_keys: list[str],
+    disposition_summary: dict | None = None,
 ) -> list[str]:
     """The human summary: what the batch did, and where the gate now stands.
 
@@ -13763,6 +14086,16 @@ def _triage_batch_lines(
         f"  report: {report.get('schema')} 已重算并写回；report.md / board-report.md "
         "已重渲染；review-summary.md 未动",
     ]
+    if triage_disposition_summary_active(disposition_summary):
+        lines.append(
+            f"  disposition: 已处置 {disposition_summary.get('dispositioned', 0)} 条"
+            f"（explained {disposition_summary.get('explained', 0)} / "
+            f"accepted {disposition_summary.get('accepted', 0)}）"
+            + (f"，自动重开 {disposition_summary.get('reopened', 0)} 条"
+               if disposition_summary.get("reopened") else "")
+            + (f"，非法被拒 {disposition_summary.get('invalid', 0)} 条"
+               if disposition_summary.get("invalid") else "")
+        )
     return lines
 
 
@@ -13927,9 +14260,29 @@ def _cmd_triage_batch(args: argparse.Namespace) -> int:
         # Every slot carrying this key is the same warning by construction, so
         # all of them are judged, in both places — the count is disclosed below
         # when the report itself carries the key more than once (070's shape).
+        disposition_obj: dict | None = None
+        if row.get("disposition") is not None:
+            disposition_obj = {
+                "schema": TRIAGE_DISPOSITION_SCHEMA,
+                "kind": row["disposition"],
+                "reason": reason,
+                "actor": "engineer" if row.get("byEngineer") else "ai",
+                "contextHash": triage_context_hash({**matched[0], "verdict": verdict}),
+                "createdAt": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+            }
+            problem = triage_disposition_problem(disposition_obj)
+            if problem:
+                print(
+                    f"boardwise triage-batch: 第 {index} 行：disposition 不合法（{problem}）"
+                    "——整批不写（一行都不写）",
+                    file=sys.stderr,
+                )
+                return 2
         for slot in matched:
             slot["verdict"] = verdict
             slot["reason"] = reason
+            if disposition_obj is not None:
+                slot["disposition"] = dict(disposition_obj)
         first = matched[0]
         sidecar_entries, added, updated = _merge_triage_entry(
             sidecar_entries,
@@ -13938,17 +14291,19 @@ def _cmd_triage_batch(args: argparse.Namespace) -> int:
             reason=reason,
             source=str(first.get("source") or ""),
             text=str(first.get("text") or ""),
+            disposition=disposition_obj,
         )
-        applied.append(
-            {
-                "key": key,
-                "verdict": verdict,
-                "reason": reason,
-                "matched": len(matched),
-                "added": added,
-                "updated": updated,
-            }
-        )
+        applied_row = {
+            "key": key,
+            "verdict": verdict,
+            "reason": reason,
+            "matched": len(matched),
+            "added": added,
+            "updated": updated,
+        }
+        if disposition_obj is not None:
+            applied_row["disposition"] = disposition_obj
+        applied.append(applied_row)
         batch_keys.append(key)
 
     duplicate_keys = [key for key in batch_keys if key_counts.get(key, 0) > 1]
@@ -13961,6 +14316,9 @@ def _cmd_triage_batch(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
 
+    # R2: classify every sidecar disposition against the whole ledger — valid,
+    # reopened (contextHash mismatch) or invalid — before the single re-gate.
+    disposition_summary = triage_disposition_summary(triage, sidecar_entries)
     # All rows applied in memory, nothing written yet: one re-gate for the whole
     # batch, then the same four writers the single-row command uses. A verdict
     # judges a warning; it never re-runs the review.
@@ -13973,7 +14331,7 @@ def _cmd_triage_batch(args: argparse.Namespace) -> int:
     # batch is refused as bad input before any writer. Writer failures are not
     # in scope of this catch.
     try:
-        _apply_warning_triage(report, triage)
+        _apply_warning_triage(report, triage, dispositions=disposition_summary)
     except (KeyError, TypeError, ValueError, AttributeError) as exc:
         print(
             f"boardwise triage-batch: {report_path}: 这份报告的结构不能重新过闸"
@@ -13993,6 +14351,11 @@ def _cmd_triage_batch(args: argparse.Namespace) -> int:
             "added": sum(int(row["added"]) for row in applied),
             "updated": sum(int(row["updated"]) for row in applied),
             "duplicateReportKeys": duplicate_keys,
+            **(
+                {"warningDisposition": disposition_summary}
+                if any("disposition" in row for row in applied)
+                else {}
+            ),
             "warning_triage": triage,
             "completion": report["completion"],
             # 188B 低2: the five-field conclusion section under its own name; the
@@ -14010,7 +14373,8 @@ def _cmd_triage_batch(args: argparse.Namespace) -> int:
 
     if target is None:
         for line in _triage_batch_lines(
-            report, triage, sidecar_entries, applied, duplicate_keys
+            report, triage, sidecar_entries, applied, duplicate_keys,
+            disposition_summary=disposition_summary,
         ):
             print(line)
         return 0
@@ -14040,6 +14404,7 @@ def _triage_lines(
     added: int,
     updated: int,
     matched: int,
+    disposition_summary: dict | None = None,
 ) -> list[str]:
     """The command's own report: what was written, and where the gate now stands.
 
@@ -14060,7 +14425,7 @@ def _triage_lines(
     manual = sum(1 for slot in triage if triage_slot_is_manual(slot))
     completion = report.get("completion") or {}
     why = "；".join(completion.get("verdictWhy") or []) or "无 ERROR、无未审、无 stale、无待分诊、无覆盖缺口"
-    return [
+    lines = [
         f"  key: {key}（{matched} 条槽位）",
         f"  verdict: {state}（新增 {added} / 更新 {updated} 条）",
         f"  warning_triage: 已分诊 {judged}/{len(triage)} 条（待分诊 {len(triage) - judged}）"
@@ -14075,6 +14440,18 @@ def _triage_lines(
         "（报告记录的**板态**退出码，随 verdict 重算；本命令自己的退出码是 0——它只改报告）",
         f"  report: {report.get('schema')} 已重算并写回；report.md 已重渲染",
     ]
+    if triage_disposition_summary_active(disposition_summary):
+        lines.insert(
+            3,
+            f"  disposition: 已处置 {disposition_summary.get('dispositioned', 0)} 条"
+            f"（explained {disposition_summary.get('explained', 0)} / "
+            f"accepted {disposition_summary.get('accepted', 0)}）"
+            + (f"，自动重开 {disposition_summary.get('reopened', 0)} 条"
+               if disposition_summary.get("reopened") else "")
+            + (f"，非法被拒 {disposition_summary.get('invalid', 0)} 条"
+               if disposition_summary.get("invalid") else ""),
+        )
+    return lines
 
 
 def _finding_payload(finding: object) -> dict:
