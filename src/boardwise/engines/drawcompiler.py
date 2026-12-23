@@ -28041,11 +28041,7 @@ def _flag_anchor(
                     # a wire vertex.
                     if _key(anchor) in blocked or not _vertex_clear(router, anchor):
                         continue
-                    span1_boxes = (
-                        tuple(box for box in boxes if not (box[0] - 1e-6 <= point[0] <= box[2] + 1e-6 and box[1] - 1e-6 <= point[1] <= box[3] + 1e-6))
-                        if boxes is not None else None
-                    )
-                    if not _span_free(router, point, corner, blocked, span1_boxes, wire=False):
+                    if not _span_free(router, point, corner, blocked, boxes, wire=False):
                         continue
                     if not _close(jog, 0.0):
                         if not _vertex_clear(router, corner):
