@@ -1,0 +1,3082 @@
+{
+  "schema": "boardwise-mcu-pinmap-audit/v1",
+  "task": "d3-mcu-pinmap-1223",
+  "baseSha": "774df9879b284ec9a98aeaaf2d5e97fe765c59b3",
+  "readOnly": true,
+  "onlineProbe": {
+    "daemonPort": 61190,
+    "tcpListenFound": false,
+    "schComponentPinsNewMeasurement": "not performed: no listener on 61190 at check time; daemon was not started",
+    "historicalRecordsOnly": true
+  },
+  "actualMcu": {
+    "partNumber": "STM32G431RBT6",
+    "lcsc": "C431633",
+    "package": "LQFP-64",
+    "footprintName": "LQFP-64_L10.0-W10.0-P0.50-LS12.0-BL",
+    "pinCount": 64,
+    "notCh32V203C8T6": "All authoritative records identify STM32G431RBT6 / LCSC C431633 / 64-pin LQFP-64. No record in 068I/717A or archived 068D inputs names CH32V203C8T6."
+  },
+  "sources": [
+    {
+      "id": "official_symbol_container_smart_pillbox",
+      "kind": "eprj2-sqlite-symbol-decode",
+      "path": "E:/boardwise/blocklib/sources/smart_pillbox.eprj2",
+      "sha256": "c8b10b230e07af79351a2bf0672a2b99cf359b4d97df3ad732ee720e6e3d2f22",
+      "bytes": 1495040,
+      "deviceUuid": "5e4a0990f2724854a5aecae3ccb52c80",
+      "libraryUuid": null,
+      "symbolUuid": "a0b9236b919a46789b4ff99d5a9f05d9",
+      "symbolRef": "stm32g431rbt6",
+      "partNumber": "STM32G431RBT6",
+      "manufacturer": "ST(意法半导体)",
+      "lcsc": "C431633",
+      "package": "LQFP-64(10x10)",
+      "footprintName": "LQFP-64_L10.0-W10.0-P0.50-LS12.0-BL",
+      "pinCount": 64,
+      "hasPinTable": true,
+      "evidenceGrade": "historical local library record decoded read-only in this batch (offline, not live host)",
+      "identityBasis": "SQLite devices/attributes/components inside blocklib/sources/smart_pillbox.eprj2; SQLite opened mode=ro",
+      "symbolDocSha256": "7d9f33ff41a507b82dc463655cc0cd05a0669df18404502ec6c309a30628f3da"
+    },
+    {
+      "id": "live_547_profile",
+      "kind": "boardwise-symbol-profile-measured",
+      "path": "E:/boardwise/evidence/547/g4/live/profiles/profiles.json",
+      "sha256": "03deb163340cd5454b52b1e519e5c337958acf674a0cb144c4594f08a378526b",
+      "bytes": 35114,
+      "deviceUuid": "8955b7926e45494db2bb3d3bb3c0e631",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "symbolUuid": null,
+      "symbolRef": "MCU-STM32G431RBT6",
+      "partNumber": "STM32G431RBT6",
+      "lcsc": "C431633",
+      "package": "LQFP-64 (cross-referenced by LCSC C431633 metadata; not stated in live source string)",
+      "pinCount": 64,
+      "hasPinTable": true,
+      "evidenceGrade": "historical live host readback record (547G4D, sch.component_pins + sch.geometry bboxIds); not a new measurement in this batch",
+      "source": "547G4D live calibration: device STM32G431RBT6 (uuid 8955b7926e45494db2bb3d3bb3c0e631, library 0819f05c4eef4c71ace90d822a990e87, LCSC C431633, MPN STM32G431RBT6) placed at {'x': 300, 'y': 420, 'rotation': 0}; sch.component_pins + sch.geometry(bboxIds) on page eb22558f9f36db43",
+      "notes": [
+        "measured, not copied from a datasheet or from the offline library decode"
+      ]
+    },
+    {
+      "id": "archive_068d_profile",
+      "kind": "boardwise-symbol-profile-measured-archived",
+      "path": "E:/boardwise/evidence/sch-parity-1220/modules/exact_run/inputs/mcu/profiles.json",
+      "sha256": "ab60c1871eb6513b48ae5b69e331711eff79b9110ef90cdb72013ec753ad7c3c",
+      "bytes": 33570,
+      "deviceUuid": null,
+      "libraryUuid": null,
+      "symbolUuid": null,
+      "symbolRef": "STM32G431RBT6",
+      "title": "STM32G431RBT6 LQFP-64",
+      "partNumber": "STM32G431RBT6",
+      "lcsc": "C431633",
+      "package": "LQFP-64",
+      "pinCount": 64,
+      "hasPinTable": true,
+      "evidenceGrade": "historical live measured record embedded in archived 068D input (source field: measured on live host 2026-12-05, LCSC C431633); original .tmp_068d1 scratch path is gone",
+      "source": "measured on the live host 2026-12-05: LCSC C431633 placed at (700,380) on scratch page 4d63c511cd4ec7ae of project test v4 (primitive 7b333f22c0656b7a); tips from sch.component_pins (offsets from the part origin), body from the host's own sch.geometry bboxIds, stroke included",
+      "notes": [
+        "measured live 2026-12-05 by the smart-door-lock drawing batch; the scratch page is deleted after the read-back, so these numbers are the host's own answer for this LCSC device in the upright pose"
+      ]
+    },
+    {
+      "id": "archive_068d_circuit",
+      "kind": "boardwise-circuit-spec",
+      "path": "E:/boardwise/evidence/sch-parity-1220/modules/exact_run/inputs/mcu/circuit.json",
+      "sha256": "30a1c88c46372f92f32230d08b0e7d25878aa5df51799d5d326e67db181c70f3",
+      "bytes": 1500,
+      "deviceUuid": null,
+      "libraryUuid": null,
+      "symbolUuid": null,
+      "symbolRef": "STM32G431RBT6",
+      "partNumber": "STM32G431RBT6",
+      "lcsc": null,
+      "package": null,
+      "pinCount": null,
+      "hasPinTable": false,
+      "evidenceGrade": "archived source netlist (the input that declares U1.12 on BOOT0_N)",
+      "presentationSha256": "b674f88b48f9fd7a62f74832b786b6e65e7faaad390944c2aea010a3a9fd1234",
+      "presentationBytes": 812
+    },
+    {
+      "id": "mcu_synthetic_fixture_profile",
+      "kind": "boardwise-symbol-profile-synthetic-sanitized",
+      "path": "E:/boardwise/.tmp_wt/d3-mcu-pinmap-1223/tests/fixtures/mcu_synthetic/profiles.json",
+      "sha256": "961531c16022df82b40b15d16481ea0b6abd4ae2325880d6209b87ab92bcd553",
+      "bytes": 13650,
+      "deviceUuid": null,
+      "libraryUuid": null,
+      "symbolUuid": null,
+      "symbolRef": "SYN-U-64P",
+      "title": "Synthetic 64-pin MCU symbol",
+      "partNumber": null,
+      "lcsc": null,
+      "package": null,
+      "pinCount": 64,
+      "hasPinTable": true,
+      "evidenceGrade": "checked-in synthetic fixture; sanitized geometry/names only, not an official identity source",
+      "source": "",
+      "circuitSha256": "e2ceaccd64a8dd6c20666a9fcf104eedae8f9871b368ad1b294d3a40992dd569"
+    },
+    {
+      "id": "derived_decode_evidence_547_facts",
+      "kind": "previously-derived-symbol-decode-json",
+      "path": "E:/boardwise/evidence/547/g4/facts/symbol-pins.json",
+      "sha256": "40fca3d0495ceb311186b451d20cebd4409a9b305ba5d46d4732d7d427002049",
+      "bytes": 32367,
+      "deviceUuid": "5e4a0990f2724854a5aecae3ccb52c80",
+      "libraryUuid": null,
+      "symbolUuid": "a0b9236b919a46789b4ff99d5a9f05d9",
+      "symbolRef": "stm32g431rbt6",
+      "partNumber": "STM32G431RBT6",
+      "lcsc": null,
+      "package": null,
+      "pinCount": 64,
+      "hasPinTable": true,
+      "evidenceGrade": "derived historical evidence; this probe re-decoded the container and confirmed every pin field agrees",
+      "agreesWithFreshContainerDecode": true
+    },
+    {
+      "id": "blocklib_parts_metadata",
+      "kind": "part-library-metadata-json",
+      "path": "E:/boardwise/blocklib/parts.json",
+      "sha256": "e1db45afd69b2416aaafaebc6db0f2123363ff3326820c15fa3a1b8e3752b72a",
+      "bytes": 200482,
+      "deviceUuid": "8955b7926e45494db2bb3d3bb3c0e631",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "symbolUuid": null,
+      "symbolRef": "STM32G431RBT6",
+      "partNumber": "STM32G431RBT6",
+      "manufacturer": "ST(意法半导体)",
+      "lcsc": "C431633",
+      "package": "LQFP-64",
+      "footprintName": "LQFP-64_L10.0-W10.0-P0.50-LS12.0-BL",
+      "pinCount": null,
+      "hasPinTable": false,
+      "evidenceGrade": "metadata cross-reference only (LCSC part, UUIDs, footprint, datasheet); no pin table in this record",
+      "datasheetUrl": "https://item.szlcsc.com/datasheet/STM32G431RBT6/428111.html",
+      "footprintNameVerified": true
+    }
+  ],
+  "pinsBySource": {
+    "official_symbol_container_smart_pillbox": {
+      "1": {
+        "name": "VBAT",
+        "direction": "left",
+        "x": -95,
+        "y": 155,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e5",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "2": {
+        "name": "PC13",
+        "direction": "left",
+        "x": -95,
+        "y": 145,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e9",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "3": {
+        "name": "PC14-OSC32_IN",
+        "direction": "left",
+        "x": -95,
+        "y": 135,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e13",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "4": {
+        "name": "PC15-OSC32_OUT",
+        "direction": "left",
+        "x": -95,
+        "y": 125,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e17",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "5": {
+        "name": "PF0-OSC_IN",
+        "direction": "left",
+        "x": -95,
+        "y": 115,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e21",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "6": {
+        "name": "PF1-OSC_OUT",
+        "direction": "left",
+        "x": -95,
+        "y": 105,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e25",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "7": {
+        "name": "PG10-NRST",
+        "direction": "left",
+        "x": -95,
+        "y": 95,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e29",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "8": {
+        "name": "PC0",
+        "direction": "left",
+        "x": -95,
+        "y": 85,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e33",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "9": {
+        "name": "PC1",
+        "direction": "left",
+        "x": -95,
+        "y": 75,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e37",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "10": {
+        "name": "PC2",
+        "direction": "left",
+        "x": -95,
+        "y": 65,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e41",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "11": {
+        "name": "PC3",
+        "direction": "left",
+        "x": -95,
+        "y": 55,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e45",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "12": {
+        "name": "PA0",
+        "direction": "left",
+        "x": -95,
+        "y": 45,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e49",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "13": {
+        "name": "PA1",
+        "direction": "left",
+        "x": -95,
+        "y": 35,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e53",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "14": {
+        "name": "PA2",
+        "direction": "left",
+        "x": -95,
+        "y": 25,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e57",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "15": {
+        "name": "VSS",
+        "direction": "left",
+        "x": -95,
+        "y": 15,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e61",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "16": {
+        "name": "VDD",
+        "direction": "left",
+        "x": -95,
+        "y": 5,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e65",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "17": {
+        "name": "PA3",
+        "direction": "left",
+        "x": -95,
+        "y": -5,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e69",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "18": {
+        "name": "PA4",
+        "direction": "left",
+        "x": -95,
+        "y": -15,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e73",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "19": {
+        "name": "PA5",
+        "direction": "left",
+        "x": -95,
+        "y": -25,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e77",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "20": {
+        "name": "PA6",
+        "direction": "left",
+        "x": -95,
+        "y": -35,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e81",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "21": {
+        "name": "PA7",
+        "direction": "left",
+        "x": -95,
+        "y": -45,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e85",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "22": {
+        "name": "PC4",
+        "direction": "left",
+        "x": -95,
+        "y": -55,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e89",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "23": {
+        "name": "PC5",
+        "direction": "left",
+        "x": -95,
+        "y": -65,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e93",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "24": {
+        "name": "PB0",
+        "direction": "left",
+        "x": -95,
+        "y": -75,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e97",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "25": {
+        "name": "PB1",
+        "direction": "left",
+        "x": -95,
+        "y": -85,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e101",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "26": {
+        "name": "PB2",
+        "direction": "left",
+        "x": -95,
+        "y": -95,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e105",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "27": {
+        "name": "VSSA",
+        "direction": "left",
+        "x": -95,
+        "y": -105,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e109",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "28": {
+        "name": "VREF+",
+        "direction": "left",
+        "x": -95,
+        "y": -115,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e113",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "29": {
+        "name": "VDDA",
+        "direction": "left",
+        "x": -95,
+        "y": -125,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e117",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "30": {
+        "name": "PB10",
+        "direction": "left",
+        "x": -95,
+        "y": -135,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e121",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "31": {
+        "name": "VSS",
+        "direction": "left",
+        "x": -95,
+        "y": -145,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e125",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "32": {
+        "name": "VDD",
+        "direction": "left",
+        "x": -95,
+        "y": -155,
+        "length": 10,
+        "rot": 0,
+        "primitiveId": "e129",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "33": {
+        "name": "PB11",
+        "direction": "right",
+        "x": 95,
+        "y": -155,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e133",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "34": {
+        "name": "PB12",
+        "direction": "right",
+        "x": 95,
+        "y": -145,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e137",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "35": {
+        "name": "PB13",
+        "direction": "right",
+        "x": 95,
+        "y": -135,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e141",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "36": {
+        "name": "PB14",
+        "direction": "right",
+        "x": 95,
+        "y": -125,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e145",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "37": {
+        "name": "PB15",
+        "direction": "right",
+        "x": 95,
+        "y": -115,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e149",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "38": {
+        "name": "PC6",
+        "direction": "right",
+        "x": 95,
+        "y": -105,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e153",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "39": {
+        "name": "PC7",
+        "direction": "right",
+        "x": 95,
+        "y": -95,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e157",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "40": {
+        "name": "PC8",
+        "direction": "right",
+        "x": 95,
+        "y": -85,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e161",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "41": {
+        "name": "PC9",
+        "direction": "right",
+        "x": 95,
+        "y": -75,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e165",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "42": {
+        "name": "PA8",
+        "direction": "right",
+        "x": 95,
+        "y": -65,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e169",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "43": {
+        "name": "PA9",
+        "direction": "right",
+        "x": 95,
+        "y": -55,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e173",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "44": {
+        "name": "PA10",
+        "direction": "right",
+        "x": 95,
+        "y": -45,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e177",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "45": {
+        "name": "PA11",
+        "direction": "right",
+        "x": 95,
+        "y": -35,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e181",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "46": {
+        "name": "PA12",
+        "direction": "right",
+        "x": 95,
+        "y": -25,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e185",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "47": {
+        "name": "VSS",
+        "direction": "right",
+        "x": 95,
+        "y": -15,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e189",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "48": {
+        "name": "VDD",
+        "direction": "right",
+        "x": 95,
+        "y": -5,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e193",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "49": {
+        "name": "PA13",
+        "direction": "right",
+        "x": 95,
+        "y": 5,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e197",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "50": {
+        "name": "PA14",
+        "direction": "right",
+        "x": 95,
+        "y": 15,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e201",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "51": {
+        "name": "PA15",
+        "direction": "right",
+        "x": 95,
+        "y": 25,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e205",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "52": {
+        "name": "PC10",
+        "direction": "right",
+        "x": 95,
+        "y": 35,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e209",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "53": {
+        "name": "PC11",
+        "direction": "right",
+        "x": 95,
+        "y": 45,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e213",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "54": {
+        "name": "PC12",
+        "direction": "right",
+        "x": 95,
+        "y": 55,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e217",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "55": {
+        "name": "PD2",
+        "direction": "right",
+        "x": 95,
+        "y": 65,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e221",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "56": {
+        "name": "PB3",
+        "direction": "right",
+        "x": 95,
+        "y": 75,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e225",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "57": {
+        "name": "PB4",
+        "direction": "right",
+        "x": 95,
+        "y": 85,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e229",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "58": {
+        "name": "PB5",
+        "direction": "right",
+        "x": 95,
+        "y": 95,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e233",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "59": {
+        "name": "PB6",
+        "direction": "right",
+        "x": 95,
+        "y": 105,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e237",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "60": {
+        "name": "PB7",
+        "direction": "right",
+        "x": 95,
+        "y": 115,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e241",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "61": {
+        "name": "PB8-BOOT0",
+        "direction": "right",
+        "x": 95,
+        "y": 125,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e245",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "62": {
+        "name": "PB9",
+        "direction": "right",
+        "x": 95,
+        "y": 135,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e249",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "63": {
+        "name": "VSS",
+        "direction": "right",
+        "x": 95,
+        "y": 145,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e253",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      },
+      "64": {
+        "name": "VDD",
+        "direction": "right",
+        "x": 95,
+        "y": 155,
+        "length": 10,
+        "rot": 180,
+        "primitiveId": "e257",
+        "directionSource": "derived in this probe from raw PIN rotation via symbolprofile.PIN_ROTATION_DIRECTIONS"
+      }
+    },
+    "live_547_profile": {
+      "1": {
+        "name": "VBAT",
+        "direction": "left",
+        "tip": [
+          -95,
+          155
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "2": {
+        "name": "PC13",
+        "direction": "left",
+        "tip": [
+          -95,
+          145
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "3": {
+        "name": "PC14-OSC32_IN",
+        "direction": "left",
+        "tip": [
+          -95,
+          135
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "4": {
+        "name": "PC15-OSC32_OUT",
+        "direction": "left",
+        "tip": [
+          -95,
+          125
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "5": {
+        "name": "PF0-OSC_IN",
+        "direction": "left",
+        "tip": [
+          -95,
+          115
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "6": {
+        "name": "PF1-OSC_OUT",
+        "direction": "left",
+        "tip": [
+          -95,
+          105
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "7": {
+        "name": "PG10-NRST",
+        "direction": "left",
+        "tip": [
+          -95,
+          95
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "8": {
+        "name": "PC0",
+        "direction": "left",
+        "tip": [
+          -95,
+          85
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "9": {
+        "name": "PC1",
+        "direction": "left",
+        "tip": [
+          -95,
+          75
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "10": {
+        "name": "PC2",
+        "direction": "left",
+        "tip": [
+          -95,
+          65
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "11": {
+        "name": "PC3",
+        "direction": "left",
+        "tip": [
+          -95,
+          55
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "12": {
+        "name": "PA0",
+        "direction": "left",
+        "tip": [
+          -95,
+          45
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "13": {
+        "name": "PA1",
+        "direction": "left",
+        "tip": [
+          -95,
+          35
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "14": {
+        "name": "PA2",
+        "direction": "left",
+        "tip": [
+          -95,
+          25
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "15": {
+        "name": "VSS",
+        "direction": "left",
+        "tip": [
+          -95,
+          15
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "16": {
+        "name": "VDD",
+        "direction": "left",
+        "tip": [
+          -95,
+          5
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "17": {
+        "name": "PA3",
+        "direction": "left",
+        "tip": [
+          -95,
+          -5
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "18": {
+        "name": "PA4",
+        "direction": "left",
+        "tip": [
+          -95,
+          -15
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "19": {
+        "name": "PA5",
+        "direction": "left",
+        "tip": [
+          -95,
+          -25
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "20": {
+        "name": "PA6",
+        "direction": "left",
+        "tip": [
+          -95,
+          -35
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "21": {
+        "name": "PA7",
+        "direction": "left",
+        "tip": [
+          -95,
+          -45
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "22": {
+        "name": "PC4",
+        "direction": "left",
+        "tip": [
+          -95,
+          -55
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "23": {
+        "name": "PC5",
+        "direction": "left",
+        "tip": [
+          -95,
+          -65
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "24": {
+        "name": "PB0",
+        "direction": "left",
+        "tip": [
+          -95,
+          -75
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "25": {
+        "name": "PB1",
+        "direction": "left",
+        "tip": [
+          -95,
+          -85
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "26": {
+        "name": "PB2",
+        "direction": "left",
+        "tip": [
+          -95,
+          -95
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "27": {
+        "name": "VSSA",
+        "direction": "left",
+        "tip": [
+          -95,
+          -105
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "28": {
+        "name": "VREF+",
+        "direction": "left",
+        "tip": [
+          -95,
+          -115
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "29": {
+        "name": "VDDA",
+        "direction": "left",
+        "tip": [
+          -95,
+          -125
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "30": {
+        "name": "PB10",
+        "direction": "left",
+        "tip": [
+          -95,
+          -135
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "31": {
+        "name": "VSS",
+        "direction": "left",
+        "tip": [
+          -95,
+          -145
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "32": {
+        "name": "VDD",
+        "direction": "left",
+        "tip": [
+          -95,
+          -155
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "33": {
+        "name": "PB11",
+        "direction": "right",
+        "tip": [
+          95,
+          -155
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "34": {
+        "name": "PB12",
+        "direction": "right",
+        "tip": [
+          95,
+          -145
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "35": {
+        "name": "PB13",
+        "direction": "right",
+        "tip": [
+          95,
+          -135
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "36": {
+        "name": "PB14",
+        "direction": "right",
+        "tip": [
+          95,
+          -125
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "37": {
+        "name": "PB15",
+        "direction": "right",
+        "tip": [
+          95,
+          -115
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "38": {
+        "name": "PC6",
+        "direction": "right",
+        "tip": [
+          95,
+          -105
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "39": {
+        "name": "PC7",
+        "direction": "right",
+        "tip": [
+          95,
+          -95
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "40": {
+        "name": "PC8",
+        "direction": "right",
+        "tip": [
+          95,
+          -85
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "41": {
+        "name": "PC9",
+        "direction": "right",
+        "tip": [
+          95,
+          -75
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "42": {
+        "name": "PA8",
+        "direction": "right",
+        "tip": [
+          95,
+          -65
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "43": {
+        "name": "PA9",
+        "direction": "right",
+        "tip": [
+          95,
+          -55
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "44": {
+        "name": "PA10",
+        "direction": "right",
+        "tip": [
+          95,
+          -45
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "45": {
+        "name": "PA11",
+        "direction": "right",
+        "tip": [
+          95,
+          -35
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "46": {
+        "name": "PA12",
+        "direction": "right",
+        "tip": [
+          95,
+          -25
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "47": {
+        "name": "VSS",
+        "direction": "right",
+        "tip": [
+          95,
+          -15
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "48": {
+        "name": "VDD",
+        "direction": "right",
+        "tip": [
+          95,
+          -5
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "49": {
+        "name": "PA13",
+        "direction": "right",
+        "tip": [
+          95,
+          5
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "50": {
+        "name": "PA14",
+        "direction": "right",
+        "tip": [
+          95,
+          15
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "51": {
+        "name": "PA15",
+        "direction": "right",
+        "tip": [
+          95,
+          25
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "52": {
+        "name": "PC10",
+        "direction": "right",
+        "tip": [
+          95,
+          35
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "53": {
+        "name": "PC11",
+        "direction": "right",
+        "tip": [
+          95,
+          45
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "54": {
+        "name": "PC12",
+        "direction": "right",
+        "tip": [
+          95,
+          55
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "55": {
+        "name": "PD2",
+        "direction": "right",
+        "tip": [
+          95,
+          65
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "56": {
+        "name": "PB3",
+        "direction": "right",
+        "tip": [
+          95,
+          75
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "57": {
+        "name": "PB4",
+        "direction": "right",
+        "tip": [
+          95,
+          85
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "58": {
+        "name": "PB5",
+        "direction": "right",
+        "tip": [
+          95,
+          95
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "59": {
+        "name": "PB6",
+        "direction": "right",
+        "tip": [
+          95,
+          105
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "60": {
+        "name": "PB7",
+        "direction": "right",
+        "tip": [
+          95,
+          115
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "61": {
+        "name": "PB8-BOOT0",
+        "direction": "right",
+        "tip": [
+          95,
+          125
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "62": {
+        "name": "PB9",
+        "direction": "right",
+        "tip": [
+          95,
+          135
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "63": {
+        "name": "VSS",
+        "direction": "right",
+        "tip": [
+          95,
+          145
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      },
+      "64": {
+        "name": "VDD",
+        "direction": "right",
+        "tip": [
+          95,
+          155
+        ],
+        "length": 10,
+        "directionSource": "body-box"
+      }
+    },
+    "archive_068d_profile": {
+      "1": {
+        "name": "VBAT",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          155.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "2": {
+        "name": "PC13",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          145.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "3": {
+        "name": "PC14-OSC32_IN",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          135.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "4": {
+        "name": "PC15-OSC32_OUT",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          125.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "5": {
+        "name": "PF0-OSC_IN",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          115.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "6": {
+        "name": "PF1-OSC_OUT",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          105.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "7": {
+        "name": "PG10-NRST",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          95.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "8": {
+        "name": "PC0",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          85.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "9": {
+        "name": "PC1",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          75.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "10": {
+        "name": "PC2",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          65.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "11": {
+        "name": "PC3",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          55.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "12": {
+        "name": "PA0",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          45.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "13": {
+        "name": "PA1",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          35.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "14": {
+        "name": "PA2",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          25.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "15": {
+        "name": "VSS",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          15.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "16": {
+        "name": "VDD",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          5.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "17": {
+        "name": "PA3",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -5.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "18": {
+        "name": "PA4",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -15.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "19": {
+        "name": "PA5",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -25.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "20": {
+        "name": "PA6",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -35.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "21": {
+        "name": "PA7",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -45.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "22": {
+        "name": "PC4",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -55.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "23": {
+        "name": "PC5",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -65.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "24": {
+        "name": "PB0",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -75.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "25": {
+        "name": "PB1",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -85.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "26": {
+        "name": "PB2",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -95.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "27": {
+        "name": "VSSA",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -105.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "28": {
+        "name": "VREF+",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -115.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "29": {
+        "name": "VDDA",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -125.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "30": {
+        "name": "PB10",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -135.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "31": {
+        "name": "VSS",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -145.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "32": {
+        "name": "VDD",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -155.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "33": {
+        "name": "PB11",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -155.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "34": {
+        "name": "PB12",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -145.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "35": {
+        "name": "PB13",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -135.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "36": {
+        "name": "PB14",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -125.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "37": {
+        "name": "PB15",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -115.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "38": {
+        "name": "PC6",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -105.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "39": {
+        "name": "PC7",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -95.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "40": {
+        "name": "PC8",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -85.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "41": {
+        "name": "PC9",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -75.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "42": {
+        "name": "PA8",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -65.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "43": {
+        "name": "PA9",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -55.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "44": {
+        "name": "PA10",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -45.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "45": {
+        "name": "PA11",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -35.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "46": {
+        "name": "PA12",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -25.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "47": {
+        "name": "VSS",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -15.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "48": {
+        "name": "VDD",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -5.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "49": {
+        "name": "PA13",
+        "direction": "right",
+        "tip": [
+          95.0,
+          5.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "50": {
+        "name": "PA14",
+        "direction": "right",
+        "tip": [
+          95.0,
+          15.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "51": {
+        "name": "PA15",
+        "direction": "right",
+        "tip": [
+          95.0,
+          25.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "52": {
+        "name": "PC10",
+        "direction": "right",
+        "tip": [
+          95.0,
+          35.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "53": {
+        "name": "PC11",
+        "direction": "right",
+        "tip": [
+          95.0,
+          45.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "54": {
+        "name": "PC12",
+        "direction": "right",
+        "tip": [
+          95.0,
+          55.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "55": {
+        "name": "PD2",
+        "direction": "right",
+        "tip": [
+          95.0,
+          65.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "56": {
+        "name": "PB3",
+        "direction": "right",
+        "tip": [
+          95.0,
+          75.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "57": {
+        "name": "PB4",
+        "direction": "right",
+        "tip": [
+          95.0,
+          85.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "58": {
+        "name": "PB5",
+        "direction": "right",
+        "tip": [
+          95.0,
+          95.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "59": {
+        "name": "PB6",
+        "direction": "right",
+        "tip": [
+          95.0,
+          105.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "60": {
+        "name": "PB7",
+        "direction": "right",
+        "tip": [
+          95.0,
+          115.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "61": {
+        "name": "PB8-BOOT0",
+        "direction": "right",
+        "tip": [
+          95.0,
+          125.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "62": {
+        "name": "PB9",
+        "direction": "right",
+        "tip": [
+          95.0,
+          135.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "63": {
+        "name": "VSS",
+        "direction": "right",
+        "tip": [
+          95.0,
+          145.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      },
+      "64": {
+        "name": "VDD",
+        "direction": "right",
+        "tip": [
+          95.0,
+          155.0
+        ],
+        "length": 10.0,
+        "directionSource": "body-box"
+      }
+    },
+    "mcu_synthetic_fixture_profile": {
+      "1": {
+        "name": "VBAT",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          155.0
+        ],
+        "length": 10.0
+      },
+      "2": {
+        "name": "PC13",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          145.0
+        ],
+        "length": 10.0
+      },
+      "3": {
+        "name": "PC14-OSC32_IN",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          135.0
+        ],
+        "length": 10.0
+      },
+      "4": {
+        "name": "PC15-OSC32_OUT",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          125.0
+        ],
+        "length": 10.0
+      },
+      "5": {
+        "name": "PF0-OSC_IN",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          115.0
+        ],
+        "length": 10.0
+      },
+      "6": {
+        "name": "PF1-OSC_OUT",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          105.0
+        ],
+        "length": 10.0
+      },
+      "7": {
+        "name": "PG10-NRST",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          95.0
+        ],
+        "length": 10.0
+      },
+      "8": {
+        "name": "PC0",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          85.0
+        ],
+        "length": 10.0
+      },
+      "9": {
+        "name": "PC1",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          75.0
+        ],
+        "length": 10.0
+      },
+      "10": {
+        "name": "PC2",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          65.0
+        ],
+        "length": 10.0
+      },
+      "11": {
+        "name": "PC3",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          55.0
+        ],
+        "length": 10.0
+      },
+      "12": {
+        "name": "PA0",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          45.0
+        ],
+        "length": 10.0
+      },
+      "13": {
+        "name": "PA1",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          35.0
+        ],
+        "length": 10.0
+      },
+      "14": {
+        "name": "PA2",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          25.0
+        ],
+        "length": 10.0
+      },
+      "15": {
+        "name": "VSS",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          15.0
+        ],
+        "length": 10.0
+      },
+      "16": {
+        "name": "VDD",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          5.0
+        ],
+        "length": 10.0
+      },
+      "17": {
+        "name": "PA3",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -5.0
+        ],
+        "length": 10.0
+      },
+      "18": {
+        "name": "PA4",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -15.0
+        ],
+        "length": 10.0
+      },
+      "19": {
+        "name": "PA5",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -25.0
+        ],
+        "length": 10.0
+      },
+      "20": {
+        "name": "PA6",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -35.0
+        ],
+        "length": 10.0
+      },
+      "21": {
+        "name": "PA7",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -45.0
+        ],
+        "length": 10.0
+      },
+      "22": {
+        "name": "PC4",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -55.0
+        ],
+        "length": 10.0
+      },
+      "23": {
+        "name": "PC5",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -65.0
+        ],
+        "length": 10.0
+      },
+      "24": {
+        "name": "PB0",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -75.0
+        ],
+        "length": 10.0
+      },
+      "25": {
+        "name": "PB1",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -85.0
+        ],
+        "length": 10.0
+      },
+      "26": {
+        "name": "PB2",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -95.0
+        ],
+        "length": 10.0
+      },
+      "27": {
+        "name": "VSSA",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -105.0
+        ],
+        "length": 10.0
+      },
+      "28": {
+        "name": "VREF+",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -115.0
+        ],
+        "length": 10.0
+      },
+      "29": {
+        "name": "VDDA",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -125.0
+        ],
+        "length": 10.0
+      },
+      "30": {
+        "name": "PB10",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -135.0
+        ],
+        "length": 10.0
+      },
+      "31": {
+        "name": "VSS",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -145.0
+        ],
+        "length": 10.0
+      },
+      "32": {
+        "name": "VDD",
+        "direction": "left",
+        "tip": [
+          -95.0,
+          -155.0
+        ],
+        "length": 10.0
+      },
+      "33": {
+        "name": "PB11",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -155.0
+        ],
+        "length": 10.0
+      },
+      "34": {
+        "name": "PB12",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -145.0
+        ],
+        "length": 10.0
+      },
+      "35": {
+        "name": "PB13",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -135.0
+        ],
+        "length": 10.0
+      },
+      "36": {
+        "name": "PB14",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -125.0
+        ],
+        "length": 10.0
+      },
+      "37": {
+        "name": "PB15",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -115.0
+        ],
+        "length": 10.0
+      },
+      "38": {
+        "name": "PC6",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -105.0
+        ],
+        "length": 10.0
+      },
+      "39": {
+        "name": "PC7",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -95.0
+        ],
+        "length": 10.0
+      },
+      "40": {
+        "name": "PC8",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -85.0
+        ],
+        "length": 10.0
+      },
+      "41": {
+        "name": "PC9",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -75.0
+        ],
+        "length": 10.0
+      },
+      "42": {
+        "name": "PA8",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -65.0
+        ],
+        "length": 10.0
+      },
+      "43": {
+        "name": "PA9",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -55.0
+        ],
+        "length": 10.0
+      },
+      "44": {
+        "name": "PA10",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -45.0
+        ],
+        "length": 10.0
+      },
+      "45": {
+        "name": "PA11",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -35.0
+        ],
+        "length": 10.0
+      },
+      "46": {
+        "name": "PA12",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -25.0
+        ],
+        "length": 10.0
+      },
+      "47": {
+        "name": "VSS",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -15.0
+        ],
+        "length": 10.0
+      },
+      "48": {
+        "name": "VDD",
+        "direction": "right",
+        "tip": [
+          95.0,
+          -5.0
+        ],
+        "length": 10.0
+      },
+      "49": {
+        "name": "PA13",
+        "direction": "right",
+        "tip": [
+          95.0,
+          5.0
+        ],
+        "length": 10.0
+      },
+      "50": {
+        "name": "PA14",
+        "direction": "right",
+        "tip": [
+          95.0,
+          15.0
+        ],
+        "length": 10.0
+      },
+      "51": {
+        "name": "PA15",
+        "direction": "right",
+        "tip": [
+          95.0,
+          25.0
+        ],
+        "length": 10.0
+      },
+      "52": {
+        "name": "PC10",
+        "direction": "right",
+        "tip": [
+          95.0,
+          35.0
+        ],
+        "length": 10.0
+      },
+      "53": {
+        "name": "PC11",
+        "direction": "right",
+        "tip": [
+          95.0,
+          45.0
+        ],
+        "length": 10.0
+      },
+      "54": {
+        "name": "PC12",
+        "direction": "right",
+        "tip": [
+          95.0,
+          55.0
+        ],
+        "length": 10.0
+      },
+      "55": {
+        "name": "PD2",
+        "direction": "right",
+        "tip": [
+          95.0,
+          65.0
+        ],
+        "length": 10.0
+      },
+      "56": {
+        "name": "PB3",
+        "direction": "right",
+        "tip": [
+          95.0,
+          75.0
+        ],
+        "length": 10.0
+      },
+      "57": {
+        "name": "PB4",
+        "direction": "right",
+        "tip": [
+          95.0,
+          85.0
+        ],
+        "length": 10.0
+      },
+      "58": {
+        "name": "PB5",
+        "direction": "right",
+        "tip": [
+          95.0,
+          95.0
+        ],
+        "length": 10.0
+      },
+      "59": {
+        "name": "PB6",
+        "direction": "right",
+        "tip": [
+          95.0,
+          105.0
+        ],
+        "length": 10.0
+      },
+      "60": {
+        "name": "PB7",
+        "direction": "right",
+        "tip": [
+          95.0,
+          115.0
+        ],
+        "length": 10.0
+      },
+      "61": {
+        "name": "PB8-BOOT0",
+        "direction": "right",
+        "tip": [
+          95.0,
+          125.0
+        ],
+        "length": 10.0
+      },
+      "62": {
+        "name": "PB9",
+        "direction": "right",
+        "tip": [
+          95.0,
+          135.0
+        ],
+        "length": 10.0
+      },
+      "63": {
+        "name": "VSS",
+        "direction": "right",
+        "tip": [
+          95.0,
+          145.0
+        ],
+        "length": 10.0
+      },
+      "64": {
+        "name": "VDD",
+        "direction": "right",
+        "tip": [
+          95.0,
+          155.0
+        ],
+        "length": 10.0
+      }
+    }
+  },
+  "codePathEvidence": [
+    {
+      "file": "src/boardwise/core/circuitspec.py",
+      "lines": "209-212",
+      "symbol": "SpecNet",
+      "summary": "CircuitSpec members are opaque '<partId>.<pin>' strings; membership is a netlist fact."
+    },
+    {
+      "file": "src/boardwise/core/circuitspec.py",
+      "lines": "640-655",
+      "symbol": "_nets_from",
+      "summary": "Declared net members are parsed by _pin_list into strings and stored, without consulting any SymbolProfile."
+    },
+    {
+      "file": "src/boardwise/core/circuitspec.py",
+      "lines": "1093-1104",
+      "symbol": "_pin_ref",
+      "summary": "Pin reference validation checks only non-empty partId.pin and that the part exists; it never checks pin number/name against a profile."
+    },
+    {
+      "file": "src/boardwise/core/symbolprofile.py",
+      "lines": "136-148",
+      "symbol": "PIN_ROTATION_DIRECTIONS",
+      "summary": "Raw PIN row rotation is tip-toward-body; outward direction is its opposite: 0->left, 90->down, 180->right, 270->up. Explicitly not COMPONENT rotation."
+    },
+    {
+      "file": "src/boardwise/core/symbolprofile.py",
+      "lines": "118-126",
+      "symbol": "DIRECTION_SOURCE_BODY / DIRECTION_SOURCE_PIN",
+      "summary": "Pin direction provenance distinguishes body-box geometry from the PIN record's own rotation."
+    },
+    {
+      "file": "src/boardwise/core/symbolprofile.py",
+      "lines": "1186-1217",
+      "symbol": "_pin_direction",
+      "summary": "If the PIN row states a mappable raw rotation, map via PIN_ROTATION_DIRECTIONS and mark directionSource=pin-record; otherwise derive from tip vs body box and mark body-box."
+    },
+    {
+      "file": "src/boardwise/core/symbolprofile.py",
+      "lines": "1416-1445",
+      "symbol": "_direction",
+      "summary": "Geometry fallback compares tip x/y against body box overshoot; strictly left/right/below/above, farthest overshoot wins; no component pose is read."
+    },
+    {
+      "file": "src/boardwise/core/symbolprofile.py",
+      "lines": "271-301",
+      "symbol": "SymbolPin",
+      "summary": "SymbolPin stores number (primary key), tip, name (display/alias), outward direction + direction_source, length, role fields."
+    },
+    {
+      "file": "src/boardwise/core/symbolprofile.py",
+      "lines": "410-415",
+      "symbol": "SymbolProfile.pin",
+      "summary": "pin(number) looks up strictly by item.number == number."
+    },
+    {
+      "file": "src/boardwise/core/symbolprofile.py",
+      "lines": "1473-1508",
+      "symbol": "_pins_from",
+      "summary": "Profile JSON pins require unique string 'number'; 'name' is optional text; direction is validated as left/right/up/down or empty."
+    },
+    {
+      "file": "src/boardwise/core/symbolprofile.py",
+      "lines": "798-803",
+      "symbol": "role_of_pin",
+      "summary": "Electrical role prefers explicit electricalRole, else falls back to pin NAME lookup; name does not override number identity."
+    },
+    {
+      "file": "src/boardwise/engines/drawcompiler.py",
+      "lines": "4807-4821",
+      "symbol": "_pin_of_token",
+      "summary": "Spec token resolves by NUMBER first (profile.pin(token)), then exact pin.name; no alias segmentation here. '12' therefore resolves to pin number 12 regardless of function label."
+    },
+    {
+      "file": "src/boardwise/engines/drawcompiler.py",
+      "lines": "4824-4829",
+      "symbol": "_posed_tip",
+      "summary": "Placed tip = transform of pin.tip by chosen SymbolPose(rotation, mirror); number/name lookup precedes pose geometry."
+    },
+    {
+      "file": "src/boardwise/engines/drawcompiler.py",
+      "lines": "3665-3673",
+      "symbol": "_part_nets",
+      "summary": "Maps raw spec pin token strings to net ids per part; no semantic check of pin function."
+    },
+    {
+      "file": "src/boardwise/engines/drawcompiler.py",
+      "lines": "12435-12458",
+      "symbol": "_pin_local / _pin_point",
+      "summary": "Pin tip geometry is resolved from the same token -> _pin_of_token -> _posed_tip; page point adds part origin."
+    },
+    {
+      "file": "src/boardwise/engines/drawcompiler.py",
+      "lines": "12788-12824",
+      "symbol": "_pin_escape / _pin_direction",
+      "summary": "Pin-local direction left/right/up/down is mapped to vector; pose rotates/mirrors it to page direction; fallback is normalized posed tip. This is 'side' used for branch routing."
+    },
+    {
+      "file": "src/boardwise/engines/grammar/base.py",
+      "lines": "1166-1178",
+      "symbol": "profile_pin_for",
+      "summary": "Grammar binding also matches number first, then name, and records which matched."
+    },
+    {
+      "file": "src/boardwise/engines/drawapply.py",
+      "lines": "974-994",
+      "symbol": "pin_tokens",
+      "summary": "547F: a profile pin's legal tokens include number, full name, and '-'-split name segments (e.g. PB8-BOOT0 -> PB8, BOOT0) for module_plan/island canonicalization."
+    },
+    {
+      "file": "src/boardwise/engines/drawapply.py",
+      "lines": "997-1030",
+      "symbol": "pin_number_for",
+      "summary": "547F resolves token to physical pin NUMBER: number first, then exact name, then unique alias segment; ambiguous alias refused; the answer is always the number because plan/readback are keyed by number."
+    },
+    {
+      "file": "src/boardwise/engines/drawapply.py",
+      "lines": "1033-1051",
+      "symbol": "_canonical_member",
+      "summary": "Spec member spelling is canonicalized to the resolved physical pin number for island expectations."
+    },
+    {
+      "file": "src/boardwise/engines/v4circuitspec.py",
+      "lines": "24-37",
+      "symbol": "_pin_mismatch",
+      "summary": "Native readback verification keys pins by number and compares name and tip; identity is physical number with name attached."
+    },
+    {
+      "file": "tests/test_068i_signal_shunt.py",
+      "lines": "10-19",
+      "symbol": "_profile",
+      "summary": "068I builds in-memory synthetic profiles via SymbolProfile.from_dict; it does not load any official library file."
+    },
+    {
+      "file": "tests/test_068i_signal_shunt.py",
+      "lines": "22-28",
+      "symbol": "_case",
+      "summary": "Current 068I HOST has 64 synthetic pins: pin 12 is named MODE, pin 61 defaults to IO61, pins 63/64 are VSS/VDD; net STRAP is U7.12 + R8.1 (lines 45-51)."
+    },
+    {
+      "file": "tests/test_068i_signal_shunt.py",
+      "lines": "62-72",
+      "symbol": "_draw",
+      "summary": "Expected wired set adds U7.63 to GND and U7.64 to VCC_3V3 implicitly; 28 wired / 52 unused over a 64-pin synthetic U7 plus 16 passive pins."
+    },
+    {
+      "file": "tests/mcu_synthetic.py",
+      "lines": "28-57",
+      "symbol": "circuit / book",
+      "summary": "717C/F/G/I load checked-in sanitized fixture profiles.json (SYN-U-64P) and substitute shared PWR-OUT as VCC alias; no official library asset is read."
+    },
+    {
+      "file": "tests/fixtures/mcu_synthetic/README.md",
+      "lines": "9-18",
+      "symbol": "Contents",
+      "summary": "Fixture is a deterministic sanitized reduction: symbolRef/title/value synthetic, vendor codes and real device name removed; pin numbers/names/geometry kept."
+    }
+  ],
+  "comparisons": {
+    "authoritativePinMap": {
+      "pinCount": 64,
+      "allFourPinTablesAgreeOnNumberNameDirection": true,
+      "sides": {
+        "left": 32,
+        "right": 32
+      },
+      "specialPins": {
+        "1": {
+          "name": "VBAT",
+          "direction": "left",
+          "tip": [
+            -95.0,
+            155.0
+          ],
+          "length": 10.0,
+          "directionSource": "body-box"
+        },
+        "7": {
+          "name": "PG10-NRST",
+          "direction": "left",
+          "tip": [
+            -95.0,
+            95.0
+          ],
+          "length": 10.0,
+          "directionSource": "body-box"
+        },
+        "12": {
+          "name": "PA0",
+          "direction": "left",
+          "tip": [
+            -95.0,
+            45.0
+          ],
+          "length": 10.0,
+          "directionSource": "body-box"
+        },
+        "15": {
+          "name": "VSS",
+          "direction": "left",
+          "tip": [
+            -95.0,
+            15.0
+          ],
+          "length": 10.0,
+          "directionSource": "body-box"
+        },
+        "16": {
+          "name": "VDD",
+          "direction": "left",
+          "tip": [
+            -95.0,
+            5.0
+          ],
+          "length": 10.0,
+          "directionSource": "body-box"
+        },
+        "27": {
+          "name": "VSSA",
+          "direction": "left",
+          "tip": [
+            -95.0,
+            -105.0
+          ],
+          "length": 10.0,
+          "directionSource": "body-box"
+        },
+        "29": {
+          "name": "VDDA",
+          "direction": "left",
+          "tip": [
+            -95.0,
+            -125.0
+          ],
+          "length": 10.0,
+          "directionSource": "body-box"
+        },
+        "31": {
+          "name": "VSS",
+          "direction": "left",
+          "tip": [
+            -95.0,
+            -145.0
+          ],
+          "length": 10.0,
+          "directionSource": "body-box"
+        },
+        "32": {
+          "name": "VDD",
+          "direction": "left",
+          "tip": [
+            -95.0,
+            -155.0
+          ],
+          "length": 10.0,
+          "directionSource": "body-box"
+        },
+        "47": {
+          "name": "VSS",
+          "direction": "right",
+          "tip": [
+            95.0,
+            -15.0
+          ],
+          "length": 10.0,
+          "directionSource": "body-box"
+        },
+        "48": {
+          "name": "VDD",
+          "direction": "right",
+          "tip": [
+            95.0,
+            -5.0
+          ],
+          "length": 10.0,
+          "directionSource": "body-box"
+        },
+        "61": {
+          "name": "PB8-BOOT0",
+          "direction": "right",
+          "tip": [
+            95.0,
+            125.0
+          ],
+          "length": 10.0,
+          "directionSource": "body-box"
+        },
+        "63": {
+          "name": "VSS",
+          "direction": "right",
+          "tip": [
+            95.0,
+            145.0
+          ],
+          "length": 10.0,
+          "directionSource": "body-box"
+        },
+        "64": {
+          "name": "VDD",
+          "direction": "right",
+          "tip": [
+            95.0,
+            155.0
+          ],
+          "length": 10.0,
+          "directionSource": "body-box"
+        }
+      }
+    },
+    "boot0NetConflict": {
+      "net": "BOOT0_N",
+      "declaredU1Members": [
+        "U1.12"
+      ],
+      "resolvedProfilePinNumber": "12",
+      "resolvedProfilePinName": "PA0",
+      "namedBoot0PinsInProfile": [
+        "61"
+      ],
+      "namedBoot0PinName": "PB8-BOOT0",
+      "namedBoot0PinDeclaredInAnyNet": false,
+      "mismatch": true,
+      "classification": "source-circuit net-label / pin-function conflict: BOOT0_N is wired to physical pin 12 named PA0; the only BOOT0-named profile pin is 61 PB8-BOOT0, absent from every net",
+      "notPackageOrKeyCollision": "Both official-derived sources and the measured profiles agree U1 is a 64-pin symbol; pin 12 is PA0 on all of them. The code correctly resolved token '12' by number."
+    },
+    "implicitSupplyGap": {
+      "profilePins63_64": {
+        "63": "VSS",
+        "64": "VDD"
+      },
+      "declaredInCircuitNets": false,
+      "717APinAuditSource": "evidence/717a_draw/pin-audit.json + prepare.py lines 56-57/91-99 added them as implicit supply in expectations; CircuitSpec did not declare them",
+      "counts": {
+        "profilePinCount": 64,
+        "passivePinCount": 16,
+        "totalPinPoints": 80,
+        "declaredUniqueMembers": 26,
+        "declaredU1Pins": [
+          "7",
+          "12",
+          "15",
+          "16",
+          "27",
+          "29",
+          "31",
+          "32",
+          "47",
+          "48"
+        ],
+        "declaredU1PinCount": 10,
+        "implicitSupplyAddedBy717A": {
+          "U1.63": "GND",
+          "U1.64": "VCC_3V3"
+        },
+        "wiredIncludingImplicit": 28,
+        "unmentionedTotal": 52,
+        "unmentionedU1": 52,
+        "note": "717A profile_pin_count=80 is all pin points (64-pin U1 + 16 passive pins), not an 80-pin MCU; 28 wired = 12 U1 + 16 passive; all 52 unused are U1 pins.",
+        "matches717APinAudit": true
+      }
+    },
+    "currentTest068i": {
+      "partId": "U7",
+      "symbolRef": "HOST",
+      "title": "CONTROLLER-64",
+      "pinCount": 64,
+      "pin12Name": "MODE",
+      "pin61Name": "IO61",
+      "pin63Name": "VSS",
+      "pin64Name": "VDD",
+      "realLibraryLoaded": false,
+      "basis": "tests/test_068i_signal_shunt.py:10-28,45-51,62-72 (ephemeral in-memory profile; not an official asset)"
+    },
+    "fixture717": {
+      "profilePath": "E:/boardwise/.tmp_wt/d3-mcu-pinmap-1223/tests/fixtures/mcu_synthetic/profiles.json",
+      "circuitPath": "E:/boardwise/.tmp_wt/d3-mcu-pinmap-1223/tests/fixtures/mcu_synthetic/circuit.json",
+      "symbolRef": "SYN-U-64P",
+      "pin12Name": "PA0",
+      "pin61Name": "PB8-BOOT0",
+      "boot0Members": [
+        "U1.12",
+        "R2.1"
+      ],
+      "matchesAuthoritativeNamesAndSides": true,
+      "isAuthoritativeIdentity": false
+    },
+    "localCh32V203Search": {
+      "performed": true,
+      "roots": [
+        "E:/boardwise/blocklib",
+        "E:/boardwise/tests/fixtures",
+        "E:/LC Project",
+        "C:/Users/xiangyu/.easyeda",
+        "C:/Users/xiangyu/.easyeda-agent",
+        "C:/Users/xiangyu/AppData/Roaming/jlc-assistant"
+      ],
+      "method": "Get-ChildItem -Recurse -Depth 4 -Filter '*CH32V203*' per root; plus read-only SQLite device-title LIKE '%CH32%' across four blocklib eprj2 containers; blocklib/parts.json and symbols/*.json text search",
+      "filenameHits": 0,
+      "containerDeviceTitleHits": 0,
+      "partsJsonHits": 0,
+      "conclusion": "No local official CH32V203C8T6/CH32V203 Symbol JSON or pin table was found in the bounded roots. README prose mentions CH32V203C8T6 for a board but is not a pin-map source; its package/pin count is not asserted here from memory."
+    }
+  },
+  "verdict": "resolvable",
+  "verdictReason": "Authoritative pin number<->name<->side mapping for the actual MCU (STM32G431RBT6 / C431633 / LQFP-64) is resolved: historical live host readback, the archived live-measured normalized profile, and a fresh read-only decode of the local official-library symbol agree on all 64 pins. The 068I/717A conflict is therefore resolved as a source-circuit member error: BOOT0_N declares U1.12, which is PA0, while the only BOOT0-named pin is U1.61 PB8-BOOT0. It is not a CH32V203C8T6 package mismatch, not an 80-pin MCU count, and not a pin-key lookup bug.",
+  "unresolvedBoundaries": {
+    "circuitIntentResolved": false,
+    "detail": "Whether the intended design should move BOOT0_N to U1.61 or rename/remove the net is the circuit owner's decision. This read-only audit did not edit any circuit, profile, code or test and does not authorize silently rewiring.",
+    "ch32V203C8T6LocalOfficialTableFound": false,
+    "vanishedScratchPath": "The original .tmp_068d1/inputs/mcu/boardwise path named by evidence/717a_draw/prepare.py no longer exists; archived 068D input evidence/sch-parity-1220/modules/exact_run/inputs/mcu is the surviving source-shaped copy and its counts match 717A pin-audit. Byte identity with the vanished scratch path cannot be checked.",
+    "newLiveMeasurement": false
+  }
+}
