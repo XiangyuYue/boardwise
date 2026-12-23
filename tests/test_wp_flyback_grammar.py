@@ -177,3 +177,135 @@ def test_t_c_negative_control_flag_protection_monotonic_and_non_vacuous(monkeypa
     assert pl._flag_room_term(rd_def, pn_d, bx_d).value > 0.0
     _p, rd_def2, _rp_def2, st_d2, pn_d2, bx_d2 = _flag_rung_fixture((100.0, 20.0), switch=False)
     assert pl._flag_room_term(rd_def2, pn_d2, bx_d2).value == 0.0
+
+def _declared_seat_fixture(monkeypatch, cramped=False):
+    import inspect
+    from boardwise.core.presentationspec import PresentationSpec
+    from boardwise.core.symbolprofile import SymbolPin, SymbolPose, SymbolProfile, SymbolText
+    from boardwise.engines import readability as rd
+
+    def mk_text(kind, x, y):
+        kw = {'kind': kind, 'x': float(x), 'y': float(y)}
+        params = inspect.signature(SymbolText).parameters
+        if 'rotation' in params:
+            kw['rotation'] = 0
+        if 'mirror' in params:
+            kw['mirror'] = False
+        return SymbolText(**kw)
+
+    prof = SymbolProfile(
+        symbol_ref='SYN-DECL-TXT', body=(-5.0, -4.0, 5.0, 4.0),
+        pins=[
+            SymbolPin(number='1', name='a', tip=(-10.0, 0.0), direction='left', length=5.0),
+            SymbolPin(number='2', name='b', tip=(10.0, 0.0), direction='right', length=5.0),
+        ],
+        texts=(mk_text('reference', -8.0, 12.0), mk_text('value', -8.0, -22.0)),
+    )
+    far_prof = prof
+    # Pick two origins whose part boxes are disjoint while declared rows overlap.
+    a_ori = (200.0, 200.0)
+    pose = SymbolPose(0, False)
+    tmp_presentation = PresentationSpec.from_dict({'grammarRef': 'flyback'})
+    values = {'A1': 'VAL-A', 'B2': 'VAL-B', 'C3': 'VAL-C'}
+    base_ctx = SimpleNamespace(
+        presentation=tmp_presentation,
+        circuit=SimpleNamespace(part=lambda pid: SimpleNamespace(value=values[pid])),
+        profile=lambda _pid: prof,
+        automatic_pad_rows=frozenset(),
+    )
+    chosen_b = None
+    for dx in range(12, 90, 5):
+        for dy in range(-40, 45, 5):
+            b_ori = (a_ori[0] + dx, a_ori[1] + dy)
+            if dc._overlaps(dc._part_box(prof, pose, a_ori), dc._part_box(prof, pose, b_ori)):
+                continue
+            ra = dc._declared_rows(base_ctx, 'A1', prof, pose, a_ori)
+            rb = dc._declared_rows(base_ctx, 'B2', prof, pose, b_ori)
+            if any(dc._overlaps(x[2], y[2]) for x in ra for y in rb):
+                chosen_b = b_ori
+                break
+        if chosen_b is not None:
+            break
+    assert chosen_b is not None, 'fixture premise: overlapping declared rows exist'
+    origins = {'A1': a_ori, 'B2': chosen_b, 'C3': (600.0, 600.0)}
+    poses = {pid: pose for pid in origins}
+    placed = _placement(origins)
+    placed.poses.update(poses)
+    ctx = SimpleNamespace(
+        presentation=tmp_presentation,
+        circuit=SimpleNamespace(part=lambda pid: SimpleNamespace(value=values[pid])),
+        profile=lambda _pid: prof,
+        automatic_pad_rows=frozenset(),
+    )
+    monkeypatch.setattr(dc, '_panel_text_map', lambda _c, _p: ({}, None))
+    monkeypatch.setattr(dc, '_input_chain_s20_parts', lambda _c: frozenset())
+    monkeypatch.setattr(dc, '_paired_text_groups', lambda _c, _p: {})
+    monkeypatch.setattr(dc, '_series_arm_text_groups', lambda _c, _p: {})
+    walls = []
+    occupied = []
+    for pid in sorted(origins):
+        occupied.append(dc._part_box(prof, poses[pid], origins[pid]))
+        walls.extend(dc._text_walls(prof, poses[pid], origins[pid]))
+    if cramped:
+        bx = dc._part_box(prof, pose, a_ori)
+        walls.extend([
+            (bx[0] - 500.0, bx[1] - 500.0, bx[0], bx[3] + 500.0),
+            (bx[2], bx[1] - 500.0, bx[2] + 500.0, bx[3] + 500.0),
+            (bx[0], bx[1] - 500.0, bx[2], bx[1]),
+            (bx[0], bx[3], bx[2], bx[3] + 500.0),
+        ])
+        # Guarantee declared rows themselves hit a wall so conflict path is forced.
+        walls.append((a_ori[0] - 30.0, a_ori[1] + 10.0, a_ori[0] + 40.0, a_ori[1] + 30.0))
+    declared_all = {}
+    for pid in sorted(origins):
+        declared_all[pid] = dc._declared_rows(ctx, pid, prof, pose, origins[pid])
+    return dc, rd, ctx, placed, occupied, walls, declared_all
+
+
+def test_t_d_conflicting_declared_rows_reseat_without_overlap(monkeypatch):
+    dc, rd, ctx, placed, occupied, walls, declared_all = _declared_seat_fixture(monkeypatch)
+    # Premise: before seating, declared rows really overlap each other.
+    da = [b for _, _, b in declared_all['A1']]
+    db = [b for _, _, b in declared_all['B2']]
+    assert any(dc._overlaps(x, y) for x in da for y in db)
+    out, failure = dc._part_texts(ctx, placed, list(occupied), list(walls))
+    assert failure is None, getattr(failure, 'detail', failure)
+    # No overlap between any pair of emitted text boxes:
+    for i in range(len(out)):
+        for j in range(i + 1, len(out)):
+            assert not dc._overlaps(out[i].bbox, out[j].bbox), (
+                'text boxes still overlap after _part_texts', out[i].text, out[j].text,
+                out[i].bbox, out[j].bbox)
+    # No text lands on another part's drawn body wall:
+    bodies = [dc._body_box(dc._part_box.__globals__['SymbolProfile'] and ctx.profile(p), placed.poses[p], placed.origins[p]) for p in placed.origins]
+    bodies = [b for b in bodies if b is not None]
+    # Every text's non-overlap with neighbour bodies (own body exempt per contract):
+    for t in out:
+        for pid in placed.origins:
+            if pid == t.part_id:
+                continue
+            body = dc._body_box(ctx.profile(pid), placed.poses[pid], placed.origins[pid])
+            if body is not None:
+                assert not dc._overlaps(t.bbox, body), ('foreign body overlap', t.text, pid)
+    # Non-conflicting far part keeps its exact declared anchors (minimal intervention):
+    far_out = sorted([t.bbox for t in out if t.part_id == 'C3'])
+    far_decl = sorted([b for _, _, b in declared_all['C3']])
+    assert far_out == far_decl, ('non-conflicting part moved unnecessarily', far_out, far_decl)
+
+
+def test_t_d_negative_control_no_hidden_text_and_honest_refusal(monkeypatch):
+    dc, rd, ctx, placed, occupied, walls, declared_all = _declared_seat_fixture(monkeypatch)
+    out, failure = dc._part_texts(ctx, placed, list(occupied), list(walls))
+    assert failure is None
+    got = sorted((t.part_id, t.kind, t.text) for t in out)
+    want = sorted((pid, k, txt) for pid, rows in declared_all.items() for k, txt, _ in rows)
+    assert got == want, ('text content/count changed', got, want)
+    assert len(got) == 6
+    # Overlap ruler itself still catches artificial overlap (no ruler tampering):
+    assert dc._overlaps((0.0, 0.0, 10.0, 10.0), (5.0, 5.0, 15.0, 15.0)) is True
+    assert rd._overlap((0.0, 0.0, 10.0, 10.0), (5.0, 5.0, 15.0, 15.0)) is True
+    # Cramped fixture: every side/rung blocked -> honest refusal, never overlap or empty fail:
+    dc2, _rd2, ctx2, placed2, occ2, walls2, _da2 = _declared_seat_fixture(monkeypatch, cramped=True)
+    out2, failure2 = dc2._part_texts(ctx2, placed2, list(occ2), list(walls2))
+    assert failure2 is not None, 'cramped all-sides-blocked fixture must refuse, got overlapping text'
+
