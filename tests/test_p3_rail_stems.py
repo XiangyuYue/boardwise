@@ -410,3 +410,168 @@ def test_inverse_geometries_are_rejected_by_the_independent_checks():
     # Omit the dot at a real T; the same geometry with the dot stays clean.
     defects = _missing_tee_dots(trunk, [])
     assert defects and all(item.startswith("missing-dot:") for item in defects), defects
+
+
+def _s22_pin(number: str, name: str, tip: Point, direction: str) -> SymbolPin:
+    return SymbolPin(number=number, name=name, tip=tip, direction=direction,
+                     direction_source='pin-record', length=10.0)
+
+
+def _s22_r0603_book() -> dict[str, SymbolProfile]:
+    from boardwise.core.symbolprofile import SymbolText
+
+    book = _profile_book()
+    book['R0603'] = SymbolProfile(
+        symbol_ref='R0603', title='Resistor', body=(-10.0, -5.0, 10.0, 5.0),
+        pins=[_s22_pin('1', '1', (-20.0, 0.0), 'left'),
+              _s22_pin('2', '2', (20.0, 0.0), 'right')],
+        texts=[SymbolText(kind='reference', x=-10.0, y=10.0,
+                          bbox=(-10.0, 8.0, 10.0, 18.0)),
+               SymbolText(kind='value', x=-10.0, y=-16.0,
+                          bbox=(-10.0, -16.0, 10.0, -6.0))],
+    )
+    return book
+
+
+def _s22_direct_rail_seat(symbol_ref: str, member: str, net: str, net_cls: str,
+                          flag_ref: str, point: Point):
+    # Call the production _rail_flag_seat on one native pin and its ruler.
+    from types import SimpleNamespace
+    from boardwise.core.circuitspec import SpecNet, SpecPart
+    from boardwise.core.symbolprofile import SymbolPose
+
+    book = _s22_r0603_book()
+    part_id, _, token = member.partition('.')
+    profile = book[symbol_ref]
+    pin = _pin_for(profile, token)
+    origin = (point[0] - pin.tip[0], point[1] - pin.tip[1])
+    ctx = dc._Context(
+        circuit=CircuitSpec(
+            parts=[SpecPart(id=part_id, symbol_ref=symbol_ref)],
+            nets=[SpecNet(id=net, cls=net_cls, members=[member])],
+        ),
+        presentation=PresentationSpec.from_dict(
+            {'grammarRef': 'mixed-island', 'textPlacement': 'native-attr'}),
+        binding=dc.GrammarResult(ok=True), book=book, budget=dc.CompileBudget(),
+        axis='x', progress=(1.0, 0.0), chain_net_rank={}, slots={}, chain=[],
+        accepted={}, body_dirs={},
+    )
+    placed = SimpleNamespace(poses={part_id: SymbolPose(0, False)},
+                             origins={part_id: origin})
+    router = dc._Router(grid=5, residue=(0, 0), boxes=[],
+                        bounds=(-500.0, -500.0, 1500.0, 1500.0))
+    anchor, rotation, lead, failure = dc._rail_flag_seat(
+        ctx, placed, net, member, point, book[flag_ref], router, set(), [], [],
+    )
+    escape = dc._pin_direction(ctx, part_id, token, placed.poses)
+    return anchor, rotation, lead, failure, escape
+
+
+def _assert_lead_leaves_along_escape(member, net, point, escape, lead):
+    assert escape is not None and lead is not None and len(lead) >= 2, (escape, lead)
+    assert _close(lead[0], point), (lead, point)
+    dx, dy = lead[1][0] - point[0], lead[1][1] - point[1]
+    assert abs(dx * escape[1] - dy * escape[0]) <= EPS, (point, lead, escape)
+    assert dx * escape[0] + dy * escape[1] > 0.0, (point, lead, escape)
+    segments = [LayoutSegment(net, [tuple(p) for p in lead])]
+    assert _axis_stem_defects([(member, net, point, escape)], segments) == []
+
+
+def test_horizontal_ground_pin_lead_starts_along_escape_right():
+    point = (290.0, 500.0)
+    _anchor, _rot, lead, failure, escape = _s22_direct_rail_seat(
+        'R0603', 'R1.2', 'GND', 'gnd', 'PWR-GND', point)
+    assert failure is None, failure
+    assert escape == (1.0, 0.0), escape
+    _assert_lead_leaves_along_escape('R1.2', 'GND', point, escape, lead)
+
+
+def test_horizontal_ground_pin_lead_starts_along_escape_left():
+    point = (250.0, 500.0)
+    _anchor, _rot, lead, failure, escape = _s22_direct_rail_seat(
+        'R0603', 'R1.1', 'GND', 'gnd', 'PWR-GND', point)
+    assert failure is None, failure
+    assert escape == (-1.0, 0.0), escape
+    _assert_lead_leaves_along_escape('R1.1', 'GND', point, escape, lead)
+
+
+def test_horizontal_power_pin_lead_starts_along_escape():
+    point = (290.0, 500.0)
+    _anchor, _rot, lead, failure, escape = _s22_direct_rail_seat(
+        'R0603', 'R1.2', 'VDD', 'power', 'PWR-VDD', point)
+    assert failure is None, failure
+    assert escape == (1.0, 0.0), escape
+    _assert_lead_leaves_along_escape('R1.2', 'VDD', point, escape, lead)
+
+
+def test_vertical_aligned_ground_pin_keeps_straight_lead():
+    # C.2 points down: escape == (0.0, -1.0) == (0.0, hang), so 069 sec.7's
+    # straight vertical run is already along the pin's own axis and must stay
+    # the two-point straight run at FLAG_JOG (not _flag_pin_lead's FLAG_LEAD).
+    point = (400.0, 500.0)
+    _anchor, _rot, lead, failure, escape = _s22_direct_rail_seat(
+        'C', 'C1.2', 'GND', 'gnd', 'PWR-GND', point)
+    assert failure is None, failure
+    assert escape == (0.0, -1.0), escape
+    assert lead is not None and len(lead) == 2, lead
+    assert _close(lead[0], point), lead
+    assert _close(lead[1], (point[0], point[1] - dc.FLAG_JOG)), lead
+    segments = [LayoutSegment('GND', [tuple(p) for p in lead])]
+    assert _axis_stem_defects([('C1.2', 'GND', point, escape)], segments) == []
+
+
+def test_horizontal_gnd_pin_r2_rot0_passes_s20_and_s22_joint():
+    from boardwise.engines import readability
+
+    book = _s22_r0603_book()
+    book['U'] = SymbolProfile(
+        symbol_ref='U', body=(-20.0, -20.0, 20.0, 20.0),
+        pins=[_s22_pin('1', 'OUT', (30.0, 0.0), 'right'),
+              _s22_pin('2', 'GND', (-30.0, 0.0), 'left')],
+    )
+    circuit = CircuitSpec.from_dict({
+        'parts': [
+            {'id': 'U1', 'symbolRef': 'U', 'value': 'U', 'provenance': 'verified_recipe'},
+            {'id': 'R1', 'symbolRef': 'R0603', 'value': '10k', 'provenance': 'verified_recipe'},
+            {'id': 'R2', 'symbolRef': 'R0603', 'value': '10k', 'provenance': 'verified_recipe'},
+        ],
+        'nets': [
+            {'id': 'N1', 'class': 'signal', 'members': ['U1.1', 'R1.1'], 'provenance': 'verified_recipe'},
+            {'id': 'N2', 'class': 'signal', 'members': ['R1.2', 'R2.1'], 'provenance': 'verified_recipe'},
+            {'id': 'GND', 'class': 'gnd', 'members': ['U1.2', 'R2.2'], 'provenance': 'verified_recipe'},
+        ],
+    })
+    spec = PresentationSpec.from_dict({
+        'grammarRef': 'mixed-island', 'textPlacement': 'native-attr',
+        'modules': [{'id': 'm', 'parts': ['U1', 'R1', 'R2'], 'role': 'chain', 'core': 'U1'}],
+        'userLocks': [
+            {'partId': 'U1', 'x': 100.0, 'y': 500.0, 'rotation': 0},
+            {'partId': 'R1', 'x': 210.0, 'y': 500.0, 'rotation': 0},
+            {'partId': 'R2', 'x': 270.0, 'y': 500.0, 'rotation': 0},
+        ],
+    })
+    assert not spec.part_texts
+    budget = dc.CompileBudget(page_box=(0.0, 0.0, 1200.0, 800.0))
+    result = dc.compile(circuit, spec, book, budget)
+    assert result.ok and result.candidates, result.failures
+    plan = result.candidates[0]
+    s22_defects = _axis_stem_defects(_power_pin_expectations(circuit, plan, book), plan.segments)
+    assert s22_defects == [], s22_defects
+    checked = readability.check(
+        plan, circuit, spec, book, page_box=budget.page_box, keepouts=budget.keepouts)
+    assert checked.hard_violations == [], [v.render() for v in checked.hard_violations]
+    gap = checked.soft_metrics.get('min_text_gap')
+    assert isinstance(gap, (int, float)) and gap > 0.0, checked.soft_metrics
+
+    # S-20: R2 stays at rot 0, reference above top-left, value below bottom-left.
+    r2 = plan.part('R2')
+    assert r2 is not None and r2.rotation == 0.0 and not r2.mirror, (r2,)
+    bx = book[r2.symbol_ref].body
+    body_box = (r2.x + bx[0], r2.y + bx[1], r2.x + bx[2], r2.y + bx[3])
+    refs = [t for t in plan.texts if t.part_id == 'R2' and t.kind == 'reference']
+    vals = [t for t in plan.texts if t.part_id == 'R2' and t.kind == 'value']
+    assert refs and vals, [(t.kind, t.part_id) for t in plan.texts]
+    rb, vb = refs[0].bbox, vals[0].bbox
+    assert rb is not None and vb is not None
+    assert abs(rb[0] - body_box[0]) <= 5.0 and rb[1] >= body_box[3], (rb, body_box)
+    assert abs(vb[0] - body_box[0]) <= 5.0 and vb[3] <= body_box[1], (vb, body_box)
