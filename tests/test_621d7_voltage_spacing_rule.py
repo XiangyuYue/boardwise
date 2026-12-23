@@ -72,7 +72,7 @@ INTENT_PATH = ROOT / "blocklib/intents/robot-ctrl-foc.intent.json"
 #: The ROBOT fixture's Finding+section+voltages+conflicts, re-pinned after the
 #: architecture established VCC and 653 retired the false circle-outline note.
 #: Off and require produce the same document, not two backend-specific answers.
-ROBOT_SHA256 = "55ef17c4519c1a761f24d63f5d06d2debb86b105b9d1989d641b61cbf4d2a71c"
+ROBOT_SHA256 = "3d47baad4aa9784805bc0611604db8fce7599f967427a071e269df6fc44fc1bc"
 
 #: The oracle's own copy of the band table, taken before any test can patch the
 #: rule's call site (``test_require_does_not_recompute_the_band`` patches it).

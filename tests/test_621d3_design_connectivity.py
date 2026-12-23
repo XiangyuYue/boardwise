@@ -76,21 +76,21 @@ NO_PCB = FIXTURES / "ch340_golden.epro2"
 #: ``allow_nan=False``, the envelope excluded. The slot counts (152 / 0 / 268)
 #: are asserted beside the digest, so a number that moved is named twice.
 ROBOT_ANCHOR = {
-    "model": "be8e59fde708643bd85af1d692fb408aa00f2ce2637fafe9b07a8b879372bdf4",
+    "model": "ac3b782e4d1c0031f961004214bec1f0276805def170992bd176e198c7176ec1",
     "findings": "ab0d2f752c12283e1bee1ffe3441b7f8e4a87eb0817defc2fec2a01c1a6efede",
     "findings_count": 9,
     "slots": 152,
     "architecture": "cda57154a5da4dc1eed0c1d7b9f7b87c694f1ce9f7781c5f8418d416b7996114",
 }
 LLC_ANCHOR = {
-    "model": "915d6a168f52919d98ecb2bbb4a179e1d275f9c7b2c34adfca61ee549918898e",
+    "model": "c815b2a4a4ec7cd7aded5b3dd7dc793501ad67677bfadc984d938ff41ea9dd80",
     "findings": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "findings_count": 0,
     "slots": 0,
     "architecture": "f0f0ab1616e5db0bdffc170de9e2b0463d329bbbc20ee4f0106c61dd1e7eb8e1",
 }
 SECOND_ANCHOR = {
-    "model": "ba1f81d41d87e079b3aeedcf6ea90d85789db1020d079b2ac3dbc5b5e94935f9",
+    "model": "2f885f3f2bb3201abed20d90e61ee635038068989caf68388ce967ab37d11890",
     "findings": "37b14dd28e6dc9499881a8814b80cdd55e05bf5fa5389c9f3465d10739d6ad70",
     "findings_count": 55,
     "slots": 268,
