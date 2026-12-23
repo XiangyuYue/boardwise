@@ -664,15 +664,22 @@ _OPTO_FAMILY_PATTERNS = tuple(
 
 
 class OptocouplerSharedReturn(Rule):
-    """A 4-pin optocoupler's LED cathode and transistor emitter must not share a net.
+    """A 4-pin optocoupler's LED cathode and transistor emitter must not share a return.
 
     Pins 1/2 of a transistor-output optocoupler are the input LED's anode and
     cathode; pins 3/4 are the output phototransistor's emitter and collector.
-    Wiring the LED cathode directly to the phototransistor emitter puts a DC
-    conductor across the isolation barrier and defeats the part's purpose. The
-    rule judges exactly that pin/net topology: when a recognised optocoupler's
-    cathode and emitter sit on the same non-empty net (whatever its name — the
-    check is not restricted to nets called GND), it files one ERROR per part.
+    Wiring the LED cathode to the phototransistor emitter puts a DC conductor
+    across the isolation barrier and defeats the part's purpose. The rule judges
+    that pin/net topology in two shapes, with one ERROR per part for each:
+
+    * direct common net -- cathode and emitter sit on the same non-empty net
+      (whatever its name; no ground-name whitelist is involved);
+    * explicit conductive tie -- cathode and emitter sit on two different nets
+      that are joined by a chain of two-terminal conductive tie parts: a part
+      whose value parses as zero ohms (``0R``/``0``/``0Ω``/``0 ohm``), or a
+      part whose own value/MPN/device name says net-tie, solder jumper or
+      jumper. The tie graph is walked breadth-first with parts in designator
+      order. Ordinary non-zero resistors and unnamed parts are not ties.
 
     **Recognition needs no shelf or datasheet.** A part qualifies either by a
     known 4-pin transistor-output optocoupler family in its MPN, value or
@@ -682,6 +689,19 @@ class OptocouplerSharedReturn(Rule):
     only when that is not decisive and the family matched may the standard
     pins 2/3 be used, and only if their names do not contradict that reading.
     A part whose pins cannot be resolved is skipped rather than guessed.
+
+    **Non-isolated applications are exempt only explicitly.** The instance
+    property ``Boardwise.Isolation`` is read from the component itself; no
+    other Boardwise property changes the verdict. Absent declaration and the
+    exact string ``'isolated'`` keep the isolation-safe ERROR. Only the exact
+    plain string ``'non-isolated'`` on a recognised optocoupler replaces that
+    part's ERROR with one INFO waiver record (``nothing is waived`` when the
+    topology is clean). Any other value -- empty/whitespace, bool, number,
+    NULL, list, dict, wrong case/spacing -- is rejected as invalid, disclosed
+    as WARN, and never exempts. A declaration on a part that is not a
+    recognised optocoupler is an invalid target, disclosed as WARN, and waives
+    nothing. ``check`` holds no per-run state, so the shared BUILTIN_RULES
+    instance cannot leak a waiver or a warning from one board into the next.
 
     The rule states no repair direction: which side should move to another
     return net is a design decision, so ``expected_before`` and
@@ -694,10 +714,16 @@ class OptocouplerSharedReturn(Rule):
     source = (
         "Optocoupler package pin convention: pin 1/2 are the input LED "
         "anode/cathode and pin 3/4 the output phototransistor emitter/collector. "
-        "A direct net between the LED cathode and the phototransistor emitter "
-        "conducts across the isolation barrier. Pure pin/net topology; no shelf "
-        "or datasheet facts are read."
+        "A direct net, or a chain of explicit conductive tie parts, between "
+        "the LED cathode and the phototransistor emitter conducts across the "
+        "isolation barrier. Pure pin/net topology; no shelf or datasheet facts "
+        "are read. Explicit Boardwise.Isolation='non-isolated' is the only waiver."
     )
+
+    _ISOLATION_PROPERTY = "Boardwise.Isolation"
+    _NON_ISOLATED = "non-isolated"
+    _ISOLATED = "isolated"
+    _TIE_IDENTITY_MARKERS = ("NETTIE", "SOLDERJUMPER", "JUMPER")
 
     @staticmethod
     def _role_name(name: str) -> str:
@@ -773,43 +799,320 @@ class OptocouplerSharedReturn(Rule):
             return None
         return net
 
+    @staticmethod
+    def _reads_zero_ohms(value: str) -> bool:
+        """True for the shared grammar's zero reading and its decimal-zero forms.
+
+        ``parse_resistance_ohms`` already reads ``0``, ``0R``, ``0Ω`` and
+        ``0 ohm``. A decimal zero mantissa in front of R/ohm (for example
+        ``0.0R``, which a schematic value field can carry) is not in that
+        board grammar, so accept it here only when every mantissa digit is zero;
+        ``0.1R`` stays a non-zero resistor. No non-zero value matches.
+        """
+        ohms = parse_resistance_ohms(value)
+        if isinstance(ohms, (int, float)):
+            return ohms == 0.0
+        return re.fullmatch(r"(?i)0(?:\.0+)?\s*(?:r|ohms?|Ω)", value.strip()) is not None
+
+    @classmethod
+    def _explicit_tie(cls, comp: Component):
+        """Return ``(pin_a, pin_b, net_a, net_b)`` for a conductive tie part.
+
+        A tie is a part with exactly two connected pins on two different nets
+        whose own value reads as zero ohms through the shared resistance
+        grammar, or whose value/MPN/device identity names a net-tie, solder
+        jumper or jumper. Pin order stays the component's own pin order so
+        the evidence reads the same whichever direction a path is walked.
+        """
+        connected = []
+        for pin in comp.pins:
+            net = cls._connected_net(pin)
+            if net is not None:
+                connected.append((pin, net))
+        if len(connected) != 2 or connected[0][1] == connected[1][1]:
+            return None
+        value = comp.value if isinstance(comp.value, str) else ""
+        zero_ohm = cls._reads_zero_ohms(value)
+        named_tie = False
+        if not zero_ohm:
+            props = comp.props if isinstance(comp.props, dict) else {}
+            identities = (
+                value,
+                comp.mpn,
+                props.get("device_name", ""),
+                props.get("LCSC Part Name", ""),
+            )
+            for identity in identities:
+                token = re.sub(r"[^A-Z0-9]", "", str(identity or "").upper())
+                if any(marker in token for marker in cls._TIE_IDENTITY_MARKERS):
+                    named_tie = True
+                    break
+        if not (zero_ohm or named_tie):
+            return None
+        first_pin, first_net = connected[0]
+        second_pin, second_net = connected[1]
+        return first_pin, second_pin, first_net, second_net
+
+    @classmethod
+    def _tie_adjacency(cls, model: DesignModel):
+        """Undirected tie graph, keyed by net; adjacency follows designators."""
+        adjacency: dict[str, list] = {}
+        for comp in sorted(model.components.values(), key=lambda item: item.designator):
+            tie = cls._explicit_tie(comp)
+            if tie is None:
+                continue
+            pin_a, pin_b, net_a, net_b = tie
+            edge = (comp, pin_a, pin_b, net_a, net_b)
+            adjacency.setdefault(net_a, []).append((net_b, edge))
+            adjacency.setdefault(net_b, []).append((net_a, edge))
+        return adjacency
+
+    @staticmethod
+    def _tie_path(adjacency, start: str, goal: str):
+        """Shortest tie chain from ``start`` to ``goal``, or None.
+
+        Breadth-first search over nets; both the starting order and every
+        adjacency list are in designator order, so the chosen shortest chain
+        and its evidence are deterministic when several paths exist.
+        """
+        queue = [start]
+        parents: dict[str, tuple[str, tuple] | None] = {start: None}
+        index = 0
+        while index < len(queue):
+            net = queue[index]
+            index += 1
+            for neighbour, edge in adjacency.get(net, ()):
+                if neighbour in parents:
+                    continue
+                parents[neighbour] = (net, edge)
+                if neighbour == goal:
+                    path = []
+                    cursor = goal
+                    while parents[cursor] is not None:
+                        prior, step = parents[cursor]
+                        path.append(step)
+                        cursor = prior
+                    path.reverse()
+                    return path
+                queue.append(neighbour)
+        return None
+
+    @staticmethod
+    def _tie_evidence(edge) -> str:
+        comp, pin_a, pin_b, net_a, net_b = edge
+        return (
+            f"{comp.designator} ({comp.value}) pin{pin_a.number} @ {net_a} "
+            f"<-> pin{pin_b.number} @ {net_b} (explicit conductive tie)"
+        )
+
+    @classmethod
+    def _invalid_note(cls, comp: Component, value: object) -> str:
+        return (
+            f"{comp.designator} {cls._ISOLATION_PROPERTY} = {value!r} "
+            f"({type(value).__name__}) — rejected invalid declaration; "
+            "expected exactly 'non-isolated' or 'isolated' as a plain string"
+        )
+
     def check(self, model: DesignModel) -> list[Finding]:
         findings: list[Finding] = []
+        adjacency = self._tie_adjacency(model)
         for comp in sorted(model.components.values(), key=lambda item: item.designator):
+            props = comp.props if isinstance(comp.props, dict) else {}
+            declared = self._ISOLATION_PROPERTY in props
+            value = props.get(self._ISOLATION_PROPERTY) if declared else None
             roles = self._roles(comp)
             if roles is None:
+                if declared:
+                    findings.append(
+                        Finding(
+                            rule_id=self.id,
+                            severity="WARN",
+                            level=self.level,
+                            message=(
+                                f"{comp.designator}: {self._ISOLATION_PROPERTY} "
+                                f"declaration is an invalid target: {comp.designator} "
+                                "is not a recognised 4-pin optocoupler for this rule, "
+                                "so the declaration waives nothing."
+                            ),
+                            evidence=[
+                                f"{comp.designator} {self._ISOLATION_PROPERTY} = {value!r} "
+                                f"({type(value).__name__}) — invalid target: not a recognised "
+                                "4-pin optocoupler; waives nothing"
+                            ],
+                            target=FindingTarget(component_ref=comp.designator),
+                        )
+                    )
                 continue
+
             _, cathode, emitter, _ = roles
+            waiver = False
+            invalid = False
+            if declared:
+                if isinstance(value, str) and value == self._NON_ISOLATED:
+                    waiver = True
+                elif isinstance(value, str) and value == self._ISOLATED:
+                    pass
+                else:
+                    invalid = True
+
             cathode_net = self._connected_net(cathode)
             emitter_net = self._connected_net(emitter)
-            if cathode_net is None or emitter_net is None:
-                continue
-            if cathode.net != emitter.net:
-                continue
-            findings.append(
-                Finding(
-                    rule_id=self.id,
-                    severity="ERROR",
-                    level=self.level,
-                    message=(
+            direct = False
+            tie_path = None
+            if cathode_net is not None and emitter_net is not None:
+                if cathode_net == emitter_net:
+                    direct = True
+                else:
+                    tie_path = self._tie_path(adjacency, cathode_net, emitter_net)
+            pin_evidence = []
+            if cathode_net is not None:
+                pin_evidence.append(
+                    f"{comp.designator} pin{cathode.number} ({cathode.name}) @ {cathode_net}"
+                )
+            if emitter_net is not None:
+                pin_evidence.append(
+                    f"{comp.designator} pin{emitter.number} ({emitter.name}) @ {emitter_net}"
+                )
+            tie_evidence = [self._tie_evidence(edge) for edge in (tie_path or [])]
+            tie_refs = ", ".join(str(edge[0].designator) for edge in (tie_path or []))
+
+            if waiver:
+                declaration_line = (
+                    f"{comp.designator} {self._ISOLATION_PROPERTY} = {value!r} "
+                    "(declared non-isolated application)"
+                )
+                if direct:
+                    message = (
                         f"{comp.designator}: optocoupler LED cathode "
                         f"pin{cathode.number} ({cathode.name}) and phototransistor "
                         f"emitter pin{emitter.number} ({emitter.name}) share net "
-                        f"'{cathode.net}'. That net is a direct conductor between "
-                        "the LED-side and transistor-side reference returns, "
-                        "bridging the optocoupler isolation barrier. This is a "
-                        "pure pin/net topology judgement: no shelf entry or "
-                        "datasheet is read, and no repair direction is assumed."
-                    ),
-                    evidence=[
-                        f"{comp.designator} pin{cathode.number} ({cathode.name}) @ {cathode.net}",
-                        f"{comp.designator} pin{emitter.number} ({emitter.name}) @ {emitter.net}",
-                    ],
-                    target=FindingTarget(
+                        f"'{cathode.net}'. WAIVED by explicit {self._ISOLATION_PROPERTY} "
+                        "= 'non-isolated' declaration: the design declares a "
+                        "non-isolated application, so this common return is recorded "
+                        "here instead of reported as an isolation ERROR."
+                    )
+                    evidence = [declaration_line, *pin_evidence]
+                    target = FindingTarget(
                         component_ref=comp.designator,
                         pin_refs=[cathode.number, emitter.number],
-                        net_refs=[cathode.net],
-                    ),
+                        net_refs=[cathode_net],
+                    )
+                elif tie_path:
+                    message = (
+                        f"{comp.designator}: optocoupler LED cathode "
+                        f"pin{cathode.number} ({cathode.name}) on net '{cathode_net}' and "
+                        f"phototransistor emitter pin{emitter.number} ({emitter.name}) on "
+                        f"net '{emitter_net}' are joined through explicit conductive tie "
+                        f"{tie_refs}. WAIVED by explicit {self._ISOLATION_PROPERTY} = "
+                        "'non-isolated' declaration: the design declares a non-isolated "
+                        "application, so this common return is recorded here instead of "
+                        "reported as an isolation ERROR."
+                    )
+                    evidence = [declaration_line, *pin_evidence, *tie_evidence]
+                    target = FindingTarget(
+                        component_ref=comp.designator,
+                        pin_refs=[cathode.number, emitter.number],
+                        net_refs=[cathode_net, emitter_net],
+                    )
+                else:
+                    message = (
+                        f"{comp.designator}: explicit {self._ISOLATION_PROPERTY} = "
+                        "'non-isolated' declaration recorded; the optocoupler returns do "
+                        "not share a net or an explicit conductive tie, so nothing is "
+                        "waived by this rule."
+                    )
+                    evidence = [declaration_line, *pin_evidence]
+                    target = FindingTarget(
+                        component_ref=comp.designator,
+                        pin_refs=[cathode.number, emitter.number],
+                        net_refs=[n for n in (cathode_net, emitter_net) if n is not None],
+                    )
+                findings.append(
+                    Finding(
+                        rule_id=self.id,
+                        severity="INFO",
+                        level=self.level,
+                        message=message,
+                        evidence=evidence,
+                        target=target,
+                    )
                 )
-            )
+                continue
+
+            if direct:
+                evidence = [
+                    f"{comp.designator} pin{cathode.number} ({cathode.name}) @ {cathode.net}",
+                    f"{comp.designator} pin{emitter.number} ({emitter.name}) @ {emitter.net}",
+                ]
+                if invalid:
+                    evidence.append(self._invalid_note(comp, value))
+                findings.append(
+                    Finding(
+                        rule_id=self.id,
+                        severity="ERROR",
+                        level=self.level,
+                        message=(
+                            f"{comp.designator}: optocoupler LED cathode "
+                            f"pin{cathode.number} ({cathode.name}) and phototransistor "
+                            f"emitter pin{emitter.number} ({emitter.name}) share net "
+                            f"'{cathode.net}'. That net is a direct conductor between "
+                            "the LED-side and transistor-side reference returns, "
+                            "bridging the optocoupler isolation barrier. This is a "
+                            "pure pin/net topology judgement: no shelf entry or "
+                            "datasheet is read, and no repair direction is assumed."
+                        ),
+                        evidence=evidence,
+                        target=FindingTarget(
+                            component_ref=comp.designator,
+                            pin_refs=[cathode.number, emitter.number],
+                            net_refs=[cathode.net],
+                        ),
+                    )
+                )
+            elif tie_path:
+                evidence = [*pin_evidence, *tie_evidence]
+                if invalid:
+                    evidence.append(self._invalid_note(comp, value))
+                findings.append(
+                    Finding(
+                        rule_id=self.id,
+                        severity="ERROR",
+                        level=self.level,
+                        message=(
+                            f"{comp.designator}: optocoupler LED cathode "
+                            f"pin{cathode.number} ({cathode.name}) on net '{cathode_net}' "
+                            f"and phototransistor emitter pin{emitter.number} "
+                            f"({emitter.name}) on net '{emitter_net}' are joined through "
+                            f"explicit conductive tie {tie_refs}. That path is a direct "
+                            "conductor between the LED-side and transistor-side reference "
+                            "returns, bridging the optocoupler isolation barrier. This is "
+                            "a pure pin/net topology judgement: no shelf entry or datasheet "
+                            "is read, and no repair direction is assumed."
+                        ),
+                        evidence=evidence,
+                        target=FindingTarget(
+                            component_ref=comp.designator,
+                            pin_refs=[cathode.number, emitter.number],
+                            net_refs=[cathode_net, emitter_net],
+                        ),
+                    )
+                )
+
+            if invalid:
+                findings.append(
+                    Finding(
+                        rule_id=self.id,
+                        severity="WARN",
+                        level=self.level,
+                        message=(
+                            f"{comp.designator}: {self._ISOLATION_PROPERTY} declaration "
+                            f"{value!r} is invalid and rejected; it is NOT an exemption. "
+                            "Use exactly 'non-isolated' for a declared non-isolated "
+                            "application (or 'isolated'); the optocoupler isolation check "
+                            "remains in force."
+                        ),
+                        evidence=[self._invalid_note(comp, value)],
+                        target=FindingTarget(component_ref=comp.designator),
+                    )
+                )
         return findings
