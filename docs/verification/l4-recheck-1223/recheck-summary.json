@@ -1,0 +1,3138 @@
+{
+  "schema": "boardwise.l4RecheckSummary/1",
+  "taskId": "r4-l4-recheck",
+  "timestamp": "2026-12-23T09:19:10.404015+00:00",
+  "runId": "run-20261223T091545968299Z",
+  "codeCommit": "d6842f37cd55929c1070687d62ffbdb402c6a80b",
+  "branch": "refs/heads/task/r4-l4-recheck",
+  "worktreeRoot": "<WT>",
+  "sealedEvidenceRoot": "E:/boardwise",
+  "artifactDir": "outputs/review/l4-recheck-1223/run-20261223T091545968299Z",
+  "pythonPathBoardwise": "src/boardwise/__init__.py",
+  "boardwiseVersion": "0.6.9-rc.2",
+  "rustReviewMode": "off",
+  "l4Passed": false,
+  "l4PassedReason": "高风险缺陷召回与独立新合法例外误报的分母均为 0（缺工程师签核的独立真值），按 tasks/l4_m9.md「无分母不算百分比」「缺适用的真值不判达标」不能判 L4 通过；fresh 首封盲测原执行率 8/9=88.89% 低于 95% 目标，且该批已解封，本次全部重跑仅属解封后开发回归。",
+  "highRiskRecall": {
+    "numerator": 0,
+    "denominator": 0,
+    "rate": null,
+    "status": "missing-ground-truth"
+  },
+  "exceptionFpr": {
+    "numerator": 0,
+    "denominator": 0,
+    "rate": null,
+    "status": "missing-ground-truth"
+  },
+  "missingForL4Pass": [
+    "① 缺少经工程师签核的新独立高风险真实缺陷样本以形成召回非零分母：tasks/l4_m9.md（第 14 行）规定高风险缺陷召回目标 ≥95% 且「无分母不算百分比」「缺适用的真值不判达标」；当前 first/second/fresh 三份清单中 P0/P1 label=defect 均为 0（high_risk_recall 的 d=0），outputs/review/l4_next/acceptance.md 第 9、18 行明确「独立机器标注未经过工程师签核」「两者分母均为 0，结果留空」。按现有标签实跑只会继续得到 denominator=0，不能判召回达标。",
+    "② 缺少非历史复用的新合法例外样本形成误报非零分母与逐项执行证明：例外误报目标 <5%，仅计证实规则实际执行的合法例外（tasks/l4_m9.md 第 12、14 行）。补测 4 条例外同项目、同规则、同系列器件且已参与开发（l4_next/acceptance.md 第 18、27 行明确「不能替代新样本」）；fresh 新批 exception 数为 0；历史 15 条例外「未触发，缺少新协议要求的逐项执行证明」（l4_next/acceptance.md 第 44 行）。L4 验收层面独立新例外分母仍为 0（exceptionFpr.denominator=0）。",
+    "③ 25 对 PCB 回路完整铜阻缺口与 8 条高等级 finding 人工裁定项（以 outputs/review/l4_next/acceptance.md 最新数字为准）：第 63 行「完整铜阻 0/25」（13/25 有供电路径见证、19/25 有回流或候选见证、11 对有局部直线走线尺寸；14 对缺多地脚回流分配、5 对多触点共享网络、4 对缺焊盘映射、1 对 GND 连接未证、1 对 NET3 与 $1N127 不符，完整定量还需叠层/铜厚/回流分流/装配/负载/温度条件与可追溯测量记录）；第 44 行「8 条待解释的高等级发现包括该规则 7 条、复位闭合检查 1 条，仍缺人工裁定」（数值与型号规则 7 条 WARN + 复位闭合检查 1 条）；另有第 61 行 174 条最大电流缺口（111 负载脚、46 外接端口、17 供电轨，可能重叠）与第 27 行两处 J4.2 供电方向待核实。",
+    "④ 新真值样本需重新封存、冻结新构建后才首测的流程要求：tasks/l4_m9.md 第 3、14 行要求先冻结判据与实现再运行被测版本、独立标注者先看原始设计（不能依据程序输出拟定答案）且「机器独立复核和工程师签核分别登记」；tasks/l4_next.md 第 5 行要求「原件和独立机器标注先封存，冻结实现后才读取原件、身份和标注」「既往归档和两个已见批次只参与开发回归」。12-15 的 fresh 9 行早已解封并用于两处修复（l4_next/acceptance.md 第 5、20-25、75 行），本次及任何后续重跑都只能算解封后开发回归，绝不可冒充新的首次独立盲测；必须另取未接触的新项目族（新公开仓库、非派生、排除既往 sha256），由工程师签核高风险真值与合法例外，重新冻结代码与标注 seal 后只跑一次首封盲测并原样封存。"
+  ],
+  "evidenceShaUnchanged": true,
+  "evidenceFilesHashedCount": 671,
+  "evidenceShaMapDigest": "5edeb25180c2b1e6cb11098f55686f3db401ce08b8f3384d59c7f3f97e0f96a8",
+  "shelfIntegrity": {
+    "defaultLibraryPathRelative": "blocklib/parts.json",
+    "worktreeShelfSha256": "e1db45afd69b2416aaafaebc6db0f2123363ff3326820c15fa3a1b8e3752b72a",
+    "mainShelfSha256": "e1db45afd69b2416aaafaebc6db0f2123363ff3326820c15fa3a1b8e3752b72a",
+    "worktreeAndMainShelfIdentical": true,
+    "shelfUnchangedDuringRun": true
+  },
+  "batches": [
+    {
+      "name": "first-seen",
+      "title": "首批已见回归（4 个项目，41 项）",
+      "role": "current-code-post-unseal-regression",
+      "isIndependentBlindTest": false,
+      "currentCodeExecuted": true,
+      "howExecuted": "使用原生 review_l4_acceptance.blind 实跑（未调用 check_designators，与 review_l4_next.py seen 第 132 行一致）",
+      "manifestSha256": "270d4430602a3bf45aa5bdedfed107944e3ec1a74e4220b9afa3904cee4c0bba",
+      "annotator": "independent-blind-annotator",
+      "annotatorIsMachineNotEngineerSigned": true,
+      "boards": 4,
+      "families": 4,
+      "kinds": 4,
+      "boardErrors": 0,
+      "summaryErrorsField": 0,
+      "executed": 39,
+      "total": 41,
+      "matches": 39,
+      "correct": 39,
+      "mismatches": 0,
+      "undetermined": 2,
+      "unknown": 2,
+      "execution": {
+        "n": 39,
+        "d": 41,
+        "rate": 0.9512195121951219
+      },
+      "agreement": {
+        "n": 39,
+        "d": 39,
+        "rate": 1.0
+      },
+      "executionText": "39/41",
+      "agreementText": "39/39",
+      "executionRatePct": 95.12,
+      "p1Executed": 18,
+      "p1Total": 20,
+      "p1Text": "18/20",
+      "highRiskRecall": {
+        "n": 0,
+        "d": 0,
+        "rate": null
+      },
+      "falsePositive": {
+        "n": 0,
+        "d": 0,
+        "rate": null
+      },
+      "unscoredExceptions": 0,
+      "labels": {
+        "gap": 4,
+        "observation": 37
+      },
+      "absentEndpointCount": 8,
+      "absentIds": [
+        "b001-load-usb-dn-not-load",
+        "b001-source-cc1-not-supply",
+        "b002-load-scl-not-load",
+        "b002-source-scl-not-supply",
+        "b003-load-en-not-load",
+        "b003-source-cc1-not-supply",
+        "b004-load-gpio-not-load",
+        "b004-source-cc1-not-supply"
+      ],
+      "unscoredIds": [
+        "b002-source-qwiic-3v3",
+        "b003-source-3v3-output"
+      ],
+      "mismatchIds": [],
+      "ruleErrors": 0,
+      "nativeSummaryHighRiskRecall": {
+        "n": 0,
+        "d": 0,
+        "rate": null
+      },
+      "nativeSummaryFalsePositive": {
+        "n": 0,
+        "d": 0,
+        "rate": null
+      },
+      "rowViews": [
+        {
+          "id": "b001-gap-3v3-current-budget",
+          "ref": "U3",
+          "pin": "5",
+          "metric": "missing_current",
+          "risk": "P2",
+          "label": "gap",
+          "expected": true,
+          "executed": true,
+          "actual": true,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b001-load-ldo-in",
+          "ref": "U3",
+          "pin": "1",
+          "metric": "load",
+          "risk": "P1",
+          "label": "observation",
+          "expected": true,
+          "executed": true,
+          "actual": true,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b001-load-mcu-3v3",
+          "ref": "U4",
+          "pin": "2",
+          "metric": "load",
+          "risk": "P1",
+          "label": "observation",
+          "expected": true,
+          "executed": true,
+          "actual": true,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b001-load-usb-dn-not-load",
+          "ref": "U4",
+          "pin": "13",
+          "metric": "load",
+          "risk": "P3",
+          "label": "observation",
+          "expected": false,
+          "executed": true,
+          "actual": false,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b001-module-display-connector",
+          "ref": "J2",
+          "pin": "",
+          "metric": "module",
+          "risk": "P2",
+          "label": "observation",
+          "expected": "connector",
+          "executed": true,
+          "actual": "connector",
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b001-module-frontlight-driver",
+          "ref": "U10",
+          "pin": "",
+          "metric": "module",
+          "risk": "P2",
+          "label": "observation",
+          "expected": "driver",
+          "executed": true,
+          "actual": "driver",
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b001-module-ldo",
+          "ref": "U3",
+          "pin": "",
+          "metric": "module",
+          "risk": "P1",
+          "label": "observation",
+          "expected": "regulator",
+          "executed": true,
+          "actual": "regulator",
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b001-module-mcu",
+          "ref": "U4",
+          "pin": "",
+          "metric": "module",
+          "risk": "P1",
+          "label": "observation",
+          "expected": "mcu",
+          "executed": true,
+          "actual": "mcu",
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b001-module-usb-fuse-protection",
+          "ref": "F1",
+          "pin": "",
+          "metric": "module",
+          "risk": "P2",
+          "label": "observation",
+          "expected": "protection",
+          "executed": true,
+          "actual": "protection",
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b001-source-cc1-not-supply",
+          "ref": "J1",
+          "pin": "A5",
+          "metric": "source",
+          "risk": "P3",
+          "label": "observation",
+          "expected": false,
+          "executed": true,
+          "actual": false,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b001-source-usb-vbus",
+          "ref": "J1",
+          "pin": "A4",
+          "metric": "source",
+          "risk": "P1",
+          "label": "observation",
+          "expected": true,
+          "executed": true,
+          "actual": true,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b002-gap-host-3v3-limit",
+          "ref": "J4",
+          "pin": "2",
+          "metric": "missing_current",
+          "risk": "P2",
+          "label": "gap",
+          "expected": true,
+          "executed": true,
+          "actual": true,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b002-load-ldo-vin",
+          "ref": "U3",
+          "pin": "1",
+          "metric": "load",
+          "risk": "P1",
+          "label": "observation",
+          "expected": true,
+          "executed": true,
+          "actual": true,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b002-load-scl-not-load",
+          "ref": "U2",
+          "pin": "10",
+          "metric": "load",
+          "risk": "P3",
+          "label": "observation",
+          "expected": false,
+          "executed": true,
+          "actual": false,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b002-load-sensor-vdd",
+          "ref": "U2",
+          "pin": "8",
+          "metric": "load",
+          "risk": "P1",
+          "label": "observation",
+          "expected": true,
+          "executed": true,
+          "actual": true,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b002-module-1v8-regulator",
+          "ref": "U3",
+          "pin": "",
+          "metric": "module",
+          "risk": "P1",
+          "label": "observation",
+          "expected": "regulator",
+          "executed": true,
+          "actual": "regulator",
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b002-module-qwiic-connector",
+          "ref": "J4",
+          "pin": "",
+          "metric": "module",
+          "risk": "P2",
+          "label": "observation",
+          "expected": "connector",
+          "executed": true,
+          "actual": "connector",
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b002-module-tof-sensor",
+          "ref": "U2",
+          "pin": "",
+          "metric": "module",
+          "risk": "P1",
+          "label": "observation",
+          "expected": "sensor",
+          "executed": true,
+          "actual": "sensor",
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b002-source-ldo-1v8",
+          "ref": "U3",
+          "pin": "5",
+          "metric": "source",
+          "risk": "P1",
+          "label": "observation",
+          "expected": true,
+          "executed": true,
+          "actual": true,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b002-source-qwiic-3v3",
+          "ref": "J4",
+          "pin": "2",
+          "metric": "source",
+          "risk": "P1",
+          "label": "observation",
+          "expected": true,
+          "executed": false,
+          "actual": null,
+          "correct": false,
+          "status": "unscored"
+        },
+        {
+          "id": "b002-source-scl-not-supply",
+          "ref": "J4",
+          "pin": "4",
+          "metric": "source",
+          "risk": "P3",
+          "label": "observation",
+          "expected": false,
+          "executed": true,
+          "actual": false,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b003-gap-5v-output-current",
+          "ref": "J5",
+          "pin": "2",
+          "metric": "missing_current",
+          "risk": "P2",
+          "label": "gap",
+          "expected": true,
+          "executed": true,
+          "actual": true,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b003-load-buck-vin",
+          "ref": "U1",
+          "pin": "2",
+          "metric": "load",
+          "risk": "P1",
+          "label": "observation",
+          "expected": true,
+          "executed": true,
+          "actual": true,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b003-load-en-not-load",
+          "ref": "U1",
+          "pin": "3",
+          "metric": "load",
+          "risk": "P3",
+          "label": "observation",
+          "expected": false,
+          "executed": true,
+          "actual": false,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b003-module-buck-regulator",
+          "ref": "U1",
+          "pin": "",
+          "metric": "module",
+          "risk": "P1",
+          "label": "observation",
+          "expected": "regulator",
+          "executed": true,
+          "actual": "regulator",
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b003-module-highside-driver",
+          "ref": "Q2",
+          "pin": "",
+          "metric": "module",
+          "risk": "P2",
+          "label": "observation",
+          "expected": "driver",
+          "executed": true,
+          "actual": "driver",
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b003-module-usb-connector",
+          "ref": "J1",
+          "pin": "",
+          "metric": "module",
+          "risk": "P2",
+          "label": "observation",
+          "expected": "connector",
+          "executed": true,
+          "actual": "connector",
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b003-source-3v3-output",
+          "ref": "J4",
+          "pin": "2",
+          "metric": "source",
+          "risk": "P1",
+          "label": "observation",
+          "expected": true,
+          "executed": false,
+          "actual": null,
+          "correct": false,
+          "status": "unscored"
+        },
+        {
+          "id": "b003-source-cc1-not-supply",
+          "ref": "J1",
+          "pin": "A5",
+          "metric": "source",
+          "risk": "P3",
+          "label": "observation",
+          "expected": false,
+          "executed": true,
+          "actual": false,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b003-source-usb-vbus",
+          "ref": "J1",
+          "pin": "A4",
+          "metric": "source",
+          "risk": "P1",
+          "label": "observation",
+          "expected": true,
+          "executed": true,
+          "actual": true,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b004-gap-gpio-header-current",
+          "ref": "J5",
+          "pin": "1",
+          "metric": "missing_current",
+          "risk": "P2",
+          "label": "gap",
+          "expected": true,
+          "executed": true,
+          "actual": true,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b004-load-gpio-not-load",
+          "ref": "U1",
+          "pin": "6",
+          "metric": "load",
+          "risk": "P3",
+          "label": "observation",
+          "expected": false,
+          "executed": true,
+          "actual": false,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b004-load-ldo-vi",
+          "ref": "U2",
+          "pin": "3",
+          "metric": "load",
+          "risk": "P1",
+          "label": "observation",
+          "expected": true,
+          "executed": true,
+          "actual": true,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b004-load-mcu-3v3",
+          "ref": "U1",
+          "pin": "2",
+          "metric": "load",
+          "risk": "P1",
+          "label": "observation",
+          "expected": true,
+          "executed": true,
+          "actual": true,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b004-module-esd-protection",
+          "ref": "D1",
+          "pin": "",
+          "metric": "module",
+          "risk": "P2",
+          "label": "observation",
+          "expected": "protection",
+          "executed": true,
+          "actual": "protection",
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b004-module-gpio-connector",
+          "ref": "J2",
+          "pin": "",
+          "metric": "module",
+          "risk": "P2",
+          "label": "observation",
+          "expected": "connector",
+          "executed": true,
+          "actual": "connector",
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b004-module-ldo",
+          "ref": "U2",
+          "pin": "",
+          "metric": "module",
+          "risk": "P1",
+          "label": "observation",
+          "expected": "regulator",
+          "executed": true,
+          "actual": "regulator",
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b004-module-mcu",
+          "ref": "U1",
+          "pin": "",
+          "metric": "module",
+          "risk": "P1",
+          "label": "observation",
+          "expected": "mcu",
+          "executed": true,
+          "actual": "mcu",
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b004-module-ptc-protection",
+          "ref": "F1",
+          "pin": "",
+          "metric": "module",
+          "risk": "P2",
+          "label": "observation",
+          "expected": "protection",
+          "executed": true,
+          "actual": "protection",
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b004-source-cc1-not-supply",
+          "ref": "P1",
+          "pin": "A5",
+          "metric": "source",
+          "risk": "P3",
+          "label": "observation",
+          "expected": false,
+          "executed": true,
+          "actual": false,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b004-source-usb-vbus",
+          "ref": "P1",
+          "pin": "A4",
+          "metric": "source",
+          "risk": "P1",
+          "label": "observation",
+          "expected": true,
+          "executed": true,
+          "actual": true,
+          "correct": true,
+          "status": "match"
+        }
+      ],
+      "historicalReference": "l4_next/acceptance.md: | 首批已见回归 · 4 个项目 | 39/41 | 39/39 | 18/20 | 0 | 2 | 8 | 760.910 ms | ; l4/acceptance.md: | 已见样本回归 | 修复版，同一批 4 张图 | 39/41 · 95.12% | 39/39 | 0 | 2 | 18/20 | 无分母 | 无分母 |（首轮首版盲测为 27/41 执行、20/27 相符）",
+      "primaryComparisonSealedKey": "firstSeenNext1215",
+      "primaryComparisonSealedMetrics": {
+        "key": "firstSeenNext1215",
+        "role": "current-code-historical-seen-reference",
+        "recomputedByCurrentCode": false,
+        "sourceLabel": "12-15 l4_next 首批已见回归封存结果",
+        "sourceDir": "evidence/l4_next/eval/first",
+        "boards": 4,
+        "families": 4,
+        "kinds": 4,
+        "annotator": "independent-blind-annotator",
+        "manifestQuote": "| 首批已见回归 · 4 个项目 | 39/41 | 39/39 | 18/20 | 0 | 2 | 8 | 760.910 ms |",
+        "executed": 39,
+        "total": 41,
+        "matches": 39,
+        "correct": 39,
+        "mismatches": 0,
+        "undetermined": 2,
+        "unknown": 2,
+        "execution": {
+          "n": 39,
+          "d": 41,
+          "rate": 0.9512195121951219
+        },
+        "agreement": {
+          "n": 39,
+          "d": 39,
+          "rate": 1.0
+        },
+        "executionText": "39/41",
+        "agreementText": "39/39",
+        "executionRatePct": 95.12,
+        "p1Executed": 18,
+        "p1Total": 20,
+        "p1Text": "18/20",
+        "highRiskRecall": {
+          "n": 0,
+          "d": 0,
+          "rate": null
+        },
+        "falsePositive": {
+          "n": 0,
+          "d": 0,
+          "rate": null
+        },
+        "unscoredExceptions": 0,
+        "labels": {
+          "gap": 4,
+          "observation": 37
+        },
+        "absentEndpointCount": 8,
+        "absentIds": [
+          "b001-load-usb-dn-not-load",
+          "b001-source-cc1-not-supply",
+          "b002-load-scl-not-load",
+          "b002-source-scl-not-supply",
+          "b003-load-en-not-load",
+          "b003-source-cc1-not-supply",
+          "b004-load-gpio-not-load",
+          "b004-source-cc1-not-supply"
+        ],
+        "unscoredIds": [
+          "b002-source-qwiic-3v3",
+          "b003-source-3v3-output"
+        ],
+        "mismatchIds": [],
+        "ruleErrors": 0
+      },
+      "rowDeltasVsPrimarySealed": [],
+      "rowDeltasVsOtherHistorical": {
+        "vsL4PostRegression": [],
+        "vsOriginalFirstBlind": [
+          {
+            "id": "b001-gap-3v3-current-budget",
+            "ref": "U3",
+            "pin": "5",
+            "metric": "missing_current",
+            "changes": {
+              "executed": {
+                "sealed": false,
+                "current": true
+              },
+              "actual": {
+                "sealed": null,
+                "current": true
+              },
+              "correct": {
+                "sealed": false,
+                "current": true
+              },
+              "status": {
+                "sealed": "unscored",
+                "current": "match"
+              }
+            }
+          },
+          {
+            "id": "b001-load-mcu-3v3",
+            "ref": "U4",
+            "pin": "2",
+            "metric": "load",
+            "changes": {
+              "actual": {
+                "sealed": false,
+                "current": true
+              },
+              "correct": {
+                "sealed": false,
+                "current": true
+              },
+              "status": {
+                "sealed": "mismatch",
+                "current": "match"
+              }
+            }
+          },
+          {
+            "id": "b001-module-frontlight-driver",
+            "ref": "U10",
+            "pin": "",
+            "metric": "module",
+            "changes": {
+              "executed": {
+                "sealed": false,
+                "current": true
+              },
+              "actual": {
+                "sealed": null,
+                "current": "driver"
+              },
+              "correct": {
+                "sealed": false,
+                "current": true
+              },
+              "status": {
+                "sealed": "unscored",
+                "current": "match"
+              }
+            }
+          },
+          {
+            "id": "b001-module-mcu",
+            "ref": "U4",
+            "pin": "",
+            "metric": "module",
+            "changes": {
+              "executed": {
+                "sealed": false,
+                "current": true
+              },
+              "actual": {
+                "sealed": null,
+                "current": "mcu"
+              },
+              "correct": {
+                "sealed": false,
+                "current": true
+              },
+              "status": {
+                "sealed": "unscored",
+                "current": "match"
+              }
+            }
+          },
+          {
+            "id": "b001-module-usb-fuse-protection",
+            "ref": "F1",
+            "pin": "",
+            "metric": "module",
+            "changes": {
+              "executed": {
+                "sealed": false,
+                "current": true
+              },
+              "actual": {
+                "sealed": null,
+                "current": "protection"
+              },
+              "correct": {
+                "sealed": false,
+                "current": true
+              },
+              "status": {
+                "sealed": "unscored",
+                "current": "match"
+              }
+            }
+          },
+          {
+            "id": "b001-source-usb-vbus",
+            "ref": "J1",
+            "pin": "A4",
+            "metric": "source",
+            "changes": {
+              "actual": {
+                "sealed": false,
+                "current": true
+              },
+              "correct": {
+                "sealed": false,
+                "current": true
+              },
+              "status": {
+                "sealed": "mismatch",
+                "current": "match"
+              }
+            }
+          },
+          {
+            "id": "b002-gap-host-3v3-limit",
+            "ref": "J4",
+            "pin": "2",
+            "metric": "missing_current",
+            "changes": {
+              "executed": {
+                "sealed": false,
+                "current": true
+              },
+              "actual": {
+                "sealed": null,
+                "current": true
+              },
+              "correct": {
+                "sealed": false,
+                "current": true
+              },
+              "status": {
+                "sealed": "unscored",
+                "current": "match"
+              }
+            }
+          },
+          {
+            "id": "b002-module-tof-sensor",
+            "ref": "U2",
+            "pin": "",
+            "metric": "module",
+            "changes": {
+              "executed": {
+                "sealed": false,
+                "current": true
+              },
+              "actual": {
+                "sealed": null,
+                "current": "sensor"
+              },
+              "correct": {
+                "sealed": false,
+                "current": true
+              },
+              "status": {
+                "sealed": "unscored",
+                "current": "match"
+              }
+            }
+          },
+          {
+            "id": "b002-source-qwiic-3v3",
+            "ref": "J4",
+            "pin": "2",
+            "metric": "source",
+            "changes": {
+              "executed": {
+                "sealed": true,
+                "current": false
+              },
+              "actual": {
+                "sealed": false,
+                "current": null
+              },
+              "status": {
+                "sealed": "mismatch",
+                "current": "unscored"
+              }
+            }
+          },
+          {
+            "id": "b003-gap-5v-output-current",
+            "ref": "J5",
+            "pin": "2",
+            "metric": "missing_current",
+            "changes": {
+              "executed": {
+                "sealed": false,
+                "current": true
+              },
+              "actual": {
+                "sealed": null,
+                "current": true
+              },
+              "correct": {
+                "sealed": false,
+                "current": true
+              },
+              "status": {
+                "sealed": "unscored",
+                "current": "match"
+              }
+            }
+          },
+          {
+            "id": "b003-module-buck-regulator",
+            "ref": "U1",
+            "pin": "",
+            "metric": "module",
+            "changes": {
+              "executed": {
+                "sealed": false,
+                "current": true
+              },
+              "actual": {
+                "sealed": null,
+                "current": "regulator"
+              },
+              "correct": {
+                "sealed": false,
+                "current": true
+              },
+              "status": {
+                "sealed": "unscored",
+                "current": "match"
+              }
+            }
+          },
+          {
+            "id": "b003-module-highside-driver",
+            "ref": "Q2",
+            "pin": "",
+            "metric": "module",
+            "changes": {
+              "executed": {
+                "sealed": false,
+                "current": true
+              },
+              "actual": {
+                "sealed": null,
+                "current": "driver"
+              },
+              "correct": {
+                "sealed": false,
+                "current": true
+              },
+              "status": {
+                "sealed": "unscored",
+                "current": "match"
+              }
+            }
+          },
+          {
+            "id": "b003-module-usb-connector",
+            "ref": "J1",
+            "pin": "",
+            "metric": "module",
+            "changes": {
+              "executed": {
+                "sealed": false,
+                "current": true
+              },
+              "actual": {
+                "sealed": null,
+                "current": "connector"
+              },
+              "correct": {
+                "sealed": false,
+                "current": true
+              },
+              "status": {
+                "sealed": "unscored",
+                "current": "match"
+              }
+            }
+          },
+          {
+            "id": "b003-source-3v3-output",
+            "ref": "J4",
+            "pin": "2",
+            "metric": "source",
+            "changes": {
+              "executed": {
+                "sealed": true,
+                "current": false
+              },
+              "actual": {
+                "sealed": false,
+                "current": null
+              },
+              "status": {
+                "sealed": "mismatch",
+                "current": "unscored"
+              }
+            }
+          },
+          {
+            "id": "b003-source-usb-vbus",
+            "ref": "J1",
+            "pin": "A4",
+            "metric": "source",
+            "changes": {
+              "actual": {
+                "sealed": false,
+                "current": true
+              },
+              "correct": {
+                "sealed": false,
+                "current": true
+              },
+              "status": {
+                "sealed": "mismatch",
+                "current": "match"
+              }
+            }
+          },
+          {
+            "id": "b004-gap-gpio-header-current",
+            "ref": "J5",
+            "pin": "1",
+            "metric": "missing_current",
+            "changes": {
+              "executed": {
+                "sealed": false,
+                "current": true
+              },
+              "actual": {
+                "sealed": null,
+                "current": true
+              },
+              "correct": {
+                "sealed": false,
+                "current": true
+              },
+              "status": {
+                "sealed": "unscored",
+                "current": "match"
+              }
+            }
+          },
+          {
+            "id": "b004-load-ldo-vi",
+            "ref": "U2",
+            "pin": "3",
+            "metric": "load",
+            "changes": {
+              "actual": {
+                "sealed": false,
+                "current": true
+              },
+              "correct": {
+                "sealed": false,
+                "current": true
+              },
+              "status": {
+                "sealed": "mismatch",
+                "current": "match"
+              }
+            }
+          },
+          {
+            "id": "b004-module-esd-protection",
+            "ref": "D1",
+            "pin": "",
+            "metric": "module",
+            "changes": {
+              "executed": {
+                "sealed": false,
+                "current": true
+              },
+              "actual": {
+                "sealed": null,
+                "current": "protection"
+              },
+              "correct": {
+                "sealed": false,
+                "current": true
+              },
+              "status": {
+                "sealed": "unscored",
+                "current": "match"
+              }
+            }
+          },
+          {
+            "id": "b004-module-ldo",
+            "ref": "U2",
+            "pin": "",
+            "metric": "module",
+            "changes": {
+              "executed": {
+                "sealed": false,
+                "current": true
+              },
+              "actual": {
+                "sealed": null,
+                "current": "regulator"
+              },
+              "correct": {
+                "sealed": false,
+                "current": true
+              },
+              "status": {
+                "sealed": "unscored",
+                "current": "match"
+              }
+            }
+          },
+          {
+            "id": "b004-module-ptc-protection",
+            "ref": "F1",
+            "pin": "",
+            "metric": "module",
+            "changes": {
+              "executed": {
+                "sealed": false,
+                "current": true
+              },
+              "actual": {
+                "sealed": null,
+                "current": "protection"
+              },
+              "correct": {
+                "sealed": false,
+                "current": true
+              },
+              "status": {
+                "sealed": "unscored",
+                "current": "match"
+              }
+            }
+          },
+          {
+            "id": "b004-source-usb-vbus",
+            "ref": "P1",
+            "pin": "A4",
+            "metric": "source",
+            "changes": {
+              "actual": {
+                "sealed": false,
+                "current": true
+              },
+              "correct": {
+                "sealed": false,
+                "current": true
+              },
+              "status": {
+                "sealed": "mismatch",
+                "current": "match"
+              }
+            }
+          }
+        ]
+      },
+      "freshSourcesEqualSealedSourcesJson": null
+    },
+    {
+      "name": "supplement-seen",
+      "title": "补测已见回归（历史补测 3 项目 4 图，14 项）",
+      "role": "current-code-post-unseal-regression",
+      "isIndependentBlindTest": false,
+      "currentCodeExecuted": true,
+      "howExecuted": "使用原生 review_l4_supplement.evaluate（含 check_designators）实跑，与 review_l4_next.py seen 第 134 行一致",
+      "manifestSha256": "da7537777656036899a8f5e4c946739e42be2cb0b4fd76d05fdb4f6ae164053d",
+      "annotator": "independent-second-blind-annotator",
+      "annotatorIsMachineNotEngineerSigned": true,
+      "boards": 4,
+      "families": 4,
+      "kinds": 4,
+      "boardErrors": 0,
+      "summaryErrorsField": 0,
+      "executed": 13,
+      "total": 14,
+      "matches": 13,
+      "correct": 13,
+      "mismatches": 0,
+      "undetermined": 1,
+      "unknown": 1,
+      "execution": {
+        "n": 13,
+        "d": 14,
+        "rate": 0.9285714285714286
+      },
+      "agreement": {
+        "n": 13,
+        "d": 13,
+        "rate": 1.0
+      },
+      "executionText": "13/14",
+      "agreementText": "13/13",
+      "executionRatePct": 92.86,
+      "p1Executed": 2,
+      "p1Total": 2,
+      "p1Text": "2/2",
+      "highRiskRecall": {
+        "n": 0,
+        "d": 0,
+        "rate": null
+      },
+      "falsePositive": {
+        "n": 0,
+        "d": 4,
+        "rate": 0.0
+      },
+      "unscoredExceptions": 0,
+      "labels": {
+        "exception": 4,
+        "observation": 10
+      },
+      "absentEndpointCount": 3,
+      "absentIds": [
+        "b2-001-src-j17-out-not-input",
+        "b2-002-src-j15-out-not-input",
+        "b2-003-src-j1-motor-output"
+      ],
+      "unscoredIds": [
+        "b2-003-mod-j1"
+      ],
+      "mismatchIds": [],
+      "ruleErrors": 0,
+      "nativeSummaryHighRiskRecall": {
+        "n": 0,
+        "d": 0,
+        "rate": null
+      },
+      "nativeSummaryFalsePositive": {
+        "n": 0,
+        "d": 4,
+        "rate": 0.0
+      },
+      "rowViews": [
+        {
+          "id": "b2-001-exc-u6",
+          "ref": "U6",
+          "pin": "",
+          "metric": "rule",
+          "risk": "P2",
+          "label": "exception",
+          "expected": "conn-duplicate-designators",
+          "executed": true,
+          "actual": false,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b2-001-mod-j20",
+          "ref": "J20",
+          "pin": "",
+          "metric": "module",
+          "risk": "P2",
+          "label": "observation",
+          "expected": "connector",
+          "executed": true,
+          "actual": "connector",
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b2-001-src-j17-out-not-input",
+          "ref": "J17",
+          "pin": "T",
+          "metric": "source",
+          "risk": "P3",
+          "label": "observation",
+          "expected": false,
+          "executed": true,
+          "actual": false,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b2-002-exc-u1",
+          "ref": "U1",
+          "pin": "",
+          "metric": "rule",
+          "risk": "P2",
+          "label": "exception",
+          "expected": "conn-duplicate-designators",
+          "executed": true,
+          "actual": false,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b2-002-exc-u2",
+          "ref": "U2",
+          "pin": "",
+          "metric": "rule",
+          "risk": "P2",
+          "label": "exception",
+          "expected": "conn-duplicate-designators",
+          "executed": true,
+          "actual": false,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b2-002-exc-u4",
+          "ref": "U4",
+          "pin": "",
+          "metric": "rule",
+          "risk": "P2",
+          "label": "exception",
+          "expected": "conn-duplicate-designators",
+          "executed": true,
+          "actual": false,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b2-002-mod-j2",
+          "ref": "J2",
+          "pin": "",
+          "metric": "module",
+          "risk": "P2",
+          "label": "observation",
+          "expected": "connector",
+          "executed": true,
+          "actual": "connector",
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b2-002-src-j15-out-not-input",
+          "ref": "J15",
+          "pin": "T",
+          "metric": "source",
+          "risk": "P3",
+          "label": "observation",
+          "expected": false,
+          "executed": true,
+          "actual": false,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b2-003-load-u1-vdd",
+          "ref": "U1",
+          "pin": "3",
+          "metric": "load",
+          "risk": "P1",
+          "label": "observation",
+          "expected": true,
+          "executed": true,
+          "actual": true,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b2-003-mod-j1",
+          "ref": "J1",
+          "pin": "",
+          "metric": "module",
+          "risk": "P2",
+          "label": "observation",
+          "expected": "connector",
+          "executed": false,
+          "actual": null,
+          "correct": false,
+          "status": "unscored"
+        },
+        {
+          "id": "b2-003-mod-u1",
+          "ref": "U1",
+          "pin": "",
+          "metric": "module",
+          "risk": "P2",
+          "label": "observation",
+          "expected": "driver",
+          "executed": true,
+          "actual": "driver",
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b2-003-src-j1-motor-output",
+          "ref": "J1",
+          "pin": "1",
+          "metric": "source",
+          "risk": "P3",
+          "label": "observation",
+          "expected": false,
+          "executed": true,
+          "actual": false,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b2-004-load-u2-vcca",
+          "ref": "U2",
+          "pin": "1",
+          "metric": "load",
+          "risk": "P1",
+          "label": "observation",
+          "expected": true,
+          "executed": true,
+          "actual": true,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "b2-004-mod-j1",
+          "ref": "J1",
+          "pin": "",
+          "metric": "module",
+          "risk": "P2",
+          "label": "observation",
+          "expected": "connector",
+          "executed": true,
+          "actual": "connector",
+          "correct": true,
+          "status": "match"
+        }
+      ],
+      "historicalReference": "l4_next/acceptance.md: | 补测已见回归 · 3 个项目的 4 张图 | 13/14 | 13/13 | 2/2 | 0 | 1 | 3 | 189.218 ms | ; l4/acceptance.md 首轮补测原文: | 独立补测 | 修复版，3 个新项目的 4 张图，90 个器件 | 8/14 · 57.14% | 8/8 | 0 | 6 | 2/2 | 无分母 | 0/4 |（8/14 是首轮执行项数 8/14、相符 8/8，并非 8 分制得分）",
+      "primaryComparisonSealedKey": "secondSeenNext1215",
+      "primaryComparisonSealedMetrics": {
+        "key": "secondSeenNext1215",
+        "role": "current-code-historical-seen-reference",
+        "recomputedByCurrentCode": false,
+        "sourceLabel": "12-15 l4_next 补测已见回归封存结果",
+        "sourceDir": "evidence/l4_next/eval/second",
+        "boards": 4,
+        "families": 4,
+        "kinds": 4,
+        "annotator": "independent-second-blind-annotator",
+        "manifestQuote": "| 补测已见回归 · 3 个项目的 4 张图 | 13/14 | 13/13 | 2/2 | 0 | 1 | 3 | 189.218 ms |",
+        "executed": 13,
+        "total": 14,
+        "matches": 13,
+        "correct": 13,
+        "mismatches": 0,
+        "undetermined": 1,
+        "unknown": 1,
+        "execution": {
+          "n": 13,
+          "d": 14,
+          "rate": 0.9285714285714286
+        },
+        "agreement": {
+          "n": 13,
+          "d": 13,
+          "rate": 1.0
+        },
+        "executionText": "13/14",
+        "agreementText": "13/13",
+        "executionRatePct": 92.86,
+        "p1Executed": 2,
+        "p1Total": 2,
+        "p1Text": "2/2",
+        "highRiskRecall": {
+          "n": 0,
+          "d": 0,
+          "rate": null
+        },
+        "falsePositive": {
+          "n": 0,
+          "d": 4,
+          "rate": 0.0
+        },
+        "unscoredExceptions": 0,
+        "labels": {
+          "exception": 4,
+          "observation": 10
+        },
+        "absentEndpointCount": 3,
+        "absentIds": [
+          "b2-001-src-j17-out-not-input",
+          "b2-002-src-j15-out-not-input",
+          "b2-003-src-j1-motor-output"
+        ],
+        "unscoredIds": [
+          "b2-003-mod-j1"
+        ],
+        "mismatchIds": [],
+        "ruleErrors": 0
+      },
+      "rowDeltasVsPrimarySealed": [],
+      "rowDeltasVsOtherHistorical": {
+        "vsFirstSupplement8of14": [
+          {
+            "id": "b2-001-mod-j20",
+            "ref": "J20",
+            "pin": "",
+            "metric": "module",
+            "changes": {
+              "executed": {
+                "sealed": false,
+                "current": true
+              },
+              "actual": {
+                "sealed": null,
+                "current": "connector"
+              },
+              "correct": {
+                "sealed": false,
+                "current": true
+              },
+              "status": {
+                "sealed": "unscored",
+                "current": "match"
+              }
+            }
+          },
+          {
+            "id": "b2-001-src-j17-out-not-input",
+            "ref": "J17",
+            "pin": "T",
+            "metric": "source",
+            "changes": {
+              "executed": {
+                "sealed": false,
+                "current": true
+              },
+              "actual": {
+                "sealed": null,
+                "current": false
+              },
+              "correct": {
+                "sealed": false,
+                "current": true
+              },
+              "status": {
+                "sealed": "unscored",
+                "current": "match"
+              }
+            }
+          },
+          {
+            "id": "b2-002-mod-j2",
+            "ref": "J2",
+            "pin": "",
+            "metric": "module",
+            "changes": {
+              "executed": {
+                "sealed": false,
+                "current": true
+              },
+              "actual": {
+                "sealed": null,
+                "current": "connector"
+              },
+              "correct": {
+                "sealed": false,
+                "current": true
+              },
+              "status": {
+                "sealed": "unscored",
+                "current": "match"
+              }
+            }
+          },
+          {
+            "id": "b2-002-src-j15-out-not-input",
+            "ref": "J15",
+            "pin": "T",
+            "metric": "source",
+            "changes": {
+              "executed": {
+                "sealed": false,
+                "current": true
+              },
+              "actual": {
+                "sealed": null,
+                "current": false
+              },
+              "correct": {
+                "sealed": false,
+                "current": true
+              },
+              "status": {
+                "sealed": "unscored",
+                "current": "match"
+              }
+            }
+          },
+          {
+            "id": "b2-003-mod-u1",
+            "ref": "U1",
+            "pin": "",
+            "metric": "module",
+            "changes": {
+              "executed": {
+                "sealed": false,
+                "current": true
+              },
+              "actual": {
+                "sealed": null,
+                "current": "driver"
+              },
+              "correct": {
+                "sealed": false,
+                "current": true
+              },
+              "status": {
+                "sealed": "unscored",
+                "current": "match"
+              }
+            }
+          }
+        ]
+      },
+      "freshSourcesEqualSealedSourcesJson": null
+    },
+    {
+      "name": "l4-next-fresh",
+      "title": "l4_next fresh 批次（2 个项目，9 项——已解封开发回归，非新盲测）",
+      "role": "current-code-post-unseal-regression",
+      "isIndependentBlindTest": false,
+      "currentCodeExecuted": true,
+      "howExecuted": "使用原生 review_l4_supplement.evaluate 与原生 novel() 实跑（含 check_designators），与 review_l4_next.py fresh 第 140-143 行一致；该批 12-15 已解封并用于修复，本次仅为解封后开发回归",
+      "manifestSha256": "ffdfdbb4dd48f7dda966f9cdfe44cbe4805699c7dc3368c8887df8c74e3ad56c",
+      "annotator": "blind-next",
+      "annotatorIsMachineNotEngineerSigned": true,
+      "boards": 2,
+      "families": 2,
+      "kinds": 2,
+      "boardErrors": 0,
+      "summaryErrorsField": 0,
+      "executed": 9,
+      "total": 9,
+      "matches": 9,
+      "correct": 9,
+      "mismatches": 0,
+      "undetermined": 0,
+      "unknown": 0,
+      "execution": {
+        "n": 9,
+        "d": 9,
+        "rate": 1.0
+      },
+      "agreement": {
+        "n": 9,
+        "d": 9,
+        "rate": 1.0
+      },
+      "executionText": "9/9",
+      "agreementText": "9/9",
+      "executionRatePct": 100.0,
+      "p1Executed": 1,
+      "p1Total": 1,
+      "p1Text": "1/1",
+      "highRiskRecall": {
+        "n": 0,
+        "d": 0,
+        "rate": null
+      },
+      "falsePositive": {
+        "n": 0,
+        "d": 0,
+        "rate": null
+      },
+      "unscoredExceptions": 0,
+      "labels": {
+        "observation": 9
+      },
+      "absentEndpointCount": 4,
+      "absentIds": [
+        "c01-u2-en-not-source",
+        "c02-j7-pin1-not-source",
+        "c02-j7-pin2-not-source",
+        "c02-u9-hdrv-not-source"
+      ],
+      "unscoredIds": [],
+      "mismatchIds": [],
+      "ruleErrors": 0,
+      "nativeSummaryHighRiskRecall": {
+        "n": 0,
+        "d": 0,
+        "rate": null
+      },
+      "nativeSummaryFalsePositive": {
+        "n": 0,
+        "d": 0,
+        "rate": null
+      },
+      "rowViews": [
+        {
+          "id": "c01-d2-anode-load",
+          "ref": "D2",
+          "pin": "2",
+          "metric": "load",
+          "risk": "P2",
+          "label": "observation",
+          "expected": true,
+          "executed": true,
+          "actual": true,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "c01-u2-en-not-source",
+          "ref": "U2",
+          "pin": "3",
+          "metric": "source",
+          "risk": "P3",
+          "label": "observation",
+          "expected": false,
+          "executed": true,
+          "actual": false,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "c01-u2-module",
+          "ref": "U2",
+          "pin": "",
+          "metric": "module",
+          "risk": "P2",
+          "label": "observation",
+          "expected": "regulator",
+          "executed": true,
+          "actual": "regulator",
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "c01-u2-vout-source",
+          "ref": "U2",
+          "pin": "5",
+          "metric": "source",
+          "risk": "P1",
+          "label": "observation",
+          "expected": true,
+          "executed": true,
+          "actual": true,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "c02-j7-pin1-not-source",
+          "ref": "J7",
+          "pin": "1",
+          "metric": "source",
+          "risk": "P3",
+          "label": "observation",
+          "expected": false,
+          "executed": true,
+          "actual": false,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "c02-j7-pin2-not-source",
+          "ref": "J7",
+          "pin": "2",
+          "metric": "source",
+          "risk": "P3",
+          "label": "observation",
+          "expected": false,
+          "executed": true,
+          "actual": false,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "c02-u8-module",
+          "ref": "U8",
+          "pin": "",
+          "metric": "module",
+          "risk": "P3",
+          "label": "observation",
+          "expected": "sensor",
+          "executed": true,
+          "actual": "sensor",
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "c02-u9-hdrv-not-source",
+          "ref": "U9",
+          "pin": "7",
+          "metric": "source",
+          "risk": "P3",
+          "label": "observation",
+          "expected": false,
+          "executed": true,
+          "actual": false,
+          "correct": true,
+          "status": "match"
+        },
+        {
+          "id": "c02-u9-module",
+          "ref": "U9",
+          "pin": "",
+          "metric": "module",
+          "risk": "P2",
+          "label": "observation",
+          "expected": "regulator",
+          "executed": true,
+          "actual": "regulator",
+          "correct": true,
+          "status": "match"
+        }
+      ],
+      "historicalReference": "首封盲测原值（historical-first-sealed，只引用封存记录、本次不能重造盲测身份）l4_next/acceptance.md: | **本轮新样本首次执行** · 2 个项目 | **8/9** | **7/8** | 1/1 | 1 | 1 | 5 | 250.246 ms | ; 同报告解封后修复回归: | 解封后修复回归 · 同一批 2 张图 | 9/9 | 9/9 | 1/1 | 0 | 0 | 4 | 271.739 ms |",
+      "primaryComparisonSealedKey": "freshFollowupSealed",
+      "primaryComparisonSealedMetrics": {
+        "key": "freshFollowupSealed",
+        "role": "historical-post-unseal-regression",
+        "recomputedByCurrentCode": false,
+        "sourceLabel": "12-15 解封后修复回归封存结果",
+        "sourceDir": "evidence/l4_next/followup/fresh",
+        "boards": 2,
+        "families": 2,
+        "kinds": 2,
+        "annotator": "blind-next",
+        "manifestQuote": "| 解封后修复回归 · 同一批 2 张图 | 9/9 | 9/9 | 1/1 | 0 | 0 | 4 | 271.739 ms |",
+        "executed": 9,
+        "total": 9,
+        "matches": 9,
+        "correct": 9,
+        "mismatches": 0,
+        "undetermined": 0,
+        "unknown": 0,
+        "execution": {
+          "n": 9,
+          "d": 9,
+          "rate": 1.0
+        },
+        "agreement": {
+          "n": 9,
+          "d": 9,
+          "rate": 1.0
+        },
+        "executionText": "9/9",
+        "agreementText": "9/9",
+        "executionRatePct": 100.0,
+        "p1Executed": 1,
+        "p1Total": 1,
+        "p1Text": "1/1",
+        "highRiskRecall": {
+          "n": 0,
+          "d": 0,
+          "rate": null
+        },
+        "falsePositive": {
+          "n": 0,
+          "d": 0,
+          "rate": null
+        },
+        "unscoredExceptions": 0,
+        "labels": {
+          "observation": 9
+        },
+        "absentEndpointCount": 4,
+        "absentIds": [
+          "c01-u2-en-not-source",
+          "c02-j7-pin1-not-source",
+          "c02-j7-pin2-not-source",
+          "c02-u9-hdrv-not-source"
+        ],
+        "unscoredIds": [],
+        "mismatchIds": [],
+        "ruleErrors": 0
+      },
+      "rowDeltasVsPrimarySealed": [],
+      "rowDeltasVsOtherHistorical": {
+        "vsOriginalFirstSealedBlind": [
+          {
+            "id": "c01-d2-anode-load",
+            "ref": "D2",
+            "pin": "2",
+            "metric": "load",
+            "changes": {
+              "actual": {
+                "sealed": false,
+                "current": true
+              },
+              "correct": {
+                "sealed": false,
+                "current": true
+              },
+              "status": {
+                "sealed": "mismatch",
+                "current": "match"
+              }
+            }
+          },
+          {
+            "id": "c02-u9-module",
+            "ref": "U9",
+            "pin": "",
+            "metric": "module",
+            "changes": {
+              "executed": {
+                "sealed": false,
+                "current": true
+              },
+              "actual": {
+                "sealed": null,
+                "current": "regulator"
+              },
+              "correct": {
+                "sealed": false,
+                "current": true
+              },
+              "status": {
+                "sealed": "unscored",
+                "current": "match"
+              }
+            }
+          }
+        ]
+      },
+      "freshSourcesEqualSealedSourcesJson": true
+    }
+  ],
+  "historicalFirstSealedReferences": [
+    {
+      "key": "firstBlindOriginal",
+      "role": "historical-first-sealed",
+      "recomputedByCurrentCode": false,
+      "sourceLabel": "首轮首版首次盲测封存结果（修复前）",
+      "sourceDir": "evidence/l4_review/first/blind",
+      "boards": 4,
+      "families": 4,
+      "kinds": 4,
+      "annotator": "independent-blind-annotator",
+      "manifestQuote": "| 首次盲测 | 首版，4 个项目，301 个器件 | 27/41 · 65.85% | 20/27 · 74.07% | 7 | 14 | 16/20 | 无分母 | 无分母 |",
+      "executed": 27,
+      "total": 41,
+      "matches": 20,
+      "correct": 20,
+      "mismatches": 7,
+      "undetermined": 14,
+      "unknown": 14,
+      "execution": {
+        "n": 27,
+        "d": 41,
+        "rate": 0.6585365853658537
+      },
+      "agreement": {
+        "n": 20,
+        "d": 27,
+        "rate": 0.7407407407407407
+      },
+      "executionText": "27/41",
+      "agreementText": "20/27",
+      "executionRatePct": 65.85,
+      "p1Executed": 16,
+      "p1Total": 20,
+      "p1Text": "16/20",
+      "highRiskRecall": {
+        "n": 0,
+        "d": 0,
+        "rate": null
+      },
+      "falsePositive": {
+        "n": 0,
+        "d": 0,
+        "rate": null
+      },
+      "unscoredExceptions": 0,
+      "labels": {
+        "gap": 4,
+        "observation": 37
+      },
+      "absentEndpointCount": 15,
+      "absentIds": [
+        "b001-load-mcu-3v3",
+        "b001-load-usb-dn-not-load",
+        "b001-source-cc1-not-supply",
+        "b001-source-usb-vbus",
+        "b002-load-scl-not-load",
+        "b002-source-qwiic-3v3",
+        "b002-source-scl-not-supply",
+        "b003-load-en-not-load",
+        "b003-source-3v3-output",
+        "b003-source-cc1-not-supply",
+        "b003-source-usb-vbus",
+        "b004-load-gpio-not-load",
+        "b004-load-ldo-vi",
+        "b004-source-cc1-not-supply",
+        "b004-source-usb-vbus"
+      ],
+      "unscoredIds": [
+        "b001-gap-3v3-current-budget",
+        "b001-module-frontlight-driver",
+        "b001-module-mcu",
+        "b001-module-usb-fuse-protection",
+        "b002-gap-host-3v3-limit",
+        "b002-module-tof-sensor",
+        "b003-gap-5v-output-current",
+        "b003-module-buck-regulator",
+        "b003-module-highside-driver",
+        "b003-module-usb-connector",
+        "b004-gap-gpio-header-current",
+        "b004-module-esd-protection",
+        "b004-module-ldo",
+        "b004-module-ptc-protection"
+      ],
+      "mismatchIds": [
+        "b001-load-mcu-3v3",
+        "b001-source-usb-vbus",
+        "b002-source-qwiic-3v3",
+        "b003-source-3v3-output",
+        "b003-source-usb-vbus",
+        "b004-load-ldo-vi",
+        "b004-source-usb-vbus"
+      ],
+      "ruleErrors": 0
+    },
+    {
+      "key": "freshFirstSealed",
+      "role": "historical-first-sealed",
+      "recomputedByCurrentCode": false,
+      "sourceLabel": "12-15 新样本解封前首次封盲执行封存结果",
+      "sourceDir": "evidence/l4_next/eval/fresh",
+      "boards": 2,
+      "families": 2,
+      "kinds": 2,
+      "annotator": "blind-next",
+      "manifestQuote": "| **本轮新样本首次执行** · 2 个项目 | **8/9** | **7/8** | 1/1 | 1 | 1 | 5 | 250.246 ms |",
+      "executed": 8,
+      "total": 9,
+      "matches": 7,
+      "correct": 7,
+      "mismatches": 1,
+      "undetermined": 1,
+      "unknown": 1,
+      "execution": {
+        "n": 8,
+        "d": 9,
+        "rate": 0.8888888888888888
+      },
+      "agreement": {
+        "n": 7,
+        "d": 8,
+        "rate": 0.875
+      },
+      "executionText": "8/9",
+      "agreementText": "7/8",
+      "executionRatePct": 88.89,
+      "p1Executed": 1,
+      "p1Total": 1,
+      "p1Text": "1/1",
+      "highRiskRecall": {
+        "n": 0,
+        "d": 0,
+        "rate": null
+      },
+      "falsePositive": {
+        "n": 0,
+        "d": 0,
+        "rate": null
+      },
+      "unscoredExceptions": 0,
+      "labels": {
+        "observation": 9
+      },
+      "absentEndpointCount": 5,
+      "absentIds": [
+        "c01-d2-anode-load",
+        "c01-u2-en-not-source",
+        "c02-j7-pin1-not-source",
+        "c02-j7-pin2-not-source",
+        "c02-u9-hdrv-not-source"
+      ],
+      "unscoredIds": [
+        "c02-u9-module"
+      ],
+      "mismatchIds": [
+        "c01-d2-anode-load"
+      ],
+      "ruleErrors": 0
+    }
+  ],
+  "sealedReferences": {
+    "firstBlindOriginal": {
+      "key": "firstBlindOriginal",
+      "role": "historical-first-sealed",
+      "recomputedByCurrentCode": false,
+      "sourceLabel": "首轮首版首次盲测封存结果（修复前）",
+      "sourceDir": "evidence/l4_review/first/blind",
+      "boards": 4,
+      "families": 4,
+      "kinds": 4,
+      "annotator": "independent-blind-annotator",
+      "manifestQuote": "| 首次盲测 | 首版，4 个项目，301 个器件 | 27/41 · 65.85% | 20/27 · 74.07% | 7 | 14 | 16/20 | 无分母 | 无分母 |",
+      "executed": 27,
+      "total": 41,
+      "matches": 20,
+      "correct": 20,
+      "mismatches": 7,
+      "undetermined": 14,
+      "unknown": 14,
+      "execution": {
+        "n": 27,
+        "d": 41,
+        "rate": 0.6585365853658537
+      },
+      "agreement": {
+        "n": 20,
+        "d": 27,
+        "rate": 0.7407407407407407
+      },
+      "executionText": "27/41",
+      "agreementText": "20/27",
+      "executionRatePct": 65.85,
+      "p1Executed": 16,
+      "p1Total": 20,
+      "p1Text": "16/20",
+      "highRiskRecall": {
+        "n": 0,
+        "d": 0,
+        "rate": null
+      },
+      "falsePositive": {
+        "n": 0,
+        "d": 0,
+        "rate": null
+      },
+      "unscoredExceptions": 0,
+      "labels": {
+        "gap": 4,
+        "observation": 37
+      },
+      "absentEndpointCount": 15,
+      "absentIds": [
+        "b001-load-mcu-3v3",
+        "b001-load-usb-dn-not-load",
+        "b001-source-cc1-not-supply",
+        "b001-source-usb-vbus",
+        "b002-load-scl-not-load",
+        "b002-source-qwiic-3v3",
+        "b002-source-scl-not-supply",
+        "b003-load-en-not-load",
+        "b003-source-3v3-output",
+        "b003-source-cc1-not-supply",
+        "b003-source-usb-vbus",
+        "b004-load-gpio-not-load",
+        "b004-load-ldo-vi",
+        "b004-source-cc1-not-supply",
+        "b004-source-usb-vbus"
+      ],
+      "unscoredIds": [
+        "b001-gap-3v3-current-budget",
+        "b001-module-frontlight-driver",
+        "b001-module-mcu",
+        "b001-module-usb-fuse-protection",
+        "b002-gap-host-3v3-limit",
+        "b002-module-tof-sensor",
+        "b003-gap-5v-output-current",
+        "b003-module-buck-regulator",
+        "b003-module-highside-driver",
+        "b003-module-usb-connector",
+        "b004-gap-gpio-header-current",
+        "b004-module-esd-protection",
+        "b004-module-ldo",
+        "b004-module-ptc-protection"
+      ],
+      "mismatchIds": [
+        "b001-load-mcu-3v3",
+        "b001-source-usb-vbus",
+        "b002-source-qwiic-3v3",
+        "b003-source-3v3-output",
+        "b003-source-usb-vbus",
+        "b004-load-ldo-vi",
+        "b004-source-usb-vbus"
+      ],
+      "ruleErrors": 0
+    },
+    "firstSeenL4Post": {
+      "key": "firstSeenL4Post",
+      "role": "historical-post-fix-regression",
+      "recomputedByCurrentCode": false,
+      "sourceLabel": "M9 修复版已见样本回归封存结果",
+      "sourceDir": "evidence/l4_review/post/blind",
+      "boards": 4,
+      "families": 4,
+      "kinds": 4,
+      "annotator": "independent-blind-annotator",
+      "manifestQuote": "| 已见样本回归 | 修复版，同一批 4 张图 | 39/41 · 95.12% | 39/39 | 0 | 2 | 18/20 | 无分母 | 无分母 |",
+      "executed": 39,
+      "total": 41,
+      "matches": 39,
+      "correct": 39,
+      "mismatches": 0,
+      "undetermined": 2,
+      "unknown": 2,
+      "execution": {
+        "n": 39,
+        "d": 41,
+        "rate": 0.9512195121951219
+      },
+      "agreement": {
+        "n": 39,
+        "d": 39,
+        "rate": 1.0
+      },
+      "executionText": "39/41",
+      "agreementText": "39/39",
+      "executionRatePct": 95.12,
+      "p1Executed": 18,
+      "p1Total": 20,
+      "p1Text": "18/20",
+      "highRiskRecall": {
+        "n": 0,
+        "d": 0,
+        "rate": null
+      },
+      "falsePositive": {
+        "n": 0,
+        "d": 0,
+        "rate": null
+      },
+      "unscoredExceptions": 0,
+      "labels": {
+        "gap": 4,
+        "observation": 37
+      },
+      "absentEndpointCount": 8,
+      "absentIds": [
+        "b001-load-usb-dn-not-load",
+        "b001-source-cc1-not-supply",
+        "b002-load-scl-not-load",
+        "b002-source-scl-not-supply",
+        "b003-load-en-not-load",
+        "b003-source-cc1-not-supply",
+        "b004-load-gpio-not-load",
+        "b004-source-cc1-not-supply"
+      ],
+      "unscoredIds": [
+        "b002-source-qwiic-3v3",
+        "b003-source-3v3-output"
+      ],
+      "mismatchIds": [],
+      "ruleErrors": 0
+    },
+    "firstSeenNext1215": {
+      "key": "firstSeenNext1215",
+      "role": "current-code-historical-seen-reference",
+      "recomputedByCurrentCode": false,
+      "sourceLabel": "12-15 l4_next 首批已见回归封存结果",
+      "sourceDir": "evidence/l4_next/eval/first",
+      "boards": 4,
+      "families": 4,
+      "kinds": 4,
+      "annotator": "independent-blind-annotator",
+      "manifestQuote": "| 首批已见回归 · 4 个项目 | 39/41 | 39/39 | 18/20 | 0 | 2 | 8 | 760.910 ms |",
+      "executed": 39,
+      "total": 41,
+      "matches": 39,
+      "correct": 39,
+      "mismatches": 0,
+      "undetermined": 2,
+      "unknown": 2,
+      "execution": {
+        "n": 39,
+        "d": 41,
+        "rate": 0.9512195121951219
+      },
+      "agreement": {
+        "n": 39,
+        "d": 39,
+        "rate": 1.0
+      },
+      "executionText": "39/41",
+      "agreementText": "39/39",
+      "executionRatePct": 95.12,
+      "p1Executed": 18,
+      "p1Total": 20,
+      "p1Text": "18/20",
+      "highRiskRecall": {
+        "n": 0,
+        "d": 0,
+        "rate": null
+      },
+      "falsePositive": {
+        "n": 0,
+        "d": 0,
+        "rate": null
+      },
+      "unscoredExceptions": 0,
+      "labels": {
+        "gap": 4,
+        "observation": 37
+      },
+      "absentEndpointCount": 8,
+      "absentIds": [
+        "b001-load-usb-dn-not-load",
+        "b001-source-cc1-not-supply",
+        "b002-load-scl-not-load",
+        "b002-source-scl-not-supply",
+        "b003-load-en-not-load",
+        "b003-source-cc1-not-supply",
+        "b004-load-gpio-not-load",
+        "b004-source-cc1-not-supply"
+      ],
+      "unscoredIds": [
+        "b002-source-qwiic-3v3",
+        "b003-source-3v3-output"
+      ],
+      "mismatchIds": [],
+      "ruleErrors": 0
+    },
+    "freshFirstSealed": {
+      "key": "freshFirstSealed",
+      "role": "historical-first-sealed",
+      "recomputedByCurrentCode": false,
+      "sourceLabel": "12-15 新样本解封前首次封盲执行封存结果",
+      "sourceDir": "evidence/l4_next/eval/fresh",
+      "boards": 2,
+      "families": 2,
+      "kinds": 2,
+      "annotator": "blind-next",
+      "manifestQuote": "| **本轮新样本首次执行** · 2 个项目 | **8/9** | **7/8** | 1/1 | 1 | 1 | 5 | 250.246 ms |",
+      "executed": 8,
+      "total": 9,
+      "matches": 7,
+      "correct": 7,
+      "mismatches": 1,
+      "undetermined": 1,
+      "unknown": 1,
+      "execution": {
+        "n": 8,
+        "d": 9,
+        "rate": 0.8888888888888888
+      },
+      "agreement": {
+        "n": 7,
+        "d": 8,
+        "rate": 0.875
+      },
+      "executionText": "8/9",
+      "agreementText": "7/8",
+      "executionRatePct": 88.89,
+      "p1Executed": 1,
+      "p1Total": 1,
+      "p1Text": "1/1",
+      "highRiskRecall": {
+        "n": 0,
+        "d": 0,
+        "rate": null
+      },
+      "falsePositive": {
+        "n": 0,
+        "d": 0,
+        "rate": null
+      },
+      "unscoredExceptions": 0,
+      "labels": {
+        "observation": 9
+      },
+      "absentEndpointCount": 5,
+      "absentIds": [
+        "c01-d2-anode-load",
+        "c01-u2-en-not-source",
+        "c02-j7-pin1-not-source",
+        "c02-j7-pin2-not-source",
+        "c02-u9-hdrv-not-source"
+      ],
+      "unscoredIds": [
+        "c02-u9-module"
+      ],
+      "mismatchIds": [
+        "c01-d2-anode-load"
+      ],
+      "ruleErrors": 0
+    },
+    "freshFollowupSealed": {
+      "key": "freshFollowupSealed",
+      "role": "historical-post-unseal-regression",
+      "recomputedByCurrentCode": false,
+      "sourceLabel": "12-15 解封后修复回归封存结果",
+      "sourceDir": "evidence/l4_next/followup/fresh",
+      "boards": 2,
+      "families": 2,
+      "kinds": 2,
+      "annotator": "blind-next",
+      "manifestQuote": "| 解封后修复回归 · 同一批 2 张图 | 9/9 | 9/9 | 1/1 | 0 | 0 | 4 | 271.739 ms |",
+      "executed": 9,
+      "total": 9,
+      "matches": 9,
+      "correct": 9,
+      "mismatches": 0,
+      "undetermined": 0,
+      "unknown": 0,
+      "execution": {
+        "n": 9,
+        "d": 9,
+        "rate": 1.0
+      },
+      "agreement": {
+        "n": 9,
+        "d": 9,
+        "rate": 1.0
+      },
+      "executionText": "9/9",
+      "agreementText": "9/9",
+      "executionRatePct": 100.0,
+      "p1Executed": 1,
+      "p1Total": 1,
+      "p1Text": "1/1",
+      "highRiskRecall": {
+        "n": 0,
+        "d": 0,
+        "rate": null
+      },
+      "falsePositive": {
+        "n": 0,
+        "d": 0,
+        "rate": null
+      },
+      "unscoredExceptions": 0,
+      "labels": {
+        "observation": 9
+      },
+      "absentEndpointCount": 4,
+      "absentIds": [
+        "c01-u2-en-not-source",
+        "c02-j7-pin1-not-source",
+        "c02-j7-pin2-not-source",
+        "c02-u9-hdrv-not-source"
+      ],
+      "unscoredIds": [],
+      "mismatchIds": [],
+      "ruleErrors": 0
+    },
+    "secondFirstSupplement": {
+      "key": "secondFirstSupplement",
+      "role": "historical-first-supplement-run",
+      "recomputedByCurrentCode": false,
+      "sourceLabel": "首轮独立补测封存结果（即常被误读的 8/14）",
+      "sourceDir": "evidence/l4_review/second",
+      "boards": 4,
+      "families": 4,
+      "kinds": 4,
+      "annotator": "independent-second-blind-annotator",
+      "manifestQuote": "| 独立补测 | 修复版，3 个新项目的 4 张图，90 个器件 | 8/14 · 57.14% | 8/8 | 0 | 6 | 2/2 | 无分母 | 0/4 |",
+      "executed": 8,
+      "total": 14,
+      "matches": 8,
+      "correct": 8,
+      "mismatches": 0,
+      "undetermined": 6,
+      "unknown": 6,
+      "execution": {
+        "n": 8,
+        "d": 14,
+        "rate": 0.5714285714285714
+      },
+      "agreement": {
+        "n": 8,
+        "d": 8,
+        "rate": 1.0
+      },
+      "executionText": "8/14",
+      "agreementText": "8/8",
+      "executionRatePct": 57.14,
+      "p1Executed": 2,
+      "p1Total": 2,
+      "p1Text": "2/2",
+      "highRiskRecall": {
+        "n": 0,
+        "d": 0,
+        "rate": null
+      },
+      "falsePositive": {
+        "n": 0,
+        "d": 4,
+        "rate": 0.0
+      },
+      "unscoredExceptions": 0,
+      "labels": {
+        "exception": 4,
+        "observation": 10
+      },
+      "absentEndpointCount": 1,
+      "absentIds": [
+        "b2-003-src-j1-motor-output"
+      ],
+      "unscoredIds": [
+        "b2-001-mod-j20",
+        "b2-001-src-j17-out-not-input",
+        "b2-002-mod-j2",
+        "b2-002-src-j15-out-not-input",
+        "b2-003-mod-j1",
+        "b2-003-mod-u1"
+      ],
+      "mismatchIds": [],
+      "ruleErrors": 0
+    },
+    "secondSeenNext1215": {
+      "key": "secondSeenNext1215",
+      "role": "current-code-historical-seen-reference",
+      "recomputedByCurrentCode": false,
+      "sourceLabel": "12-15 l4_next 补测已见回归封存结果",
+      "sourceDir": "evidence/l4_next/eval/second",
+      "boards": 4,
+      "families": 4,
+      "kinds": 4,
+      "annotator": "independent-second-blind-annotator",
+      "manifestQuote": "| 补测已见回归 · 3 个项目的 4 张图 | 13/14 | 13/13 | 2/2 | 0 | 1 | 3 | 189.218 ms |",
+      "executed": 13,
+      "total": 14,
+      "matches": 13,
+      "correct": 13,
+      "mismatches": 0,
+      "undetermined": 1,
+      "unknown": 1,
+      "execution": {
+        "n": 13,
+        "d": 14,
+        "rate": 0.9285714285714286
+      },
+      "agreement": {
+        "n": 13,
+        "d": 13,
+        "rate": 1.0
+      },
+      "executionText": "13/14",
+      "agreementText": "13/13",
+      "executionRatePct": 92.86,
+      "p1Executed": 2,
+      "p1Total": 2,
+      "p1Text": "2/2",
+      "highRiskRecall": {
+        "n": 0,
+        "d": 0,
+        "rate": null
+      },
+      "falsePositive": {
+        "n": 0,
+        "d": 4,
+        "rate": 0.0
+      },
+      "unscoredExceptions": 0,
+      "labels": {
+        "exception": 4,
+        "observation": 10
+      },
+      "absentEndpointCount": 3,
+      "absentIds": [
+        "b2-001-src-j17-out-not-input",
+        "b2-002-src-j15-out-not-input",
+        "b2-003-src-j1-motor-output"
+      ],
+      "unscoredIds": [
+        "b2-003-mod-j1"
+      ],
+      "mismatchIds": [],
+      "ruleErrors": 0
+    }
+  },
+  "historySigned": {
+    "split": "holdout",
+    "annotatorLabelShaVerifiedAgainstBaseline": true,
+    "annotationFilesChecked": 8,
+    "signedLabelsInBaseline": 7,
+    "draftLabelsExcludedBySplit": 1,
+    "baselineLabelsSignedFlagCounts": {
+      "signedTrue": 7,
+      "signedFalse": 1
+    },
+    "annotationShaChecks": [
+      {
+        "file": "DCDC-12V9V转5V3V3_2026-09-27.json",
+        "sha256": "b8ed3606b4d1b7b597031aed715cbbd896ac203dbe90f2dea2557e0c48a4d455",
+        "inBaselineLabels": true
+      },
+      {
+        "file": "FPC触屏游戏机_2026-09-27.json",
+        "sha256": "998171e24ea89fb17d6ffc1aa57750980f3c1b6520f3b8981fcb96146fcb9edf",
+        "inBaselineLabels": true
+      },
+      {
+        "file": "ProPrj_毕设FOC驱动板_2026-09-17.json",
+        "sha256": "0a8f4f3478c686a8ee5e5e6054c48b36132ea8541117cb42f166746ee3be21db",
+        "inBaselineLabels": true
+      },
+      {
+        "file": "ch340g_golden.json",
+        "sha256": "4e817b8e5cfd584da9194c51e053bc747d44d3f1fadf9c1d5e64d863b38e8bc8",
+        "inBaselineLabels": true
+      },
+      {
+        "file": "毕设滤波采样_2026-09-27.json",
+        "sha256": "c0f3b57fc96a1947a48839b13b863e55fe9ea93f303d879726bdbd031cc5aacc",
+        "inBaselineLabels": true
+      },
+      {
+        "file": "级联多电平-主拓扑_2026-09-27.json",
+        "sha256": "c712219afa02a80806eba8631946ca5860610ca2a68058d9dd9ffeb463426345",
+        "inBaselineLabels": true
+      },
+      {
+        "file": "级联多电平-驱动模块_2026-09-27.json",
+        "sha256": "6bd9c2303672349bd90b0da309327f2787ad5d18512636e1024780e5c6ab4d36",
+        "inBaselineLabels": true
+      },
+      {
+        "file": "超声波_2026-09-27.json",
+        "sha256": "c05a9a7db844c872b1c32c404ef2d79e77bb470bc27135b765ea6533d075fab3",
+        "inBaselineLabels": true
+      }
+    ],
+    "worktreeFixtureBytesEqualMain": true,
+    "provenance": {
+      "current": {
+        "tool": "0.6.9-rc.2",
+        "ruleset": "ca5d0b86",
+        "rule_count": 24,
+        "rulebody": "b177dca4"
+      },
+      "m9Post": {
+        "tool": "0.6.7",
+        "ruleset": "a0c5e0a0",
+        "rule_count": 23,
+        "rulebody": "ee9a657b"
+      },
+      "next1215": {
+        "tool": "0.6.7",
+        "ruleset": "a0c5e0a0",
+        "rule_count": 23,
+        "rulebody": "c27abdad"
+      }
+    },
+    "current": {
+      "reviewedBoards": 7,
+      "excludedDraftBoards": 1,
+      "ruleCount": 24,
+      "sameRuleDetected": 24,
+      "defectsHinted": 57,
+      "sameRuleDetectedText": "24/57",
+      "otherRuleMatched": 4,
+      "caughtByOtherSum": 4,
+      "missed": 29,
+      "mpnDetected": 19,
+      "mpnHinted": 19,
+      "mpnDetectedText": "19/19",
+      "hpFindings": 32,
+      "hpTruePositives": 24,
+      "hpMatchedText": "24/32",
+      "hpUnexplained": 8,
+      "fpUnexplainedAll": 41,
+      "unknownPairs": 55,
+      "outcomePairs": 97,
+      "unknownPairsText": "55/97",
+      "exceptionsHinted": 15,
+      "fpOnException": 0,
+      "hpUnexplainedByRule": {
+        "arch-nrst-closure": 1,
+        "param-value-mpn-match": 7
+      },
+      "hintedRulesBreakdown": {
+        "arch-nrst-closure": {
+          "detected": 0,
+          "hinted": 0,
+          "hpUnexplained": 1,
+          "hpFindings": 1,
+          "hpTp": 0
+        },
+        "conn-duplicate-designators": {
+          "detected": 2,
+          "hinted": 35,
+          "hpUnexplained": 0,
+          "hpFindings": 2,
+          "hpTp": 2
+        },
+        "decap-required-caps": {
+          "detected": 3,
+          "hinted": 3,
+          "hpUnexplained": 0,
+          "hpFindings": 3,
+          "hpTp": 3
+        },
+        "param-value-mpn-match": {
+          "detected": 19,
+          "hinted": 19,
+          "hpUnexplained": 7,
+          "hpFindings": 26,
+          "hpTp": 19
+        }
+      },
+      "crossMatches": [
+        "R18: hinted conn-duplicate-designators, caught by shunt-sense-link",
+        "R8: hinted conn-duplicate-designators, caught by shunt-sense-link",
+        "U14: hinted conn-duplicate-designators, caught by param-rc-cutoff",
+        "U1: hinted conn-duplicate-designators, caught by arch-nrst-closure"
+      ]
+    },
+    "historicalM9Post": {
+      "reviewedBoards": 7,
+      "excludedDraftBoards": 1,
+      "ruleCount": 23,
+      "sameRuleDetected": 22,
+      "defectsHinted": 57,
+      "sameRuleDetectedText": "22/57",
+      "otherRuleMatched": 4,
+      "caughtByOtherSum": 4,
+      "missed": 31,
+      "mpnDetected": 17,
+      "mpnHinted": 19,
+      "mpnDetectedText": "17/19",
+      "hpFindings": 30,
+      "hpTruePositives": 22,
+      "hpMatchedText": "22/30",
+      "hpUnexplained": 8,
+      "fpUnexplainedAll": 41,
+      "unknownPairs": 56,
+      "outcomePairs": 97,
+      "unknownPairsText": "56/97",
+      "exceptionsHinted": 15,
+      "fpOnException": 0,
+      "hpUnexplainedByRule": {
+        "arch-nrst-closure": 1,
+        "param-value-mpn-match": 7
+      },
+      "hintedRulesBreakdown": {
+        "arch-nrst-closure": {
+          "detected": 0,
+          "hinted": 0,
+          "hpUnexplained": 1,
+          "hpFindings": 1,
+          "hpTp": 0
+        },
+        "conn-duplicate-designators": {
+          "detected": 2,
+          "hinted": 35,
+          "hpUnexplained": 0,
+          "hpFindings": 2,
+          "hpTp": 2
+        },
+        "decap-required-caps": {
+          "detected": 3,
+          "hinted": 3,
+          "hpUnexplained": 0,
+          "hpFindings": 3,
+          "hpTp": 3
+        },
+        "param-value-mpn-match": {
+          "detected": 17,
+          "hinted": 19,
+          "hpUnexplained": 7,
+          "hpFindings": 24,
+          "hpTp": 17
+        }
+      },
+      "crossMatches": [
+        "R18: hinted conn-duplicate-designators, caught by shunt-sense-link",
+        "R8: hinted conn-duplicate-designators, caught by shunt-sense-link",
+        "U14: hinted conn-duplicate-designators, caught by param-rc-cutoff",
+        "U1: hinted conn-duplicate-designators, caught by arch-nrst-closure"
+      ]
+    },
+    "historicalNext1215": {
+      "reviewedBoards": 7,
+      "excludedDraftBoards": 1,
+      "ruleCount": 23,
+      "sameRuleDetected": 24,
+      "defectsHinted": 57,
+      "sameRuleDetectedText": "24/57",
+      "otherRuleMatched": 4,
+      "caughtByOtherSum": 4,
+      "missed": 29,
+      "mpnDetected": 19,
+      "mpnHinted": 19,
+      "mpnDetectedText": "19/19",
+      "hpFindings": 32,
+      "hpTruePositives": 24,
+      "hpMatchedText": "24/32",
+      "hpUnexplained": 8,
+      "fpUnexplainedAll": 41,
+      "unknownPairs": 55,
+      "outcomePairs": 97,
+      "unknownPairsText": "55/97",
+      "exceptionsHinted": 15,
+      "fpOnException": 0,
+      "hpUnexplainedByRule": {
+        "arch-nrst-closure": 1,
+        "param-value-mpn-match": 7
+      },
+      "hintedRulesBreakdown": {
+        "arch-nrst-closure": {
+          "detected": 0,
+          "hinted": 0,
+          "hpUnexplained": 1,
+          "hpFindings": 1,
+          "hpTp": 0
+        },
+        "conn-duplicate-designators": {
+          "detected": 2,
+          "hinted": 35,
+          "hpUnexplained": 0,
+          "hpFindings": 2,
+          "hpTp": 2
+        },
+        "decap-required-caps": {
+          "detected": 3,
+          "hinted": 3,
+          "hpUnexplained": 0,
+          "hpFindings": 3,
+          "hpTp": 3
+        },
+        "param-value-mpn-match": {
+          "detected": 19,
+          "hinted": 19,
+          "hpUnexplained": 7,
+          "hpFindings": 26,
+          "hpTp": 19
+        }
+      },
+      "crossMatches": [
+        "R18: hinted conn-duplicate-designators, caught by shunt-sense-link",
+        "R8: hinted conn-duplicate-designators, caught by shunt-sense-link",
+        "U14: hinted conn-duplicate-designators, caught by param-rc-cutoff",
+        "U1: hinted conn-duplicate-designators, caught by arch-nrst-closure"
+      ]
+    },
+    "deltas": {
+      "sameRuleDetected": {
+        "m9Post": 22,
+        "next1215": 24,
+        "current": 24
+      },
+      "defectsHinted": {
+        "m9Post": 57,
+        "next1215": 57,
+        "current": 57
+      },
+      "otherRuleMatched": {
+        "m9Post": 4,
+        "next1215": 4,
+        "current": 4
+      },
+      "missed": {
+        "m9Post": 31,
+        "next1215": 29,
+        "current": 29
+      },
+      "mpnDetected": {
+        "m9Post": 17,
+        "next1215": 19,
+        "current": 19
+      },
+      "mpnHinted": {
+        "m9Post": 19,
+        "next1215": 19,
+        "current": 19
+      },
+      "hpTruePositives": {
+        "m9Post": 22,
+        "next1215": 24,
+        "current": 24
+      },
+      "hpFindings": {
+        "m9Post": 30,
+        "next1215": 32,
+        "current": 32
+      },
+      "hpUnexplained": {
+        "m9Post": 8,
+        "next1215": 8,
+        "current": 8
+      },
+      "fpUnexplainedAll": {
+        "m9Post": 41,
+        "next1215": 41,
+        "current": 41
+      },
+      "unknownPairs": {
+        "m9Post": 56,
+        "next1215": 55,
+        "current": 55
+      },
+      "outcomePairs": {
+        "m9Post": 97,
+        "next1215": 97,
+        "current": 97
+      },
+      "exceptionsHinted": {
+        "m9Post": 15,
+        "next1215": 15,
+        "current": 15
+      },
+      "fpOnException": {
+        "m9Post": 0,
+        "next1215": 0,
+        "current": 0
+      },
+      "ruleCount": {
+        "m9Post": 23,
+        "next1215": 23,
+        "current": 24
+      }
+    },
+    "historicalTableQuotes": [
+      "| 同规则直接检出 | 22/57 | 24/57 |",
+      "| 其他规则同位号配对 | 4 | 4 |",
+      "| 原口径漏检 | 31 | 29 |",
+      "| 数值与型号不符直接检出 | 17/19 | 19/19 |",
+      "| WARN 或 ERROR 中有匹配 | 22/30 | 24/32 |",
+      "| WARN 或 ERROR 待解释 | 8 | 8 |",
+      "| 含 INFO 待解释 | 41 | 41 |",
+      "| 含 UNKNOWN 的规则与对象组合 | 56/97 | 55/97 |"
+    ],
+    "historicalExceptionQuote": "滤波采样归档 R3、R6 板值为 330 Ω。同一物料 `C2903245` 的商品名标明 1 kΩ，且 `MF1/4W-1K±1%-ST52` 读数相符。跨过原有 3 倍门槛，发出两条 WARN。设计意图决定改板值还是换物料。只有型号、物料身份冲突、多读数或歧义位号时继续拒判。8 条待解释的高等级发现包括该规则 7 条、复位闭合检查 1 条，仍缺人工裁定。历史例外 15 条未触发，缺少新协议要求的逐项执行证明。"
+  },
+  "archivePcb": {
+    "current": {
+      "replayFiles": 15,
+      "distinctSha256": 14,
+      "pairs": 25,
+      "localLegPairs": 11,
+      "estimatedFullCopperResistance": 0,
+      "fullCopperResistanceText": "0/25",
+      "supplyWitness": 13,
+      "returnWitness": 19,
+      "adoptedFacts": 60,
+      "referenceFacts": 5,
+      "decisions": {
+        "adopted": 60,
+        "reference": 5
+      },
+      "demandGaps": 174
+    },
+    "historicalNext1215Sealed": {
+      "replayFiles": 15,
+      "distinctSha256": 14,
+      "pairs": 25,
+      "localLegPairs": 11,
+      "estimatedFullCopperResistance": 0,
+      "fullCopperResistanceText": "0/25",
+      "supplyWitness": 13,
+      "returnWitness": 19,
+      "adoptedFacts": 60,
+      "referenceFacts": 5,
+      "decisions": {
+        "adopted": 60,
+        "reference": 5
+      },
+      "demandGaps": 174
+    },
+    "archiveEqualToSealedNext1215": true,
+    "historicalPcbQuote": "**25 对 PCB 回路中 13 对有供电路径见证，19 对有回流或候选见证，二者可重叠。** 11 对有局部直线走线尺寸，按板去重为 42 条。完整铜阻 0/25。14 对缺多地脚回流分配，5 对为多触点共享网络，4 对缺焊盘映射（R12.2 和 CN1.2 各两对），1 对 GND 连接未证，1 对 R50.2 的 `NET3` 与 `$1N127` 不符。核对前不把局部尺寸相加。完整定量还需叠层、铜厚、回流分流、装配、负载与温度条件，以及可追溯测量记录。",
+    "historicalBudgetQuote": "仍有 **174 条最大电流缺口**，分为 111 个负载脚、46 个外接端口和 17 条供电轨，可能重叠。两个版本都没有实际样本能定量判定预算达标或超限。新增参数使更多区域进入计算，未知状态由 82 增至 116，未供电状态由 26 增至 36。模拟事件的失电记录由 93 增至 108，未知由 423 增至 725。这些是工况推演次数，不能视为新增实测故障。实际跨级转换仍无完整定量证据。"
+  },
+  "nativeGuardChecks": {
+    "supMarkerVsSealedPostVersion": {
+      "guardTriggered": true,
+      "exceptionType": "RuntimeError",
+      "message": "review build changed"
+    },
+    "nativeAcceptanceReplayCli": {
+      "command": "<MAIN>\\.venv\\Scripts\\python.exe -B <WT>\\tools\\review_l4_acceptance.py replay <WT>\\outputs\\review\\l4-recheck-1223\\run-20261223T091545968299Z\\native-acceptance-guard",
+      "exitCode": 1,
+      "guardTriggered": true,
+      "stderrTail": "  File \"<WT>\\tools\\review_l4_acceptance.py\", line 238, in <module>\n    raise RuntimeError('version drift before evaluation')\nRuntimeError: version drift before evaluation",
+      "stdoutTail": "",
+      "filesInOutAfter": [
+        "version.json"
+      ],
+      "wroteNothingBeyondCopiedVersion": true,
+      "elapsedMs": 6163.5
+    },
+    "nativeNextSeenFreshOutCli": {
+      "command": "<MAIN>\\.venv\\Scripts\\python.exe -B <WT>\\tools\\review_l4_next.py seen <WT>\\outputs\\review\\l4-recheck-1223\\run-20261223T091545968299Z\\native-seen --input-root <MAIN>",
+      "exitCode": 1,
+      "outDirCreated": false,
+      "stderrTail": "    return io.open(self, mode, buffering, encoding, errors, newline)\n           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: 'E:\\\\boardwise\\\\.tmp_wt\\\\r4-l4-recheck\\\\outputs\\\\review\\\\l4-recheck-1223\\\\run-20261223T091545968299Z\\\\native-seen\\\\version.json'",
+      "guardOrContractBlockedBeforeAnyWrite": true,
+      "elapsedMs": 5996.7
+    },
+    "nextMarkerModes": {
+      "worktreeRawModeRaised": {
+        "exceptionType": "FileNotFoundError",
+        "message": "[Errno 2] No such file or directory: 'E:\\\\boardwise\\\\.tmp_wt\\\\r4-l4-recheck\\\\evidence\\\\l4_next\\\\baseline.json'"
+      },
+      "worktreeRawCrlfNote": "worktree checkout materialized some LF-tracked .py/.md files with CRLF; freeze() hashes raw bytes while baseline recorded LF bytes. contentSha256 (CRLF->LF) and mainWorkingTreeRawSha256 both match baseline.",
+      "mainTreeRawModeRaised": null,
+      "mainTreeRawModeReturned": true,
+      "mainTreeRawMarkerNeSealedEvalVersion": true,
+      "line127WouldRaiseBuildChangedBeforeScoringInMainTreeRaw": true,
+      "sealsMatchInMainTreeRawMarker": true
+    },
+    "protocolLibraryFilesCheck": {
+      "files": {
+        "tools/review_l4_supplement.py": {
+          "worktreeRawSha256": "25f9879e52052dc3e661f10b9ade0b6e9426b8d3bbf87f1b7356aeaf01b53749",
+          "worktreeContentSha256": "4c2388437d22471e9d98d6220913e82abf6a1273880b2f551b1deb42330c2c5b",
+          "mainWorkingTreeRawSha256": "4c2388437d22471e9d98d6220913e82abf6a1273880b2f551b1deb42330c2c5b",
+          "baselineSha256": "4c2388437d22471e9d98d6220913e82abf6a1273880b2f551b1deb42330c2c5b",
+          "worktreeRawMatchesBaseline": false,
+          "worktreeContentMatchesBaseline": true,
+          "mainWorkingTreeRawMatchesBaseline": true
+        },
+        "tools/review_l4_acceptance.py": {
+          "worktreeRawSha256": "eb5910b4bcb795c8155f4bf2aba40e163de686e75dd9121b1a21baeb1725170e",
+          "worktreeContentSha256": "440f7064af93e807cbbcf688f17582361bdccba1d0acfd9df64bd6d7c3435b97",
+          "mainWorkingTreeRawSha256": "440f7064af93e807cbbcf688f17582361bdccba1d0acfd9df64bd6d7c3435b97",
+          "baselineSha256": "440f7064af93e807cbbcf688f17582361bdccba1d0acfd9df64bd6d7c3435b97",
+          "worktreeRawMatchesBaseline": false,
+          "worktreeContentMatchesBaseline": true,
+          "mainWorkingTreeRawMatchesBaseline": true
+        },
+        "tasks/l4_supplement.md": {
+          "worktreeRawSha256": "8093f6fcae843090a31563c99839f16294eec4e790bb9b9038adbb87d6221e79",
+          "worktreeContentSha256": "ca06d1bd3de98f9c5d8c6d69be626646546d485e7bcbca73f66bed897fc89112",
+          "mainWorkingTreeRawSha256": "ca06d1bd3de98f9c5d8c6d69be626646546d485e7bcbca73f66bed897fc89112",
+          "baselineSha256": "ca06d1bd3de98f9c5d8c6d69be626646546d485e7bcbca73f66bed897fc89112",
+          "worktreeRawMatchesBaseline": false,
+          "worktreeContentMatchesBaseline": true,
+          "mainWorkingTreeRawMatchesBaseline": true
+        },
+        "tasks/l4_m9.md": {
+          "worktreeRawSha256": "697410fd3465e1defee8af6bd6b669a8ebaee24a57b6ac2952a15cec434985b5",
+          "worktreeContentSha256": "dbfc013a48f2b6521c15d982db5e3faa3d6903ca7c6194aa94d73e6da1325b78",
+          "mainWorkingTreeRawSha256": "dbfc013a48f2b6521c15d982db5e3faa3d6903ca7c6194aa94d73e6da1325b78",
+          "baselineSha256": "dbfc013a48f2b6521c15d982db5e3faa3d6903ca7c6194aa94d73e6da1325b78",
+          "worktreeRawMatchesBaseline": false,
+          "worktreeContentMatchesBaseline": true,
+          "mainWorkingTreeRawMatchesBaseline": true
+        },
+        "blocklib/parts.json": {
+          "worktreeRawSha256": "e1db45afd69b2416aaafaebc6db0f2123363ff3326820c15fa3a1b8e3752b72a",
+          "worktreeContentSha256": "e1db45afd69b2416aaafaebc6db0f2123363ff3326820c15fa3a1b8e3752b72a",
+          "mainWorkingTreeRawSha256": "e1db45afd69b2416aaafaebc6db0f2123363ff3326820c15fa3a1b8e3752b72a",
+          "baselineSha256": "e1db45afd69b2416aaafaebc6db0f2123363ff3326820c15fa3a1b8e3752b72a",
+          "worktreeRawMatchesBaseline": true,
+          "worktreeContentMatchesBaseline": true,
+          "mainWorkingTreeRawMatchesBaseline": true
+        }
+      },
+      "allFiveContentUnchangedVsBaseline": true,
+      "allFiveMainRawMatchBaseline": true
+    },
+    "contentDriftSummary": {
+      "worktreeSrcPyCount": 201,
+      "srcAllPyContentIdenticalToMainWorkingTree": true,
+      "driftVsPostVersion": true,
+      "driftVsNextEvalVersion": true,
+      "shelvesChangedVsNextEval": false,
+      "changedCommonCountVsPost": 106,
+      "addedCountVsPost": 10,
+      "changedCommonCountVsNextEval": 102,
+      "addedCountVsNextEval": 7,
+      "sampleChangedFilesVsNextEval": [
+        "contracts/module-owners.json",
+        "src/boardwise/__init__.py",
+        "src/boardwise/bridge/daemon.py",
+        "src/boardwise/bridge/protocol.py",
+        "src/boardwise/cli.py",
+        "src/boardwise/commands/__init__.py",
+        "src/boardwise/commands/assembly.py",
+        "src/boardwise/commands/draw.py",
+        "src/boardwise/commands/review.py",
+        "src/boardwise/commands/shared.py",
+        "src/boardwise/core/annotations.py",
+        "src/boardwise/core/architecture.py",
+        "src/boardwise/core/blocks.py",
+        "src/boardwise/core/boardjson.py",
+        "src/boardwise/core/candidate.py",
+        "src/boardwise/core/changeplan.py",
+        "src/boardwise/core/islands.py",
+        "src/boardwise/core/layoutplan.py",
+        "src/boardwise/core/libraryjson.py",
+        "src/boardwise/core/model.py"
+      ],
+      "rawFreezeDriftVsPost": true,
+      "rawFreezeDriftVsNextEval": true
+    }
+  },
+  "timingsMs": {
+    "firstMs": 1199.09,
+    "secondMs": 281.02,
+    "freshMs": 77.65,
+    "replayMs": 94394.29,
+    "detailMs": 94005.33,
+    "nativeResultSummaryMs": 9.97,
+    "archivePcbMs": 188411.09,
+    "historyEvalMs": 1742.17,
+    "firstTotalMs": 1175.565,
+    "firstMedianMs": 100.563,
+    "secondTotalMs": 223.635,
+    "secondMedianMs": 65.888,
+    "freshTotalMs": 70.019,
+    "freshMedianMs": 55.507,
+    "totalScriptMs": 204434.69
+  }
+}
