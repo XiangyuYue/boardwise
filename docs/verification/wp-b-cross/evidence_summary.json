@@ -1,0 +1,1055 @@
+{
+  "batch": "wp-b-cross",
+  "base_sha": "1f093d9131719b3152fa00e00b2f16297926023f",
+  "original_sha256": {
+    "src/boardwise/engines/islandlayout.py": "29357FEBFA47ABFC355DCA637E161DB3AEE23D2DAA62EA4374E4B60D345D483D",
+    "tests/test_700p_stub_lead.py": "1467708B44BCA25A51005423BCDD4757FD94A5630B9F8BE9709D1CADFC3F633C"
+  },
+  "fixed_islandlayout_sha256": "b150984141d9653ae6262a7dd0fd83eb8247b4f8537992e34947fdcd586c2d7e",
+  "causal_trace_sample": [
+    {
+      "caller": "_stub_cost",
+      "legs": [
+        [
+          [
+            25,
+            0
+          ],
+          [
+            25,
+            30
+          ]
+        ]
+      ],
+      "far": [
+        25,
+        30
+      ],
+      "hits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "cross_pairs": [
+        [
+          [
+            25,
+            0
+          ],
+          [
+            25,
+            30
+          ],
+          [
+            110,
+            22
+          ],
+          [
+            -20,
+            22
+          ]
+        ]
+      ]
+    },
+    {
+      "caller": "_stub_cost",
+      "legs": [
+        [
+          [
+            25,
+            0
+          ],
+          [
+            25,
+            62
+          ]
+        ]
+      ],
+      "far": [
+        25,
+        62
+      ],
+      "hits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "cross_pairs": [
+        [
+          [
+            25,
+            0
+          ],
+          [
+            25,
+            62
+          ],
+          [
+            110,
+            22
+          ],
+          [
+            -20,
+            22
+          ]
+        ]
+      ]
+    },
+    {
+      "caller": "_stub_cost",
+      "legs": [
+        [
+          [
+            25,
+            0
+          ],
+          [
+            25,
+            94
+          ]
+        ]
+      ],
+      "far": [
+        25,
+        94
+      ],
+      "hits": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "cross_pairs": [
+        [
+          [
+            25,
+            0
+          ],
+          [
+            25,
+            94
+          ],
+          [
+            110,
+            22
+          ],
+          [
+            -20,
+            22
+          ]
+        ]
+      ]
+    }
+  ],
+  "replay_before": {
+    "V1": {
+      "rc": 0,
+      "seconds": 13.322,
+      "ok": true,
+      "cand": 1,
+      "candidate_keys": [
+        "legality=0, findings=15, crossings=1, bends=12, wire_length=3025, compactness=506791"
+      ],
+      "candidate_metrics": [
+        {
+          "crossings": 1,
+          "bends": 12,
+          "wire_length": 3025,
+          "unaligned_part_pairs": 150,
+          "min_text_gap": 0,
+          "occupied_ratio": 0.024790355788610583,
+          "whitespace_ratio": 0.9752096442113894
+        }
+      ],
+      "measured": [
+        {
+          "geometry_sha256": "c99907a4fefb377307e566dc7f4a1b92af3a4d9627e34409d29b9acfa8ce44c5",
+          "cross": 1,
+          "cross_details": [
+            {
+              "left_idx": 23,
+              "right_idx": 26,
+              "at": [
+                165,
+                232
+              ],
+              "left_net": "CLAMP",
+              "right_net": "HVDC",
+              "left_points": [
+                [
+                  250,
+                  210
+                ],
+                [
+                  250,
+                  232
+                ],
+                [
+                  120,
+                  232
+                ],
+                [
+                  120,
+                  210
+                ]
+              ],
+              "right_points": [
+                [
+                  165,
+                  210
+                ],
+                [
+                  165,
+                  240
+                ]
+              ],
+              "crossing_edges": [
+                {
+                  "left_edge": [
+                    [
+                      250,
+                      232
+                    ],
+                    [
+                      120,
+                      232
+                    ]
+                  ],
+                  "right_edge": [
+                    [
+                      165,
+                      210
+                    ],
+                    [
+                      165,
+                      240
+                    ]
+                  ]
+                }
+              ]
+            }
+          ],
+          "cross_soft_reasons": [
+            "segments[23] x segments[26] at (165, 232)"
+          ],
+          "bends": 12,
+          "wire_length": 3025,
+          "soft_floor_violations_count": 0,
+          "hard_violations_count": 0,
+          "hard_kind_counts": {},
+          "text_hard_kinds": {},
+          "island_gate_hard_count": 0,
+          "island_gate_tol_count": 0,
+          "passed_pins": 44,
+          "declared_pins": 44,
+          "continuous_pairs_ok": 10,
+          "continuous_pairs_false": [
+            "opto to compensation"
+          ],
+          "s22_count": 17,
+          "s22_defects": [
+            "axis: R15.2 net=HVDC tip=(165.0, 210.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 30.0)",
+            "axis: C6.2 net=PGND tip=(205.0, 695.0) outward=(1.0, 0.0); turned at the toe to (0.0, 30.0)",
+            "axis: R10.2 net=PGND tip=(650.0, 695.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 30.0)",
+            "axis: R5.2 net=PGND tip=(460.0, 240.0) outward=(-0.0, -1.0); turned at the toe to (415.0, 0.0)",
+            "axis: U5.3 net=PGND tip=(875.0, 485.0) outward=(1.0, 0.0); turned at the toe to (0.0, -245.0)",
+            "axis: Q1.2 net=SW tip=(460.0, 325.0) outward=(0.0, 1.0); turned at the toe to (-30.0, 0.0)",
+            "axis: C5.1 net=CLAMP tip=(120.0, 210.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 22.0)",
+            "axis: R3.1 net=CLAMP tip=(250.0, 210.0) outward=(1.0, 0.0); turned at the toe to (0.0, 22.0)",
+            "axis: R5.1 net=SRC tip=(460.0, 280.0) outward=(0.0, 1.0); turned at the toe to (30.0, 0.0)",
+            "axis: C11.1 net=SEC_12V tip=(695.0, 380.0) outward=(0.0, 1.0); turned at the toe to (-40.0, 0.0); turned at the toe to (85.0, 0.0)",
+            "axis: C13.1 net=SEC_12V tip=(780.0, 380.0) outward=(0.0, 1.0); turned at the toe to (-85.0, 0.0)",
+            "axis: R9.1 net=SEC_12V tip=(730.0, 505.0) outward=(-1.0, 0.0); turned at the toe to (0.0, -92.5)",
+            "axis: C11.2 net=SEC_GND tip=(695.0, 340.0) outward=(0.0, -1.0); turned at the toe to (-100.0, 0.0); turned at the toe to (85.0, 0.0)",
+            "axis: C13.2 net=SEC_GND tip=(780.0, 340.0) outward=(-0.0, -1.0); turned at the toe to (-85.0, 0.0); turned at the toe to (10.0, 0.0)",
+            "axis: R8.2 net=SEC_GND tip=(545.0, 505.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 130.0)",
+            "axis: U4.3 net=SEC_GND tip=(600.0, 635.0) outward=(0.0, 1.0); turned at the toe to (190.0, 0.0); turned at the toe to (-55.0, 0.0)",
+            "axis: U4.2 net=LED_K tip=(605.0, 525.0) outward=(-0.0, -1.0); turned at the toe to (132.5, 0.0)"
+          ],
+          "text_strict_overlap_pairs": 0,
+          "text_pin_strict_press": 0,
+          "seg_text_hits": 0,
+          "min_text_gap_soft_count": 3,
+          "T1_2_independent": true,
+          "T1_5_independent": true,
+          "both_nc_independent": true
+        }
+      ]
+    },
+    "V2": {
+      "rc": 0,
+      "seconds": 10.625,
+      "ok": true,
+      "cand": 1,
+      "candidate_keys": [
+        "legality=0, findings=13, crossings=1, bends=9, wire_length=1843, compactness=378216"
+      ],
+      "candidate_metrics": [
+        {
+          "crossings": 1,
+          "bends": 9,
+          "wire_length": 1843,
+          "unaligned_part_pairs": 148,
+          "min_text_gap": 0,
+          "occupied_ratio": 0.02563984177931819,
+          "whitespace_ratio": 0.9743601582206818
+        }
+      ],
+      "measured": [
+        {
+          "geometry_sha256": "2cec0102609456b6a8854c6efdc7830b4354903bf4aac34ae0b518bf4956eaab",
+          "cross": 1,
+          "cross_details": [
+            {
+              "left_idx": 15,
+              "right_idx": 18,
+              "at": [
+                165,
+                232
+              ],
+              "left_net": "CLAMP",
+              "right_net": "HVDC",
+              "left_points": [
+                [
+                  250,
+                  210
+                ],
+                [
+                  250,
+                  232
+                ],
+                [
+                  120,
+                  232
+                ],
+                [
+                  120,
+                  210
+                ]
+              ],
+              "right_points": [
+                [
+                  165,
+                  210
+                ],
+                [
+                  165,
+                  240
+                ]
+              ],
+              "crossing_edges": [
+                {
+                  "left_edge": [
+                    [
+                      250,
+                      232
+                    ],
+                    [
+                      120,
+                      232
+                    ]
+                  ],
+                  "right_edge": [
+                    [
+                      165,
+                      210
+                    ],
+                    [
+                      165,
+                      240
+                    ]
+                  ]
+                }
+              ]
+            }
+          ],
+          "cross_soft_reasons": [
+            "segments[15] x segments[18] at (165, 232)"
+          ],
+          "bends": 9,
+          "wire_length": 1843,
+          "soft_floor_violations_count": 0,
+          "hard_violations_count": 0,
+          "hard_kind_counts": {},
+          "text_hard_kinds": {},
+          "island_gate_hard_count": 0,
+          "island_gate_tol_count": 0,
+          "passed_pins": 44,
+          "declared_pins": 44,
+          "continuous_pairs_ok": 10,
+          "continuous_pairs_false": [
+            "sample at output"
+          ],
+          "s22_count": 17,
+          "s22_defects": [
+            "axis: R15.2 net=HVDC tip=(165.0, 210.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 30.0)",
+            "axis: C10.2 net=PGND tip=(760.0, 505.0) outward=(1.0, 0.0); turned at the toe to (0.0, 30.0)",
+            "axis: C6.2 net=PGND tip=(205.0, 585.0) outward=(1.0, 0.0); turned at the toe to (0.0, 30.0)",
+            "axis: R10.2 net=PGND tip=(765.0, 505.0) outward=(-1.0, 0.0); turned at the toe to (0.0, -10.0)",
+            "axis: U5.3 net=PGND tip=(710.0, 485.0) outward=(1.0, 0.0); turned at the toe to (0.0, 10.0)",
+            "axis: T1.3 net=SW tip=(535.0, 380.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 30.0)",
+            "axis: C5.1 net=CLAMP tip=(120.0, 210.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 22.0)",
+            "axis: R3.1 net=CLAMP tip=(250.0, 210.0) outward=(1.0, 0.0); turned at the toe to (0.0, 22.0)",
+            "axis: R5.1 net=SRC tip=(480.0, 280.0) outward=(0.0, 1.0); turned at the toe to (30.0, 0.0)",
+            "axis: C11.1 net=SEC_12V tip=(715.0, 380.0) outward=(0.0, 1.0); turned at the toe to (85.0, 0.0); turned at the toe to (-40.0, 0.0)",
+            "axis: C13.1 net=SEC_12V tip=(800.0, 380.0) outward=(0.0, 1.0); turned at the toe to (-85.0, 0.0)",
+            "axis: R7.1 net=SEC_12V tip=(480.0, 505.0) outward=(1.0, 0.0); turned at the toe to (0.0, 30.0)",
+            "axis: C11.2 net=SEC_GND tip=(715.0, 340.0) outward=(0.0, -1.0); turned at the toe to (85.0, 0.0); turned at the toe to (-100.0, 0.0)",
+            "axis: C13.2 net=SEC_GND tip=(800.0, 340.0) outward=(-0.0, -1.0); turned at the toe to (-85.0, 0.0)",
+            "axis: R8.2 net=SEC_GND tip=(380.0, 505.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 130.0)",
+            "axis: U4.3 net=SEC_GND tip=(435.0, 635.0) outward=(0.0, 1.0); turned at the toe to (-55.0, 0.0)",
+            "axis: U4.2 net=LED_K tip=(440.0, 525.0) outward=(-0.0, -1.0); turned at the toe to (2.5, 0.0)"
+          ],
+          "text_strict_overlap_pairs": 0,
+          "text_pin_strict_press": 0,
+          "seg_text_hits": 0,
+          "min_text_gap_soft_count": 3,
+          "T1_2_independent": true,
+          "T1_5_independent": true,
+          "both_nc_independent": true
+        }
+      ]
+    }
+  },
+  "replay_after": {
+    "V1": {
+      "rc": 0,
+      "seconds": 12.554,
+      "ok": true,
+      "cand": 1,
+      "candidate_keys": [
+        "legality=0, findings=15, crossings=0, bends=12, wire_length=3025, compactness=506334"
+      ],
+      "candidate_metrics": [
+        {
+          "crossings": 0,
+          "bends": 12,
+          "wire_length": 3025,
+          "unaligned_part_pairs": 150,
+          "min_text_gap": 0,
+          "occupied_ratio": 0.024790355788610583,
+          "whitespace_ratio": 0.9752096442113894
+        }
+      ],
+      "measured": [
+        {
+          "geometry_sha256": "04271cc30b8c07b1d90f3f4cc20b75f6f543ba19797f48023dfa39fff707a535",
+          "cross": 0,
+          "cross_details": [],
+          "cross_soft_reasons": [],
+          "bends": 12,
+          "wire_length": 3025,
+          "soft_floor_violations_count": 0,
+          "hard_violations_count": 0,
+          "hard_kind_counts": {},
+          "text_hard_kinds": {},
+          "island_gate_hard_count": 0,
+          "island_gate_tol_count": 0,
+          "passed_pins": 44,
+          "declared_pins": 44,
+          "continuous_pairs_ok": 10,
+          "continuous_pairs_false": [
+            "opto to compensation"
+          ],
+          "s22_count": 17,
+          "s22_defects": [
+            "axis: R15.2 net=HVDC tip=(165.0, 245.0) outward=(-1.0, 0.0); turned at the toe to (0.0, -30.0)",
+            "axis: C6.2 net=PGND tip=(205.0, 695.0) outward=(1.0, 0.0); turned at the toe to (0.0, 30.0)",
+            "axis: R10.2 net=PGND tip=(650.0, 695.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 30.0)",
+            "axis: R5.2 net=PGND tip=(460.0, 240.0) outward=(-0.0, -1.0); turned at the toe to (415.0, 0.0)",
+            "axis: U5.3 net=PGND tip=(875.0, 485.0) outward=(1.0, 0.0); turned at the toe to (0.0, -245.0)",
+            "axis: Q1.2 net=SW tip=(460.0, 325.0) outward=(0.0, 1.0); turned at the toe to (-30.0, 0.0)",
+            "axis: C5.1 net=CLAMP tip=(120.0, 245.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 22.0)",
+            "axis: R3.1 net=CLAMP tip=(250.0, 245.0) outward=(1.0, 0.0); turned at the toe to (0.0, 22.0)",
+            "axis: R5.1 net=SRC tip=(460.0, 280.0) outward=(0.0, 1.0); turned at the toe to (30.0, 0.0)",
+            "axis: C11.1 net=SEC_12V tip=(695.0, 380.0) outward=(0.0, 1.0); turned at the toe to (-40.0, 0.0); turned at the toe to (85.0, 0.0)",
+            "axis: C13.1 net=SEC_12V tip=(780.0, 380.0) outward=(0.0, 1.0); turned at the toe to (-85.0, 0.0)",
+            "axis: R9.1 net=SEC_12V tip=(730.0, 505.0) outward=(-1.0, 0.0); turned at the toe to (0.0, -92.5)",
+            "axis: C11.2 net=SEC_GND tip=(695.0, 340.0) outward=(0.0, -1.0); turned at the toe to (-100.0, 0.0); turned at the toe to (85.0, 0.0)",
+            "axis: C13.2 net=SEC_GND tip=(780.0, 340.0) outward=(-0.0, -1.0); turned at the toe to (-85.0, 0.0); turned at the toe to (10.0, 0.0)",
+            "axis: R8.2 net=SEC_GND tip=(545.0, 505.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 130.0)",
+            "axis: U4.3 net=SEC_GND tip=(600.0, 635.0) outward=(0.0, 1.0); turned at the toe to (190.0, 0.0); turned at the toe to (-55.0, 0.0)",
+            "axis: U4.2 net=LED_K tip=(605.0, 525.0) outward=(-0.0, -1.0); turned at the toe to (132.5, 0.0)"
+          ],
+          "text_strict_overlap_pairs": 0,
+          "text_pin_strict_press": 0,
+          "seg_text_hits": 0,
+          "min_text_gap_soft_count": 3,
+          "T1_2_independent": true,
+          "T1_5_independent": true,
+          "both_nc_independent": true
+        }
+      ]
+    },
+    "V2": {
+      "rc": 0,
+      "seconds": 8.93,
+      "ok": true,
+      "cand": 1,
+      "candidate_keys": [
+        "legality=0, findings=13, crossings=0, bends=9, wire_length=1843, compactness=377791"
+      ],
+      "candidate_metrics": [
+        {
+          "crossings": 0,
+          "bends": 9,
+          "wire_length": 1843,
+          "unaligned_part_pairs": 148,
+          "min_text_gap": 0,
+          "occupied_ratio": 0.025639841779318183,
+          "whitespace_ratio": 0.9743601582206818
+        }
+      ],
+      "measured": [
+        {
+          "geometry_sha256": "fadb5b0b48a338ffe2f35406879b25d9a04ab58a857bdb4b11c3f59ad990496b",
+          "cross": 0,
+          "cross_details": [],
+          "cross_soft_reasons": [],
+          "bends": 9,
+          "wire_length": 1843,
+          "soft_floor_violations_count": 0,
+          "hard_violations_count": 0,
+          "hard_kind_counts": {},
+          "text_hard_kinds": {},
+          "island_gate_hard_count": 0,
+          "island_gate_tol_count": 0,
+          "passed_pins": 44,
+          "declared_pins": 44,
+          "continuous_pairs_ok": 10,
+          "continuous_pairs_false": [
+            "sample at output"
+          ],
+          "s22_count": 17,
+          "s22_defects": [
+            "axis: R15.2 net=HVDC tip=(165.0, 245.0) outward=(-1.0, 0.0); turned at the toe to (0.0, -30.0)",
+            "axis: C10.2 net=PGND tip=(760.0, 505.0) outward=(1.0, 0.0); turned at the toe to (0.0, 30.0)",
+            "axis: C6.2 net=PGND tip=(205.0, 585.0) outward=(1.0, 0.0); turned at the toe to (0.0, 30.0)",
+            "axis: R10.2 net=PGND tip=(765.0, 505.0) outward=(-1.0, 0.0); turned at the toe to (0.0, -10.0)",
+            "axis: U5.3 net=PGND tip=(710.0, 485.0) outward=(1.0, 0.0); turned at the toe to (0.0, 10.0)",
+            "axis: T1.3 net=SW tip=(535.0, 380.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 30.0)",
+            "axis: C5.1 net=CLAMP tip=(120.0, 245.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 22.0)",
+            "axis: R3.1 net=CLAMP tip=(250.0, 245.0) outward=(1.0, 0.0); turned at the toe to (0.0, 22.0)",
+            "axis: R5.1 net=SRC tip=(480.0, 280.0) outward=(0.0, 1.0); turned at the toe to (30.0, 0.0)",
+            "axis: C11.1 net=SEC_12V tip=(715.0, 380.0) outward=(0.0, 1.0); turned at the toe to (85.0, 0.0); turned at the toe to (-40.0, 0.0)",
+            "axis: C13.1 net=SEC_12V tip=(800.0, 380.0) outward=(0.0, 1.0); turned at the toe to (-85.0, 0.0)",
+            "axis: R7.1 net=SEC_12V tip=(480.0, 505.0) outward=(1.0, 0.0); turned at the toe to (0.0, 30.0)",
+            "axis: C11.2 net=SEC_GND tip=(715.0, 340.0) outward=(0.0, -1.0); turned at the toe to (85.0, 0.0); turned at the toe to (-100.0, 0.0)",
+            "axis: C13.2 net=SEC_GND tip=(800.0, 340.0) outward=(-0.0, -1.0); turned at the toe to (-85.0, 0.0)",
+            "axis: R8.2 net=SEC_GND tip=(380.0, 505.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 130.0)",
+            "axis: U4.3 net=SEC_GND tip=(435.0, 635.0) outward=(0.0, 1.0); turned at the toe to (-55.0, 0.0)",
+            "axis: U4.2 net=LED_K tip=(440.0, 525.0) outward=(-0.0, -1.0); turned at the toe to (2.5, 0.0)"
+          ],
+          "text_strict_overlap_pairs": 0,
+          "text_pin_strict_press": 0,
+          "seg_text_hits": 0,
+          "min_text_gap_soft_count": 3,
+          "T1_2_independent": true,
+          "T1_5_independent": true,
+          "both_nc_independent": true
+        }
+      ]
+    }
+  },
+  "mutations": {
+    "fixed_sha256": "b150984141d9653ae6262a7dd0fd83eb8247b4f8537992e34947fdcd586c2d7e",
+    "mutants": {
+      "M1": {
+        "rc": 1,
+        "mutant_sha256": "46e15036c951d6cacaf924337c22603c49cf4bed3b64974d5025872c26dec4e1",
+        "failed_tests": [
+          "FAILED tests/test_700p_stub_lead.py::test_stub_leg_true_crossing_with_foreign_run_is_refused",
+          "FAILED tests/test_700p_stub_lead.py::test_name_one_net_avoids_foreign_run_crossing_and_consumes_stub_leg_hits"
+        ],
+        "summary_lines": [
+          "2 failed, 6 passed in 0.32s"
+        ],
+        "assertion_lines": [
+          "E       AssertionError: (False, False, False, False, False, False)",
+          "tests\\test_700p_stub_lead.py:240: AssertionError",
+          "E       AssertionError: ([[(1045.0, 240.0), (1015.0, 240.0)]], [([(1045.0, 240.0), (1015.0, 240.0)], ((1045.0, 240.0), (1015.0, 240.0)), ((1030.0, 200.0), (1030.0, 280.0)))])",
+          "tests\\test_700p_stub_lead.py:349: AssertionError"
+        ]
+      },
+      "M2": {
+        "rc": 1,
+        "mutant_sha256": "57933202d5d8ccc3ad1e6e466e1281a7887c243c296a2a444d11b05207d19892",
+        "failed_tests": [
+          "FAILED tests/test_700p_stub_lead.py::test_stub_leg_endpoint_touch_is_not_a_true_crossing",
+          "FAILED tests/test_700p_stub_lead.py::test_name_one_net_avoids_foreign_run_crossing_and_consumes_stub_leg_hits"
+        ],
+        "summary_lines": [
+          "2 failed, 6 passed in 0.32s"
+        ],
+        "assertion_lines": [
+          "E       AssertionError: (True, False, False, False, False, False)",
+          "tests\\test_700p_stub_lead.py:277: AssertionError",
+          "E       AssertionError: ([[(1045.0, 240.0), (1045.0, 270.0), (1080.0, 270.0)]], [([(1045.0, 240.0), (1045.0, 270.0), (1080.0, 270.0)], ((1045....0, 240.0), (1045.0, 270.0), (1080.0, 270.0)], ((1045.0, 270.0), (1080.0, 270.0)), ((1045.0, 240.0), (1045.0, 270.0)))])",
+          "tests\\test_700p_stub_lead.py:349: AssertionError"
+        ]
+      }
+    },
+    "restored_sha256": "b150984141d9653ae6262a7dd0fd83eb8247b4f8537992e34947fdcd586c2d7e",
+    "after_restore": {
+      "rc": 0,
+      "summary_lines": [
+        "8 passed in 0.27s",
+        "L1 focused passed  0.82s  E:\\boardwise\\.tmp_wt\\wp-b-cross\\.tmp_release_checks\\v0.6.9-rc.3\\focused-423a7c9e5f\\result.json"
+      ]
+    }
+  },
+  "baseline_700n_check": {
+    "fixed_sha": "b150984141d9653ae6262a7dd0fd83eb8247b4f8537992e34947fdcd586c2d7e",
+    "main_repo_700n_exists": true,
+    "wt_700n_exists": false,
+    "tests/test_700q_statement_gap.py": [
+      "E       FileNotFoundError: [Errno 2] No such file or directory: 'E:\\\\boardwise\\\\.tmp_wt\\\\wp-b-cross\\\\evidence\\\\700n\\\\synthetic.circuit.json'",
+      "C:\\Python314\\Lib\\pathlib\\__init__.py:771: FileNotFoundError",
+      "E       FileNotFoundError: [Errno 2] No such file or directory: 'E:\\\\boardwise\\\\.tmp_wt\\\\wp-b-cross\\\\evidence\\\\700n\\\\synthetic.circuit.json'",
+      "C:\\Python314\\Lib\\pathlib\\__init__.py:771: FileNotFoundError",
+      "FAILED tests/test_700q_statement_gap.py::test_the_variant_page_has_no_s21_text_gap",
+      "FAILED tests/test_700q_statement_gap.py::test_the_original_page_drops_s21_but_keeps_s11_and_q1_rot0",
+      "2 failed, 5 passed in 0.49s",
+      "L1 focused failed  1.09s  E:\\boardwise\\.tmp_wt\\wp-b-cross\\.tmp_release_checks\\v0.6.9-rc.3\\focused-3952cbd46a\\result.json"
+    ],
+    "tests/test_700q_led_a_carrier.py": [
+      "_ ERROR at setup of test_the_rejected_upright_stub_and_its_text_on_wire_are_gone _",
+      "E       FileNotFoundError: [Errno 2] No such file or directory: 'E:\\\\boardwise\\\\.tmp_wt\\\\wp-b-cross\\\\evidence\\\\700n\\\\synthetic.circuit.json'",
+      "C:\\Python314\\Lib\\pathlib\\__init__.py:771: FileNotFoundError",
+      "________ ERROR at setup of test_the_bend_does_not_join_or_split_a_net _________",
+      "E       FileNotFoundError: [Errno 2] No such file or directory: 'E:\\\\boardwise\\\\.tmp_wt\\\\wp-b-cross\\\\evidence\\\\700n\\\\synthetic.circuit.json'",
+      "C:\\Python314\\Lib\\pathlib\\__init__.py:771: FileNotFoundError",
+      "ERROR tests/test_700q_led_a_carrier.py::test_led_a_is_carried_flat_by_a_bend_before_the_sec_sw_row",
+      "ERROR tests/test_700q_led_a_carrier.py::test_the_rejected_upright_stub_and_its_text_on_wire_are_gone",
+      "ERROR tests/test_700q_led_a_carrier.py::test_the_bend_does_not_join_or_split_a_net",
+      "L1 focused failed  0.97s  E:\\boardwise\\.tmp_wt\\wp-b-cross\\.tmp_release_checks\\v0.6.9-rc.3\\focused-8ee476f499\\result.json"
+    ],
+    "restored_sha": "b150984141d9653ae6262a7dd0fd83eb8247b4f8537992e34947fdcd586c2d7e",
+    "segment_diff": {
+      "V1": {
+        "seg_count_before": 35,
+        "seg_count_after": 35,
+        "removed": [
+          [
+            "CLAMP",
+            [
+              [
+                120,
+                210
+              ],
+              [
+                110,
+                210
+              ]
+            ]
+          ],
+          [
+            "CLAMP",
+            [
+              [
+                250,
+                210
+              ],
+              [
+                250,
+                232
+              ],
+              [
+                120,
+                232
+              ],
+              [
+                120,
+                210
+              ]
+            ]
+          ],
+          [
+            "CLAMP_B",
+            [
+              [
+                205,
+                210
+              ],
+              [
+                210,
+                210
+              ]
+            ]
+          ],
+          [
+            "HVDC",
+            [
+              [
+                160,
+                210
+              ],
+              [
+                165,
+                210
+              ]
+            ]
+          ],
+          [
+            "HVDC",
+            [
+              [
+                165,
+                210
+              ],
+              [
+                165,
+                240
+              ]
+            ]
+          ],
+          [
+            "SW",
+            [
+              [
+                70,
+                210
+              ],
+              [
+                40,
+                210
+              ]
+            ]
+          ]
+        ],
+        "added": [
+          [
+            "CLAMP",
+            [
+              [
+                120,
+                245
+              ],
+              [
+                110,
+                245
+              ]
+            ]
+          ],
+          [
+            "CLAMP",
+            [
+              [
+                250,
+                245
+              ],
+              [
+                250,
+                267
+              ],
+              [
+                120,
+                267
+              ],
+              [
+                120,
+                245
+              ]
+            ]
+          ],
+          [
+            "CLAMP_B",
+            [
+              [
+                205,
+                245
+              ],
+              [
+                210,
+                245
+              ]
+            ]
+          ],
+          [
+            "HVDC",
+            [
+              [
+                160,
+                245
+              ],
+              [
+                165,
+                245
+              ]
+            ]
+          ],
+          [
+            "HVDC",
+            [
+              [
+                165,
+                245
+              ],
+              [
+                165,
+                215
+              ]
+            ]
+          ],
+          [
+            "SW",
+            [
+              [
+                70,
+                245
+              ],
+              [
+                40,
+                245
+              ]
+            ]
+          ]
+        ]
+      },
+      "V2": {
+        "seg_count_before": 37,
+        "seg_count_after": 37,
+        "removed": [
+          [
+            "CLAMP",
+            [
+              [
+                120,
+                210
+              ],
+              [
+                110,
+                210
+              ]
+            ]
+          ],
+          [
+            "CLAMP",
+            [
+              [
+                250,
+                210
+              ],
+              [
+                250,
+                232
+              ],
+              [
+                120,
+                232
+              ],
+              [
+                120,
+                210
+              ]
+            ]
+          ],
+          [
+            "CLAMP_B",
+            [
+              [
+                205,
+                210
+              ],
+              [
+                210,
+                210
+              ]
+            ]
+          ],
+          [
+            "HVDC",
+            [
+              [
+                160,
+                210
+              ],
+              [
+                165,
+                210
+              ]
+            ]
+          ],
+          [
+            "HVDC",
+            [
+              [
+                165,
+                210
+              ],
+              [
+                165,
+                240
+              ]
+            ]
+          ],
+          [
+            "SW",
+            [
+              [
+                70,
+                210
+              ],
+              [
+                40,
+                210
+              ]
+            ]
+          ]
+        ],
+        "added": [
+          [
+            "CLAMP",
+            [
+              [
+                120,
+                245
+              ],
+              [
+                110,
+                245
+              ]
+            ]
+          ],
+          [
+            "CLAMP",
+            [
+              [
+                250,
+                245
+              ],
+              [
+                250,
+                267
+              ],
+              [
+                120,
+                267
+              ],
+              [
+                120,
+                245
+              ]
+            ]
+          ],
+          [
+            "CLAMP_B",
+            [
+              [
+                205,
+                245
+              ],
+              [
+                210,
+                245
+              ]
+            ]
+          ],
+          [
+            "HVDC",
+            [
+              [
+                160,
+                245
+              ],
+              [
+                165,
+                245
+              ]
+            ]
+          ],
+          [
+            "HVDC",
+            [
+              [
+                165,
+                245
+              ],
+              [
+                165,
+                215
+              ]
+            ]
+          ],
+          [
+            "SW",
+            [
+              [
+                70,
+                245
+              ],
+              [
+                40,
+                245
+              ]
+            ]
+          ]
+        ]
+      }
+    }
+  },
+  "focused_runs": [
+    {
+      "target": "tests/test_700p_stub_lead.py",
+      "summary": "8 passed in 0.27s",
+      "status": "passed",
+      "result_json": ".tmp_release_checks/v0.6.9-rc.3/focused-ab80446916/result.json"
+    },
+    {
+      "target": "tests/test_530c_island_routing.py",
+      "summary": "18 passed in 8.90s",
+      "status": "passed",
+      "result_json": ".tmp_release_checks/v0.6.9-rc.3/focused-6c5175e778/result.json"
+    },
+    {
+      "target": "tests/test_542_horizontal_label_carriers.py",
+      "summary": "10 passed in 2.90s",
+      "status": "passed",
+      "result_json": ".tmp_release_checks/v0.6.9-rc.3/focused-16c80beaab/result.json"
+    },
+    {
+      "target": "tests/test_712e_flag_escape.py",
+      "summary": "6 passed in 0.14s",
+      "status": "passed",
+      "result_json": ".tmp_release_checks/v0.6.9-rc.3/focused-25b5cf5995/result.json"
+    },
+    {
+      "target": "tests/test_700q_statement_gap.py",
+      "summary": "2 failed, 5 passed in 0.33s",
+      "status": "failed (baseline missing local ignored evidence)",
+      "result_json": ".tmp_release_checks/v0.6.9-rc.3/focused-73e7536b5e/result.json"
+    },
+    {
+      "target": "tests/test_700q_led_a_carrier.py",
+      "summary": "3 errors in 0.35s",
+      "status": "failed (baseline missing local ignored evidence)",
+      "result_json": ".tmp_release_checks/v0.6.9-rc.3/focused-c2b09902cc/result.json"
+    },
+    {
+      "target": "tests/test_712e_flag_regression.py",
+      "summary": "5 passed in 0.13s",
+      "status": "passed",
+      "result_json": ".tmp_release_checks/v0.6.9-rc.3/focused-de0379a100/result.json"
+    },
+    {
+      "target": "tests/test_068d_native_flags.py",
+      "summary": "4 passed in 1.57s",
+      "status": "passed",
+      "result_json": ".tmp_release_checks/v0.6.9-rc.3/focused-b9d58588bf/result.json"
+    },
+    {
+      "target": "tests/test_700b_island_sibling_pin.py",
+      "summary": "8 passed in 0.16s",
+      "status": "passed",
+      "result_json": ".tmp_release_checks/v0.6.9-rc.3/focused-59e26275cc/result.json"
+    }
+  ]
+}
