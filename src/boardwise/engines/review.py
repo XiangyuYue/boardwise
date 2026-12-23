@@ -8,7 +8,13 @@ from dataclasses import asdict
 from typing import Any
 
 from ..core.designintent import IntentSource
-from ..core.model import DesignModel
+from ..core.model import (
+    TRUNCATED_BY_BLOCK_PORT,
+    TRUNCATED_BY_CROSS_PAGE_DESIGNATOR,
+    TRUNCATED_BY_DESIGNATOR,
+    WELDED_BY_NAME,
+    DesignModel,
+)
 from ..core.parts import DESIGNATOR_CATEGORIES
 from ..rules.archclosure import (
     ArchRailVoltageClash,
@@ -187,6 +193,91 @@ def rules_for(
     """
     return _rules_for(intent, strict_resistors=strict_resistors)
 
+
+#: Stable, ordered reason keys of the additive unproven-truncation disclosure.
+#: They are the model's own reason codes (``core.model``), not display text.
+TRUNCATED_REASON_KEYS: tuple[str, ...] = (
+    TRUNCATED_BY_DESIGNATOR,
+    TRUNCATED_BY_CROSS_PAGE_DESIGNATOR,
+    TRUNCATED_BY_BLOCK_PORT,
+)
+UNPROVEN_TRUNCATION_VERSION = 1
+
+
+def unproven_truncation_summary(report: dict | None) -> dict[str, Any] | None:
+    """Bucket ``source.unprovenNets`` by *why* a net is unproven (read-only).
+
+    This is a disclosure, never a verdict input: it reads only the report's
+    own ``source.unprovenNets`` section (``nets`` and ``reasons``) and returns
+    a fresh JSON-native summary, or ``None`` when there is nothing to disclose.
+    It never touches the model, the findings, ``summary``, ``completion`` or
+    a rule; the original ``unprovenNets`` section stays byte-for-byte as the
+    producer wrote it.
+
+    Contract of the returned mapping (all counts are non-negative integers)::
+
+        version            1
+        totalUnproven      every unproven net name in ``nets`` ∪ ``reasons``
+        truncatedTotal     sum of ``truncatedByReason`` values
+        truncatedByReason  exactly the three stable keys of
+                           :data:`TRUNCATED_REASON_KEYS`, zero-filled:
+                           ``truncated-by-duplicate-designator`` /
+                           ``truncated-by-cross-page-designator`` /
+                           ``truncated-by-block-port``
+        other              explicitly ``welded-by-name`` or no reason recorded
+        unclassified       any other (unknown) reason code: counted in neither
+                           truncation bucket; the honest fallback for a code
+                           this build does not know
+
+    Conservation is an invariant, never an estimate::
+
+        truncatedTotal == sum(truncatedByReason.values())
+        totalUnproven == truncatedTotal + other + unclassified
+
+    Omission rule (same spirit as the optional board-endpoint section): a
+    report with no ``source.unprovenNets`` section, with no names, or whose
+    names are all non-truncating (``welded-by-name``/absent reason) with no
+    unknown reason code gets ``None`` — callers add no key and render nothing,
+    never a zero-filled placeholder.
+    """
+    if not isinstance(report, dict):
+        return None
+    source = report.get("source")
+    section = source.get("unprovenNets") if isinstance(source, dict) else None
+    if not isinstance(section, dict):
+        return None
+    nets = section.get("nets")
+    reasons = section.get("reasons")
+    names: set[str] = set()
+    if isinstance(nets, (list, tuple)):
+        names.update(name for name in nets if isinstance(name, str) and name)
+    if isinstance(reasons, dict):
+        names.update(name for name in reasons if isinstance(name, str) and name)
+    if not names:
+        return None
+    reason_map = reasons if isinstance(reasons, dict) else {}
+    buckets = {key: 0 for key in TRUNCATED_REASON_KEYS}
+    other = 0
+    unclassified = 0
+    for name in sorted(names):
+        reason = reason_map.get(name)
+        if isinstance(reason, str) and reason in buckets:
+            buckets[reason] += 1
+        elif reason is None or reason == "" or reason == WELDED_BY_NAME:
+            other += 1
+        else:
+            unclassified += 1
+    truncated_total = sum(buckets.values())
+    if truncated_total == 0 and unclassified == 0:
+        return None
+    return {
+        "version": UNPROVEN_TRUNCATION_VERSION,
+        "totalUnproven": len(names),
+        "truncatedTotal": truncated_total,
+        "truncatedByReason": buckets,
+        "other": other,
+        "unclassified": unclassified,
+    }
 
 def run_review(
     model: DesignModel,

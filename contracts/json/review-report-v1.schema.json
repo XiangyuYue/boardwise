@@ -135,9 +135,36 @@
     },
     "pcb_review": {
       "type": "object",
-      "x-presence": "Optional; absent means the runner produced no section, never an empty review."
+      "x-presence": "Optional; absent means the runner produced no section, never an empty review.",
+      "properties": {
+        "boards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "boardEndpoints": {
+                "$ref": "#/$defs/boardEndpoints",
+                "description": "Optional additive per-board endpoint disclosure (pcb_review.boards[].boardEndpoints). Absent on old reports and when no reading was attached; a present zero-endpoint reading stays valid. Never required and never a Finding or verdict input."
+              }
+            }
+          }
+        }
+      }
     },
-    "board_report": {"type": "object"},
+    "board_report": {
+      "type": "object",
+      "properties": {
+        "frontPage": {
+          "type": "object",
+          "properties": {
+            "unprovenTruncation": {
+              "$ref": "#/$defs/unprovenTruncation",
+              "description": "Optional additive truncation bucket disclosure derived read-only from source.unprovenNets. Absent when there is no unproven net, or all unproven nets are non-truncating (welded-by-name/absent) with no unknown reason code; never a zero-filled placeholder."
+            }
+          }
+        }
+      }
+    },
     "conclusion": {
       "type": "object",
       "x-presence": "Usually derived; may be absent when derivation fails, so not unconditionally required."
@@ -164,6 +191,106 @@
         "pin": {"type": "string"},
         "layers": {"$ref": "#/$defs/layerIds"}
       }
+    },
+    "boardEndpoints": {
+      "type": "object",
+      "description": "Per-board summary produced by core.board_endpoints.summarize_board_endpoints (version 1). Display-only disclosure: not a Finding, not a checksRun entry, not a verdict input. The Markdown appendix omits boards whose totalEndpoints is 0 with no requiresExternalCircuitEvidence net; the JSON reading may still carry that zero reading.",
+      "required": ["version", "totalEndpoints", "endpoints", "byNet", "counts", "coverage"],
+      "properties": {
+        "version": {"const": 1},
+        "totalEndpoints": {"type": "integer", "minimum": 0},
+        "endpoints": {"type": "array", "items": {"$ref": "#/$defs/boardEndpoint"}},
+        "byNet": {"type": "array", "items": {"$ref": "#/$defs/boardEndpointNet"}},
+        "counts": {"$ref": "#/$defs/boardEndpointCounts"},
+        "coverage": {
+          "type": ["object", "null"],
+          "description": "The caller coverage mapping, copied unchanged; null when the caller supplied none. Offline checkup passes {\"source\": \"offline-pcb-pads\"}."
+        }
+      },
+      "additionalProperties": true
+    },
+    "boardEndpoint": {
+      "type": "object",
+      "description": "One non-component-board endpoint (BoardEndpoint.to_dict()); every key is always present and unknown readings stay null.",
+      "required": [
+        "primitive_id", "net", "x", "y", "width", "height", "pin_number",
+        "component_id", "owner_kind", "hole_type", "hole_width", "hole_height",
+        "hole_diameter", "plated", "effective_layer_ids"
+      ],
+      "properties": {
+        "primitive_id": {"type": "string"},
+        "net": {"type": ["string", "null"]},
+        "x": {"type": ["number", "null"]},
+        "y": {"type": ["number", "null"]},
+        "width": {"type": ["number", "null"]},
+        "height": {"type": ["number", "null"]},
+        "pin_number": {"type": ["string", "null"]},
+        "component_id": {"type": ["string", "null"]},
+        "owner_kind": {"enum": ["unassigned_pad", "unnamed_placement_pad"]},
+        "hole_type": {"type": "string", "description": "Verbatim source text: \"ROUND\", \"SLOT\", or empty string when unstated."},
+        "hole_width": {"type": ["number", "null"]},
+        "hole_height": {"type": ["number", "null"]},
+        "hole_diameter": {"type": ["number", "null"], "description": "Always null for a SLOT hole."},
+        "plated": {"type": ["boolean", "null"], "description": "Strict tri-state: true plated, false NPTH, null not stated."},
+        "effective_layer_ids": {
+          "type": ["array", "null"],
+          "items": {"type": "integer"},
+          "description": "Copper layer ids; null means not read/unknown, [] means read as occupying no copper layer (bare mechanical hole)."
+        }
+      }
+    },
+    "boardEndpointNet": {
+      "type": "object",
+      "required": ["net", "endpointCount", "hasComponentPins", "requiresExternalCircuitEvidence", "statusText"],
+      "properties": {
+        "net": {"type": "string"},
+        "endpointCount": {"type": "integer", "minimum": 0},
+        "hasComponentPins": {"type": "boolean"},
+        "requiresExternalCircuitEvidence": {"type": "boolean"},
+        "statusText": {"enum": ["板外端点，需外部电路证据", "已连接器件引脚"]}
+      }
+    },
+    "boardEndpointCounts": {
+      "type": "object",
+      "required": [
+        "platedHoleEndpointCount", "bareMechanicalHoleCount", "unknownPlatedCount",
+        "noNetEndpointCount", "copperLayerUnknownCount"
+      ],
+      "properties": {
+        "platedHoleEndpointCount": {"type": "integer", "minimum": 0},
+        "bareMechanicalHoleCount": {"type": "integer", "minimum": 0},
+        "unknownPlatedCount": {"type": "integer", "minimum": 0},
+        "noNetEndpointCount": {"type": "integer", "minimum": 0},
+        "copperLayerUnknownCount": {"type": "integer", "minimum": 0}
+      }
+    },
+    "unprovenTruncation": {
+      "type": "object",
+      "description": "Additive read-only bucket disclosure of source.unprovenNets by reason code. Disclosure only: the original source.unprovenNets section, summary, completion.verdict and conclusion are unchanged. Invariants: truncatedTotal == sum(truncatedByReason values); totalUnproven == truncatedTotal + other + unclassified. Disclosed truncation is not a proof of pin-by-pin connectivity; rules still return UNKNOWN on unproven nets.",
+      "required": ["version", "totalUnproven", "truncatedTotal", "truncatedByReason", "other", "unclassified"],
+      "properties": {
+        "version": {"const": 1},
+        "totalUnproven": {"type": "integer", "minimum": 0},
+        "truncatedTotal": {"type": "integer", "minimum": 0},
+        "truncatedByReason": {
+          "type": "object",
+          "description": "Always the three stable English reason codes; zero-filled for reasons not present.",
+          "required": [
+            "truncated-by-duplicate-designator",
+            "truncated-by-cross-page-designator",
+            "truncated-by-block-port"
+          ],
+          "properties": {
+            "truncated-by-duplicate-designator": {"type": "integer", "minimum": 0},
+            "truncated-by-cross-page-designator": {"type": "integer", "minimum": 0},
+            "truncated-by-block-port": {"type": "integer", "minimum": 0}
+          },
+          "additionalProperties": false
+        },
+        "other": {"type": "integer", "minimum": 0, "description": "Unproven names explicitly welded-by-name or with no reason recorded (non-truncating)."},
+        "unclassified": {"type": "integer", "minimum": 0, "description": "Unproven names carrying an unrecognised reason code: honest fallback, counted as neither truncated nor welded."}
+      },
+      "additionalProperties": false
     }
   }
 }

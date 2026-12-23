@@ -365,10 +365,37 @@ def test_json_keeps_the_three_arrays_and_gains_no_part_list():
     assert set(report) >= {"unreviewed_parts", "accepted_unknown", "needs_datasheet"}
     # The board_report section is the same one the JSON has always carried: the
     # ledger adds no key of its own (it is rendered from the three arrays).
+    # 068Q5 (tasks/review_quality_068q5.md, 「读报告」) is the independent basis
+    # for the two other keys: the one-minute first page lives at
+    # `board_report.frontPage` (engines.reviewfront.front_page, called by
+    # board_report_section with this report's findings and drc) and the pending
+    # questions at `board_report.questions` (engines.checkup.review_questions,
+    # projected from needs_datasheet/power_paths/intent/warning_triage). Both
+    # read this report's own data and shipped since v0.6.8; neither is a
+    # parallel part list, so the two negative assertions above stay.
     assert set(section) == {
         "order", "weights", "note", "drc", "boards", "unassigned", "totals",
-        "verdict", "readingOrder",
+        "verdict", "readingOrder", "frontPage", "questions",
     }
+    # Non-vacuous: frontPage is the report's own risks, not a constant. This
+    # fixture has three findings in three groups and 068Q5 caps the first page
+    # at five groups with the original indices preserved.
+    import boardwise.engines.reviewfront as reviewfront
+    from boardwise.engines.checkup import review_questions
+
+    front = section["frontPage"]
+    assert front == reviewfront.front_page(report, section["drc"])
+    assert front["groupCount"] == len(report["findings"]) == 3
+    assert len(front["risks"]) == 3
+    assert sorted(i for row in front["risks"] for i in row["indices"]) == [0, 1, 2]
+    # questions is the report's own needs_datasheet projection (two rows with
+    # triggers facts/marked), not a hand-written list.
+    questions = section["questions"]
+    assert questions == review_questions(report)
+    assert [q["source"] for q in questions] == [
+        "needs_datasheet[0]", "needs_datasheet[1]",
+    ]
+    assert [q["key"] for q in questions] == ["facts", "marked"]
 
 
 # ---------------------------------------------------------------------------

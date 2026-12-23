@@ -6,6 +6,12 @@ import html
 import json
 import re
 
+from ..core.model import (
+    TRUNCATED_BY_BLOCK_PORT,
+    TRUNCATED_BY_CROSS_PAGE_DESIGNATOR,
+    TRUNCATED_BY_DESIGNATOR,
+)
+
 
 # Triage suggestions only. A rule's result and the completion gate are independent.
 _GUIDANCE = {
@@ -110,11 +116,60 @@ def front_page(report: dict, drc: dict) -> dict:
     selected = [r for r in risks if r["priority"] != "INFO"][:5]
     if len(selected) < 5 and not any(item.get("status") == "fail" for item in items):
         selected.extend([r for r in risks if r["priority"] == "INFO"][:1])
-    return {
+    front = {
         "risks": selected, "groupCount": len(risks), "gaps": gaps,
         "safety": safety, "safetyScope": plan.get("scope"),
         "selections": (report.get("selectionScope") or {}).get("decisions") or [],
     }
+    # 1223: additive disclosure only. ``unproven_truncation_summary`` is a pure
+    # read of the report's own ``source.unprovenNets``; when there is nothing
+    # truncated to disclose the key is absent, so old/welded-only reports keep
+    # the exact front-page shape and wording. Imported lazily because
+    # ``engines.review`` imports ``engines.checkup``, which imports this module.
+    from .review import unproven_truncation_summary
+
+    truncation = unproven_truncation_summary(report)
+    if truncation is not None:
+        front["unprovenTruncation"] = truncation
+    return front
+
+
+def _unproven_truncation_lines(summary: dict) -> list[str]:
+    """One additive first-page line for the truncation buckets, facts only."""
+    buckets = summary.get("truncatedByReason")
+    buckets = buckets if isinstance(buckets, dict) else {}
+
+    def _count(value: object) -> int:
+        return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else 0
+
+    labels = (
+        (TRUNCATED_BY_DESIGNATOR, "位号重复截断"),
+        (TRUNCATED_BY_CROSS_PAGE_DESIGNATOR, "跨页重复位号截断"),
+        (TRUNCATED_BY_BLOCK_PORT, "CBB 块端口截断"),
+    )
+    parts = [
+        f"{label} {_count(buckets.get(key))} 个"
+        for key, label in labels
+        if _count(buckets.get(key))
+    ]
+    total = _count(summary.get("totalUnproven"))
+    truncated = _count(summary.get("truncatedTotal"))
+    other = _count(summary.get("other"))
+    unclassified = _count(summary.get("unclassified"))
+    detail = "、".join(parts) if parts else "无已识别的截断原因"
+    extras = []
+    if other:
+        extras.append(f"其余未标注截断原因 {other} 个")
+    if unclassified:
+        extras.append(f"未知原因代码 {unclassified} 个")
+    line = f"**未证明网的截断披露**　共 {total} 个未证明网名，其中截断 {truncated} 个（{detail}）"
+    if extras:
+        line += "；" + "、".join(extras)
+    line += (
+        "。仅作分桶披露，原 `unprovenNets` 计数与结论未改；"
+        "披露≠逐脚连通已证。详见 `report.json` 的 `board_report.frontPage.unprovenTruncation`。"
+    )
+    return [line, ""]
 
 
 def _text(value, limit: int = 120) -> str:
@@ -150,6 +205,9 @@ def render_front(section: dict, report: dict) -> list[str]:
     lines.extend(["", "优先级和分工供复核安排使用。UNKNOWN 表示证据不足，WAIVED 仅限明示范围。", ""])
     if front["gaps"]:
         lines.extend(["**未覆盖或缺证**　" + "、".join(front["gaps"]), ""])
+    truncation = front.get("unprovenTruncation")
+    if isinstance(truncation, dict):
+        lines.extend(_unproven_truncation_lines(truncation))
     plan = report.get("safetyPlan") or {}
     link = "　[专题证据](#review-safety)" if plan else ""
     lines.extend([f"**产品安规**　{front['safety']}{link}。整机试验与认证须另核。", ""])
