@@ -5816,6 +5816,16 @@ def _topology_placement(ctx: _Context) -> _Placement | GrammarFailure:
         ctx.topology = answer
         return answer
     checkpoint = _search_checkpoint(ctx, "placement ")
+    # All ladder rungs are stated in `flag_seats` (515A-⑥); protect every rung in
+    # this search (opt-in so `_topology_request` and ladder pages stay unchanged).
+    request = replace(
+        request,
+        protect_all_flag_rungs=(
+            bool(ctx.presentation.grammar_ref)
+            and not getattr(ctx.presentation, "islands", ())
+            and not getattr(ctx.presentation, "modules", ())
+        ),
+    )
     if checkpoint is not None:
         request = replace(request, checkpoint=checkpoint)
     result = placement.place(request)
@@ -6043,6 +6053,7 @@ def _topology_placement(ctx: _Context) -> _Placement | GrammarFailure:
             # gate runs here, on the search's own answer, so a broken relation is
             # a refusal naming the pair, never a candidate whose evidence carries
             # a `grammar-relation-broken` finding while `compile` says ok.
+            answer = replace(answer, origins=_repair_relation_origins(ctx, answer.origins, answer.poses, (*plans, *panel_plans, *service_plans)))
             conflict = _relation_failures(ctx, answer)
             if conflict:
                 answer = conflict[0]
@@ -9518,6 +9529,7 @@ def _place_chain_and_shelf(
         series_plans=series_plans, panel_plans=panel_plans,
         service_plans=service_plans, attachment_hosts=attachment_hosts,
     )
+    origins = _repair_relation_origins(ctx, origins, poses, (*series_plans, *panel_plans, *service_plans))
     conflict = _relation_failures(ctx, placed)
     if conflict:
         return None, conflict[0]
@@ -12846,6 +12858,93 @@ def _points_on_one_run(a, b, points) -> bool:
             return True
     return False
 
+
+def _relation_failure_sigs(failures: Sequence[GrammarFailure]) -> frozenset[str]:
+    sigs: set[str] = set()
+    for failure in failures:
+        head = failure.detail.split(" is not honoured by", 1)[0]
+        if head.startswith("the relation "):
+            head = head[len("the relation "):] 
+        sigs.add(f"{failure.subject}|{head}")
+    return frozenset(sigs)
+
+
+def _repair_relation_origins(
+    ctx: _Context,
+    origins: Mapping[str, tuple[float, float]],
+    poses: Mapping[str, SymbolPose],
+    plans: Sequence[Any] = (),
+) -> dict[str, tuple[float, float]]:
+    """Offer whole-grid single-part moves that strictly shrink broken relations.
+
+    Half-grid relation repair slack can round back to the same lattice node and
+    leave an aligned pair with no repair candidate. Offer whole-grid moves that
+    strictly shrink the broken-relation set (never breaking a satisfied relation),
+    without body-box overlap and keeping every bound plan seat consistent.
+    Thresholds and :func:`_relation_holds` are unchanged.
+    """
+    grid = ctx.budget.grid
+    if grid <= 0:
+        return dict(origins)
+    current = dict(origins)
+    base_failures = _relation_failures(
+        ctx, _Placement(origins=dict(current), poses=dict(poses), residue=(0.0, 0.0)),
+    )
+    if not base_failures:
+        return current
+    bound_items = list(ctx.binding.constraints)[:24]
+    for _round in range(8):
+        cur_sigs = _relation_failure_sigs(base_failures)
+        if not cur_sigs:
+            break
+        improved = False
+        for item in bound_items:
+            s_id, o_id = str(item.subject), str(item.object)
+            if s_id not in current or o_id not in current:
+                continue
+            moves = []
+            for pid in (s_id, o_id):
+                if ctx.locked(pid) is not None:
+                    continue
+                for step in (1, 2, 4, 8, 16):
+                    for dx, dy in (
+                        (-step * grid, 0.0), (step * grid, 0.0),
+                        (0.0, -step * grid), (0.0, step * grid),
+                    ):
+                        moves.append((pid, dx, dy))
+            for pid, dx, dy in moves:
+                cand = dict(current)
+                cand[pid] = (current[pid][0] + dx, current[pid][1] + dy)
+                cand_boxes = {
+                    p: _part_box(ctx.profile(p), poses[p], cand[p])
+                    for p in cand if p in poses
+                }
+                ids = sorted(cand_boxes)
+                collision = False
+                for i, pa in enumerate(ids):
+                    for pb in ids[i + 1:]:
+                        if _overlaps(cand_boxes[pa], cand_boxes[pb]):
+                            collision = True
+                            break
+                    if collision:
+                        break
+                if collision:
+                    continue
+                if plans and any(plan.mismatches(cand, poses) for plan in plans):
+                    continue
+                cand_failures = _relation_failures(
+                    ctx, _Placement(origins=cand, poses=dict(poses), residue=(0.0, 0.0)),
+                )
+                if _relation_failure_sigs(cand_failures) < cur_sigs:
+                    current = cand
+                    base_failures = cand_failures
+                    improved = True
+                    break
+            if improved:
+                break
+        if not improved:
+            break
+    return current
 
 def _relation_failures(ctx: _Context, placed: _Placement) -> list[GrammarFailure]:
     """Relations the placement could not keep — a lock's doing, or the symbol's shape.
@@ -20015,6 +20114,40 @@ class _FlagBandWalls(list):
         self.flag_bands = tuple(flag_bands)
 
 
+def _reseat_declared_text_conflicts(ctx: Any) -> bool:
+    """Whether this page re-seats conflicting declared symbol text anchors.
+
+    Only a pure whole-page grammar page (a ``grammarRef`` with no ``islands`` and
+    no ``modules``) under the default text placement: symbols declare fixed
+    per-symbol anchors, and placing every part's declared rows unconditionally
+    prints them through neighbours on a searched placement. Declared rows that
+    are already clear keep their exact boxes (no host move implied); only a
+    conflicting set is re-seated on the ordinary side ladder.
+    """
+    p = getattr(ctx, "presentation", None)
+    return bool(
+        getattr(p, "grammar_ref", "")
+        and not getattr(p, "islands", None)
+        and not getattr(p, "modules", None)
+        and not getattr(p, "text_placement", "")
+    )
+
+
+def _declared_rows_in_conflict(
+    declared: Sequence[tuple[str, str, Box]],
+    own_box: Box,
+    walls: Sequence[Box],
+    pin_row_walls: Sequence[Box],
+) -> bool:
+    """True when any declared row overlaps a wall, own extent or pin/text row."""
+    obstacles = [*walls, own_box, *pin_row_walls]
+    return any(
+        _overlaps(item, other)
+        for _kind, _text, item in declared
+        for other in obstacles
+    )
+
+
 def _part_texts(
     ctx: _Context, placed: _Placement, occupied: list[Box], walls: list[Box]
 ) -> tuple[list[LayoutText], GrammarFailure | None]:
@@ -20085,6 +20218,15 @@ def _part_texts(
     pair_done: set[str] = set()
     arm_groups = _series_arm_text_groups(ctx, placed)
     arm_done: set[str] = set()
+    reseat_declared = _reseat_declared_text_conflicts(ctx)
+    pin_row_walls: list[Box] = []
+    if reseat_declared:
+        for pid in sorted(placed.origins):
+            if pid in placed.poses:
+                for _pk, _pt, pbox in textmetrics.pin_rows(
+                    ctx.profile(pid), placed.origins[pid], placed.poses[pid]
+                ):
+                    pin_row_walls.append(pbox)
     service_cells = {
         cell.part_id
         for plan in getattr(placed, "service_plans", ())
@@ -20134,6 +20276,79 @@ def _part_texts(
             )
         )
         if declared and not ((native and stated_side) or presses_own_pad):
+            if (
+                reseat_declared
+                and not stated_side
+                and part_id not in arm_groups
+                and part_id not in pair_groups
+                and _declared_rows_in_conflict(
+                    declared, box, walls, pin_row_walls
+                )
+            ):
+                lines = [(kind, text) for kind, text, _ in declared]
+                blocked = [*walls, box, *pin_row_walls]
+                for _pid in sorted(placed.origins):
+                    if _pid in placed.poses:
+                        blocked.extend(_own_escape_bands(
+                            ctx.profile(_pid), placed.poses[_pid], placed.origins[_pid]
+                        ))
+                chosen = None
+                grid = float(getattr(getattr(ctx, "budget", None), "grid", None) or DEFAULT_GRID)
+                reach = TEXT_GAP * 3
+                nudge_n = int(reach // grid)
+                offsets = [
+                    (ix * grid, iy * grid)
+                    for ix in range(-nudge_n, nudge_n + 1)
+                    for iy in range(-nudge_n, nudge_n + 1)
+                ]
+                offsets.sort(
+                    key=lambda d: (max(abs(d[0]), abs(d[1])), 0 if (d[0] == 0 or d[1] == 0) else 1, abs(d[0]) + abs(d[1]), abs(d[1]), abs(d[0]), d[1], d[0])
+                )
+                for dx, dy in offsets:
+                    cand = [
+                        (item[0] + dx, item[1] + dy, item[2] + dx, item[3] + dy)
+                        for _k, _t, item in declared
+                    ]
+                    if all(
+                        not _overlaps(c, other)
+                        for c in cand for other in blocked
+                    ):
+                        chosen = cand
+                        break
+                if chosen is None:
+                    for rung in range(1, TEXT_ESCALATION_STEPS + 1):
+                        for side in TEXT_SIDES:
+                            boxes = _line_boxes(
+                                box, [text for _, text in lines], side, rung
+                            )
+                            if all(
+                                not _overlaps(candidate, other)
+                                for candidate in boxes for other in blocked
+                            ):
+                                chosen = boxes
+                                break
+                        if chosen is not None:
+                            break
+                if chosen is None:
+                    return out, _joint_refusal(
+                        part_id,
+                        f"{part_id}'s declared reference and value rows overlap "
+                        "a neighbouring body, pin row or earlier text and no "
+                        f"free side holds them within {TEXT_ESCALATION_STEPS} rungs",
+                        "leave one side of the part clear for its reference and value rows",
+                    )
+                for (kind, text), item in zip(lines, chosen):
+                    occupied.append(item)
+                    walls.append(item)
+                    out.append(LayoutText(
+                        kind=kind,
+                        text=text,
+                        bbox=item,
+                        part_id=part_id,
+                        x=(item[0] + item[2]) / 2.0,
+                        y=(item[1] + item[3]) / 2.0,
+                    ))
+                continue
             for kind, text, item in declared:
                 occupied.append(item)
                 walls.append(item)
