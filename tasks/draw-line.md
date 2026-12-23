@@ -13,8 +13,8 @@
 
 - **代码基线与工程路线**：正式版 `v0.6.8` 仍为 Latest，预发布 `v0.6.9-rc.2` 已于 12-23 发布（tag `dce1257`），`main` 与 `origin/main` 同步。新建多页原理图默认走 `.eprj3` 离线生成路线（`docs/draw.md` 的 Project-file generation route 小节 + 双份 `boardwise` / `boardwise-draw` SKILL 已固化）；单页/局部受控修改仍走 `draw preflight` 编译链。
 - **徽章实证**：「提示符徽章」三页原理图（本地工程 `E:\LC Project\提示符徽章`，不入 git；按岳裁只做原理图、不做 PCB）经 `.eprj3` 路线产出；P2/P3 共 256 个 LED 阴极 `LCOM`/`RCOM` 标签已贴各自短桩端点上方、32 个母线 `LROW`/`RROW` 标签对齐母线顶端。三关：官方 `format validate` 0E/0W、Protel2 73/73 网络精确相等 + 31/31 NC + 294 器件、渲染视觉与像素审计通过；README 展示图已更新。
-- **当前编译链真实读数**：P07 声明型内联与上游 opt-in `enrich_auto_first_draft` 已在 `main`（离线原尺 `P01–P08` + `hiddenA` 显式声明 15/15 过尺；`P07_chain` 裸输入引擎仍 abstain）；归档光耦离线 `ok=True`（电源旗 profile 已补、`native-attr` 文字可消 grammar），但**整页原生落图三关未做**；MCU 权威脚映射仍未解决。
-- **未合并 WIP 与下一批候选**：`wip/drawapply-carrier-legs-untested`、`wip/dsh-draw-workflow-unfinished` 未合入；`boardwise_draw_workflow` 不在 `main` 工具面。下一批绘制候选 D1 `.eprj3` 生成器产品化（推荐）、D2 光耦/P07 原生三关、D3 MCU 权威脚映射只读侦察、D4 DSH 绘制工作流收口（见 `SCHEDULE.md`）**均待岳选定，未授权不开工**；不承诺跨题型模板换皮泛化。
+- **当前编译链真实读数**：P07 声明型内联与上游 opt-in `enrich_auto_first_draft` 已在 `main`（离线原尺 `P01–P08` + `hiddenA` 显式声明 15/15 过尺；`P07_chain` 裸输入引擎仍 abstain）；归档光耦离线 `ok=True`（电源旗 profile 已补、`native-attr` 文字可消 grammar），但**整页原生落图三关未做**；MCU 脚映射经 D3 只读侦察裁定：068I/717A 实际资产为 STM32G431RBT6(C431633)，`BOOT0_N` 接 `U1.12(PA0)` 属源网表脚功能冲突而非解析器 bug（证据 `docs/verification/d3-mcu-pinmap/REPORT.md`）；原设计应改接 61 还是改网名仍待确认。
+- **候选与 WIP 状态（本地 `main`，未 push）**：D1 受控模块 `src/boardwise/engines/eprj3gen.py`、D3 只读侦察证据、D4 `boardwise_draw_workflow` 工作流与 `tools.guard` 前置闸已合入本地 `main`（L2 `release-4621ee418f` 通过，未 push）；D4 原 WIP 分支 `wip/dsh-draw-workflow-unfinished` 保留未删（其有效改动已移植修复合入），`wip/drawapply-carrier-legs-untested` 仍未合入未动。D1 本批交付受控模块（未接 CLI、未跑官方 `format validate` 与原生三关）；D2 光耦/P07 原生整页三关仍未做（须授权 `test v4` 空页与在线配对）；700AO/P7 未验收锚与「新自动整页须逐案批准」边界不变；不承诺跨题型模板换皮泛化。
 
 ## 0.6.8 轻量绘制（2026-12-14）
 

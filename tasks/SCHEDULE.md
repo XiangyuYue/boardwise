@@ -46,14 +46,14 @@
 
 | 候选顺序 | 线 / 候选批次 | 范围与当前状态锚 | 派单前置 / 依赖 |
 |---|---|---|---|
-| 待岳选定 · 审查 R1（推荐小批） | 报告披露对齐、截断分桶与基线红清理 | `unproven_nets` 中 `TRUNCATED_BY_*` 原因分桶进报告/首屏；`boardEndpoints` 补 `report.json` schema/文档说明；查明 `test_200a_report_integration.py` 中 `frontPage`/`questions` 既有键后清理该基线红（改测试期望须先经岳确认） | 单缺口文件域，经 `swarm_task.py claim`；不把 L4 未过写成通过 |
-| 待岳选定 · 绘制 D1（推荐） | `.eprj3` 离线生成器产品化 | 把多页页框/库块补齐、5 网格与旗 `Name` 同步、标签包围盒避障、矩阵标签贴线端规则沉淀为正式离线生成/校验工具（CLI 子命令或受控模块）；复用 `parsers`/`model` 与 `docs/draw.md` 路线，不另造第三套并行解释器 | 触及 CLI/shared 走集成锁；先划清与 `draw compile` 的分工边界 |
-| 待岳选定 · 绘制 D2 | 光耦 / P07 原生整页三关验收 | 已离线 `ok=True` 的光耦配方（含上游声明与受控 `agent-adjusted` 记账）与 P07 内联链路在授权测试页做原生落图三关（字锚/`native-attr`、电源旗与值框不压字） | 需岳授权 `test v4` 空页，走 `bridge-real` 锁与 R1–R3；离线通过不冒充原生通过 |
-| 待岳选定 · 绘制 D3 | MCU 权威脚映射只读侦察 | 从官方库 / Symbol JSON / 真机 pin readback 找 CH32V203C8T6 等 MCU 权威 `pin number ↔ name ↔ side` 来源并做可解性裁定 | 只读侦察，不扩已停止的 MCU 距离扫描、不改布局引擎 |
-| 待岳选定 · 绘制 D4 | DSH 绘制工作流收口 | 二选一：修 `wip/dsh-draw-workflow-unfinished` 的 8 个 listener/工具顺序合同失败，或把三阶段「01 规划→02 绘制→03 独立审查」离线合同接成显式 opt-in DSH 编排 | 需岳点名范围；不接自动调度承诺，不把未合入工具写成 `main` 可用 |
-| 待岳选定 · 审查 R2 | `triage` disposition 与跨版本台账 | `explained`/`accepted` 处置 + `contextHash`/设计版本变化自动重开；不动 `needs-manual` 仍 pending 硬合同 | shared 集成锁；岳先裁 `accepted` 是否进 `complete-with-open-items` 与 finalize 准入 |
-| 待岳选定 · 审查 R3 | 重号多放置实例级建模 | 放置实例 ID 进 `net.pins` 键体系或并列视图，解决第 2+ 副本截断导致的 `unproven_nets`（重号评估方向 B） | shared parser/model 大改，波及几十个派生钉；建议 `0.6.9` 正式版后单独立项，须岳专项批准 |
-| 待岳选定 · 审查 R4 | 光耦共地规则补齐与 L4 独立召回评测 | ① 光耦输入/输出侧地同网判定与豁免（非隔离/单电源应用）规则及正反例、变异；② 推进 L4 独立召回评测（基线 8/14） | ① 会改内置规则数与「24 条」钉，需同步 `test_doc_claims`；② 须岳明确 L3/L4 评测授权与真值来源 |
+| 本地已合入未推送 · 审查 R1 | 报告披露对齐、截断分桶与基线红清理 | `unproven_nets` 中 `TRUNCATED_BY_*` 原因分桶进报告/首屏；`boardEndpoints` 补 `report.json` schema/文档说明；查明 `test_200a_report_integration.py` 中 `frontPage`/`questions` 既有键后清理该基线红（改测试期望须先经岳确认） | 单缺口文件域，经 `swarm_task.py claim`；不把 L4 未过写成通过 |
+| 部分本地合入未推送（受控模块未接 CLI）· 绘制 D1 | `.eprj3` 离线生成器产品化 | 把多页页框/库块补齐、5 网格与旗 `Name` 同步、标签包围盒避障、矩阵标签贴线端规则沉淀为正式离线生成/校验工具（CLI 子命令或受控模块）；复用 `parsers`/`model` 与 `docs/draw.md` 路线，不另造第三套并行解释器 | 触及 CLI/shared 走集成锁；先划清与 `draw compile` 的分工边界 |
+| 待授权（test v4 空页与在线配对）· 绘制 D2 | 光耦 / P07 原生整页三关验收 | 已离线 `ok=True` 的光耦配方（含上游声明与受控 `agent-adjusted` 记账）与 P07 内联链路在授权测试页做原生落图三关（字锚/`native-attr`、电源旗与值框不压字） | 需岳授权 `test v4` 空页，走 `bridge-real` 锁与 R1–R3；离线通过不冒充原生通过 |
+| 本地已合入未推送 · 绘制 D3 | MCU 权威脚映射只读侦察 | 从官方库 / Symbol JSON / 真机 pin readback 找 CH32V203C8T6 等 MCU 权威 `pin number ↔ name ↔ side` 来源并做可解性裁定 | 只读侦察，不扩已停止的 MCU 距离扫描、不改布局引擎 |
+| 本地已合入未推送 · 绘制 D4 | DSH 绘制工作流收口 | 二选一：修 `wip/dsh-draw-workflow-unfinished` 的 8 个 listener/工具顺序合同失败，或把三阶段「01 规划→02 绘制→03 独立审查」离线合同接成显式 opt-in DSH 编排 | 需岳点名范围；不接自动调度承诺，不把未合入工具写成 `main` 可用 |
+| 本地已合入未推送 · 审查 R2 | `triage` disposition 与跨版本台账 | `explained`/`accepted` 处置 + `contextHash`/设计版本变化自动重开；不动 `needs-manual` 仍 pending 硬合同 | shared 集成锁；岳先裁 `accepted` 是否进 `complete-with-open-items` 与 finalize 准入 |
+| 待专项批准（shared 大改未做）· 审查 R3 | 重号多放置实例级建模 | 放置实例 ID 进 `net.pins` 键体系或并列视图，解决第 2+ 副本截断导致的 `unproven_nets`（重号评估方向 B） | shared parser/model 大改，波及几十个派生钉；建议 `0.6.9` 正式版后单独立项，须岳专项批准 |
+| R4① 本地已合入未推送 / R4② L4 未做 · 审查 R4 | 光耦共地规则补齐与 L4 独立召回评测 | ① 光耦输入/输出侧地同网判定与豁免（非隔离/单电源应用）规则及正反例、变异；② 推进 L4 独立召回评测（基线 8/14） | ① 会改内置规则数与「24 条」钉，需同步 `test_doc_claims`；② 须岳明确 L3/L4 评测授权与真值来源 |
 | 待岳选定 · 审查 R5 / 发布工程 | `0.6.9` 正式版节奏与包/仓库版本 | 正式版时点（L3 须逐次批准、`test v4` 真机回归）；connector 是否 bump `0.6.5`；本地 `origin` URL 改 `XiangyuYue/boardwise`；根目录历史 untracked 残留逐项送回收站 | 逐项岳拍板；本仓 push/发布继续遵守红线与保密闸 |
 | 默认不列入下一批 | 整页自动泛化重试 / 未收口历史坑 / 068Q 余项自动扩项 | P7 原生整页仍是视觉 fail 证据；700AO RC 单岛视觉未过；未获批 MCU 扫描与模板换皮整页泛化；068Q 覆盖/误报漏报余项（`tasks/review_quality_068.md`）未获点名不自动开工 | 新自动整页须岳逐案批准并带新证据；其余项与绘制任务 `allowed` 零重叠时另批 |
 

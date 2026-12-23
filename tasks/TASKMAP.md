@@ -22,7 +22,7 @@
 
 > **逐批状态与读数只留在本索引一行与对应任务书/证据目录**；批次过程与旧流水原文在 [绘制手册与索引历史归档](../docs/archive/draw-manual-and-index-history-2026-12.md)（git 跟踪），需要历史细节再查 `PROGRESS.md`（只 grep）。
 
-- **当前主线**：`v0.6.8` 正式版 Latest；`v0.6.9-rc.2` 预发布已于 2026-12-23 发布（徽章原理图标签修正、审查候选 2 收尾与 `.eprj3` 绘制 SOP 固化已完成）。后续绘制 D1–D4 / 审查 R1–R5 候选待岳选定，未授权不开工；滚动排期见 [SCHEDULE](SCHEDULE.md)，绘制延续 [068D](draw_lightweight_068.md) 方向、审查延续 [068Q](review_quality_068.md) 证据边界，派单见 [draw-line](draw-line.md) 与 [review-line](review-line.md)。
+- **当前主线**：`v0.6.8` 正式版 Latest；`v0.6.9-rc.2` 预发布已于 2026-12-23 发布（徽章原理图标签修正、审查候选 2 收尾与 `.eprj3` 绘制 SOP 固化已完成）。1223 候选批（岳授权主代理自行分发）：审查 R1（截断分桶披露 + boardEndpoints schema + test_200a 清理）、R2（triage disposition + contextHash 重开 + DSH 读写出口）、R4①（光耦跨接共地修复与 Boardwise.Isolation 豁免）与绘制 D1（eprj3gen 受控模块，未接 CLI）、D3（MCU 脚映射侦察裁定）、D4（boardwise_draw_workflow 与 tools.guard 闸）已合入**本地 main 未 push**（不标「已落」，L2 `release-4621ee418f` 过；证据报告见行内代码路径 `docs/verification/r1-disclosure/REPORT.md`、`docs/verification/r2-triage-disposition/CONTRACT.md`、`docs/verification/r4-opto-common-ground/REPORT.md`、`docs/verification/d1-eprj3-gen/REPORT.md`、`docs/verification/d3-mcu-pinmap/REPORT.md`、`docs/verification/d4-dsh-draw-workflow/REPORT.md`、`docs/verification/r2-dsh-disposition/REPORT.md`）；审查 R3、R4② L4 评测、R5 发版与绘制 D2 原生落图仍未做/待授权；滚动排期见 [SCHEDULE](SCHEDULE.md)，绘制延续 [068D](draw_lightweight_068.md) 方向、审查延续 [068Q](review_quality_068.md) 证据边界，派单见 [draw-line](draw-line.md) 与 [review-line](review-line.md)。
 - **在途/待续（按行查）**：700AM 规划；700AN 规则修复已验、RC 候选视觉判废转 700AO；700AO 未开工；700AP 本地 DSH beta 只作离线证据、不是发布；LCEDA-CLI 实机已验、发布未通过。
 - **已关闭但不可误读**：548D3 自动整页仍开放；547G 暂停；548J 的 B1 停止；P7 原生验收未通过（见 `tasks/draw-line.md`）；历史批次通过不自动成为当前页验收。
 - **读表口径**：状态取该编号最后一次记录（已落/工作树/搁置/在途/规划）；证据列原样抄自 PROGRESS 或任务书路径，空白即无路径；细节打开任务书/证据目录。
