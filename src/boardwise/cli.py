@@ -22,9 +22,11 @@ from typing import Any, Iterable, Iterator, Sequence
 from .engines.review import (
     BUILTIN_RULES,
     finding_refs,
+    placement_pin_view_summary,
     product_exclusions,
     render_json,
     render_markdown,
+    render_placement_pin_view_markdown,
     run_review,
     severity_counts,
 )
@@ -3006,8 +3008,15 @@ def _checkup_report(
     return body
 
 
-def _derive_checkup_report_sections(report: dict) -> list[str]:
+def _derive_checkup_report_sections(
+    report: dict, *, placement_pin_view: Any = None
+) -> list[str]:
     """Derive ``board_report`` + ``conclusion`` in place; return the render errors.
+
+    R3: when ``placement_pin_view`` (model or view dict) is given and non-empty,
+    attach the additive ``board_report.placementPinView`` disclosure; when
+    omitted (re-gate on a saved report), preserve an already persisted
+    ``placementPinView`` by deep copy. Reports without it never gain the key.
 
     154 made ``board_report`` a **derived** section (two commands mutate the
     sections it reads after the report was built) and 185 A made ``conclusion``
@@ -3023,12 +3032,24 @@ def _derive_checkup_report_sections(report: dict) -> list[str]:
     land with every reading the rules produced. The rule walk is not affected:
     a rule that raises is ``rules_errored`` and already reports.
     """
+    previous_ppv = (
+        report.get("board_report", {}).get("placementPinView")
+        if isinstance(report.get("board_report"), dict) else None
+    )
     derived: list[str] = []
     try:
         section = board_report_section(report)
     except Exception as exc:  # noqa: BLE001 — report.json still gets written
         section = {}
         derived.append(f"board_report 节派生失败：{type(exc).__name__}: {exc}")
+    if placement_pin_view is not None:
+        ppv_summary = placement_pin_view_summary(placement_pin_view)
+    elif isinstance(previous_ppv, dict) and previous_ppv:
+        ppv_summary = copy.deepcopy(previous_ppv)
+    else:
+        ppv_summary = None
+    if isinstance(section, dict) and isinstance(ppv_summary, dict) and ppv_summary:
+        section["placementPinView"] = ppv_summary
     report["board_report"] = section
     try:
         report["conclusion"] = conclusion_section(report, verdict=section.get("verdict"))
@@ -3038,7 +3059,9 @@ def _derive_checkup_report_sections(report: dict) -> list[str]:
     return derived
 
 
-def _write_checkup_report(out_dir: Path, report: dict) -> Path:
+def _write_checkup_report(
+    out_dir: Path, report: dict, *, placement_pin_view: Any = None
+) -> Path:
     """Write ``report.json`` into ``out_dir`` (created if missing), and say where.
 
     154: the integrated `board_report` section is **derived** from the report's own
@@ -3076,7 +3099,7 @@ def _write_checkup_report(out_dir: Path, report: dict) -> Path:
     so `review finalize` (537D2a2) can run exactly the same steps in memory and
     refuse to write when they fail — one implementation, two callers.
     """
-    derived = _derive_checkup_report_sections(report)
+    derived = _derive_checkup_report_sections(report, placement_pin_view=placement_pin_view)
     if derived:
         report["renderErrors"] = derived
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -4955,6 +4978,25 @@ def _apply_warning_triage(
     return report
 
 
+def _append_placement_pin_view_markdown(text: str, report: dict) -> str:
+    """Append the R3 disclosure section only when ``placementPinView`` is present.
+
+    Returns ``text`` verbatim for every report without a non-empty
+    ``board_report.placementPinView``, keeping legacy Markdown byte-identical.
+    """
+    board_section = report.get("board_report") if isinstance(report, dict) else None
+    summary = (
+        board_section.get("placementPinView")
+        if isinstance(board_section, dict) else None
+    )
+    if not isinstance(summary, dict) or not summary:
+        return text
+    extra = render_placement_pin_view_markdown(summary)
+    if not extra:
+        return text
+    return text.rstrip("\n") + "\n\n" + extra
+
+
 def _write_checkup_markdown(out_dir: Path, report: dict) -> Path:
     """Write ``report.md`` beside ``report.json`` — the same content, for a human.
 
@@ -4965,7 +5007,8 @@ def _write_checkup_markdown(out_dir: Path, report: dict) -> Path:
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / "report.md"
-    path.write_text(render_report_markdown(report), encoding="utf-8")
+    text = _append_placement_pin_view_markdown(render_report_markdown(report), report)
+    path.write_text(text, encoding="utf-8")
     return path
 
 
@@ -4995,6 +5038,8 @@ def _write_board_report(out_dir: Path, report: dict) -> Path:
             "`report.json` 里的读数（含 `board_report` 节）是完整的，请按 JSON 读，"
             "`report.md` 的其余各节照常\n"
         )
+    else:
+        text = _append_placement_pin_view_markdown(text, report)
     path.write_text(text, encoding="utf-8")
     return path
 
@@ -13042,7 +13087,7 @@ def _cmd_checkup_run(
         progress.stage("write")
     write_started = time.perf_counter()
     try:
-        report_path = _write_checkup_report(out_dir, report)
+        report_path = _write_checkup_report(out_dir, report, placement_pin_view=model)
         if progress is not None:
             # Recorded the instant this run's report exists: the partial's
             # `reportPresent` is this flag, never a leftover file's presence.
