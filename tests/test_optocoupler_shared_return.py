@@ -266,6 +266,25 @@ def test_pc817_with_contradictory_pin2_role_is_skipped():
     assert _rule_findings(_model(comp)) == []
 
 
+def test_pc817_named_roles_that_contradict_numeric_roles_are_skipped():
+    # pin 2 is named as the anode, so it cannot be the cathode by number.
+    anode_named = _component(
+        "U8A",
+        [("1", "AN", "A_IN"), ("2", "AN", "GND"), ("3", "EM", "GND"), ("4", "COL", "OUT")],
+        value="PC817",
+    )
+    # two CAT names make the named cathode ambiguous, and pin 3 is named as
+    # the cathode; neither pin may be read as the emitter by number.
+    duplicated_cathode = _component(
+        "U8B",
+        [("1", "AN", "A_IN"), ("2", "CAT", "GND"), ("3", "CAT", "GND"), ("4", "COL", "OUT")],
+        value="PC817",
+    )
+
+    assert _rule_findings(_model(anode_named)) == []
+    assert _rule_findings(_model(duplicated_cathode)) == []
+
+
 def test_lookalike_mpn_does_not_match():
     comp = _component(
         "U9",

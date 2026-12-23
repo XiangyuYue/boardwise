@@ -583,9 +583,17 @@ class OptocouplerSharedReturn(Rule):
             return None
         name2 = self._role_name(pin2[0].name)
         name3 = self._role_name(pin3[0].name)
-        if name2 in _OPTO_EMITTER_NAMES or name2 in _OPTO_COLLECTOR_NAMES:
+        if (
+            name2 in _OPTO_ANODE_NAMES
+            or name2 in _OPTO_EMITTER_NAMES
+            or name2 in _OPTO_COLLECTOR_NAMES
+        ):
             return None
-        if name3 in _OPTO_ANODE_NAMES or name3 in _OPTO_COLLECTOR_NAMES:
+        if (
+            name3 in _OPTO_ANODE_NAMES
+            or name3 in _OPTO_CATHODE_NAMES
+            or name3 in _OPTO_COLLECTOR_NAMES
+        ):
             return None
         return anode, pin2[0], pin3[0], collector
 

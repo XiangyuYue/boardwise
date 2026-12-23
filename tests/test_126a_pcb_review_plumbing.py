@@ -1720,7 +1720,10 @@ def test_the_rulebody_digest_covers_the_pcb_subpackage():
     # 068Q1b 晶振、068Q2f 严格阻值与既有规则文案将两值移至
     # 0e306d95 / ee9a657b（evidence/l4_next/digest-before.txt）。
     # M9 后续 1A 仅改 rules/params.py，增加同物料归档阻值核对。
-    assert old_digest == "3606eb5f"
+    # **opto-iso-rule-1223（2026-12-23 实测）**：本批在 `rules/connectivity.py`
+    # 新增 `OptocouplerSharedReturn`（`rules/` 直接文件），direct 与 recursive
+    # 两值同步移动；指纹配方、`rules/pcb/` 与 differential 冻结 golden 均未动。
+    assert old_digest == "13b01bc6"
     # **038Y4**：recursive 3f90b257 -> **1cc2bff3**。新文件 `rules/pcb/silkbody.py`
     # （`pcb-silk-under-body`）同样只在 `rules/pcb/` 里：递归口径看得见、直接
     # 口径（d345bfc0）不动。本批没有改动任何既有规则体——recursive 的移动只有
@@ -1764,7 +1767,7 @@ def test_the_rulebody_digest_covers_the_pcb_subpackage():
     # 文案都没有改；它是 `rules/pcb/` 下的文件，所以只有递归口径移动。指纹算法未改，
     # 新值取自当前这棵工作树（evidence/large-project-b09/REPORT.md §4）。
     # M9 后续 1A 直接与递归指纹一起移动，配方与成员未变，见上。
-    assert recursive == "c27abdad", (
+    assert recursive == "719795a3", (
         "the measured value of the widened recipe over this tree; if a rule body "
         "changed since, update this together with the note in test_017"
     )
