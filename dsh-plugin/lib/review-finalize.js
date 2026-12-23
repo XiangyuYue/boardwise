@@ -23,9 +23,10 @@
  */
 import { defineTool } from '@deepseek-ai/dsh-tools';
 import { appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session-store';
+import { spawn } from 'node:child_process';
 import { isAbsolute, join, resolve } from 'node:path';
 import { z } from 'zod';
-import { runBoardwise } from './cli.js';
+import { resolveCli } from './cli.js';
 import { STRUCTURED_OUTPUT, describeValue, requireOut, runStructuredCli, text, } from './transport.js';
 /** The tool name (the eighth boardwise tool). */
 export const REVIEW_FINALIZE_TOOL = 'boardwise_review_finalize';
@@ -62,6 +63,86 @@ export const REVIEW_FINALIZE_STAGES = ['initial', 'partial'];
 export const REVIEW_FINALIZE_STAGE_FLAG = '--strict-partial';
 /** A sha256 as Python writes it: exactly 64 lowercase hex digits. */
 const SHA256_LOWER = /^[0-9a-f]{64}$/;
+async function runFullStdoutCli(tool, argv, timeoutMs, exec) {
+    const cli = resolveCli();
+    const fullArgv = [...cli.prefix, ...argv];
+    const out = [];
+    const err = [];
+    let errTotal = 0;
+    const stderrCap = 16 * 1024;
+    let timedOut = false;
+    let aborted = false;
+    if (exec.signal?.aborted === true) {
+        return { code: null, stdout: '', stderr: '', timedOut: false, aborted: true };
+    }
+    return await new Promise((resolvePromise, reject) => {
+        let child;
+        try {
+            child = spawn(cli.command, fullArgv, { windowsHide: true });
+        }
+        catch (error) {
+            reject(new Error(`${tool}: cannot run the boardwise CLI: ${error.message}`));
+            return;
+        }
+        let settled = false;
+        let timer;
+        const kill = () => {
+            try {
+                child.kill('SIGKILL');
+            }
+            catch {
+                // Already gone: the close event tells the story.
+            }
+        };
+        const onAbort = () => {
+            aborted = true;
+            kill();
+        };
+        const settle = (code) => {
+            if (settled)
+                return;
+            settled = true;
+            if (timer !== undefined)
+                clearTimeout(timer);
+            exec.signal?.removeEventListener('abort', onAbort);
+            resolvePromise({
+                code,
+                stdout: Buffer.concat(out).toString('utf8'),
+                stderr: Buffer.concat(err).toString('utf8'),
+                timedOut,
+                aborted,
+            });
+        };
+        timer = setTimeout(() => {
+            timedOut = true;
+            kill();
+        }, timeoutMs);
+        timer.unref?.();
+        exec.signal?.addEventListener('abort', onAbort, { once: true });
+        child.stdout?.on('data', (chunk) => {
+            // Unbounded on purpose: this is the dry-run validation JSON.
+            out.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+        });
+        child.stderr?.on('data', (chunk) => {
+            if (errTotal >= stderrCap)
+                return;
+            const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+            const part = buffer.subarray(0, stderrCap - errTotal);
+            err.push(part);
+            errTotal += part.length;
+        });
+        child.on('error', (error) => {
+            if (settled)
+                return;
+            settled = true;
+            if (timer !== undefined)
+                clearTimeout(timer);
+            exec.signal?.removeEventListener('abort', onAbort);
+            reject(new Error(`${tool}: cannot run the boardwise CLI: ${error.message}`));
+        });
+        child.on('close', (code) => settle(code));
+    });
+}
 /**
  * The receipt's own transport contract, shared by the file check and the
  * projection's record check — one definition, so a receipt this tool recorded
@@ -325,11 +406,7 @@ function registerFinalizeTool(ctx, reader) {
                 const dryArgv = ['review', 'finalize', '--out', out, '--dry-run'];
                 if (stage !== undefined)
                     dryArgv.push(REVIEW_FINALIZE_STAGE_FLAG);
-                const result = await runBoardwise({
-                    argv: dryArgv,
-                    timeoutMs: REVIEW_FINALIZE_TIMEOUT_MS,
-                    signal: exec.signal,
-                });
+                const result = await runFullStdoutCli(tool, dryArgv, REVIEW_FINALIZE_TIMEOUT_MS, exec);
                 if (result.timedOut || result.aborted) {
                     throw new Error(`${tool}: the dry-run CLI ` +
                         `${result.timedOut ? `did not finish within ${REVIEW_FINALIZE_TIMEOUT_MS}ms` : 'was cancelled'} ` +
