@@ -1,0 +1,388 @@
+{
+  "overallOfflineOK": true,
+  "ok": true,
+  "compileExitCode": 0,
+  "compileOk": true,
+  "candidateCount": 1,
+  "compileSelectedCandidateIndex": null,
+  "selectedCandidateIndex": 0,
+  "selectedCandidateReason": "compile candidates list has 1 entry at index 0 (file cand1.layout.json/cand1.svg is 1-based filename); all offline checks pass on candidate 0",
+  "cleanCandidateIndices": [
+    0
+  ],
+  "pageBoxFromPreflight": [
+    0.0,
+    0.0,
+    1170.0,
+    825.0
+  ],
+  "keepoutsFromPreflight": [
+    [
+      460.0,
+      10.0,
+      1160.0,
+      190.0
+    ]
+  ],
+  "preflightOk": true,
+  "preflightExitCode": 0,
+  "preflightProblems": [],
+  "censusBefore": {
+    "parts": 0,
+    "wires": 0,
+    "flags": 0
+  },
+  "pageUuid": "2e2aa107ff1f4ba7",
+  "projectName": "/test v4",
+  "r3LayoutPath": "E:\\boardwise\\.tmp_wt\\d2-p07-r3\\docs\\verification\\d2-p07-native\\r3_layout.json",
+  "r3OfflineSvgPath": "E:\\boardwise\\evidence\\d2-p07-native\\r3_offline_cand.svg",
+  "compileP44Lines": [
+    "  delivery: UNVERIFIED — route automatic, visual review required (single-module candidate 0; compile ok is not an acceptance)",
+    "  P44-P1 unverified: host-pin groups — 3 part(s), 5 segment(s), flags GND=2, VCC_5V=1; counts cannot prove a functional group",
+    "  P44-P2 unverified: flag clusters — flags GND=2, VCC_5V=1, 0 labelled net(s); counts cannot prove co-membership",
+    "  P44-P3 unverified: 5 segment(s), path 175, direct 175, max excess 0 (VCC_5V segment 0); a necessary detour is not a gratuitous one",
+    "  P44-P4 unverified: origin span [170, 0] over 3 part(s); diagnostic, not a threshold"
+  ],
+  "bridgeInfo": {
+    "projectName": "/test v4",
+    "projectUuid": "1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b",
+    "census": {
+      "parts": 0,
+      "wires": 0,
+      "flags": 0
+    },
+    "exportBeforeSha256": "535dbc7e48bf19fa7cca7a66b65ea360f655f1d0898ff21adf34736466813631",
+    "pageUuidCountBefore": 12
+  },
+  "s22Ruler": "test_first_draft_spec_enrichment._axis_expectations + test_p3_rail_stems._axis_stem_defects (identical formula to native_pipeline.official_s22_on_layout)",
+  "s20SvgCoordinateConvention": "SVG <text> y_svg = y_offset - y_anchor_up (y_offset=828.0 from exact x/text anchor matching); body bbox in y-up from profile.body transformed by part pose; bbox top/bottom in y-up for above/below checks, SVG baseline y_svg compared with y_offset - bodyTop/bottom",
+  "candidates": [
+    {
+      "candidateIndex": 0,
+      "geometrySha256": "3515d02bdfa88c903a5e41e2703e5022420d5ab51004e1983f7504096919c3d7",
+      "layoutFile": "E:\\boardwise\\evidence\\d2-p07-native\\r3_compile\\cand1.layout.json",
+      "layoutFileName": "cand1.layout.json",
+      "svgPath": "E:\\boardwise\\evidence\\d2-p07-native\\r3_cand0_offline.svg",
+      "ok": true,
+      "hardViolations": [],
+      "hardViolationCount": 0,
+      "grammarFindings": [],
+      "grammarFindingCount": 0,
+      "s22Defects": [],
+      "partitionOK": true,
+      "midGroup": [
+        "R1.2",
+        "R2.1"
+      ],
+      "midPrivateOK": true,
+      "wiredPinCount": 7,
+      "minTextGap": 7.438345900814855,
+      "minTextGapFromSvgSoftMetrics": 7.43835,
+      "crossings": 0.0,
+      "bends": 2.0,
+      "wireLength": 175.0,
+      "labelsCount": 0,
+      "s20": {
+        "ok": true,
+        "perPart": {
+          "U1": {
+            "bodyBboxSchematicYUp": [
+              59.5,
+              479.5,
+              140.5,
+              515.5
+            ],
+            "bodyBboxSvgApprox": [
+              59.5,
+              312.5,
+              140.5,
+              348.5
+            ],
+            "partOrigin": [
+              100.0,
+              500.0
+            ],
+            "partRotation": 0.0,
+            "refCount": 1,
+            "valCount": 1,
+            "refText": "U1",
+            "refAnchorSchematicYUp": [
+              62.867790575916224,
+              524.5
+            ],
+            "refBboxSchematicYUp": [
+              58.3,
+              519.5,
+              67.436,
+              529.5
+            ],
+            "valText": "A3144",
+            "valAnchorSchematicYUp": [
+              68.63292844677139,
+              464.5
+            ],
+            "valBboxSchematicYUp": [
+              58.3,
+              459.5,
+              78.966,
+              469.5
+            ],
+            "refBottomMinusBodyTop": 4.0,
+            "valTopMinusBodyBottom": -10.0,
+            "refDxLeft": -1.2,
+            "valDxLeft": -1.2,
+            "refRotation": 0.0,
+            "valRotation": 0.0,
+            "refAboveBodyTop": true,
+            "valBelowBodyBottom": true,
+            "refNearLeft": true,
+            "valNearLeft": true,
+            "rotZero": true,
+            "svgRefElements": [
+              {
+                "text": "U1",
+                "x": 62.868,
+                "y": 303.5,
+                "transform": null
+              }
+            ],
+            "svgValElements": [
+              {
+                "text": "A3144",
+                "x": 68.633,
+                "y": 363.5,
+                "transform": null
+              }
+            ],
+            "svgMatchToLayoutAnchorOK": true,
+            "svgRefAboveBody": true,
+            "svgValBelowBody": true,
+            "svgRotZero": true,
+            "s20OK": true
+          },
+          "R1": {
+            "bodyBboxSchematicYUp": [
+              199.5,
+              495.5,
+              220.5,
+              504.5
+            ],
+            "bodyBboxSvgApprox": [
+              199.5,
+              323.5,
+              220.5,
+              332.5
+            ],
+            "partOrigin": [
+              210.0,
+              500.0
+            ],
+            "partRotation": 0.0,
+            "refCount": 1,
+            "valCount": 1,
+            "refText": "R1",
+            "refAnchorSchematicYUp": [
+              204.56779057591623,
+              510.0
+            ],
+            "refBboxSchematicYUp": [
+              200.0,
+              505.0,
+              209.136,
+              515.0
+            ],
+            "valText": "1k",
+            "valAnchorSchematicYUp": [
+              203.77432460732985,
+              490.0
+            ],
+            "valBboxSchematicYUp": [
+              200.0,
+              485.0,
+              207.549,
+              495.0
+            ],
+            "refBottomMinusBodyTop": 0.5,
+            "valTopMinusBodyBottom": -0.5,
+            "refDxLeft": 0.5,
+            "valDxLeft": 0.5,
+            "refRotation": 0.0,
+            "valRotation": 0.0,
+            "refAboveBodyTop": true,
+            "valBelowBodyBottom": true,
+            "refNearLeft": true,
+            "valNearLeft": true,
+            "rotZero": true,
+            "svgRefElements": [
+              {
+                "text": "R1",
+                "x": 204.568,
+                "y": 318.0,
+                "transform": null
+              }
+            ],
+            "svgValElements": [
+              {
+                "text": "1k",
+                "x": 203.774,
+                "y": 338.0,
+                "transform": null
+              }
+            ],
+            "svgMatchToLayoutAnchorOK": true,
+            "svgRefAboveBody": true,
+            "svgValBelowBody": true,
+            "svgRotZero": true,
+            "s20OK": true
+          },
+          "R2": {
+            "bodyBboxSchematicYUp": [
+              259.5,
+              495.5,
+              280.5,
+              504.5
+            ],
+            "bodyBboxSvgApprox": [
+              259.5,
+              323.5,
+              280.5,
+              332.5
+            ],
+            "partOrigin": [
+              270.0,
+              500.0
+            ],
+            "partRotation": 0.0,
+            "refCount": 1,
+            "valCount": 1,
+            "refText": "R2",
+            "refAnchorSchematicYUp": [
+              264.5677905759162,
+              510.0
+            ],
+            "refBboxSchematicYUp": [
+              260.0,
+              505.0,
+              269.136,
+              515.0
+            ],
+            "valText": "1k",
+            "valAnchorSchematicYUp": [
+              263.77432460732985,
+              490.0
+            ],
+            "valBboxSchematicYUp": [
+              260.0,
+              485.0,
+              267.549,
+              495.0
+            ],
+            "refBottomMinusBodyTop": 0.5,
+            "valTopMinusBodyBottom": -0.5,
+            "refDxLeft": 0.5,
+            "valDxLeft": 0.5,
+            "refRotation": 0.0,
+            "valRotation": 0.0,
+            "refAboveBodyTop": true,
+            "valBelowBodyBottom": true,
+            "refNearLeft": true,
+            "valNearLeft": true,
+            "rotZero": true,
+            "svgRefElements": [
+              {
+                "text": "R2",
+                "x": 264.568,
+                "y": 318.0,
+                "transform": null
+              }
+            ],
+            "svgValElements": [
+              {
+                "text": "1k",
+                "x": 263.774,
+                "y": 338.0,
+                "transform": null
+              }
+            ],
+            "svgMatchToLayoutAnchorOK": true,
+            "svgRefAboveBody": true,
+            "svgValBelowBody": true,
+            "svgRotZero": true,
+            "s20OK": true
+          }
+        },
+        "textTextOverlaps": [],
+        "textBodyOverlaps": [],
+        "yOffsetSvgEqualsYOffsetMinusYUp": 828.0
+      },
+      "segmentsByNet": {
+        "VCC_5V": [
+          [
+            [
+              50.0,
+              500.0
+            ],
+            [
+              40.0,
+              500.0
+            ],
+            [
+              40.0,
+              525.0
+            ]
+          ]
+        ],
+        "MID": [
+          [
+            [
+              230.0,
+              500.0
+            ],
+            [
+              250.0,
+              500.0
+            ]
+          ]
+        ],
+        "OUT": [
+          [
+            [
+              150.0,
+              500.0
+            ],
+            [
+              190.0,
+              500.0
+            ]
+          ]
+        ],
+        "GND": [
+          [
+            [
+              290.0,
+              500.0
+            ],
+            [
+              320.0,
+              500.0
+            ],
+            [
+              320.0,
+              475.0
+            ]
+          ],
+          [
+            [
+              100.0,
+              470.0
+            ],
+            [
+              100.0,
+              445.0
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

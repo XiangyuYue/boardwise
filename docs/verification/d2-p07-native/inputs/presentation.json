@@ -50,9 +50,9 @@
     },
     {
       "partId": "R2",
-      "x": 250,
-      "y": 460,
-      "rotation": 270
+      "x": 270,
+      "y": 500,
+      "rotation": 0
     }
   ],
   "flagShareGroups": [

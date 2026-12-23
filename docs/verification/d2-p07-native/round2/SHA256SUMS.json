@@ -1,0 +1,23 @@
+{
+  "round2/REPORT_R2.md": "5c16ccccb3af87e7e6b6aaa4f10e365113a1508447617cc3791545cbf7cc734c",
+  "round2/inputs_presentation.json": "fe7056f9c3b30e27afc48f800eb2101f95eec91d83ad18da05dcc29dab974d55",
+  "originalRootREPORT.md": "5c16ccccb3af87e7e6b6aaa4f10e365113a1508447617cc3791545cbf7cc734c",
+  "root/r2_compile_report.json": "02e8d8453858b9a6cecb5b0d30d223ef29f5e3632211f4b41a880e4a4d030367",
+  "root/r2_compile_report_A_legacynative_removed_r1locks.json": "89a931b446fa666a24d50ef1252e055f9c9e4d12d47b777980e33be60199a95a",
+  "root/r2_compile_report_B_legacy_row270.json": "1fe41d42c187dc0e929b09133845e71137cf87869756848accc79a17b5274519",
+  "root/r2_compile_report_C_native_row270.json": "a494fd1f5eedfec3c3fcccf1df44301f0071b0b9c92fd92ec45581cd42ddced6",
+  "root/r2_compile_report_D_legacy_only_U1_lock.json": "83c3e4f772148ab7a61cc3cc8183a5a98626f634feb3db56ee242789e4433f62",
+  "root/r2_compile_report_drop_R1_R2_userLocks_keep_U1.json": "9f027143181968d1db86c27da0ed41512ed85ab07a893493373ce7b19a7dff85",
+  "root/r2_compile_report_drop_R2_userLock.json": "dda68a1bbc05ce70f774efaacf0829287d9b9ef574d5fb8ec037150230018efd",
+  "root/r2_compile_report_G_legacy_row290.json": "1ff3184448c0acb661e2343e1bee3b6c354610d548cee4896f680f3e9e795454",
+  "root/r2_compile_report_H_native_row290.json": "4633e123c9be51b44001a677fe5b538de1274d34e0b18101c5967d99aff8f204",
+  "root/r2_compile_report_no_partTexts_unlock_R_rotation.json": "74eff47c1fa0cbf224d5de982bb90a44438cdb53974f4d0ea8e0fcadbc732d09",
+  "root/r2_compile_report_R2_rot0_keep_seat.json": "cc271219ffb4acfdd9ad72f5459a01452b11b10d742eafe8223655107fd5b340",
+  "root/r2_discard.json": "d2c2e96facef2585f29e940005c6b10514d4fcc5ef600d19e5b9c0c6710fcb28",
+  "root/r2_discard_and_census.json": "52bf7a53d2b1e28cdf1ac6881a77c964bff6e5f2b6cd0332c79b00bdc3599913",
+  "root/r2_modes_sweep.json": "94698baf6dfa6bdb40f04b5c224a497f7cf27c080049534b2e295a097e669015",
+  "root/r2_offline_attempts_summary.json": "998cdd5e3804abdacce36f56847223af0aee4ab8a65d15df0027d0e07f102c45",
+  "root/r2_offline_gate_check.json": "d95a331287533e19ff7422f28773558bda70b388103d9ef4f2ed5e718e3be1ff",
+  "root/r2_preflight.json": "1980537ba17e4ebf1035ff1d83b782963b4ad6d79947dafeea8dec8da9c63933",
+  "root/r2_s20_offline_check.json": "4c0a89879b746e1fc4a636a4bc72ba36e9cd3339cca616ecd5eede64e3f911b6"
+}

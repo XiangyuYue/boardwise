@@ -1,0 +1,229 @@
+{
+  "officialCliFunctions": {
+    "P1": {
+      "status": "unverified",
+      "reason": "host-pin groups are read from the presentation's functional branches and from the render; a body-origin → host-pin distance is a diagnostic, not a membership proof",
+      "counts": {
+        "parts": 3,
+        "segments": 5,
+        "labels": 0,
+        "powerSymbols": 3,
+        "flagsByNet": {
+          "GND": 2,
+          "VCC_5V": 1
+        }
+      },
+      "countsProveNothing": "the counts say what the plan contains; they do not say that a pull-up sits beside its own host pin or that the decoupling pair is one group"
+    },
+    "P2": {
+      "status": "unverified",
+      "reason": "flag clusters are read as connected groups of member pins on the render, with no full-page bus; the plan's counts say nothing about co-membership",
+      "counts": {
+        "flagsByNet": {
+          "GND": 2,
+          "VCC_5V": 1
+        },
+        "labelledPartsByNet": {}
+      },
+      "countsProveNothing": "a flag count cannot prove that the right pins share a cluster, and one page-wide bus would not show up as a count at all"
+    },
+    "P3": {
+      "status": "unverified",
+      "reason": "a detour can be the only legal way around an obstacle, so excess is a diagnostic and neither a rejection nor an acceptance; crossings and hidden connection destinations are read on the render",
+      "segments": [
+        {
+          "index": 0,
+          "net": "VCC_5V",
+          "points": 3,
+          "path": 35.0,
+          "direct": 35.0,
+          "excess": 0.0
+        },
+        {
+          "index": 1,
+          "net": "MID",
+          "points": 2,
+          "path": 20.0,
+          "direct": 20.0,
+          "excess": 0.0
+        },
+        {
+          "index": 2,
+          "net": "OUT",
+          "points": 2,
+          "path": 40.0,
+          "direct": 40.0,
+          "excess": 0.0
+        },
+        {
+          "index": 3,
+          "net": "GND",
+          "points": 3,
+          "path": 55.0,
+          "direct": 55.0,
+          "excess": 0.0
+        },
+        {
+          "index": 4,
+          "net": "GND",
+          "points": 2,
+          "path": 25.0,
+          "direct": 25.0,
+          "excess": 0.0
+        }
+      ],
+      "byNet": {
+        "GND": {
+          "segments": 2,
+          "path": 80.0,
+          "direct": 80.0,
+          "excess": 0.0
+        },
+        "MID": {
+          "segments": 1,
+          "path": 20.0,
+          "direct": 20.0,
+          "excess": 0.0
+        },
+        "OUT": {
+          "segments": 1,
+          "path": 40.0,
+          "direct": 40.0,
+          "excess": 0.0
+        },
+        "VCC_5V": {
+          "segments": 1,
+          "path": 35.0,
+          "direct": 35.0,
+          "excess": 0.0
+        }
+      },
+      "maxExcess": {
+        "net": "VCC_5V",
+        "index": 0,
+        "excess": 0.0
+      }
+    },
+    "P4": {
+      "status": "unverified",
+      "reason": "subgroup relationships and alignment are read on the render; the origin span is a diagnostic and establishes no readability",
+      "span": [
+        170.0,
+        0.0
+      ],
+      "parts": 3
+    }
+  },
+  "officialCompileStdoutP44Lines": [
+    "  delivery: UNVERIFIED — route automatic, visual review required (single-module candidate 0; compile ok is not an acceptance)",
+    "  P44-P1 unverified: host-pin groups — 3 part(s), 5 segment(s), flags GND=2, VCC_5V=1; counts cannot prove a functional group",
+    "  P44-P2 unverified: flag clusters — flags GND=2, VCC_5V=1, 0 labelled net(s); counts cannot prove co-membership",
+    "  P44-P3 unverified: 5 segment(s), path 175, direct 175, max excess 0 (VCC_5V segment 0); a necessary detour is not a gratuitous one",
+    "  P44-P4 unverified: origin span [170, 0] over 3 part(s); diagnostic, not a threshold"
+  ],
+  "liveFourDiagnostics": {
+    "P1_hostPinDistances": {
+      "R1_1_to_U1_3_pin_tip_euclid": 40.0,
+      "R1_origin_to_U1_3_pin_tip_euclid": 60.0,
+      "R1_2_to_R2_1_pin_tip_euclid": 20.0,
+      "pinTipPairs": {
+        "R1.1": [
+          190.0,
+          500.0
+        ],
+        "R1.2": [
+          230.0,
+          500.0
+        ],
+        "R2.1": [
+          250.0,
+          500.0
+        ],
+        "R2.2": [
+          290.0,
+          500.0
+        ],
+        "U1.1": [
+          50.0,
+          500.0
+        ],
+        "U1.2": [
+          100.0,
+          470.0
+        ],
+        "U1.3": [
+          150.0,
+          500.0
+        ]
+      },
+      "thresholdNote": "diagnostic only; retired 30-65 mechanical body-distance threshold NOT applied (docs/draw.md)"
+    },
+    "P2_flagDomainHomogeneity": {
+      "VCC_5V": {
+        "count": 1,
+        "symbolNames": [
+          "Power-5V"
+        ],
+        "rotations": [
+          "0"
+        ],
+        "uniformSymbolName": true
+      },
+      "GND": {
+        "count": 2,
+        "symbolNames": [
+          "Ground-GND"
+        ],
+        "rotations": [
+          "0"
+        ],
+        "uniformSymbolName": true
+      }
+    },
+    "P3_noDetour": {
+      "layoutSegmentCountsByNet": {
+        "VCC_5V": 1,
+        "MID": 1,
+        "OUT": 1,
+        "GND": 2
+      },
+      "layoutBendsByNet": {
+        "GND": 1,
+        "MID": 0,
+        "OUT": 0,
+        "VCC_5V": 1
+      },
+      "layoutDrawnLengthByNet": {
+        "GND": 80.0,
+        "MID": 20.0,
+        "OUT": 40.0,
+        "VCC_5V": 35.0
+      },
+      "svgWirePolylineCount": 7,
+      "svgNonOrthogonalEdges": 0,
+      "svgCrossingSites": 0,
+      "crossNetCopperShortCount": 0,
+      "s22LiveDefectCount": 0
+    },
+    "P4_islandSpan": {
+      "originSpanX": 170,
+      "originSpanY": 0,
+      "originXYList": [
+        [
+          100,
+          500
+        ],
+        [
+          210,
+          500
+        ],
+        [
+          270,
+          500
+        ]
+      ],
+      "thresholdNote": "diagnostic only; origin span is not an acceptance threshold"
+    }
+  },
+  "nonMechanicalNote": "P44 四条均为功能关系诊断读数，不设 30-65 等机械阈值裁决（机器闸与视觉闸互不替代，见 docs/draw.md §Baseline 与 boardwise-draw §5B/§5C）。"
+}
