@@ -2,65 +2,131 @@
 
 English | [中文](#中文)
 
-Review a schematic with your AI assistant, trace power from source to load,
-and check proposed edits before applying them in EasyEDA Pro.
+A local AI-assistant harness for schematic and board judgment, controlled drawing
+and guarded edits — built for EasyEDA Pro (立创 EDA 专业版) and KiCad files, and
+usable by coding agents such as Claude Code, Codex, Kimi Code and DeepSeek Harness.
 
-Current development version: **0.6.9-rc.1**. Published packages are in
-[Releases](https://github.com/XiangyuYue/boardwise/releases).
+**Version status.** Latest stable release: **`v0.6.8`**
+([release notes](docs/releases/v0.6.8.md)). Current development / pre-release
+version: **`0.6.9-rc.1`** — pre-release candidate `v0.6.9-rc.1` is published on
+[Releases](https://github.com/XiangyuYue/boardwise/releases)
+([notes](docs/releases/v0.6.9-rc.1.md)), and `main` continues to receive review
+fixes on top of that candidate.
 
-Boardwise gives coding agents such as Claude Code, Codex and Kimi Code access
-to components, pins and nets directly from design files. You can
-[try an offline review](#try-an-offline-power-review) with a sample from this
-repository, or connect to an open EasyEDA Pro project. KiCad support covers
-offline review of flat, single-sheet schematics and PCB files.
+**Channel and host scope.** Offline parsing and judgment run headless on `.epro2`,
+`.eprj3` and KiCad files with no editor open. For live EasyEDA Pro work the
+**official `lceda-pro` CLI is the primary channel** and the connector bridge is a
+compatible fallback. EasyEDA Pro **V4** is the supported online host target
+(V3 3.2.x online support has ended; legacy containers are still parsed offline).
+KiCad support covers offline review of flat, single-sheet `.kicad_sch` and
+`.kicad_pcb` files. Every write goes **preview → authorize → readback**.
 
-## What it does
+## Showcase: a 256-LED matrix badge schematic, drawn from scratch
 
-**Review.** With the EasyEDA Pro connector running and your project open, run
+Three A2 sheets, rendered natively by EasyEDA Pro from a standalone `.eprj3`
+project built from scratch — not a composite mock-up. Open each image for the
+full-size page.
 
-```bash
-boardwise checkup
-```
+[![Prompt badge schematic sheet P1: USB-C power, 3.3V LDO, CH32V203C8T6 MCU, IMU and SWD, native EasyEDA Pro render](docs/assets/badge-schematic-p1.png)](docs/assets/badge-schematic-p1.png)
 
-The report brings together 24 design rules, available editor checks and
-missing datasheets. Follow a finding back to the relevant components, pins
-and nets. Use `review-mark` to mark findings on the active page. If a rail's
-target voltage is missing, `intent audit` lists the gap and `intent set-rail`
-records the design requirement for future reviews.
+[![Prompt badge schematic sheet P2: left 128-LED matrix LED1-LED128 and HT16K33A U4 with I2C1 pull-ups, native EasyEDA Pro render](docs/assets/badge-schematic-p2.png)](docs/assets/badge-schematic-p2.png)
 
-**Power and function.** Trace which loads depend on a fuse, which could lose
-power during a source change and where a signal connects. With the operating
-conditions supplied, the report can estimate current demand, voltage drop and
-converter losses. Estimating resistance from PCB tracks also requires copper
-thickness and an unambiguous series path through both supply and return.
+[![Prompt badge schematic sheet P3: right 128-LED matrix LED129-LED256 and HT16K33A U5 with I2C2 pull-ups, native EasyEDA Pro render](docs/assets/badge-schematic-p3.png)](docs/assets/badge-schematic-p3.png)
 
-**Edit.** Find a problem, get a change preview; nothing moves until you
-approve; afterwards it reads back and re-reviews to confirm the problem
-is actually gone. Edit kinds today: change a component value, add a
-missing part, repair a single pin connection, insert an RC/divider
-subcircuit, move a functional block.
+- **Circuit.** 32×8 red 0402 LEDs (256 total) driven by two 28-pin HT16K33A drivers,
+  one 16×8 half each, on separate I²C buses (`I2C1` and `I2C2`) with 4.7 kΩ pull-ups
+  to 5 V. CH32V203C8T6 MCU with a 12 MHz crystal; USB-C power and USB data (5.1 kΩ CC
+  pull-downs, 33 Ω series resistors) through a 0.75 A PPTC fuse into a ME6211 3.3 V
+  LDO, while the two drivers run on 5 V. LSM6DS3TR-C six-axis IMU on 3.3 V SPI,
+  RESET / BOOT / MODE buttons, and a 1×4 SWD header.
+- **How it was made.** An offline generator wrote `.esch2` pages into a fresh
+  `.eprj3` project and passed them through the official `lceda-pro format validate`
+  CLI before loading them into EasyEDA Pro — zero mouse-drawn placement edits.
+- **Measured three-gate verification on the delivered project:**
+  1. `format validate` passed on all three pages with **0 errors and 0 warnings**.
+  2. The host-exported Protel2 netlist matched all **73 expected multi-pin net
+     member sets exactly** (**73/73**), kept all **31 NC pins** off every multi-pin
+     net, placed **0 pins on more than one net**, and accounted for **294 business
+     components** (30 + 132 + 132) matching the page designators one to one.
+  3. Independent visual review inspected full native renders and detail crops.
+     Host ERC reports **0 errors** (`NETOBJECTONGRID` is **0**; 9 `ATTRMATCHCODE`
+     attribute-match warning groups remain as hints).
+- **Honest boundary.** This is a **schematic-only** deliverable — PCB layout was
+  not part of it and it is not production sign-off. Every part has an LCSC C-number,
+  but JLCPCB SMT stock for 28-pin HT16K33A (`C5444738` SSOP / `C5444737` SOP) was
+  **0** when checked at selection time (smaller packages lack the ROW count for a
+  16×8 half screen), so sourcing must be arranged before assembly.
 
-**Export.** One `export-fab` writes the whole fab bundle — Gerber,
-pick-and-place and BOM together. (There is no netlist export command;
-the netlist is read internally for review, not written out as a file.)
+## What boardwise does today
 
-**Draw.** You or your agent check the parts, values and pin connections,
-then decide how to group the circuit by function, which path the reader
-should follow and where the supporting parts belong. The compiler uses
-those instructions to place parts, route wires and check an offline draft.
-It can reject a draft for wiring errors, lack of space or conflicts with
-locked positions. Check the result pin by pin and read the rendered sheet.
+**1. Schematic and PCB review (the judgment layer).** One `boardwise checkup`
+combines **24 design rules**, power-path and protection tracing, host checks that
+actually ran, and missing datasheets. It checks circuit semantics rather than
+re-running fab DRC: LDO headroom, sampling bias, divider tolerance, capacitor
+voltage rating, TVS/LED sizing, USB CC pull-downs, NC/must-connect nets, and power
+paths from source to load under stated operating conditions. Domain rule families
+cover FOC power stages, high-speed constraints, crystal, MCU supply/reset and
+derating. KiCad single-board archives are read by the same rule engine.
 
-With your permission, Boardwise can also place parts in the open editor,
-read back pins before wiring, save and render the result. Multiple modules
-can share a page. Existing objects act as keep-outs, locked positions stay
-fixed and power rails use flags. Use `draw discard` to undo the page placement.
+**2. Honest verdicts and evidence, never a cosmetic pass.** `completion.verdict` is
+three-valued (`complete`, `complete-with-open-items`, `incomplete`); `exit 3` means
+the review was incomplete or could not be proven, never "clean". Datasheet-gate
+rules only count verified facts, and machine-computed parameters are kept separate
+from verified safety evidence. Recent additions on `main`:
 
-### Try an offline power review
+- `reviewScope` and a front-page scope/board-inventory plus five-bucket
+  manufacturability summary in `board-report.md`.
+- Multi-PCB honesty: when one BOARD links several PCB documents without a partition
+  map, `footprintScope.checked` is `false`, false missing-footprint ERRORs are
+  suppressed, and `completion.verdict` stays `incomplete` (with `mayQuotePassed`
+  false) instead of claiming a check that never ran. CLI `--resume` keys keep the
+  two PCB units separate.
+- Assembly-aware duplicate designators: `DuplicateDesignators` triages per-placement
+  `Add into BOM` / `Convert to PCB` flags into `INFO` (all explicitly unmounted),
+  `WARN` (mixed) or the legacy `ERROR` (fitted, undeclared or conflicting; unchanged
+  when flags are absent).
+- Additive `boardEndpoints` in `pcb_review` that discloses mounting / unnamed /
+  unassigned pad endpoints and flags nets whose endpoints need external circuit
+  evidence, without creating findings or changing verdicts.
+- Faster, reproducible workflows: `review finalize --dry-run` (validation with no
+  writes or receipts), `parts hunt --cache-only` (local cache only, zero network
+  calls), compact paged `review_read` on DSH, and opt-in bridge `sys.get_document_source`
+  / readback paging (`offset`, `limit`, `refs`, `nets`) with `withHash` snapshot hashes.
 
-From the repository root, install the current source with `python -m pip install -e .`
-in a virtual environment. This example uses the bundled parts library and needs
-no editor or connector. Run either command independently.
+**3. Controlled schematic drawing.** The agent states function: which parts form a
+functional island, which part is its core, the reading path and where supporting
+branches attach. The compiler handles deterministic geometry, wires, flags and
+avoidance checks. Every delivery must pass three separate gates: compiler/format
+validation, pin-by-pin netlist readback against the source netlist, and native-render
+visual review. Alongside the interactive compiler chain (`profile` → `draw preflight`
+→ `draw compile` → `draw plan` → `draw apply` → readback → render → `draw lint`),
+the offline `.eprj3` + `.esch2` route validated by `lceda-pro format validate`
+(shown above) produces complete multi-sheet projects without driving canvas clicks.
+This is bounded, contract-driven capability — **not a promise of one-click generation
+for arbitrary circuits**.
+
+**4. Guarded local edits and review-to-canvas marks.** Findings can be drawn back
+onto the open page with `review-mark`. An edit plan previews a proposed change
+(component value, adding a part, single-pin connection, RC/divider insertion, local
+block move), applies only with authorization, then reads back and re-reviews to
+confirm the original problem is gone. Datasheet research via `parts hunt` follows a
+staged download → search → verbatim-quote facts → explicit unresolved flow and
+cannot invent `verified` safety facts.
+
+**5. PCB review and fabrication exports — not automatic layout.** Boardwise reviews
+PCBs (pad overlap, silkscreen over pads or under bodies, footprint consistency,
+clearance/DRC metadata and domain families) and offers a read-only `boardwise pcb gate`
+that checks active document identity, host DRC and a fresh `checkup`. One
+`export-fab` command writes the whole fabrication bundle — Gerber, pick-and-place
+coordinates and BOM together (the netlist is read internally for review, not
+exported by a separate netlist command). **Boardwise does not do automatic PCB
+placement or routing.**
+
+## Try it offline in two commands (no editor required)
+
+Install from source in a virtual environment with `python -m pip install -e .`
+(Python ≥ 3.10). The bundled sample project uses the repository's parts library
+and needs no editor or connector:
 
 ```bash
 boardwise review reviewsets/injected/ldo-no-headroom.epro2
@@ -68,574 +134,335 @@ boardwise checkup --file reviewsets/injected/ldo-no-headroom.epro2 --out outputs
 ```
 
 **Expect exit code `1` from both commands.** The sample ties regulator U5's input
-and output to the same 3.3 V rail. The `path-ldo-dropout` rule reports **0 mV**
-of headroom where the regulator needs **400 mV**.
+and output to the same 3.3 V rail, so the `path-ldo-dropout` rule reports **0 mV**
+of headroom where **400 mV** is required.
 
 `review` prints the finding. `checkup` also writes `report.md` and `report.json`
-under `outputs/review/ldo-demo`. In `power_paths.boards[]`, follow `paths` from
-`U5.5` to `U1.16`, then read `questions`. The wiring identifies the load, but
-the engineer still needs to confirm its operating mode (`Boardwise.SupplyMode`).
+under `outputs/review/ldo-demo`. In `power_paths.boards[]`, trace `paths` from
+`U5.5` to `U1.16` and read `questions`: the wiring identifies the load, while the
+engineer still has to confirm its operating mode (`Boardwise.SupplyMode`).
+For your own board, use a fresh `--out` directory and read the
+[power review guide (Chinese)](tasks/l4_usage.md) for operating conditions and
+estimation limits. Verify startup, protection and temperature on real hardware
+before sign-off.
 
-For your own project, replace the sample path and choose a fresh output directory.
-See the [power review guide (Chinese)](tasks/l4_usage.md) for operating conditions,
-missing evidence and the limits of the estimates. Verify startup, protection
-and temperature on hardware before sign-off.
+## Architecture, installation and hosts
 
-### Example: a full A2 schematic in EasyEDA Pro
+Everything runs on your own machine over loopback — no cloud service is required.
 
-[![DER-114-based smart-lock flyback power and control schematic, rendered natively by EasyEDA Pro](docs/assets/der114-flyback-a2.png)](docs/assets/der114-flyback-a2.png)
-
-This DER-114-based smart-lock power/control page was assembled with boardwise in
-EasyEDA Pro and exported through the host's native renderer — it is not a composite
-mock-up. Open the image for the full-size A2 page.
-
-The example's verification record: **95 components, 68 nets and 21 explicitly
-declared NC pins**; the live page pin check passed **95/95 components, 68/68 nets,
-21/21 NC pins, with 0 shorts**; **38/38 electrical assertions** passed; and an
-**independent visual review** passed. That P5 result does not carry over to later
-pages: a P7 candidate with the same component/net/NC counts failed independent
-native visual review and is retained only as rejected evidence.
-
-This is an agent-assisted reference example, not a promise of one-click generation
-for an arbitrary schematic. It is **not DRC-clean or production-signed-off**: grid,
-attribute and net-name DRC items remain open, while transformer artwork, BOM,
-safety, EMC and thermal reviews remain engineering work.
-
-### Example: a 256-LED matrix badge schematic (3 A2 sheets)
-
-[![Prompt badge schematic sheet P1: USB-C power, 3.3V LDO, CH32V203C8T6 MCU, IMU and SWD, rendered natively by EasyEDA Pro](docs/assets/badge-schematic-p1.png)](docs/assets/badge-schematic-p1.png)
-
-[![Prompt badge schematic sheet P2: left 128-LED matrix LED1-LED128 and HT16K33A U4 with I2C1 pull-ups, native EasyEDA Pro render](docs/assets/badge-schematic-p2.png)](docs/assets/badge-schematic-p2.png)
-
-[![Prompt badge schematic sheet P3: right 128-LED matrix LED129-LED256 and HT16K33A U5 with I2C2 pull-ups, native EasyEDA Pro render](docs/assets/badge-schematic-p3.png)](docs/assets/badge-schematic-p3.png)
-
-These three A2 sheets are native EasyEDA Pro renders of a standalone `.eprj3`
-project built from scratch (no mouse-drawn edits and no composite mock-up): an
-offline generator wrote the `.esch2` pages and checked them with the official
-`lceda-pro format validate` CLI before opening them in the host. Open each image
-for the full-size sheet.
-
-The circuit is a 32×8 red 0402 LED matrix (256 LEDs) driven by two 28-pin HT16K33A
-drivers — one 16×8 half per driver, with separate I²C buses (`I2C1` and `I2C2`)
-and 4.7 kΩ pull-ups to 5 V. A CH32V203C8T6 MCU with a 12 MHz crystal talks to the
-host over USB-C (5.1 kΩ CC pull-downs, 33 Ω series resistors); power comes from
-USB-C through a 0.75 A PPTC fuse into a ME6211 3.3 V LDO, while the drivers run on
-5 V. A LSM6DS3TR-C six-axis IMU runs on SPI at 3.3 V, and the board also has RESET,
-BOOT and MODE buttons plus a 1×4 SWD header.
-
-Measured verification on the delivered host project: `format validate` reports
-**0 errors and 0 warnings** on all three pages; the host's exported Protel2 netlist
-matches all **73 expected multi-pin net member sets exactly** (**73/73**), keeps
-all **31 NC pins** off every multi-pin net, and puts **0 pins on more than one
-net**; the **294 business components** (30 + 132 + 132) match the page designators
-exactly. Native visual review covered full sheets and detail crops, and host ERC
-reports **0 errors** (`NETOBJECTONGRID` is **0**; 9 `ATTRMATCHCODE` attribute-match
-warning groups remain as hints).
-
-Scope and boundaries: this is a **schematic-only** delivery — PCB layout was not
-part of it, and it is not production sign-off. Every component carries an LCSC
-C-number, but JLCPCB SMT stock for 28-pin HT16K33A (`C5444738` SSOP / `C5444737`
-SOP) was **0** when checked at selection time; smaller HT16K33A packages have
-too few ROW lines for a 16×8 half matrix, so stock must be confirmed or sourcing
-arranged before assembly.
-
-Newer pieces worth knowing:
-
-- **Offline geometry render** — `checkup --file` draws each board to
-  `canvas-<board>.svg` (two views, findings highlighted); it is drawn from the
-  archived geometry, not a screenshot.
-- **`parts accept-unknown`** — an engineer puts on record that a part's unknowns
-  are acceptable, so the datasheet gate stops owing it; it is **not** a pass, and
-  the conclusion still counts the accepted parts.
-- **[Product scope](tasks/product_scope.md)** — EasyEDA schematic and netlist review
-  excludes a placement only when both BOM and PCB inclusion are explicitly
-  disabled. `product_exclusions` records the affected placements and reasons.
-  A DNP flag alone does not trigger this exclusion.
-- **KiCad bare net ids** — a `(net 3)` with no name is read (as `net#3`) instead
-  of the whole board being refused for carrying no net names.
-- **V4 and cross-board evidence** — archived V4 projects can review multiple PCBs
-  board by board, with duplicate-board and divergent-library refusal. An explicit
-  `review <file> --interconnect <declaration.json>` (also on `checkup --file`)
-  discloses engineer-declared cross-board ties without merging netlists or moving
-  findings and verdicts.
-- **Copper paths and real net classes** — `pcb net-path FILE --from REF.PAD --to
-  REF.PAD [--board ...]` proves a pad/track/via chain from an `.epro2` or `.eprj3`
-  archive, with `CONNECTED` / `NOT_PROVEN` / `INDETERMINATE` rather than treating a
-  net name or a missing answer as connectivity. `pcb.net_class.list` reads the
-  host's persisted classes and net rules; an unreadable class list is `null`, never
-  an invented empty list. PCB ARC records are preserved and scoped by net, but arc
-  geometry and non-empty net classes are still outside the verified boundary.
-- **Live copper connectivity** — `pcb connection --from REF.PAD --to REF.PAD`
-  proves direct shared copper in the focused PCB. `pcb path` adds an ordered
-  multi-hop Line/Via path with per-hop host evidence and an optional `--json PATH`
-  transport. Arc and direct Pad↔Via contact stay unproven; `NOT_PROVEN` never means
-  open circuit. DSH exposes the direct connection tool, not the multi-hop path.
-- **Part identity and datasheet work** — multi-unit symbols no longer become
-  duplicate physical parts, and sharing a designator across different boards is not
-  an ERROR. `parts hunt --live` and the DSH parts-hunt tool collect candidates by
-  real part identity; mechanical parts, connector pinouts and unresolved identity
-  are separate obligations instead of one generic missing-datasheet bucket.
-- **Guarded drawing recovery** — a saved page candidate can be preflighted with
-  `draw plan --layout` without recompiling. Zero-candidate recovery is explicitly
-  `agent-adjusted`; empty-page reuse, page-deletion confirmation, pin-NC writes and
-  lock-based move proposals keep their identity and readback guards. These are
-  bounded drawing aids, not a promise that any schematic can be drawn automatically.
-- **Geometry and shelf fixes** — round, oval and non-round elliptical pads are no
-  longer all measured as bounding rectangles. The checkout's default parts shelf
-  resolves independently of the caller's working directory, and a missing shelf is
-  not silently described as an empty one.
-- **PCB geometry rules and a read-only gate** — three board-level rules measure
-  pads as their real copper/ink shape instead of a bounding box:
-  `pcb-pad-overlap` (pads of two different parts with a positive intersection on a
-  shared copper layer, same net or not), `pcb-silk-on-foreign-pad` (silk ink over
-  another part's pad) and `pcb-silk-under-body` (silk under a part body).
-  `boardwise pcb gate --out <new-dir>` is the read-only last step after a board
-  change: `doc.list` must prove the active document is the PCB you named (no
-  fallback to the first board), then one strict host DRC plus a fresh `checkup`
-  inside `<new-dir>/checkup`. Exit **0** GREEN / **2** RED / **3** INCOMPLETE or
-  unusable input; an `incomplete` checkup never turns GREEN, the out directory must
-  not already exist, and there is no `--skip-checkup`, no autofix and no save.
-  Authorized V4 test boards have covered the live RED and INCOMPLETE paths; V3 and
-  a naturally GREEN production board remain outside the verified boundary.
-- **Staged, interruptible review** — after **one** `checkup` the first checkpoint
-  (`initial`/`partial`: environment and versions, `report.conclusion`, ERROR / host
-  DRC, open items, artifact paths) is delivered **before** any deeper digging; deeper
-  work then runs in small batches (at most 3 findings each). An existing report can be
-  read again instead of re-run, and an aborted run is summarised as `partial` from what
-  is already on disk. The first-checkpoint order remains a process constraint. The
-  optional `checkup --file --strict` gate refuses recomputation over an unchanged
-  baseline, and `review finalize --strict-partial` validates the four evidence
-  categories. These opt-in gates do not claim a harness-wide pre-execute guard;
-  that piece is not implemented.
-- **Honest multi-PCB footprint scope** — when one BOARD links to several PCB
-  documents without a partition mapping, footprint reconciliation does not run
-  and reports `footprintScope.checked: false` instead of false missing-footprint
-  ERRORs; CLI `--resume` keeps those PCB units apart with disambiguated keys, and
-  `completion.verdict` stays `incomplete` (never quotable as passed) until the
-  footprint scope is actually checked.
-- **Assembly-aware duplicate designators** — `DuplicateDesignators` reads each
-  placement's `Add into BOM` and `Convert to PCB` facts: all copies explicitly
-  unmounted report `INFO`, a mixed set reports `WARN`, and fitted, undeclared or
-  conflicting copies keep the legacy `ERROR` (missing flags keep legacy behaviour).
-- **Board endpoint disclosure** — `pcb_review` adds an additive `boardEndpoints`
-  summary per PCB entry separating non-component mounting/unnamed/unassigned pads
-  from ordinary component pads and flagging nets whose endpoints need external
-  circuit evidence; it never emits a Finding or changes `verdict`.
-- **Faster and resumable review runs** — `review finalize --dry-run` checks a
-  delivery without writing files or issuing receipts; `parts hunt --cache-only`
-  uses only locally cached documents with zero network calls. Bridge source and
-  readback calls accept optional `offset`/`limit` paging and `withHash` snapshot
-  hashes, and `checkup` adds `reviewScope` plus a front-page manufacturability
-  summary to `board-report.md`.
-
-## Architecture and roadmap
-
-Three layers, all on your own machine — nothing goes through a cloud:
-
-```
-AI assistant
-  │  calls short commands (CLI / skill / dsh plugin)
+```text
+AI coding agent (Claude Code / Codex / Kimi Code / DeepSeek Harness)
+  │  CLI, SKILL.md, or DSH tools
   ▼
-offline engine      parse · review rules · drawing compiler · change plans
-  │  loopback only
+boardwise offline engine    parsers · 24-rule engine · power paths · draw compiler · edit plans
+  │  primary: official lceda-pro CLI (read-only evidence)   fallback: bridge
   ▼
-daemon + editor extension      reads design data; writes go preview → approve → readback
+lceda-pro CLI / bridge daemon + EasyEDA Pro V4 connector (.eext)
   ▼
-EasyEDA Pro editor (available) · KiCad editor integration (planned)
+EasyEDA Pro V4 editor · KiCad (offline file review today)
 ```
 
-Standing rules: the checks and the delivery validation live in tools;
-orchestration constraints that have no runtime gate yet are disclosed in the SOP as
-exactly that; every conclusion carries evidence; writes are preview → authorize → readback;
-on a timeout or disconnect it reads back first and never blindly
-retries.
+**From Releases.** [Releases](https://github.com/XiangyuYue/boardwise/releases)
+carries `boardwise.exe` (single-file Windows CLI with embedded Rust core and parts
+library), `boardwise-connector-0.6.4.eext` (or `boardwise-connector-x.x.x.eext` for
+live editor access; offline review needs no extension) and `boardwise-dsh-0.6.9-rc.1.tgz`
+(or `boardwise-dsh-x.x.x.tgz`, the optional DeepSeek Harness plugin — see
+[dsh-plugin/README.md](dsh-plugin/README.md)), plus `VERIFICATION.md` with build
+hashes. Windows `boardwise.exe` is unsigned and may trigger SmartScreen; verify
+SHA-256 against the release verification notes. Python ≥ 3.10 is needed only for
+source installs. Primary environment is Windows; offline review likely works on
+macOS/Linux, but bridge and live host paths are unverified there.
 
-| Stage | Status |
-|---|---|
-| Schematic review (rule families + datasheet gate + eval harness) | Usable, in maintenance |
-| Power and functional review | Available in the source tree. [Independent L4 acceptance](tasks/l4_m9.md) remains open. High-risk defect recall still lacks enough independently verified cases |
-| Review-to-local-edit (preview / authorize / readback / re-review) | Usable |
-| Drawing compiler (divider / RC / LDO / IC periphery / power entry) | Flyback, CH343 and CH340 example pages have passed their stated connectivity, lint and visual checks; CH343 also passed close/reopen persistence. Arbitrary circuits and CH340 persistence are not claimed |
-| PCB review (DRC closure → module-by-module layout → device checks) | Stages A–E done, including device checks and integrated reports; V4 archives support per-PCB review. Real multi-board + library projects and live PCB bitmaps remain uncovered |
-| Full schematic capture → PCB generation → SPICE simulation | In that order |
-| KiCad | Offline `.kicad_sch` (flat, single sheet) and `.kicad_pcb` review available. Live editor integration planned |
+From a clone, run `python -m pip install -e .` and `boardwise doctor` to confirm a
+healthy install. For live access, import the `.eext` into EasyEDA Pro and grant its
+external-interaction permission.
 
-One sentence on how the review rules are scored: the annotated eval
-sets are signed and split into a tuning pile and an acceptance pile,
-and the harness is built so the acceptance pile cannot leak into the
-scores — `--split` defaults to `dev` and holdout records enter no
-denominator. Two tuning constants predate the split discipline; their
-comments declare their evidence boards, and
-`tests/test_doc_claims.py` keeps this paragraph honest.
-See the [evaluation tests](tests/test_017_eval_metrics.py) for the scoring rules.
+- **Give your AI the review SOP.** `boardwise install-skill` installs the skill for
+  Kimi Code and Claude Code (`--harness kimi` or `--harness claude` for one side);
+  `boardwise install-skill --harness dsh` installs into the workspace `.agents/skills`
+  for DeepSeek Harness, and `boardwise install-skill --agent` prints a paste-in prompt
+  for any other agent. Existing differing files are backed up, never silently
+  overwritten. Inside a clone of this repository, `AGENTS.md` already routes agents
+  to the SOP.
+- **Daemon startup and pairing.** The bridge daemon starts itself when a command
+  needs it — the CLI starts it on demand and waits for the port (log in
+  `${BOARDWISE_HOME:-~/.boardwise}/log/daemon-<date>.log`). Set
+  `BOARDWISE_NO_AUTO_DAEMON=1` to disable that automatic start if you run the daemon
+  yourself (foreground: `boardwise bridge start`). Pairing is explicit: read the
+  8-character code in the extension's **About…** panel and run `boardwise bridge pair`
+  with it; tokens are never displayed. With several editor windows open, address one
+  with `--project <name>` or `--instance <windowKey>` — never rely on guessing.
+- **Versions and exit codes.** Daemon and connector need matching `major.minor`
+  series; patch numbers are independent. Newer actions on an older connector return
+  `UNKNOWN_ACTION`. Review exit code `1` means an ERROR was found; `3` means
+  incomplete/unproven (including empty or missing data or an incomplete completion
+  verdict); `0` can still carry open items. Read `completion.verdict` in `report.json`
+  and `report.conclusion` for the board verdict — `review finalize` exit `0` only
+  proves delivery validation passed, not that the board passed review.
+- **File format notes.** Encrypted `.epro2` exports cannot be read — re-export with
+  encryption off. A `.eprj2` is a project shell holding no sheet drawings; read live
+  or use an `.epro2` backup (`.eprj3` project folders carry `.esch2` page sources).
 
-## Install & supported environments
+## Roadmap and current progress
 
-Three artifacts in [Releases](https://github.com/XiangyuYue/boardwise/releases):
+Our product strategy is narrow on purpose: **let the vendor own the transport and
+UI channel; we build the offline, domain-aware judgment layer that dares to say
+"not proven".** Full authoritative direction and boundaries live in
+[docs/roadmap.md](docs/roadmap.md) and
+[docs/product-boundary.md](docs/product-boundary.md).
 
-| File | For |
-|---|---|
-| `boardwise.exe` | Anyone who doesn't want Python: single-file CLI, part library embedded |
-| `boardwise-connector-x.x.x.eext` | Import this extension for live EasyEDA Pro access. Offline review works without it |
-| `boardwise-dsh-x.x.x.tgz` | DeepSeek users: the dsh plugin, optional |
+- **Current stage (`0.6.9-rc.1` development cycle).** `v0.6.8` delivered source-to-load
+  power paths, protection and reverse-feed review, front-page risk prioritization,
+  native-fidelity reads and cross-page identity isolation. The current `main` work
+  focuses on **review credibility and reproducibility**: the multi-PCB scope gate,
+  board endpoints, assembly-aware duplicate triage, dry-run/cache-only modes and
+  paged snapshot reads listed above, together with finalize lint false-positive
+  narrowing and a tightened review SOP (batch budgets, partial delivery and scope
+  disclosure). Official `lceda-pro` CLI read evidence (`status`, `preflight`, `drc`,
+  `netlist`, `render`) is integrated alongside bridge fallback.
+- **Schematic drawing quality line (active main focus).** Move from templates to
+  **semantic-first, locally stable, text-editable** controlled drawing: explicit
+  functional islands, cores and main reading paths declared by the agent, deterministic
+  geometry by the compiler, opt-in upstream intent enrichment for supported topologies
+  (series branches, RC/LDO, optocoupler and power-entry periphery), and the offline
+  `.eprj3` / `.esch2` project-generation route proven by the badge above. Generalization
+  across new circuit families is evaluated per case with pin-audit and native visual
+  gates — unsupported shapes must fail with a named reason or explicit
+  `agent-adjusted` accounting rather than faking a pass. Native symbol art and text
+  profile calibration remain explicit gates, not assumed.
+- **Cross-board & board-level review deepening.** Project-wide cross-board relations
+  and board endpoint context are expanding on the V4 multi-PCB path; coverage and
+  false-positive/false-negative measurement of the rule families continue under the
+  release tiers (L0–L3) in [testing-doctrine.md](docs/testing-doctrine.md).
+- **Toward `v0.7.0` — Rust main-flow migration.** New engine work defaults to Rust
+  where supported, with temporary Python fallback only by exception and contract
+  alignment first; `v0.7.0` targets Rust handling the supported main flows while
+  connector and DSH plugin remain thin TypeScript adapters. The circuit-semantics
+  layer (typed, readable projection of netlists for AI consumption) is an ongoing
+  exploratory direction, not yet a production guarantee on arbitrary projects.
+- **Deliberately out of scope (hard boundaries).** Automatic PCB placement/routing;
+  rebuilding vendor fab-process DRC; SPICE simulation (frozen until schematic drawing
+  and cross-board network prerequisites are met); cloud/multi-user collaboration;
+  letting AI accept datasheet unknowns on the engineer's behalf; submitting paid PCB
+  orders, payments or external releases without explicit human confirmation.
+  KiCad live-editor integration is planned, not delivered.
 
-Environment: Windows. Python ≥ 3.10 (source installs only; 3.9 and
-below are not supported). EasyEDA Pro **3.2.149 / 3.2.186 / 4.1.60 / 4.1.93**
-are all verified on real machines; older versions are not guaranteed.
-macOS/Linux are untested — the offline review probably runs, the bridge
-is unverified.
+## Evaluation honesty
 
-The [installation guide](docs/install.md) walks through each step in Chinese.
-For live review from source, run `python -m pip install -e .` in the repository
-root, import the `.eext` in EasyEDA Pro, then run `boardwise doctor` before
-`boardwise checkup`.
+Review rules are scored against signed evaluation sets split into a development
+(tuning) pile and an acceptance (holdout) pile. The harness is built so the acceptance
+pile cannot leak into scores: `--split` defaults to `dev`, and holdout records enter
+no denominator unless explicitly opted into. Two tuning constants predate the split
+discipline; their comments declare the evidence boards they came from, and
+`tests/test_doc_claims.py` checks that this disclosure stays in place whenever
+holdout-derived constants exist. For the exact scoring code see
+[tests/test_017_eval_metrics.py](tests/test_017_eval_metrics.py).
 
-Getting the review checklist into your AI: `boardwise install-skill`
-installs it for Kimi Code and Claude Code (one side only: `--harness kimi`
-or `--harness claude`; a different file already there is backed up to
-`SKILL.md.bak-<YYYYMMDD-HHMMSS>`, never quietly replaced, and a second
-install on the same day gets its own file rather than displacing the first).
-Using another agent —
-Codex, Hermes, anything? `boardwise install-skill --agent` prints a short
-prompt to paste into your AI, and it puts the file where it looks for
-skills, which it knows better than we do. If your AI is working inside a
-clone of this repo, [`AGENTS.md`](AGENTS.md) already points it at the
-checklist — nothing to install.
+## Earlier reference example (historical record)
 
-## Common errors & notes
+An earlier A2 power/control page was assembled with boardwise in EasyEDA Pro and
+rendered natively by the host (image below is the original reviewed render, linked
+once per language section):
 
-- **Nothing connects** — nine times out of ten it's one of three: the
-  daemon isn't running, the extension's
-  *external interaction* permission wasn't granted, or the extension
-  never activated. The extension's **About…** menu tells you which.
-  The daemon is the one that looks after itself: any command that needs
-  the bridge starts one that isn't there and waits for it (the log it
-  writes is `${BOARDWISE_HOME:-~/.boardwise}/log/daemon-<date>.log`, and
-  the failure it prints names it). If it still is not up, run
-  `boardwise bridge start` in the foreground and read what it says;
-  `BOARDWISE_NO_AUTO_DAEMON=1` turns the automatic start off for the
-  setups that manage it themselves.
-- **First pairing — the editor shows a code, you authorise it.** Since 549 a
-  connector no longer pairs itself by arriving first. Open the extension's
-  **boardwise** panel / **About…**, read the 8-symbol pair code it displays
-  (`7K3M-9QXZ`), and run `boardwise bridge pair 7K3M-9QXZ` on the daemon host.
-  That authorises **one** connector for **five minutes** (daemon memory only:
-  a restart drops it) and the window then pairs and prints the announcement.
-  The code is public and safe to read out; the token is never shown. After
-  that, ordinary reconnects need nothing — an existing pairing reconnects on
-  any `Origin`. `bridge revoke` and the connector's **Re-pair on next connect**
-  both make a new authorisation necessary; a re-pair also mints a **new** code,
-  so an ordinary *Reconnect* is what you want unless you are deliberately resetting.
-- **Several project windows open** — name one: `--project <name>`. It
-  refuses to guess.
-- **Daemon / connector versions** — only the `major.minor` series must match;
-  patch numbers are independent. A 0.6.1 daemon can use a 0.6.0 connector for
-  established actions, but a newer action may require the connector that provides
-  it and otherwise answers `UNKNOWN_ACTION`. A series bump such as 0.6.x → 0.7.0
-  requires both sides to upgrade together.
-- **Encrypted `.epro2` export** — unreadable; re-export with encryption
-  off.
-- **A `.eprj2` file holds no drawing** — it's just the project shell.
-  Read live through the bridge, or export an `.epro2` backup.
-- **Review exit codes** — `1` means an ERROR was found. `3` means the review
-  was incomplete, which can also happen offline when datasheets are missing.
-  `0` can still leave open items. Check `completion.verdict` and the evidence
-  in `report.json` before signing off.
-- **It always previews before touching your drawing.** Don't skip the
-  confirmation out of habit — the readback after your yes is the point,
-  not the ceremony.
-- Canvas screenshots return a cached frame on 3.2.186 — use the OS
-  snipping tool when you need a real one.
+[![Historical A2 flyback power and control schematic, rendered natively by EasyEDA Pro](docs/assets/der114-flyback-a2.png)](docs/assets/der114-flyback-a2.png)
 
-## Acknowledgments
-
-We're glad these projects exist:
-
-- [easyeda-agent](https://github.com/zhoushoujianwork/easyeda-agent)
-  (zhoushoujianwork) — our thanks for the ideas and the inspiration in
-  the details. It is their continued progress that let us sidestep the
-  pitfalls and reach our own goals faster and more efficiently.
-- [@jlceda/pro-api-types](https://www.npmjs.com/package/@jlceda/pro-api-types) —
-  the official API type definitions the connector stands on.
-- The EasyEDA team — opening real extension APIs to the community is
-  what makes any of this possible. Thank you.
-
-## License
-
-MIT
-
----
+Its recorded result was **95 components, 68 nets and 21 explicitly declared NC pins**;
+the live page pin check passed **95/95 components, 68/68 nets, 21/21 NC pins, with 0 shorts**;
+**38/38 electrical assertions** passed; and an **independent visual review** passed.
+It is an agent-assisted reference example, **not a promise of one-click generation
+for an arbitrary schematic**, and **not DRC-clean or production-signed-off** (grid,
+attribute and net-name DRC items remained open). That earlier page's result does not
+carry over to later pages or arbitrary topologies — use the badge project above for
+the current `.eprj3` generation-route evidence.
 
 ## 中文
 
-让 AI 助手读原理图、从电源入口追到负载，在立创 EDA 专业版里预览并按你的授权改图。
+给 AI 助手用的电路「判断层」与受控执行工具：离线读懂立创 EDA 专业版（EasyEDA Pro）
+和 KiCad 工程，做原理图与 PCB 审查、受控原理图绘制，以及在立创 EDA 专业版里「先预览、
+你授权、再回读」地改图。支持 Claude Code、Codex、Kimi Code、DeepSeek Harness 等编码助手。
 
-当前开发版本：**0.6.9-rc.1**。已发布安装包见
-[Releases](https://github.com/XiangyuYue/boardwise/releases)。
+**版本状态**：最新正式版为 **`v0.6.8`**（见[发布说明](docs/releases/v0.6.8.md)，也是 Releases
+页面的 Latest）。当前开发与预发布版本为 **`0.6.9-rc.1`**：预发布候选 `v0.6.9-rc.1` 已发布在
+[Releases](https://github.com/XiangyuYue/boardwise/releases)（见[候选说明](docs/releases/v0.6.9-rc.1.md)），
+本地与远端 `main` 分支在这个候选之上继续合入审查线修复。
 
-boardwise 让 Claude Code、Codex、Kimi Code 等助手直接读取设计文件中的器件、引脚和网络。可以用仓库自带的样例
-[试跑离线供电审查](#试跑离线供电审查)，也可以连接已打开的立创 EDA 专业版工程。
-KiCad 目前支持离线审查单页非分层原理图和 PCB 文件。
+**通道与宿主口径**：离线解析与判断层不需要打开编辑器。在线操作以**官方 `lceda-pro` CLI 为主通道**，
+bridge 扩展为兼容回退。在线宿主只支持立创 EDA 专业版 **V4**（V3 3.2.x 已停止在线支持，老容器文件仍支持
+离线解析）；KiCad 目前支持单页非分层 `.kicad_sch` 与 `.kicad_pcb` 的离线审查。所有写操作一律走
+**预览 → 授权 → 回读**，任何通道都不给「一句话直接改图」的捷径。
 
-### 它能做什么
+### 主打示范：从零做出的 256 灯点阵徽章原理图（3 页 A2）
 
-**审板子。** 连接立创 EDA 专业版扩展、打开工程后，运行下面的命令。
+下面三页是独立 `.eprj3` 新工程的原生渲染图，不是后期拼图，点开可看完整尺寸原图。
 
-```bash
-boardwise checkup
-```
+[![提示符徽章原理图 P1：USB-C 供电、3.3V LDO、CH32V203C8T6 主控、IMU 与 SWD，立创 EDA 原生渲染](docs/assets/badge-schematic-p1.png)](docs/assets/badge-schematic-p1.png)
 
-报告汇总 24 条设计规则、编辑器实际完成的检查和缺少数据手册的器件。
-可以从问题追到相关器件、引脚和网络，用 `review-mark` 在当前页标记。
-电源网缺少目标电压时，先用 `intent audit` 找出缺项，再用 `intent set-rail`
-记录设计要求，供后续审查使用。
+[![提示符徽章原理图 P2：左半 128 灯矩阵 LED1–LED128 与 HT16K33A U4、I2C1 上拉，立创 EDA 原生渲染](docs/assets/badge-schematic-p2.png)](docs/assets/badge-schematic-p2.png)
 
-**查供电与功能。** 一只保险丝断开会影响哪些负载？两个电源切换时，哪些引脚
-可能断供？接口信号接到了哪里？报告会列出能从接线确认的路径。补充工作电流、
-电压等工况后，还能估算电流需求、压降和转换损耗。要从 PCB 走线估算铜阻，
-还需知道铜厚，并确认供电与回流构成无分支的串联回路。
+[![提示符徽章原理图 P3：右半 128 灯矩阵 LED129–LED256 与 HT16K33A U5、I2C2 上拉，立创 EDA 原生渲染](docs/assets/badge-schematic-p3.png)](docs/assets/badge-schematic-p3.png)
 
-**改图。** 发现问题后，它给修改预览，你点头它才动，动完自己回读、再跑
-一遍审查确认问题真的消失。已经支持的改法：改器件值、补一颗缺失的器件、
-修单个引脚连接、插入 RC/分压子电路、局部移动一个功能块。
+- **电路配置**：32×8 共 256 颗 0402 红灯，由两颗 28 脚 HT16K33A 各带一半（每颗 16×8），分走两路
+  独立 I²C（`I2C1`、`I2C2`）并配 4.7 kΩ 上拉到 5 V。主控 CH32V203C8T6 配 12 MHz 晶振；USB-C 同时负责
+  供电和 USB 通信（CC 5.1 kΩ 下拉、33 Ω 数据线串阻），经 0.75 A 自恢复保险丝进 ME6211 LDO 输出 3.3 V，
+  两颗 LED 驱动 IC 用 5 V 供电。LSM6DS3TR-C 六轴 IMU 走 3.3 V SPI，另有 RESET / BOOT / MODE 三个按键
+  和 1×4 SWD 排针。
+- **制作方式**：离线脚本直接向新建 `.eprj3` 工程写入 `.esch2` 页面，先过官方 `lceda-pro format validate`
+  格式校验再交给立创 EDA 专业版加载，全程没有用鼠标在画布上摆件拉线。
+- **交付三关实测读数**：
+  1. 官方 `format validate` 三页全部 **0 错误、0 警告**。
+  2. 宿主导出的 Protel2 网表逐脚比对：**73 个期望多脚网络成员集合 73/73 精确相等**，**31 个 NC 脚**
+     全部没有混进多脚网，一脚同时进多个网的数量为 **0**；**294 颗业务器件**（30 + 132 + 132）位号
+     与原理图页完全一致。
+  3. 独立视觉复核检查了原生整图与局部放大图；宿主 ERC 为 **0 error**（`NETOBJECTONGRID` 为 **0**，
+     尚余 9 组 `ATTRMATCHCODE` 属性匹配提示性警告）。
+- **诚实边界**：这是**仅原理图**交付，不包含 PCB 布局布线，也不是生产签核。所有器件都有立创 C 号，
+  但选型时实测 28 脚 HT16K33A（`C5444738` SSOP / `C5444737` SOP）在嘉立创 SMT 库存为 **0**（24/20 脚
+  小封装 ROW 路数不够带 16×8 半屏，因此没有降级），贴片前需要自行安排补货或来料。
 
-**导出。** 一条 `export-fab` 同时出 Gerber、坐标文件和 BOM 三样。
-（网表没有单独的导出命令；它在内部读取供审查，不落文件。）
+### boardwise 现在能做什么
 
-**画图。** 你或 Agent 先核对器件、参数和引脚连接，再按功能分组，确定读图时要顺着哪条主链走、
-每个附件跟着哪个器件。编译器按这些意图放件、布线、检查，生成离线首稿。接线错误、空间不足或与锁定位置冲突时，
-编译器可以拒绝出图。出图后仍要逐脚核对，并看渲染图能否读懂电路。
+**1. 原理图与 PCB 审查（判断层）。** 一条 `boardwise checkup` 把 **24 条设计规则**、从电源到负载的
+供电路径与保护追踪、实际跑到的宿主检查和缺失数据手册汇总到一份报告。我们不做通用工艺 DRC 重造，
+专查电路语义：LDO 压差、采样偏置、分压容差、电容耐压、TVS/LED 选型、USB CC 下拉、NC/必连脚闭环、
+给定工况下的功率路径，以及 FOC 功率级、高速约束、晶振、MCU 供电复位和降额等领域规则族。KiCad 单板
+离线归档走同一套规则引擎。
 
-经你授权，Boardwise 也可以在已打开的编辑器里放件，拉线前先回读引脚，保存后再渲染。
-多个模块可以共用一页，已有图元作为禁布区，锁定位置保持不动，电源轨用旗标表示。
-一条 `draw discard` 能把落好的整页撤下来。
+**2. 诚实结论与证据，绝不粉饰成「通过」。** `completion.verdict` 分三档（`complete`、
+`complete-with-open-items`、`incomplete`）；退出码 `3` 表示没审全或证据不足，绝不是「板子干净」。
+数据手册闸只认已核验 facts，机器算出的参数与已核验安规证据分开。当前 `main` 上新增的审查改进包括：
 
-### 试跑离线供电审查
+- `reviewScope` 作用域披露，以及 `board-report.md` 首屏的板卡清单与五桶可制造性速览。
+- 多 PCB 如实门控：一个 BOARD 挂多份 PCB 且缺分区映射时，`footprintScope.checked` 为 `false`，
+  不再误报缺封装 ERROR，且 `completion.verdict` 保持 `incomplete`（`mayQuotePassed` 为假），直到
+  真正做了封装对账；CLI `--resume` 用消歧键把几份 PCB 分开续跑。
+- 按装配标志给重号分三档：`DuplicateDesignators` 读每副本 `Add into BOM` / `Convert to PCB`，
+  全部明确不贴报 `INFO`、部分不贴报 `WARN`、多贴或未声明或矛盾保持原 `ERROR`（无标志字段行为不变）。
+- `pcb_review` 新增纯增量 `boardEndpoints`：把安装焊盘、未命名或游离焊盘从普通器件脚焊盘里分出来，
+  标出需要板外电路证据的网络，不产生 finding、不改 verdict。
+- 更快、更可复现的流程：`review finalize --dry-run`（只校验、零写盘零收据）、`parts hunt --cache-only`
+  （只读本地缓存、零外呼）、DSH 的 `review_read` 分页精简输出，以及 bridge 源文本与回读接口的可选
+  分页参数（`offset`、`limit`、`refs`、`nets`）和 `withHash` 快照哈希。
 
-在仓库根目录激活虚拟环境，用 `python -m pip install -e .` 安装当前源码。
-样例使用仓库自带的器件库，无需打开编辑器或连接扩展。下面两条命令可以单独运行。
+**3. 受控原理图绘制。** Agent 负责说明功能语义：哪些件是一个功能岛、谁是核心、读者顺着哪条主链看、
+附件挂在哪；编译器负责确定性几何、走线、旗标与避让检查。每张图交付前必须分别过三关：编译/格式闸、
+对照源网表的逐脚连通回验、原生渲染图独立视觉复核。除了交互编译链（`profile` → `draw preflight` →
+`draw compile` → `draw plan` → `draw apply` → 回读 → 渲染 → `draw lint`），上面徽章展示的「离线
+`.eprj3` + `.esch2` + 官方 `lceda-pro format validate`」路线可以不操作画布 API 直接生成整份多页工程。
+这些都是有合同边界的受控能力，**不承诺任意原理图一键全自动生成**。
+
+**4. 受守卫的局部修改与画布标记。** 审查发现可用 `review-mark` 画回打开的原理图页；改图先生成修改
+计划与预览（改器件值、补器件、修单脚连线、插入 RC/分压支路、局部移动功能块），经授权才执行，执行后
+自动回读并复审确认原问题消失。手册检索 `parts hunt` 按下载/缓存 → 搜索 → 逐字引文 facts → 显式声明
+未解决的分阶段流程走，绝不让 AI 检索参数冒充 `verified` 安规证据。
+
+**5. PCB 审查与打板文件导出（不做自动布局布线）。** PCB 侧做规则审查（焊盘重叠、丝印压盘/入体、封装
+一致性、间距与规则集元信息、领域规则族）以及只读的 `boardwise pcb gate`（核对焦点 PCB 身份、宿主
+DRC 与新跑 `checkup`）。一条 `export-fab` 同时输出 Gerber、贴片坐标和 BOM 三件套（网表只在内部读取
+供审查，没有单独导出网表的命令）。**boardwise 不做 PCB 自动布局布线。**
+
+### 两分钟离线试跑（不用开编辑器）
+
+在仓库根目录激活虚拟环境，运行 `python -m pip install -e .`（需要 Python ≥ 3.10）。自带样例使用仓库
+器件库，不需要编辑器或扩展：
 
 ```bash
 boardwise review reviewsets/injected/ldo-no-headroom.epro2
 boardwise checkup --file reviewsets/injected/ldo-no-headroom.epro2 --out outputs/review/ldo-demo
 ```
 
-**两条命令都应返回 `1`。** 样例故意把稳压器 U5 的输入和输出接在同一条 3.3 V
-电源轨上。`path-ldo-dropout` 报出输入输出压差只有 **0 mV**，而这颗稳压器需要 **400 mV**。
+**两条命令都应返回退出码 `1`。** 样例故意把稳压器 U5 的输入和输出短在同一条 3.3 V 轨上，`path-ldo-dropout`
+规则报出实际压差只有 **0 mV**，而它需要 **400 mV**。
 
-`review` 在终端列出问题。`checkup` 还会在 `outputs/review/ldo-demo` 下生成
-`report.md` 和 `report.json`。在 JSON 的 `power_paths.boards[]` 中，先看 `paths`
-里从 `U5.5` 到 `U1.16` 的通路，再看 `questions`。接线能确认 U1 的供电脚，
-但要判断它在该工况下需要多大电流，仍需工程师确认工作模式 `Boardwise.SupplyMode`。
+`review` 在终端列出问题；`checkup` 还会在 `outputs/review/ldo-demo` 下写 `report.md` 和 `report.json`。
+在 JSON 的 `power_paths.boards[]` 中沿 `paths` 从 `U5.5` 追到 `U1.16`，再读 `questions`：接线能确认负载
+通路，但它在这个工况下的工作模式（`Boardwise.SupplyMode`）仍需工程师本人确认。审自己的板时换一个新的
+`--out` 目录；工况填法、缺证核对与估算边界见[供电审查指南](tasks/l4_usage.md)。上电时序、保护和温升
+仍须在实板上验证。
 
-审自己的板时，替换样例路径并指定新的输出目录。工况怎么填、缺证项怎么核对、
-估算有哪些限制，见[供电与功能联合审查指南](tasks/l4_usage.md)。上电时序、保护动作
-和温升仍需实板验证。
+### 架构、安装与环境
 
-### 示范：立创 EDA 专业版里的完整 A2 原理图
+一切计算都在本机回环上完成，不依赖任何云服务：
 
-[![DER-114 反激供电智能门锁原理图，立创 EDA 专业版原生渲染](docs/assets/der114-flyback-a2.png)](docs/assets/der114-flyback-a2.png)
-
-这张 DER-114 反激供电智能门锁示例页由 boardwise 辅助装配到立创 EDA 专业版，
-再用宿主原生渲染导出，不是后期拼接的效果图。点开图片可看完整 A2 原图。
-
-本页验收读数：**95 件、68 网、21 个显式声明的 NC 引脚**；真机逐脚检查
-**95/95 件、68/68 网、21/21 NC、0 短路**；**38/38 电气断言**通过；
-**独立视觉复核**通过。P5 的结果不外推到后续页面：同样件数/网数/NC 数的
-P7 候选在独立原生视觉复核中被判废，仅保留为拒收证据。
-
-它是 agent-assisted 的参考示范，不承诺任意原理图一键全自动生成，也不声称
-**DRC 全绿或生产签核**：网格、属性与网名类 DRC 项仍未关闭，变压器符号、BOM、
-安规、EMC 与热设计仍需工程师签核。
-
-### 示范：256 灯点阵徽章三页原理图（A2，共 3 页）
-
-[![提示符徽章原理图 P1：USB-C 供电、3.3V LDO、CH32V203C8T6 主控、IMU 与 SWD，立创 EDA 专业版原生渲染](docs/assets/badge-schematic-p1.png)](docs/assets/badge-schematic-p1.png)
-
-[![提示符徽章原理图 P2：左半 128 灯矩阵 LED1–LED128 与 HT16K33A U4、I2C1 上拉，立创 EDA 原生渲染](docs/assets/badge-schematic-p2.png)](docs/assets/badge-schematic-p2.png)
-
-[![提示符徽章原理图 P3：右半 128 灯矩阵 LED129–LED256 与 HT16K33A U5、I2C2 上拉，立创 EDA 原生渲染](docs/assets/badge-schematic-p3.png)](docs/assets/badge-schematic-p3.png)
-
-这三页 A2 图来自一个独立从零创建的 `.eprj3` 工程：离线脚本生成 `.esch2` 页并先过官方
-`lceda-pro format validate` 格式闸，再交给立创 EDA 专业版宿主原生渲染导出——不是鼠标手画，
-也不是后期拼接的效果图。点开每张图片可看完整尺寸原图。
-
-电路是一块 32×8 共 256 颗 0402 红灯的点阵徽章：两颗 28 脚 HT16K33A 各管一半（每颗 16×8），
-各走独立的一路 I²C（`I2C1` 与 `I2C2`）并配 4.7 kΩ 上拉到 5 V。主控是 CH32V203C8T6 加 12 MHz
-晶振，USB-C 既供电又走 USB 通信（CC 5.1 kΩ 下拉、数据线 33 Ω 串阻），5 V 经 0.75 A 自恢复
-保险丝进 ME6211 LDO 输出 3.3 V，而两颗驱动 IC 用 5 V 供电。LSM6DS3TR-C 六轴 IMU 走 3.3 V
-SPI，板上还有 RESET、BOOT、MODE 三个按键和一个 1×4 SWD 排针。
-
-在已交付的宿主工程里实测：`format validate` 三页全部 **0 错误、0 警告**；从宿主导出的
-Protel2 网表逐脚比对，**73 个期望多脚网络成员集合 73/73 精确相等**，**31 个 NC 脚**全部没有
-混入任何多脚网，落在多个网里的脚数为 **0**；**294 颗业务器件**（30 + 132 + 132）位号与页面
-逐一相符。视觉复核看过三页整图与局部放大图；宿主 ERC 为 **0 error**（`NETOBJECTONGRID` 为
-**0**，另有 9 组 `ATTRMATCHCODE` 属性匹配提示性警告未关）。
-
-边界说明：这是**仅原理图**示范——本次交付不包含 PCB 布局布线，也不构成生产签核。所有器件
-都有立创 C 号，但选型时实测 28 脚 HT16K33A（`C5444738` SSOP / `C5444737` SOP）在嘉立创 SMT
-的库存为 **0**；小封装（24 脚 / 20 脚）ROW 路数不够带 16×8 半屏，所以装配前需要确认补货
-或安排采购。
-
-几件新东西值得知道：
-
-- **离线几何渲染**——`checkup --file` 给每块板出 `canvas-<board>.svg`（顶/底两个
-  视窗、finding 高亮）；它是按归档几何**画**出来的，不是截图。
-- **`parts accept-unknown`**——工程师当面记下「这颗器件的未知我接受」，数据手册闸
-  不再欠它；它**不是审过**，结论里照样数着这些被接受的器件。
-- **[产品审查范围](tasks/product_scope.md)**　审查立创 EDA 原理图和网表时，只有明确
-  同时排除在 BOM 和 PCB 之外的实例才会跳过。`product_exclusions` 记录排除的实例和依据。
-  单独标记 DNP 不会触发这项排除。
-- **KiCad 裸网序号**——没有名字的 `(net 3)` 照读（记成 `net#3`），不再因为一块板
-  网名全丢就整盘读不出来。
-- **V4 与跨板证据**——V4 归档工程可逐块 PCB 审查，重复 PCB 和分歧库副本会明确拒绝。
-  `review <file> --interconnect <声明.json>`（`checkup --file` 同样支持）只披露工程师确认的
-  板间连接，不合并网表、不改变 finding 或 verdict。
-- **铜路径与真实网络类**——`pcb net-path FILE --from REF.PAD --to REF.PAD [--board …]`
-  从 `.epro2` / `.eprj3` 归档找出 pad/track/via 铜链，以 `CONNECTED` / `NOT_PROVEN` /
-  `INDETERMINATE` 区分「找到 / 未证明 / 证据不足」，不把网名或读不到当成连通。
-  `pcb.net_class.list` 读宿主持久化网络类和网规则；读不到是 `null`，不伪造成空列表。
-  PCB ARC 已按网保留，但弧几何和非空网络类仍属未验证边界。
-- **在线铜连通证据**——`pcb connection --from REF.PAD --to REF.PAD` 证明焦点 PCB 上两端
-  直接共享铜；`pcb path` 进一步给出有序多跳 Line/Via 路径、逐跳宿主证据和可选
-  `--json PATH` 传输。Arc 与 Pad↔Via 直接接触仍不当作已证连接，`NOT_PROVEN` 不等于开路。
-  DSH 目前提供 direct connection 工具，不提供多跳 path 工具。
-- **器件身份与手册链**——多单元符号不再被拆成重复物理器件，跨板共用位号不再报 ERROR。
-  `parts hunt --live` 与 DSH 手册工具按真实身份收集候选；机械件、连接器脚位和身份未决
-  分别披露，不再混成一个笼统的「缺手册」桶。
-- **受守卫的绘制恢复**——`draw plan --layout` 可复用保存的页候选而不重新编译；
-  零候选恢复明确标为 `agent-adjusted`。空页复用、删页确认、引脚 NC 写入和关系锁移动
-  提案都保留身份与回读闸。这些是有限绘制辅助，不承诺任意原理图都能自动画好。
-- **几何与货架修复**——圆盘、`OVAL` 和非圆 `ELLIPSE` 焊盘不再统一按外接矩形量间距；
-  默认货架不再受启动目录影响，文件缺失也不会被静默说成「真实空架」。
-- **分阶段、可中断的审查**——**一次** `checkup` 之后，先把首轮检查点
-  （`initial`/`partial`：环境与版本、`report.conclusion`、ERROR / 宿主 DRC、待确认项、
-  产物位置）交付出去，再分批深挖；每批最多 3 条 finding。已有报告可以复读而不必重跑，
-  中止的 run 基于已在盘上的产物整理成 `partial`。首轮顺序仍是流程约束；显式
-  `checkup --file --strict` 可拒绝同基准重算，`review finalize --strict-partial` 可校验
-  四类证据披露。它们都是 opt-in，不代表 harness 级 pre-execute 闸已经实现。
-- **多 PCB 封装作用域如实门控**——同一个 BOARD 关联多份 PCB 且没有器件分区映射时，不再把
-  没对账说成「缺封装 ERROR」，而是给出 `footprintScope.checked: false`；CLI `--resume` 用
-  消歧键区分这几份 PCB 单元，且 `completion.verdict` 保持 `incomplete`（不可引用为通过），
-  直到封装对账真正做过。
-- **按装配标志分流重号**——`DuplicateDesignators` 读取各放置的 `Add into BOM` 与
-  `Convert to PCB` 事实：全部副本明确不贴报 `INFO`，部分不贴报 `WARN`，多贴、未声明或标志
-  矛盾保持 `ERROR`（没有标志字段时维持原 `ERROR` 行为）。
-- **板外端点披露**——`pcb_review` 的每块板新增纯增量 `boardEndpoints` 汇总，把安装孔/未命名
-  放置等非普通器件脚焊盘与正常器件焊盘分开统计，并标出需要板外电路证据的网络；它绝不产生
-  Finding，也不改变 `verdict`。
-- **更快、可断点续跑的审查与预览**——`review finalize --dry-run` 只校验交付，不写盘也不签
-  收据；`parts hunt --cache-only` 只读本地缓存手册，零外呼。bridge 的源文本与回读接口支持
-  可选 `offset`/`limit` 分页与 `withHash` 快照哈希；`checkup` 还会输出 `reviewScope` 作用域
-  披露，并在 `board-report.md` 首屏给出可制造性速览。
-
-### 架构和规划
-
-三层，全跑在你自己电脑上，不经过任何云端：
-
-```
-AI 助手
-  │  调很短的命令（CLI / skill / dsh 插件）
+```text
+AI 编码助手（Claude Code / Codex / Kimi Code / DeepSeek Harness）
+  │  CLI、SKILL.md 或 DSH 工具
   ▼
-离线引擎      解析工程文件 · 审查规则 · 画法编译 · 修改计划
-  │  本机回环
+boardwise 离线引擎        解析器 · 24 条规则引擎 · 供电路径 · 画法编译器 · 修改计划
+  │  主通道：官方 lceda-pro CLI（只读取证）    回退：bridge
   ▼
-daemon + 编辑器扩展      读工程数据，写之前先预览、你授权、它回读
+lceda-pro CLI / bridge daemon + EasyEDA Pro V4 扩展（.eext）
   ▼
-立创 EDA 专业版编辑器（已支持） · KiCad 编辑器联动（规划中）
+立创 EDA 专业版 V4 编辑器 · KiCad（目前为离线文件审查）
 ```
 
-规矩就几条：**检查与交付校验**住在工具里；**尚未形成硬闸的编排约束**在 SOP 里明确
-披露，不当成工具已自动执行；每个结论带证据；
-写操作一律预览 → 授权 → 回读；超时断连先读回，绝不盲目重试。
+**从 Releases 安装。** [Releases](https://github.com/XiangyuYue/boardwise/releases) 提供
+`boardwise.exe`（单文件 Windows CLI，内嵌同版本 Rust 内核与器件库）、`boardwise-connector-0.6.4.eext`
+（或 `boardwise-connector-x.x.x.eext`，在线读编辑器时导入；离线审查不需要它）与
+`boardwise-dsh-0.6.9-rc.1.tgz`（或 `boardwise-dsh-x.x.x.tgz`，可选 DeepSeek Harness 插件，详见
+[dsh-plugin/README.md](dsh-plugin/README.md)），以及记录构建哈希的 `VERIFICATION.md`。Windows 未签名
+的 exe 可能触发 SmartScreen，请按发布验证说明核对 SHA-256。只有源码安装才需要 Python ≥ 3.10。
+主环境是 Windows；macOS/Linux 上离线审查理论上可运行，但 bridge 与在线宿主路径在这些平台尚未验证。
 
-路线图：
+源码安装后在仓库根目录跑 `boardwise doctor` 自检。在线读图需在立创 EDA 专业版里导入 `.eext` 扩展，
+并允许「外部交互」权限。
 
-| 阶段 | 状态 |
-|---|---|
-| 原理图审查（规则族 + 数据手册闸 + 评测体系） | 可用，维护中 |
-| 供电与功能联合审查 | 当前源码可用。[L4 独立验收](tasks/l4_m9.md)尚未通过，评估高风险缺陷召回率还缺少经独立核实的案例 |
-| 审查到局部修改（预览/授权/回读/复查） | 可用 |
-| 画法编译器（分压/RC/LDO/IC 外围/电源入口） | 反激、CH343 与 CH340 示例页已通过各自声明的连通、lint 和视觉验收；CH343 另通过关闭重开持久化。任意电路与 CH340 持久化不作承诺 |
-| PCB 审查（DRC 闭环 → 按模块布局 → 器件检查） | A–E 阶段完成，含器件检查与整合报告；V4 归档可逐块 PCB 审查。真实多板＋库工程和实时 PCB 位图仍未覆盖 |
-| 完整原理图绘制 → PCB 生成 → SPICE 仿真 | 按序推进 |
-| KiCad | 支持离线审查单页非分层 `.kicad_sch` 和 `.kicad_pcb`，编辑器联动仍在规划中 |
+- **给 AI 装审查 SOP**：`boardwise install-skill` 默认装给 Kimi Code 和 Claude Code（单边用
+  `--harness kimi` 或 `--harness claude`）；`boardwise install-skill --harness dsh` 装到当前工作区的
+  `.agents/skills` 给 DeepSeek Harness 用；其它 agent 用 `boardwise install-skill --agent` 打印引导词。
+  目标已有异版时会先备份再覆盖，绝不静默冲掉。直接在仓库 clone 里工作的 AI 读 `AGENTS.md` 即可自动找到 SOP。
+- **daemon 自动拉起与配对**：需要 bridge 时，daemon 不在会**自动拉起**——CLI 负责 `starts it`（按需启动
+  并等端口就绪，日志写在 `${BOARDWISE_HOME:-~/.boardwise}/log/daemon-<date>.log`）。自己管理 daemon 的话
+  设 `BOARDWISE_NO_AUTO_DAEMON=1` 关掉自动启动（前台运行用 `boardwise bridge start`）。配对必须显式确认：
+  在扩展的 **About…** 面板读 8 位公开配对码，再用 `boardwise bridge pair` 带上配对码执行，token 永不显示。
+  开了多个工程窗口时用 `--project <名称>` 或 `--instance <windowKey>` 点名目标，绝不靠猜。
+- **版本与退出码**：daemon 与 connector 只要求 `major.minor` 系列一致，补丁号独立；老 connector 收到新动作
+  会明确回 `UNKNOWN_ACTION`。审查退出码 `1` 表示发现 ERROR；`3` 表示审查不完整或无法证明（含空模型、缺资料
+  或 completion 未完成）；`0` 也可能仍有 open items。板级结论看 `report.json` 的 `completion.verdict` 与
+  `report.conclusion`——`review finalize` 退出 `0` 只代表交付校验过了，不代表板子审过了。
+- **文件格式提醒**：加密的 `.epro2` 导出读不了，请取消加密重新导出；`.eprj2` 只是工程外壳、不装原理图页，
+  要么在线读，要么用 `.epro2` 备份（`.eprj3` 工程目录内按 `.esch2` 页文件存放）。
 
-审查规则的评测方式说一句人话：我们有一套签名标注过的评测集，分成
-调参用和验收用两摞；harness 在结构上堵死验收摞混进分数——`--split` 默认
-`dev`，验收摞不进任何分母。有两条调参常量先于分堆制度诞生，它们的注释
-里写明了取证板，`tests/test_doc_claims.py` 盯着这段话不许它过期。
-计分规则见[评测测试](tests/test_017_eval_metrics.py)。
+### 规划与当前进度
 
-### 安装包和环境支持
+我们的策略很窄：**让官方做通道和界面，我们做离线的、懂电路领域、敢说「说不清」的判断层。** 完整权威
+方向与硬边界见 [docs/roadmap.md](docs/roadmap.md) 和 [docs/product-boundary.md](docs/product-boundary.md)。
 
-[Releases](https://github.com/XiangyuYue/boardwise/releases) 里三样：
+- **当前阶段（`0.6.9-rc.1` 开发周期）**：正式版 `v0.6.8` 已交付从电源入口到逐负载的供电路径、保护、反向
+  回供与工作条件审查、首页优先风险、原生保真读取与跨页身份隔离。当前 `main` 的主线是**审查可信度与可复现性**：
+  上文列出的多 PCB 封装作用域门控、板外端点披露、三档重号、dry-run / cache-only、分页快照读取，加上
+  finalize 文案 lint 误杀收窄与审查 SOP 收紧（批次自停预算、阶段性 partial 交付、作用域披露）。官方
+  `lceda-pro` CLI 只读证据（`status`、`preflight`、`drc`、`netlist`、`render`）已与 bridge 回退并行接入。
+- **原理图绘制质量主线（当前主攻）**：从模板拼装转向**语义优先、局部稳定、文字可编辑**的受控绘制——
+  Agent 显式声明功能岛、核心与阅读主链，编译器做确定性几何；对已支持拓扑提供显式 opt-in 的上游意图
+  补全（串联链、RC/LDO、光耦与电源入口外围），并打通上面徽章验证过的「离线 `.eprj3` / `.esch2` 工程级
+  生成」路线。跨新电路族的泛化逐案验证，必须过逐脚连通与原生视觉两关；画不了的形状要明确给拒因或如实
+  记账为 `agent-adjusted`，不许假装通过。原生符号字形与文字锚 profile 校准仍是显式前置闸。
+- **跨板与板级审查加深**：在 V4 多 PCB 基础上扩展跨板连接与板外端点上下文；各规则族的覆盖率、误报与漏报
+  测量按 [testing-doctrine.md](docs/testing-doctrine.md) 的 L0–L3 分级闸推进，普通补丁默认 L2。
+- **迈向 `v0.7.0` 的 Rust 迁移**：新工具与引擎默认可用 Rust 实现，例外须登记临时 Python 回退并先做合同对齐；
+  `v0.7.0` 目标是让 Rust 接管受支持主流程，connector 与 DSH 插件保持薄 TypeScript 适配层。电路语义编译层
+  （把网表投影成类型化、可读的电路语言给 AI 阅读）属于仍在推进的探索方向，不提前承诺任意工程的生产可用性。
+- **明确不做的事（硬边界）**：PCB 自动布局布线；重造板厂通用工艺 DRC；SPICE 仿真（绘制与跨板网前置未满足前
+  冻结）；多用户协作/云服务；让 AI 替工程师接受未知参数；未经你明确确认就提交付费 PCB 订单、付款或对外
+  发布。KiCad 在线编辑器联动属于规划中，尚未交付。
 
-| 文件 | 给谁 |
-|---|---|
-| `boardwise.exe` | 不想装 Python 的人：单文件 CLI，器件库已内嵌 |
-| `boardwise-connector-x.x.x.eext` | 连接立创 EDA 专业版时导入，离线审查无需安装 |
-| `boardwise-dsh-x.x.x.tgz` | DeepSeek 用户：dsh 插件，可选 |
+### 评测诚实披露
 
-环境：Windows；Python ≥ 3.10（仅开发/源码安装需要，3.10 以下不支持）；
-立创 EDA 专业版 **3.2.149 / 3.2.186 / 4.1.60 / 4.1.93** 都真机验证过，更低版本
-不保证。macOS/Linux 没测过——理论上离线审查能跑，桥没验证。
+审查规则在带签核标注的评测集上计分，数据分为调参用的 dev 堆和验收用的 holdout 堆。harness 在机制上保证
+验收堆不会泄漏进分数：`--split` 默认是 `dev`，holdout 记录不进任何分母。有两条调参常量先于分堆制度诞生，
+它们的注释如实声明了当初定参用的取证板；只要还有取证自 holdout 的常量存在，仓库测试就要求这里保留这句
+如实披露，不许把早期常量包装成从未接触过验收堆。计分实现见
+[tests/test_017_eval_metrics.py](tests/test_017_eval_metrics.py)。
 
-按[中文安装指南](docs/install.md)可以逐步核对安装结果。使用源码连接编辑器时，
-先在仓库根目录运行 `python -m pip install -e .`，再到立创 EDA 专业版导入 `.eext`。
-用 `boardwise doctor` 确认连接正常后，运行 `boardwise checkup`。
+### 早期参考示例（历史记录）
 
-把审查清单装进你的 AI：`boardwise install-skill` 给 Kimi Code 和 Claude Code 装上
-（只装一侧加 `--harness kimi` 或 `--harness claude`；目标位置已有别的版本会先备份成
-`SKILL.md.bak-<年月日-时分秒>`，不会静默覆盖；同一天装两次是两个备份文件，第二个不覆盖第一个）。用的不是这两个 agent——Codex、Hermes
-之类——跑 `boardwise install-skill --agent`：它打印一段引导指令，粘给你在用的 AI，
-放哪儿由它自己定，它比我们清楚。AI 就在本仓库 clone 里干活的话，根目录
-[`AGENTS.md`](AGENTS.md) 已经指到了清单，不用装。
+下面是一张更早期用 boardwise 辅助装配到立创 EDA 专业版、由宿主原生渲染的 A2 电源/控制页（此处展示的是
+通过验收的原图，中英段各链接一次原图文件）：
 
-### 常见错误和注意事项
+[![早期 A2 反激供电与控制原理图，立创 EDA 原生渲染](docs/assets/der114-flyback-a2.png)](docs/assets/der114-flyback-a2.png)
 
-- **连不上**，九成是三件事之一：daemon 没起、
-  扩展的"外部交互"权限没给、扩展没激活。扩展菜单里的 **About…** 会直接
-  告诉你卡在哪步。daemon 这一条现在会自己解决：任何需要桥的命令发现它不在，
-  自己把它拉起来并等它就绪（它的输出写在
-  `${BOARDWISE_HOME:-~/.boardwise}/log/daemon-<日期>.log`，拉起失败时报错会点名这个文件）。
-  还是没起来就跑 `boardwise bridge start`（前台运行，原因直接打在窗口里）；
-  自己管 daemon 的部署（计划任务/服务）用 `BOARDWISE_NO_AUTO_DAEMON=1` 关掉自动拉起。
-- **首次配对：编辑器给编号，你在终端授权**（549 起）。Connector 不再"谁先连上就信谁"：
-  打开扩展的 **boardwise** 面板 / **About…**，读出 8 位配对编号（形如 `7K3M-9QXZ`），在 daemon
-  所在机器上敲 `boardwise bridge pair 7K3M-9QXZ`。这一条授权只放行**一个** Connector、只活
-  **5 分钟**、只存在 daemon 内存里（重启即失效），随后那个窗口自己完成配对并打印公告。
-  编号是公开值，可以照抄；token 永不显示。授权过之后普通重连什么都不用做——有效旧配对在任何
-  Origin 都直接重连。`bridge revoke` 与编辑器里的 **Re-pair on next connect** 都会让下一次需要
-  重新授权；re-pair 还会换**新编号**，所以除非你就是想重置，否则点普通 **Reconnect**。
-- **开了好几个工程窗口**：命令要指名，`--project <名字>`，否则它拒绝猜。
-- **daemon / connector 版本**：只要求 major.minor 系列相同，补丁号独立。
-  0.6.1 daemon 可以配 0.6.0 connector 做既有动作；较新的动作需要支持它的 connector，
-  否则明确返回 `UNKNOWN_ACTION`。进入新系列（如 0.6.x → 0.7.0）时两边必须一起升级。
-- **`.epro2` 导出时勾了加密**：读不了，重新导一次别勾加密。
-- **`.eprj2` 单文件里没有图纸**：那只是工程壳，图纸要么在线走桥读，
-  要么导出 `.epro2` 备份。
-- **退出码 3 不是"板子干净"**：是**说不清**——在线状态读不出来（daemon 没起、扩展没连上），
-  或者 `completion.verdict` 是 `incomplete`（没读到模型 / 有器件缺手册未审 / 骨架没生成 /
-  覆盖有缺口）。`review --live` 拿到了模型、但模型是空的（0 器件 0 网络）也算（075）——
-  它与"根本没拿到模型"是两句话，两句都不许读成通过。审查没跑成的部分报告里会写
-  `{checked: false}`，不带计数。**CI 里别把 3 当通过**（073 起 `review` / `checkup` 都这样；
-  有 ERROR 仍是 1，`complete-with-open-items` 仍是 0）。
-- **它要改你的图之前**一定会先给预览，别图快跳确认——确认完它自己
-  还会回读验证，这一步省不掉也不该省。
-- 画布截图在 3.2.186 上返回的是缓存帧，要真实截图请用系统截图工具。
-
-### 致谢
-
-站在这些项目的肩膀上，我们很庆幸它们存在：
-
-- [easyeda-agent](https://github.com/zhoushoujianwork/easyeda-agent)（zhoushoujianwork）——
-  感谢 EasyEDA-Agent 提供的一些思路和细节上的灵感。正是他们的不断前进，
-  才让我们少踩了坑，能够以更高效、更快速的方式接近自己的目标。
-- [@jlceda/pro-api-types](https://www.npmjs.com/package/@jlceda/pro-api-types)——
-  官方 API 类型定义，connector 开发站在它上面。
-- 立创 EDA 团队——愿意把扩展接口真正开放给社区，这个项目才有机会存在。谢谢。
-
-### License
-
-MIT
+该页当年记录的读数为：**95 件、68 网、21 个显式声明的 NC 引脚**；真机逐脚检查
+**95/95 件、68/68 网、21/21 NC、0 短路**；**38/38 电气断言**通过；**独立视觉复核**通过。
+它只是 agent-assisted 的历史参考示例，**不承诺任意原理图一键全自动生成**，也**不声称 DRC 全绿或生产签核**
+（网格、属性与网名类 DRC 项当时仍未关闭）。这页的历史结果不外推到后续页面或任意拓扑；要看当前工程级
+生成路线的证据，请以上方三页徽章原理图为准。
