@@ -505,7 +505,8 @@ def test_artifacts_is_registered_between_coverage_and_netlist():
     # evidence list keeps its place directly before the file list.
     assert REVIEW_READ_SECTIONS.index("officialCli") == REVIEW_READ_SECTIONS.index("coverage") + 1
     assert REVIEW_READ_SECTIONS.index("artifacts") == REVIEW_READ_SECTIONS.index("officialCli") + 1
-    assert REVIEW_READ_SECTIONS[-1] == "netlist"
+    assert REVIEW_READ_SECTIONS[-2] == "netlist"
+    assert REVIEW_READ_SECTIONS[-1] == "warningDispositionSummary"
 
 
 def test_review_output_rows_are_the_protected_inputs():

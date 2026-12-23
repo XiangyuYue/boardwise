@@ -551,7 +551,8 @@ def test_netlist_needs_a_model_the_projection_can_read():
 
 def test_netlist_is_in_the_section_table_and_unknown_names_still_fail():
     assert "netlist" in REVIEW_READ_SECTIONS
-    assert REVIEW_READ_SECTIONS[-1] == "netlist"
+    assert REVIEW_READ_SECTIONS[-2] == "netlist"
+    assert REVIEW_READ_SECTIONS[-1] == "warningDispositionSummary"
 
     payload = review_read_section(report_with_capture(None), "netlist")
     assert payload["status"] == "missing"
@@ -771,7 +772,7 @@ def test_envelope_schema_and_section_vocabulary_are_stable():
     # 537D1a2b inserts `artifacts` between the four earlier sections and
     # `netlist`; neither of those moved or changed shape.
     assert tuple(REVIEW_READ_SECTIONS) == OTHER_SECTIONS + (
-        "officialCli", "artifacts", "netlist"
+        "officialCli", "artifacts", "netlist", "warningDispositionSummary"
     )
 
 

@@ -520,7 +520,8 @@ def test_schema_and_sections_are_the_contract_names():
     # 701 adds exactly one more, `officialCli`, between `coverage` and
     # `artifacts`; nothing else moves.
     assert tuple(REVIEW_READ_SECTIONS) == (
-        *SECTIONS[:-1], "officialCli", "artifacts", SECTIONS[-1]
+        # R2 DSH loop appends warningDispositionSummary after netlist; prior seven keep order.
+        *SECTIONS[:-1], "officialCli", "artifacts", SECTIONS[-1], "warningDispositionSummary"
     )
 
 
