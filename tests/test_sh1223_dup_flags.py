@@ -4,7 +4,8 @@
 designator a board places at least twice (same page or across pages of one
 board) it records each placement's own assembly-related ``Component.props``
 facts, in placement traversal order. It never includes single placements or a
-552 merged multi-unit part, and it changes no rule output.
+552 merged multi-unit part, and it is consumed by the duplicate-designators
+three-tier assembly triage (1223).
 
 All synthetic records use neutral names (``BRD_A``/``R1`` ...). Public
 ``.epro2`` fixtures are read-only and selected by sorted glob, never by a
