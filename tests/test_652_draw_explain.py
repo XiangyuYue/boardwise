@@ -68,10 +68,10 @@ def _subparsers(parser: argparse.ArgumentParser) -> argparse._SubParsersAction:
 def test_explain_is_a_real_draw_subcommand_in_the_frozen_order():
     top = _subparsers(cli.build_parser())
     draw = _subparsers(top.choices["draw"])
-    assert list(draw.choices)[-2:] == ["explain", "preflight"]
+    assert list(draw.choices)[-3:] == ["explain", "preflight", "eprj3"]
     # The registry and parser agree: 700AI appended preflight after explain,
     # so every historical subcommand kept its position.
-    assert list(cli.DRAW_COMMANDS)[-2:] == ["explain", "preflight"]
+    assert list(cli.DRAW_COMMANDS)[-3:] == ["explain", "preflight", "eprj3"]
     assert set(cli.DRAW_COMMANDS) == set(draw.choices)
 
 
@@ -121,6 +121,10 @@ def test_the_draw_module_imports_only_the_shared_two():
     assert test_owner_rules._imports_of("commands/reviewnet.py") == {
         "core/circuitsemantics.py",
         "core/netlist.py",
+        # 26c3b75 review-net --protection imports the .enet parser and protection engine;
+        # keep exact-set equality so any extra or command-module import still fails.
+        "engines/protection.py",
+        "parsers/enet.py",
     }
     owners = test_owner_rules._owners()
     assert owners["commands/drawexplain.py"] == "draw"
