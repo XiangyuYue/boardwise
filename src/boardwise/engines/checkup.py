@@ -6772,6 +6772,469 @@ def review_questions(report: dict) -> list[dict]:
     return questions
 
 
+# --------------------------------------------------------------------------
+# 1223: front-page review scope + manufacturability quick index
+# --------------------------------------------------------------------------
+
+#: Top-level `report.json` key for the front-page scope reading.  The existing
+#: ``report["scope"]`` is the *explicit --board scope* (B02B); this one is the
+#: always-present reading of which boards/PCB documents this report covers.
+REVIEW_SCOPE_KEY = "reviewScope"
+
+#: Fixed headings the human-facing `board-report.md` carries on its front page.
+REVIEW_SCOPE_HEADING = "审查作用域与板卡清单"
+MANUFACTURABILITY_HEADING = "可制造性前置问题（首屏速览）"
+
+#: How many rows a front-page bucket may print before pointing at `findings`.
+FRONTPAGE_BUCKET_ROWS = 10
+
+_BUCKET_DUPLICATE = "conn-duplicate-designators"
+_BUCKET_FOOTPRINT = "pcb-footprint-consistency"
+#: The only real value-vs-part rule in the current ruleset.  There is no
+#: dedicated schematic-value vs PCB-value rule yet (see the bucket's note).
+_BUCKET_VALUE = "param-value-mpn-match"
+#: No shipped BOM/population rule emits a finding today.  Kept as an explicit
+#: empty tuple so the bucket is honest (0) rather than invented.
+_BUCKET_ADDINTOBOM: tuple[str, ...] = ()
+
+_SCOPE_NOTE_SINGLE = (
+    "本次结论仅覆盖所列板卡；未列出/未匹配的板卡不在本次结论范围内"
+)
+_SCOPE_NOTE_MULTI = (
+    "各板结论仅对本板成立；跨板连接未核对（除已声明外），"
+    "不得将单板结论外推为整机结论"
+)
+
+
+def _scope_doc(row: object) -> dict:
+    """One PCB document as a nameable row: title + the board link it declares."""
+    if not isinstance(row, dict):
+        return {"title": "", "boardUuid": ""}
+    return {
+        "title": str(row.get("title") or ""),
+        "boardUuid": str(row.get("boardUuid") or ""),
+    }
+
+
+def _scope_count(value: object) -> int:
+    if isinstance(value, bool):
+        return int(value)
+    if isinstance(value, int):
+        return value
+    if isinstance(value, (list, tuple, dict, set)):
+        return len(value)
+    try:
+        return int(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return 0
+
+
+def review_scope_section(report: dict) -> dict:
+    """What this report does (and does not) cover, as deterministic data.
+
+    Pure read of the report's own sections: ``model.boards`` (schematic boards
+    and their device counts), ``pcb_review.boards`` (PCB documents and the
+    ``boardUuid`` link each declares), ``source.crossBoardNets`` (E0 unproven
+    groups, ``merged: false``) and, when present, the explicit ``scope`` the
+    run already discloses.  Nothing is recomputed into a new verdict and no
+    rule/severity changes here.
+
+    The caller (`board_report_section`) writes this into ``report["reviewScope"]``
+    before `report.json` is serialized, so `review finalize`'s in-memory
+    re-derivation produces the same value from the same inputs.
+    """
+    report = report if isinstance(report, dict) else {}
+    model = report.get("model") or {}
+    if not isinstance(model, dict):
+        model = {}
+    raw_boards = [row for row in (model.get("boards") or []) if isinstance(row, dict)]
+    pcb_rows = [
+        _scope_doc(row)
+        for row in ((report.get("pcb_review") or {}).get("boards") or [])
+        if isinstance(row, dict)
+    ]
+
+    cross = ((report.get("source") or {}).get("crossBoardNets") or {})
+    if not isinstance(cross, dict):
+        cross = {}
+    net_rows = [row for row in (cross.get("nets") or []) if isinstance(row, dict)]
+    unresolved = sum(
+        1
+        for row in net_rows
+        if row.get("merged") is False
+        and str(row.get("evidenceLevel") or "E0").upper() == "E0"
+    )
+    cross_boards: set[str] = set()
+    for row in net_rows:
+        for instance in row.get("instances") or []:
+            if isinstance(instance, dict):
+                cross_boards.add(str(instance.get("boardUuid") or ""))
+    for row in cross.get("proven") or []:
+        if not isinstance(row, dict):
+            continue
+        for end in ("from", "to"):
+            value = row.get(end)
+            if isinstance(value, dict):
+                cross_boards.add(str(value.get("boardUuid") or ""))
+    cross_boards.discard("")
+
+    pcb_by_uuid: dict[str, list[dict]] = {}
+    for row in pcb_rows:
+        if row["boardUuid"]:
+            pcb_by_uuid.setdefault(row["boardUuid"], []).append(dict(row))
+
+    boards: list[dict] = []
+    if raw_boards:
+        for board in raw_boards:
+            uuid = str(board.get("uuid") or "")
+            docs = sorted(
+                pcb_by_uuid.get(uuid, []) if uuid else [],
+                key=lambda item: (item["title"], item["boardUuid"]),
+            )
+            boards.append({
+                "boardUuid": uuid,
+                "title": str(board.get("title") or uuid or "(unnamed board)"),
+                "componentCount": _scope_count(board.get("components")),
+                "pcbDocuments": [dict(doc) for doc in docs],
+                "crossBoard": uuid in cross_boards,
+            })
+    elif not pcb_rows:
+        # The same fallback the board-report partition uses: a plain netlist
+        # carries no board documents, but the report still covers one reading.
+        source = report.get("source") or {}
+        project = source.get("project") or {} if isinstance(source, dict) else {}
+        title = (
+            project.get("friendlyName") or project.get("name")
+            or source.get("file") or "(本工程)"
+        )
+        boards.append({
+            "boardUuid": "",
+            "title": str(title),
+            "componentCount": _scope_count(model.get("components")),
+            "pcbDocuments": [],
+            "crossBoard": False,
+        })
+
+    board_uuids = {board["boardUuid"] for board in boards if board["boardUuid"]}
+    reviewed: list[dict] = []
+    unmatched: list[dict] = []
+    titles = {board["boardUuid"]: board["title"] for board in boards if board["boardUuid"]}
+    for doc in pcb_rows:
+        if doc["boardUuid"] and doc["boardUuid"] in board_uuids:
+            reviewed.append({
+                **doc,
+                "boardTitle": titles.get(doc["boardUuid"], ""),
+            })
+        else:
+            unmatched.append({
+                "kind": "pcb",
+                "title": doc["title"] or "(unnamed PCB)",
+                "boardUuid": doc["boardUuid"],
+                "reason": "PCB 文档没有匹配到原理图板",
+            })
+    for board in boards:
+        if board["boardUuid"] and board["boardUuid"] in board_uuids and board["pcbDocuments"]:
+            continue
+        if not board["boardUuid"] and not raw_boards:
+            # Synthesized single-reading fallback: no board document existed,
+            # so there is no missing pairing to report.
+            continue
+        unmatched.append({
+            "kind": "board",
+            "title": board["title"],
+            "boardUuid": board["boardUuid"],
+            "reason": "原理图板没有对应的 PCB 审查结果",
+        })
+    reviewed.sort(key=lambda row: (row["title"], row["boardUuid"]))
+    unmatched.sort(key=lambda row: (row["kind"], row["title"], row["boardUuid"]))
+
+    unchecked: list[dict] = []
+    explicit = report.get("scope") or {}
+    if isinstance(explicit, dict) and explicit.get("kind") == "explicit":
+        omitted = explicit.get("omitted") or {}
+        if isinstance(omitted, dict):
+            for row in omitted.get("boards") or []:
+                if isinstance(row, dict):
+                    unchecked.append({
+                        "boardUuid": str(row.get("uuid") or row.get("boardUuid") or ""),
+                        "title": str(row.get("title") or row.get("uuid") or "(unnamed board)"),
+                    })
+            for row in omitted.get("pcbUnlinked") or []:
+                doc = _scope_doc(row)
+                unmatched.append({
+                    "kind": "pcb",
+                    "title": doc["title"] or "(unnamed PCB)",
+                    "boardUuid": doc["boardUuid"],
+                    "reason": "PCB 文档没有匹配到原理图板（未在所选范围内）",
+                })
+    unchecked.sort(key=lambda row: (row["title"], row["boardUuid"]))
+    unmatched.sort(key=lambda row: (row["kind"], row["title"], row["boardUuid"]))
+
+    single = (
+        len(boards) <= 1 and len(pcb_rows) <= 1
+        and not unmatched and unresolved == 0 and not unchecked
+    )
+    return {
+        "boards": boards,
+        "reviewedPcbDocuments": reviewed,
+        "unmatchedPcbDocuments": unmatched,
+        "uncheckedBoards": unchecked,
+        "crossBoardUnresolvedCount": unresolved,
+        "scopeNote": _SCOPE_NOTE_SINGLE if single else _SCOPE_NOTE_MULTI,
+    }
+
+
+def _footprint_direction(finding: dict) -> str | None:
+    """Classify `pcb-footprint-consistency` drift by the rule's real message.
+
+    `rules/pcb/footprint.py` writes two distinct sentences:
+
+    * schematic-only: ``… 在原理图 X 上有、PCB Y 上没摆：…``
+    * PCB-only:      ``… 在 PCB Y 上、原理图 X 上没有：…``
+
+    Only those declared directions are counted.  A row that matches neither
+    stays in ``directionUnclear`` instead of being guessed into a bucket.
+    """
+    message = str(finding.get("message") or "")
+    evidence = " ".join(str(line) for line in (finding.get("evidence") or []))
+    combined = message + "\n" + evidence
+    if "没摆" in message or "no COMPONENT record in PCB" in combined:
+        if "原理图" in combined or "declared by the schematic board" in combined:
+            return "schematic-only"
+    if "上没有" in message or "is not declared by the schematic board" in combined:
+        if "PCB" in combined and "原理图" in combined:
+            return "pcb-only"
+    return None
+
+
+def _bucket_row(index: int, finding: dict) -> dict:
+    target = finding.get("target") if isinstance(finding.get("target"), dict) else {}
+    refs = finding.get("refs") if isinstance(finding.get("refs"), list) else []
+    ref = (
+        target.get("component_ref")
+        or (refs[0] if refs else "")
+        or ((target.get("net_refs") or [""])[0] if isinstance(target.get("net_refs"), list) else "")
+    )
+    return {
+        "index": index,
+        "rule_id": str(finding.get("rule_id") or ""),
+        "severity": str(finding.get("severity") or ""),
+        "board": str(finding.get("board") or ""),
+        "ref": str(ref or ""),
+        "reason": _first_sentence(str(finding.get("message") or "")),
+    }
+
+
+def _bucket(label: str, rows: list[dict], *, note: str = "") -> dict:
+    return {
+        "label": label,
+        "count": len(rows),
+        "rows": rows[:FRONTPAGE_BUCKET_ROWS],
+        "shown": min(len(rows), FRONTPAGE_BUCKET_ROWS),
+        "remaining": max(0, len(rows) - FRONTPAGE_BUCKET_ROWS),
+        "note": note,
+    }
+
+
+def manufacturability_buckets(report: dict) -> dict:
+    """Five front-page buckets, read from `report["findings"]` only.
+
+    No rule, severity or verdict is changed: every row is one finding that is
+    already in `findings`.  Classification uses the real rule ids and the
+    footprint rule's real message templates; a direction it cannot prove is
+    kept in `directionUnclear`, never guessed into a bucket.
+    """
+    report = report if isinstance(report, dict) else {}
+    findings = [row for row in (report.get("findings") or []) if isinstance(row, dict)]
+    duplicate: list[dict] = []
+    schematic_only: list[dict] = []
+    pcb_only: list[dict] = []
+    unclear: list[dict] = []
+    value: list[dict] = []
+    add_into_bom: list[dict] = []
+    for index, finding in enumerate(findings):
+        rule_id = str(finding.get("rule_id") or "")
+        if rule_id == _BUCKET_DUPLICATE:
+            duplicate.append(_bucket_row(index, finding))
+        elif rule_id == _BUCKET_FOOTPRINT:
+            direction = _footprint_direction(finding)
+            row = _bucket_row(index, finding)
+            if direction == "schematic-only":
+                schematic_only.append(row)
+            elif direction == "pcb-only":
+                pcb_only.append(row)
+            else:
+                unclear.append(row)
+        elif rule_id == _BUCKET_VALUE:
+            value.append(_bucket_row(index, finding))
+        elif rule_id in _BUCKET_ADDINTOBOM:
+            add_into_bom.append(_bucket_row(index, finding))
+    buckets = [
+        _bucket("同位号多符号/重号", duplicate, note=f"规则 `{_BUCKET_DUPLICATE}`"),
+        _bucket(
+            "原理图有、PCB 无（schematic-only）",
+            schematic_only,
+            note=f"来源 `{_BUCKET_FOOTPRINT}`，按规则原文「…上有、PCB…上没摆」分方向",
+        ),
+        _bucket(
+            "PCB 有、原理图无（PCB-only）",
+            pcb_only,
+            note=f"来源 `{_BUCKET_FOOTPRINT}`，按规则原文「在 PCB…上、原理图…上没有」分方向",
+        ),
+        _bucket(
+            "值不一致",
+            value,
+            note=(
+                f"来源 `{_BUCKET_VALUE}`（板上值 vs MPN 解码值）；"
+                "当前规则集尚无专门的「原理图↔PCB 参数值不一致」规则，跨视图值对账不在本桶计数内"
+            ),
+        ),
+        _bucket(
+            "AddIntoBom/不贴未决",
+            add_into_bom,
+            note=(
+                "0（当前规则未单独判定 AddIntoBom，见说明）"
+                if not add_into_bom else "来源：BOM/不贴装配标志规则"
+            ),
+        ),
+    ]
+    return {
+        "buckets": buckets,
+        "directionUnclear": {
+            "label": "方向待确认",
+            "count": len(unclear),
+            "rows": unclear[:FRONTPAGE_BUCKET_ROWS],
+            "shown": min(len(unclear), FRONTPAGE_BUCKET_ROWS),
+            "remaining": max(0, len(unclear) - FRONTPAGE_BUCKET_ROWS),
+        },
+        "allZero": not any(bucket["count"] for bucket in buckets),
+    }
+
+
+def _md_front_safe(text: Any) -> str:
+    """Plain-text projection for the 1223 front page.
+
+    Builds on the report's existing :func:`_md_text` (backslash/backtick
+    escaping, CR/LF shown as ``\\r``/``\\n``) and additionally neutralises what
+    `_md_text` leaves live: raw HTML angle brackets and Markdown link brackets.
+    Report/finding text can be an engineer- or file-supplied title, so this
+    section never splices it as live HTML or link syntax.
+    """
+    value = _md_text(text)
+    return (
+        value.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("[", "\\[")
+        .replace("]", "\\]")
+    )
+
+
+def render_review_scope_markdown(scope: dict | None) -> list[str]:
+    """The `board-report.md` front-page scope block (data in, Markdown out)."""
+    if not isinstance(scope, dict):
+        return []
+    lines = [f"### {REVIEW_SCOPE_HEADING}", ""]
+    boards = scope.get("boards") or []
+    lines.append(f"- 已读板卡（{len(boards)} 块）：")
+    for board in boards:
+        docs = board.get("pcbDocuments") or []
+        doc_text = "、".join(
+            _md_front_safe((doc or {}).get("title") or "(未命名 PCB)")
+            for doc in docs
+        ) or "无匹配 PCB 文档"
+        lines.append(
+            f"  - {_md_front_safe(board.get('title') or '(unnamed board)')}"
+            f"（uuid {_md_front_safe(board.get('boardUuid') or '—')}，"
+            f"{_scope_count(board.get('componentCount'))} 器件；"
+            f"PCB 文档：{doc_text}；"
+            f"crossBoard={'true' if board.get('crossBoard') else 'false'}）"
+        )
+    unchecked = scope.get("uncheckedBoards") or []
+    lines.append(
+        "- 未检查板卡："
+        + (
+            "无"
+            if not unchecked
+            else "、".join(
+                _md_front_safe(row.get("title") or row.get("boardUuid") or "(unnamed board)")
+                for row in unchecked
+            )
+        )
+    )
+    unmatched = scope.get("unmatchedPcbDocuments") or []
+    if not unmatched:
+        lines.append("- PCB/原理图未配对项：无")
+    else:
+        lines.append(f"- PCB/原理图未配对项（{len(unmatched)}）：")
+        for row in unmatched:
+            title = _md_front_safe(row.get("title") or "")
+            uuid = _md_front_safe(row.get("boardUuid") or "—")
+            reason = _md_front_safe(row.get("reason") or "")
+            lines.append(f"  - {title}（uuid {uuid}）：{reason}")
+    lines.append(
+        "- 跨板同名网未证明组数："
+        f"{scope.get('crossBoardUnresolvedCount', 0)}"
+        "（证据级别 E0 / merged:false：仅网名相同，未证明即不合并，"
+        "未证明不等于断开；已声明连接另计）"
+    )
+    lines.append(f"- 本次结论作用域：{_md_front_safe(scope.get('scopeNote') or '')}")
+    lines.append("")
+    return lines
+
+
+def render_manufacturability_buckets_markdown(report: dict) -> list[str]:
+    """The fixed five-bucket quick index (headline counts + first 10 rows)."""
+    data = manufacturability_buckets(report)
+    lines = [f"### {MANUFACTURABILITY_HEADING}", ""]
+    if data.get("allZero"):
+        lines.append("本次未发现这五类前置问题（不代表未列出项合格）")
+        lines.append("")
+    for bucket in data.get("buckets") or []:
+        label = _md_front_safe(bucket.get("label") or "")
+        note = str(bucket.get("note") or "")
+        if not bucket.get("count") and note.startswith("0（"):
+            # AddIntoBom/不贴未决: state the zero with its source boundary.
+            lines.append(f"- {label}：{_md_front_safe(note)}")
+            continue
+        suffix = ""
+        if note:
+            suffix = f"（{_md_front_safe(note)}）" if "\n" not in note else ""
+        lines.append(f"- {label}：{bucket.get('count', 0)} 条{suffix}")
+        for row in bucket.get("rows") or []:
+            lines.append(
+                f"  - {_md_front_safe(row.get('ref') or '—')} / "
+                f"{_md_front_safe(row.get('board') or '—')} / "
+                f"{_md_front_safe(row.get('severity') or '—')}："
+                f"{_md_front_safe(row.get('reason') or '')}"
+            )
+        if bucket.get("remaining"):
+            lines.append(
+                f"  - 其余见 findings（共 {bucket.get('count', 0)} 条，"
+                f"此处列前 {bucket.get('shown', 0)} 条）"
+            )
+    unclear = data.get("directionUnclear") or {}
+    if unclear.get("count"):
+        lines.append(
+            f"- 方向待确认（未计入 schematic-only / PCB-only）：{unclear.get('count')} 条，"
+            "不能确定的 footprint 缺失行不硬猜方向"
+        )
+        for row in unclear.get("rows") or []:
+            lines.append(
+                f"  - {_md_front_safe(row.get('ref') or '—')} / "
+                f"{_md_front_safe(row.get('board') or '—')} / "
+                f"{_md_front_safe(row.get('severity') or '—')}："
+                f"{_md_front_safe(row.get('reason') or '')}"
+            )
+    lines.append(
+        "- 说明：`值不一致` 只统计现存的 param-value-mpn-match；"
+        "`AddIntoBom/不贴未决` 尚无独立规则，恒为 0（不代表 BOM/装配标志已核对）。"
+        "本小节只汇总既有 findings，不改任何规则的 severity/verdict。"
+    )
+    lines.append("")
+    return lines
+
+
 def board_report_section(
     report: dict, *, modules: list[dict] | None = None
 ) -> dict:
@@ -6804,6 +7267,11 @@ def board_report_section(
     does); otherwise ``report["modules"]`` is used, and a report with none groups by
     rule family alone rather than inventing modules.
     """
+    # 1223: the front-page scope reading is derived from the same report the
+    # section is, before `report.json` is serialized.  `review finalize`
+    # re-derives this section in memory from the same deterministic inputs, so
+    # the key stays reproducible; `conclusion` is not touched.
+    report[REVIEW_SCOPE_KEY] = review_scope_section(report)
     module_list = modules if modules is not None else (report.get("modules") or [])
     findings = report.get("findings") or []
     drc = _drc_baseline(report)
@@ -7004,6 +7472,15 @@ def render_board_report(
     verdict = section.get("verdict") or {}
     lines.append(f"### 整工程能不能投板：{verdict.get('line', '（无结论）')}")
     lines.append("")
+    # 1223: front-page scope disclosure first, then the fixed five-bucket quick
+    # index.  Both are read straight from the report's own data and every
+    # dynamic string goes through `_md_front_safe` (no live HTML/links/newlines).
+    lines.extend(
+        render_review_scope_markdown(
+            report.get(REVIEW_SCOPE_KEY) or review_scope_section(report)
+        )
+    )
+    lines.extend(render_manufacturability_buckets_markdown(report))
     if report.get("power_paths"):
         lines.extend(["**供电路径**　" + power_headline(report["power_paths"]), ""])
     lines.extend(render_front(section, report))
