@@ -1,0 +1,196 @@
+{
+  "fixed_sha": "c6be199aaf796043fc118d55923d45946179fbaec81f3dab4c40e10a0353e4a2",
+  "mutations": {
+    "M1": {
+      "mutant_sha": "46728fdd222018b9eac284822229dbf1101fce812c938c7710ab70594720af8b",
+      "runs": {
+        "tests/test_700p_stub_lead.py": {
+          "rc": 1,
+          "summary": "3 failed, 6 passed in 0.35s",
+          "l1": "L1 focused failed  0.97s  E:\\boardwise\\.tmp_wt\\wp-b-cross-r2\\.tmp_release_checks\\v0.6.9-rc.3\\focused-303a332ece\\result.json",
+          "failed_tests": [
+            "FAILED tests/test_700p_stub_lead.py::test_stub_leg_true_crossing_penalty_breaks_clear_tie",
+            "FAILED tests/test_700p_stub_lead.py::test_stub_leg_endpoint_touch_is_not_a_true_crossing",
+            "FAILED tests/test_700p_stub_lead.py::test_name_one_net_avoids_foreign_run_crossing_and_consumes_stub_leg_hits"
+          ],
+          "assert_lines": [
+            "E       assert False is True",
+            "E       assert False is True",
+            "E       AssertionError: cross penalty never fired True",
+            "E       assert False"
+          ]
+        }
+      },
+      "restored_sha": "c6be199aaf796043fc118d55923d45946179fbaec81f3dab4c40e10a0353e4a2"
+    },
+    "M2": {
+      "mutant_sha": "f6893e3896c104fe8a4cd28b649f81e3cfe52eeba8d6ae224254b909e6af337f",
+      "runs": {
+        "tests/test_700p_stub_lead.py": {
+          "rc": 1,
+          "summary": "2 failed, 7 passed in 0.35s",
+          "l1": "L1 focused failed  0.95s  E:\\boardwise\\.tmp_wt\\wp-b-cross-r2\\.tmp_release_checks\\v0.6.9-rc.3\\focused-130ff20a9c\\result.json",
+          "failed_tests": [
+            "FAILED tests/test_700p_stub_lead.py::test_cross_penalty_ranked_after_key5_hard_part_overlap",
+            "FAILED tests/test_700p_stub_lead.py::test_stub_leg_endpoint_touch_is_not_a_true_crossing"
+          ],
+          "assert_lines": [
+            "E       AssertionError: [[(1000.0, 500.0), (1000.0, 505.0), (1010.0, 505.0)]]",
+            "E       assert False",
+            "E       AssertionError: (True, False, False, False, False, False)",
+            "E       assert (True, False,... False, False) == (False, False... False, False)"
+          ]
+        },
+        "tests/test_700q_statement_gap.py": {
+          "rc": 1,
+          "summary": "2 failed, 5 passed in 0.45s",
+          "l1": "L1 focused failed  1.08s  E:\\boardwise\\.tmp_wt\\wp-b-cross-r2\\.tmp_release_checks\\v0.6.9-rc.3\\focused-2c9198cf5c\\result.json",
+          "failed_tests": [
+            "FAILED tests/test_700q_statement_gap.py::test_the_variant_page_has_no_s21_text_gap",
+            "FAILED tests/test_700q_statement_gap.py::test_the_original_page_drops_s21_but_keeps_s11_and_q1_rot0"
+          ],
+          "assert_lines": [
+            "E       AssertionError: [HardViolation(kind='text-overlap', objects=('labels[10]', 'parts[R8]'), evidence=\"labels[10] 'LED_K' [1063, 345, 1085.65, 355] lands on the drawn extent of parts[R8] [1074.5, 345.5, 1095.5, 354.5]\")]",
+            "E       assert [HardViolatio...5.5, 354.5]\")] == []",
+            "E       AssertionError: []",
+            "E       assert 'S-11' in []"
+          ]
+        }
+      },
+      "restored_sha": "c6be199aaf796043fc118d55923d45946179fbaec81f3dab4c40e10a0353e4a2"
+    }
+  },
+  "replay": {
+    "V1": {
+      "rc": 0,
+      "ok": true,
+      "seconds": 10.446,
+      "cand": 1,
+      "measured": [
+        {
+          "geometry_sha256": "04271cc30b8c07b1d90f3f4cc20b75f6f543ba19797f48023dfa39fff707a535",
+          "cross": 0,
+          "bends": 12.0,
+          "wire_length": 3025.0,
+          "island_gate_hard_count": 0,
+          "island_gate_tol_count": 0,
+          "hard_violations_count": 0,
+          "hard_kind_counts": {},
+          "text_hard_kinds": {},
+          "passed_pins": 44,
+          "declared_pins": 44,
+          "s22_count": 17,
+          "text_strict_overlap_pairs": 0,
+          "text_pin_strict_press": 0,
+          "seg_text_hits": 0,
+          "min_text_gap_soft_count": 3,
+          "both_nc_independent": true,
+          "continuous_pairs_ok": 10,
+          "continuous_pairs_false": [
+            "opto to compensation"
+          ]
+        }
+      ]
+    },
+    "V2": {
+      "rc": 0,
+      "ok": true,
+      "seconds": 6.405,
+      "cand": 1,
+      "measured": [
+        {
+          "geometry_sha256": "fadb5b0b48a338ffe2f35406879b25d9a04ab58a857bdb4b11c3f59ad990496b",
+          "cross": 0,
+          "bends": 9.0,
+          "wire_length": 1843.0,
+          "island_gate_hard_count": 0,
+          "island_gate_tol_count": 0,
+          "hard_violations_count": 0,
+          "hard_kind_counts": {},
+          "text_hard_kinds": {},
+          "passed_pins": 44,
+          "declared_pins": 44,
+          "s22_count": 17,
+          "text_strict_overlap_pairs": 0,
+          "text_pin_strict_press": 0,
+          "seg_text_hits": 0,
+          "min_text_gap_soft_count": 3,
+          "both_nc_independent": true,
+          "continuous_pairs_ok": 10,
+          "continuous_pairs_false": [
+            "sample at output"
+          ]
+        }
+      ]
+    }
+  },
+  "final_9_files": {
+    "tests/test_700q_statement_gap.py": {
+      "rc": 0,
+      "summary": "7 passed in 0.55s",
+      "l1": "L1 focused passed  1.16s  E:\\boardwise\\.tmp_wt\\wp-b-cross-r2\\.tmp_release_checks\\v0.6.9-rc.3\\focused-edcf992492\\result.json",
+      "failed_tests": [],
+      "assert_lines": []
+    },
+    "tests/test_700q_led_a_carrier.py": {
+      "rc": 0,
+      "summary": "3 passed in 0.30s",
+      "l1": "L1 focused passed  0.92s  E:\\boardwise\\.tmp_wt\\wp-b-cross-r2\\.tmp_release_checks\\v0.6.9-rc.3\\focused-6b96390ad7\\result.json",
+      "failed_tests": [],
+      "assert_lines": []
+    },
+    "tests/test_700p_stub_lead.py": {
+      "rc": 0,
+      "summary": "9 passed in 0.15s",
+      "l1": "L1 focused passed  0.79s  E:\\boardwise\\.tmp_wt\\wp-b-cross-r2\\.tmp_release_checks\\v0.6.9-rc.3\\focused-7340674357\\result.json",
+      "failed_tests": [],
+      "assert_lines": []
+    },
+    "tests/test_530c_island_routing.py": {
+      "rc": 0,
+      "summary": "18 passed in 5.30s",
+      "l1": "L1 focused passed  5.93s  E:\\boardwise\\.tmp_wt\\wp-b-cross-r2\\.tmp_release_checks\\v0.6.9-rc.3\\focused-81269fb611\\result.json",
+      "failed_tests": [],
+      "assert_lines": []
+    },
+    "tests/test_542_horizontal_label_carriers.py": {
+      "rc": 0,
+      "summary": "10 passed in 3.43s",
+      "l1": "L1 focused passed  4.16s  E:\\boardwise\\.tmp_wt\\wp-b-cross-r2\\.tmp_release_checks\\v0.6.9-rc.3\\focused-109047ed46\\result.json",
+      "failed_tests": [],
+      "assert_lines": []
+    },
+    "tests/test_712e_flag_escape.py": {
+      "rc": 0,
+      "summary": "6 passed in 0.16s",
+      "l1": "L1 focused passed  0.77s  E:\\boardwise\\.tmp_wt\\wp-b-cross-r2\\.tmp_release_checks\\v0.6.9-rc.3\\focused-a0a39e9c68\\result.json",
+      "failed_tests": [],
+      "assert_lines": []
+    },
+    "tests/test_712e_flag_regression.py": {
+      "rc": 0,
+      "summary": "5 passed in 0.15s",
+      "l1": "L1 focused passed  0.74s  E:\\boardwise\\.tmp_wt\\wp-b-cross-r2\\.tmp_release_checks\\v0.6.9-rc.3\\focused-9c33d9105a\\result.json",
+      "failed_tests": [],
+      "assert_lines": []
+    },
+    "tests/test_700b_island_sibling_pin.py": {
+      "rc": 0,
+      "summary": "8 passed in 0.17s",
+      "l1": "L1 focused passed  0.79s  E:\\boardwise\\.tmp_wt\\wp-b-cross-r2\\.tmp_release_checks\\v0.6.9-rc.3\\focused-a180c17b71\\result.json",
+      "failed_tests": [],
+      "assert_lines": []
+    },
+    "tests/test_068d_native_flags.py": {
+      "rc": 0,
+      "summary": "4 passed in 1.68s",
+      "l1": "L1 focused passed  2.28s  E:\\boardwise\\.tmp_wt\\wp-b-cross-r2\\.tmp_release_checks\\v0.6.9-rc.3\\focused-d75a2bd723\\result.json",
+      "failed_tests": [],
+      "assert_lines": []
+    }
+  },
+  "test_700p_prefix_sha": "be4b2599bec540e64650486b4f6366c13f7d40e102fcfaab761eeaf81b4126ab",
+  "test_700p_prefix_matches": true,
+  "test_700q_sha": "fb5d590aa2c34b42dc065c98aba9f6cf19d948f12b862e872d2393cb1d577066",
+  "final_src_sha": "c6be199aaf796043fc118d55923d45946179fbaec81f3dab4c40e10a0353e4a2"
+}
