@@ -1,0 +1,203 @@
+{
+  "command": "compile",
+  "ok": true,
+  "labelFallbacks": [],
+  "candidates": [
+    {
+      "index": 0,
+      "key": "legality=0, findings=0, crossings=0, bends=3, wire_length=135, compactness=25906.8",
+      "metrics": {
+        "crossings": 0.0,
+        "bends": 3.0,
+        "wire_length": 135.0,
+        "unaligned_part_pairs": 3.0,
+        "min_text_gap": 0.0,
+        "occupied_ratio": 0.005323252518924421,
+        "whitespace_ratio": 0.9946767474810756
+      },
+      "geometrySha256": "c7596ee3cf5d7478c11d158e447b9a774499db98518b2aba65441a86756064f7",
+      "provenanceSha256": "34977c5ae8f8439ec7bd69a1d1270ce03d1e0c2fa8d019975ae4e1fbd66ae227",
+      "verdict": "pass"
+    }
+  ],
+  "failures": [],
+  "failureRounds": [],
+  "categories": [],
+  "rejected": [
+    {
+      "variant": "spacing=1 pose-variant=0",
+      "reason": "the current arrangement of this circuit spans 214 x 635 canvas units, and the stated region is 1170 x 825 with a 20-unit margin on each side — the text is not squeezed to fit and the pitches are already at the geometric minimum. This measurement of the current arrangement is not a proof of the smallest legal layout"
+    },
+    {
+      "variant": "spacing=1 pose-variant=1",
+      "reason": "the current arrangement of this circuit spans 211 x 635 canvas units, and the stated region is 1170 x 825 with a 20-unit margin on each side — the text is not squeezed to fit and the pitches are already at the geometric minimum. This measurement of the current arrangement is not a proof of the smallest legal layout"
+    },
+    {
+      "variant": "spacing=1.5 pose-variant=0",
+      "reason": "the current arrangement of this circuit spans 214 x 655 canvas units, and the stated region is 1170 x 825 with a 20-unit margin on each side — the text is not squeezed to fit and the pitches are already at the geometric minimum. This measurement of the current arrangement is not a proof of the smallest legal layout"
+    },
+    {
+      "variant": "spacing=1.5 pose-variant=1",
+      "reason": "the current arrangement of this circuit spans 211 x 655 canvas units, and the stated region is 1170 x 825 with a 20-unit margin on each side — the text is not squeezed to fit and the pitches are already at the geometric minimum. This measurement of the current arrangement is not a proof of the smallest legal layout"
+    },
+    {
+      "variant": "spacing=2.2 pose-variant=0",
+      "reason": "the current arrangement of this circuit spans 214 x 680 canvas units, and the stated region is 1170 x 825 with a 20-unit margin on each side — the text is not squeezed to fit and the pitches are already at the geometric minimum. This measurement of the current arrangement is not a proof of the smallest legal layout"
+    },
+    {
+      "variant": "spacing=2.2 pose-variant=1",
+      "reason": "the current arrangement of this circuit spans 211 x 680 canvas units, and the stated region is 1170 x 825 with a 20-unit margin on each side — the text is not squeezed to fit and the pitches are already at the geometric minimum. This measurement of the current arrangement is not a proof of the smallest legal layout"
+    }
+  ],
+  "notes": [
+    "S-01: the sheet is the one `draw preflight` proved — Width 1170 x Height 825 = box 0,0,1170,825, page 2e2aa107ff1f4ba7 (project 1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b), report E:\\boardwise\\.tmp_wt\\d2-p07-r2\\docs\\verification\\d2-p07-native\\r2_preflight.json (sha256 1980537ba17e…)",
+    "boardwise-drawcompiler/1: lattice 5 units; spacing ladder 1x, 1.5x, 2.2x",
+    "the two-dimensional seat round also found nothing: the same 6 variant(s) were walked with one row per sibling branch and refused again (first: the current arrangement of this circuit spans 214 x 635 canvas units, and the stated region is 1170 x 825 with a 20-unit margin on each side — the text is not squeezed to fit and the pitches are already at the geometric minimum. This measur)",
+    "no candidate from the 6 constructive variant(s) (a relation this pass cannot name), so the topology search was run: one optimisation over the whole drawing instead of a rung of the spacing ladder (052 sec.4's constructive model cannot trade one part's position against another's, and a pin-level relation needs exactly that)",
+    "1 legal candidate(s) from 7 variant(s) built; the gate was the independent readability checker, and the ranking compares its layers without summing them"
+  ],
+  "previews": [
+    "E:\\boardwise\\evidence\\d2-p07-native\\r2_sweep_D_legacy_only_U1_lock_previews\\cand1.svg",
+    "E:\\boardwise\\evidence\\d2-p07-native\\r2_sweep_D_legacy_only_U1_lock_previews\\cand1.layout.json"
+  ],
+  "route": "automatic",
+  "mode": "automatic",
+  "provenance": {
+    "mode": "automatic",
+    "attestation": "self-consistency-only",
+    "scope": "single-module",
+    "sealDomain": "boardwise.layout-plan-provenance/1",
+    "seals": [
+      {
+        "index": 0,
+        "provenanceSha256": "34977c5ae8f8439ec7bd69a1d1270ce03d1e0c2fa8d019975ae4e1fbd66ae227"
+      }
+    ],
+    "boundary": "the provenanceSha256 values are self-consistency seals over (route, geometry digest): they detect a document whose geometry was edited without re-sealing it. They are not signatures and do not prove authorship, and the compile verdict is not a visual or delivery acceptance"
+  },
+  "delivery": {
+    "ok": false,
+    "status": "unverified",
+    "route": "automatic",
+    "visualReview": "required",
+    "scope": "single-module",
+    "candidate": 0,
+    "p44": {
+      "P1": {
+        "status": "unverified",
+        "reason": "host-pin groups are read from the presentation's functional branches and from the render; a body-origin → host-pin distance is a diagnostic, not a membership proof",
+        "counts": {
+          "parts": 3,
+          "segments": 5,
+          "labels": 0,
+          "powerSymbols": 3,
+          "flagsByNet": {
+            "GND": 2,
+            "VCC_5V": 1
+          }
+        },
+        "countsProveNothing": "the counts say what the plan contains; they do not say that a pull-up sits beside its own host pin or that the decoupling pair is one group"
+      },
+      "P2": {
+        "status": "unverified",
+        "reason": "flag clusters are read as connected groups of member pins on the render, with no full-page bus; the plan's counts say nothing about co-membership",
+        "counts": {
+          "flagsByNet": {
+            "GND": 2,
+            "VCC_5V": 1
+          },
+          "labelledPartsByNet": {}
+        },
+        "countsProveNothing": "a flag count cannot prove that the right pins share a cluster, and one page-wide bus would not show up as a count at all"
+      },
+      "P3": {
+        "status": "unverified",
+        "reason": "a detour can be the only legal way around an obstacle, so excess is a diagnostic and neither a rejection nor an acceptance; crossings and hidden connection destinations are read on the render",
+        "segments": [
+          {
+            "index": 0,
+            "net": "VCC_5V",
+            "points": 3,
+            "path": 35.0,
+            "direct": 35.0,
+            "excess": 0.0
+          },
+          {
+            "index": 1,
+            "net": "MID",
+            "points": 3,
+            "path": 25.0,
+            "direct": 25.0,
+            "excess": 0.0
+          },
+          {
+            "index": 2,
+            "net": "OUT",
+            "points": 3,
+            "path": 40.0,
+            "direct": 40.0,
+            "excess": 0.0
+          },
+          {
+            "index": 3,
+            "net": "GND",
+            "points": 2,
+            "path": 25.0,
+            "direct": 25.0,
+            "excess": 0.0
+          },
+          {
+            "index": 4,
+            "net": "GND",
+            "points": 2,
+            "path": 10.0,
+            "direct": 10.0,
+            "excess": 0.0
+          }
+        ],
+        "byNet": {
+          "GND": {
+            "segments": 2,
+            "path": 35.0,
+            "direct": 35.0,
+            "excess": 0.0
+          },
+          "MID": {
+            "segments": 1,
+            "path": 25.0,
+            "direct": 25.0,
+            "excess": 0.0
+          },
+          "OUT": {
+            "segments": 1,
+            "path": 40.0,
+            "direct": 40.0,
+            "excess": 0.0
+          },
+          "VCC_5V": {
+            "segments": 1,
+            "path": 35.0,
+            "direct": 35.0,
+            "excess": 0.0
+          }
+        },
+        "maxExcess": {
+          "net": "VCC_5V",
+          "index": 0,
+          "excess": 0.0
+        }
+      },
+      "P4": {
+        "status": "unverified",
+        "reason": "subgroup relationships and alignment are read on the render; the origin span is a diagnostic and establishes no readability",
+        "span": [
+          55.0,
+          85.0
+        ],
+        "parts": 3
+      }
+    },
+    "missing": [],
+    "boundary": "compile ok says legal candidates were produced, not that the drawing was accepted; the P44 readings below are diagnostics and the render still has to be read by a person"
+  }
+}

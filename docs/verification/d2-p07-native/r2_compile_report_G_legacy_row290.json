@@ -1,0 +1,197 @@
+{
+  "command": "compile",
+  "ok": true,
+  "labelFallbacks": [],
+  "candidates": [
+    {
+      "index": 0,
+      "key": "legality=0, findings=0, crossings=0, bends=1, wire_length=165, compactness=35328.4",
+      "metrics": {
+        "crossings": 0.0,
+        "bends": 1.0,
+        "wire_length": 165.0,
+        "unaligned_part_pairs": 0.0,
+        "min_text_gap": 7.438345900814855,
+        "occupied_ratio": 0.005323252518924421,
+        "whitespace_ratio": 0.9946767474810756
+      },
+      "geometrySha256": "072660747fea382879e4faf13f1419aac32761f4987ae031e5c3213a70ec177b",
+      "provenanceSha256": "047f4e5152625e67d64bc7b2e4e896abdbd861095c522a7ed871c592fa634a66",
+      "verdict": "pass"
+    }
+  ],
+  "failures": [],
+  "failureRounds": [],
+  "categories": [],
+  "rejected": [
+    {
+      "variant": "spacing=1 pose-variant=1",
+      "reason": "the same geometry as an earlier variant"
+    },
+    {
+      "variant": "spacing=1.5 pose-variant=0",
+      "reason": "the same geometry as an earlier variant"
+    },
+    {
+      "variant": "spacing=1.5 pose-variant=1",
+      "reason": "the same geometry as an earlier variant"
+    },
+    {
+      "variant": "spacing=2.2 pose-variant=0",
+      "reason": "the same geometry as an earlier variant"
+    },
+    {
+      "variant": "spacing=2.2 pose-variant=1",
+      "reason": "the same geometry as an earlier variant"
+    }
+  ],
+  "notes": [
+    "S-01: the sheet is the one `draw preflight` proved — Width 1170 x Height 825 = box 0,0,1170,825, page 2e2aa107ff1f4ba7 (project 1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b), report E:\\boardwise\\.tmp_wt\\d2-p07-r2\\docs\\verification\\d2-p07-native\\r2_preflight.json (sha256 1980537ba17e…)",
+    "boardwise-drawcompiler/1: lattice 5 units; spacing ladder 1x, 1.5x, 2.2x",
+    "1 legal candidate(s) from 6 variant(s) built; the gate was the independent readability checker, and the ranking compares its layers without summing them"
+  ],
+  "previews": [
+    "E:\\boardwise\\evidence\\d2-p07-native\\r2_sweep_G_legacy_row290_previews\\cand1.svg",
+    "E:\\boardwise\\evidence\\d2-p07-native\\r2_sweep_G_legacy_row290_previews\\cand1.layout.json"
+  ],
+  "route": "automatic",
+  "mode": "automatic",
+  "provenance": {
+    "mode": "automatic",
+    "attestation": "self-consistency-only",
+    "scope": "single-module",
+    "sealDomain": "boardwise.layout-plan-provenance/1",
+    "seals": [
+      {
+        "index": 0,
+        "provenanceSha256": "047f4e5152625e67d64bc7b2e4e896abdbd861095c522a7ed871c592fa634a66"
+      }
+    ],
+    "boundary": "the provenanceSha256 values are self-consistency seals over (route, geometry digest): they detect a document whose geometry was edited without re-sealing it. They are not signatures and do not prove authorship, and the compile verdict is not a visual or delivery acceptance"
+  },
+  "delivery": {
+    "ok": false,
+    "status": "unverified",
+    "route": "automatic",
+    "visualReview": "required",
+    "scope": "single-module",
+    "candidate": 0,
+    "p44": {
+      "P1": {
+        "status": "unverified",
+        "reason": "host-pin groups are read from the presentation's functional branches and from the render; a body-origin → host-pin distance is a diagnostic, not a membership proof",
+        "counts": {
+          "parts": 3,
+          "segments": 5,
+          "labels": 0,
+          "powerSymbols": 3,
+          "flagsByNet": {
+            "GND": 2,
+            "VCC_5V": 1
+          }
+        },
+        "countsProveNothing": "the counts say what the plan contains; they do not say that a pull-up sits beside its own host pin or that the decoupling pair is one group"
+      },
+      "P2": {
+        "status": "unverified",
+        "reason": "flag clusters are read as connected groups of member pins on the render, with no full-page bus; the plan's counts say nothing about co-membership",
+        "counts": {
+          "flagsByNet": {
+            "GND": 2,
+            "VCC_5V": 1
+          },
+          "labelledPartsByNet": {}
+        },
+        "countsProveNothing": "a flag count cannot prove that the right pins share a cluster, and one page-wide bus would not show up as a count at all"
+      },
+      "P3": {
+        "status": "unverified",
+        "reason": "a detour can be the only legal way around an obstacle, so excess is a diagnostic and neither a rejection nor an acceptance; crossings and hidden connection destinations are read on the render",
+        "segments": [
+          {
+            "index": 0,
+            "net": "VCC_5V",
+            "points": 3,
+            "path": 35.0,
+            "direct": 35.0,
+            "excess": 0.0
+          },
+          {
+            "index": 1,
+            "net": "MID",
+            "points": 2,
+            "path": 40.0,
+            "direct": 40.0,
+            "excess": 0.0
+          },
+          {
+            "index": 2,
+            "net": "OUT",
+            "points": 2,
+            "path": 40.0,
+            "direct": 40.0,
+            "excess": 0.0
+          },
+          {
+            "index": 3,
+            "net": "GND",
+            "points": 2,
+            "path": 25.0,
+            "direct": 25.0,
+            "excess": 0.0
+          },
+          {
+            "index": 4,
+            "net": "GND",
+            "points": 2,
+            "path": 25.0,
+            "direct": 25.0,
+            "excess": 0.0
+          }
+        ],
+        "byNet": {
+          "GND": {
+            "segments": 2,
+            "path": 50.0,
+            "direct": 50.0,
+            "excess": 0.0
+          },
+          "MID": {
+            "segments": 1,
+            "path": 40.0,
+            "direct": 40.0,
+            "excess": 0.0
+          },
+          "OUT": {
+            "segments": 1,
+            "path": 40.0,
+            "direct": 40.0,
+            "excess": 0.0
+          },
+          "VCC_5V": {
+            "segments": 1,
+            "path": 35.0,
+            "direct": 35.0,
+            "excess": 0.0
+          }
+        },
+        "maxExcess": {
+          "net": "VCC_5V",
+          "index": 0,
+          "excess": 0.0
+        }
+      },
+      "P4": {
+        "status": "unverified",
+        "reason": "subgroup relationships and alignment are read on the render; the origin span is a diagnostic and establishes no readability",
+        "span": [
+          190.0,
+          0.0
+        ],
+        "parts": 3
+      }
+    },
+    "missing": [],
+    "boundary": "compile ok says legal candidates were produced, not that the drawing was accepted; the P44 readings below are diagnostics and the render still has to be read by a person"
+  }
+}

@@ -38,21 +38,21 @@
   "userLocks": [
     {
       "partId": "U1",
-      "x": 100.0,
-      "y": 500.0,
-      "rotation": 0.0
+      "x": 100,
+      "y": 500,
+      "rotation": 0
     },
     {
       "partId": "R1",
-      "x": 210.0,
-      "y": 500.0,
-      "rotation": 0.0
+      "x": 210,
+      "y": 500,
+      "rotation": 0
     },
     {
       "partId": "R2",
-      "x": 250.0,
-      "y": 460.0,
-      "rotation": 270.0
+      "x": 250,
+      "y": 460,
+      "rotation": 270
     }
   ],
   "flagShareGroups": [
@@ -67,9 +67,5 @@
         ]
       ]
     }
-  ],
-  "partTexts": {
-    "R1": "above",
-    "R2": "below"
-  }
+  ]
 }

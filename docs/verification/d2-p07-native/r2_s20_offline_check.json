@@ -1,0 +1,296 @@
+{
+  "landedOnCanvas": false,
+  "overallJointOfflineGateOK": false,
+  "s20AloneDemonstratedOffline": {
+    "tag": "B_legacy_row270",
+    "userLocks": [
+      {
+        "partId": "U1",
+        "x": 100,
+        "y": 500,
+        "rotation": 0
+      },
+      {
+        "partId": "R1",
+        "x": 210,
+        "y": 500,
+        "rotation": 0
+      },
+      {
+        "partId": "R2",
+        "x": 270,
+        "y": 500,
+        "rotation": 0
+      }
+    ],
+    "minTextGap": 7.438345900814855,
+    "s22Defects": [
+      "axis: R2.2 net=GND tip=(290.0, 500.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+    ],
+    "perPart": {
+      "R1": {
+        "bodyBboxSchematicYUp": [
+          199.5,
+          495.5,
+          220.5,
+          504.5
+        ],
+        "partOrigin": [
+          210,
+          500
+        ],
+        "partRotation": 0,
+        "refCount": 1,
+        "valCount": 1,
+        "refText": "R1",
+        "refAnchorSchematicYUp": [
+          204.56779057591623,
+          510
+        ],
+        "refBboxSchematicYUp": [
+          200,
+          505,
+          209.136,
+          515
+        ],
+        "valText": "1k",
+        "valAnchorSchematicYUp": [
+          203.77432460732985,
+          490
+        ],
+        "valBboxSchematicYUp": [
+          200,
+          485,
+          207.549,
+          495
+        ],
+        "refSvgEquiv": {
+          "x": 204.56779057591623,
+          "y": -510,
+          "bboxTopToBottom": [
+            -515,
+            -505
+          ]
+        },
+        "valSvgEquiv": {
+          "x": 203.77432460732985,
+          "y": -490,
+          "bboxTopToBottom": [
+            -495,
+            -485
+          ]
+        },
+        "bodyTopYUp": 504.5,
+        "bodyBottomYUp": 495.5,
+        "bodyLeftX": 199.5,
+        "bodyRightX": 220.5,
+        "refBottomMinusBodyTop": 0.5,
+        "valTopMinusBodyBottom": -0.5,
+        "refDxLeft": 0.5,
+        "valDxLeft": 0.5,
+        "refRotation": 0,
+        "valRotation": 0,
+        "refAboveBodyTop": true,
+        "valBelowBodyBottom": true,
+        "refNearLeft": true,
+        "valNearLeft": true,
+        "rotZero": true,
+        "notRightColumn": true,
+        "s20OK": true
+      },
+      "R2": {
+        "bodyBboxSchematicYUp": [
+          259.5,
+          495.5,
+          280.5,
+          504.5
+        ],
+        "partOrigin": [
+          270,
+          500
+        ],
+        "partRotation": 0,
+        "refCount": 1,
+        "valCount": 1,
+        "refText": "R2",
+        "refAnchorSchematicYUp": [
+          264.5677905759162,
+          510
+        ],
+        "refBboxSchematicYUp": [
+          260,
+          505,
+          269.136,
+          515
+        ],
+        "valText": "1k",
+        "valAnchorSchematicYUp": [
+          263.77432460732985,
+          490
+        ],
+        "valBboxSchematicYUp": [
+          260,
+          485,
+          267.549,
+          495
+        ],
+        "refSvgEquiv": {
+          "x": 264.5677905759162,
+          "y": -510,
+          "bboxTopToBottom": [
+            -515,
+            -505
+          ]
+        },
+        "valSvgEquiv": {
+          "x": 263.77432460732985,
+          "y": -490,
+          "bboxTopToBottom": [
+            -495,
+            -485
+          ]
+        },
+        "bodyTopYUp": 504.5,
+        "bodyBottomYUp": 495.5,
+        "bodyLeftX": 259.5,
+        "bodyRightX": 280.5,
+        "refBottomMinusBodyTop": 0.5,
+        "valTopMinusBodyBottom": -0.5,
+        "refDxLeft": 0.5,
+        "valDxLeft": 0.5,
+        "refRotation": 0,
+        "valRotation": 0,
+        "refAboveBodyTop": true,
+        "valBelowBodyBottom": true,
+        "refNearLeft": true,
+        "valNearLeft": true,
+        "rotZero": true,
+        "notRightColumn": true,
+        "s20OK": true
+      }
+    },
+    "landedOnCanvas": false
+  },
+  "nativeAttrS20AloneSample": {
+    "note": "native-attr kept, partTexts removed, R1/R2 rotation lock removed (R2 stayed locked at 250,460 rot0) -> S-20 passed on both resistors, S-22 failed on MID/GND toe turns",
+    "texts": [
+      {
+        "kind": "reference",
+        "text": "R1",
+        "partId": "R1",
+        "x": 204.56779057591623,
+        "y": 510,
+        "rotation": 0,
+        "bbox": [
+          200,
+          505,
+          209.13558115183247,
+          515
+        ]
+      },
+      {
+        "kind": "value",
+        "text": "1k",
+        "partId": "R1",
+        "x": 203.77432460732985,
+        "y": 490,
+        "rotation": 0,
+        "bbox": [
+          200,
+          485,
+          207.5486492146597,
+          495
+        ]
+      },
+      {
+        "kind": "reference",
+        "text": "R2",
+        "partId": "R2",
+        "x": 244.56779057591623,
+        "y": 470,
+        "rotation": 0,
+        "bbox": [
+          240,
+          465,
+          249.13558115183247,
+          475
+        ]
+      },
+      {
+        "kind": "value",
+        "text": "1k",
+        "partId": "R2",
+        "x": 243.77432460732985,
+        "y": 450,
+        "rotation": 0,
+        "bbox": [
+          240,
+          445,
+          247.5486492146597,
+          455
+        ]
+      },
+      {
+        "kind": "reference",
+        "text": "U1",
+        "partId": "U1",
+        "x": 62.867790575916224,
+        "y": 524.5,
+        "rotation": 0,
+        "bbox": [
+          58.3,
+          519.5,
+          67.43558115183245,
+          529.5
+        ]
+      },
+      {
+        "kind": "value",
+        "text": "A3144",
+        "partId": "U1",
+        "x": 68.63292844677139,
+        "y": 464.5,
+        "rotation": 0,
+        "bbox": [
+          58.3,
+          459.5,
+          78.96585689354276,
+          469.5
+        ]
+      }
+    ],
+    "parts": [
+      {
+        "partId": "R1",
+        "reference": "R1",
+        "symbolRef": "R0603",
+        "symbolHash": "49c6bcd1fb8facc789995e7a3776a9a231c08dedee2c6b5d356705fd835c174e",
+        "x": 210,
+        "y": 500,
+        "rotation": 0,
+        "mirror": false
+      },
+      {
+        "partId": "R2",
+        "reference": "R2",
+        "symbolRef": "R0603",
+        "symbolHash": "49c6bcd1fb8facc789995e7a3776a9a231c08dedee2c6b5d356705fd835c174e",
+        "x": 250,
+        "y": 460,
+        "rotation": 0,
+        "mirror": false
+      },
+      {
+        "partId": "U1",
+        "reference": "U1",
+        "symbolRef": "HALL",
+        "symbolHash": "a0a012efd603a6f3d235b3d2f370bbe4a96073cb96a2c8939f97e4e753f03e1d",
+        "x": 100,
+        "y": 500,
+        "rotation": 0,
+        "mirror": false
+      }
+    ]
+  },
+  "note": "S-20 单独在离线候选中已可达成（见实测 bbox/坐标），但去掉 partTexts 后所有满足 S-20 的候选均同时触发 S-22 脚尖急折（主因水平 R2.2 GND 脚被引擎直落 25 挂 GND 旗），联合离线闸未通过，按 brief 离线不过绝不落画布，故未执行 draw plan/apply。"
+}

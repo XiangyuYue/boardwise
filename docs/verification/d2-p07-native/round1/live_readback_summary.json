@@ -1,0 +1,225 @@
+{
+  "identitySummary": {
+    "focusedProject": {
+      "name": "/test v4",
+      "projectUuid": "1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b"
+    },
+    "activeDocumentUuidAtPreflightAndReadback": "2e2aa107ff1f4ba7",
+    "postSaveFocusAssertedInLock": true,
+    "preflightIdentityConsistent": true,
+    "note": "Post-save focus_new_page verified sys.identity activeDocument.uuid == pageUuid and consistent=True in lock before geometry/netlist/render/export readbacks; raw identity snapshot also in preflight.json"
+  },
+  "netflagsLive": [
+    {
+      "net": "VCC_5V",
+      "name": "VCC_5V",
+      "x": 40,
+      "y": 525,
+      "rotation": 0,
+      "symbolName": "Power-5V",
+      "primitiveId": "1faf2e41de0fc8ae"
+    },
+    {
+      "net": "GND",
+      "name": "GND",
+      "x": 250,
+      "y": 415,
+      "rotation": 0,
+      "symbolName": "Ground-GND",
+      "primitiveId": "217e947cad36dac0"
+    },
+    {
+      "net": "GND",
+      "name": "GND",
+      "x": 100,
+      "y": 445,
+      "rotation": 0,
+      "symbolName": "Ground-GND",
+      "primitiveId": "43b9ee4bc1b8ba54"
+    }
+  ],
+  "netlabelsCount": 0,
+  "modelAudit": {
+    "matchedComponentCount": 3,
+    "pinCount": 7,
+    "pin_net_keys_match_expected": true,
+    "pinPartitionAllOK": true,
+    "components": [
+      {
+        "specId": "R1",
+        "liveDesignator": "R13",
+        "modelUid": "9f5631281bfdf393",
+        "lcsc": "C21190",
+        "value": "1k",
+        "pinCount": 2
+      },
+      {
+        "specId": "R2",
+        "liveDesignator": "R14",
+        "modelUid": "9f5631281bfdf393",
+        "lcsc": "C21190",
+        "value": "1k",
+        "pinCount": 2
+      },
+      {
+        "specId": "U1",
+        "liveDesignator": "U15",
+        "modelUid": "4ca03b12f4c83eb6",
+        "lcsc": "C18221460",
+        "value": "A3144",
+        "pinCount": 3
+      }
+    ],
+    "pinRows": [
+      {
+        "pin": "R1.1",
+        "liveDesignator": "R13",
+        "srcNet": "OUT",
+        "liveNet": "NET1",
+        "srcMates": [
+          "R1.1",
+          "U1.3"
+        ],
+        "liveMates": [
+          "R1.1",
+          "U1.3"
+        ],
+        "partitionOK": true
+      },
+      {
+        "pin": "R1.2",
+        "liveDesignator": "R13",
+        "srcNet": "MID",
+        "liveNet": "NET2",
+        "srcMates": [
+          "R1.2",
+          "R2.1"
+        ],
+        "liveMates": [
+          "R1.2",
+          "R2.1"
+        ],
+        "partitionOK": true
+      },
+      {
+        "pin": "R2.1",
+        "liveDesignator": "R14",
+        "srcNet": "MID",
+        "liveNet": "NET2",
+        "srcMates": [
+          "R1.2",
+          "R2.1"
+        ],
+        "liveMates": [
+          "R1.2",
+          "R2.1"
+        ],
+        "partitionOK": true
+      },
+      {
+        "pin": "R2.2",
+        "liveDesignator": "R14",
+        "srcNet": "GND",
+        "liveNet": "GND",
+        "srcMates": [
+          "R2.2",
+          "U1.2"
+        ],
+        "liveMates": [
+          "R2.2",
+          "U1.2"
+        ],
+        "partitionOK": true
+      },
+      {
+        "pin": "U1.1",
+        "liveDesignator": "U15",
+        "srcNet": "VCC_5V",
+        "liveNet": "VCC_5V",
+        "srcMates": [
+          "U1.1"
+        ],
+        "liveMates": [
+          "U1.1"
+        ],
+        "partitionOK": true
+      },
+      {
+        "pin": "U1.2",
+        "liveDesignator": "U15",
+        "srcNet": "GND",
+        "liveNet": "GND",
+        "srcMates": [
+          "R2.2",
+          "U1.2"
+        ],
+        "liveMates": [
+          "R2.2",
+          "U1.2"
+        ],
+        "partitionOK": true
+      },
+      {
+        "pin": "U1.3",
+        "liveDesignator": "U15",
+        "srcNet": "OUT",
+        "liveNet": "NET1",
+        "srcMates": [
+          "R1.1",
+          "U1.3"
+        ],
+        "liveMates": [
+          "R1.1",
+          "U1.3"
+        ],
+        "partitionOK": true
+      }
+    ],
+    "flagFacts": [
+      {
+        "net": "GND",
+        "cls": "gnd",
+        "symbolTitle": "Ground-GND",
+        "x": 250.0,
+        "y": 415.0,
+        "rotation": 0.0
+      },
+      {
+        "net": "GND",
+        "cls": "gnd",
+        "symbolTitle": "Ground-GND",
+        "x": 100.0,
+        "y": 445.0,
+        "rotation": 0.0
+      },
+      {
+        "net": "VCC_5V",
+        "cls": "power",
+        "symbolTitle": "Power-5V",
+        "x": 40.0,
+        "y": 525.0,
+        "rotation": 0.0
+      }
+    ]
+  },
+  "bboxesForParts": {
+    "c05659437aacbb72": {
+      "minX": 199.5,
+      "minY": 495.5,
+      "maxX": 220.5,
+      "maxY": 504.5
+    },
+    "e2116983bf54fb32": {
+      "minX": 245.5,
+      "minY": 449.5,
+      "maxX": 254.5,
+      "maxY": 470.5
+    },
+    "630a911e16504efe": {
+      "minX": 59.5,
+      "minY": 479.5,
+      "maxX": 140.5,
+      "maxY": 515.5
+    }
+  }
+}

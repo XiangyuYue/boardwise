@@ -1,0 +1,2325 @@
+{
+  "winnerName": null,
+  "results": [
+    {
+      "name": "A_legacynative_removed_r1locks",
+      "nativeMode": false,
+      "userLocks": [
+        {
+          "partId": "U1",
+          "x": 100.0,
+          "y": 500.0,
+          "rotation": 0.0
+        },
+        {
+          "partId": "R1",
+          "x": 210.0,
+          "y": 500.0,
+          "rotation": 0.0
+        },
+        {
+          "partId": "R2",
+          "x": 250.0,
+          "y": 460.0,
+          "rotation": 270.0
+        }
+      ],
+      "spec": {
+        "kind": "boardwise-presentation-spec",
+        "specVersion": 1,
+        "grammarRef": "mixed-island",
+        "sidePreferences": {
+          "input": "left",
+          "output": "right",
+          "power": "left",
+          "gnd": "bottom"
+        },
+        "labelPolicy": {
+          "highFanout": "wire"
+        },
+        "modules": [
+          {
+            "id": "hall_out",
+            "core": "U1",
+            "parts": [
+              "U1",
+              "R1",
+              "R2"
+            ]
+          }
+        ],
+        "mainPaths": [
+          {
+            "id": "vout_main",
+            "chain": [
+              "part:U1",
+              "net:OUT",
+              "part:R1",
+              "net:MID",
+              "part:R2"
+            ]
+          }
+        ],
+        "userLocks": [
+          {
+            "partId": "U1",
+            "x": 100.0,
+            "y": 500.0,
+            "rotation": 0.0
+          },
+          {
+            "partId": "R1",
+            "x": 210.0,
+            "y": 500.0,
+            "rotation": 0.0
+          },
+          {
+            "partId": "R2",
+            "x": 250.0,
+            "y": 460.0,
+            "rotation": 270.0
+          }
+        ],
+        "flagShareGroups": [
+          {
+            "net": "GND",
+            "groups": [
+              [
+                "U1.2"
+              ],
+              [
+                "R2.2"
+              ]
+            ]
+          }
+        ]
+      },
+      "compileOk": true,
+      "compileExitCode": 0,
+      "compileReportFile": "r2_compile_report_A_legacynative_removed_r1locks.json",
+      "cleanIndices": [],
+      "candidates": [
+        {
+          "candidateIndex": 0,
+          "geometrySha256": "aa41165687f18af24175b952d5fc3c242db57f4b05cc051667d058761419ddea",
+          "layoutFile": "E:\\boardwise\\evidence\\d2-p07-native\\r2_sweep_A_legacynative_removed_r1locks_previews\\cand1.layout.json",
+          "layoutFileName": "cand1.layout.json",
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": false,
+          "hardViolationCount": 0,
+          "hardViolationsSample": [],
+          "grammarFindingCount": 0,
+          "s22Defects": [],
+          "partitionOK": true,
+          "midPrivateOK": true,
+          "midGroup": [
+            "R1.2",
+            "R2.1"
+          ],
+          "wiredPinCount": 7,
+          "minTextGap": 0.0,
+          "crossings": 0.0,
+          "bends": 2.0,
+          "wireLength": 165.0,
+          "labelsCount": 0,
+          "s20": {
+            "perPart": {
+              "R1": {
+                "bodyBboxSchematicYUp": [
+                  199.5,
+                  495.5,
+                  220.5,
+                  504.5
+                ],
+                "partOrigin": [
+                  210.0,
+                  500.0
+                ],
+                "partRotation": 0.0,
+                "refCount": 1,
+                "valCount": 1,
+                "refText": "R1",
+                "refAnchorSchematicYUp": [
+                  204.56779057591623,
+                  510.0
+                ],
+                "refBboxSchematicYUp": [
+                  200.0,
+                  505.0,
+                  209.136,
+                  515.0
+                ],
+                "valText": "1k",
+                "valAnchorSchematicYUp": [
+                  203.77432460732985,
+                  490.0
+                ],
+                "valBboxSchematicYUp": [
+                  200.0,
+                  485.0,
+                  207.549,
+                  495.0
+                ],
+                "refSvgEquiv": {
+                  "x": 204.56779057591623,
+                  "y": -510.0,
+                  "bboxTopToBottom": [
+                    -515.0,
+                    -505.0
+                  ]
+                },
+                "valSvgEquiv": {
+                  "x": 203.77432460732985,
+                  "y": -490.0,
+                  "bboxTopToBottom": [
+                    -495.0,
+                    -485.0
+                  ]
+                },
+                "bodyTopYUp": 504.5,
+                "bodyBottomYUp": 495.5,
+                "bodyLeftX": 199.5,
+                "bodyRightX": 220.5,
+                "refBottomMinusBodyTop": 0.5,
+                "valTopMinusBodyBottom": -0.5,
+                "refDxLeft": 0.5,
+                "valDxLeft": 0.5,
+                "refRotation": 0.0,
+                "valRotation": 0.0,
+                "refAboveBodyTop": true,
+                "valBelowBodyBottom": true,
+                "refNearLeft": true,
+                "valNearLeft": true,
+                "rotZero": true,
+                "notRightColumn": true,
+                "s20OK": true
+              },
+              "R2": {
+                "bodyBboxSchematicYUp": [
+                  245.5,
+                  449.5,
+                  254.5,
+                  470.5
+                ],
+                "partOrigin": [
+                  250.0,
+                  460.0
+                ],
+                "partRotation": 270.0,
+                "refCount": 1,
+                "valCount": 1,
+                "refText": "R2",
+                "refAnchorSchematicYUp": [
+                  264.5677905759162,
+                  465.0
+                ],
+                "refBboxSchematicYUp": [
+                  260.0,
+                  460.0,
+                  269.136,
+                  470.0
+                ],
+                "valText": "1k",
+                "valAnchorSchematicYUp": [
+                  263.77432460732985,
+                  455.0
+                ],
+                "valBboxSchematicYUp": [
+                  260.0,
+                  450.0,
+                  267.549,
+                  460.0
+                ],
+                "refSvgEquiv": {
+                  "x": 264.5677905759162,
+                  "y": -465.0,
+                  "bboxTopToBottom": [
+                    -470.0,
+                    -460.0
+                  ]
+                },
+                "valSvgEquiv": {
+                  "x": 263.77432460732985,
+                  "y": -455.0,
+                  "bboxTopToBottom": [
+                    -460.0,
+                    -450.0
+                  ]
+                },
+                "bodyTopYUp": 470.5,
+                "bodyBottomYUp": 449.5,
+                "bodyLeftX": 245.5,
+                "bodyRightX": 254.5,
+                "refBottomMinusBodyTop": -10.5,
+                "valTopMinusBodyBottom": 10.5,
+                "refDxLeft": 14.5,
+                "valDxLeft": 14.5,
+                "refRotation": 0.0,
+                "valRotation": 0.0,
+                "refAboveBodyTop": false,
+                "valBelowBodyBottom": false,
+                "refNearLeft": false,
+                "valNearLeft": false,
+                "rotZero": true,
+                "notRightColumn": false,
+                "s20OK": false
+              }
+            },
+            "textBodyOverlaps": [],
+            "textTextOverlaps": [],
+            "ok": false,
+            "failReasons": [
+              "R2 S-20 failed"
+            ],
+            "u1BodyBboxSchematicYUp": [
+              59.5,
+              479.5,
+              140.5,
+              515.5
+            ],
+            "u1BodyOverlapsAnyRefValue": false
+          },
+          "partsSummary": [
+            [
+              "R1",
+              210.0,
+              500.0,
+              0.0
+            ],
+            [
+              "R2",
+              250.0,
+              460.0,
+              270.0
+            ],
+            [
+              "U1",
+              100.0,
+              500.0,
+              0.0
+            ]
+          ],
+          "textsSummary": [
+            [
+              "R1",
+              "reference",
+              204.56779057591623,
+              510.0,
+              [
+                200.0,
+                505.0,
+                209.13558115183247,
+                515.0
+              ],
+              0.0
+            ],
+            [
+              "R1",
+              "value",
+              203.77432460732985,
+              490.0,
+              [
+                200.0,
+                485.0,
+                207.5486492146597,
+                495.0
+              ],
+              0.0
+            ],
+            [
+              "R2",
+              "reference",
+              264.5677905759162,
+              465.0,
+              [
+                260.0,
+                460.0,
+                269.13558115183247,
+                470.0
+              ],
+              0.0
+            ],
+            [
+              "R2",
+              "value",
+              263.77432460732985,
+              455.0,
+              [
+                260.0,
+                450.0,
+                267.5486492146597,
+                460.0
+              ],
+              0.0
+            ],
+            [
+              "U1",
+              "reference",
+              62.867790575916224,
+              524.5,
+              [
+                58.3,
+                519.5,
+                67.43558115183245,
+                529.5
+              ],
+              0.0
+            ],
+            [
+              "U1",
+              "value",
+              68.63292844677139,
+              464.5,
+              [
+                58.3,
+                459.5,
+                78.96585689354276,
+                469.5
+              ],
+              0.0
+            ]
+          ]
+        }
+      ],
+      "compileP44Lines": [
+        "  delivery: UNVERIFIED — route automatic, visual review required (single-module candidate 0; compile ok is not an acceptance)",
+        "  P44-P1 unverified: host-pin groups — 3 part(s), 5 segment(s), flags GND=2, VCC_5V=1; counts cannot prove a functional group",
+        "  P44-P2 unverified: flag clusters — flags GND=2, VCC_5V=1, 0 labelled net(s); counts cannot prove co-membership",
+        "  P44-P3 unverified: 5 segment(s), path 165, direct 165, max excess 0 (VCC_5V segment 0); a necessary detour is not a gratuitous one",
+        "  P44-P4 unverified: origin span [150, 40] over 3 part(s); diagnostic, not a threshold"
+      ],
+      "compOutDir": "E:\\boardwise\\evidence\\d2-p07-native\\r2_sweep_A_legacynative_removed_r1locks_previews"
+    },
+    {
+      "name": "B_legacy_row270",
+      "nativeMode": false,
+      "userLocks": [
+        {
+          "partId": "U1",
+          "x": 100.0,
+          "y": 500.0,
+          "rotation": 0.0
+        },
+        {
+          "partId": "R1",
+          "x": 210.0,
+          "y": 500.0,
+          "rotation": 0.0
+        },
+        {
+          "partId": "R2",
+          "x": 270.0,
+          "y": 500.0,
+          "rotation": 0.0
+        }
+      ],
+      "spec": {
+        "kind": "boardwise-presentation-spec",
+        "specVersion": 1,
+        "grammarRef": "mixed-island",
+        "sidePreferences": {
+          "input": "left",
+          "output": "right",
+          "power": "left",
+          "gnd": "bottom"
+        },
+        "labelPolicy": {
+          "highFanout": "wire"
+        },
+        "modules": [
+          {
+            "id": "hall_out",
+            "core": "U1",
+            "parts": [
+              "U1",
+              "R1",
+              "R2"
+            ]
+          }
+        ],
+        "mainPaths": [
+          {
+            "id": "vout_main",
+            "chain": [
+              "part:U1",
+              "net:OUT",
+              "part:R1",
+              "net:MID",
+              "part:R2"
+            ]
+          }
+        ],
+        "userLocks": [
+          {
+            "partId": "U1",
+            "x": 100.0,
+            "y": 500.0,
+            "rotation": 0.0
+          },
+          {
+            "partId": "R1",
+            "x": 210.0,
+            "y": 500.0,
+            "rotation": 0.0
+          },
+          {
+            "partId": "R2",
+            "x": 270.0,
+            "y": 500.0,
+            "rotation": 0.0
+          }
+        ],
+        "flagShareGroups": [
+          {
+            "net": "GND",
+            "groups": [
+              [
+                "U1.2"
+              ],
+              [
+                "R2.2"
+              ]
+            ]
+          }
+        ]
+      },
+      "compileOk": true,
+      "compileExitCode": 0,
+      "compileReportFile": "r2_compile_report_B_legacy_row270.json",
+      "cleanIndices": [],
+      "candidates": [
+        {
+          "candidateIndex": 0,
+          "geometrySha256": "3297d12651cc76e4799e72b1e3f10753a4159b8b145f497d29669d87b5b89fce",
+          "layoutFile": "E:\\boardwise\\evidence\\d2-p07-native\\r2_sweep_B_legacy_row270_previews\\cand1.layout.json",
+          "layoutFileName": "cand1.layout.json",
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true,
+          "hardViolationCount": 0,
+          "hardViolationsSample": [],
+          "grammarFindingCount": 0,
+          "s22Defects": [
+            "axis: R2.2 net=GND tip=(290.0, 500.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+          ],
+          "partitionOK": true,
+          "midPrivateOK": true,
+          "midGroup": [
+            "R1.2",
+            "R2.1"
+          ],
+          "wiredPinCount": 7,
+          "minTextGap": 7.438345900814855,
+          "crossings": 0.0,
+          "bends": 1.0,
+          "wireLength": 145.0,
+          "labelsCount": 0,
+          "s20": {
+            "perPart": {
+              "R1": {
+                "bodyBboxSchematicYUp": [
+                  199.5,
+                  495.5,
+                  220.5,
+                  504.5
+                ],
+                "partOrigin": [
+                  210.0,
+                  500.0
+                ],
+                "partRotation": 0.0,
+                "refCount": 1,
+                "valCount": 1,
+                "refText": "R1",
+                "refAnchorSchematicYUp": [
+                  204.56779057591623,
+                  510.0
+                ],
+                "refBboxSchematicYUp": [
+                  200.0,
+                  505.0,
+                  209.136,
+                  515.0
+                ],
+                "valText": "1k",
+                "valAnchorSchematicYUp": [
+                  203.77432460732985,
+                  490.0
+                ],
+                "valBboxSchematicYUp": [
+                  200.0,
+                  485.0,
+                  207.549,
+                  495.0
+                ],
+                "refSvgEquiv": {
+                  "x": 204.56779057591623,
+                  "y": -510.0,
+                  "bboxTopToBottom": [
+                    -515.0,
+                    -505.0
+                  ]
+                },
+                "valSvgEquiv": {
+                  "x": 203.77432460732985,
+                  "y": -490.0,
+                  "bboxTopToBottom": [
+                    -495.0,
+                    -485.0
+                  ]
+                },
+                "bodyTopYUp": 504.5,
+                "bodyBottomYUp": 495.5,
+                "bodyLeftX": 199.5,
+                "bodyRightX": 220.5,
+                "refBottomMinusBodyTop": 0.5,
+                "valTopMinusBodyBottom": -0.5,
+                "refDxLeft": 0.5,
+                "valDxLeft": 0.5,
+                "refRotation": 0.0,
+                "valRotation": 0.0,
+                "refAboveBodyTop": true,
+                "valBelowBodyBottom": true,
+                "refNearLeft": true,
+                "valNearLeft": true,
+                "rotZero": true,
+                "notRightColumn": true,
+                "s20OK": true
+              },
+              "R2": {
+                "bodyBboxSchematicYUp": [
+                  259.5,
+                  495.5,
+                  280.5,
+                  504.5
+                ],
+                "partOrigin": [
+                  270.0,
+                  500.0
+                ],
+                "partRotation": 0.0,
+                "refCount": 1,
+                "valCount": 1,
+                "refText": "R2",
+                "refAnchorSchematicYUp": [
+                  264.5677905759162,
+                  510.0
+                ],
+                "refBboxSchematicYUp": [
+                  260.0,
+                  505.0,
+                  269.136,
+                  515.0
+                ],
+                "valText": "1k",
+                "valAnchorSchematicYUp": [
+                  263.77432460732985,
+                  490.0
+                ],
+                "valBboxSchematicYUp": [
+                  260.0,
+                  485.0,
+                  267.549,
+                  495.0
+                ],
+                "refSvgEquiv": {
+                  "x": 264.5677905759162,
+                  "y": -510.0,
+                  "bboxTopToBottom": [
+                    -515.0,
+                    -505.0
+                  ]
+                },
+                "valSvgEquiv": {
+                  "x": 263.77432460732985,
+                  "y": -490.0,
+                  "bboxTopToBottom": [
+                    -495.0,
+                    -485.0
+                  ]
+                },
+                "bodyTopYUp": 504.5,
+                "bodyBottomYUp": 495.5,
+                "bodyLeftX": 259.5,
+                "bodyRightX": 280.5,
+                "refBottomMinusBodyTop": 0.5,
+                "valTopMinusBodyBottom": -0.5,
+                "refDxLeft": 0.5,
+                "valDxLeft": 0.5,
+                "refRotation": 0.0,
+                "valRotation": 0.0,
+                "refAboveBodyTop": true,
+                "valBelowBodyBottom": true,
+                "refNearLeft": true,
+                "valNearLeft": true,
+                "rotZero": true,
+                "notRightColumn": true,
+                "s20OK": true
+              }
+            },
+            "textBodyOverlaps": [],
+            "textTextOverlaps": [],
+            "ok": true,
+            "failReasons": [],
+            "u1BodyBboxSchematicYUp": [
+              59.5,
+              479.5,
+              140.5,
+              515.5
+            ],
+            "u1BodyOverlapsAnyRefValue": false
+          },
+          "partsSummary": [
+            [
+              "R1",
+              210.0,
+              500.0,
+              0.0
+            ],
+            [
+              "R2",
+              270.0,
+              500.0,
+              0.0
+            ],
+            [
+              "U1",
+              100.0,
+              500.0,
+              0.0
+            ]
+          ],
+          "textsSummary": [
+            [
+              "R1",
+              "reference",
+              204.56779057591623,
+              510.0,
+              [
+                200.0,
+                505.0,
+                209.13558115183247,
+                515.0
+              ],
+              0.0
+            ],
+            [
+              "R1",
+              "value",
+              203.77432460732985,
+              490.0,
+              [
+                200.0,
+                485.0,
+                207.5486492146597,
+                495.0
+              ],
+              0.0
+            ],
+            [
+              "R2",
+              "reference",
+              264.5677905759162,
+              510.0,
+              [
+                260.0,
+                505.0,
+                269.13558115183247,
+                515.0
+              ],
+              0.0
+            ],
+            [
+              "R2",
+              "value",
+              263.77432460732985,
+              490.0,
+              [
+                260.0,
+                485.0,
+                267.5486492146597,
+                495.0
+              ],
+              0.0
+            ],
+            [
+              "U1",
+              "reference",
+              62.867790575916224,
+              524.5,
+              [
+                58.3,
+                519.5,
+                67.43558115183245,
+                529.5
+              ],
+              0.0
+            ],
+            [
+              "U1",
+              "value",
+              68.63292844677139,
+              464.5,
+              [
+                58.3,
+                459.5,
+                78.96585689354276,
+                469.5
+              ],
+              0.0
+            ]
+          ]
+        }
+      ],
+      "compileP44Lines": [
+        "  delivery: UNVERIFIED — route automatic, visual review required (single-module candidate 0; compile ok is not an acceptance)",
+        "  P44-P1 unverified: host-pin groups — 3 part(s), 5 segment(s), flags GND=2, VCC_5V=1; counts cannot prove a functional group",
+        "  P44-P2 unverified: flag clusters — flags GND=2, VCC_5V=1, 0 labelled net(s); counts cannot prove co-membership",
+        "  P44-P3 unverified: 5 segment(s), path 145, direct 145, max excess 0 (VCC_5V segment 0); a necessary detour is not a gratuitous one",
+        "  P44-P4 unverified: origin span [170, 0] over 3 part(s); diagnostic, not a threshold"
+      ],
+      "compOutDir": "E:\\boardwise\\evidence\\d2-p07-native\\r2_sweep_B_legacy_row270_previews"
+    },
+    {
+      "name": "C_native_row270",
+      "nativeMode": true,
+      "userLocks": [
+        {
+          "partId": "U1",
+          "x": 100.0,
+          "y": 500.0,
+          "rotation": 0.0
+        },
+        {
+          "partId": "R1",
+          "x": 210.0,
+          "y": 500.0,
+          "rotation": 0.0
+        },
+        {
+          "partId": "R2",
+          "x": 270.0,
+          "y": 500.0,
+          "rotation": 0.0
+        }
+      ],
+      "spec": {
+        "kind": "boardwise-presentation-spec",
+        "specVersion": 1,
+        "grammarRef": "mixed-island",
+        "textPlacement": "native-attr",
+        "sidePreferences": {
+          "input": "left",
+          "output": "right",
+          "power": "left",
+          "gnd": "bottom"
+        },
+        "labelPolicy": {
+          "highFanout": "wire"
+        },
+        "modules": [
+          {
+            "id": "hall_out",
+            "core": "U1",
+            "parts": [
+              "U1",
+              "R1",
+              "R2"
+            ]
+          }
+        ],
+        "mainPaths": [
+          {
+            "id": "vout_main",
+            "chain": [
+              "part:U1",
+              "net:OUT",
+              "part:R1",
+              "net:MID",
+              "part:R2"
+            ]
+          }
+        ],
+        "userLocks": [
+          {
+            "partId": "U1",
+            "x": 100.0,
+            "y": 500.0,
+            "rotation": 0.0
+          },
+          {
+            "partId": "R1",
+            "x": 210.0,
+            "y": 500.0,
+            "rotation": 0.0
+          },
+          {
+            "partId": "R2",
+            "x": 270.0,
+            "y": 500.0,
+            "rotation": 0.0
+          }
+        ],
+        "flagShareGroups": [
+          {
+            "net": "GND",
+            "groups": [
+              [
+                "U1.2"
+              ],
+              [
+                "R2.2"
+              ]
+            ]
+          }
+        ]
+      },
+      "compileOk": true,
+      "compileExitCode": 0,
+      "compileReportFile": "r2_compile_report_C_native_row270.json",
+      "cleanIndices": [],
+      "candidates": [
+        {
+          "candidateIndex": 0,
+          "geometrySha256": "6855c24f8a2e453b8af5d59060c5fab019d1c6c06a84a90cd2af07908715bf06",
+          "layoutFile": "E:\\boardwise\\evidence\\d2-p07-native\\r2_sweep_C_native_row270_previews\\cand1.layout.json",
+          "layoutFileName": "cand1.layout.json",
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true,
+          "hardViolationCount": 0,
+          "hardViolationsSample": [],
+          "grammarFindingCount": 0,
+          "s22Defects": [
+            "axis: R2.2 net=GND tip=(290.0, 500.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+          ],
+          "partitionOK": true,
+          "midPrivateOK": true,
+          "midGroup": [
+            "R1.2",
+            "R2.1"
+          ],
+          "wiredPinCount": 7,
+          "minTextGap": 7.438345900814855,
+          "crossings": 0.0,
+          "bends": 1.0,
+          "wireLength": 145.0,
+          "labelsCount": 0,
+          "s20": {
+            "perPart": {
+              "R1": {
+                "bodyBboxSchematicYUp": [
+                  199.5,
+                  495.5,
+                  220.5,
+                  504.5
+                ],
+                "partOrigin": [
+                  210.0,
+                  500.0
+                ],
+                "partRotation": 0.0,
+                "refCount": 1,
+                "valCount": 1,
+                "refText": "R1",
+                "refAnchorSchematicYUp": [
+                  204.56779057591623,
+                  510.0
+                ],
+                "refBboxSchematicYUp": [
+                  200.0,
+                  505.0,
+                  209.136,
+                  515.0
+                ],
+                "valText": "1k",
+                "valAnchorSchematicYUp": [
+                  203.77432460732985,
+                  490.0
+                ],
+                "valBboxSchematicYUp": [
+                  200.0,
+                  485.0,
+                  207.549,
+                  495.0
+                ],
+                "refSvgEquiv": {
+                  "x": 204.56779057591623,
+                  "y": -510.0,
+                  "bboxTopToBottom": [
+                    -515.0,
+                    -505.0
+                  ]
+                },
+                "valSvgEquiv": {
+                  "x": 203.77432460732985,
+                  "y": -490.0,
+                  "bboxTopToBottom": [
+                    -495.0,
+                    -485.0
+                  ]
+                },
+                "bodyTopYUp": 504.5,
+                "bodyBottomYUp": 495.5,
+                "bodyLeftX": 199.5,
+                "bodyRightX": 220.5,
+                "refBottomMinusBodyTop": 0.5,
+                "valTopMinusBodyBottom": -0.5,
+                "refDxLeft": 0.5,
+                "valDxLeft": 0.5,
+                "refRotation": 0.0,
+                "valRotation": 0.0,
+                "refAboveBodyTop": true,
+                "valBelowBodyBottom": true,
+                "refNearLeft": true,
+                "valNearLeft": true,
+                "rotZero": true,
+                "notRightColumn": true,
+                "s20OK": true
+              },
+              "R2": {
+                "bodyBboxSchematicYUp": [
+                  259.5,
+                  495.5,
+                  280.5,
+                  504.5
+                ],
+                "partOrigin": [
+                  270.0,
+                  500.0
+                ],
+                "partRotation": 0.0,
+                "refCount": 1,
+                "valCount": 1,
+                "refText": "R2",
+                "refAnchorSchematicYUp": [
+                  264.5677905759162,
+                  510.0
+                ],
+                "refBboxSchematicYUp": [
+                  260.0,
+                  505.0,
+                  269.136,
+                  515.0
+                ],
+                "valText": "1k",
+                "valAnchorSchematicYUp": [
+                  263.77432460732985,
+                  490.0
+                ],
+                "valBboxSchematicYUp": [
+                  260.0,
+                  485.0,
+                  267.549,
+                  495.0
+                ],
+                "refSvgEquiv": {
+                  "x": 264.5677905759162,
+                  "y": -510.0,
+                  "bboxTopToBottom": [
+                    -515.0,
+                    -505.0
+                  ]
+                },
+                "valSvgEquiv": {
+                  "x": 263.77432460732985,
+                  "y": -490.0,
+                  "bboxTopToBottom": [
+                    -495.0,
+                    -485.0
+                  ]
+                },
+                "bodyTopYUp": 504.5,
+                "bodyBottomYUp": 495.5,
+                "bodyLeftX": 259.5,
+                "bodyRightX": 280.5,
+                "refBottomMinusBodyTop": 0.5,
+                "valTopMinusBodyBottom": -0.5,
+                "refDxLeft": 0.5,
+                "valDxLeft": 0.5,
+                "refRotation": 0.0,
+                "valRotation": 0.0,
+                "refAboveBodyTop": true,
+                "valBelowBodyBottom": true,
+                "refNearLeft": true,
+                "valNearLeft": true,
+                "rotZero": true,
+                "notRightColumn": true,
+                "s20OK": true
+              }
+            },
+            "textBodyOverlaps": [],
+            "textTextOverlaps": [],
+            "ok": true,
+            "failReasons": [],
+            "u1BodyBboxSchematicYUp": [
+              59.5,
+              479.5,
+              140.5,
+              515.5
+            ],
+            "u1BodyOverlapsAnyRefValue": false
+          },
+          "partsSummary": [
+            [
+              "R1",
+              210.0,
+              500.0,
+              0.0
+            ],
+            [
+              "R2",
+              270.0,
+              500.0,
+              0.0
+            ],
+            [
+              "U1",
+              100.0,
+              500.0,
+              0.0
+            ]
+          ],
+          "textsSummary": [
+            [
+              "R1",
+              "reference",
+              204.56779057591623,
+              510.0,
+              [
+                200.0,
+                505.0,
+                209.13558115183247,
+                515.0
+              ],
+              0.0
+            ],
+            [
+              "R1",
+              "value",
+              203.77432460732985,
+              490.0,
+              [
+                200.0,
+                485.0,
+                207.5486492146597,
+                495.0
+              ],
+              0.0
+            ],
+            [
+              "R2",
+              "reference",
+              264.5677905759162,
+              510.0,
+              [
+                260.0,
+                505.0,
+                269.13558115183247,
+                515.0
+              ],
+              0.0
+            ],
+            [
+              "R2",
+              "value",
+              263.77432460732985,
+              490.0,
+              [
+                260.0,
+                485.0,
+                267.5486492146597,
+                495.0
+              ],
+              0.0
+            ],
+            [
+              "U1",
+              "reference",
+              62.867790575916224,
+              524.5,
+              [
+                58.3,
+                519.5,
+                67.43558115183245,
+                529.5
+              ],
+              0.0
+            ],
+            [
+              "U1",
+              "value",
+              68.63292844677139,
+              464.5,
+              [
+                58.3,
+                459.5,
+                78.96585689354276,
+                469.5
+              ],
+              0.0
+            ]
+          ]
+        }
+      ],
+      "compileP44Lines": [
+        "  delivery: UNVERIFIED — route automatic, visual review required (single-module candidate 0; compile ok is not an acceptance)",
+        "  P44-P1 unverified: host-pin groups — 3 part(s), 5 segment(s), flags GND=2, VCC_5V=1; counts cannot prove a functional group",
+        "  P44-P2 unverified: flag clusters — flags GND=2, VCC_5V=1, 0 labelled net(s); counts cannot prove co-membership",
+        "  P44-P3 unverified: 5 segment(s), path 145, direct 145, max excess 0 (VCC_5V segment 0); a necessary detour is not a gratuitous one",
+        "  P44-P4 unverified: origin span [170, 0] over 3 part(s); diagnostic, not a threshold"
+      ],
+      "compOutDir": "E:\\boardwise\\evidence\\d2-p07-native\\r2_sweep_C_native_row270_previews"
+    },
+    {
+      "name": "D_legacy_only_U1_lock",
+      "nativeMode": false,
+      "userLocks": [
+        {
+          "partId": "U1",
+          "x": 100.0,
+          "y": 500.0,
+          "rotation": 0.0
+        }
+      ],
+      "spec": {
+        "kind": "boardwise-presentation-spec",
+        "specVersion": 1,
+        "grammarRef": "mixed-island",
+        "sidePreferences": {
+          "input": "left",
+          "output": "right",
+          "power": "left",
+          "gnd": "bottom"
+        },
+        "labelPolicy": {
+          "highFanout": "wire"
+        },
+        "modules": [
+          {
+            "id": "hall_out",
+            "core": "U1",
+            "parts": [
+              "U1",
+              "R1",
+              "R2"
+            ]
+          }
+        ],
+        "mainPaths": [
+          {
+            "id": "vout_main",
+            "chain": [
+              "part:U1",
+              "net:OUT",
+              "part:R1",
+              "net:MID",
+              "part:R2"
+            ]
+          }
+        ],
+        "userLocks": [
+          {
+            "partId": "U1",
+            "x": 100.0,
+            "y": 500.0,
+            "rotation": 0.0
+          }
+        ],
+        "flagShareGroups": [
+          {
+            "net": "GND",
+            "groups": [
+              [
+                "U1.2"
+              ],
+              [
+                "R2.2"
+              ]
+            ]
+          }
+        ]
+      },
+      "compileOk": true,
+      "compileExitCode": 0,
+      "compileReportFile": "r2_compile_report_D_legacy_only_U1_lock.json",
+      "cleanIndices": [],
+      "candidates": [
+        {
+          "candidateIndex": 0,
+          "geometrySha256": "c7596ee3cf5d7478c11d158e447b9a774499db98518b2aba65441a86756064f7",
+          "layoutFile": "E:\\boardwise\\evidence\\d2-p07-native\\r2_sweep_D_legacy_only_U1_lock_previews\\cand1.layout.json",
+          "layoutFileName": "cand1.layout.json",
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": false,
+          "hardViolationCount": 0,
+          "hardViolationsSample": [],
+          "grammarFindingCount": 0,
+          "s22Defects": [
+            "axis: R2.2 net=GND tip=(100.0, 415.0) outward=(-1.0, 0.0); turned at the toe to (0.0, -25.0)"
+          ],
+          "partitionOK": true,
+          "midPrivateOK": true,
+          "midGroup": [
+            "R1.2",
+            "R2.1"
+          ],
+          "wiredPinCount": 7,
+          "minTextGap": 0.0,
+          "crossings": 0.0,
+          "bends": 3.0,
+          "wireLength": 135.0,
+          "labelsCount": 0,
+          "s20": {
+            "perPart": {
+              "R1": {
+                "bodyBboxSchematicYUp": [
+                  150.5,
+                  434.5,
+                  159.5,
+                  455.5
+                ],
+                "partOrigin": [
+                  155.0,
+                  445.0
+                ],
+                "partRotation": 270.0,
+                "refCount": 1,
+                "valCount": 1,
+                "refText": "R1",
+                "refAnchorSchematicYUp": [
+                  169.56779057591623,
+                  450.0
+                ],
+                "refBboxSchematicYUp": [
+                  165.0,
+                  445.0,
+                  174.136,
+                  455.0
+                ],
+                "valText": "1k",
+                "valAnchorSchematicYUp": [
+                  168.77432460732985,
+                  440.0
+                ],
+                "valBboxSchematicYUp": [
+                  165.0,
+                  435.0,
+                  172.549,
+                  445.0
+                ],
+                "refSvgEquiv": {
+                  "x": 169.56779057591623,
+                  "y": -450.0,
+                  "bboxTopToBottom": [
+                    -455.0,
+                    -445.0
+                  ]
+                },
+                "valSvgEquiv": {
+                  "x": 168.77432460732985,
+                  "y": -440.0,
+                  "bboxTopToBottom": [
+                    -445.0,
+                    -435.0
+                  ]
+                },
+                "bodyTopYUp": 455.5,
+                "bodyBottomYUp": 434.5,
+                "bodyLeftX": 150.5,
+                "bodyRightX": 159.5,
+                "refBottomMinusBodyTop": -10.5,
+                "valTopMinusBodyBottom": 10.5,
+                "refDxLeft": 14.5,
+                "valDxLeft": 14.5,
+                "refRotation": 0.0,
+                "valRotation": 0.0,
+                "refAboveBodyTop": false,
+                "valBelowBodyBottom": false,
+                "refNearLeft": false,
+                "valNearLeft": false,
+                "rotZero": true,
+                "notRightColumn": false,
+                "s20OK": false
+              },
+              "R2": {
+                "bodyBboxSchematicYUp": [
+                  109.5,
+                  410.5,
+                  130.5,
+                  419.5
+                ],
+                "partOrigin": [
+                  120.0,
+                  415.0
+                ],
+                "partRotation": 0.0,
+                "refCount": 1,
+                "valCount": 1,
+                "refText": "R2",
+                "refAnchorSchematicYUp": [
+                  114.56779057591623,
+                  425.0
+                ],
+                "refBboxSchematicYUp": [
+                  110.0,
+                  420.0,
+                  119.136,
+                  430.0
+                ],
+                "valText": "1k",
+                "valAnchorSchematicYUp": [
+                  113.77432460732985,
+                  405.0
+                ],
+                "valBboxSchematicYUp": [
+                  110.0,
+                  400.0,
+                  117.549,
+                  410.0
+                ],
+                "refSvgEquiv": {
+                  "x": 114.56779057591623,
+                  "y": -425.0,
+                  "bboxTopToBottom": [
+                    -430.0,
+                    -420.0
+                  ]
+                },
+                "valSvgEquiv": {
+                  "x": 113.77432460732985,
+                  "y": -405.0,
+                  "bboxTopToBottom": [
+                    -410.0,
+                    -400.0
+                  ]
+                },
+                "bodyTopYUp": 419.5,
+                "bodyBottomYUp": 410.5,
+                "bodyLeftX": 109.5,
+                "bodyRightX": 130.5,
+                "refBottomMinusBodyTop": 0.5,
+                "valTopMinusBodyBottom": -0.5,
+                "refDxLeft": 0.5,
+                "valDxLeft": 0.5,
+                "refRotation": 0.0,
+                "valRotation": 0.0,
+                "refAboveBodyTop": true,
+                "valBelowBodyBottom": true,
+                "refNearLeft": true,
+                "valNearLeft": true,
+                "rotZero": true,
+                "notRightColumn": true,
+                "s20OK": true
+              }
+            },
+            "textBodyOverlaps": [],
+            "textTextOverlaps": [],
+            "ok": false,
+            "failReasons": [
+              "R1 S-20 failed"
+            ],
+            "u1BodyBboxSchematicYUp": [
+              59.5,
+              479.5,
+              140.5,
+              515.5
+            ],
+            "u1BodyOverlapsAnyRefValue": false
+          },
+          "partsSummary": [
+            [
+              "R1",
+              155.0,
+              445.0,
+              270.0
+            ],
+            [
+              "R2",
+              120.0,
+              415.0,
+              0.0
+            ],
+            [
+              "U1",
+              100.0,
+              500.0,
+              0.0
+            ]
+          ],
+          "textsSummary": [
+            [
+              "R1",
+              "reference",
+              169.56779057591623,
+              450.0,
+              [
+                165.0,
+                445.0,
+                174.13558115183247,
+                455.0
+              ],
+              0.0
+            ],
+            [
+              "R1",
+              "value",
+              168.77432460732985,
+              440.0,
+              [
+                165.0,
+                435.0,
+                172.5486492146597,
+                445.0
+              ],
+              0.0
+            ],
+            [
+              "R2",
+              "reference",
+              114.56779057591623,
+              425.0,
+              [
+                110.0,
+                420.0,
+                119.13558115183247,
+                430.0
+              ],
+              0.0
+            ],
+            [
+              "R2",
+              "value",
+              113.77432460732985,
+              405.0,
+              [
+                110.0,
+                400.0,
+                117.54864921465969,
+                410.0
+              ],
+              0.0
+            ],
+            [
+              "U1",
+              "reference",
+              62.867790575916224,
+              524.5,
+              [
+                58.3,
+                519.5,
+                67.43558115183245,
+                529.5
+              ],
+              0.0
+            ],
+            [
+              "U1",
+              "value",
+              68.63292844677139,
+              464.5,
+              [
+                58.3,
+                459.5,
+                78.96585689354276,
+                469.5
+              ],
+              0.0
+            ]
+          ]
+        }
+      ],
+      "compileP44Lines": [
+        "  delivery: UNVERIFIED — route automatic, visual review required (single-module candidate 0; compile ok is not an acceptance)",
+        "  P44-P1 unverified: host-pin groups — 3 part(s), 5 segment(s), flags GND=2, VCC_5V=1; counts cannot prove a functional group",
+        "  P44-P2 unverified: flag clusters — flags GND=2, VCC_5V=1, 0 labelled net(s); counts cannot prove co-membership",
+        "  P44-P3 unverified: 5 segment(s), path 135, direct 135, max excess 0 (VCC_5V segment 0); a necessary detour is not a gratuitous one",
+        "  P44-P4 unverified: origin span [55, 85] over 3 part(s); diagnostic, not a threshold"
+      ],
+      "compOutDir": "E:\\boardwise\\evidence\\d2-p07-native\\r2_sweep_D_legacy_only_U1_lock_previews"
+    },
+    {
+      "name": "G_legacy_row290",
+      "nativeMode": false,
+      "userLocks": [
+        {
+          "partId": "U1",
+          "x": 100.0,
+          "y": 500.0,
+          "rotation": 0.0
+        },
+        {
+          "partId": "R1",
+          "x": 210.0,
+          "y": 500.0,
+          "rotation": 0.0
+        },
+        {
+          "partId": "R2",
+          "x": 290.0,
+          "y": 500.0,
+          "rotation": 0.0
+        }
+      ],
+      "spec": {
+        "kind": "boardwise-presentation-spec",
+        "specVersion": 1,
+        "grammarRef": "mixed-island",
+        "sidePreferences": {
+          "input": "left",
+          "output": "right",
+          "power": "left",
+          "gnd": "bottom"
+        },
+        "labelPolicy": {
+          "highFanout": "wire"
+        },
+        "modules": [
+          {
+            "id": "hall_out",
+            "core": "U1",
+            "parts": [
+              "U1",
+              "R1",
+              "R2"
+            ]
+          }
+        ],
+        "mainPaths": [
+          {
+            "id": "vout_main",
+            "chain": [
+              "part:U1",
+              "net:OUT",
+              "part:R1",
+              "net:MID",
+              "part:R2"
+            ]
+          }
+        ],
+        "userLocks": [
+          {
+            "partId": "U1",
+            "x": 100.0,
+            "y": 500.0,
+            "rotation": 0.0
+          },
+          {
+            "partId": "R1",
+            "x": 210.0,
+            "y": 500.0,
+            "rotation": 0.0
+          },
+          {
+            "partId": "R2",
+            "x": 290.0,
+            "y": 500.0,
+            "rotation": 0.0
+          }
+        ],
+        "flagShareGroups": [
+          {
+            "net": "GND",
+            "groups": [
+              [
+                "U1.2"
+              ],
+              [
+                "R2.2"
+              ]
+            ]
+          }
+        ]
+      },
+      "compileOk": true,
+      "compileExitCode": 0,
+      "compileReportFile": "r2_compile_report_G_legacy_row290.json",
+      "cleanIndices": [],
+      "candidates": [
+        {
+          "candidateIndex": 0,
+          "geometrySha256": "072660747fea382879e4faf13f1419aac32761f4987ae031e5c3213a70ec177b",
+          "layoutFile": "E:\\boardwise\\evidence\\d2-p07-native\\r2_sweep_G_legacy_row290_previews\\cand1.layout.json",
+          "layoutFileName": "cand1.layout.json",
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true,
+          "hardViolationCount": 0,
+          "hardViolationsSample": [],
+          "grammarFindingCount": 0,
+          "s22Defects": [
+            "axis: R2.2 net=GND tip=(310.0, 500.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+          ],
+          "partitionOK": true,
+          "midPrivateOK": true,
+          "midGroup": [
+            "R1.2",
+            "R2.1"
+          ],
+          "wiredPinCount": 7,
+          "minTextGap": 7.438345900814855,
+          "crossings": 0.0,
+          "bends": 1.0,
+          "wireLength": 165.0,
+          "labelsCount": 0,
+          "s20": {
+            "perPart": {
+              "R1": {
+                "bodyBboxSchematicYUp": [
+                  199.5,
+                  495.5,
+                  220.5,
+                  504.5
+                ],
+                "partOrigin": [
+                  210.0,
+                  500.0
+                ],
+                "partRotation": 0.0,
+                "refCount": 1,
+                "valCount": 1,
+                "refText": "R1",
+                "refAnchorSchematicYUp": [
+                  204.56779057591623,
+                  510.0
+                ],
+                "refBboxSchematicYUp": [
+                  200.0,
+                  505.0,
+                  209.136,
+                  515.0
+                ],
+                "valText": "1k",
+                "valAnchorSchematicYUp": [
+                  203.77432460732985,
+                  490.0
+                ],
+                "valBboxSchematicYUp": [
+                  200.0,
+                  485.0,
+                  207.549,
+                  495.0
+                ],
+                "refSvgEquiv": {
+                  "x": 204.56779057591623,
+                  "y": -510.0,
+                  "bboxTopToBottom": [
+                    -515.0,
+                    -505.0
+                  ]
+                },
+                "valSvgEquiv": {
+                  "x": 203.77432460732985,
+                  "y": -490.0,
+                  "bboxTopToBottom": [
+                    -495.0,
+                    -485.0
+                  ]
+                },
+                "bodyTopYUp": 504.5,
+                "bodyBottomYUp": 495.5,
+                "bodyLeftX": 199.5,
+                "bodyRightX": 220.5,
+                "refBottomMinusBodyTop": 0.5,
+                "valTopMinusBodyBottom": -0.5,
+                "refDxLeft": 0.5,
+                "valDxLeft": 0.5,
+                "refRotation": 0.0,
+                "valRotation": 0.0,
+                "refAboveBodyTop": true,
+                "valBelowBodyBottom": true,
+                "refNearLeft": true,
+                "valNearLeft": true,
+                "rotZero": true,
+                "notRightColumn": true,
+                "s20OK": true
+              },
+              "R2": {
+                "bodyBboxSchematicYUp": [
+                  279.5,
+                  495.5,
+                  300.5,
+                  504.5
+                ],
+                "partOrigin": [
+                  290.0,
+                  500.0
+                ],
+                "partRotation": 0.0,
+                "refCount": 1,
+                "valCount": 1,
+                "refText": "R2",
+                "refAnchorSchematicYUp": [
+                  284.5677905759162,
+                  510.0
+                ],
+                "refBboxSchematicYUp": [
+                  280.0,
+                  505.0,
+                  289.136,
+                  515.0
+                ],
+                "valText": "1k",
+                "valAnchorSchematicYUp": [
+                  283.77432460732985,
+                  490.0
+                ],
+                "valBboxSchematicYUp": [
+                  280.0,
+                  485.0,
+                  287.549,
+                  495.0
+                ],
+                "refSvgEquiv": {
+                  "x": 284.5677905759162,
+                  "y": -510.0,
+                  "bboxTopToBottom": [
+                    -515.0,
+                    -505.0
+                  ]
+                },
+                "valSvgEquiv": {
+                  "x": 283.77432460732985,
+                  "y": -490.0,
+                  "bboxTopToBottom": [
+                    -495.0,
+                    -485.0
+                  ]
+                },
+                "bodyTopYUp": 504.5,
+                "bodyBottomYUp": 495.5,
+                "bodyLeftX": 279.5,
+                "bodyRightX": 300.5,
+                "refBottomMinusBodyTop": 0.5,
+                "valTopMinusBodyBottom": -0.5,
+                "refDxLeft": 0.5,
+                "valDxLeft": 0.5,
+                "refRotation": 0.0,
+                "valRotation": 0.0,
+                "refAboveBodyTop": true,
+                "valBelowBodyBottom": true,
+                "refNearLeft": true,
+                "valNearLeft": true,
+                "rotZero": true,
+                "notRightColumn": true,
+                "s20OK": true
+              }
+            },
+            "textBodyOverlaps": [],
+            "textTextOverlaps": [],
+            "ok": true,
+            "failReasons": [],
+            "u1BodyBboxSchematicYUp": [
+              59.5,
+              479.5,
+              140.5,
+              515.5
+            ],
+            "u1BodyOverlapsAnyRefValue": false
+          },
+          "partsSummary": [
+            [
+              "R1",
+              210.0,
+              500.0,
+              0.0
+            ],
+            [
+              "R2",
+              290.0,
+              500.0,
+              0.0
+            ],
+            [
+              "U1",
+              100.0,
+              500.0,
+              0.0
+            ]
+          ],
+          "textsSummary": [
+            [
+              "R1",
+              "reference",
+              204.56779057591623,
+              510.0,
+              [
+                200.0,
+                505.0,
+                209.13558115183247,
+                515.0
+              ],
+              0.0
+            ],
+            [
+              "R1",
+              "value",
+              203.77432460732985,
+              490.0,
+              [
+                200.0,
+                485.0,
+                207.5486492146597,
+                495.0
+              ],
+              0.0
+            ],
+            [
+              "R2",
+              "reference",
+              284.5677905759162,
+              510.0,
+              [
+                280.0,
+                505.0,
+                289.13558115183247,
+                515.0
+              ],
+              0.0
+            ],
+            [
+              "R2",
+              "value",
+              283.77432460732985,
+              490.0,
+              [
+                280.0,
+                485.0,
+                287.5486492146597,
+                495.0
+              ],
+              0.0
+            ],
+            [
+              "U1",
+              "reference",
+              62.867790575916224,
+              524.5,
+              [
+                58.3,
+                519.5,
+                67.43558115183245,
+                529.5
+              ],
+              0.0
+            ],
+            [
+              "U1",
+              "value",
+              68.63292844677139,
+              464.5,
+              [
+                58.3,
+                459.5,
+                78.96585689354276,
+                469.5
+              ],
+              0.0
+            ]
+          ]
+        }
+      ],
+      "compileP44Lines": [
+        "  delivery: UNVERIFIED — route automatic, visual review required (single-module candidate 0; compile ok is not an acceptance)",
+        "  P44-P1 unverified: host-pin groups — 3 part(s), 5 segment(s), flags GND=2, VCC_5V=1; counts cannot prove a functional group",
+        "  P44-P2 unverified: flag clusters — flags GND=2, VCC_5V=1, 0 labelled net(s); counts cannot prove co-membership",
+        "  P44-P3 unverified: 5 segment(s), path 165, direct 165, max excess 0 (VCC_5V segment 0); a necessary detour is not a gratuitous one",
+        "  P44-P4 unverified: origin span [190, 0] over 3 part(s); diagnostic, not a threshold"
+      ],
+      "compOutDir": "E:\\boardwise\\evidence\\d2-p07-native\\r2_sweep_G_legacy_row290_previews"
+    },
+    {
+      "name": "H_native_row290",
+      "nativeMode": true,
+      "userLocks": [
+        {
+          "partId": "U1",
+          "x": 100.0,
+          "y": 500.0,
+          "rotation": 0.0
+        },
+        {
+          "partId": "R1",
+          "x": 210.0,
+          "y": 500.0,
+          "rotation": 0.0
+        },
+        {
+          "partId": "R2",
+          "x": 290.0,
+          "y": 500.0,
+          "rotation": 0.0
+        }
+      ],
+      "spec": {
+        "kind": "boardwise-presentation-spec",
+        "specVersion": 1,
+        "grammarRef": "mixed-island",
+        "textPlacement": "native-attr",
+        "sidePreferences": {
+          "input": "left",
+          "output": "right",
+          "power": "left",
+          "gnd": "bottom"
+        },
+        "labelPolicy": {
+          "highFanout": "wire"
+        },
+        "modules": [
+          {
+            "id": "hall_out",
+            "core": "U1",
+            "parts": [
+              "U1",
+              "R1",
+              "R2"
+            ]
+          }
+        ],
+        "mainPaths": [
+          {
+            "id": "vout_main",
+            "chain": [
+              "part:U1",
+              "net:OUT",
+              "part:R1",
+              "net:MID",
+              "part:R2"
+            ]
+          }
+        ],
+        "userLocks": [
+          {
+            "partId": "U1",
+            "x": 100.0,
+            "y": 500.0,
+            "rotation": 0.0
+          },
+          {
+            "partId": "R1",
+            "x": 210.0,
+            "y": 500.0,
+            "rotation": 0.0
+          },
+          {
+            "partId": "R2",
+            "x": 290.0,
+            "y": 500.0,
+            "rotation": 0.0
+          }
+        ],
+        "flagShareGroups": [
+          {
+            "net": "GND",
+            "groups": [
+              [
+                "U1.2"
+              ],
+              [
+                "R2.2"
+              ]
+            ]
+          }
+        ]
+      },
+      "compileOk": true,
+      "compileExitCode": 0,
+      "compileReportFile": "r2_compile_report_H_native_row290.json",
+      "cleanIndices": [],
+      "candidates": [
+        {
+          "candidateIndex": 0,
+          "geometrySha256": "0c560d6dc2833c1566f6ed7f2c7dc9ce8703c6ac0e8504ff5c3c4792cb026a0e",
+          "layoutFile": "E:\\boardwise\\evidence\\d2-p07-native\\r2_sweep_H_native_row290_previews\\cand1.layout.json",
+          "layoutFileName": "cand1.layout.json",
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true,
+          "hardViolationCount": 0,
+          "hardViolationsSample": [],
+          "grammarFindingCount": 0,
+          "s22Defects": [
+            "axis: R2.2 net=GND tip=(310.0, 500.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+          ],
+          "partitionOK": true,
+          "midPrivateOK": true,
+          "midGroup": [
+            "R1.2",
+            "R2.1"
+          ],
+          "wiredPinCount": 7,
+          "minTextGap": 7.438345900814855,
+          "crossings": 0.0,
+          "bends": 1.0,
+          "wireLength": 165.0,
+          "labelsCount": 0,
+          "s20": {
+            "perPart": {
+              "R1": {
+                "bodyBboxSchematicYUp": [
+                  199.5,
+                  495.5,
+                  220.5,
+                  504.5
+                ],
+                "partOrigin": [
+                  210.0,
+                  500.0
+                ],
+                "partRotation": 0.0,
+                "refCount": 1,
+                "valCount": 1,
+                "refText": "R1",
+                "refAnchorSchematicYUp": [
+                  204.56779057591623,
+                  510.0
+                ],
+                "refBboxSchematicYUp": [
+                  200.0,
+                  505.0,
+                  209.136,
+                  515.0
+                ],
+                "valText": "1k",
+                "valAnchorSchematicYUp": [
+                  203.77432460732985,
+                  490.0
+                ],
+                "valBboxSchematicYUp": [
+                  200.0,
+                  485.0,
+                  207.549,
+                  495.0
+                ],
+                "refSvgEquiv": {
+                  "x": 204.56779057591623,
+                  "y": -510.0,
+                  "bboxTopToBottom": [
+                    -515.0,
+                    -505.0
+                  ]
+                },
+                "valSvgEquiv": {
+                  "x": 203.77432460732985,
+                  "y": -490.0,
+                  "bboxTopToBottom": [
+                    -495.0,
+                    -485.0
+                  ]
+                },
+                "bodyTopYUp": 504.5,
+                "bodyBottomYUp": 495.5,
+                "bodyLeftX": 199.5,
+                "bodyRightX": 220.5,
+                "refBottomMinusBodyTop": 0.5,
+                "valTopMinusBodyBottom": -0.5,
+                "refDxLeft": 0.5,
+                "valDxLeft": 0.5,
+                "refRotation": 0.0,
+                "valRotation": 0.0,
+                "refAboveBodyTop": true,
+                "valBelowBodyBottom": true,
+                "refNearLeft": true,
+                "valNearLeft": true,
+                "rotZero": true,
+                "notRightColumn": true,
+                "s20OK": true
+              },
+              "R2": {
+                "bodyBboxSchematicYUp": [
+                  279.5,
+                  495.5,
+                  300.5,
+                  504.5
+                ],
+                "partOrigin": [
+                  290.0,
+                  500.0
+                ],
+                "partRotation": 0.0,
+                "refCount": 1,
+                "valCount": 1,
+                "refText": "R2",
+                "refAnchorSchematicYUp": [
+                  284.5677905759162,
+                  510.0
+                ],
+                "refBboxSchematicYUp": [
+                  280.0,
+                  505.0,
+                  289.136,
+                  515.0
+                ],
+                "valText": "1k",
+                "valAnchorSchematicYUp": [
+                  283.77432460732985,
+                  490.0
+                ],
+                "valBboxSchematicYUp": [
+                  280.0,
+                  485.0,
+                  287.549,
+                  495.0
+                ],
+                "refSvgEquiv": {
+                  "x": 284.5677905759162,
+                  "y": -510.0,
+                  "bboxTopToBottom": [
+                    -515.0,
+                    -505.0
+                  ]
+                },
+                "valSvgEquiv": {
+                  "x": 283.77432460732985,
+                  "y": -490.0,
+                  "bboxTopToBottom": [
+                    -495.0,
+                    -485.0
+                  ]
+                },
+                "bodyTopYUp": 504.5,
+                "bodyBottomYUp": 495.5,
+                "bodyLeftX": 279.5,
+                "bodyRightX": 300.5,
+                "refBottomMinusBodyTop": 0.5,
+                "valTopMinusBodyBottom": -0.5,
+                "refDxLeft": 0.5,
+                "valDxLeft": 0.5,
+                "refRotation": 0.0,
+                "valRotation": 0.0,
+                "refAboveBodyTop": true,
+                "valBelowBodyBottom": true,
+                "refNearLeft": true,
+                "valNearLeft": true,
+                "rotZero": true,
+                "notRightColumn": true,
+                "s20OK": true
+              }
+            },
+            "textBodyOverlaps": [],
+            "textTextOverlaps": [],
+            "ok": true,
+            "failReasons": [],
+            "u1BodyBboxSchematicYUp": [
+              59.5,
+              479.5,
+              140.5,
+              515.5
+            ],
+            "u1BodyOverlapsAnyRefValue": false
+          },
+          "partsSummary": [
+            [
+              "R1",
+              210.0,
+              500.0,
+              0.0
+            ],
+            [
+              "R2",
+              290.0,
+              500.0,
+              0.0
+            ],
+            [
+              "U1",
+              100.0,
+              500.0,
+              0.0
+            ]
+          ],
+          "textsSummary": [
+            [
+              "R1",
+              "reference",
+              204.56779057591623,
+              510.0,
+              [
+                200.0,
+                505.0,
+                209.13558115183247,
+                515.0
+              ],
+              0.0
+            ],
+            [
+              "R1",
+              "value",
+              203.77432460732985,
+              490.0,
+              [
+                200.0,
+                485.0,
+                207.5486492146597,
+                495.0
+              ],
+              0.0
+            ],
+            [
+              "R2",
+              "reference",
+              284.5677905759162,
+              510.0,
+              [
+                280.0,
+                505.0,
+                289.13558115183247,
+                515.0
+              ],
+              0.0
+            ],
+            [
+              "R2",
+              "value",
+              283.77432460732985,
+              490.0,
+              [
+                280.0,
+                485.0,
+                287.5486492146597,
+                495.0
+              ],
+              0.0
+            ],
+            [
+              "U1",
+              "reference",
+              62.867790575916224,
+              524.5,
+              [
+                58.3,
+                519.5,
+                67.43558115183245,
+                529.5
+              ],
+              0.0
+            ],
+            [
+              "U1",
+              "value",
+              68.63292844677139,
+              464.5,
+              [
+                58.3,
+                459.5,
+                78.96585689354276,
+                469.5
+              ],
+              0.0
+            ]
+          ]
+        }
+      ],
+      "compileP44Lines": [
+        "  delivery: UNVERIFIED — route automatic, visual review required (single-module candidate 0; compile ok is not an acceptance)",
+        "  P44-P1 unverified: host-pin groups — 3 part(s), 5 segment(s), flags GND=2, VCC_5V=1; counts cannot prove a functional group",
+        "  P44-P2 unverified: flag clusters — flags GND=2, VCC_5V=1, 0 labelled net(s); counts cannot prove co-membership",
+        "  P44-P3 unverified: 5 segment(s), path 165, direct 165, max excess 0 (VCC_5V segment 0); a necessary detour is not a gratuitous one",
+        "  P44-P4 unverified: origin span [190, 0] over 3 part(s); diagnostic, not a threshold"
+      ],
+      "compOutDir": "E:\\boardwise\\evidence\\d2-p07-native\\r2_sweep_H_native_row290_previews"
+    }
+  ]
+}

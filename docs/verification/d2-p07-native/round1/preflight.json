@@ -1,0 +1,222 @@
+{
+  "schema": "boardwise.draw-preflight/1",
+  "command": "preflight",
+  "ok": true,
+  "checks": [
+    {
+      "id": "versions",
+      "ok": true,
+      "detail": "daemon 0.6.9-rc.2, connector 0.6.4"
+    },
+    {
+      "id": "project",
+      "ok": true,
+      "detail": "/test v4 (1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b)"
+    },
+    {
+      "id": "identity",
+      "ok": true,
+      "detail": "the editor's focus layers agree"
+    },
+    {
+      "id": "write-authorization",
+      "ok": true,
+      "detail": "/test v4 is in the CLI process policy (daemon-default); daemon policy is re-checked by apply"
+    },
+    {
+      "id": "page-identity",
+      "ok": true,
+      "detail": "P18 (2e2aa107ff1f4ba7)"
+    },
+    {
+      "id": "page-size",
+      "ok": true,
+      "detail": "Width x Height = 1170 x 825 (box 0,0,1170,825); 1 title-block keep-out(s)"
+    },
+    {
+      "id": "project-pool",
+      "ok": true,
+      "detail": "100 designator(s): the page (0 designator(s)) ∪ the project export (100 more)"
+    },
+    {
+      "id": "next-command",
+      "ok": true,
+      "detail": "compile is the next step; its --page-box is the live sheet above"
+    }
+  ],
+  "problems": [],
+  "pageUuid": "2e2aa107ff1f4ba7",
+  "projectUuid": "1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b",
+  "projectName": "/test v4",
+  "pageBox": [
+    0.0,
+    0.0,
+    1170.0,
+    825.0
+  ],
+  "keepouts": [
+    [
+      460.0,
+      10.0,
+      1160.0,
+      190.0
+    ]
+  ],
+  "sheetAttrs": {
+    "Page Size": "A4",
+    "Border": "1",
+    "Title Block Position": "3",
+    "Size": "A4",
+    "Width": "1170",
+    "Height": "825",
+    "Region Start": "1",
+    "X Region Count": "6",
+    "Y Region Count": "4",
+    "Blade Width": "10",
+    "Title Block": "1"
+  },
+  "pool": [
+    "ANT1",
+    "C1",
+    "C2",
+    "C3",
+    "C4",
+    "C5",
+    "C6",
+    "C8",
+    "CCAM501",
+    "CVBUS501",
+    "C_AMP2",
+    "C_BLDOIN",
+    "C_PWROK",
+    "C_RF1",
+    "C_VMID",
+    "C_VSYS1",
+    "C_X1",
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "DUSB501",
+    "D_CLAMP",
+    "D_USB",
+    "F1",
+    "F501",
+    "J1",
+    "J2",
+    "JBAT501",
+    "JCAM501",
+    "J_CAM",
+    "J_EXT1",
+    "J_LCD",
+    "J_SD",
+    "L1",
+    "MIC1",
+    "NTC1",
+    "Q1",
+    "Q2",
+    "Q3",
+    "QBAT501",
+    "QUSB501",
+    "Q_BAT",
+    "Q_RST",
+    "R1",
+    "R10",
+    "R11",
+    "R12",
+    "R15",
+    "R16",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R6",
+    "R7",
+    "R8",
+    "R9",
+    "RBATG501",
+    "RBATGS501",
+    "RCAMSCL501",
+    "RCAMSDA501",
+    "RCC501",
+    "RCC502",
+    "RUSBG501",
+    "RUSBGS501",
+    "RVBUSLINK501",
+    "R_INP",
+    "R_PMUIRO",
+    "R_PMUSCL",
+    "R_RF",
+    "R_SD_CMD",
+    "R_TSPU",
+    "R_USBG",
+    "R_VBUSLINK",
+    "SPK1",
+    "SW_PWR",
+    "T1",
+    "T2",
+    "T3",
+    "TP1",
+    "U1",
+    "U10",
+    "U11",
+    "U12",
+    "U13",
+    "U14",
+    "U16",
+    "U17",
+    "U2",
+    "U3",
+    "U4",
+    "U5",
+    "U6",
+    "U7",
+    "U8",
+    "U9",
+    "USB501",
+    "Y1"
+  ],
+  "poolSource": "the page (0 designator(s)) ∪ the project export (100 more)",
+  "designators": [],
+  "layout": null,
+  "writeAuthorization": {
+    "variable": "BOARDWISE_WRITE_PROJECTS",
+    "raw": null,
+    "source": "daemon-default",
+    "effective": [
+      "test v4"
+    ],
+    "projectName": "/test v4",
+    "projectUuid": "1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b",
+    "provenForDaemon": false,
+    "note": "this is the policy of the current CLI process; the daemon reads the variable once at startup and no read action exposes its own copy, so `draw apply` re-checks the write guard at the first write"
+  },
+  "identity": {
+    "consistent": true,
+    "consistentBasis": "project-uuid",
+    "focusedProject": {
+      "projectUuid": "1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b",
+      "name": "/test v4",
+      "friendlyName": "test v4"
+    },
+    "activeDocument": {
+      "uuid": "2e2aa107ff1f4ba7",
+      "type": "page",
+      "tabId": "2e2aa107ff1f4ba7@1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b",
+      "projectUuid": "1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b",
+      "source": "dmt_SelectControl.getCurrentDocumentInfo",
+      "project": {
+        "projectUuid": "1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b",
+        "source": "dmt_SelectControl.getCurrentDocumentInfo (parentProjectUuid)"
+      }
+    }
+  },
+  "versions": {
+    "daemon": "0.6.9-rc.2",
+    "connector": "0.6.4",
+    "window": "inst-150619309-rikv787w"
+  },
+  "nextCommand": "boardwise draw compile --circuit <CIRCUIT.json> --presentation <PRESENTATION.json> --profiles <PROFILES.json> --preflight <PREFLIGHT.json> --page-box 0,0,1170,825",
+  "notes": []
+}

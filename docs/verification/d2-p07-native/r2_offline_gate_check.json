@@ -1,0 +1,401 @@
+{
+  "ok": false,
+  "compileOk": true,
+  "triedCount": 16,
+  "tried": [
+    {
+      "tag": "gnd_right_270",
+      "compileOk": true,
+      "clean": [],
+      "note": "removed partTexts; R2 rot=0 at (270.0,500.0); sidePreferences.gnd bottom->right",
+      "c0": {
+        "ok": false,
+        "baseMachineGatesOK": false,
+        "s20OK": true,
+        "s22Defects": [
+          "axis: R2.2 net=GND tip=(290.0, 500.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+        ],
+        "minTextGap": 7.438345900814855,
+        "hardViolationCount": 0,
+        "bends": 1.0,
+        "wireLength": 145.0,
+        "crossings": 0.0
+      },
+      "candSummaries": [
+        {
+          "candidateIndex": 0,
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true
+        }
+      ]
+    },
+    {
+      "tag": "gnd_right_290",
+      "compileOk": true,
+      "clean": [],
+      "note": "removed partTexts; R2 rot=0 at (290.0,500.0); sidePreferences.gnd bottom->right",
+      "c0": {
+        "ok": false,
+        "baseMachineGatesOK": false,
+        "s20OK": true,
+        "s22Defects": [
+          "axis: R2.2 net=GND tip=(310.0, 500.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+        ],
+        "minTextGap": 7.438345900814855,
+        "hardViolationCount": 0,
+        "bends": 1.0,
+        "wireLength": 165.0,
+        "crossings": 0.0
+      },
+      "candSummaries": [
+        {
+          "candidateIndex": 0,
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true
+        }
+      ]
+    },
+    {
+      "tag": "gnd_left_270",
+      "compileOk": true,
+      "clean": [],
+      "note": "removed partTexts; R2 rot=0 at (270.0,500.0); sidePreferences.gnd bottom->left",
+      "c0": {
+        "ok": false,
+        "baseMachineGatesOK": false,
+        "s20OK": true,
+        "s22Defects": [
+          "axis: R2.2 net=GND tip=(290.0, 500.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+        ],
+        "minTextGap": 7.438345900814855,
+        "hardViolationCount": 0,
+        "bends": 1.0,
+        "wireLength": 145.0,
+        "crossings": 0.0
+      },
+      "candSummaries": [
+        {
+          "candidateIndex": 0,
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true
+        }
+      ]
+    },
+    {
+      "tag": "gnd_left_290",
+      "compileOk": true,
+      "clean": [],
+      "note": "removed partTexts; R2 rot=0 at (290.0,500.0); sidePreferences.gnd bottom->left",
+      "c0": {
+        "ok": false,
+        "baseMachineGatesOK": false,
+        "s20OK": true,
+        "s22Defects": [
+          "axis: R2.2 net=GND tip=(310.0, 500.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+        ],
+        "minTextGap": 7.438345900814855,
+        "hardViolationCount": 0,
+        "bends": 1.0,
+        "wireLength": 165.0,
+        "crossings": 0.0
+      },
+      "candSummaries": [
+        {
+          "candidateIndex": 0,
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true
+        }
+      ]
+    },
+    {
+      "tag": "gnd_top_270",
+      "compileOk": true,
+      "clean": [],
+      "note": "removed partTexts; R2 rot=0 at (270.0,500.0); sidePreferences.gnd bottom->top",
+      "c0": {
+        "ok": false,
+        "baseMachineGatesOK": false,
+        "s20OK": true,
+        "s22Defects": [
+          "axis: R2.2 net=GND tip=(290.0, 500.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+        ],
+        "minTextGap": 7.438345900814855,
+        "hardViolationCount": 0,
+        "bends": 1.0,
+        "wireLength": 145.0,
+        "crossings": 0.0
+      },
+      "candSummaries": [
+        {
+          "candidateIndex": 0,
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true
+        }
+      ]
+    },
+    {
+      "tag": "gnd_top_290",
+      "compileOk": true,
+      "clean": [],
+      "note": "removed partTexts; R2 rot=0 at (290.0,500.0); sidePreferences.gnd bottom->top",
+      "c0": {
+        "ok": false,
+        "baseMachineGatesOK": false,
+        "s20OK": true,
+        "s22Defects": [
+          "axis: R2.2 net=GND tip=(310.0, 500.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+        ],
+        "minTextGap": 7.438345900814855,
+        "hardViolationCount": 0,
+        "bends": 1.0,
+        "wireLength": 165.0,
+        "crossings": 0.0
+      },
+      "candSummaries": [
+        {
+          "candidateIndex": 0,
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true
+        }
+      ]
+    },
+    {
+      "tag": "shareGND_270_500",
+      "compileOk": false,
+      "clean": [],
+      "note": "removed partTexts; R2 rot=0 at (270.0,500.0); flagShareGroups GND single group [U1.2,R2.2]",
+      "c0": null,
+      "candSummaries": []
+    },
+    {
+      "tag": "shareGND_290_500",
+      "compileOk": false,
+      "clean": [],
+      "note": "removed partTexts; R2 rot=0 at (290.0,500.0); flagShareGroups GND single group [U1.2,R2.2]",
+      "c0": null,
+      "candSummaries": []
+    },
+    {
+      "tag": "shareGND_270_470",
+      "compileOk": false,
+      "clean": [],
+      "note": "removed partTexts; R2 rot=0 at (270.0,470.0); flagShareGroups GND single group [U1.2,R2.2]",
+      "c0": null,
+      "candSummaries": []
+    },
+    {
+      "tag": "ul_250_480_230_550",
+      "compileOk": true,
+      "clean": [],
+      "note": "removed partTexts; userLocks R1=(250,480,rot0), R2=(230,550,rot0)",
+      "c0": {
+        "ok": false,
+        "baseMachineGatesOK": false,
+        "s20OK": true,
+        "s22Defects": [
+          "axis: R1.1 net=OUT tip=(230.0, 480.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 20.0)",
+          "axis: R1.2 net=MID tip=(270.0, 480.0) outward=(1.0, 0.0); turned at the toe to (0.0, 90.0)",
+          "axis: R2.1 net=MID tip=(210.0, 550.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 20.0)",
+          "axis: R2.2 net=GND tip=(250.0, 550.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+        ],
+        "minTextGap": 7.438345900814855,
+        "hardViolationCount": 0,
+        "bends": 4.0,
+        "wireLength": 355.0,
+        "crossings": 0.0
+      },
+      "candSummaries": [
+        {
+          "candidateIndex": 0,
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true
+        }
+      ]
+    },
+    {
+      "tag": "ul_270_480_250_550",
+      "compileOk": true,
+      "clean": [],
+      "note": "removed partTexts; userLocks R1=(270,480,rot0), R2=(250,550,rot0)",
+      "c0": {
+        "ok": false,
+        "baseMachineGatesOK": false,
+        "s20OK": true,
+        "s22Defects": [
+          "axis: R1.1 net=OUT tip=(250.0, 480.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 20.0)",
+          "axis: R1.2 net=MID tip=(290.0, 480.0) outward=(1.0, 0.0); turned at the toe to (0.0, 90.0)",
+          "axis: R2.1 net=MID tip=(230.0, 550.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 20.0)",
+          "axis: R2.2 net=GND tip=(270.0, 550.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+        ],
+        "minTextGap": 7.438345900814855,
+        "hardViolationCount": 0,
+        "bends": 4.0,
+        "wireLength": 375.0,
+        "crossings": 0.0
+      },
+      "candSummaries": [
+        {
+          "candidateIndex": 0,
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true
+        }
+      ]
+    },
+    {
+      "tag": "ul_250_500_230_565",
+      "compileOk": true,
+      "clean": [],
+      "note": "removed partTexts; userLocks R1=(250,500,rot0), R2=(230,565,rot0)",
+      "c0": {
+        "ok": false,
+        "baseMachineGatesOK": false,
+        "s20OK": true,
+        "s22Defects": [
+          "axis: R1.2 net=MID tip=(270.0, 500.0) outward=(1.0, 0.0); turned at the toe to (0.0, 85.0)",
+          "axis: R2.1 net=MID tip=(210.0, 565.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 20.0)",
+          "axis: R2.2 net=GND tip=(250.0, 565.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+        ],
+        "minTextGap": 5.5,
+        "hardViolationCount": 0,
+        "bends": 3.0,
+        "wireLength": 330.0,
+        "crossings": 0.0
+      },
+      "candSummaries": [
+        {
+          "candidateIndex": 0,
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true
+        }
+      ]
+    },
+    {
+      "tag": "ul_270_520_250_590",
+      "compileOk": true,
+      "clean": [],
+      "note": "removed partTexts; userLocks R1=(270,520,rot0), R2=(250,590,rot0)",
+      "c0": {
+        "ok": false,
+        "baseMachineGatesOK": false,
+        "s20OK": true,
+        "s22Defects": [
+          "axis: R1.1 net=OUT tip=(250.0, 520.0) outward=(-1.0, 0.0); turned at the toe to (0.0, -20.0)",
+          "axis: R1.2 net=MID tip=(290.0, 520.0) outward=(1.0, 0.0); turned at the toe to (0.0, 20.0)",
+          "axis: R2.1 net=MID tip=(230.0, 590.0) outward=(-1.0, 0.0); turned at the toe to (0.0, -50.0)",
+          "axis: R2.2 net=GND tip=(270.0, 590.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+        ],
+        "minTextGap": 7.438345900814855,
+        "hardViolationCount": 0,
+        "bends": 4.0,
+        "wireLength": 335.0,
+        "crossings": 0.0
+      },
+      "candSummaries": [
+        {
+          "candidateIndex": 0,
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true
+        }
+      ]
+    },
+    {
+      "tag": "ul_250_470_230_545",
+      "compileOk": true,
+      "clean": [],
+      "note": "removed partTexts; userLocks R1=(250,470,rot0), R2=(230,545,rot0)",
+      "c0": {
+        "ok": false,
+        "baseMachineGatesOK": false,
+        "s20OK": true,
+        "s22Defects": [
+          "axis: R1.1 net=OUT tip=(230.0, 470.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 30.0)",
+          "axis: R1.2 net=MID tip=(270.0, 470.0) outward=(1.0, 0.0); turned at the toe to (0.0, 95.0)",
+          "axis: R2.1 net=MID tip=(210.0, 545.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 20.0)",
+          "axis: R2.2 net=GND tip=(250.0, 545.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+        ],
+        "minTextGap": 7.438345900814855,
+        "hardViolationCount": 0,
+        "bends": 4.0,
+        "wireLength": 370.0,
+        "crossings": 0.0
+      },
+      "candSummaries": [
+        {
+          "candidateIndex": 0,
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true
+        }
+      ]
+    },
+    {
+      "tag": "ul_270_470_250_545",
+      "compileOk": true,
+      "clean": [],
+      "note": "removed partTexts; userLocks R1=(270,470,rot0), R2=(250,545,rot0)",
+      "c0": {
+        "ok": false,
+        "baseMachineGatesOK": false,
+        "s20OK": true,
+        "s22Defects": [
+          "axis: R1.1 net=OUT tip=(250.0, 470.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 30.0)",
+          "axis: R1.2 net=MID tip=(290.0, 470.0) outward=(1.0, 0.0); turned at the toe to (0.0, 95.0)",
+          "axis: R2.1 net=MID tip=(230.0, 545.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 20.0)",
+          "axis: R2.2 net=GND tip=(270.0, 545.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+        ],
+        "minTextGap": 7.438345900814855,
+        "hardViolationCount": 0,
+        "bends": 4.0,
+        "wireLength": 390.0,
+        "crossings": 0.0
+      },
+      "candSummaries": [
+        {
+          "candidateIndex": 0,
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true
+        }
+      ]
+    },
+    {
+      "tag": "ul_210_500_260_550",
+      "compileOk": true,
+      "clean": [],
+      "note": "removed partTexts; userLocks R1=(210,500,rot0), R2=(260,550,rot0)",
+      "c0": {
+        "ok": false,
+        "baseMachineGatesOK": false,
+        "s20OK": true,
+        "s22Defects": [
+          "axis: R2.1 net=MID tip=(240.0, 550.0) outward=(-1.0, 0.0); turned at the toe to (0.0, -50.0)",
+          "axis: R2.2 net=GND tip=(280.0, 550.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+        ],
+        "minTextGap": 7.438345900814855,
+        "hardViolationCount": 0,
+        "bends": 2.0,
+        "wireLength": 185.0,
+        "crossings": 0.0
+      },
+      "candSummaries": [
+        {
+          "candidateIndex": 0,
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true
+        }
+      ]
+    }
+  ],
+  "elapsedSec": 141.3
+}
