@@ -147,7 +147,8 @@ def test_owner_manifest_covers_the_final_command_modules():
     assert data["modules"]["engines/fixedjunctions.py"] == "draw"
     assert data["modules"]["engines/lockframes.py"] == "draw"
     assert data["modules"]["engines/pageimport.py"] == "draw"
-    assert len(data["modules"]) == 199
+    # D1 (1223) adds engines/eprj3gen.py (draw) — 201 rows (manifest keys == package scan == 201).
+    assert len(data["modules"]) == 201
     assert test_owner_rules.LEGACY_EDGES == frozenset()
 
 
