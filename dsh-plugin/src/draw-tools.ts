@@ -27,12 +27,118 @@ const DRAW_COMPILE_TIMEOUT_MS = 600_000
 const DRAW_LINT_TIMEOUT_MS = 120_000
 const DRAW_V4_FACTS_TIMEOUT_MS = 300_000
 const DRAW_PLAN_TIMEOUT_MS = 120_000
+const DRAW_WORKFLOW_REQUIRED_TOOLS = new Set([
+  'boardwise_draw_compile',
+  'boardwise_draw_lint',
+  'boardwise_draw_v4_facts',
+  'boardwise_draw_plan',
+  'boardwise_draw_explain',
+])
 
-/** Append offline draw tools after the historical eight; no apply surface. */
+const DRAW_WORKFLOW = {
+  schema: 'boardwise.draw-workflow/1',
+  requiredReading: [
+    'AGENTS.md',
+    'docs/roadmap.md',
+    'docs/product-boundary.md',
+    'tasks/TASKMAP.md',
+    'docs/handoff.md',
+    '.agents/skills/boardwise/SKILL.md',
+    '.agents/skills/boardwise-draw/SKILL.md',
+    'tasks/draw-line.md',
+    'docs/draw-agent-quickstart.md',
+    'docs/draw-agent-assets.md',
+    'docs/draw.md',
+    'docs/schematic-style-spec.md',
+  ],
+  stages: [
+    {
+      id: 'facts',
+      tools: ['boardwise_draw_v4_facts', 'boardwise_draw_explain'],
+      rule: 'Resolve the source nets and pin relationships before writing PresentationSpec.',
+    },
+    {
+      id: 'profiles',
+      tools: [],
+      rule: 'Use measured SymbolProfile data. Missing or uncalibrated profiles block compile and native apply.',
+    },
+    {
+      id: 'candidate',
+      tools: ['boardwise_draw_compile'],
+      rule: 'Read the complete result, rejected candidates, failure rounds, and preview before planning.',
+    },
+    {
+      id: 'plan',
+      tools: ['boardwise_draw_plan'],
+      rule: 'Plan only the saved candidate. A passing plan is not an apply or visual pass.',
+    },
+    {
+      id: 'native-review',
+      tools: [
+        'boardwise_bridge (read-only actions)',
+        'boardwise_lceda_preflight (when registered)',
+        'boardwise_lceda_netlist (when registered)',
+        'boardwise_lceda_render (when registered)',
+        'boardwise_lceda_drc (when registered)',
+      ],
+      rule: 'Bind evidence to the live page, then compare saved pin connectivity and inspect the native render.',
+    },
+    {
+      id: 'lint',
+      tools: ['boardwise_draw_lint'],
+      rule: 'This replays captured geometry and render offline. Supply netlist evidence for electrical predicates.',
+    },
+  ],
+  visualChecks: [
+    'Keep island-local short nets as wires. Use signal labels at long-distance or cross-island boundaries, and power flags for rails.',
+    'Preserve functional topology and reading direction. For a flyback, keep the primary switch/transformer path, isolated secondary rectifier/output path, and feedback direction recognizable.',
+    'Route AC_L and AC_N into the same side of the bridge and DC rails out the other side. Preserve a dedicated bridge component when the source design uses one.',
+    'Keep paired ground flags symmetric, connector groups evenly spaced, and passive chains aligned without unexplained jogs.',
+    'Show a 5 V to 3.3 V conversion as input, regulator, and output, with local capacitors and clear separation from neighboring islands.',
+  ],
+  writeSurface: {
+    available: false,
+    detail: 'This DSH draw tool set exposes offline compile/plan/lint and read-only evidence. It has no schematic apply tool.',
+  },
+  outcomes: {
+    complete: 'All required machine, native connectivity, and independent visual checks passed.',
+    blocked: 'The workflow stopped with a named refusal and a concrete next action.',
+    pendingVerification: 'A candidate exists, but one or more required readback or visual checks remain.',
+  },
+  replyFields: [
+    'target project and page',
+    'tools actually called and their outcomes',
+    'connectivity and native evidence status',
+    'visual result and unresolved findings',
+    'artifact paths and next action',
+  ],
+} as const
+
+/** Append the workflow entry and offline draw tools after the historical eight. */
 export function registerDrawTools(ctx: Context): void {
+  const workflowSessions = new WeakSet<object>()
+
+  ctx.tools.register(defineTool({
+    name: 'boardwise_draw_workflow',
+    description:
+      'Mandatory entry point for schematic drawing, repair, or visual review in DSH. Call this before any other ' +
+      'draw tool. It returns the required repository reading set, ordered tool route, P7 visual checks, write-surface ' +
+      'limits, and the only three acceptable outcome states. It reads and writes no design data. Read the listed files ' +
+      'from the active workspace before proceeding; if a required tool is absent, report that gap instead of inventing it.',
+    parameters: {},
+    output: STRUCTURED_OUTPUT,
+    execute: async (_args, execution) => {
+      const session = execution.agent?.session
+      if (session !== undefined) workflowSessions.add(session)
+      return DRAW_WORKFLOW as unknown as StructuredResult
+    },
+    timeoutMs: 10_000,
+  }))
+
   ctx.tools.register(defineTool({
     name: 'boardwise_draw_compile',
     description:
+      'For every drawing task, call `boardwise_draw_workflow` first and follow its required reading and review route. ' +
       'Compile one CircuitSpec + PresentationSpec + symbol profile library entirely offline through ' +
       '`boardwise draw compile`. No editor, daemon, live page or apply route is contacted. The CLI writes the ' +
       'result to a private JSON file and this tool returns that whole object unchanged: a single-module ' +
@@ -128,7 +234,8 @@ export function registerDrawTools(ctx: Context): void {
   ctx.tools.register(defineTool({
     name: 'boardwise_draw_lint',
     description:
-      'Replay one captured schematic page offline through `boardwise draw lint --snapshot ... --render ...`. ' +
+      'For every drawing task, call `boardwise_draw_workflow` first. Replay one captured schematic page offline ' +
+      'through `boardwise draw lint --snapshot ... --render ...`. ' +
       'Both inputs are required; bodies= optionally supplies measured part boxes and netlist= a captured sch.netlist answer for the electrical predicates. There is deliberately no page=, ' +
       'project=, instance= or apply parameter, so this tool cannot focus or modify a live design. Python writes ' +
       'the complete findings/counts/thresholds/notes object to a private JSON file and this tool returns it whole. ' +
@@ -185,7 +292,8 @@ export function registerDrawTools(ctx: Context): void {
   ctx.tools.register(defineTool({
     name: 'boardwise_draw_v4_facts',
     description:
-      'Read an EasyEDA Pro V4 **folder project** (`*.eprj3`, or its index file) entirely offline through ' +
+      'For every drawing task, call `boardwise_draw_workflow` first. Read an EasyEDA Pro V4 **folder project** ' +
+      '(`*.eprj3`, or its index file) entirely offline through ' +
       '`boardwise draw v4-facts` and return the `boardwise.v4-facts/1` document whole. No editor, daemon or ' +
       'live page is contacted. The document is an evidence layer, not a rebuilt model: every pin, flag and ' +
       'label keeps the page it came from, a `Global Net Name` flag stays distinct from a page `NET` label, and ' +
@@ -308,7 +416,8 @@ export function registerDrawTools(ctx: Context): void {
   ctx.tools.register(defineTool({
     name: 'boardwise_draw_plan',
     description:
-      'Preflight one saved PageLayoutPlan through `boardwise draw plan --layout ...`, without recompiling. ' +
+      'For every drawing task, call `boardwise_draw_workflow` first. Preflight one saved PageLayoutPlan through ' +
+      '`boardwise draw plan --layout ...`, without recompiling. ' +
       'Requires an existing saved page candidate and the current circuit, presentation and profile JSON files. ' +
       'The configured CLI must support `draw plan --layout`; this tool does not install or upgrade it. ' +
       'This is entirely offline: no page/project/instance or apply route is exposed, and no editor is written. ' +
@@ -370,6 +479,20 @@ export function registerDrawTools(ctx: Context): void {
     },
     timeoutMs: DRAW_PLAN_TIMEOUT_MS,
   }))
+
+  if (typeof (ctx as { on?: unknown }).on === 'function') {
+    ctx.on('tools/pre-execute', async (execution, next) => {
+      if (!DRAW_WORKFLOW_REQUIRED_TOOLS.has(execution.name)) return next()
+      const session = execution.agent?.session
+      if (session !== undefined && workflowSessions.has(session)) return next()
+      return {
+        kind: 'deny',
+        reason:
+          `${execution.name}: call boardwise_draw_workflow in this Session first. ` +
+          'It supplies the required documents, supported tool route, visual checks, and delivery states.',
+      }
+    })
+  }
 }
 
 /** Transport shape only; whether the boolean is true remains Python's answer. */

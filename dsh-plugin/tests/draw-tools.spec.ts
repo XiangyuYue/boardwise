@@ -11,8 +11,17 @@ import { installSpawn, spawnedCommand } from './fake-child.ts'
 
 interface Tool {
   name: string
-  execute: (args: Record<string, unknown>, exec: { signal: AbortSignal }) => Promise<unknown>
+  description?: string
+  execute: (args: Record<string, unknown>, exec: {
+    signal: AbortSignal
+    agent?: { session?: object }
+  }) => Promise<unknown>
 }
+
+type DrawGate = (
+  execution: { name: string; agent?: { session?: object } },
+  next: () => Promise<{ kind: 'allow' }>,
+) => Promise<{ kind: 'allow' } | { kind: 'deny'; reason: string }>
 
 const exec = { signal: new AbortController().signal }
 const saved = { BOARDWISE_EXE: process.env['BOARDWISE_EXE'], PATH: process.env['PATH'] }
@@ -37,6 +46,24 @@ function registered(): Map<string, Tool> {
   return tools
 }
 
+function registeredWithDrawGate(): { tools: Map<string, Tool>; gate: DrawGate } {
+  const tools = new Map<string, Tool>()
+  let gate: DrawGate | undefined
+  apply({
+    tools: { register: (definition: unknown) => {
+      const tool = definition as Tool
+      tools.set(tool.name, tool)
+      return () => {}
+    } },
+    on: (event: string, listener: unknown) => {
+      if (event === 'tools/pre-execute') gate = listener as DrawGate
+      return () => true
+    },
+  } as never)
+  if (gate === undefined) throw new Error('draw workflow pre-execute gate was not registered')
+  return { tools, gate }
+}
+
 async function callObject(name: string, args: Record<string, unknown>): Promise<Record<string, unknown>> {
   const tool = registered().get(name)
   if (tool === undefined) throw new Error(`no such tool: ${name}`)
@@ -45,6 +72,67 @@ async function callObject(name: string, args: Record<string, unknown>): Promise<
   expect(value).not.toBeNull()
   return value as Record<string, unknown>
 }
+
+describe('boardwise_draw_workflow: required drawing entry', () => {
+  it('returns the repository reading set, exact tool route and completion states', async () => {
+    const tools = registered()
+    const workflow = tools.get('boardwise_draw_workflow')
+    expect(workflow).toBeDefined()
+    const result = await workflow!.execute({}, exec) as Record<string, unknown>
+
+    expect(result['schema']).toBe('boardwise.draw-workflow/1')
+    expect(result['requiredReading']).toEqual(expect.arrayContaining([
+      'AGENTS.md',
+      '.agents/skills/boardwise-draw/SKILL.md',
+      'tasks/draw-line.md',
+      'docs/draw-agent-quickstart.md',
+      'docs/draw-agent-assets.md',
+      'docs/draw.md',
+      'docs/schematic-style-spec.md',
+    ]))
+    expect(result['writeSurface']).toMatchObject({ available: false })
+    expect(result['outcomes']).toEqual(expect.objectContaining({
+      complete: expect.any(String),
+      blocked: expect.any(String),
+      pendingVerification: expect.any(String),
+    }))
+
+    for (const name of [
+      'boardwise_draw_compile',
+      'boardwise_draw_lint',
+      'boardwise_draw_v4_facts',
+      'boardwise_draw_plan',
+      'boardwise_draw_explain',
+    ]) {
+      expect(tools.get(name)?.description).toContain('boardwise_draw_workflow')
+    }
+  })
+
+  it('refuses draw tools until this Session opens the workflow, then isolates other Sessions', async () => {
+    const { tools, gate } = registeredWithDrawGate()
+    const session = {}
+    const anotherSession = {}
+    const next = vi.fn(async () => ({ kind: 'allow' as const }))
+
+    const denied = await gate({ name: 'boardwise_draw_compile', agent: { session } }, next)
+    expect(denied).toMatchObject({ kind: 'deny' })
+    expect(next).not.toHaveBeenCalled()
+
+    await tools.get('boardwise_draw_workflow')!.execute({}, { ...exec, agent: { session } })
+    await expect(gate({ name: 'boardwise_draw_compile', agent: { session } }, next))
+      .resolves.toEqual({ kind: 'allow' })
+    expect(next).toHaveBeenCalledOnce()
+
+    const otherDenied = await gate(
+      { name: 'boardwise_draw_explain', agent: { session: anotherSession } },
+      next,
+    )
+    expect(otherDenied).toMatchObject({ kind: 'deny' })
+
+    await expect(gate({ name: 'boardwise_lceda_preflight', agent: { session: anotherSession } }, next))
+      .resolves.toEqual({ kind: 'allow' })
+  })
+})
 
 function flagValue(argv: readonly string[], flag: string): string | undefined {
   const index = argv.indexOf(flag)

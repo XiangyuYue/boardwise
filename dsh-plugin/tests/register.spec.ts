@@ -63,6 +63,7 @@ const STRUCTURED_TOOLS = [
   'boardwise_review_read',
   'boardwise_triage_batch',
   'boardwise_review_finalize',
+  'boardwise_draw_workflow',
   'boardwise_draw_compile',
   'boardwise_draw_lint',
   'boardwise_draw_v4_facts',
@@ -100,6 +101,7 @@ describe('boardwise-dsh: plugin registration contract', () => {
       'boardwise_parts_hunt',
       'boardwise_pcb_connection',
       'boardwise_pcb_path',
+      'boardwise_draw_workflow',
       'boardwise_draw_compile',
       'boardwise_draw_lint',
       'boardwise_draw_v4_facts',
@@ -272,8 +274,13 @@ describe('boardwise-dsh: plugin registration contract', () => {
       .toMatch(/stage=initial\|partial/)
   })
 
-  it('declares only offline draw compile/lint, with no live-page or apply surface', () => {
+  it('declares the required workflow entry and offline draw tools, with no apply surface', () => {
     const tools = registered()
+    const workflow = tools.get('boardwise_draw_workflow') as CapturedTool
+    expect(Object.keys(workflow.parameters)).toEqual([])
+    expect(workflow.timeoutMs).toBe(10_000)
+    expect(workflow.description).toMatch(/Mandatory entry point/)
+
     const compile = tools.get('boardwise_draw_compile') as CapturedTool
     expect(Object.keys(compile.parameters)).toEqual([
       'circuit', 'presentation', 'profiles', 'pageBox', 'intent', 'out',

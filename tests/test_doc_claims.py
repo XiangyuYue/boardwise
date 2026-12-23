@@ -2566,6 +2566,42 @@ def test_713a_generalization_evidence_and_docs_keep_their_boundaries():
     assert set(mutations) == {"merged_ground", "swapped_ground_membership"}
 
 
+def test_draw_workflow_entry_binds_docs_tools_and_p7_visual_checks():
+    """Keep the mandatory draw entry, DSH gate, and P7 acceptance list in sync."""
+    source = (REPO / "dsh-plugin" / "src" / "draw-tools.ts").read_text(encoding="utf-8")
+    quickstart = (REPO / "docs" / "draw-agent-quickstart.md").read_text(encoding="utf-8")
+    assets = (REPO / "docs" / "draw-agent-assets.md").read_text(encoding="utf-8")
+    style = (REPO / "docs" / "schematic-style-spec.md").read_text(encoding="utf-8")
+    for claim in (
+        "boardwise_draw_workflow",
+        "requiredReading",
+        "tools/pre-execute",
+        "boardwise_draw_compile",
+        "boardwise_draw_plan",
+        "boardwise_draw_lint",
+        "boardwise_draw_explain",
+    ):
+        assert claim in source, f"DSH draw workflow implementation lost {claim!r}"
+    assert "boardwise_draw_workflow" in quickstart
+    assert "没有原理图 apply 工具" in quickstart
+    assert "DSH 绘制入口与同会话闸" in assets
+    assert "P7 用户拒收清单" in style
+    for claim in (
+        "每段导线都要放一个标签",
+        "AC_L 与 AC_N 从同一侧进入",
+        "成对地旗保持对称",
+        "电阻链不画无理由的折线",
+        "5V→3.3V 转换按输入、稳压器、输出组织",
+    ):
+        assert claim in style, f"P7 visual acceptance list lost {claim!r}"
+
+    for relative in (".agents/skills/boardwise-draw/SKILL.md",
+                     ".kimi-code/skills/boardwise-draw/SKILL.md"):
+        skill = (REPO / relative).read_text(encoding="utf-8")
+        assert "boardwise_draw_workflow" in skill
+        assert "docs/draw-agent-quickstart.md" in skill
+
+
 def test_draw_agent_assets_inventory_links_and_implementation_anchors_exist():
     """护资产表的可复算性：链接必须落地，关键实现符号必须真实存在。
 
