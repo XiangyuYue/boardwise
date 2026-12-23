@@ -6043,6 +6043,7 @@ def _topology_placement(ctx: _Context) -> _Placement | GrammarFailure:
             # gate runs here, on the search's own answer, so a broken relation is
             # a refusal naming the pair, never a candidate whose evidence carries
             # a `grammar-relation-broken` finding while `compile` says ok.
+            answer = replace(answer, origins=_repair_relation_origins(ctx, answer.origins, answer.poses, (*plans, *panel_plans, *service_plans)))
             conflict = _relation_failures(ctx, answer)
             if conflict:
                 answer = conflict[0]
@@ -9518,6 +9519,7 @@ def _place_chain_and_shelf(
         series_plans=series_plans, panel_plans=panel_plans,
         service_plans=service_plans, attachment_hosts=attachment_hosts,
     )
+    origins = _repair_relation_origins(ctx, origins, poses, (*series_plans, *panel_plans, *service_plans))
     conflict = _relation_failures(ctx, placed)
     if conflict:
         return None, conflict[0]
@@ -12846,6 +12848,93 @@ def _points_on_one_run(a, b, points) -> bool:
             return True
     return False
 
+
+def _relation_failure_sigs(failures: Sequence[GrammarFailure]) -> frozenset[str]:
+    sigs: set[str] = set()
+    for failure in failures:
+        head = failure.detail.split(" is not honoured by", 1)[0]
+        if head.startswith("the relation "):
+            head = head[len("the relation "):] 
+        sigs.add(f"{failure.subject}|{head}")
+    return frozenset(sigs)
+
+
+def _repair_relation_origins(
+    ctx: _Context,
+    origins: Mapping[str, tuple[float, float]],
+    poses: Mapping[str, SymbolPose],
+    plans: Sequence[Any] = (),
+) -> dict[str, tuple[float, float]]:
+    """Offer whole-grid single-part moves that strictly shrink broken relations.
+
+    Half-grid relation repair slack can round back to the same lattice node and
+    leave an aligned pair with no repair candidate. Offer whole-grid moves that
+    strictly shrink the broken-relation set (never breaking a satisfied relation),
+    without body-box overlap and keeping every bound plan seat consistent.
+    Thresholds and :func:`_relation_holds` are unchanged.
+    """
+    grid = ctx.budget.grid
+    if grid <= 0:
+        return dict(origins)
+    current = dict(origins)
+    base_failures = _relation_failures(
+        ctx, _Placement(origins=dict(current), poses=dict(poses), residue=(0.0, 0.0)),
+    )
+    if not base_failures:
+        return current
+    bound_items = list(ctx.binding.constraints)[:24]
+    for _round in range(8):
+        cur_sigs = _relation_failure_sigs(base_failures)
+        if not cur_sigs:
+            break
+        improved = False
+        for item in bound_items:
+            s_id, o_id = str(item.subject), str(item.object)
+            if s_id not in current or o_id not in current:
+                continue
+            moves = []
+            for pid in (s_id, o_id):
+                if ctx.locked(pid) is not None:
+                    continue
+                for step in (1, 2, 4, 8, 16):
+                    for dx, dy in (
+                        (-step * grid, 0.0), (step * grid, 0.0),
+                        (0.0, -step * grid), (0.0, step * grid),
+                    ):
+                        moves.append((pid, dx, dy))
+            for pid, dx, dy in moves:
+                cand = dict(current)
+                cand[pid] = (current[pid][0] + dx, current[pid][1] + dy)
+                cand_boxes = {
+                    p: _part_box(ctx.profile(p), poses[p], cand[p])
+                    for p in cand if p in poses
+                }
+                ids = sorted(cand_boxes)
+                collision = False
+                for i, pa in enumerate(ids):
+                    for pb in ids[i + 1:]:
+                        if _overlaps(cand_boxes[pa], cand_boxes[pb]):
+                            collision = True
+                            break
+                    if collision:
+                        break
+                if collision:
+                    continue
+                if plans and any(plan.mismatches(cand, poses) for plan in plans):
+                    continue
+                cand_failures = _relation_failures(
+                    ctx, _Placement(origins=cand, poses=dict(poses), residue=(0.0, 0.0)),
+                )
+                if _relation_failure_sigs(cand_failures) < cur_sigs:
+                    current = cand
+                    base_failures = cand_failures
+                    improved = True
+                    break
+            if improved:
+                break
+        if not improved:
+            break
+    return current
 
 def _relation_failures(ctx: _Context, placed: _Placement) -> list[GrammarFailure]:
     """Relations the placement could not keep — a lock's doing, or the symbol's shape.
@@ -27952,7 +28041,11 @@ def _flag_anchor(
                     # a wire vertex.
                     if _key(anchor) in blocked or not _vertex_clear(router, anchor):
                         continue
-                    if not _span_free(router, point, corner, blocked, boxes, wire=False):
+                    span1_boxes = (
+                        tuple(box for box in boxes if not (box[0] - 1e-6 <= point[0] <= box[2] + 1e-6 and box[1] - 1e-6 <= point[1] <= box[3] + 1e-6))
+                        if boxes is not None else None
+                    )
+                    if not _span_free(router, point, corner, blocked, span1_boxes, wire=False):
                         continue
                     if not _close(jog, 0.0):
                         if not _vertex_clear(router, corner):
