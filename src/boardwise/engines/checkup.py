@@ -5290,6 +5290,244 @@ def triage_slot_is_closed(slot: dict) -> bool:
     verdict = str((slot or {}).get("verdict") or "").strip()
     return verdict in TRIAGE_VERDICTS and triage_verdict_is_admissible(slot, verdict)
 
+
+# --------------------------------------------------------------------------
+# triage disposition (R2): an optional, versioned, engineer-or-AI disposition
+# attached to a triaged warning.  It is disclosure plus a verdict cap — never a
+# way to close a needs-manual row or to turn an unjudged warning into a pass.
+# --------------------------------------------------------------------------
+
+#: Schema id of the optional `disposition` object on a triage sidecar row.
+TRIAGE_DISPOSITION_SCHEMA = "boardwise.triageDisposition/1"
+
+#: What a disposition may say: an explanation, or an engineer's acceptance.
+TRIAGE_DISPOSITION_KINDS = ("explained", "accepted")
+
+#: Who may record it.  `accepted` requires `engineer` (191A's rule).
+TRIAGE_DISPOSITION_ACTORS = ("engineer", "ai")
+
+#: The exact keys of a disposition object (closed schema, no extras).
+TRIAGE_DISPOSITION_FIELDS = (
+    "schema", "kind", "reason", "actor", "contextHash", "createdAt",
+)
+
+#: Version prefix hashed into every contextHash.
+TRIAGE_CONTEXT_SCHEMA = "boardwise.triageContext/1"
+
+#: Schema id of the report-side disclosure summary.
+TRIAGE_DISPOSITION_SUMMARY_SCHEMA = "boardwise.triageDispositionSummary/1"
+
+_TRIAGE_CONTEXT_HASH_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+def triage_context_hash(slot: dict, verdict: str | None = None) -> str:
+    """The contextHash of one warning slot under a verdict.
+
+    The report has no global input identity (an archive digest is not carried in
+    report.json), so the context is the warning's own stable disclosure fields
+    plus the triage verdict, folded as canonical JSON under a version prefix.
+    A warning whose text, attribution, count, severity, evidence refs or rule id
+    changed — or whose verdict changed — produces a different hash, which is
+    what reopens a disposition; the same warning and verdict keep it.
+    """
+    import hashlib
+    import json
+
+    slot = slot if isinstance(slot, dict) else {}
+    if verdict is None:
+        verdict = str(slot.get("verdict") or "").strip()
+    attribution = slot.get("attribution")
+    evidence = slot.get("evidence")
+    payload = {
+        "schema": TRIAGE_CONTEXT_SCHEMA,
+        "key": str(slot.get("key") or ""),
+        "verdict": verdict,
+        "source": str(slot.get("source") or ""),
+        "severity": str(slot.get("severity") or ""),
+        "count": slot.get("count"),
+        "text": str(slot.get("text") or ""),
+        "textUnavailable": str(slot.get("textUnavailable") or ""),
+        "rule_id": str(slot.get("rule_id") or ""),
+        "attribution": attribution if isinstance(attribution, dict) else {},
+        "evidence": evidence if isinstance(evidence, list) else [],
+    }
+    canonical = json.dumps(
+        payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def triage_disposition_problem(disposition: object) -> str:
+    """Why this disposition value is invalid, or `""` when it is well-formed."""
+    if not isinstance(disposition, dict):
+        return f"disposition 必须是对象（实际 {type(disposition).__name__}）"
+    keys = set(disposition)
+    required = set(TRIAGE_DISPOSITION_FIELDS)
+    if keys != required:
+        missing = sorted(required - keys)
+        extra = sorted(keys - required)
+        return f"disposition 键集合不符：缺 {missing or '无'}，多 {extra or '无'}"
+    if disposition.get("schema") != TRIAGE_DISPOSITION_SCHEMA:
+        return (
+            f"schema 必须是 {TRIAGE_DISPOSITION_SCHEMA!r}"
+            f"（读到 {disposition.get('schema')!r}）"
+        )
+    kind = disposition.get("kind")
+    if not isinstance(kind, str) or kind not in TRIAGE_DISPOSITION_KINDS:
+        return f"kind 不在词表 {TRIAGE_DISPOSITION_KINDS} 内（读到 {kind!r}）"
+    reason = disposition.get("reason")
+    if not isinstance(reason, str) or not reason.strip():
+        return "reason 必须是非空白字符串"
+    actor = disposition.get("actor")
+    if not isinstance(actor, str) or actor not in TRIAGE_DISPOSITION_ACTORS:
+        return f"actor 不在词表 {TRIAGE_DISPOSITION_ACTORS} 内（读到 {actor!r}）"
+    if kind == "accepted" and actor != "engineer":
+        return "accepted 的 actor 必须是 engineer（AI 不能替工程师接受）"
+    context = disposition.get("contextHash")
+    if not isinstance(context, str) or not _TRIAGE_CONTEXT_HASH_RE.match(context):
+        return "contextHash 必须是 64 位小写 hex"
+    created = disposition.get("createdAt")
+    if not isinstance(created, str) or not created.strip():
+        return "createdAt 必须是非空 ISO 时间字符串"
+    from datetime import datetime
+
+    try:
+        datetime.fromisoformat(created.strip())
+    except ValueError:
+        return f"createdAt 不是可解析的 ISO 时间（读到 {created!r}）"
+    return ""
+
+
+def _triage_disposition_classify(
+    slot: dict, disposition: object
+) -> tuple[str, dict | None, str]:
+    """Classify one disposition against the slot it claims to explain.
+
+    Returns `(state, row, detail)`:
+    `("valid", row, "")` — well-formed, on a closed three-word row, hash matches;
+    `("reopened", None, current_hash)` — well-formed but its contextHash is stale;
+    `("invalid", None, problem)` — malformed, or on a needs-manual/unclosed row;
+    `("none", None, "")` — absent.
+    """
+    if disposition is None:
+        return "none", None, ""
+    problem = triage_disposition_problem(disposition)
+    if problem:
+        return "invalid", None, problem
+    verdict = str((slot or {}).get("verdict") or "").strip()
+    if verdict == TRIAGE_UNJUDGEABLE:
+        return (
+            "invalid", None,
+            "needs-manual 槽位不能带 disposition（仍计待分诊/需人工复核）",
+        )
+    if not triage_slot_is_closed(slot):
+        return (
+            "invalid", None,
+            f"verdict={verdict or '(空)'} 不是可受理的三词判决，disposition 不计",
+        )
+    current = triage_context_hash(slot)
+    if disposition["contextHash"] != current:
+        return "reopened", None, current
+    row = {"key": str(slot.get("key") or "")}
+    row.update({name: disposition[name] for name in TRIAGE_DISPOSITION_FIELDS})
+    return "valid", row, ""
+
+
+def triage_disposition_summary(
+    slots: list[dict], entries: list[dict] | None = None
+) -> dict:
+    """The report-side disclosure summary of triage dispositions.
+
+    With `entries` given (a sidecar), each entry's disposition is classified
+    against the matching slot under the entry's own verdict — the same reading
+    the merge uses.  Without `entries`, dispositions attached to the slots are
+    classified against the slot itself (the re-gate fallback for callers that
+    only have a report in hand).  Nothing here decides pending/closed: those
+    stay on :func:`triage_slot_is_closed` / :func:`triage_slot_is_manual`.
+    """
+    explained_rows: list[dict] = []
+    accepted_rows: list[dict] = []
+    reopened: list[dict] = []
+    invalid: list[dict] = []
+
+    def record(key: str, state: str, row: dict | None, disposition: object, detail: str) -> None:
+        if state == "valid" and row is not None:
+            if row["kind"] == "accepted":
+                accepted_rows.append(row)
+            else:
+                explained_rows.append(row)
+            return
+        kind = ""
+        stored = ""
+        if isinstance(disposition, dict):
+            if isinstance(disposition.get("kind"), str):
+                kind = disposition["kind"]
+            if isinstance(disposition.get("contextHash"), str):
+                stored = disposition["contextHash"]
+        if state == "reopened":
+            reopened.append({
+                "key": key,
+                "kind": kind,
+                "storedContextHash": stored,
+                "currentContextHash": detail,
+            })
+        elif state == "invalid":
+            invalid.append({"key": key, "kind": kind, "problem": detail})
+
+    if entries is None:
+        for slot in slots or []:
+            if not isinstance(slot, dict) or "disposition" not in slot:
+                continue
+            key = str(slot.get("key") or "")
+            disposition = slot.get("disposition")
+            state, row, detail = _triage_disposition_classify(slot, disposition)
+            record(key, state, row, disposition, detail)
+    else:
+        by_key: dict[str, dict] = {}
+        for slot in slots or []:
+            if not isinstance(slot, dict):
+                continue
+            key = str(slot.get("key") or "")
+            if key:
+                by_key.setdefault(key, slot)
+        for entry in entries or []:
+            if not isinstance(entry, dict) or "disposition" not in entry:
+                continue
+            key = str(entry.get("key") or "")
+            slot = by_key.get(key)
+            if slot is None:
+                continue  # no slot: already disclosed as unmatched by the caller
+            verdict = str(entry.get("verdict") or "").strip()
+            if not verdict or not triage_verdict_is_admissible(slot, verdict):
+                continue  # nothing merged / refused: already disclosed
+            effective = {**slot, "verdict": verdict}
+            disposition = entry.get("disposition")
+            state, row, detail = _triage_disposition_classify(effective, disposition)
+            record(key, state, row, disposition, detail)
+
+    return {
+        "schema": TRIAGE_DISPOSITION_SUMMARY_SCHEMA,
+        "explained": len(explained_rows),
+        "accepted": len(accepted_rows),
+        "dispositioned": len(explained_rows) + len(accepted_rows),
+        "reopened": len(reopened),
+        "invalid": len(invalid),
+        "explainedRows": explained_rows,
+        "acceptedRows": accepted_rows,
+        "reopenedDispositions": reopened,
+        "invalidDispositions": invalid,
+    }
+
+
+def triage_disposition_summary_active(summary: object) -> bool:
+    """Whether a summary has anything to disclose (any valid/reopened/invalid row)."""
+    if not isinstance(summary, dict):
+        return False
+    return bool(
+        summary.get("dispositioned") or summary.get("reopened") or summary.get("invalid")
+    )
+
+
 #: Why the host's ERC warnings arrive without text — measured twice now (025 §0
 #: on 2026-09-23, and again by the 039 批② probe on 2026-09-25): the answer is
 #: `[{type: 'warn', count: n}]` for *every* page of a project, and the per-item
@@ -5770,7 +6008,10 @@ def warning_triage_slots(
 
 
 def merge_triage_sidecar(
-    slots: list[dict], entries: list[dict] | None, refused: list[dict] | None = None
+    slots: list[dict],
+    entries: list[dict] | None,
+    refused: list[dict] | None = None,
+    dispositions: dict | None = None,
 ) -> tuple[list[dict], int, int]:
     """Put the sidecar's verdicts back onto freshly generated `warning_triage[]` slots.
 
@@ -5833,11 +6074,27 @@ def merge_triage_sidecar(
         if entry is None or not verdict:
             out.append(slot)
             continue
-        out.append({
+        merged = {
             **slot,
             "verdict": verdict,
             "reason": str(entry.get("reason") or "").strip(),
-        })
+        }
+        # R2: a sidecar disposition is attached only when it is well-formed, the
+        # row is a closed three-word judgement (never needs-manual), and its
+        # contextHash still names this slot under this verdict.  Anything else
+        # is left off the slot and disclosed in `dispositions` instead.
+        if "disposition" in entry:
+            state, row, _detail = _triage_disposition_classify(
+                merged, entry.get("disposition")
+            )
+            if state == "valid" and row is not None:
+                merged["disposition"] = {
+                    name: row[name] for name in TRIAGE_DISPOSITION_FIELDS
+                }
+        out.append(merged)
+    if dispositions is not None:
+        dispositions.clear()
+        dispositions.update(triage_disposition_summary(out, entries))
     return out, len(decisions), unmatched
 
 
@@ -8765,6 +9022,64 @@ def _render_report_markdown(lines: list[str], report: dict) -> None:
                     f"| {_cell(row.get('key'))} | {_cell(row.get('source'))} "
                     f"| {_cell(row.get('count'))} | {_cell(row.get('reason'))} |"
                 )
+        disposition_summary = report.get("warningDispositionSummary")
+        if isinstance(disposition_summary, dict) and (
+            disposition_summary.get("dispositioned")
+            or disposition_summary.get("reopened")
+            or disposition_summary.get("invalid")
+        ):
+            lines.append("")
+            lines.append("### 处置披露（disposition）")
+            lines.append("")
+            lines.append(
+                f"- 已处置 {disposition_summary.get('dispositioned', 0)} 条"
+                f"（explained {disposition_summary.get('explained', 0)} / "
+                f"accepted {disposition_summary.get('accepted', 0)}）"
+                f" · 已自动重开（contextHash 不匹配）{disposition_summary.get('reopened', 0)} 条"
+                f" · 非法被拒 {disposition_summary.get('invalid', 0)} 条"
+            )
+            lines.append(
+                "- 口径：disposition 只是处置披露；accepted 是工程师接受风险，"
+                "不是审过——不改变 ERROR/宿主 DRC/incomplete，"
+                "存在有效 accepted 时至多 complete-with-open-items。"
+            )
+            valid_rows = list(disposition_summary.get("explainedRows") or []) + list(
+                disposition_summary.get("acceptedRows") or []
+            )
+            if valid_rows:
+                lines.append("")
+                lines.append("| key | kind | actor | reason | contextHash | createdAt |")
+                lines.append("|---|---|---|---|---|---|")
+                for row in valid_rows:
+                    lines.append(
+                        f"| {_cell(row.get('key'))} | {_cell(row.get('kind'))} "
+                        f"| {_cell(row.get('actor'))} | {_cell(row.get('reason'))} "
+                        f"| {_cell(row.get('contextHash'))} | {_cell(row.get('createdAt'))} |"
+                    )
+            reopened = disposition_summary.get("reopenedDispositions") or []
+            if reopened:
+                lines.append("")
+                lines.append(
+                    "**自动重开（reopenedDispositions）** —— contextHash 与当前槽位不符，"
+                    "不再算已处置："
+                )
+                lines.append("")
+                for row in reopened:
+                    if not isinstance(row, dict):
+                        continue
+                    lines.append(
+                        f"- {row.get('key')}（{row.get('kind') or '?'}）："
+                        f"存 {row.get('storedContextHash')} → 现 {row.get('currentContextHash')}"
+                    )
+            invalid = disposition_summary.get("invalidDispositions") or []
+            if invalid:
+                lines.append("")
+                lines.append("**非法 disposition 被拒收（invalidDispositions）** —— 不认作已处置：")
+                lines.append("")
+                for row in invalid:
+                    if not isinstance(row, dict):
+                        continue
+                    lines.append(f"- {row.get('key')}：{row.get('problem')}")
     lines.append("")
 
     layout = report.get("layout_review")
