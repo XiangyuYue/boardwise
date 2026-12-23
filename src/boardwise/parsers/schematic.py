@@ -3217,6 +3217,11 @@ def _fill_board_model(
     # one netlist, once each on two pages is one board drawn on several sheets
     # (040 §WI-3; across boards it is not a repeat at all any more).
     placements_seen: dict[str, dict[str, int]] = {}
+    # 1223: designator -> every placement's own assembly flags, in traversal
+    # order. Collected from each fresh placement ``Component.props`` before
+    # ``components.setdefault`` discards later copies; published only for the
+    # designators the repeat classifier below reports.
+    placement_flags: dict[str, list[dict[str, Any]]] = {}
     # (instance, component, [(pin number, page point, ez key, pin name)])
     placed: list[tuple[_Instance, Component, list[tuple[str, Point, str, str]]]] = []
     # designator -> every placement's own identity, in placement order: (index
@@ -3357,6 +3362,13 @@ def _fill_board_model(
             component.props["Add into BOM"] = meta[LIBRARY_BOM_KEY]
         if product_only:
             component.props.update({k: v for k, v in inst.attrs.items() if k.startswith("Boardwise.")})
+        placement_flags.setdefault(designator, []).append({
+            "page": str(inst.page),
+            "has_add_into_bom": "Add into BOM" in component.props,
+            "add_into_bom": component.props.get("Add into BOM"),
+            "has_convert_to_pcb": "Convert to PCB" in component.props,
+            "convert_to_pcb": component.props.get("Convert to PCB"),
+        })
         # Count placements per page for the repeat classification below. The
         # first placement starts as the designator's root component; 552 later
         # proves same-physical-part units and adds their pins/nets to that root.
@@ -3902,6 +3914,18 @@ def _fill_board_model(
             # one netlist. (Until 040b this bucket also held the cross-board
             # repeats, which is exactly what it must no longer do.)
             model.cross_page_designators[designator] = sorted(pages_of)
+
+    # 1223: expose the per-placement assembly flags only for names that the
+    # classifier above reported as repeated in this board (never single
+    # placements and never a 552 merged multi-unit). Facts only: no rule reads
+    # these yet, so every rule verdict stays unchanged.
+    model.duplicate_placement_flags = {
+        name: placement_flags[name]
+        for name in sorted(
+            set(model.duplicate_designators) | set(model.cross_page_designators)
+        )
+        if len(placement_flags.get(name, ())) >= 2
+    }
 
     # --- the nets whose member list those drops may have truncated (107)
     #

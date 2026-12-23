@@ -237,6 +237,17 @@ class DesignModel:
     #: It is a reading, not a ruling: it says where the lines are, never whether
     #: a pin should have been on one.
     pin_wires: dict[str, Any] | None = None
+    #: Per-placement assembly-flag facts for designators this board places more
+    #: than once (same page or several pages of one board). Keyed by designator
+    #: in sorted order; the list follows placement traversal order and each item
+    #: has the five JSON-native keys ``page``, ``has_add_into_bom``,
+    #: ``add_into_bom``, ``has_convert_to_pcb`` and ``convert_to_pcb``. Only the
+    #: facts each placement's own ``Component.props`` carries are copied; no
+    #: ruling is made here. Absent for single placements and for a 552
+    #: multi-unit part (``merged_units``), and left ``{}`` by per-page merges.
+    duplicate_placement_flags: dict[str, list[dict[str, Any]]] = field(
+        default_factory=dict
+    )
 
     def unproven_pages(self, name: str | None) -> tuple[str, ...] | None:
         """The pages ``name`` was seen on when it is unproven, else ``None``.
