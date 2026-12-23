@@ -25,6 +25,7 @@ import { defineTool } from '@deepseek-ai/dsh-tools';
 import { appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session-store';
 import { isAbsolute, join, resolve } from 'node:path';
 import { z } from 'zod';
+import { runBoardwise } from './cli.js';
 import { STRUCTURED_OUTPUT, describeValue, requireOut, runStructuredCli, text, } from './transport.js';
 /** The tool name (the eighth boardwise tool). */
 export const REVIEW_FINALIZE_TOOL = 'boardwise_review_finalize';
@@ -285,7 +286,11 @@ function registerFinalizeTool(ctx, reader) {
             '2 = unusable input; 3 = no report.json to finalize. ' +
             '`stage` is optional and only scheduling metadata: `initial` (first checkpoint of a batch) or `partial` ' +
             '(a checkpoint of an unfinished batch) appends `--strict-partial` to the CLI argv, which is what the stage ' +
-            'gate accepts as a checkpoint for the next deep dive. It is never a board verdict and never claims complete.',
+            'gate accepts as a checkpoint for the next deep dive. It is never a board verdict and never claims complete.' +
+            ' Run `dryRun: true` FIRST, before writing the final report: it adds `--dry-run` to the CLI, runs the same ' +
+            'validation and returns `{dryRun, ok, issues, stage}` without writing any file, signing finalize.json, ' +
+            'recording a Session receipt or advancing any stage gate — exit 0 with `ok: true` only means the dry ' +
+            'validation found no issues. A dry run NEVER counts as finalize/HARD FLOW completion.',
         parameters: {
             out: {
                 type: 'string',
@@ -299,12 +304,58 @@ function registerFinalizeTool(ctx, reader) {
                 description: 'Optional stage: `initial` (first checkpoint of this review batch) or `partial` (a checkpoint of an ' +
                     'unfinished batch). Adds `--strict-partial` to the CLI. Scheduling metadata only — not a board verdict.',
             },
+            dryRun: {
+                type: 'boolean',
+                description: 'Preflight only (default false). true adds `--dry-run`: the CLI validates and returns ' +
+                    '`{dryRun: true, ok, issues, stage}` without writing or signing anything. No `finalize.json` is read, ' +
+                    'no `review-finalized` Session receipt is recorded and no stage gate is advanced — even when exit 0 ' +
+                    'and `ok: true`. Run this before the real finalize.',
+            },
         },
         output: STRUCTURED_OUTPUT,
         execute: async (args, exec) => {
             const tool = REVIEW_FINALIZE_TOOL;
             const out = requireOut(tool, text(args.out));
             const stage = stageOf(args.stage);
+            const dryRun = args.dryRun === true;
+            if (dryRun) {
+                // Preflight only: return before any projection/session requirement,
+                // before reading finalize.json and before appendPluginRecord, so a dry
+                // run can never create a Session receipt or advance a stage gate.
+                const dryArgv = ['review', 'finalize', '--out', out, '--dry-run'];
+                if (stage !== undefined)
+                    dryArgv.push(REVIEW_FINALIZE_STAGE_FLAG);
+                const result = await runBoardwise({
+                    argv: dryArgv,
+                    timeoutMs: REVIEW_FINALIZE_TIMEOUT_MS,
+                    signal: exec.signal,
+                });
+                if (result.timedOut || result.aborted) {
+                    throw new Error(`${tool}: the dry-run CLI ` +
+                        `${result.timedOut ? `did not finish within ${REVIEW_FINALIZE_TIMEOUT_MS}ms` : 'was cancelled'} ` +
+                        'and was killed; no dry-run result exists.');
+                }
+                if (result.code !== 0 && result.code !== 1) {
+                    throw new Error(`${tool}: dry-run exited ${result.code === null ? 'without a code' : String(result.code)}; ` +
+                        'no validation JSON may be read from a failed run. ' +
+                        `stderr: ${(result.stderr ?? '').trim().slice(0, 1000)}`);
+                }
+                let parsed;
+                try {
+                    parsed = JSON.parse(result.stdout);
+                }
+                catch (error) {
+                    throw new Error(`${tool}: dry-run exit ${String(result.code)} but stdout is not the validation JSON ` +
+                        `(${error.message}); nothing was recorded.`);
+                }
+                if (parsed === null ||
+                    typeof parsed !== 'object' ||
+                    Array.isArray(parsed) ||
+                    parsed['dryRun'] !== true) {
+                    throw new Error(`${tool}: dry-run stdout is not {dryRun: true, ok, issues, stage}; nothing was recorded.`);
+                }
+                return parsed;
+            }
             if (reader === undefined) {
                 throw new Error(`${tool}: no session-projection service is available (or its registration never became ready), so the ` +
                     'receipt could not be recorded in this Session. The plugin declares `sessionProjections` in its inject ' +

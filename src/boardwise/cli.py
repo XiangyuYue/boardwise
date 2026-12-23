@@ -514,6 +514,25 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
     review_commands.register_review_parser(sub)
+    # sh-cli-dsh-1223: additive only. `review finalize` is the positional
+    # `file == "finalize"` dispatch of the `review` parser, so the option is
+    # defined on that parser (its command module stays untouched).
+    _review_parser = sub.choices["review"]
+    _review_parser.add_argument(
+        "--dry-run",
+        dest="dry_run",
+        action="store_true",
+        default=False,
+        help=(
+            "**Only for `review finalize`**: run the same read / recompute / "
+            "validator / artifact checks and print one UTF-8 JSON object "
+            "({dryRun, ok, issues, stage}) to stdout, but write or sign NOTHING "
+            "(no report.json, report.md, board-report.md, review-summary.md or "
+            "finalize.json). Default off, so existing review behaviour is byte "
+            "for byte unchanged. Exit 0 = ok true, 1 = validation issues, "
+            "2 = unusable input. `--live` with `--dry-run` is refused (exit 2)."
+        ),
+    )
 
     review_commands.register_checkup_parser(sub)
 
@@ -558,6 +577,28 @@ def build_parser() -> argparse.ArgumentParser:
     register_layout_lint_parser(sub)
 
     review_commands.register_parts_parser(sub)
+    # sh-cli-dsh-1223: additive only, on the existing `parts hunt` parser.
+    _parts_parser = sub.choices["parts"]
+    _parts_sub = next(
+        action
+        for action in _parts_parser._actions
+        if isinstance(action, argparse._SubParsersAction)
+    )
+    _hunt_parser = _parts_sub.choices["hunt"]
+    _hunt_parser.add_argument(
+        "--cache-only",
+        dest="cache_only",
+        action="store_true",
+        default=False,
+        help=(
+            "Consume only the local cache and replay files: zero outbound calls "
+            "and NO pdf_text / pypdf (skips the PDF runtime precondition). Rows "
+            "with cached page text get cache-based facts; rows without it use "
+            "the existing offline deferred/no-document outcomes. Stage three "
+            "(--apply-facts), stage four (--apply-attempts) and all four hunt "
+            "artifacts still run. Default off: the old path is unchanged."
+        ),
+    )
 
     review_commands.register_bom_parser(sub)
 
@@ -2082,6 +2123,7 @@ def _cmd_review_finalize(args: argparse.Namespace) -> int:
     that this is not a board pass. Failures print one ``{code, path, message}``
     JSON object per line, and nothing else.
     """
+    dry_run = bool(getattr(args, "dry_run", False))
     # 041 S2 §3: `finalize` validates a delivery directory, it does not read a
     # project — a declaration has no report to appear in here, so the flag is
     # refused by name instead of being silently ignored by the validator. It is
@@ -2375,15 +2417,58 @@ def _cmd_review_finalize(args: argparse.Namespace) -> int:
         )
 
     if issues:
+        if dry_run:
+            print(
+                json.dumps(
+                    {
+                        "dryRun": True,
+                        "ok": False,
+                        "issues": issues,
+                        "stage": "validation",
+                    },
+                    ensure_ascii=False,
+                )
+            )
+            return REVIEW_FINALIZE_INVALID
         print(f"finalize validation: failed（{len(issues)} issue）——本目录一个字没写")
         for issue in issues:
             print(json.dumps(issue, ensure_ascii=False))
         return REVIEW_FINALIZE_INVALID
 
-    # ---- the gate is open: only now may anything be written -----------------
     completion = regated.get("completion") or {}
     evidence = regated.get("evidence") if isinstance(regated.get("evidence"), dict) else {}
     delivery = evidence.get("delivery") if isinstance(evidence.get("delivery"), dict) else {}
+    if dry_run:
+        # Same issue computation as the real path above. Nothing below this
+        # branch runs: no writer, no summary sync, no receipt signature.
+        print(
+            json.dumps(
+                {
+                    "dryRun": True,
+                    "ok": True,
+                    "issues": [],
+                    "stage": "validation",
+                    "verdict": completion.get("verdict"),
+                    "exitCode": regated["summary"].get("exitCode"),
+                    "warningsPendingTriage": int(
+                        completion.get("warningsPendingTriage") or 0
+                    ),
+                    "warningsNeedsManual": int(
+                        completion.get("warningsNeedsManual") or 0
+                    ),
+                    "delivery": str(delivery.get("status") or "missing"),
+                    "receiptPreview": {
+                        "previewOnly": True,
+                        "wouldSign": True,
+                        "scope": REVIEW_FINALIZE_RECEIPT_SCOPE,
+                    },
+                },
+                ensure_ascii=False,
+            )
+        )
+        return REVIEW_FINALIZE_OK
+
+    # ---- the gate is open: only now may anything be written -----------------
     pending = int(completion.get("warningsPendingTriage") or 0)
     manual = int(completion.get("warningsNeedsManual") or 0)
     delivery_status = str(delivery.get("status") or "missing")
@@ -26732,6 +26817,7 @@ def _pdf_runtime_problem() -> str | None:
     A `--offline` run never gets here: it downloads nothing, so it extracts
     nothing, and asking it for a PDF reader would be a false precondition.
     """
+    import shutil
     import subprocess
 
     python, how = _pdf_python()
@@ -26745,11 +26831,20 @@ def _pdf_runtime_problem() -> str | None:
         return f"跑不动 {python}（{how}）：{exc}"
     if proc.returncode == 0:
         return None
+    resolved = shutil.which(python) or python
+    try:
+        resolved = str(Path(resolved).expanduser().resolve())
+    except OSError:
+        resolved = str(resolved)
+    cwd = os.getcwd()
     return (
         f"{python}（{how}）里没有 pypdf，提取器跑不起来。"
         "装法：`<python> -m pip install pypdf`（pypdf 要 Python >= 3.9），"
         "或用 BOARDWISE_PDF_PYTHON 指向一个装了它的解释器；详见 docs/getting-started.md。"
         f"底层报错：{(proc.stderr or '').strip()[:200]}"
+        f" 诊断：当前 cwd={cwd}；解析出的解释器绝对路径={resolved}。"
+        f" 可直接复制：& \"{resolved}\" -m pip install pypdf ；"
+        f"或设置：$env:BOARDWISE_PDF_PYTHON='{resolved}'"
     )
 
 
@@ -27721,6 +27816,8 @@ def _cmd_parts_hunt(args: argparse.Namespace) -> int:
     # would be a second set of identity failures. The two are mutually exclusive
     # because "which board is this" has to have one answer.
     live = bool(getattr(args, "live", False))
+    cache_only = bool(getattr(args, "cache_only", False))
+    effective_offline = bool(args.offline) or cache_only
     file_arg = str(getattr(args, "file", "") or "")
     if live and file_arg:
         print(
@@ -27743,10 +27840,11 @@ def _cmd_parts_hunt(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 2
-    if live and args.offline:
+    if live and (args.offline or cache_only):
         print(
-            "boardwise parts hunt: --live 与 --offline 是相反的两句话 —— 前者读在线工程，"
-            "后者保证一次外呼都没有；只要分类与工单请离线跑 --file --offline",
+            "boardwise parts hunt: --live 与 --offline / --cache-only 是相反的两句话 —— "
+            "前者读在线工程，后者只消费本地缓存与回灌文件；请离线跑 --file "
+            "--offline 或 --file --cache-only",
             file=sys.stderr,
         )
         return 2
@@ -27899,16 +27997,19 @@ def _cmd_parts_hunt(args: argparse.Namespace) -> int:
     # follow-up). Learning "this interpreter cannot read PDFs" after downloading
     # 45 of them turns one environment sentence into 45 rows of `parse-failed`,
     # which reads as a fact about the datasheets.
-    if not args.offline:
+    if not args.offline and not cache_only:
         problem = _pdf_runtime_problem()
         if problem:
             print(f"boardwise parts hunt: {problem}", file=sys.stderr)
             return 2
 
+    def _refuse_pdf_text(_pdf: Path) -> tuple[str, str]:  # pragma: no cover - bug guard
+        raise AssertionError("--cache-only 不得调用 pdf_text / pypdf")
+
     executor = hunt.Executor(
         fetch_detail=fetch_detail,
         download=_fetch_url,
-        pdf_text=_pdf_text,
+        pdf_text=_refuse_pdf_text if cache_only else _pdf_text,
     )
 
     located: list[hunt.Located] = []
@@ -27964,14 +28065,24 @@ def _cmd_parts_hunt(args: argparse.Namespace) -> int:
     by_designator = {item.designator: item for item in located}
     for item in located:
         item.notes = notes_by_designator.get(item.designator, [])
+        row_cache = cache
+        if cache_only:
+            # `execute()`'s cached branch requires a PDF and falls into
+            # `_from_cache()`, which calls `pdf_text` when the pages JSON is
+            # absent (only the PDF is cached). Handing it `cache=None` for
+            # that row makes it take the existing `offline` deferred branch
+            # instead — no pypdf, no download, no network.
+            ident = dict(item.identity)
+            if not (ident.get("lcsc") or ident.get("mpn")) or cache.read_pages(ident) is None:
+                row_cache = None
         outcomes.append(
             hunt.execute(
                 item,
                 executor,
-                cache=cache,
+                cache=row_cache,
                 audit=audit,
                 label=_hunt_label(model, item.designator, item.identity),
-                offline=bool(args.offline),
+                offline=effective_offline,
             )
         )
     for answer in unmatched:
@@ -28201,6 +28312,8 @@ def _cmd_parts_hunt(args: argparse.Namespace) -> int:
         "out": str(out_dir),
         "cache": str(cache.root),
     }
+    if cache_only:
+        board["cacheOnly"] = True
     if live_source:
         # Which editor window, which tier, and what the ladder tried — so a
         # reader can tell a whole-project read from a per-page merge without
@@ -28317,6 +28430,8 @@ def _cmd_parts_hunt(args: argparse.Namespace) -> int:
             print(f"  {outcome:20} {counts[outcome]}")
     if args.offline:
         print("  --offline: 一次外呼都没有（审计文件里有 0 行）")
+    if cache_only:
+        print("  --cache-only: 只读本地缓存，pypdf / 外呼都没有（审计文件里有 0 行）")
     if claims:
         # The count alone is not the answer a reader of stage three needs: one
         # refused claim out of one is a *file* to fix, one out of forty is a

@@ -65,11 +65,11 @@ review_read/finalize/doctor 始终可收尾，已派发命令不被取消。541R
 | `boardwise_arch` | `arch <file> [--out]` | `file` 必填 | 120 000 |
 | `boardwise_doctor` | `doctor [--project/--instance]` | 可选寻址 | 60 000 |
 | `boardwise_bridge` | `bridge call --read-only --action A --params J [--project/--instance]` | `action`/`params` 必填 | 120 000 |
-| `boardwise_review_read` | `review-read --out D --section S --json TMP` | `out` / `section` 必填，完整 JSON 返回 | 120 000 |
+| `boardwise_review_read` | `review-read --out D --section S --json TMP` | `out` / `section` 必填，完整 JSON 返回；可选本地 `compact`（`limit`/`offset` 仅配 compact） | 120 000 |
 | `boardwise_review_evidence` | `review-evidence --out D [--project P] [--page U ...] [--pcb U ...]` | `out` 必填，`page`/`pcb` 可重复 | 600 000 |
 | `boardwise_triage_batch` | `triage-batch --out D --input BATCH --json RESULT` | `out` / `entries` 必填，整批原子应用 | 120 000 |
-| `boardwise_review_finalize` | `review finalize --out D [--strict-partial]` | `out` 必填；可选 `stage=initial/partial` | 120 000 |
-| `boardwise_parts_hunt` | `parts hunt --file F \| --live [--project P \| --instance I] --out D [--from-report R] [--offline] [--limit N] [--cache C \| --no-cache] [--shelf S] [--apply A] [--apply-facts F] [--apply-attempts A]` | `file`/`project`/`instance` 三选一，`out` 必填；`answers`/`claims`/`attempts` 数组写插件自己的 transport 临时文件 | 1 800 000 |
+| `boardwise_review_finalize` | `review finalize --out D [--strict-partial] [--dry-run]` | `out` 必填；可选 `stage=initial/partial`、`dryRun`（只校验不写盘不签收据） | 120 000 |
+| `boardwise_parts_hunt` | `parts hunt --file F \| --live [--project P \| --instance I] --out D [--from-report R] [--offline] [--cache-only] [--limit N] [--cache C \| --no-cache] [--shelf S] [--apply A] [--apply-facts F] [--apply-attempts A]` | `file`/`project`/`instance` 三选一，`out` 必填；`answers`/`claims`/`attempts` 数组写插件自己的 transport 临时文件 | 1 800 000 |
 | `boardwise_pcb_connection` | `pcb connection --from REF.PAD --to REF.PAD [--project P] [--instance I] [--port N]` | `from`/`to` 必填；无 file/board/live/json，焦点 PCB 即板身份，不切文档 | 120 000 |
 | `boardwise_pcb_path` | `pcb path --from REF.PAD --to REF.PAD [--project P] [--instance I] [--port N]` | `from`/`to` 必填；多跳逐跳证据，无 file/board/live/json（也不给 `--json`），焦点 PCB 即板身份，不切页不选板 | 240 000 |
 | `boardwise_draw_compile` | `draw compile --circuit C --presentation P --profiles S --out D --json J` | 三个输入必填，`pageBox`/`intent`/`out` 可选；整份 JSON 返回：单模块 `candidates`，页级 `pages`（见下） | 600 000 |
@@ -91,11 +91,14 @@ review_read/finalize/doctor 始终可收尾，已派发命令不被取消。541R
   仍没结果」（传 `--apply-attempts`，写 `search-unresolved` / `read-unresolved` 与
   `attempt.trust=agent-declared`——努力证据，不写 facts、不写货架、不清 `needs_datasheet`、
   不动 verdict）。`fromReport` 只处理报告 `needs_datasheet` 选中的位号；`offline` 零外呼。
+  **提交基于已缓存页面文本的 `claims` / `attempts` 时传 `cacheOnly: true`（或 `offline: true`）即可零外呼核对缓存文本并落盘**：`cacheOnly`（`--cache-only`）只消费本地缓存与回灌文件，跳过 pypdf 预检且任何情况下都不调 `pdf_text`，无缓存文本的行按既有 offline deferred/no-document 语义；四件产物照常写、audit 0 行。它还会用缓存事实刷新四件产物而不下载。
   只回文本摘要 + 四个产物路径（`hunt-report.json` / `hunt-plan.json` / `hunt-report.md` /
   `hunt-audit.jsonl`），**几十份 PDF 正文不进模型上下文**。`shelf` 只有显式给路径才传——
   **从不默认写架**，更不隐式改全局 `parts.json`；正则提取是 candidate，过引文闸是
   `machine_verified`（仅计算，仍待人工确认），**插件不代签 verified**（喂 PDF ≠ 清闸）。
   `cache` 与 `noCache` 同时给 → 执行前拒绝，不 spawn。
+  **`boardwise_review_finalize(dryRun: true)`**：向 argv 加 `--dry-run`，复用正式 finalize 的读取/重算/校验/证据检查，stdout 返回 `{dryRun, ok, issues, stage}` JSON；不写任何文件、不签 `finalize.json`、不记录 `review-finalized` Session 收据、不推进 stage gate/HARD FLOW（即使 exit 0 且 `ok: true`）。写最终报告前先跑它。
+  **`boardwise_review_read(compact: true[, limit, offset])`** 是插件本地对已解析 JSON 的摘要/分页，不向 CLI 传新 flag：`coverage` 给各子项计数、`ok/status` 非正项异常与分页样本（`total/hasMore/nextOffset`）；`findings` 给总数、warning 计数与紧凑 finding 行（保留 `rule_id/severity/board/message` 与 target refs）。省略 `compact` 且未传 `limit`/`offset` 时返回值与原先逐字节一致；`limit` 默认 20、上限 200，`offset` 默认 0。
   **最终硬闸（701B）**：`report.json` 的 `needs_datasheet` 非空时，`tools/pre-execute` 会拒绝
   **没有 `stage`** 的 `boardwise_review_finalize`——必须同 Session 内跑过
   `fromReport=<review out>/report.json`、exit 0、且产物在场的 hunt，并由插件重读最新

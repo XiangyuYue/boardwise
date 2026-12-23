@@ -150,7 +150,7 @@ describe('boardwise_parts_hunt: optional flags are passed only when given', () =
 
     await call({ file, out })
     const bare = spawnedCommand(mock)
-    for (const flag of ['--offline', '--limit', '--cache', '--no-cache', '--shelf', '--apply', '--apply-facts', '--apply-attempts']) {
+    for (const flag of ['--offline', '--cache-only', '--limit', '--cache', '--no-cache', '--shelf', '--apply', '--apply-facts', '--apply-attempts']) {
       expect(bare).not.toContain(flag)
     }
 
@@ -162,6 +162,28 @@ describe('boardwise_parts_hunt: optional flags are passed only when given', () =
 
     await call({ file, out, noCache: true })
     expect(spawnedCommand(mock)).toContain('--no-cache')
+  })
+
+  it('passes --cache-only only when cacheOnly is true and describes the cached-claims route', async () => {
+    const file = fixture()
+    const out = join(tempDir(), 'hunt')
+    const mock = installSpawn(child => child.finish(0))
+    const tool = registered().get('boardwise_parts_hunt') as unknown as {
+      description: string
+      parameters: Record<string, { description?: string }>
+    }
+
+    expect(tool.description).toContain('cacheOnly')
+    expect(tool.description).toContain('ZERO outbound calls')
+    expect(tool.description).toContain('no pypdf')
+    expect(tool.parameters['cacheOnly']).toBeDefined()
+    expect(String(tool.parameters['claims']?.description)).toContain('cacheOnly: true')
+    expect(String(tool.parameters['attempts']?.description)).toContain('cacheOnly: true')
+
+    await call({ file, out })
+    expect(spawnedCommand(mock)).not.toContain('--cache-only')
+    await call({ file, out, cacheOnly: true })
+    expect(spawnedCommand(mock)).toContain('--cache-only')
   })
 
   it('refuses cache together with noCache before spawning', async () => {

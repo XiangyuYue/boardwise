@@ -265,6 +265,52 @@ describe('boardwise_review_finalize: the receipt comes from the file and lands i
     expect(stateOf(projections, session).receipts).toEqual({})
   })
 
+  it('dryRun: true passes --dry-run, returns the dry JSON and records no Session receipt', async () => {
+    const { projections, tools } = await harness()
+    const session = newSession('session-finalize-dryrun-ok')
+    const out = tempDir()
+    const dry = {
+      dryRun: true,
+      ok: true,
+      issues: [],
+      stage: 'validation',
+      receiptPreview: { previewOnly: true, wouldSign: true },
+    }
+    const mock = installSpawn(child => {
+      child.out(`${JSON.stringify(dry)}\n`)
+      child.finish(0)
+    })
+
+    const result = await toolOf(tools).execute({ out, dryRun: true }, execFor(session))
+
+    expect(spawnedCommand(mock).slice(1)).toEqual(['review', 'finalize', '--out', out, '--dry-run'])
+    expect(result).toEqual(dry)
+    expect(result['sessionRecord']).toBeUndefined()
+    // No appendPluginRecord, no projected receipt, no stage-gate state change.
+    expect(session.seq).toBe(0)
+    expect(stateOf(projections, session).receipts).toEqual({})
+    expect(toolOf(tools).description).toContain('dryRun')
+  })
+
+  it('dryRun: true on exit 1 returns ok:false issues and still records nothing', async () => {
+    const { projections, tools } = await harness()
+    const session = newSession('session-finalize-dryrun-bad')
+    const out = tempDir()
+    const issues = [{ code: 'summary-conclusion-mismatch', path: 'summary', message: 'synthetic' }]
+    const dry = { dryRun: true, ok: false, issues, stage: 'validation' }
+    installSpawn(child => {
+      child.out(`${JSON.stringify(dry)}\n`)
+      child.finish(1)
+    })
+
+    const result = await toolOf(tools).execute({ out, dryRun: true }, execFor(session))
+
+    expect(result['ok']).toBe(false)
+    expect(result['issues']).toEqual(issues)
+    expect(session.seq).toBe(0)
+    expect(stateOf(projections, session).receipts).toEqual({})
+  })
+
   it('records nothing when exit 0 wrote no receipt, and never falls back to stdout', async () => {
     const { projections, tools } = await harness()
     const session = newSession('session-finalize-missing')

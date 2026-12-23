@@ -114,8 +114,11 @@ export function registerPartsHunt(ctx: Context): void {
       'not guess). `out` is required and receives four artifacts: hunt-report.json, hunt-plan.json, ' +
       'hunt-report.md and hunt-audit.jsonl (one line per outbound call — the evidence that only a ' +
       'C-number or an MPN left the machine). `fromReport` points at a checkup report.json and restricts ' +
-      'the hunt to its `needs_datasheet` designators; `offline` makes it classification and work order ' +
-      'only, with not a single outbound call. ' +
+      'the hunt to its `needs_datasheet` designators. `offline: true` makes it classification and work order ' +
+      'only, with not a single outbound call. To submit `claims` / `attempts` grounded in cached page ' +
+      'text, pass `cacheOnly: true` (or `offline: true`): the cached text is verified with ZERO outbound ' +
+      'calls and no pypdf precondition, and the four artifacts are written. `cacheOnly: true` additionally ' +
+      'refreshes the four artifacts from cached facts without downloading anything. ' +
       'HARD FLOW (701B): when a checkup report\'s `needs_datasheet` is not empty, the final delivery — ' +
       '`boardwise_review_finalize` **without** a stage — is refused until a completed hunt bound to that ' +
       'report (`fromReport` = <review out>/report.json) has run, and its latest hunt-report.json either ' +
@@ -150,7 +153,19 @@ export function registerPartsHunt(ctx: Context): void {
       },
       offline: {
         type: 'boolean',
-        description: 'Classification and work order only — not a single outbound call.',
+        description:
+          'Classification and work order only — not a single outbound call. It still skips the PDF runtime ' +
+          'precondition only when cacheOnly is also true; claims/attempts grounded in cached page text ' +
+          'run with cacheOnly: true (or offline: true) and write all four artifacts with zero calls.',
+      },
+      cacheOnly: {
+        type: 'boolean',
+        description:
+          'Consume ONLY the local cache and replay files: zero outbound calls and NO pypdf/pdf_text ' +
+          '(skips the PDF runtime precondition). Rows with cached page text get cache-based facts; rows ' +
+          'without it take the offline deferred/no-document outcome. Use it to submit claims/attempts ' +
+          'verified against cached text (the four artifacts are still written) or to refresh them from ' +
+          'cached facts without downloading. Adds `--cache-only`; omitted/false changes nothing.',
       },
       limit: {
         type: 'number',
@@ -180,14 +195,17 @@ export function registerPartsHunt(ctx: Context): void {
         type: 'array',
         description:
           'Stage three: [{designator|lcsc|mpn, facts, quotes}]. Written to a transport file and passed as ' +
-          '--apply-facts; the verbatim-quote gate and every trust tier stay in Python.',
+          '--apply-facts; the verbatim-quote gate and every trust tier stay in Python. When the document is ' +
+          'already cached, pass cacheOnly: true (or offline: true) to verify quotes with zero outbound calls ' +
+          'and write the four artifacts — it does NOT trigger the pypdf precondition.',
       },
       attempts: {
         type: 'array',
         description:
           'Stage four: [{designator|lcsc|mpn, stage: search|read, reason, evidence[]}]. Written to a ' +
           'transport file and passed as --apply-attempts: `search-unresolved` / `read-unresolved` record ' +
-          'what was really tried, with trust=agent-declared. Not a found datasheet.',
+          'what was really tried, with trust=agent-declared. Not a found datasheet. A read attempt needs a ' +
+          'cached document: pass cacheOnly: true (or offline: true) to check it with zero outbound calls.',
       },
     },
     output: TEXT_OUTPUT,
@@ -209,6 +227,7 @@ export function registerPartsHunt(ctx: Context): void {
         ))
       }
       if (args.offline === true) argv.push('--offline')
+      if (args.cacheOnly === true) argv.push('--cache-only')
 
       const limit = typeof args.limit === 'number' && Number.isFinite(args.limit) ? Math.floor(args.limit) : 0
       if (limit > 0) argv.push('--limit', String(limit))

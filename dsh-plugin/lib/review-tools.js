@@ -25,6 +25,161 @@ const REVIEW_READ_SECTIONS = [
 ];
 const TRIAGE_BATCH_SCHEMA = 'boardwise.triage-batch/1';
 const TRIAGE_BATCH_RESULT_SCHEMA = 'boardwise.triage-batch-result/1';
+const REVIEW_READ_COMPACT_DEFAULT_LIMIT = 20;
+const REVIEW_READ_COMPACT_MAX_LIMIT = 200;
+function isObject(value) {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+function truncate(value, max) {
+    return value.length <= max ? value : `${value.slice(0, max - 1)}…`;
+}
+function isNonPositive(entry) {
+    if (entry['ok'] === false || entry['complete'] === false)
+        return true;
+    const status = entry['status'];
+    if (typeof status !== 'string')
+        return false;
+    return !['ok', 'complete', 'passed', 'pass', 'present', 'available', 'verified', 'success', 'ready'].includes(status.toLowerCase());
+}
+function anomalyOf(path, entry) {
+    const out = { path };
+    for (const key of ['status', 'ok', 'complete']) {
+        if (entry[key] !== undefined)
+            out[key] = entry[key];
+    }
+    for (const key of ['reason', 'message', 'detail', 'error']) {
+        if (typeof entry[key] === 'string') {
+            out.reason = truncate(entry[key], 240);
+            break;
+        }
+    }
+    return out;
+}
+function collectAnomalies(value, path, out, depth = 0) {
+    if (out.length >= 2000 || depth > 8)
+        return;
+    if (Array.isArray(value)) {
+        value.forEach((entry, index) => {
+            const p = `${path}[${index}]`;
+            if (isObject(entry)) {
+                if (isNonPositive(entry))
+                    out.push(anomalyOf(p, entry));
+                else
+                    collectAnomalies(entry, p, out, depth + 1);
+            }
+        });
+        return;
+    }
+    if (!isObject(value))
+        return;
+    for (const [key, entry] of Object.entries(value)) {
+        const p = path === '' ? key : `${path}.${key}`;
+        if (isObject(entry)) {
+            if (isNonPositive(entry))
+                out.push(anomalyOf(p, entry));
+            else
+                collectAnomalies(entry, p, out, depth + 1);
+        }
+        else if (Array.isArray(entry)) {
+            collectAnomalies(entry, p, out, depth + 1);
+        }
+    }
+}
+function compactCoverage(payload, limit, offset) {
+    if (!isObject(payload))
+        return payload;
+    const counts = {};
+    for (const [key, value] of Object.entries(payload)) {
+        if (Array.isArray(value))
+            counts[key] = { count: value.length };
+        else if (isObject(value))
+            counts[key] = { keys: Object.keys(value).length };
+        else
+            counts[key] = value;
+    }
+    const anomalies = [];
+    collectAnomalies(payload, '', anomalies);
+    const slice = anomalies.slice(offset, offset + limit);
+    const nextOffset = offset + slice.length < anomalies.length ? offset + slice.length : null;
+    return {
+        status: payload['status'] ?? null,
+        verdict: payload['verdict'] ?? null,
+        missingSections: payload['missingSections'] ?? [],
+        counts,
+        anomalies: {
+            total: anomalies.length,
+            offset,
+            limit,
+            hasMore: nextOffset !== null,
+            nextOffset,
+            items: slice,
+        },
+    };
+}
+function compactFinding(row) {
+    if (!isObject(row))
+        return row;
+    const out = {};
+    for (const key of ['rule_id', 'severity', 'board']) {
+        if (row[key] !== undefined)
+            out[key] = row[key];
+    }
+    const message = row['message'];
+    if (typeof message === 'string')
+        out['message'] = truncate(message, 320);
+    else if (message !== undefined)
+        out['message'] = message;
+    const targetKey = /(target|ref|designator|component|net|pin|page|location|subject|where|node|symbol|uid|sheet)/i;
+    for (const [key, value] of Object.entries(row)) {
+        if (key in out || key === 'message' || !targetKey.test(key) || value === undefined)
+            continue;
+        if (typeof value === 'string')
+            out[key] = truncate(value, 200);
+        else if (typeof value === 'number' || typeof value === 'boolean' || value === null)
+            out[key] = value;
+        else if (Array.isArray(value) && value.length <= 64) {
+            const small = value.every(entry => entry === null || ['string', 'number', 'boolean'].includes(typeof entry));
+            if (small)
+                out[key] = value;
+            else {
+                const encoded = JSON.stringify(value);
+                if (encoded !== undefined && encoded.length <= 600)
+                    out[key] = value;
+            }
+        }
+        else {
+            const encoded = JSON.stringify(value);
+            if (encoded !== undefined && encoded.length <= 600)
+                out[key] = value;
+        }
+    }
+    return out;
+}
+function compactFindings(payload, limit, offset) {
+    if (!isObject(payload))
+        return payload;
+    const findings = Array.isArray(payload['findings']) ? payload['findings'] : [];
+    const slice = findings.slice(offset, offset + limit);
+    const nextOffset = offset + slice.length < findings.length ? offset + slice.length : null;
+    const filter = payload['filter'];
+    return {
+        status: payload['status'] ?? null,
+        filter: isObject(filter) ? filter : null,
+        warningCounts: {
+            total: findings.length,
+            warningsPendingTriage: payload['warningsPendingTriage'] ?? null,
+            warningsNeedsManual: payload['warningsNeedsManual'] ?? null,
+        },
+        findings: {
+            total: findings.length,
+            offset,
+            limit,
+            hasMore: nextOffset !== null,
+            nextOffset,
+            items: slice.map(compactFinding),
+        },
+    };
+}
 /**
  * A repeatable string option exactly as given. Nothing is trimmed and an empty
  * entry is kept, so `--board ""` reaches Python (which refuses it by name)
@@ -184,7 +339,12 @@ export function registerReviewWorkflow(ctx) {
             '`minSeverity` (INFO < WARN < ERROR) and `excludeRule` (repeatable rule id) are presentation filters for ' +
             '`section=findings` only: they hide rows in the returned payload without touching the report, the verdict ' +
             'or the triage ledger, and Python decides every match. Any other section, an illegal severity or an empty ' +
-            'rule id is refused here before the CLI is spawned.',
+            'rule id is refused here before the CLI is spawned.' +
+            ' `compact: true` is an optional LOCAL presentation mode for the already-parsed JSON (no new CLI flag): ' +
+            'coverage returns per-subsection counts, non-positive ok/status anomalies and a limit/offset slice with ' +
+            'total/hasMore/nextOffset; findings returns compact rows (rule_id, severity, board, truncated message and ' +
+            'target refs) plus counts and the same pagination. Omitted/false with no limit/offset returns the exact ' +
+            'same object as before. limit (default 20, max 200) and offset (default 0) require compact: true.',
         parameters: {
             out: {
                 type: 'string',
@@ -213,12 +373,56 @@ export function registerReviewWorkflow(ctx) {
                     'verbatim (repeatable; order kept, each value becomes one `--exclude-rule`). An empty id is refused ' +
                     'before spawn. The report, the verdict and both triage counts are not touched.',
             },
+            compact: {
+                type: 'boolean',
+                description: 'Optional local compaction (default false) applied to the parsed JSON result in this plugin; it never ' +
+                    'adds a CLI flag. false/omitted without limit/offset leaves the returned object byte-for-byte the ' +
+                    'historical envelope. true compacts section=coverage (counts + non-positive status anomalies + ' +
+                    'paged samples) and section=findings (compact finding rows + counts + paging).',
+            },
+            limit: {
+                type: 'number',
+                description: 'Compact mode page size (default 20, integer 1..200). Only valid together with compact: true; ' +
+                    'refused before spawn otherwise. Does not change the CLI argv.',
+            },
+            offset: {
+                type: 'number',
+                description: 'Compact mode zero-based slice offset (default 0, non-negative integer). Only valid together with ' +
+                    'compact: true; refused before spawn otherwise. Does not change the CLI argv.',
+            },
         },
         output: STRUCTURED_OUTPUT,
         execute: async (args, exec) => {
             const tool = 'boardwise_review_read';
             const out = requireOut(tool, text(args.out));
             const section = text(args.section);
+            const compact = args.compact === true;
+            if (!compact && (args.limit !== undefined || args.offset !== undefined)) {
+                throw new Error(`${tool}: limit / offset are compact-mode page arguments; pass compact: true (or omit both). ` +
+                    'The CLI argv and the historical full result are unchanged when compact is omitted.');
+            }
+            let compactLimit = REVIEW_READ_COMPACT_DEFAULT_LIMIT;
+            let compactOffset = 0;
+            if (compact) {
+                if (args.limit !== undefined) {
+                    const value = args.limit;
+                    if (typeof value !== 'number' ||
+                        !Number.isInteger(value) ||
+                        value < 1 ||
+                        value > REVIEW_READ_COMPACT_MAX_LIMIT) {
+                        throw new Error(`${tool}: compact limit must be an integer between 1 and ${REVIEW_READ_COMPACT_MAX_LIMIT}; ` +
+                            `got ${describeValue(value)}.`);
+                    }
+                    compactLimit = value;
+                }
+                if (args.offset !== undefined) {
+                    const value = args.offset;
+                    if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+                        throw new Error(`${tool}: compact offset must be a non-negative integer; got ${describeValue(value)}.`);
+                    }
+                    compactOffset = value;
+                }
+            }
             // An omitted minSeverity leaves the historical argv untouched. A value that
             // was actually given is matched verbatim: an explicit empty string, a blank
             // one, or one padded with spaces is refused before spawn instead of being
@@ -254,6 +458,23 @@ export function registerReviewWorkflow(ctx) {
             requireField(tool, envelope, 'section', section);
             requireObjectField(tool, envelope, 'report');
             requirePresentField(tool, envelope, 'payload');
+            if (compact) {
+                const payload = envelope['payload'];
+                if (section === 'coverage') {
+                    return {
+                        ...envelope,
+                        payload: compactCoverage(payload, compactLimit, compactOffset),
+                        compact: { applied: true, limit: compactLimit, offset: compactOffset },
+                    };
+                }
+                if (section === 'findings') {
+                    return {
+                        ...envelope,
+                        payload: compactFindings(payload, compactLimit, compactOffset),
+                        compact: { applied: true, limit: compactLimit, offset: compactOffset },
+                    };
+                }
+            }
             return envelope;
         },
         timeoutMs: REVIEW_READ_TIMEOUT_MS,
