@@ -3071,3 +3071,9 @@ point. Full measurement history: `tasks/010c-coordinate-convention.md`
 - 岳指令「发布rc.3吧，需要突破整页绘制」：rc.3 预发布已完成推送核验；本段记录整页突破 wave 1 离线引擎结果。本地 merge `b0b3e02`（岛旗 stub 交叉初版）、`7cff0a8`（`placement` `near` 多脚共享网最近脚对）、`6e58122`（岛旗交叉罚分移至 key 8 尾部并还原六旗，修掉 A 初版引起的 700q 2 红回归）与 `task/wp-b-mcu-rel` 均已 `mark-merged`。
 - Lead 独立复核：6 个独立变异先红后按 SHA-256 字节恢复并复跑绿；主仓实测反激离线 V1/V2 `cross` 1→0（44/44、T1.2/T1.5 独立、硬 0；实线仍 10/11、S-22 仍 17），MCU 15s 预算 `ok=False→True`（10.5s、26/26、8 条 near 60–295）。SOP `replay.py`：WiFi `geometryEqual=True`，P43 回放几何哈希与合入前一致（零新增漂移）；`test_620a` 恢复 2/2 绿，`test_618` 仍原 3 条 `not-replayable` 红未改测试。
 - 测试：L2 `release-2ec2544005`（24 个目标文件）`518 passed / 3 skipped` `passed`；26 文件轮次 `release-a4c04a0778` `532 passed / 3 failed / 3 skipped`，3 失败已在 `1f093d9` 基线复现同 nodeid（`test_115` scene08 哈希钉与 `test_120` 两条 `shared_stem` 桩签名 TypeError），另披露 `test_543i`/`test_116`/`test_618` 基线红原样未动。未跑 L3、未上真机、未 push（本地提交待岳批准后再推）。详 `docs/verification/whole-page-break-wave1/INTEGRATION.md`。
+
+## WP-FG-LOCAL-2026-12-23 非岛页 flyback 正路 A/B/C 通用修复本地合入（未 push，整页 ok=True 未达成）
+
+- 前情：岳批准把 wave 1 本地 10 个提交 push 到远端（`origin/main` 到 `61cd8d4`），并指示继续后面的开发看整页能不能搞定。经亲看离线整页 PNG 与通读 `boardwise-draw` SOP，纠正岛页旁路磨指标偏差，转正式 `flyback` 语法非岛页正路。
+- 本地 merge `6499f60` 合入 A（关系半步舍入死区）/B（旗走廊全 rung 预留，不改碰撞判据）/C（声明文字冲突落座，18 条 text-overlap 落字降为 0）。Lead 对三项均做独立变异先红并 SHA-256 字节恢复；10 个回归测试文件全绿，L2 `release-92b7935b46` `569 passed / 3 skipped` passed；SOP 回放 P43/WiFi 几何哈希与合入前一致，`test_620a` 2/2 绿，`test_618` 原 3 红未动。
+- 结果：真实 19 件纯语法输入仍 `ok=False, cand=0`（35.89s 未截断），`topology-search` 只剩末端 `GATE` 标签框被 `LED_K` 线穿无座位；`userLocks` 紧凑布局也推进到仅 1 处 `T1.pinName[2]` 被 `SEC_GND` 穿线。未过 `wp-tc-c1` 判据故蜂群计划未 accept。未 push、未跑 L3、未写真机画布；新建空白测试页 `P19` 留岳处置，bridge daemon 已停（61190=0）。详 `docs/verification/wp-flyback-grammar/INTEGRATION_LOCAL.md`。

@@ -92,7 +92,7 @@
 
 ## 当前缺口与下一小批（按优先级）
 
-1. **突破整页绘制（岳最新指令，第一优先）**：目标与禁线不变（19 件 16 网、1170×825 原框整页，44/44 接网脚、T1.2/T1.5 独立、11/11 关键实线可追、S-11 交叉上限内且不拆坏回流、文字不压脚、原生三关与盲读五要素）。本地 wave 1 已合入两个最小通用引擎缺口（未 push，merge `b0b3e02`/`7cff0a8`/`6e58122`）：反激离线 V1/V2 S-11 `cross` 由 1 降到 0（`44/44`、双 NC 独立、硬违规 0 保持），但关键实线仍 10/11（V1 缺 `C10.1–U5.4`、V2 缺 `R7.1–C11.1`）、岛旗轴引线 S-22 缺陷仍 17 条（岛旗未走 `_rail_flag_seat`）；极简 MCU 去耦经 `placement` `near` 多脚共享网最近脚对修复后，15s 预算由超时 `ok=False` 转为 `ok=True`（10.5s，26/26 声明脚接线、8 条 near 全 ≤300，`NEAR_LIMIT=300` 未改），仍差 `VCC_3V3` 电源旗 profile 的 `gram=1`。下一步 wave 2 先离线推进岛旗 S-22 引线与关键实线/上游分岛声明，离线达标后再逐案申请 `test v4` 原生整页三关与独立盲读；完整读数与基线红归因见 `docs/verification/whole-page-break-wave1/INTEGRATION.md`。
+1. **突破整页绘制（岳最新指令，第一优先）**：目标与禁线不变（19 件 16 网、1170×825 原框整页三关与盲读五要素）。wave 1（岛页离线 cross 1→0、MCU 15s 预算 ok=False→True）已 push 至 origin/main `61cd8d4`；随后按 SOP 转正式非岛页 `flyback` 语法路径，A（关系半步舍入死区）/B（全 rung 旗走廊预留）/C（声明文字冲突落座）三项通用修复已合入本地 `main`（merge `6499f60`，未 push，L2 `release-92b7935b46` `569 passed`、回放几何零漂移），但整页 `ok=True` 仍未达成：`topology-search` 已到最后末端标签载体 `GATE` 框被 `LED_K` 线穿无自由座。下一步待岳选路（窄打标签载体预留，或走 SOP `agent-adjusted` 受守卫布局/路径上 `test v4` 新页验三关），详 `docs/verification/wp-flyback-grammar/INTEGRATION_LOCAL.md`。禁模板换皮、手调冒充自动、改网表或放宽阈值。
 2. **MCU 权威脚映射只读侦察**：候选 1 收口后再派；未证可解不改布局引擎、不扩大已停止的 MCU 距离扫描。跨题型复用 713A 留出集与 713B–713G 停止证据，新的自动整页任务仍逐案批准，先交证据再排期。
 3. **文档与证据**：现行手册只写当前合同；批次读数进任务书或 `docs/verification/<批号>/`；历史原文进 `docs/archive/`。引用本地产物写行内代码路径，不写 Markdown 链接。
 

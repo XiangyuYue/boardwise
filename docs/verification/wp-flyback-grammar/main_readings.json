@@ -1,0 +1,48 @@
+{
+  "branch_main_merge": "6499f600d98efb2a328b0939b92a0f45c5182b17",
+  "input": "pure flyback grammar (no islands/modules/mainPaths/sidePreferences), pageBox 0,0,1170,825, grid=5, time_budget_s=90",
+  "ok": false,
+  "candidateCount": 0,
+  "wallSeconds": 35.89,
+  "truncated": false,
+  "failures": [
+    {
+      "category": "layout-unsat",
+      "detail": "R8's declared reference and value rows overlap a neighbouring body, pin row or earlier text and no free side holds them within 4 rungs — 7 variant(s) were built and refused inside the budget (a finite search says 'not found inside the budget', never 'no solution')"
+    }
+  ],
+  "rejectedCategories": {
+    "layout-unsat": 3,
+    "presentation-poor": 4
+  },
+  "rejected": [
+    {
+      "category": "layout-unsat",
+      "detail": "R8's declared reference and value rows overlap a neighbouring body, pin row or earlier text and no free side holds them within 4 rungs"
+    },
+    {
+      "category": "presentation-poor",
+      "detail": "the relation left-of(R8, U4) is not honoured by the shape of U4's own symbol — the pin the branch hangs off, U4.1 on net FB_SENSE, sits at (265, 515), which is not to the left of U4's origin (210, 510), so the branch this symbol allows lands on the wrong side of it: measured (210, 435) and (210, 510), and the constraint's own reason is \"岳 110 裁决 e, narrowed by 145a T2: R8 stands on the VOUT side of U4 — VOUT→divider→U4→the optocoupler's LED reads in one sweep. The order is stated, the **row is not**: 岳's own page draws the divider as a column, and laying it flat puts the tap run through the divider's ground pad's flag lane (144)\""
+    },
+    {
+      "category": "layout-unsat",
+      "detail": "R3's declared reference and value rows overlap a neighbouring body, pin row or earlier text and no free side holds them within 4 rungs"
+    },
+    {
+      "category": "presentation-poor",
+      "detail": "the relation right-of(C10, U5) is not honoured by the shape of U5's own symbol — the pin the branch hangs off, U5.4 on net COMP, sits at (195, 360), which is not to the right of U5's origin (240, 350), so the branch this symbol allows lands on the wrong side of it: measured (130, 280) and (240, 350), and the constraint's own reason is \"岳 110 裁决 e: C10 hangs off the optocoupler's **primary** side — the compensation network is the controller's local topology, and it is the other half of the same crossing: the opto is between the divider and this network, and nothing else is between the two grounds (input 'left' / output 'right' per sidePreferences)\""
+    },
+    {
+      "category": "presentation-poor",
+      "detail": "the relation near(C13, T1) is not honoured by the placement this variant chose (no lock is involved) — T1 and C13 are not where the relation asks: measured (220, 435) and (205, 745), and the constraint's own reason is '岳 110 裁决 a: C13 hugs T1 — the secondary is one local group read at a glance, not a rail strung across the sheet'"
+    },
+    {
+      "category": "presentation-poor",
+      "detail": "the relation near(R15, R3) is not honoured by the placement this variant chose (no lock is involved) — R3 and R15 are not where the relation asks: measured (715, 695) and (450, 525), and the constraint's own reason is '岳 110 裁决 b: R15 and R3 are consecutive arms of one series string off the clamp node, so they read as one compact group — the clamp loop is the shortest one on the page because it carries the leakage spike'"
+    },
+    {
+      "category": "layout-unsat",
+      "detail": "the label 'GATE' at (225, 525) has a conductor through its box that no seat on its own ladder clears: a LED_K run runs through [233, 520.5, 265, 529.5], and the last pass (after every conductor, both flag passes and the local-label carriers) found no box that is free of them — a name printed through a wire reads as the other net, so the drawing is refused rather than delivered with the collision"
+    }
+  ]
+}
