@@ -1,0 +1,49 @@
+{
+  "command": "boardwise draw apply plan.json --page <new_uuid> --project test v4 --render ... --json ... (no --force)",
+  "exitCode": 0,
+  "processExitCode": 0,
+  "ok": true,
+  "outcome": "applied",
+  "reason": "",
+  "verificationOk": true,
+  "verificationLiveCount": 0,
+  "verificationCanvasCount": 0,
+  "saveOk": true,
+  "save": {
+    "ok": true,
+    "answered": {
+      "saved": true,
+      "savedVerified": false,
+      "hostAnswer": true,
+      "stateReadback": "unavailable"
+    }
+  },
+  "newBySeverity": {
+    "ERROR": [],
+    "WARN": [],
+    "INFO": []
+  },
+  "forcedWarns": [],
+  "consoleP44AndSaveLines": [
+    "    value R13  Value='1k' on c05659437aacbb72 — read back '1k'",
+    "    value R14  Value='1k' on e2116983bf54fb32 — read back '1k'",
+    "    value U15  Value='A3144' on 630a911e16504efe — read back 'A3144'",
+    "  verify  live ok · canvas ok",
+    "  findings {\"basis\": \"the findings the project reported when the plan was built\", \"baseline\": [\"param-rc-cutoff|INFO|RC R16(4700Ω) + C8(1nF) on 'NET1': fc = 33,863 Hz (-3 dB cutoff; reported, not graded -- no requirement channel exists)\", \"param-rc-cutoff|INFO|RC RCAMSCL501(4700Ω) + CCAM501(2.2uF) on 'CAM_2V8': fc = 15 Hz (-3 dB cutoff; reported, not graded -- no requirement channel exists)\", \"param-rc-cutoff|INFO|RC RCAMSDA501(4700Ω) + CCAM501(2.2uF) on 'CAM_2V8': fc = 15 Hz (-3 dB cutoff; reported, not graded -- no requirement channel exists)\", \"xtal-load-caps|WARN|Y1: no grounded capacitor found on net(s) NET385, NET386, NET387, NET388. Heuristic limits: crystals are detected by X/Y designator or a MHz/KHz value string; any C-prefixed part counts as a capacitor and its value is not checked.\"], \"after\": [\"param-rc-cutoff|INFO|RC R16(4700Ω) + C8(1nF) on 'NET1': fc = 33,863 Hz (-3 dB cutoff; reported, not graded -- no requirement channel exists)\", \"param-rc-cutoff|INFO|RC RCAMSCL501(4700Ω) + CCAM501(2.2uF) on 'CAM_2V8': fc = 15 Hz (-3 dB cutoff; reported, not graded -- no requirement channel exists)\", \"param-rc-cutoff|INFO|RC RCAMSDA501(4700Ω) + CCAM501(2.2uF) on 'CAM_2V8': fc = 15 Hz (-3 dB cutoff; reported, not graded -- no requirement channel exists)\", \"xtal-load-caps|WARN|Y1: no grounded capacitor found on net(s) NET385, NET386, NET387, NET388. Heuristic limits: crystals are detected by X/Y designator or a MHz/KHz value string; any C-prefixed part counts as a capacitor and its value is not checked.\"], \"new\": [], \"resolved\": [], \"newBySeverity\": {\"ERROR\": [], \"WARN\": [], \"INFO\": []}, \"forcedWarns\": []}",
+    "  values  3/3 written · read back and equal",
+    "  save    {\"ok\": true, \"answered\": {\"saved\": true, \"savedVerified\": false, \"hostAnswer\": true, \"stateReadback\": \"unavailable\"}}",
+    "  persistence: saved_unverified",
+    "  note: persistence is capped at saved_unverified: this bridge has no close/reopen action (009d), so only `boardwise persistence`'s reopen can promote it to saved_verified",
+    "boardwise draw apply: 3 part(s), 5 wire(s) and 3 flag(s) landed on page 2e2aa107ff1f4ba7, verified against the plan's own postconditions (live netlist + canvas) and saved"
+  ],
+  "applyRenderPngExists": true,
+  "applyRenderPngSha256": "a176a313f6c3745ba935df30a196a896df3e9b59039e1da313333866c4787b84",
+  "render": {
+    "path": "E:\\boardwise\\evidence\\d2-p07-native\\p07_apply_render.png",
+    "bytes": 363839,
+    "format": "image/png",
+    "scope": "page",
+    "activatedPageUuid": "2e2aa107ff1f4ba7",
+    "sha256": "a176a313f6c3745ba935df30a196a896df3e9b59039e1da313333866c4787b84"
+  }
+}

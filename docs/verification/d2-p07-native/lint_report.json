@@ -1,0 +1,57 @@
+{
+  "page": "E:\\boardwise\\evidence\\d2-p07-native\\lint_snapshot.json",
+  "source": "replay",
+  "findings": [
+    {
+      "predicate": "L9-board-fill",
+      "severity": "INFO",
+      "message": "placed content spans 210×110 of the 1170×825 sheet (2.4%) — the layout distribution is worth an eye before the page is called done",
+      "x": 585.0,
+      "y": 412.5
+    }
+  ],
+  "counts": {
+    "ERROR": 0,
+    "WARN": 0,
+    "INFO": 1
+  },
+  "predicates": {
+    "L9-board-fill": 1
+  },
+  "netlist": {
+    "provided": true,
+    "path": "E:\\boardwise\\.tmp_wt\\d2-p07-native\\docs\\verification\\d2-p07-native\\lint_netlist_page_scoped.json",
+    "components": 3,
+    "pins": 7,
+    "nets": 4,
+    "predicates": {
+      "L12-two-pin-same-net": 0,
+      "L12-ground-supply-pin-short": 0,
+      "L12-ground-flag-absent-from-netlist": 0
+    }
+  },
+  "skipped": [],
+  "bodies": {
+    "provided": true,
+    "count": 3,
+    "measured": 3,
+    "parts": 3
+  },
+  "exitCode": 0,
+  "textReadable": true,
+  "notes": [
+    "netlist lint_netlist_page_scoped.json: 3 components / 7 pins / 4 nets — the netlist predicates (L12) ran against it"
+  ],
+  "thresholds": {
+    "L1_TEXT_WIRE_PENETRATION": 10.0,
+    "L2_TEXT_OVERLAP": 5.0,
+    "L5_DUPLICATE_NET_GAP": 20.0,
+    "L7_LABEL_WIRE_GAP": 3.0,
+    "L9_FILL_RATIO": 0.04,
+    "L6_CLUSTER_GAP": 20.0,
+    "L6_CLUSTER_WARN": 3,
+    "L6_CLUSTER_SPREAD": 8.0,
+    "L6_PAGE_WARN": 3,
+    "L10_EDGE_EPS": 0.5
+  }
+}

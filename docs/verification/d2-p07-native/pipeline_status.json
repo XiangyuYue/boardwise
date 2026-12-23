@@ -1,0 +1,11 @@
+{
+  "startedAt": 1798023940.093298,
+  "step": "done_bridge_and_local_assembly",
+  "ok": true,
+  "pageUuid": "2e2aa107ff1f4ba7",
+  "error": "coroutine raised StopIteration",
+  "tracebackTail": "Traceback (most recent call last):\n  File \"E:\\boardwise\\.tmp_wt\\d2-p07-native\\docs\\verification\\d2-p07-native\\scripts\\native_pipeline.py\", line 524, in main\n    c = next(cc for cc in matched if cc.designator == ldes)\nStopIteration\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"E:\\boardwise\\.tmp_wt\\d2-p07-native\\docs\\verification\\d2-p07-native\\scripts\\native_pipeline.py\", line 615, in run_sync\n    asyncio.run(main())\n    ~~~~~~~~~~~^^^^^^^^\n  File \"C:\\Python314\\Lib\\asyncio\\runners.py\", line 204, in run\n    return runner.run(main)\n           ~~~~~~~~~~^^^^^^\n  File \"C:\\Python314\\Lib\\asyncio\\runners.py\", line 127, in run\n    return self._loop.run_until_complete(task)\n           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^\n  File \"C:\\Python314\\Lib\\asyncio\\base_events.py\", line 719, in run_until_complete\n    return future.result()\n           ~~~~~~~~~~~~~^^\nRuntimeError: coroutine raised StopIteration\n",
+  "failedAt": 1798023998.4110966,
+  "finishedAtLocalAssembly": 1798024543.8368099,
+  "note": "Bridge steps (new page, preflight, compile, plan, apply without force, save, refocus, readbacks, PNG/SVG/netlist/export captures) all succeeded in bridge-real lock; final local model/census summaries assembled offline from locked-session raw captures after an in-memory loop variable swap was fixed."
+}
