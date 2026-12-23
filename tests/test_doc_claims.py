@@ -4309,3 +4309,64 @@ def test_handoff_and_roadmap_keep_slim_routing_and_archive_links():
     # 宽松防膨胀上限：路由/稳定层不得重新长成逐批流水账。
     assert len(handoff_raw.splitlines()) <= 160, "handoff 重新膨胀，请移入派单或归档"
     assert len(roadmap_raw.splitlines()) <= 320, "roadmap 稳定层重新膨胀，请移入归档"
+
+
+def test_draw_eprj3_cli_surface_matches_docs_and_module_entry_points(capsys):
+    """护 docs/draw.md 与 docs/draw-agent-assets.md 的「draw eprj3 已接 CLI」当前声明。
+
+    护的话：boardwise draw 末尾追加 eprj3 子命令组，组内恰好 audit-page / sync-flags /
+    grid-audit / snap-grid 四个子命令，分别薄壳转调 eprj3gen 的 audit_esch2_page /
+    sync_flag_name_attr / audit_grid5 / snap_to_grid5，且两份文档如实列出子命令名与模块入口名。
+    失效时的样子：命令被改名/漏接/改序、模块公开函数被删改，或文档仍写「未接 CLI」却宣称已接。
+    """
+    import argparse as _argparse
+
+    from boardwise import cli as _cli
+    from boardwise.engines import eprj3gen as _gen
+
+    with pytest.raises(SystemExit) as exc_draw:
+        _cli.main(["draw", "--help"])
+    assert exc_draw.value.code == 0
+    assert "eprj3" in capsys.readouterr().out
+
+    with pytest.raises(SystemExit) as exc_eprj3:
+        _cli.main(["draw", "eprj3", "--help"])
+    assert exc_eprj3.value.code == 0
+    group_help = capsys.readouterr().out
+
+    parser = _cli.build_parser()
+    top_action = next(
+        a for a in parser._actions
+        if isinstance(a, _argparse._SubParsersAction)
+    )
+    draw_action = next(
+        a for a in top_action.choices["draw"]._actions
+        if isinstance(a, _argparse._SubParsersAction)
+    )
+    assert list(draw_action.choices)[-1] == "eprj3"
+    eprj3_action = next(
+        a for a in draw_action.choices["eprj3"]._actions
+        if isinstance(a, _argparse._SubParsersAction)
+    )
+    expected_pairs = [
+        ("audit-page", "audit_esch2_page"),
+        ("sync-flags", "sync_flag_name_attr"),
+        ("grid-audit", "audit_grid5"),
+        ("snap-grid", "snap_to_grid5"),
+    ]
+    assert list(eprj3_action.choices) == [sub for sub, _fn in expected_pairs]
+
+    draw_doc = (REPO / "docs" / "draw.md").read_text(encoding="utf-8")
+    assets_doc = (REPO / "docs" / "draw-agent-assets.md").read_text(encoding="utf-8")
+    d1_row = next(line for line in assets_doc.splitlines() if "eprj3gen.py" in line)
+    assert "`cli.py`/`commands/draw.py` 未接 CLI" not in d1_row
+    assert "boardwise draw eprj3" in draw_doc
+    assert "boardwise draw eprj3" in d1_row and "draw eprj3" in assets_doc
+    for sub, fn_name in expected_pairs:
+        assert sub in group_help, f"draw eprj3 --help missing {sub}"
+        assert callable(getattr(_gen, fn_name, None)), f"eprj3gen.{fn_name} missing"
+        assert f"draw eprj3 {sub}" in draw_doc, f"docs/draw.md missing draw eprj3 {sub}"
+        assert fn_name in draw_doc, f"docs/draw.md missing module entry {fn_name}"
+        assert sub in d1_row, f"asset table D1 row missing subcommand {sub}"
+        assert fn_name in d1_row, f"asset table D1 row missing module entry {fn_name}"
+

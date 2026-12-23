@@ -1433,7 +1433,13 @@ def register_pintable_parser(sub: Any) -> None:
 #: gives both the same `render` dest, and a value written *before* the
 #: subcommand is overwritten by the subparser's own default. The parse-time
 #: seen list keeps that position, so the guard can tell the two apart.
-_SUBCOMMAND_OWN_PARENT_OPTIONS = {"apply": ("--render",), "lint": ("--render",)}
+#: `eprj3` owns none of the legacy parent options (it registers its own
+#: subcommand-level `--json` as `json_path`, and parent `draw` has no `--json`).
+_SUBCOMMAND_OWN_PARENT_OPTIONS = {
+    "apply": ("--render",),
+    "lint": ("--render",),
+    "eprj3": (),
+}
 
 
 def _parent_draw_options_given(args: argparse.Namespace) -> list[str]:
@@ -1579,3 +1585,110 @@ def register_preflight_parser(draw_sub: Any) -> None:
         "--json", dest="json_path", metavar="PATH",
         help="Write the machine-readable checks/problems/nextCommand result.",
     )
+
+def register_eprj3_parser(draw_sub: Any) -> None:
+    """D1-CLI: offline .esch2 post-processing and Gate-1 audit (registered last)."""
+    eprj3 = draw_sub.add_parser(
+        "eprj3",
+        help=(
+            "Offline .esch2 page tools: Gate-1 self-audit, flag Name sync, "
+            "5-grid audit and 5-grid snap. No bridge, no editor."
+        ),
+        description=(
+            "Offline post-processing and Gate-1 self-audit for .esch2 pages from "
+            "the .eprj3 generation route (engines/eprj3gen.py). Operates on page "
+            "files only, never opens project containers or contacts the editor. "
+            "Exit 0 ok/clean / 1 audit violations or refused page (same scale as "
+            "draw lint: 0 no ERROR, 1 ERROR) / 2 bad input or path refusal. "
+            "Does not replace official format validate, Gate 2 host Protel2 "
+            "readback or Gate 3 native visual review."
+        ),
+    )
+    eprj3_sub = eprj3.add_subparsers(dest="eprj3_command", required=True)
+
+    audit_page = eprj3_sub.add_parser(
+        "audit-page",
+        help="Offline Gate-1 audit of one .esch2 page (exit 0 ok / 1 error issues / 2 bad input).",
+        description=(
+            "Run eprj3gen.audit_esch2_page on one .esch2 page file. Exit 0 when "
+            "ok=True, 1 when ok=False (ERROR-severity issues, like draw lint), "
+            "2 bad input or output refusal. Without --expected-nets, "
+            "summary.expectedNetlistChecked is false. --json writes the full "
+            "boardwise.eprj3Gate1Audit/1 report and must be written after the "
+            "subcommand (parent draw has no --json)."
+        ),
+    )
+    audit_page.add_argument("page", metavar="PAGE_ESCH2", help="Path to one .esch2 page record stream.")
+    audit_page.add_argument(
+        "--expected-nets", default=None, metavar="JSON",
+        help='JSON file of {net: ["<Designator>.<pinNumber>", ...]} expected business nets.',
+    )
+    audit_page.add_argument(
+        "--expected-nc", default=None, metavar="JSON",
+        help='JSON file of expected NC pin references, e.g. ["U1.3"].',
+    )
+    audit_page.add_argument(
+        "--sheet-attrs", default=None, metavar="JSON",
+        help="JSON file of explicit sheet attributes (default: parse page declarations; never assume A4).",
+    )
+    audit_page.add_argument(
+        "--json", dest="json_path", default=None, metavar="PATH",
+        help="Write the full boardwise.eprj3Gate1Audit/1 JSON report here (place after the subcommand).",
+    )
+
+    sync_flags = eprj3_sub.add_parser(
+        "sync-flags",
+        help="Sync flag Name ATTR coordinates into a new .esch2 (requires --out; never overwrites input).",
+        description=(
+            "Run eprj3gen.sync_flag_name_attr and write the new page to required "
+            "--out. In-place overwrite is not offered: --out resolving to the "
+            "input path is refused with exit 2 and input bytes unchanged. "
+            "Exit 0 written / 1 module refused page (no --out written) / 2 bad input or path refusal. "
+            "Skips of rotated/mirrored/unknown flags are reported, not errors."
+        ),
+    )
+    sync_flags.add_argument("page", metavar="PAGE_ESCH2", help="Input .esch2 page (read-only).")
+    sync_flags.add_argument(
+        "--out", required=True, metavar="NEW_ESCH2",
+        help="New .esch2 output path (must differ from input page; no in-place mode).",
+    )
+    sync_flags.add_argument(
+        "--json", dest="json_path", default=None, metavar="PATH",
+        help="Write the sync summary JSON (schema/summary/changes/skipped/issues/out) here.",
+    )
+
+    grid_audit = eprj3_sub.add_parser(
+        "grid-audit",
+        help="Read-only 5-grid audit of one .esch2 page (exit 0 on-grid / 1 off-grid / 2 bad input).",
+        description=(
+            "Run eprj3gen.audit_grid5 read-only (never modifies any file). "
+            "Exit 0 ok=True (no off-grid-5), 1 ok=False (off-grid-5 or invalid page "
+            "document), 2 bad input or output refusal."
+        ),
+    )
+    grid_audit.add_argument("page", metavar="PAGE_ESCH2", help="Input .esch2 page (read-only).")
+    grid_audit.add_argument(
+        "--json", dest="json_path", default=None, metavar="PATH",
+        help="Write the boardwise.eprj3Grid5Audit/1 JSON report here.",
+    )
+
+    snap_grid = eprj3_sub.add_parser(
+        "snap-grid",
+        help="Snap 5-grid coordinates into a new .esch2 (requires --out; parentId/net unchanged).",
+        description=(
+            "Run eprj3gen.snap_to_grid5 and write the snapped page to required "
+            "--out. Only numeric grid-covered coordinates change; parentId and "
+            "net membership stay unchanged. --out equal to input is refused "
+            "(exit 2). Exit 0 written / 1 module refused page / 2 bad input."
+        ),
+    )
+    snap_grid.add_argument("page", metavar="PAGE_ESCH2", help="Input .esch2 page (read-only).")
+    snap_grid.add_argument(
+        "--out", required=True, metavar="NEW_ESCH2",
+        help="New .esch2 output path (must differ from input page).",
+    )
+    snap_grid.add_argument(
+        "--json", dest="json_path", default=None, metavar="PATH",
+        help="Write the snap summary and changes JSON (changes/summary/out) here.",
+    )
+

@@ -798,3 +798,68 @@ def test_audit_nc_pin_connected_and_unmentioned_vs_explicit_nc():
     assert no_marker["summary"]["explicitNc"] == []
     assert no_marker["summary"]["unmentionedPins"] == ["R1.1", "R2.1", "R2.2"]
     assert no_marker["summary"]["warningCount"] == 1
+
+
+# ---------------------------------------------------------------------------
+# D1-CLI: public text export wrapper (thin view over _emit's "text")
+# ---------------------------------------------------------------------------
+
+
+def test_render_esch2_text_sync_roundtrip_and_untouched_lines():
+    from boardwise.parsers.epru_stream import iter_epru_records
+
+    text = _page([
+        _attr("cjk-title", "", "Sheet Name", "离线自审页"),
+        *_resistor("c1", "R1", 100, 300), *_resistor("c2", "R2", 300, 400),
+        *_wire("g1", [(100, 300, 250, 300), (250, 300, 300, 400)]),
+        _net_label("l1", "g1", "VCC", 220, 340),
+        *_flag("fg1", "gnd", 200, 400, name={"x": None, "y": None}),
+    ])
+    result = gen.sync_flag_name_attr(text)
+    out = gen.render_esch2_text(result)
+    assert isinstance(out, str) and out is result["text"] and out != text
+    recs = list(iter_epru_records(out))
+    assert len(recs) == len(list(iter_epru_records(text)))
+    names = [r.body for r in recs if r.type == "ATTR" and (r.body or {}).get("key") == "Name"]
+    assert names and all(n["x"] is not None and n["y"] is not None for n in names)
+    in_lines, out_lines = text.split("\n"), out.split("\n")
+    assert len(in_lines) == len(out_lines)
+    changed = [(i, a, b) for i, (a, b) in enumerate(zip(in_lines, out_lines)) if a != b]
+    assert len(changed) == 1
+    # Only the envelope-preserving Name ATTR line changed; Chinese title line untouched.
+    assert "离线自审页" in out
+    assert "||" in out_lines[changed[0][0]]
+    orig_prefix = in_lines[changed[0][0]].split("||", 1)[0]
+    assert out_lines[changed[0][0]].split("||", 1)[0] == orig_prefix
+    audit = gen.audit_esch2_page(out, expected_nets={"VCC": ["R1.1", "R2.1"]})
+    assert audit["ok"] is True, audit["issues"]
+
+
+def test_render_esch2_text_snap_roundtrip_keeps_parentid_and_grid_clean():
+    from boardwise.parsers.epru_stream import iter_epru_records
+
+    text = _page([
+        *_resistor("c1", "R1", 100, 300),
+        *_wire("g1", [(100, 302, 203, 300)]),
+        _net_label("l1", "g1", "VCC", 153, 337),
+    ])
+    result = gen.snap_to_grid5(text)
+    out = gen.render_esch2_text(result)
+    assert isinstance(out, str) and out == result["text"]
+    net_attrs = [r.body for r in iter_epru_records(out)
+                 if r.type == "ATTR" and (r.body or {}).get("key") == "NET"]
+    assert len(net_attrs) == 1
+    assert net_attrs[0]["parentId"] == "g1" and net_attrs[0]["value"] == "VCC"
+    assert net_attrs[0]["x"] == 155 and net_attrs[0]["y"] == 335
+    assert gen.audit_grid5(out)["ok"] is True
+
+
+def test_render_esch2_text_rejects_non_text_payloads():
+    text = _page([*_flag("fg1", "gnd", 200, 400, name={"x": None, "y": None})])
+    records = _records_from_text(text)
+    as_records = gen.sync_flag_name_attr(records)
+    assert "records" in as_records and "text" not in as_records
+    for bad in (as_records, {"text": None}, {}, None, []):
+        with pytest.raises(TypeError):
+            gen.render_esch2_text(bad)
+

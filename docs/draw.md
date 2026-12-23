@@ -82,6 +82,11 @@ Hard rules for the project-file generation route (validated on a 294-business-co
 6. **Signal labels are bound by `parentId`, geometry is free; LED matrix labels must touch their own stub.** Moving `NET` `ATTR.x/y/align` on its owning `WIRE` cannot change net membership. Keep business `COMPONENT` bodies/positions/ids untouched during label polish. Do not skip dense matrix labels just because matrix buses look tidy: a cathode `LCOM`/`RCOM` label offset below its stub (`y = py - 25`) floats in the gap between LED rows and reads as belonging to another net — place each LED cathode stub label at its **own outer stub endpoint** (for example `(ex, py + 5)` `RIGHT_BOTTOM`, text right above-left of the stub tip), and place vertical row-bus `LROW`/`RROW` labels directly above their own bus top endpoint (`LEFT_BOTTOM`). Every label's conservative text box must pass pairwise non-overlap and non-intersection with non-own wire segments, symbol bodies and refdes boxes before deployment.
 7. **Readback and sync expectations.** `.eprj3` two-way sync reloads disk writes automatically; the host may re-serialize and reorder prefix library documents on save, so deployed `.esch2` bytes need not remain byte-identical to generator output. Verify truth from **live editor component readback, host Protel2 export and native renders**, never from post-sync file byte equality alone. Label positions that cannot be placed cleanly offline must be fixed before deployment rather than shipped on machine-green results.
 
+## Offline .esch2 page tools (`boardwise draw eprj3`)
+
+- `boardwise draw eprj3 audit-page <page.esch2>` (`audit_esch2_page`: `--expected-nets`/`--expected-nc`/`--sheet-attrs` JSON files, `--json`; writes full `boardwise.eprj3Gate1Audit/1`) and `boardwise draw eprj3 grid-audit <page.esch2>` (`audit_grid5` read-only 5-grid, `--json`; never writes `.esch2`) are offline readers; without `--expected-nets` `audit-page` reports `summary.expectedNetlistChecked=false` (`ok=True` ≠ netlist match).
+- `boardwise draw eprj3 sync-flags <page.esch2>` (`sync_flag_name_attr`) and `boardwise draw eprj3 snap-grid <page.esch2>` (`snap_to_grid5`) require `--out <new.esch2>` (no `--in-place`; `--out` resolving to input or `--json` colliding with `--out`/input exits `2` with input bytes unchanged; atomic writes; `snap-grid` never changes `parentId`/net membership; `sync-flags` skipped flags list `reason`). All four follow the `draw lint` exit scale: `0` ok/written, `1` `ok=False` ERROR issues or module refusal (no `--out` written), `2` bad input/JSON/path/IO refusal (named stderr, no traceback; argparse usage errors also `2`). `--json` is a subcommand option (`json_path`) written **after** the subcommand (`boardwise draw eprj3 audit-page p.esch2 --json out.json`); parent `draw` has no `--json` (`boardwise draw --json out.json eprj3 ...` exits `2` via argparse). `sync-flags`/`snap-grid` `--json` omits embedded `"text"` and adds `"out"`. This is offline post-processing and the Gate-1 self-audit half only — not a replacement for `draw compile`/`plan`/`apply` layout/apply, official `lceda-pro format validate`, Gate 2 host Protel2 readback or Gate 3 native PNG visual; module `ensure_flag_library_blocks` and `plan_label_placement` are not on this CLI (module [`eprj3gen.py`](../src/boardwise/engines/eprj3gen.py), [CONTRACT](verification/d1-eprj3-cli/CONTRACT.md)).
+
 ## The flow (006b: layout is data)
 
 ```
@@ -559,7 +564,7 @@ The apply report's `verification.nets` and the readability evidence are what pro
 
 ## 命令面速查（与 `cli.py::DRAW_COMMANDS` 对齐）
 
-`boardwise draw` 当前注册的 11 个顶层命令（`islands` 含 `propose`/`apply` 两个子动作，下表分 12 行列出）：
+`boardwise draw` 当前注册的 12 个顶层子命令（`islands` 含 `propose`/`apply` 两个子动作，下表分 12 行列出；第 12 个 `eprj3` 离线组含 4 个子命令，详见上文 `boardwise draw eprj3` 专节）：
 
 | 子命令 | 作用 | 关键参数 / 边界 |
 |---|---|---|

@@ -65,6 +65,7 @@ __all__ = [
     "conservative_text_box",
     "ensure_flag_library_blocks",
     "plan_label_placement",
+    "render_esch2_text",
     "snap_to_grid5",
     "sync_flag_name_attr",
 ]
@@ -258,6 +259,23 @@ def _view(doc: _PageDoc) -> _View:
     details = _schematic._symbol_details_from_records(records, pin_key="pin_id")
     markers = list(_schematic._net_markers(split, device_meta, documents))
     return _View(doc, records, split, pages, device_meta, documents, symbols, details, markers)
+
+
+def render_esch2_text(payload: Mapping[str, Any]) -> str:
+    """Return the serialized ``.esch2`` text produced by ``_emit`` in ``payload``.
+
+    Text-input operations (``sync_flag_name_attr`` / ``snap_to_grid5``) serialize
+    through ``_emit`` into ``payload["text"]`` with untouched lines preserved.
+    This accessor returns that text verbatim and raises ``TypeError`` when the
+    caller supplied records instead of text (``payload`` carries ``records``).
+    """
+    text = payload.get("text") if isinstance(payload, Mapping) else None
+    if not isinstance(text, str):
+        raise TypeError(
+            "payload does not carry serialized .esch2 text "
+            "(pass the page as record-stream text, not a record sequence)"
+        )
+    return text
 
 
 def _page_of_records(view: _View) -> list[tuple[str, EpruRecord]]:
