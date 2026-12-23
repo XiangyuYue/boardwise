@@ -91,6 +91,7 @@
     "engines/drawapply.py": "draw",
     "engines/drawcompiler.py": "draw",
     "engines/drawlint.py": "draw",
+    "engines/eprj3gen.py": "draw",
     "engines/drc.py": "review",
     "engines/evidence.py": "review",
     "engines/fixedjunctions.py": "draw",
