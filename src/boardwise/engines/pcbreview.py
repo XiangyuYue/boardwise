@@ -46,6 +46,10 @@ from typing import Any
 from zipfile import BadZipFile
 
 from ..core import measure, measuremath, reviewmath
+from ..core.board_endpoints import (
+    endpoints_from_geometry_pads,
+    summarize_board_endpoints,
+)
 from ..core.geometry import (
     FRAGMENT_KIND_EXTRA_RECORDS,
     FRAGMENT_KIND_STROKE_PIECE,
@@ -1374,6 +1378,8 @@ def _board_entry(
     finding_indexes: list[int],
     cross_view: dict | None = None,
     footprint_scope: dict | None = None,
+    # rev 1223: additive board endpoint disclosure; never a Finding
+    board_endpoints: dict | None = None,
 ) -> dict:
     """One entry of ``pcb_review.boards[]``.
 
@@ -1568,6 +1574,10 @@ def _board_entry(
             )
         if notes:
             entry["netIdNote"] = "；".join(notes)
+    # rev 1223: additive board endpoint disclosure only; absent when the
+    # caller did not compute one. Never consulted by a rule.
+    if board_endpoints is not None:
+        entry["boardEndpoints"] = copy.deepcopy(board_endpoints)
     return entry
 
 
@@ -2260,6 +2270,38 @@ def run_pcb_review(
         board_findings.sort(key=lambda f: (SEVERITY_ORDER[f.severity], f.rule_id))
         start = len(findings)
         findings.extend(board_findings)
+        # rev 1223: offline board endpoint disclosure. Designators and ids are
+        # the board's own placements; a component net is a net carried by at
+        # least one pad of one of those named placements. Never a Finding.
+        board_pads = getattr(board, "pads", None) or []
+        board_components = getattr(board, "components", None) or []
+        named_designators = {
+            str(component.designator).strip()
+            for component in board_components
+            if getattr(component, "designator", None)
+            and str(component.designator).strip()
+        }
+        board_endpoints = summarize_board_endpoints(
+            endpoints_from_geometry_pads(
+                board_pads,
+                named_designators=named_designators,
+                valid_component_ids={
+                    str(component.id).strip()
+                    for component in board_components
+                    if getattr(component, "id", None)
+                    and str(component.id).strip()
+                },
+            ),
+            component_nets={
+                pad.net
+                for pad in board_pads
+                if getattr(pad, "component", None)
+                and str(pad.component).strip() in named_designators
+                and isinstance(getattr(pad, "net", None), str)
+                and pad.net.strip()
+            },
+            coverage={"source": "offline-pcb-pads"},
+        )
         entry = _board_entry(
             title=title,
             board=board,
@@ -2268,6 +2310,7 @@ def run_pcb_review(
             finding_indexes=list(range(start, len(findings))),
             cross_view=cross_view,
             footprint_scope=getattr(ctx, "footprint_scope", None),
+            board_endpoints=board_endpoints,
         )
         boards.append(entry)
         # B04: one PCB document is one finished unit, reported **after** its
