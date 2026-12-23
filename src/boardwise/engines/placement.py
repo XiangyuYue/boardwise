@@ -1896,8 +1896,12 @@ def relation_points_between(
     ``nets_of(part_id)`` is that part's ``pin token -> net id``; ``origin_of``
     and ``pin_of(part_id, token)`` are the two points.
 
-    For a pin kind, the measured pair is the **first** token in sorted order on
-    the **first net in :func:`shared_net_order`** that has a point at each end.
+    For a pin kind, the measured net is the **first net in
+    :func:`shared_net_order`** that has a measured pair of points at both ends.
+    For `near` (a pure distance bound) that pair is the **closest pair of pins**
+    on that net (ties broken by sorted token order), so a branch beside one of a
+    multi-pin rail's pads is not failed against an arbitrary far pad; the other
+    four alignment/tap pin kinds keep the **first** token in sorted order.
     For an order kind with a net endpoint, the existing ``_pin_on_net`` rule
     selects the part's pin on that named net. In both cases, a version that kept
     looking for a later token whose point existed would be more forgiving than
@@ -1924,6 +1928,14 @@ def relation_points_between(
             subject_nets.values(), object_nets.values(), class_of,
         )
         for net_id in shared:
+            if relation.kind == NEAR:
+                pair = _nearest_pin_pair_on_net(
+                    subject_nets, object_nets, relation.subject, relation.object,
+                    net_id, pin_of,
+                )
+                if pair is not None:
+                    return pair
+                continue
             here = _pin_on_net(subject_nets, relation.subject, net_id, pin_of)
             there = _pin_on_net(object_nets, relation.object, net_id, pin_of)
             if here is not None and there is not None:
@@ -1966,6 +1978,45 @@ def relation_points_between(
     if here is None or there is None:
         return None
     return (here, there)
+
+
+def _nearest_pin_pair_on_net(
+    subject_nets: Mapping[str, str],
+    object_nets: Mapping[str, str],
+    subject_id: str,
+    object_id: str,
+    net_id: str,
+    pin_of: Any,
+) -> tuple[tuple[float, float], tuple[float, float]] | None:
+    """The closest pair of pins on ``net_id`` for ``near`` — ties by sorted token.
+
+    A core with several supply/return pins on one rail is coupled to a branch
+    through **a** pin on that net, not whichever token string sorts first. On one
+    fixed shared net ``near`` is a pure distance bound, so measuring its closest
+    pin pair changes no threshold (``near_limit`` stays the caller's number) and
+    the returned ``(here, there)`` is the exact pair whose distance is judged.
+    """
+    here_pts: list[tuple[str, tuple[float, float]]] = []
+    for token in sorted(subject_nets):
+        if subject_nets[token] == net_id:
+            pt = pin_of(subject_id, token)
+            if pt is not None:
+                here_pts.append((token, pt))
+    there_pts: list[tuple[str, tuple[float, float]]] = []
+    for token in sorted(object_nets):
+        if object_nets[token] == net_id:
+            pt = pin_of(object_id, token)
+            if pt is not None:
+                there_pts.append((token, pt))
+    best = None
+    best_key = None
+    for ta, pa in here_pts:
+        for tb, pb in there_pts:
+            key = ((pa[0] - pb[0]) ** 2 + (pa[1] - pb[1]) ** 2, ta, tb)
+            if best_key is None or key < best_key:
+                best_key = key
+                best = (pa, pb)
+    return best
 
 
 def _pin_on_net(
