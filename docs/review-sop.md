@@ -580,7 +580,8 @@ verdict 至少是 `complete-with-open-items`；别的缺口还在时它仍是 `i
 1. **作用域硬约束（本板 / 跨板 / 整机）**：每条 finding 和你的总结句都要标清作用域。单板输入或只审了
    一块 PCB 时，结论只能写「本板缺少 / 本板异常」；需要另一块板才能判定的（如总线终端/保护器件、供电
    来源在另一块板上）一律标「**待跨板核对**」，**禁止写成整机缺陷或按整机阻断投板**。报告开头与对话开头
-   先列清 `已读板卡` 与 `未检查 / 未配对板卡`（机器汇总见报告的作用域与板卡清单段）。两块板可组装时，
+   先列清 `已读板卡` 与 `未检查 / 未配对板卡`（机器账在 `report.reviewScope`，首屏小节「审查作用域与板卡清单」
+   直接列出已读板卡、未检查板卡、PCB/原理图未配对项与跨板未证明组数；五类冲突先看首屏「可制造性前置问题（首屏速览）」）。两块板可组装时，
    只有按连接器位号与针脚对位核对过两侧引脚才谈整机连通；跨板同名网 E0（`merged:false`）不是连通证明，
    「未证明」也不等于「已断开」。报告顶部的 `board.conclusion` / `conclusion.oneLiner` 仍按原口径读，
    多板或跨板未核时必须在它旁边同时讲清本次覆盖边界，不得把单板结论外推成「整机通过」。
@@ -603,11 +604,20 @@ verdict 至少是 `complete-with-open-items`；别的缺口还在时它仍是 `i
    冲突先看首屏「可制造性前置问题」五桶（`schematic-only`、`PCB-only`、同位号多符号/重号、值不一致、
    `AddIntoBom`/不贴未决）——宿主实时网表按位号去重后逐脚全绿**不能**证明 BOM 不会贴错；两块板各自允许
    的跨板同位号在合并成整机组装 BOM 时必须带板作用域前缀或分板清单，否则就是贴装冲突。
-5. **桥读取省上下文与快照连续性**：读源码或回读优先用带过滤/分页的公开参数（按位号/网络/页/脚号过滤、
-   游标翻页），需要按焊盘/位点定位时先查 `geometry` 包围盒再窄读；旧接口只有 `maxChars` 截断（首尾片段）
-   且没有偏移分页时，改用本地离线归档解析或结构化分段读取，不靠反复整页全量 `readback` 拼接补全。bridge
-   断线重连后先核对文档 UUID、工程来源与快照/内容哈希（接口提供哈希/版本字段时）判断是不是**同一快照**，
-   确认同一快照就复用已读上下文只补增量，只有哈希变化才重拉对应范围。
+5. **桥读取省上下文与快照连续性**：优先用带过滤/分页的公开参数窄读，不靠反复整页全量 `readback` 拼接。
+   已落地的可选参数（**默认不传时返回旧形状、零新增键**）：`sys.get_document_source` 显式传 `offset`
+   （含 `0`，UTF-16 字符偏移）即进入分页形状——`data` 严格是 `source.slice(offset, offset+maxChars)`（不把
+   `tail` 拼进去），按 `nextOffset` 翻到 `null` 可完整读完超过 4,000,000 字符的全文；配 `withHash: true`
+   返回全文 `sourceSha256`（全文 SHA-256，各页相同）。`sch.readback`/`pcb.readback` 支持 `refs`（位号数组）、
+   `limit`/`offset`（**只切 `components`**，`primitives` 不切）、`pcb.readback` 配 `includePrimitives: true`
+   时的 `nets`（只保留 `fields.Net` 命中的图元，**`sch.readback` 传 `nets` 或未开 `includePrimitives` 传 `nets`
+   一律 `BAD_REQUEST` 不静默忽略**）；传任一过滤/分页键或 `withHash: true` 返回 `totalComponents`/`offset`/
+   `nextOffset` 与 `snapshotHash`（过滤分页前全量读的 SHA-256，同快照跨页相同）。`uuid` 传了就必须等于当前
+   焦点文档否则 `DOC_NOT_ACTIVE`，readback 也不会替你切页（焦点类型不符 `PAGE_MISMATCH`）。**这些参数需要
+   新版 connector 构建才生效**：旧 connector 会忽略未知键回旧形状——**看返回里有没有 `offset`/`snapshotHash`/
+   `sourceSha256` 键判断分页/哈希是否真的生效**，缺键就按旧接口或本地离线归档处理，不得把旧形状当分页结果。
+   bridge 断线重连后先核对文档 UUID、工程来源与快照/内容哈希（`sourceSha256`/`snapshotHash`）判断是不是
+   **同一快照**，确认同一快照就复用已读上下文只补增量，只有哈希变化才重拉对应范围。
 
 **⓹ 收尾死一步：补全 `review-summary.md`（537E：结构化读取 → 分诊 → 覆盖补全 → 填总结 → finalize → 顺序交付）**
 
@@ -618,6 +628,12 @@ verdict 至少是 `complete-with-open-items`；别的缺口还在时它仍是 `i
    **不许解析 `runBoardwise` 截断后的 stdout**——半截 JSON「解析成功」比失败更危险
    （缺的节读成空、空的读成通过）。它只是投影：`verdict` 就取 `report.conclusion`，
    不重新判板，也不拿 `summary.conclusion` 升格成结论。
+   - DSH `boardwise_review_read` 对 `section: 'coverage'` / `'findings'` 提供可选本地投影
+     `compact: true`（配 `limit`（整数 1..200，默认 **20**）与 `offset`（默认 0），只在插件内压缩已解析 JSON、
+     不往 CLI 传新 flag；不传 `compact` 时返回与旧版完全相同的对象）：`coverage` 返回各子项计数、非正状态
+     异常摘要与分页，`findings` 返回紧凑行与分页。**`compact` 默认只回前 20 条**——它用于定位与浏览省 token，
+     做逐条分诊、统计总数或交付清单时必须检查 `hasMore`/`nextOffset` 翻完所有页，或直接读对应完整 section，
+     **绝不把第一页 20 条当成全量 findings/coverage**；非 `coverage`/`findings` 的 section 传 `compact` 不改变内容。
 2. **分诊**：无逐条文本的槽位（V3 主机 ERC 只有 host-wide 合计，§6 坑 27；V4.1.93 起带
    逐条 `items`，按条目分诊、不必退化）只能标
    `needs-manual`，它**仍然算 pending**；**不许**用 有益/有害/无害 三词把无细节项关掉
