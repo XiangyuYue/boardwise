@@ -14,7 +14,12 @@ import {
   type DatasheetWorkingDirectory,
 } from './datasheet-flow.ts'
 import type { DeliveryFileSystem } from './review-delivery.ts'
-import { registerDrawTools } from './draw-tools.ts'
+import {
+  createDrawWorkflowSessions,
+  mountDrawWorkflowGuard,
+  registerDrawTools,
+  registerDrawWorkflowTool,
+} from './draw-tools.ts'
 import { registerLcedaTools } from './lceda-tools.ts'
 import { registerNetQueries } from './net-queries.ts'
 import { registerPartsHunt } from './parts-hunt.ts'
@@ -110,6 +115,10 @@ function publish(
   // merges a native reading into an existing review report), so they need no
   // projection and land after the netlist query doors, before the delivery gate.
   registerLcedaTools(ctx)
+  // The required workflow entry is appended last: every older tool keeps its
+  // registration index. Its Session permits live in this closure instance.
+  const drawWorkflowSessions = createDrawWorkflowSessions()
+  registerDrawWorkflowTool(ctx, drawWorkflowSessions)
   registerReviewDelivery(ctx, finalizeReader)
   if (typeof (ctx as { on?: unknown }).on !== 'function') return
 
@@ -146,7 +155,14 @@ function publish(
       : composeGates(stageGate, datasheetGate)
   // A mount with neither gate (a light fake context, or a host without the
   // projections) registers no listener at all, exactly as before 701B.
-  if (gate !== undefined) ctx.on(REVIEW_STAGE_EVENT, gate)
+  if (gate !== undefined) {
+    ctx.on(REVIEW_STAGE_EVENT, gate)
+    // The draw entry refusal rides the same mount point as the existing gates
+    // and adds no `tools/pre-execute` listener: it is a monotonic
+    // `tools.guard` on the tools service, evaluated after the pre-execute
+    // waterfall. A partial mount without the service registers nothing.
+    mountDrawWorkflowGuard(ctx, drawWorkflowSessions)
+  }
 }
 
 /** Two pre-execute gates in one slot: the first may refuse, the second decides the rest. */

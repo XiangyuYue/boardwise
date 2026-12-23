@@ -432,6 +432,7 @@ describe('541R3 registration: both gates on one waterfall', () => {
       'boardwise_lceda_netlist',
       'boardwise_lceda_render',
       'boardwise_review_official_evidence',
+      'boardwise_draw_workflow',
     ])
     // Two listeners, not one: the old `present` gate is not overwritten.
     expect(h.listeners.get(REVIEW_STAGE_EVENT)?.length).toBe(2)

@@ -6,6 +6,12 @@ vi.mock('node:child_process', () => ({ spawn: vi.fn() }))
 import { existsSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { Context } from '@deepseek-ai/cordis'
+import { checkSessionLog, SessionId } from '@deepseek-ai/dsh-session'
+import type { SessionHeader } from '@deepseek-ai/dsh-session'
+import { ArraySessionData, SessionDataService } from '@deepseek-ai/dsh-session-data'
+import type { SessionData, SessionDataCreateOptions } from '@deepseek-ai/dsh-session-data'
+import { SessionProjectionRegistry } from '@deepseek-ai/dsh-session-projection'
 import { apply } from '../src/index.ts'
 import { installSpawn, spawnedCommand } from './fake-child.ts'
 
@@ -18,10 +24,10 @@ interface Tool {
   }) => Promise<unknown>
 }
 
+/** The host's monotonic tools.guard shape: a denial reason or undefined. */
 type DrawGate = (
   execution: { name: string; agent?: { session?: object } },
-  next: () => Promise<{ kind: 'allow' }>,
-) => Promise<{ kind: 'allow' } | { kind: 'deny'; reason: string }>
+) => string | { reason: string } | undefined
 
 const exec = { signal: new AbortController().signal }
 const saved = { BOARDWISE_EXE: process.env['BOARDWISE_EXE'], PATH: process.env['PATH'] }
@@ -46,22 +52,75 @@ function registered(): Map<string, Tool> {
   return tools
 }
 
-function registeredWithDrawGate(): { tools: Map<string, Tool>; gate: DrawGate } {
+/** In-memory session-data face the real projection registry needs in tests. */
+class MemorySessionDataService extends SessionDataService {
+  constructor(ctx: Context) {
+    super(ctx, 'sessionData')
+  }
+
+  protected async createData(
+    header: SessionHeader,
+    options: SessionDataCreateOptions,
+  ): Promise<SessionData> {
+    const log = checkSessionLog(
+      header.id,
+      header,
+      options.seed,
+      options.inheritedEventCount,
+      'snapshot',
+    )
+    return new ArraySessionData(log, this)
+  }
+
+  async open(): Promise<never> {
+    throw new Error('MemorySessionDataService.open is not used by these tests')
+  }
+}
+
+interface DrawHarness {
+  tools: Map<string, Tool>
+  gate: DrawGate
+  listeners: Map<string, unknown[]>
+}
+
+/**
+ * Register the real plugin on a context with the services the existing gates
+ * require, and capture what the host tools service receives. The draw gate is
+ * mounted through tools.guard (after the pre-execute waterfall), never as a
+ * third tools/pre-execute listener.
+ */
+async function registeredWithDrawGate(): Promise<DrawHarness> {
+  const cordis = new Context()
+  new MemorySessionDataService(cordis)
+  const projections = new SessionProjectionRegistry(cordis)
   const tools = new Map<string, Tool>()
+  const listeners = new Map<string, unknown[]>()
   let gate: DrawGate | undefined
-  apply({
-    tools: { register: (definition: unknown) => {
-      const tool = definition as Tool
-      tools.set(tool.name, tool)
-      return () => {}
-    } },
+  const pluginCtx = {
+    tools: {
+      register: (definition: unknown) => {
+        const tool = definition as Tool
+        tools.set(tool.name, tool)
+        return () => {}
+      },
+      guard: (candidate: DrawGate) => {
+        gate = candidate
+        return () => {}
+      },
+    },
+    sessionProjections: projections,
+    fs: {},
+    workingDirectory: { get: () => '/boardwise-draw-workflow-test' },
     on: (event: string, listener: unknown) => {
-      if (event === 'tools/pre-execute') gate = listener as DrawGate
+      const existing = listeners.get(event)
+      if (existing === undefined) listeners.set(event, [listener])
+      else existing.push(listener)
       return () => true
     },
-  } as never)
-  if (gate === undefined) throw new Error('draw workflow pre-execute gate was not registered')
-  return { tools, gate }
+  }
+  await apply(pluginCtx as never)
+  if (gate === undefined) throw new Error('draw workflow guard was not mounted')
+  return { tools, gate, listeners }
 }
 
 async function callObject(name: string, args: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -108,29 +167,94 @@ describe('boardwise_draw_workflow: required drawing entry', () => {
     }
   })
 
-  it('refuses draw tools until this Session opens the workflow, then isolates other Sessions', async () => {
-    const { tools, gate } = registeredWithDrawGate()
+  it('appends boardwise_draw_workflow last, keeps every older tool index, and keeps the pre-execute slot at two listeners', async () => {
+    const { tools, listeners } = await registeredWithDrawGate()
+    expect([...tools.keys()]).toEqual([
+      'boardwise_checkup',
+      'boardwise_arch',
+      'boardwise_doctor',
+      'boardwise_bridge',
+      'boardwise_review_read',
+      'boardwise_review_evidence',
+      'boardwise_triage_batch',
+      'boardwise_review_finalize',
+      'boardwise_parts_hunt',
+      'boardwise_pcb_connection',
+      'boardwise_pcb_path',
+      'boardwise_draw_compile',
+      'boardwise_draw_lint',
+      'boardwise_draw_v4_facts',
+      'boardwise_draw_plan',
+      'boardwise_review_net',
+      'boardwise_draw_explain',
+      'boardwise_lceda_status',
+      'boardwise_lceda_preflight',
+      'boardwise_lceda_drc',
+      'boardwise_lceda_netlist',
+      'boardwise_lceda_render',
+      'boardwise_review_official_evidence',
+      'boardwise_draw_workflow',
+    ])
+    // present delivery + the composed stage/datasheet gate: the draw entry
+    // refusal adds no listener to the shared pre-execute waterfall.
+    expect(listeners.get('tools/pre-execute')).toHaveLength(2)
+  })
+
+  it('guards exactly the five managed draw tools per Session and per plugin instance, and leaves other tools alone', async () => {
+    const { tools, gate } = await registeredWithDrawGate()
+    const managed = [
+      'boardwise_draw_compile',
+      'boardwise_draw_plan',
+      'boardwise_draw_lint',
+      'boardwise_draw_v4_facts',
+      'boardwise_draw_explain',
+    ] as const
     const session = {}
     const anotherSession = {}
-    const next = vi.fn(async () => ({ kind: 'allow' as const }))
 
-    const denied = await gate({ name: 'boardwise_draw_compile', agent: { session } }, next)
-    expect(denied).toMatchObject({ kind: 'deny' })
-    expect(next).not.toHaveBeenCalled()
+    for (const name of managed) {
+      const denied = gate({ name, agent: { session } })
+      expect(denied, name).toEqual(expect.any(String))
+      expect(String(denied), name).toMatch(/boardwise_draw_workflow/)
+    }
+    // No Session at all is not a permit either.
+    for (const name of managed) {
+      expect(gate({ name }), name).toEqual(expect.any(String))
+    }
+    // Every non-managed tool passes immediately, before any workflow call:
+    // this is the path datasheet-flow's "never touches another tool" counts on.
+    for (const name of [
+      'present',
+      'boardwise_parts_hunt',
+      'boardwise_checkup',
+      'boardwise_review_finalize',
+      'boardwise_bridge',
+      'boardwise_lceda_preflight',
+      'boardwise_draw_workflow',
+    ]) {
+      expect(gate({ name, agent: { session } }), name).toBeUndefined()
+    }
 
+    // The entry opens the permit for this Session only.
     await tools.get('boardwise_draw_workflow')!.execute({}, { ...exec, agent: { session } })
-    await expect(gate({ name: 'boardwise_draw_compile', agent: { session } }, next))
-      .resolves.toEqual({ kind: 'allow' })
-    expect(next).toHaveBeenCalledOnce()
+    for (const name of managed) {
+      expect(gate({ name, agent: { session } }), name).toBeUndefined()
+    }
+    for (const name of managed) {
+      expect(gate({ name, agent: { session: anotherSession } }), name).toEqual(expect.any(String))
+    }
+    expect(gate({ name: 'boardwise_lceda_preflight', agent: { session: anotherSession } }))
+      .toBeUndefined()
 
-    const otherDenied = await gate(
-      { name: 'boardwise_draw_explain', agent: { session: anotherSession } },
-      next,
-    )
-    expect(otherDenied).toMatchObject({ kind: 'deny' })
-
-    await expect(gate({ name: 'boardwise_lceda_preflight', agent: { session: anotherSession } }, next))
-      .resolves.toEqual({ kind: 'allow' })
+    // A second plugin instance owns a separate permit store: the first
+    // instance's opened Session is not accepted by the second one.
+    const second = await registeredWithDrawGate()
+    for (const name of managed) {
+      expect(second.gate({ name, agent: { session } }), name).toEqual(expect.any(String))
+    }
+    await second.tools.get('boardwise_draw_workflow')!.execute({}, { ...exec, agent: { session: anotherSession } })
+    expect(second.gate({ name: 'boardwise_draw_compile', agent: { session: anotherSession } })).toBeUndefined()
+    expect(second.gate({ name: 'boardwise_draw_compile', agent: { session } })).toEqual(expect.any(String))
   })
 })
 

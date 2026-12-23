@@ -114,27 +114,8 @@ const DRAW_WORKFLOW = {
   ],
 } as const
 
-/** Append the workflow entry and offline draw tools after the historical eight. */
+/** Append the offline draw tools after the historical eight. */
 export function registerDrawTools(ctx: Context): void {
-  const workflowSessions = new WeakSet<object>()
-
-  ctx.tools.register(defineTool({
-    name: 'boardwise_draw_workflow',
-    description:
-      'Mandatory entry point for schematic drawing, repair, or visual review in DSH. Call this before any other ' +
-      'draw tool. It returns the required repository reading set, ordered tool route, P7 visual checks, write-surface ' +
-      'limits, and the only three acceptable outcome states. It reads and writes no design data. Read the listed files ' +
-      'from the active workspace before proceeding; if a required tool is absent, report that gap instead of inventing it.',
-    parameters: {},
-    output: STRUCTURED_OUTPUT,
-    execute: async (_args, execution) => {
-      const session = execution.agent?.session
-      if (session !== undefined) workflowSessions.add(session)
-      return DRAW_WORKFLOW as unknown as StructuredResult
-    },
-    timeoutMs: 10_000,
-  }))
-
   ctx.tools.register(defineTool({
     name: 'boardwise_draw_compile',
     description:
@@ -480,19 +461,103 @@ export function registerDrawTools(ctx: Context): void {
     timeoutMs: DRAW_PLAN_TIMEOUT_MS,
   }))
 
-  if (typeof (ctx as { on?: unknown }).on === 'function') {
-    ctx.on('tools/pre-execute', async (execution, next) => {
-      if (!DRAW_WORKFLOW_REQUIRED_TOOLS.has(execution.name)) return next()
-      const session = execution.agent?.session
-      if (session !== undefined && workflowSessions.has(session)) return next()
-      return {
-        kind: 'deny',
-        reason:
-          `${execution.name}: call boardwise_draw_workflow in this Session first. ` +
-          'It supplies the required documents, supported tool route, visual checks, and delivery states.',
-      }
-    })
+}
+
+/**
+ * Per-plugin-instance record of Sessions that successfully called the draw
+ * workflow entry. Deliberately closure state (a WeakSet inside one factory),
+ * never a module-level set: two plugin instances and two Sessions never share
+ * a permit, and a Session object is collectable once the host drops it.
+ */
+export interface DrawWorkflowSessions {
+  open(session: object): void
+  has(session: object | undefined): boolean
+}
+
+export function createDrawWorkflowSessions(): DrawWorkflowSessions {
+  const opened = new WeakSet<object>()
+  return {
+    open: session => {
+      opened.add(session)
+    },
+    has: session => session !== undefined && opened.has(session),
   }
+}
+
+/** The slice of a tool execution the draw entry guard inspects. */
+export interface DrawWorkflowGuardExecution {
+  readonly name: string
+  readonly agent?: { readonly session?: object }
+}
+
+/**
+ * The draw entry gate is a monotonic `tools.guard`, not a
+ * `tools/pre-execute` listener. The shared pre-execute waterfall already has
+ * its single slot (the present gate plus the composed stage/datasheet gates)
+ * and its callers count stays at two listeners; a guard is evaluated by the
+ * host right after that policy stage, cannot be turned back into an allow by a
+ * later listener, and only refuses the five managed draw tools. Every other
+ * tool — including the workflow entry and the present/finalize/hunt tools —
+ * returns `undefined` immediately, which leaves the pipeline untouched.
+ *
+ * A `string` return is the host's denial reason for the call. It names no
+ * token and makes no claim that the entry's documents were read.
+ */
+export function createDrawWorkflowGuard(
+  sessions: DrawWorkflowSessions,
+): (execution: DrawWorkflowGuardExecution) => string | undefined {
+  return execution => {
+    if (!DRAW_WORKFLOW_REQUIRED_TOOLS.has(execution.name)) return undefined
+    if (sessions.has(execution.agent?.session)) return undefined
+    return (
+      `${execution.name}: call boardwise_draw_workflow in this Session first. ` +
+      'It supplies the required documents, supported tool route, visual checks, and delivery states.'
+    )
+  }
+}
+
+/**
+ * Register `boardwise_draw_workflow` at the very end of the tool order: every
+ * historical tool keeps its index and the entry is appended. Its execute
+ * records only the Session object identity in this plugin instance's
+ * `DrawWorkflowSessions`; an absent Session records nothing and the guard
+ * keeps refusing the managed tools.
+ */
+export function registerDrawWorkflowTool(ctx: Context, sessions: DrawWorkflowSessions): void {
+  ctx.tools.register(defineTool({
+    name: 'boardwise_draw_workflow',
+    description:
+      'Mandatory entry point for schematic drawing, repair, or visual review in DSH when registered. Call this before any other ' +
+      'draw tool. It returns the required repository reading set, ordered tool route, P7 visual checks, write-surface ' +
+      'limits, and the only three acceptable outcome states. It reads and writes no design data. Read the listed files ' +
+      'from the active workspace before proceeding; if a required tool is absent, report that gap instead of inventing it.',
+    parameters: {},
+    output: STRUCTURED_OUTPUT,
+    execute: async (_args, execution) => {
+      const session = execution.agent?.session
+      if (session !== undefined) sessions.open(session)
+      return DRAW_WORKFLOW as unknown as StructuredResult
+    },
+    timeoutMs: 10_000,
+  }))
+}
+
+/**
+ * Mount the monotonic draw guard when the host tools service offers
+ * `guard()`. A partial mount (a light fake context, or a host whose tools
+ * service predates guards) registers nothing rather than inventing a second
+ * pre-execute listener. The caller mounts it only when the existing
+ * pre-execute gates are mounted, so the same missing-service partial mounts
+ * (no fs / workingDirectory / projection registry) stay gate-free.
+ */
+export function mountDrawWorkflowGuard(
+  ctx: Context,
+  sessions: DrawWorkflowSessions,
+): (() => void) | undefined {
+  const tools = (ctx as { tools?: { guard?: unknown } }).tools
+  if (tools === undefined || typeof tools.guard !== 'function') return undefined
+  const register = tools.guard as (guard: (execution: DrawWorkflowGuardExecution) => string | undefined) => () => void
+  return register(createDrawWorkflowGuard(sessions))
 }
 
 /** Transport shape only; whether the boolean is true remains Python's answer. */

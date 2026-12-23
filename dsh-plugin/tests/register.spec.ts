@@ -88,7 +88,7 @@ describe('boardwise-dsh: plugin registration contract', () => {
     expect(typeof apply).toBe('function')
   })
 
-  it('keeps the eight old tools in order, then parts hunt and the two PCB probes, then the offline draw tools, the two netlist query doors and the five official CLI tools', () => {
+  it('keeps the eight old tools in order, then parts hunt and the two PCB probes, then the offline draw tools and the two netlist query doors, the official CLI tools, and appends boardwise_draw_workflow last', () => {
     expect([...registered().keys()]).toEqual([
       'boardwise_checkup',
       'boardwise_arch',
@@ -101,7 +101,6 @@ describe('boardwise-dsh: plugin registration contract', () => {
       'boardwise_parts_hunt',
       'boardwise_pcb_connection',
       'boardwise_pcb_path',
-      'boardwise_draw_workflow',
       'boardwise_draw_compile',
       'boardwise_draw_lint',
       'boardwise_draw_v4_facts',
@@ -114,6 +113,7 @@ describe('boardwise-dsh: plugin registration contract', () => {
       'boardwise_lceda_netlist',
       'boardwise_lceda_render',
       'boardwise_review_official_evidence',
+      'boardwise_draw_workflow',
     ])
   })
 

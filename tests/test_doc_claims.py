@@ -2576,6 +2576,7 @@ def test_draw_workflow_entry_binds_docs_tools_and_p7_visual_checks():
         "boardwise_draw_workflow",
         "requiredReading",
         "tools/pre-execute",
+        "tools.guard",
         "boardwise_draw_compile",
         "boardwise_draw_plan",
         "boardwise_draw_lint",
@@ -2584,6 +2585,11 @@ def test_draw_workflow_entry_binds_docs_tools_and_p7_visual_checks():
         assert claim in source, f"DSH draw workflow implementation lost {claim!r}"
     assert "boardwise_draw_workflow" in quickstart
     assert "没有原理图 apply 工具" in quickstart
+    # Deployment-agnostic entry guidance: call the entry when the Session
+    # exposes it, otherwise enter from the skills and offline tools directly.
+    assert "当前会话的工具清单" in quickstart
+    assert "requiredReading" in quickstart
+    assert "未注册该工具" in quickstart
     assert "DSH 绘制入口与同会话闸" in assets
     assert "P7 用户拒收清单" in style
     for claim in (
