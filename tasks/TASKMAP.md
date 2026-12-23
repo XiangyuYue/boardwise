@@ -23,6 +23,7 @@
 > **逐批状态与读数只留在本索引一行与对应任务书/证据目录**；批次过程与旧流水原文在 [绘制手册与索引历史归档](../docs/archive/draw-manual-and-index-history-2026-12.md)（git 跟踪），需要历史细节再查 `PROGRESS.md`（只 grep）。
 
 - **当前主线**：`v0.6.8` 正式版 Latest；`v0.6.9-rc.3` 预发布已于 2026-12-23 发布（tag 指向 `ab5858a`，非 Latest；已随 tag/预发布把本地 R1/R2/R3/R4①/R4② 复评与绘制 D1–D4、光耦/P07 原生三关证据、`_rail_flag_seat` S-22 修复推上远端 `main`；L2 `release-b4a084204d` 1108 passed / 0 failed / 3 skipped 与三组件全过，未跑 L3，L4 仍 `l4Passed=false`）。审查下一正式版 `0.6.9` 时点与 L4 工程师签核独立真值、L3 授权待岳定；**绘制主线按岳最新指令「需要突破整页绘制」立项推进**（靶与禁线见 [draw-line](draw-line.md) 与 [SCHEDULE](SCHEDULE.md)；10+ 个任务证据报告行内代码路径见 `docs/verification/` 下对应目录）。`wip/dsh-draw-workflow-unfinished` 与 `wip/drawapply-carrier-legs-untested` 未合入保留。滚动排期见 [SCHEDULE](SCHEDULE.md)，派单见 [draw-line](draw-line.md) 与 [review-line](review-line.md)。
+- **整页突破 wave 1（WP-WAVE1）**：本地已合入未 push（merge `b0b3e02`、`7cff0a8`、`6e58122`）：`islandlayout` 岛旗 stub 正交叉键位修复（反激离线 V1/V2 `cross` 1→0，`44/44` 与双 NC 独立保持，`test_700q` 7/7 绿）与 `placement` `near` 最近脚对修复（MCU 极简 15s 预算 `ok=False→True`，26/26 声明脚）；L2 `release-2ec2544005` `518 passed / 3 skipped`（26 文件全量目标轮 `release-a4c04a0778` 仅 3 条已证基线红），读数与未闭合缺口见 `docs/verification/whole-page-break-wave1/INTEGRATION.md`。
 - **在途/待续（按行查）**：700AM 规划；700AN 规则修复已验、RC 候选视觉判废转 700AO；700AO 未开工；700AP 本地 DSH beta 只作离线证据、不是发布；LCEDA-CLI 实机已验、发布未通过。
 - **已关闭但不可误读**：548D3 自动整页仍开放；547G 暂停；548J 的 B1 停止；P7 原生验收未通过（见 `tasks/draw-line.md`）；历史批次通过不自动成为当前页验收。
 - **读表口径**：状态取该编号最后一次记录（已落/工作树/搁置/在途/规划）；证据列原样抄自 PROGRESS 或任务书路径，空白即无路径；细节打开任务书/证据目录。
