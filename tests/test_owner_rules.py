@@ -281,8 +281,8 @@ def test_the_scan_sees_the_package():
     # 184 since 068Q2d added cross-net edge evidence in engines/pcbspacing.py.
     # Include reviewfront and the three automatic power review modules.
     # P2: four offline drawing modules in addition to the previous 195.
-    assert len(PATHS) == 199, (
-        f"found {len(PATHS)} modules, expected the 199 this batch owns — "
+    assert len(PATHS) == 200, (
+        f"found {len(PATHS)} modules, expected the 200 this batch owns — "
         "a new module needs an owner line in contracts/module-owners.json"
     )
     assert {"core", "parsers", "rules", "engines", "bridge"} <= {
