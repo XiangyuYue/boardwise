@@ -1,0 +1,13 @@
+{
+  "exitCode": 0,
+  "ok": true,
+  "final": "3 part(s), 5 wire(s), 3 flag(s); already-applied is decided by the plan's own postconditions at apply time",
+  "candidateIndex": 0,
+  "planTargetPageUuid": "2e2aa107ff1f4ba7",
+  "partCount": 3,
+  "wireCount": 5,
+  "flagCount": 3,
+  "attributeMoveCount": 4,
+  "notes": "[\"the layout is 053 stage B's candidate 0 (6d4a695d6fc2…)\", \"the designator pool is empty (offline)\", \"6 text box(es) in the layout are the editor's own annotations (designator and value are drawn by the host when a part is placed); C1 places no text primitive, so the drawn text is the host's\"]",
+  "consoleTail": "\n  3 part(s), 5 wire(s), 3 flag(s), 7 island row(s)\n  part    R13  R1   1k       R0603          C21190   at (210, 500) rot 0  pins 1(-20,+0), 2(+20,+0)\n  part    R14  R2   1k       R0603          C21190   at (250, 460) rot 270  pins 1(+0,+20), 2(-0,-20)\n  part    U15  U1   A3144    HALL           C18221460 at (100, 500) rot 0  pins 1(-50,+0), 2(+0,-30), 3(+50,+0)\n  wire    VCC_5V   (50, 500) → (40, 500) → (40, 525)  from U1.1\n  wire    MID      (230, 500) → (250, 500) → (250, 480)  from R1.2\n  wire    OUT      (150, 500) → (190, 500)  from U1.3\n  wire    GND      (250, 440) → (250, 415)  from R2.2\n  wire    GND      (100, 470) → (100, 445)  from U1.2\n  flag    Power  VCC_5V   PWR-VCC_5V at (40, 525)\n  flag    Ground GND      PWR-GND    at (250, 415)\n  flag    Ground GND      PWR-GND    at (100, 445)\n  note: the layout is 053 stage B's candidate 0 (6d4a695d6fc2…)\n  note: the designator pool is empty (offline)\n  note: 6 text box(es) in the layout are the editor's own annotations (designator and value are drawn by the host when a part is placed); C1 places no text primitive, so the drawn text is the host's\n  pool    the page (0 designator(s)) ∪ the project export (100 more)\n  census  page 2e2aa107ff1f4ba7 · 0 part(s), 0 wire(s), 0 flag(s) · 5189521c9b79…\n  note: S-01: the sheet is the one `draw preflight` proved — Width 1170 x Height 825 = box 0,0,1170,825, page 2e2aa107ff1f4ba7 (project 1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b), report E:\\boardwise\\.tmp_wt\\d2-p07-native\\docs\\verification\\d2-p07-native\\preflight.json (sha256 1980537ba17e…)\nboardwise draw plan: 3 part(s), 5 wire(s), 3 flag(s); already-applied is decided by the plan's own postconditions at apply time\n  wrote E:\\boardwise\\.tmp_wt\\d2-p07-native\\docs\\verification\\d2-p07-native\\plan.json\n"
+}

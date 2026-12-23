@@ -1,0 +1,477 @@
+{
+  "role": "implementer machine and live-readback facts (NOT independent visual sign-off)",
+  "pageUuid": "2e2aa107ff1f4ba7",
+  "schematicUuid": "e5fda5bc45dc38c8",
+  "projectName": "/test v4",
+  "projectUuid": "1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b",
+  "route": "automatic",
+  "mode": "automatic",
+  "accounting": "automatic (upstream explicit PresentationSpec declarations only; zero post-apply canvas primitive adjustments)",
+  "upstreamDeclarationsSummary": [
+    "modules: hall_out core U1 parts U1,R1,R2",
+    "mainPaths: part:U1 -> net:OUT -> part:R1 -> net:MID -> part:R2 (seriesBranches narrow inline abstains on 3-pin host/4 nets and refuses arm userLocks; switched to mainPaths per contract)",
+    "userLocks (module scope): U1(100,500,rot0), R1(210,500,rot0), R2(250,460,rot270) — relative seats, HALL pose 0 honored",
+    "flagShareGroups: separate local GND flag groups [[U1.2],[R2.2]]",
+    "partTexts: R1=above, R2=below with textPlacement=native-attr; sidePreferences power=left,gnd=bottom,output=right,input=left; labelPolicy.highFanout=wire"
+  ],
+  "gate1Machine": {
+    "preflightOk": true,
+    "pageBox": [
+      0.0,
+      0.0,
+      1170.0,
+      825.0
+    ],
+    "keepouts": [
+      [
+        460.0,
+        10.0,
+        1160.0,
+        190.0
+      ]
+    ],
+    "compileOk": true,
+    "candidateCount": 1,
+    "selectedCandidateIndex": 0,
+    "selectedGeometrySha256": "6d4a695d6fc2fbe765f23e79ae353c0c9a9656e669e7f7abf36ba5220d9131d6",
+    "planOk": true,
+    "applyExitCode": 0,
+    "applyProcessExitCode": 0,
+    "applyOk": true,
+    "applyOutcome": "applied",
+    "forceUsed": false,
+    "applyVerificationOk": true,
+    "saveOk": true,
+    "persistenceNote": "apply save.ok=True; after save doc.open refocus + sys.identity consistent + live Protel2 + sys.get_project_file export parsed with production _parse_archive",
+    "lint": {
+      "exitCode": 0,
+      "reportExitCode": 0,
+      "ok": null,
+      "counts": {
+        "ERROR": 0,
+        "WARN": 0,
+        "INFO": 1
+      },
+      "skipped": [],
+      "skippedCount": 0,
+      "findingCount": 1,
+      "netlistStats": {
+        "provided": true,
+        "path": "E:\\boardwise\\.tmp_wt\\d2-p07-native\\docs\\verification\\d2-p07-native\\lint_netlist_page_scoped.json",
+        "components": 3,
+        "pins": 7,
+        "nets": 4,
+        "predicates": {
+          "L12-two-pin-same-net": 0,
+          "L12-ground-supply-pin-short": 0,
+          "L12-ground-flag-absent-from-netlist": 0
+        }
+      },
+      "findings": [
+        {
+          "predicate": "L9-board-fill",
+          "severity": "INFO",
+          "message": "placed content spans 210×110 of the 1170×825 sheet (2.4%) — the layout distribution is worth an eye before the page is called done",
+          "x": 585.0,
+          "y": 412.5
+        }
+      ],
+      "inputMode": "draw lint offline replay with all 4 production inputs: live sch.geometry snapshot + native export.render SVG + measured part bboxes (3/3) + host EasyEDA netlist scoped to this page Unique IDs (L12 netlist predicates actually ran, 3 comps / 7 pins / 4 nets)",
+      "reportPath": "E:\\boardwise\\.tmp_wt\\d2-p07-native\\docs\\verification\\d2-p07-native\\lint_report.json"
+    },
+    "lintUnscopedFullSchematicNetlist": {
+      "exitCode": 1,
+      "reportExitCode": 1,
+      "counts": {
+        "ERROR": 1,
+        "WARN": 0,
+        "INFO": 1
+      },
+      "skipped": [],
+      "netlistStats": {
+        "provided": true,
+        "path": "E:\\boardwise\\evidence\\d2-p07-native\\lint_netlist.json",
+        "components": 55,
+        "pins": 172,
+        "nets": 50,
+        "predicates": {
+          "L12-two-pin-same-net": 1,
+          "L12-ground-supply-pin-short": 0,
+          "L12-ground-flag-absent-from-netlist": 0
+        }
+      },
+      "findings": [
+        {
+          "predicate": "L9-board-fill",
+          "severity": "INFO",
+          "message": "placed content spans 210×110 of the 1170×825 sheet (2.4%) — the layout distribution is worth an eye before the page is called done",
+          "x": 585.0,
+          "y": 412.5
+        },
+        {
+          "predicate": "L12-two-pin-same-net",
+          "severity": "ERROR",
+          "message": "netlist: JCAM501 puts pins 13 and 21 both on net GND — its pins are all the passive numeric shape, so two ends on one net is still a part shorted to itself",
+          "x": 0.0,
+          "y": 0.0,
+          "objects": [
+            "JCAM501",
+            "GND"
+          ]
+        }
+      ],
+      "reportPath": "E:\\boardwise\\.tmp_wt\\d2-p07-native\\docs\\verification\\d2-p07-native\\lint_report_unscoped_fullschematic.json",
+      "scopeNote": "Unfiltered host sch.netlist EasyEDA exports the whole multi-page schematic Schematic2 (55 components / 172 pins across 9 pages). L12 loops every netlist.parts entry, so it flagged JCAM501 (pins 13 & 21 on GND), a pre-existing connector on ANOTHER existing page of Schematic2 — not on our page (ours are R13, R14, U15). Both runs are reported; page-scoped report above filters components to our page Unique IDs without altering any pin net."
+    },
+    "offlineGateSelectedCandidate": {
+      "hardViolationCount": 0,
+      "grammarFindingCount": 0,
+      "s22Defects": [],
+      "minTextGap": 5.0,
+      "labelsCount": 0,
+      "crossings": 0.0,
+      "bends": 2.0
+    }
+  },
+  "gate2Connectivity": {
+    "protel2Ok": true,
+    "protel2NetCountOK": 4,
+    "protel2NetCountExpected": 4,
+    "protel2PinPartitionOKCount": 7,
+    "protel2PinCountExpected": 7,
+    "protel2UniqueIdDesMatch": true,
+    "protel2MultiNetPins": [],
+    "protel2UnwiredExpectedPins": [],
+    "protel2NcTotal": 0,
+    "protel2DistinctLiveGroups": 4,
+    "negativeControlsAllExpectationsMet": true,
+    "modelPinPartitionAllOK": true,
+    "modelMatchedComponentCount": 3,
+    "crossNetCopperShortCount": 0,
+    "signalSingleCopperComponentByNet": {
+      "OUT": true,
+      "MID": true
+    }
+  },
+  "s22LiveSvg": {
+    "allOK": true,
+    "pinCount": 7,
+    "passCount": 7,
+    "defectCount": 0,
+    "rows": [
+      {
+        "specPin": "U1.3",
+        "tip": [
+          150.0,
+          500.0
+        ],
+        "axis": [
+          1.0,
+          0.0
+        ],
+        "s22OK": true,
+        "reasons": []
+      },
+      {
+        "specPin": "R1.1",
+        "tip": [
+          190.0,
+          500.0
+        ],
+        "axis": [
+          -1.0,
+          0.0
+        ],
+        "s22OK": true,
+        "reasons": []
+      },
+      {
+        "specPin": "R1.2",
+        "tip": [
+          230.0,
+          500.0
+        ],
+        "axis": [
+          1.0,
+          0.0
+        ],
+        "s22OK": true,
+        "reasons": []
+      },
+      {
+        "specPin": "R2.1",
+        "tip": [
+          250.0,
+          480.0
+        ],
+        "axis": [
+          0.0,
+          1.0
+        ],
+        "s22OK": true,
+        "reasons": []
+      },
+      {
+        "specPin": "U1.1",
+        "tip": [
+          50.0,
+          500.0
+        ],
+        "axis": [
+          -1.0,
+          0.0
+        ],
+        "s22OK": true,
+        "reasons": []
+      },
+      {
+        "specPin": "U1.2",
+        "tip": [
+          100.0,
+          470.0
+        ],
+        "axis": [
+          0.0,
+          -1.0
+        ],
+        "s22OK": true,
+        "reasons": []
+      },
+      {
+        "specPin": "R2.2",
+        "tip": [
+          250.0,
+          440.0
+        ],
+        "axis": [
+          -0.0,
+          -1.0
+        ],
+        "s22OK": true,
+        "reasons": []
+      }
+    ],
+    "ruler": "test_p3_rail_stems._axis_stem_defects on native export.render SVG <polyline c_partid=wire> points converted (x, -y_svg) to y-up"
+  },
+  "svgCopperAnalysis": {
+    "wirePolylineCount": 7,
+    "wireEdgeCount": 7,
+    "crossNetSharedCopperDomainCount": 0,
+    "crossNetSharedCopperDomains": {},
+    "signalSingleCopperComponentByNet": {
+      "OUT": true,
+      "MID": true
+    },
+    "copperComponentMembers": [
+      [
+        "R1.1",
+        "U1.3"
+      ],
+      [
+        "R1.2",
+        "R2.1"
+      ],
+      [
+        "R2.2"
+      ],
+      [
+        "U1.1"
+      ],
+      [
+        "U1.2"
+      ]
+    ],
+    "flagAnchors": [
+      {
+        "net": "VCC_5V",
+        "x": 40,
+        "y": 525,
+        "rotation": 0,
+        "symbolName": "Power-5V",
+        "touchesCopper": true
+      },
+      {
+        "net": "GND",
+        "x": 250,
+        "y": 415,
+        "rotation": 0,
+        "symbolName": "Ground-GND",
+        "touchesCopper": true
+      },
+      {
+        "net": "GND",
+        "x": 100,
+        "y": 445,
+        "rotation": 0,
+        "symbolName": "Ground-GND",
+        "touchesCopper": true
+      }
+    ],
+    "allFlagAnchorsOnCopper": true
+  },
+  "svgOrthogonality": {
+    "nonOrthogonalEdgeCount": 0,
+    "properInteriorCrossingSiteCount": 0
+  },
+  "titleBlockKeepout": {
+    "keepouts": [
+      [
+        460.0,
+        10.0,
+        1160.0,
+        190.0
+      ]
+    ],
+    "intersectionCount": 0,
+    "intersections": [],
+    "hardGateNote": "compile readability gate also enforced keepouts from preflight"
+  },
+  "p44LiveDiagnostics": {
+    "P1_hostPinDistances": {
+      "U1_3_VOUT_pin_tip": [
+        150.0,
+        500.0
+      ],
+      "R1_1_to_U1_3_pin_tip_euclid": 40.0,
+      "R1_origin_to_U1_3_pin_tip_euclid": 60.0,
+      "R2_1_to_U1_3_pin_tip_euclid": 101.98,
+      "R2_origin_to_U1_origin_euclid": 155.242,
+      "R1_origin_to_U1_origin_euclid": 110.0,
+      "R1_2_to_R2_1_pin_tip_euclid": 28.284,
+      "thresholdNote": "diagnostic only; retired 30-65 mechanical body-distance threshold is NOT applied (docs/draw.md L359)"
+    },
+    "P2_flagDomainHomogeneity": {
+      "GND": {
+        "count": 2,
+        "symbolNames": [
+          "Ground-GND"
+        ],
+        "rotations": [
+          "0"
+        ],
+        "uniformSymbolName": true,
+        "uniformRotation": true
+      },
+      "VCC_5V": {
+        "count": 1,
+        "symbolNames": [
+          "Power-5V"
+        ],
+        "rotations": [
+          "0"
+        ],
+        "uniformSymbolName": true,
+        "uniformRotation": true
+      }
+    },
+    "P3_noDetour": {
+      "layoutSegmentCountsByNet": {
+        "GND": 2,
+        "MID": 1,
+        "OUT": 1,
+        "VCC_5V": 1
+      },
+      "layoutBendsByNet": {
+        "GND": 0,
+        "MID": 1,
+        "OUT": 0,
+        "VCC_5V": 1
+      },
+      "layoutDrawnLengthByNet": {
+        "GND": 50.0,
+        "MID": 40.0,
+        "OUT": 40.0,
+        "VCC_5V": 35.0
+      },
+      "OUT_drawn_path_between_pins": 40.0,
+      "OUT_manhattan_between_pins": 40.0,
+      "MID_drawn_path_between_pins": 40.0,
+      "MID_manhattan_between_pins": 40.0,
+      "svgNonOrthogonalEdges": 0,
+      "svgCrossingSites": 0,
+      "crossNetCopperShortCount": 0,
+      "s22LiveDefectCount": 0
+    },
+    "P4_islandSpan": {
+      "originSpanX": 150,
+      "originSpanY": 40,
+      "originXYList": [
+        [
+          100,
+          500
+        ],
+        [
+          210,
+          500
+        ],
+        [
+          250,
+          460
+        ]
+      ],
+      "thresholdNote": "diagnostic only; origin span is not an acceptance threshold (docs/draw.md L368)",
+      "bboxUnion": [
+        59.5,
+        449.5,
+        254.5,
+        515.5
+      ],
+      "bboxSpan": [
+        195.0,
+        66.0
+      ]
+    }
+  },
+  "censusUnchangedSummary": {
+    "projectUuid": "1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b",
+    "schematicPagesBeforeFromDocList": 11,
+    "modelSchematicPageUuidsCountBefore": 11,
+    "modelSchematicPageUuidsCountAfter": 12,
+    "modelPageCountDelta": 1,
+    "addedPageUuidsAcrossProject": [
+      "2e2aa107ff1f4ba7"
+    ],
+    "removedPageUuidsAcrossProject": [],
+    "onlyNewPageAdded": true,
+    "forbiddenPageCount": 11,
+    "allForbiddenModelFingerprintsUnchanged": true,
+    "allForbiddenComponentCountsUnchanged": true,
+    "allForbiddenNamedNetAssignmentsUnchanged": true,
+    "totalRawAutoNetNumberLabelShiftedPinCount": 74,
+    "rawAutoNetNumberShiftExplanation": "Project-wide unnamed copper nets use NET<n> auto names in _parse_archive model; adding our two new unnamed signal nets (OUT, MID) shifted subsequent NET<n> numbers across pages on the exported project. Pin-to-net connectivity partitions and all named nets and record_ids/poses/values are unchanged (verified by structuralFingerprintSha256 and namedNetAssignmentDiffCount==0).",
+    "allForbiddenStillPresentInModel": true,
+    "newPageUuid": "2e2aa107ff1f4ba7",
+    "newPageInModelPages": true,
+    "newPageCensusBeforeLiveGeometry": {
+      "parts": 0,
+      "wires": 0,
+      "flags": 0
+    },
+    "newPageCensusAfterLiveGeometry": {
+      "parts": 3,
+      "wires": 5,
+      "flags": 3
+    },
+    "fingerprintDefinition": "per-page canonical SHA-256 over structural records (designator, record_id, part_id, value/lcsc/mpn, pin numbers, rotation, mirror, unit_count), page pin-net connectivity partition (invariant to NET<n> numbering), named (non NET<n>) pin-net assignments, and page flag_facts evidence; raw NET<n> label shifts reported separately in rawAutoNetNumberLabelShiftedPinCount"
+  },
+  "renderInfo": {
+    "pngPath": "E:\\boardwise\\evidence\\d2-p07-native\\p07_native_final.png",
+    "pngSha256": "a176a313f6c3745ba935df30a196a896df3e9b59039e1da313333866c4787b84",
+    "pngBytes": 363839,
+    "svgPath": "E:\\boardwise\\evidence\\d2-p07-native\\p07_native_final.svg",
+    "svgSha256": "af76581ea061245b55922d665e1cf481934f1a243d340146e672a79143b2b696",
+    "svgBytes": 68098,
+    "applyRenderPngSha256": "a176a313f6c3745ba935df30a196a896df3e9b59039e1da313333866c4787b84",
+    "finalPngMatchesApplyRender": true,
+    "protel2Path": "E:\\boardwise\\evidence\\d2-p07-native\\p07_protel2.net",
+    "protel2Sha256": "01313c3bcdbbf9009f92b434305f396b16f2c201d78e4863636ad28ab7d8c03f",
+    "exportBeforePath": "E:\\boardwise\\evidence\\d2-p07-native\\live_export_before_lock.epro2",
+    "exportBeforeSha256": "3b77ca8798ca7d269d6ebcadba7ae787936f5ae47c080dd7a229cfa44e4f040b",
+    "exportAfterPath": "E:\\boardwise\\evidence\\d2-p07-native\\live_export_after.epro2",
+    "exportAfterSha256": "3c73039e620c6a928ef3c3bd2a3c4f0f903e24d09c243b18ce1c7636bf8ff001"
+  },
+  "gate3Visual": {
+    "status": "PENDING_INDEPENDENT_CRITIC",
+    "note": "视觉自审/独立视觉待主代理独立上下文凭据；实现者不给自己签字（boardwise-draw §5B）。最终原生 PNG 与 SVG 已保存供主代理亲看和独立 critic 复算。"
+  }
+}

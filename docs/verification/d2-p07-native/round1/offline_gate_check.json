@@ -1,0 +1,53 @@
+{
+  "compileOk": true,
+  "candidateCount": 1,
+  "selectedCandidateIndex": 0,
+  "cleanCandidateIndices": [
+    0
+  ],
+  "pageBoxFromPreflight": [
+    0.0,
+    0.0,
+    1170.0,
+    825.0
+  ],
+  "keepoutsFromPreflight": [
+    [
+      460.0,
+      10.0,
+      1160.0,
+      190.0
+    ]
+  ],
+  "candidates": [
+    {
+      "candidateIndex": 0,
+      "geometrySha256": "6d4a695d6fc2fbe765f23e79ae353c0c9a9656e669e7f7abf36ba5220d9131d6",
+      "layoutFile": "E:\\boardwise\\evidence\\d2-p07-native\\compile_previews\\cand1.layout.json",
+      "ok": true,
+      "hardViolationCount": 0,
+      "hardViolationsSample": [],
+      "grammarFindingCount": 0,
+      "s22Defects": [],
+      "partitionOK": true,
+      "midPrivateOK": true,
+      "midGroup": [
+        "R1.2",
+        "R2.1"
+      ],
+      "minTextGap": 5.0,
+      "crossings": 0.0,
+      "bends": 2.0,
+      "wireLength": 165.0,
+      "labelsCount": 0,
+      "layoutFileName": "cand1.layout.json"
+    }
+  ],
+  "compileP44Lines": [
+    "  delivery: UNVERIFIED — route automatic, visual review required (single-module candidate 0; compile ok is not an acceptance)",
+    "  P44-P1 unverified: host-pin groups — 3 part(s), 5 segment(s), flags GND=2, VCC_5V=1; counts cannot prove a functional group",
+    "  P44-P2 unverified: flag clusters — flags GND=2, VCC_5V=1, 0 labelled net(s); counts cannot prove co-membership",
+    "  P44-P3 unverified: 5 segment(s), path 165, direct 165, max excess 0 (VCC_5V segment 0); a necessary detour is not a gratuitous one",
+    "  P44-P4 unverified: origin span [150, 40] over 3 part(s); diagnostic, not a threshold"
+  ]
+}

@@ -1,0 +1,1448 @@
+{
+  "offlineJointGateOK": false,
+  "circuitJsonUnchangedFromRound1": true,
+  "profilesJsonUnchangedFromRound1": true,
+  "modesSweepResultsSummary": [
+    {
+      "name": "A_legacynative_removed_r1locks",
+      "userLocks": [
+        {
+          "partId": "U1",
+          "x": 100,
+          "y": 500,
+          "rotation": 0
+        },
+        {
+          "partId": "R1",
+          "x": 210,
+          "y": 500,
+          "rotation": 0
+        },
+        {
+          "partId": "R2",
+          "x": 250,
+          "y": 460,
+          "rotation": 270
+        }
+      ],
+      "nativeMode": false,
+      "candidates": [
+        {
+          "s20OK": false,
+          "baseOK": false,
+          "s22Defects": [],
+          "minTextGap": 0,
+          "perPart": {
+            "R1": {
+              "bodyBboxSchematicYUp": [
+                199.5,
+                495.5,
+                220.5,
+                504.5
+              ],
+              "partOrigin": [
+                210,
+                500
+              ],
+              "partRotation": 0,
+              "refCount": 1,
+              "valCount": 1,
+              "refText": "R1",
+              "refAnchorSchematicYUp": [
+                204.56779057591623,
+                510
+              ],
+              "refBboxSchematicYUp": [
+                200,
+                505,
+                209.136,
+                515
+              ],
+              "valText": "1k",
+              "valAnchorSchematicYUp": [
+                203.77432460732985,
+                490
+              ],
+              "valBboxSchematicYUp": [
+                200,
+                485,
+                207.549,
+                495
+              ],
+              "refSvgEquiv": {
+                "x": 204.56779057591623,
+                "y": -510,
+                "bboxTopToBottom": [
+                  -515,
+                  -505
+                ]
+              },
+              "valSvgEquiv": {
+                "x": 203.77432460732985,
+                "y": -490,
+                "bboxTopToBottom": [
+                  -495,
+                  -485
+                ]
+              },
+              "bodyTopYUp": 504.5,
+              "bodyBottomYUp": 495.5,
+              "bodyLeftX": 199.5,
+              "bodyRightX": 220.5,
+              "refBottomMinusBodyTop": 0.5,
+              "valTopMinusBodyBottom": -0.5,
+              "refDxLeft": 0.5,
+              "valDxLeft": 0.5,
+              "refRotation": 0,
+              "valRotation": 0,
+              "refAboveBodyTop": true,
+              "valBelowBodyBottom": true,
+              "refNearLeft": true,
+              "valNearLeft": true,
+              "rotZero": true,
+              "notRightColumn": true,
+              "s20OK": true
+            },
+            "R2": {
+              "bodyBboxSchematicYUp": [
+                245.5,
+                449.5,
+                254.5,
+                470.5
+              ],
+              "partOrigin": [
+                250,
+                460
+              ],
+              "partRotation": 270,
+              "refCount": 1,
+              "valCount": 1,
+              "refText": "R2",
+              "refAnchorSchematicYUp": [
+                264.5677905759162,
+                465
+              ],
+              "refBboxSchematicYUp": [
+                260,
+                460,
+                269.136,
+                470
+              ],
+              "valText": "1k",
+              "valAnchorSchematicYUp": [
+                263.77432460732985,
+                455
+              ],
+              "valBboxSchematicYUp": [
+                260,
+                450,
+                267.549,
+                460
+              ],
+              "refSvgEquiv": {
+                "x": 264.5677905759162,
+                "y": -465,
+                "bboxTopToBottom": [
+                  -470,
+                  -460
+                ]
+              },
+              "valSvgEquiv": {
+                "x": 263.77432460732985,
+                "y": -455,
+                "bboxTopToBottom": [
+                  -460,
+                  -450
+                ]
+              },
+              "bodyTopYUp": 470.5,
+              "bodyBottomYUp": 449.5,
+              "bodyLeftX": 245.5,
+              "bodyRightX": 254.5,
+              "refBottomMinusBodyTop": -10.5,
+              "valTopMinusBodyBottom": 10.5,
+              "refDxLeft": 14.5,
+              "valDxLeft": 14.5,
+              "refRotation": 0,
+              "valRotation": 0,
+              "refAboveBodyTop": false,
+              "valBelowBodyBottom": false,
+              "refNearLeft": false,
+              "valNearLeft": false,
+              "rotZero": true,
+              "notRightColumn": false,
+              "s20OK": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "B_legacy_row270",
+      "userLocks": [
+        {
+          "partId": "U1",
+          "x": 100,
+          "y": 500,
+          "rotation": 0
+        },
+        {
+          "partId": "R1",
+          "x": 210,
+          "y": 500,
+          "rotation": 0
+        },
+        {
+          "partId": "R2",
+          "x": 270,
+          "y": 500,
+          "rotation": 0
+        }
+      ],
+      "nativeMode": false,
+      "candidates": [
+        {
+          "s20OK": true,
+          "baseOK": false,
+          "s22Defects": [
+            "axis: R2.2 net=GND tip=(290.0, 500.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+          ],
+          "minTextGap": 7.438345900814855,
+          "perPart": {
+            "R1": {
+              "bodyBboxSchematicYUp": [
+                199.5,
+                495.5,
+                220.5,
+                504.5
+              ],
+              "partOrigin": [
+                210,
+                500
+              ],
+              "partRotation": 0,
+              "refCount": 1,
+              "valCount": 1,
+              "refText": "R1",
+              "refAnchorSchematicYUp": [
+                204.56779057591623,
+                510
+              ],
+              "refBboxSchematicYUp": [
+                200,
+                505,
+                209.136,
+                515
+              ],
+              "valText": "1k",
+              "valAnchorSchematicYUp": [
+                203.77432460732985,
+                490
+              ],
+              "valBboxSchematicYUp": [
+                200,
+                485,
+                207.549,
+                495
+              ],
+              "refSvgEquiv": {
+                "x": 204.56779057591623,
+                "y": -510,
+                "bboxTopToBottom": [
+                  -515,
+                  -505
+                ]
+              },
+              "valSvgEquiv": {
+                "x": 203.77432460732985,
+                "y": -490,
+                "bboxTopToBottom": [
+                  -495,
+                  -485
+                ]
+              },
+              "bodyTopYUp": 504.5,
+              "bodyBottomYUp": 495.5,
+              "bodyLeftX": 199.5,
+              "bodyRightX": 220.5,
+              "refBottomMinusBodyTop": 0.5,
+              "valTopMinusBodyBottom": -0.5,
+              "refDxLeft": 0.5,
+              "valDxLeft": 0.5,
+              "refRotation": 0,
+              "valRotation": 0,
+              "refAboveBodyTop": true,
+              "valBelowBodyBottom": true,
+              "refNearLeft": true,
+              "valNearLeft": true,
+              "rotZero": true,
+              "notRightColumn": true,
+              "s20OK": true
+            },
+            "R2": {
+              "bodyBboxSchematicYUp": [
+                259.5,
+                495.5,
+                280.5,
+                504.5
+              ],
+              "partOrigin": [
+                270,
+                500
+              ],
+              "partRotation": 0,
+              "refCount": 1,
+              "valCount": 1,
+              "refText": "R2",
+              "refAnchorSchematicYUp": [
+                264.5677905759162,
+                510
+              ],
+              "refBboxSchematicYUp": [
+                260,
+                505,
+                269.136,
+                515
+              ],
+              "valText": "1k",
+              "valAnchorSchematicYUp": [
+                263.77432460732985,
+                490
+              ],
+              "valBboxSchematicYUp": [
+                260,
+                485,
+                267.549,
+                495
+              ],
+              "refSvgEquiv": {
+                "x": 264.5677905759162,
+                "y": -510,
+                "bboxTopToBottom": [
+                  -515,
+                  -505
+                ]
+              },
+              "valSvgEquiv": {
+                "x": 263.77432460732985,
+                "y": -490,
+                "bboxTopToBottom": [
+                  -495,
+                  -485
+                ]
+              },
+              "bodyTopYUp": 504.5,
+              "bodyBottomYUp": 495.5,
+              "bodyLeftX": 259.5,
+              "bodyRightX": 280.5,
+              "refBottomMinusBodyTop": 0.5,
+              "valTopMinusBodyBottom": -0.5,
+              "refDxLeft": 0.5,
+              "valDxLeft": 0.5,
+              "refRotation": 0,
+              "valRotation": 0,
+              "refAboveBodyTop": true,
+              "valBelowBodyBottom": true,
+              "refNearLeft": true,
+              "valNearLeft": true,
+              "rotZero": true,
+              "notRightColumn": true,
+              "s20OK": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "C_native_row270",
+      "userLocks": [
+        {
+          "partId": "U1",
+          "x": 100,
+          "y": 500,
+          "rotation": 0
+        },
+        {
+          "partId": "R1",
+          "x": 210,
+          "y": 500,
+          "rotation": 0
+        },
+        {
+          "partId": "R2",
+          "x": 270,
+          "y": 500,
+          "rotation": 0
+        }
+      ],
+      "nativeMode": true,
+      "candidates": [
+        {
+          "s20OK": true,
+          "baseOK": false,
+          "s22Defects": [
+            "axis: R2.2 net=GND tip=(290.0, 500.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+          ],
+          "minTextGap": 7.438345900814855,
+          "perPart": {
+            "R1": {
+              "bodyBboxSchematicYUp": [
+                199.5,
+                495.5,
+                220.5,
+                504.5
+              ],
+              "partOrigin": [
+                210,
+                500
+              ],
+              "partRotation": 0,
+              "refCount": 1,
+              "valCount": 1,
+              "refText": "R1",
+              "refAnchorSchematicYUp": [
+                204.56779057591623,
+                510
+              ],
+              "refBboxSchematicYUp": [
+                200,
+                505,
+                209.136,
+                515
+              ],
+              "valText": "1k",
+              "valAnchorSchematicYUp": [
+                203.77432460732985,
+                490
+              ],
+              "valBboxSchematicYUp": [
+                200,
+                485,
+                207.549,
+                495
+              ],
+              "refSvgEquiv": {
+                "x": 204.56779057591623,
+                "y": -510,
+                "bboxTopToBottom": [
+                  -515,
+                  -505
+                ]
+              },
+              "valSvgEquiv": {
+                "x": 203.77432460732985,
+                "y": -490,
+                "bboxTopToBottom": [
+                  -495,
+                  -485
+                ]
+              },
+              "bodyTopYUp": 504.5,
+              "bodyBottomYUp": 495.5,
+              "bodyLeftX": 199.5,
+              "bodyRightX": 220.5,
+              "refBottomMinusBodyTop": 0.5,
+              "valTopMinusBodyBottom": -0.5,
+              "refDxLeft": 0.5,
+              "valDxLeft": 0.5,
+              "refRotation": 0,
+              "valRotation": 0,
+              "refAboveBodyTop": true,
+              "valBelowBodyBottom": true,
+              "refNearLeft": true,
+              "valNearLeft": true,
+              "rotZero": true,
+              "notRightColumn": true,
+              "s20OK": true
+            },
+            "R2": {
+              "bodyBboxSchematicYUp": [
+                259.5,
+                495.5,
+                280.5,
+                504.5
+              ],
+              "partOrigin": [
+                270,
+                500
+              ],
+              "partRotation": 0,
+              "refCount": 1,
+              "valCount": 1,
+              "refText": "R2",
+              "refAnchorSchematicYUp": [
+                264.5677905759162,
+                510
+              ],
+              "refBboxSchematicYUp": [
+                260,
+                505,
+                269.136,
+                515
+              ],
+              "valText": "1k",
+              "valAnchorSchematicYUp": [
+                263.77432460732985,
+                490
+              ],
+              "valBboxSchematicYUp": [
+                260,
+                485,
+                267.549,
+                495
+              ],
+              "refSvgEquiv": {
+                "x": 264.5677905759162,
+                "y": -510,
+                "bboxTopToBottom": [
+                  -515,
+                  -505
+                ]
+              },
+              "valSvgEquiv": {
+                "x": 263.77432460732985,
+                "y": -490,
+                "bboxTopToBottom": [
+                  -495,
+                  -485
+                ]
+              },
+              "bodyTopYUp": 504.5,
+              "bodyBottomYUp": 495.5,
+              "bodyLeftX": 259.5,
+              "bodyRightX": 280.5,
+              "refBottomMinusBodyTop": 0.5,
+              "valTopMinusBodyBottom": -0.5,
+              "refDxLeft": 0.5,
+              "valDxLeft": 0.5,
+              "refRotation": 0,
+              "valRotation": 0,
+              "refAboveBodyTop": true,
+              "valBelowBodyBottom": true,
+              "refNearLeft": true,
+              "valNearLeft": true,
+              "rotZero": true,
+              "notRightColumn": true,
+              "s20OK": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "D_legacy_only_U1_lock",
+      "userLocks": [
+        {
+          "partId": "U1",
+          "x": 100,
+          "y": 500,
+          "rotation": 0
+        }
+      ],
+      "nativeMode": false,
+      "candidates": [
+        {
+          "s20OK": false,
+          "baseOK": false,
+          "s22Defects": [
+            "axis: R2.2 net=GND tip=(100.0, 415.0) outward=(-1.0, 0.0); turned at the toe to (0.0, -25.0)"
+          ],
+          "minTextGap": 0,
+          "perPart": {
+            "R1": {
+              "bodyBboxSchematicYUp": [
+                150.5,
+                434.5,
+                159.5,
+                455.5
+              ],
+              "partOrigin": [
+                155,
+                445
+              ],
+              "partRotation": 270,
+              "refCount": 1,
+              "valCount": 1,
+              "refText": "R1",
+              "refAnchorSchematicYUp": [
+                169.56779057591623,
+                450
+              ],
+              "refBboxSchematicYUp": [
+                165,
+                445,
+                174.136,
+                455
+              ],
+              "valText": "1k",
+              "valAnchorSchematicYUp": [
+                168.77432460732985,
+                440
+              ],
+              "valBboxSchematicYUp": [
+                165,
+                435,
+                172.549,
+                445
+              ],
+              "refSvgEquiv": {
+                "x": 169.56779057591623,
+                "y": -450,
+                "bboxTopToBottom": [
+                  -455,
+                  -445
+                ]
+              },
+              "valSvgEquiv": {
+                "x": 168.77432460732985,
+                "y": -440,
+                "bboxTopToBottom": [
+                  -445,
+                  -435
+                ]
+              },
+              "bodyTopYUp": 455.5,
+              "bodyBottomYUp": 434.5,
+              "bodyLeftX": 150.5,
+              "bodyRightX": 159.5,
+              "refBottomMinusBodyTop": -10.5,
+              "valTopMinusBodyBottom": 10.5,
+              "refDxLeft": 14.5,
+              "valDxLeft": 14.5,
+              "refRotation": 0,
+              "valRotation": 0,
+              "refAboveBodyTop": false,
+              "valBelowBodyBottom": false,
+              "refNearLeft": false,
+              "valNearLeft": false,
+              "rotZero": true,
+              "notRightColumn": false,
+              "s20OK": false
+            },
+            "R2": {
+              "bodyBboxSchematicYUp": [
+                109.5,
+                410.5,
+                130.5,
+                419.5
+              ],
+              "partOrigin": [
+                120,
+                415
+              ],
+              "partRotation": 0,
+              "refCount": 1,
+              "valCount": 1,
+              "refText": "R2",
+              "refAnchorSchematicYUp": [
+                114.56779057591623,
+                425
+              ],
+              "refBboxSchematicYUp": [
+                110,
+                420,
+                119.136,
+                430
+              ],
+              "valText": "1k",
+              "valAnchorSchematicYUp": [
+                113.77432460732985,
+                405
+              ],
+              "valBboxSchematicYUp": [
+                110,
+                400,
+                117.549,
+                410
+              ],
+              "refSvgEquiv": {
+                "x": 114.56779057591623,
+                "y": -425,
+                "bboxTopToBottom": [
+                  -430,
+                  -420
+                ]
+              },
+              "valSvgEquiv": {
+                "x": 113.77432460732985,
+                "y": -405,
+                "bboxTopToBottom": [
+                  -410,
+                  -400
+                ]
+              },
+              "bodyTopYUp": 419.5,
+              "bodyBottomYUp": 410.5,
+              "bodyLeftX": 109.5,
+              "bodyRightX": 130.5,
+              "refBottomMinusBodyTop": 0.5,
+              "valTopMinusBodyBottom": -0.5,
+              "refDxLeft": 0.5,
+              "valDxLeft": 0.5,
+              "refRotation": 0,
+              "valRotation": 0,
+              "refAboveBodyTop": true,
+              "valBelowBodyBottom": true,
+              "refNearLeft": true,
+              "valNearLeft": true,
+              "rotZero": true,
+              "notRightColumn": true,
+              "s20OK": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "G_legacy_row290",
+      "userLocks": [
+        {
+          "partId": "U1",
+          "x": 100,
+          "y": 500,
+          "rotation": 0
+        },
+        {
+          "partId": "R1",
+          "x": 210,
+          "y": 500,
+          "rotation": 0
+        },
+        {
+          "partId": "R2",
+          "x": 290,
+          "y": 500,
+          "rotation": 0
+        }
+      ],
+      "nativeMode": false,
+      "candidates": [
+        {
+          "s20OK": true,
+          "baseOK": false,
+          "s22Defects": [
+            "axis: R2.2 net=GND tip=(310.0, 500.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+          ],
+          "minTextGap": 7.438345900814855,
+          "perPart": {
+            "R1": {
+              "bodyBboxSchematicYUp": [
+                199.5,
+                495.5,
+                220.5,
+                504.5
+              ],
+              "partOrigin": [
+                210,
+                500
+              ],
+              "partRotation": 0,
+              "refCount": 1,
+              "valCount": 1,
+              "refText": "R1",
+              "refAnchorSchematicYUp": [
+                204.56779057591623,
+                510
+              ],
+              "refBboxSchematicYUp": [
+                200,
+                505,
+                209.136,
+                515
+              ],
+              "valText": "1k",
+              "valAnchorSchematicYUp": [
+                203.77432460732985,
+                490
+              ],
+              "valBboxSchematicYUp": [
+                200,
+                485,
+                207.549,
+                495
+              ],
+              "refSvgEquiv": {
+                "x": 204.56779057591623,
+                "y": -510,
+                "bboxTopToBottom": [
+                  -515,
+                  -505
+                ]
+              },
+              "valSvgEquiv": {
+                "x": 203.77432460732985,
+                "y": -490,
+                "bboxTopToBottom": [
+                  -495,
+                  -485
+                ]
+              },
+              "bodyTopYUp": 504.5,
+              "bodyBottomYUp": 495.5,
+              "bodyLeftX": 199.5,
+              "bodyRightX": 220.5,
+              "refBottomMinusBodyTop": 0.5,
+              "valTopMinusBodyBottom": -0.5,
+              "refDxLeft": 0.5,
+              "valDxLeft": 0.5,
+              "refRotation": 0,
+              "valRotation": 0,
+              "refAboveBodyTop": true,
+              "valBelowBodyBottom": true,
+              "refNearLeft": true,
+              "valNearLeft": true,
+              "rotZero": true,
+              "notRightColumn": true,
+              "s20OK": true
+            },
+            "R2": {
+              "bodyBboxSchematicYUp": [
+                279.5,
+                495.5,
+                300.5,
+                504.5
+              ],
+              "partOrigin": [
+                290,
+                500
+              ],
+              "partRotation": 0,
+              "refCount": 1,
+              "valCount": 1,
+              "refText": "R2",
+              "refAnchorSchematicYUp": [
+                284.5677905759162,
+                510
+              ],
+              "refBboxSchematicYUp": [
+                280,
+                505,
+                289.136,
+                515
+              ],
+              "valText": "1k",
+              "valAnchorSchematicYUp": [
+                283.77432460732985,
+                490
+              ],
+              "valBboxSchematicYUp": [
+                280,
+                485,
+                287.549,
+                495
+              ],
+              "refSvgEquiv": {
+                "x": 284.5677905759162,
+                "y": -510,
+                "bboxTopToBottom": [
+                  -515,
+                  -505
+                ]
+              },
+              "valSvgEquiv": {
+                "x": 283.77432460732985,
+                "y": -490,
+                "bboxTopToBottom": [
+                  -495,
+                  -485
+                ]
+              },
+              "bodyTopYUp": 504.5,
+              "bodyBottomYUp": 495.5,
+              "bodyLeftX": 279.5,
+              "bodyRightX": 300.5,
+              "refBottomMinusBodyTop": 0.5,
+              "valTopMinusBodyBottom": -0.5,
+              "refDxLeft": 0.5,
+              "valDxLeft": 0.5,
+              "refRotation": 0,
+              "valRotation": 0,
+              "refAboveBodyTop": true,
+              "valBelowBodyBottom": true,
+              "refNearLeft": true,
+              "valNearLeft": true,
+              "rotZero": true,
+              "notRightColumn": true,
+              "s20OK": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "H_native_row290",
+      "userLocks": [
+        {
+          "partId": "U1",
+          "x": 100,
+          "y": 500,
+          "rotation": 0
+        },
+        {
+          "partId": "R1",
+          "x": 210,
+          "y": 500,
+          "rotation": 0
+        },
+        {
+          "partId": "R2",
+          "x": 290,
+          "y": 500,
+          "rotation": 0
+        }
+      ],
+      "nativeMode": true,
+      "candidates": [
+        {
+          "s20OK": true,
+          "baseOK": false,
+          "s22Defects": [
+            "axis: R2.2 net=GND tip=(310.0, 500.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+          ],
+          "minTextGap": 7.438345900814855,
+          "perPart": {
+            "R1": {
+              "bodyBboxSchematicYUp": [
+                199.5,
+                495.5,
+                220.5,
+                504.5
+              ],
+              "partOrigin": [
+                210,
+                500
+              ],
+              "partRotation": 0,
+              "refCount": 1,
+              "valCount": 1,
+              "refText": "R1",
+              "refAnchorSchematicYUp": [
+                204.56779057591623,
+                510
+              ],
+              "refBboxSchematicYUp": [
+                200,
+                505,
+                209.136,
+                515
+              ],
+              "valText": "1k",
+              "valAnchorSchematicYUp": [
+                203.77432460732985,
+                490
+              ],
+              "valBboxSchematicYUp": [
+                200,
+                485,
+                207.549,
+                495
+              ],
+              "refSvgEquiv": {
+                "x": 204.56779057591623,
+                "y": -510,
+                "bboxTopToBottom": [
+                  -515,
+                  -505
+                ]
+              },
+              "valSvgEquiv": {
+                "x": 203.77432460732985,
+                "y": -490,
+                "bboxTopToBottom": [
+                  -495,
+                  -485
+                ]
+              },
+              "bodyTopYUp": 504.5,
+              "bodyBottomYUp": 495.5,
+              "bodyLeftX": 199.5,
+              "bodyRightX": 220.5,
+              "refBottomMinusBodyTop": 0.5,
+              "valTopMinusBodyBottom": -0.5,
+              "refDxLeft": 0.5,
+              "valDxLeft": 0.5,
+              "refRotation": 0,
+              "valRotation": 0,
+              "refAboveBodyTop": true,
+              "valBelowBodyBottom": true,
+              "refNearLeft": true,
+              "valNearLeft": true,
+              "rotZero": true,
+              "notRightColumn": true,
+              "s20OK": true
+            },
+            "R2": {
+              "bodyBboxSchematicYUp": [
+                279.5,
+                495.5,
+                300.5,
+                504.5
+              ],
+              "partOrigin": [
+                290,
+                500
+              ],
+              "partRotation": 0,
+              "refCount": 1,
+              "valCount": 1,
+              "refText": "R2",
+              "refAnchorSchematicYUp": [
+                284.5677905759162,
+                510
+              ],
+              "refBboxSchematicYUp": [
+                280,
+                505,
+                289.136,
+                515
+              ],
+              "valText": "1k",
+              "valAnchorSchematicYUp": [
+                283.77432460732985,
+                490
+              ],
+              "valBboxSchematicYUp": [
+                280,
+                485,
+                287.549,
+                495
+              ],
+              "refSvgEquiv": {
+                "x": 284.5677905759162,
+                "y": -510,
+                "bboxTopToBottom": [
+                  -515,
+                  -505
+                ]
+              },
+              "valSvgEquiv": {
+                "x": 283.77432460732985,
+                "y": -490,
+                "bboxTopToBottom": [
+                  -495,
+                  -485
+                ]
+              },
+              "bodyTopYUp": 504.5,
+              "bodyBottomYUp": 495.5,
+              "bodyLeftX": 279.5,
+              "bodyRightX": 300.5,
+              "refBottomMinusBodyTop": 0.5,
+              "valTopMinusBodyBottom": -0.5,
+              "refDxLeft": 0.5,
+              "valDxLeft": 0.5,
+              "refRotation": 0,
+              "valRotation": 0,
+              "refAboveBodyTop": true,
+              "valBelowBodyBottom": true,
+              "refNearLeft": true,
+              "valNearLeft": true,
+              "rotZero": true,
+              "notRightColumn": true,
+              "s20OK": true
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "broadSweepProgress": {
+    "triedCount": 16,
+    "cleanPoolCount": 0,
+    "tried": [
+      {
+        "tag": "gnd_right_270",
+        "compileOk": true,
+        "clean": [],
+        "note": "removed partTexts; R2 rot=0 at (270.0,500.0); sidePreferences.gnd bottom->right",
+        "c0": {
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true,
+          "s22Defects": [
+            "axis: R2.2 net=GND tip=(290.0, 500.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+          ],
+          "minTextGap": 7.438345900814855,
+          "hardViolationCount": 0,
+          "bends": 1,
+          "wireLength": 145,
+          "crossings": 0
+        },
+        "candSummaries": [
+          {
+            "candidateIndex": 0,
+            "ok": false,
+            "baseMachineGatesOK": false,
+            "s20OK": true
+          }
+        ]
+      },
+      {
+        "tag": "gnd_right_290",
+        "compileOk": true,
+        "clean": [],
+        "note": "removed partTexts; R2 rot=0 at (290.0,500.0); sidePreferences.gnd bottom->right",
+        "c0": {
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true,
+          "s22Defects": [
+            "axis: R2.2 net=GND tip=(310.0, 500.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+          ],
+          "minTextGap": 7.438345900814855,
+          "hardViolationCount": 0,
+          "bends": 1,
+          "wireLength": 165,
+          "crossings": 0
+        },
+        "candSummaries": [
+          {
+            "candidateIndex": 0,
+            "ok": false,
+            "baseMachineGatesOK": false,
+            "s20OK": true
+          }
+        ]
+      },
+      {
+        "tag": "gnd_left_270",
+        "compileOk": true,
+        "clean": [],
+        "note": "removed partTexts; R2 rot=0 at (270.0,500.0); sidePreferences.gnd bottom->left",
+        "c0": {
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true,
+          "s22Defects": [
+            "axis: R2.2 net=GND tip=(290.0, 500.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+          ],
+          "minTextGap": 7.438345900814855,
+          "hardViolationCount": 0,
+          "bends": 1,
+          "wireLength": 145,
+          "crossings": 0
+        },
+        "candSummaries": [
+          {
+            "candidateIndex": 0,
+            "ok": false,
+            "baseMachineGatesOK": false,
+            "s20OK": true
+          }
+        ]
+      },
+      {
+        "tag": "gnd_left_290",
+        "compileOk": true,
+        "clean": [],
+        "note": "removed partTexts; R2 rot=0 at (290.0,500.0); sidePreferences.gnd bottom->left",
+        "c0": {
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true,
+          "s22Defects": [
+            "axis: R2.2 net=GND tip=(310.0, 500.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+          ],
+          "minTextGap": 7.438345900814855,
+          "hardViolationCount": 0,
+          "bends": 1,
+          "wireLength": 165,
+          "crossings": 0
+        },
+        "candSummaries": [
+          {
+            "candidateIndex": 0,
+            "ok": false,
+            "baseMachineGatesOK": false,
+            "s20OK": true
+          }
+        ]
+      },
+      {
+        "tag": "gnd_top_270",
+        "compileOk": true,
+        "clean": [],
+        "note": "removed partTexts; R2 rot=0 at (270.0,500.0); sidePreferences.gnd bottom->top",
+        "c0": {
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true,
+          "s22Defects": [
+            "axis: R2.2 net=GND tip=(290.0, 500.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+          ],
+          "minTextGap": 7.438345900814855,
+          "hardViolationCount": 0,
+          "bends": 1,
+          "wireLength": 145,
+          "crossings": 0
+        },
+        "candSummaries": [
+          {
+            "candidateIndex": 0,
+            "ok": false,
+            "baseMachineGatesOK": false,
+            "s20OK": true
+          }
+        ]
+      },
+      {
+        "tag": "gnd_top_290",
+        "compileOk": true,
+        "clean": [],
+        "note": "removed partTexts; R2 rot=0 at (290.0,500.0); sidePreferences.gnd bottom->top",
+        "c0": {
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true,
+          "s22Defects": [
+            "axis: R2.2 net=GND tip=(310.0, 500.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+          ],
+          "minTextGap": 7.438345900814855,
+          "hardViolationCount": 0,
+          "bends": 1,
+          "wireLength": 165,
+          "crossings": 0
+        },
+        "candSummaries": [
+          {
+            "candidateIndex": 0,
+            "ok": false,
+            "baseMachineGatesOK": false,
+            "s20OK": true
+          }
+        ]
+      },
+      {
+        "tag": "shareGND_270_500",
+        "compileOk": false,
+        "clean": [],
+        "note": "removed partTexts; R2 rot=0 at (270.0,500.0); flagShareGroups GND single group [U1.2,R2.2]",
+        "c0": null,
+        "candSummaries": []
+      },
+      {
+        "tag": "shareGND_290_500",
+        "compileOk": false,
+        "clean": [],
+        "note": "removed partTexts; R2 rot=0 at (290.0,500.0); flagShareGroups GND single group [U1.2,R2.2]",
+        "c0": null,
+        "candSummaries": []
+      },
+      {
+        "tag": "shareGND_270_470",
+        "compileOk": false,
+        "clean": [],
+        "note": "removed partTexts; R2 rot=0 at (270.0,470.0); flagShareGroups GND single group [U1.2,R2.2]",
+        "c0": null,
+        "candSummaries": []
+      },
+      {
+        "tag": "ul_250_480_230_550",
+        "compileOk": true,
+        "clean": [],
+        "note": "removed partTexts; userLocks R1=(250,480,rot0), R2=(230,550,rot0)",
+        "c0": {
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true,
+          "s22Defects": [
+            "axis: R1.1 net=OUT tip=(230.0, 480.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 20.0)",
+            "axis: R1.2 net=MID tip=(270.0, 480.0) outward=(1.0, 0.0); turned at the toe to (0.0, 90.0)",
+            "axis: R2.1 net=MID tip=(210.0, 550.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 20.0)",
+            "axis: R2.2 net=GND tip=(250.0, 550.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+          ],
+          "minTextGap": 7.438345900814855,
+          "hardViolationCount": 0,
+          "bends": 4,
+          "wireLength": 355,
+          "crossings": 0
+        },
+        "candSummaries": [
+          {
+            "candidateIndex": 0,
+            "ok": false,
+            "baseMachineGatesOK": false,
+            "s20OK": true
+          }
+        ]
+      },
+      {
+        "tag": "ul_270_480_250_550",
+        "compileOk": true,
+        "clean": [],
+        "note": "removed partTexts; userLocks R1=(270,480,rot0), R2=(250,550,rot0)",
+        "c0": {
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true,
+          "s22Defects": [
+            "axis: R1.1 net=OUT tip=(250.0, 480.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 20.0)",
+            "axis: R1.2 net=MID tip=(290.0, 480.0) outward=(1.0, 0.0); turned at the toe to (0.0, 90.0)",
+            "axis: R2.1 net=MID tip=(230.0, 550.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 20.0)",
+            "axis: R2.2 net=GND tip=(270.0, 550.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+          ],
+          "minTextGap": 7.438345900814855,
+          "hardViolationCount": 0,
+          "bends": 4,
+          "wireLength": 375,
+          "crossings": 0
+        },
+        "candSummaries": [
+          {
+            "candidateIndex": 0,
+            "ok": false,
+            "baseMachineGatesOK": false,
+            "s20OK": true
+          }
+        ]
+      },
+      {
+        "tag": "ul_250_500_230_565",
+        "compileOk": true,
+        "clean": [],
+        "note": "removed partTexts; userLocks R1=(250,500,rot0), R2=(230,565,rot0)",
+        "c0": {
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true,
+          "s22Defects": [
+            "axis: R1.2 net=MID tip=(270.0, 500.0) outward=(1.0, 0.0); turned at the toe to (0.0, 85.0)",
+            "axis: R2.1 net=MID tip=(210.0, 565.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 20.0)",
+            "axis: R2.2 net=GND tip=(250.0, 565.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+          ],
+          "minTextGap": 5.5,
+          "hardViolationCount": 0,
+          "bends": 3,
+          "wireLength": 330,
+          "crossings": 0
+        },
+        "candSummaries": [
+          {
+            "candidateIndex": 0,
+            "ok": false,
+            "baseMachineGatesOK": false,
+            "s20OK": true
+          }
+        ]
+      },
+      {
+        "tag": "ul_270_520_250_590",
+        "compileOk": true,
+        "clean": [],
+        "note": "removed partTexts; userLocks R1=(270,520,rot0), R2=(250,590,rot0)",
+        "c0": {
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true,
+          "s22Defects": [
+            "axis: R1.1 net=OUT tip=(250.0, 520.0) outward=(-1.0, 0.0); turned at the toe to (0.0, -20.0)",
+            "axis: R1.2 net=MID tip=(290.0, 520.0) outward=(1.0, 0.0); turned at the toe to (0.0, 20.0)",
+            "axis: R2.1 net=MID tip=(230.0, 590.0) outward=(-1.0, 0.0); turned at the toe to (0.0, -50.0)",
+            "axis: R2.2 net=GND tip=(270.0, 590.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+          ],
+          "minTextGap": 7.438345900814855,
+          "hardViolationCount": 0,
+          "bends": 4,
+          "wireLength": 335,
+          "crossings": 0
+        },
+        "candSummaries": [
+          {
+            "candidateIndex": 0,
+            "ok": false,
+            "baseMachineGatesOK": false,
+            "s20OK": true
+          }
+        ]
+      },
+      {
+        "tag": "ul_250_470_230_545",
+        "compileOk": true,
+        "clean": [],
+        "note": "removed partTexts; userLocks R1=(250,470,rot0), R2=(230,545,rot0)",
+        "c0": {
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true,
+          "s22Defects": [
+            "axis: R1.1 net=OUT tip=(230.0, 470.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 30.0)",
+            "axis: R1.2 net=MID tip=(270.0, 470.0) outward=(1.0, 0.0); turned at the toe to (0.0, 95.0)",
+            "axis: R2.1 net=MID tip=(210.0, 545.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 20.0)",
+            "axis: R2.2 net=GND tip=(250.0, 545.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+          ],
+          "minTextGap": 7.438345900814855,
+          "hardViolationCount": 0,
+          "bends": 4,
+          "wireLength": 370,
+          "crossings": 0
+        },
+        "candSummaries": [
+          {
+            "candidateIndex": 0,
+            "ok": false,
+            "baseMachineGatesOK": false,
+            "s20OK": true
+          }
+        ]
+      },
+      {
+        "tag": "ul_270_470_250_545",
+        "compileOk": true,
+        "clean": [],
+        "note": "removed partTexts; userLocks R1=(270,470,rot0), R2=(250,545,rot0)",
+        "c0": {
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true,
+          "s22Defects": [
+            "axis: R1.1 net=OUT tip=(250.0, 470.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 30.0)",
+            "axis: R1.2 net=MID tip=(290.0, 470.0) outward=(1.0, 0.0); turned at the toe to (0.0, 95.0)",
+            "axis: R2.1 net=MID tip=(230.0, 545.0) outward=(-1.0, 0.0); turned at the toe to (0.0, 20.0)",
+            "axis: R2.2 net=GND tip=(270.0, 545.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+          ],
+          "minTextGap": 7.438345900814855,
+          "hardViolationCount": 0,
+          "bends": 4,
+          "wireLength": 390,
+          "crossings": 0
+        },
+        "candSummaries": [
+          {
+            "candidateIndex": 0,
+            "ok": false,
+            "baseMachineGatesOK": false,
+            "s20OK": true
+          }
+        ]
+      },
+      {
+        "tag": "ul_210_500_260_550",
+        "compileOk": true,
+        "clean": [],
+        "note": "removed partTexts; userLocks R1=(210,500,rot0), R2=(260,550,rot0)",
+        "c0": {
+          "ok": false,
+          "baseMachineGatesOK": false,
+          "s20OK": true,
+          "s22Defects": [
+            "axis: R2.1 net=MID tip=(240.0, 550.0) outward=(-1.0, 0.0); turned at the toe to (0.0, -50.0)",
+            "axis: R2.2 net=GND tip=(280.0, 550.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)"
+          ],
+          "minTextGap": 7.438345900814855,
+          "hardViolationCount": 0,
+          "bends": 2,
+          "wireLength": 185,
+          "crossings": 0
+        },
+        "candSummaries": [
+          {
+            "candidateIndex": 0,
+            "ok": false,
+            "baseMachineGatesOK": false,
+            "s20OK": true
+          }
+        ]
+      }
+    ]
+  }
+}

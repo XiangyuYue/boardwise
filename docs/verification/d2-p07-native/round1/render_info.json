@@ -1,0 +1,16 @@
+{
+  "pngPath": "E:\\boardwise\\evidence\\d2-p07-native\\p07_native_final.png",
+  "pngSha256": "a176a313f6c3745ba935df30a196a896df3e9b59039e1da313333866c4787b84",
+  "pngBytes": 363839,
+  "svgPath": "E:\\boardwise\\evidence\\d2-p07-native\\p07_native_final.svg",
+  "svgSha256": "af76581ea061245b55922d665e1cf481934f1a243d340146e672a79143b2b696",
+  "svgBytes": 68098,
+  "applyRenderPngSha256": "a176a313f6c3745ba935df30a196a896df3e9b59039e1da313333866c4787b84",
+  "finalPngMatchesApplyRender": true,
+  "protel2Path": "E:\\boardwise\\evidence\\d2-p07-native\\p07_protel2.net",
+  "protel2Sha256": "01313c3bcdbbf9009f92b434305f396b16f2c201d78e4863636ad28ab7d8c03f",
+  "exportBeforePath": "E:\\boardwise\\evidence\\d2-p07-native\\live_export_before_lock.epro2",
+  "exportBeforeSha256": "3b77ca8798ca7d269d6ebcadba7ae787936f5ae47c080dd7a229cfa44e4f040b",
+  "exportAfterPath": "E:\\boardwise\\evidence\\d2-p07-native\\live_export_after.epro2",
+  "exportAfterSha256": "3c73039e620c6a928ef3c3bd2a3c4f0f903e24d09c243b18ce1c7636bf8ff001"
+}

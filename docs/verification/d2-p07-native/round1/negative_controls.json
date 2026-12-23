@@ -1,0 +1,107 @@
+{
+  "allExpectationsMet": true,
+  "proofNote": "Protel2 audit CLI exits 0 iff result ok=True, so exit 1 + ok=false on both tamper modes proves non-vacuous audit; clean restore on unchanged saved files returns ok=true. Real canvas never mutated.",
+  "runs": [
+    {
+      "label": "clean_initial",
+      "mode": "clean",
+      "command": "-B E:\\boardwise\\.tmp_wt\\d2-p07-native\\docs\\verification\\d2-p07-native\\scripts\\protel2_audit.py --mode clean --protel2 E:\\boardwise\\evidence\\d2-p07-native\\p07_protel2.net --circuit E:\\boardwise\\.tmp_wt\\d2-p07-native\\docs\\verification\\d2-p07-native\\inputs\\circuit.json --mapping E:\\boardwise\\.tmp_wt\\d2-p07-native\\docs\\verification\\d2-p07-native\\mapping.json --out E:\\boardwise\\evidence\\d2-p07-native\\protel2_runs\\clean_initial.json",
+      "exitCode": 0,
+      "ok": true,
+      "summaryLine": "clean: ok=true netsOK=4/4 pinsPartitionOK=7/7 uniqueIdDesMatch=True multiNetPins=0 unwired=0 ncOK=0/0",
+      "netCountOK": 4,
+      "netCountExpected": 4,
+      "pinPartitionOKCount": 7,
+      "pinCountExpected": 7,
+      "failedNets": [],
+      "outputJson": "E:\\boardwise\\evidence\\d2-p07-native\\protel2_runs\\clean_initial.json"
+    },
+    {
+      "label": "mutate_expect",
+      "mode": "tamper-expect",
+      "command": "-B E:\\boardwise\\.tmp_wt\\d2-p07-native\\docs\\verification\\d2-p07-native\\scripts\\protel2_audit.py --mode tamper-expect --protel2 E:\\boardwise\\evidence\\d2-p07-native\\p07_protel2.net --circuit E:\\boardwise\\.tmp_wt\\d2-p07-native\\docs\\verification\\d2-p07-native\\inputs\\circuit.json --mapping E:\\boardwise\\.tmp_wt\\d2-p07-native\\docs\\verification\\d2-p07-native\\mapping.json --out E:\\boardwise\\evidence\\d2-p07-native\\protel2_runs\\tamper_expect.json",
+      "exitCode": 1,
+      "ok": false,
+      "summaryLine": "tamper-expect: ok=false netsOK=2/4 pinsPartitionOK=3/7 uniqueIdDesMatch=True multiNetPins=0 unwired=0 ncOK=0/0",
+      "netCountOK": 2,
+      "netCountExpected": 4,
+      "pinPartitionOKCount": 3,
+      "pinCountExpected": 7,
+      "failedNets": [
+        {
+          "srcNet": "MID",
+          "missingOnPage": [],
+          "extraOnPage": [
+            "U15.2"
+          ],
+          "candidates": [
+            "$9N2",
+            "GND"
+          ]
+        },
+        {
+          "srcNet": "GND",
+          "missingOnPage": [],
+          "extraOnPage": [
+            "R14.2"
+          ],
+          "candidates": [
+            "GND"
+          ]
+        }
+      ],
+      "outputJson": "E:\\boardwise\\evidence\\d2-p07-native\\protel2_runs\\tamper_expect.json"
+    },
+    {
+      "label": "mutate_protel",
+      "mode": "tamper-protel",
+      "command": "-B E:\\boardwise\\.tmp_wt\\d2-p07-native\\docs\\verification\\d2-p07-native\\scripts\\protel2_audit.py --mode tamper-protel --protel2 E:\\boardwise\\evidence\\d2-p07-native\\p07_protel2.net --circuit E:\\boardwise\\.tmp_wt\\d2-p07-native\\docs\\verification\\d2-p07-native\\inputs\\circuit.json --mapping E:\\boardwise\\.tmp_wt\\d2-p07-native\\docs\\verification\\d2-p07-native\\mapping.json --out E:\\boardwise\\evidence\\d2-p07-native\\protel2_runs\\tamper_protel.json",
+      "exitCode": 1,
+      "ok": false,
+      "summaryLine": "tamper-protel: ok=false netsOK=2/4 pinsPartitionOK=3/7 uniqueIdDesMatch=True multiNetPins=0 unwired=0 ncOK=0/0",
+      "netCountOK": 2,
+      "netCountExpected": 4,
+      "pinPartitionOKCount": 3,
+      "pinCountExpected": 7,
+      "failedNets": [
+        {
+          "srcNet": "MID",
+          "missingOnPage": [],
+          "extraOnPage": [
+            "R14.2",
+            "U15.2"
+          ],
+          "candidates": [
+            "$9N2",
+            "GND"
+          ]
+        },
+        {
+          "srcNet": "GND",
+          "missingOnPage": [],
+          "extraOnPage": [
+            "R14.1"
+          ],
+          "candidates": [
+            "GND"
+          ]
+        }
+      ],
+      "outputJson": "E:\\boardwise\\evidence\\d2-p07-native\\protel2_runs\\tamper_protel.json"
+    },
+    {
+      "label": "clean_restore",
+      "mode": "clean",
+      "command": "-B E:\\boardwise\\.tmp_wt\\d2-p07-native\\docs\\verification\\d2-p07-native\\scripts\\protel2_audit.py --mode clean --protel2 E:\\boardwise\\evidence\\d2-p07-native\\p07_protel2.net --circuit E:\\boardwise\\.tmp_wt\\d2-p07-native\\docs\\verification\\d2-p07-native\\inputs\\circuit.json --mapping E:\\boardwise\\.tmp_wt\\d2-p07-native\\docs\\verification\\d2-p07-native\\mapping.json --out E:\\boardwise\\.tmp_wt\\d2-p07-native\\docs\\verification\\d2-p07-native\\protel2_audit.json",
+      "exitCode": 0,
+      "ok": true,
+      "summaryLine": "clean: ok=true netsOK=4/4 pinsPartitionOK=7/7 uniqueIdDesMatch=True multiNetPins=0 unwired=0 ncOK=0/0",
+      "netCountOK": 4,
+      "netCountExpected": 4,
+      "pinPartitionOKCount": 7,
+      "pinCountExpected": 7,
+      "failedNets": [],
+      "outputJson": "E:\\boardwise\\.tmp_wt\\d2-p07-native\\docs\\verification\\d2-p07-native\\protel2_audit.json"
+    }
+  ]
+}

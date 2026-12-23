@@ -1,0 +1,59 @@
+{
+  "kind": "boardwise-circuit-spec",
+  "specVersion": 1,
+  "parts": [
+    {
+      "id": "U1",
+      "symbolRef": "HALL",
+      "lcsc": "C18221460",
+      "mpn": "A3144",
+      "value": "A3144"
+    },
+    {
+      "id": "R1",
+      "symbolRef": "R0603",
+      "lcsc": "C21190",
+      "value": "1k"
+    },
+    {
+      "id": "R2",
+      "symbolRef": "R0603",
+      "lcsc": "C21190",
+      "value": "1k"
+    }
+  ],
+  "nets": [
+    {
+      "id": "OUT",
+      "class": "signal",
+      "members": [
+        "U1.3",
+        "R1.1"
+      ]
+    },
+    {
+      "id": "MID",
+      "class": "signal",
+      "members": [
+        "R1.2",
+        "R2.1"
+      ]
+    },
+    {
+      "id": "VCC_5V",
+      "class": "power",
+      "members": [
+        "U1.1"
+      ]
+    },
+    {
+      "id": "GND",
+      "class": "gnd",
+      "members": [
+        "U1.2",
+        "R2.2"
+      ]
+    }
+  ],
+  "nc": []
+}

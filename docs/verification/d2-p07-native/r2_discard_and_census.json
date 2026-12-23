@@ -1,0 +1,262 @@
+{
+  "allowedTestPage": "2e2aa107ff1f4ba7",
+  "ok": true,
+  "startedAt": 1798025593.5840952,
+  "identityBefore": {
+    "focusedProjectName": "/test v4",
+    "projectUuid": "1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b",
+    "activeDocumentUuid": "2e2aa107ff1f4ba7",
+    "consistent": true
+  },
+  "forbiddenBeforeExport": "E:\\boardwise\\evidence\\d2-p07-native\\r2_before_discard_export.epro2",
+  "forbiddenBeforeSha256": "82b3defa7a3159466019de963142ad722107ba4c9986750be85efacbd5aaa21d",
+  "focusBeforeDiscard": {
+    "activeUuid": "2e2aa107ff1f4ba7",
+    "consistent": true
+  },
+  "censusBeforeDiscardLiveGeometry": {
+    "parts": 3,
+    "wires": 5,
+    "flags": 3
+  },
+  "discard": {
+    "argv": [
+      "boardwise",
+      "draw",
+      "discard",
+      "E:\\boardwise\\.tmp_wt\\d2-p07-r2\\docs\\verification\\d2-p07-native\\round1\\plan.json",
+      "--page",
+      "2e2aa107ff1f4ba7",
+      "--project",
+      "test v4",
+      "--save",
+      "--json",
+      "E:\\boardwise\\.tmp_wt\\d2-p07-r2\\docs\\verification\\d2-p07-native\\r2_discard.json",
+      "(no --force)"
+    ],
+    "processExitCode": 0,
+    "stdoutTail": "boardwise draw discard: mixed-island (3 part(s); nets GND, MID, OUT, VCC_5V) — discarded\n  page    2e2aa107ff1f4ba7\n  match   part R13 (c05659437aacbb72)\n  match   part R14 (e2116983bf54fb32)\n  match   part U15 (630a911e16504efe)\n  match   flag VCC_5V (1faf2e41de0fc8ae)\n  match   flag GND (217e947cad36dac0)\n  match   flag GND (43b9ee4bc1b8ba54)\n  match   wire VCC_5V (1a77739aece99463)\n  match   wire GND (48e4c7230d913117)\n  match   wire MID (54827dd347a88689)\n  match   wire GND (5c1ec9f51ed80760)\n  match   wire OUT (f1d7e0c15fb666e5)\n  delete  wires: asked 5, deleted 5, not found 0, failed 0\n  delete  flags: asked 3, deleted 3, not found 0, failed 0\n  delete  parts: asked 3, deleted 3, not found 0, failed 0\n  verify  remaining [] · out of scope unchanged\n  save    {\"ok\": true, \"answered\": {\"saved\": true, \"savedVerified\": false, \"hostAnswer\": true, \"stateReadback\": \"unavailable\"}}\nboardwise draw discard: 5 wire(s), 3 flag(s) and 3 part(s) of the plan deleted from page 2e2aa107ff1f4ba7, read back gone; nothing else on the page changed; saved\n",
+    "stderrTail": "",
+    "json": {
+      "command": "discard",
+      "ok": true,
+      "module": "mixed-island (3 part(s); nets GND, MID, OUT, VCC_5V)",
+      "outcome": "discarded",
+      "reason": "",
+      "exitCode": 0,
+      "planPath": "E:\\boardwise\\.tmp_wt\\d2-p07-r2\\docs\\verification\\d2-p07-native\\round1\\plan.json",
+      "identifiedBy": "designator + position + value",
+      "page": "2e2aa107ff1f4ba7",
+      "identity": {
+        "focusedProjectName": "/test v4",
+        "focusedProjectUuid": "1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b",
+        "consistent": true
+      },
+      "selection": {
+        "matched": [
+          "part R13 (c05659437aacbb72)",
+          "part R14 (e2116983bf54fb32)",
+          "part U15 (630a911e16504efe)",
+          "flag VCC_5V (1faf2e41de0fc8ae)",
+          "flag GND (217e947cad36dac0)",
+          "flag GND (43b9ee4bc1b8ba54)",
+          "wire VCC_5V (1a77739aece99463)",
+          "wire GND (48e4c7230d913117)",
+          "wire MID (54827dd347a88689)",
+          "wire GND (5c1ec9f51ed80760)",
+          "wire OUT (f1d7e0c15fb666e5)"
+        ],
+        "absent": [],
+        "mismatches": []
+      },
+      "deletes": [
+        {
+          "phase": "wires",
+          "ids": [
+            "1a77739aece99463",
+            "48e4c7230d913117",
+            "54827dd347a88689",
+            "5c1ec9f51ed80760",
+            "f1d7e0c15fb666e5"
+          ],
+          "answered": true,
+          "deleted": [
+            "1a77739aece99463",
+            "48e4c7230d913117",
+            "54827dd347a88689",
+            "5c1ec9f51ed80760",
+            "f1d7e0c15fb666e5"
+          ],
+          "notFound": [],
+          "failed": []
+        },
+        {
+          "phase": "flags",
+          "ids": [
+            "1faf2e41de0fc8ae",
+            "217e947cad36dac0",
+            "43b9ee4bc1b8ba54"
+          ],
+          "answered": true,
+          "deleted": [
+            "1faf2e41de0fc8ae",
+            "217e947cad36dac0",
+            "43b9ee4bc1b8ba54"
+          ],
+          "notFound": [],
+          "failed": []
+        },
+        {
+          "phase": "parts",
+          "ids": [
+            "c05659437aacbb72",
+            "e2116983bf54fb32",
+            "630a911e16504efe"
+          ],
+          "answered": true,
+          "deleted": [
+            "c05659437aacbb72",
+            "e2116983bf54fb32",
+            "630a911e16504efe"
+          ],
+          "notFound": [],
+          "failed": []
+        }
+      ],
+      "verify": {
+        "remaining": [],
+        "outOfScope": [],
+        "planStillMatches": [],
+        "basis": "sch.geometry after the deletes: every deleted id is gone, the plan's identity check finds nothing of it any more, and every primitive that was not the plan's is field-for-field what it was"
+      },
+      "save": {
+        "ok": true,
+        "answered": {
+          "saved": true,
+          "savedVerified": false,
+          "hostAnswer": true,
+          "stateReadback": "unavailable"
+        }
+      },
+      "persistence": "saved_unverified",
+      "steps": [
+        {
+          "action": "doc.list",
+          "purpose": "read the focused project and page",
+          "ok": true,
+          "wrote": false,
+          "code": "",
+          "message": "",
+          "unknown": false
+        },
+        {
+          "action": "sys.identity",
+          "purpose": "confirm the editor's two layers of focus agree",
+          "ok": true,
+          "wrote": false,
+          "code": "",
+          "message": "",
+          "unknown": false
+        },
+        {
+          "action": "sch.geometry",
+          "purpose": "read the page before deleting anything",
+          "ok": true,
+          "wrote": false,
+          "code": "",
+          "message": "",
+          "unknown": false
+        },
+        {
+          "action": "sch.delete_primitives",
+          "purpose": "delete the plan's wires (5 id(s))",
+          "ok": true,
+          "wrote": true,
+          "code": "",
+          "message": "",
+          "unknown": false
+        },
+        {
+          "action": "sch.delete_primitives",
+          "purpose": "delete the plan's flags (3 id(s))",
+          "ok": true,
+          "wrote": true,
+          "code": "",
+          "message": "",
+          "unknown": false
+        },
+        {
+          "action": "sch.delete_primitives",
+          "purpose": "delete the plan's parts (3 id(s))",
+          "ok": true,
+          "wrote": true,
+          "code": "",
+          "message": "",
+          "unknown": false
+        },
+        {
+          "action": "sch.geometry",
+          "purpose": "read the page back after the deletes",
+          "ok": true,
+          "wrote": false,
+          "code": "",
+          "message": "",
+          "unknown": false
+        },
+        {
+          "action": "sch.doc.save",
+          "purpose": "persist the clean-up",
+          "ok": true,
+          "wrote": true,
+          "code": "",
+          "message": "",
+          "unknown": false
+        }
+      ],
+      "notes": [],
+      "final": "5 wire(s), 3 flag(s) and 3 part(s) of the plan deleted from page 2e2aa107ff1f4ba7, read back gone; nothing else on the page changed; saved",
+      "durationMs": 1169
+    }
+  },
+  "focusAfterDiscard": {
+    "activeUuid": "2e2aa107ff1f4ba7",
+    "consistent": true
+  },
+  "censusAfterDiscardLiveGeometry": {
+    "parts": 0,
+    "wires": 0,
+    "flags": 0
+  },
+  "preflight": {
+    "argv": [
+      "boardwise",
+      "draw",
+      "preflight",
+      "--project",
+      "test v4",
+      "--page",
+      "2e2aa107ff1f4ba7",
+      "--json",
+      "E:\\boardwise\\.tmp_wt\\d2-p07-r2\\docs\\verification\\d2-p07-native\\r2_preflight.json"
+    ],
+    "processExitCode": 0,
+    "ok": true,
+    "pageUuid": "2e2aa107ff1f4ba7",
+    "pageBox": [
+      0.0,
+      0.0,
+      1170.0,
+      825.0
+    ],
+    "keepouts": [
+      [
+        460.0,
+        10.0,
+        1160.0,
+        190.0
+      ]
+    ],
+    "problems": [],
+    "stdoutTail": "boardwise draw preflight: ok — page 2e2aa107ff1f4ba7 box 0,0,1170,825\n  next: boardwise draw compile --circuit <CIRCUIT.json> --presentation <PRESENTATION.json> --profiles <PROFILES.json> --preflight <PREFLIGHT.json> --page-box 0,0,1170,825\n  wrote E:\\boardwise\\.tmp_wt\\d2-p07-r2\\docs\\verification\\d2-p07-native\\r2_preflight.json\n"
+  }
+}

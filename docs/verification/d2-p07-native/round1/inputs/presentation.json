@@ -1,0 +1,75 @@
+{
+  "kind": "boardwise-presentation-spec",
+  "specVersion": 1,
+  "grammarRef": "mixed-island",
+  "textPlacement": "native-attr",
+  "sidePreferences": {
+    "input": "left",
+    "output": "right",
+    "power": "left",
+    "gnd": "bottom"
+  },
+  "labelPolicy": {
+    "highFanout": "wire"
+  },
+  "modules": [
+    {
+      "id": "hall_out",
+      "core": "U1",
+      "parts": [
+        "U1",
+        "R1",
+        "R2"
+      ]
+    }
+  ],
+  "mainPaths": [
+    {
+      "id": "vout_main",
+      "chain": [
+        "part:U1",
+        "net:OUT",
+        "part:R1",
+        "net:MID",
+        "part:R2"
+      ]
+    }
+  ],
+  "userLocks": [
+    {
+      "partId": "U1",
+      "x": 100.0,
+      "y": 500.0,
+      "rotation": 0.0
+    },
+    {
+      "partId": "R1",
+      "x": 210.0,
+      "y": 500.0,
+      "rotation": 0.0
+    },
+    {
+      "partId": "R2",
+      "x": 250.0,
+      "y": 460.0,
+      "rotation": 270.0
+    }
+  ],
+  "flagShareGroups": [
+    {
+      "net": "GND",
+      "groups": [
+        [
+          "U1.2"
+        ],
+        [
+          "R2.2"
+        ]
+      ]
+    }
+  ],
+  "partTexts": {
+    "R1": "above",
+    "R2": "below"
+  }
+}

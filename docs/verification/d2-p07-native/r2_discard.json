@@ -1,0 +1,180 @@
+{
+  "command": "discard",
+  "ok": true,
+  "module": "mixed-island (3 part(s); nets GND, MID, OUT, VCC_5V)",
+  "outcome": "discarded",
+  "reason": "",
+  "exitCode": 0,
+  "planPath": "E:\\boardwise\\.tmp_wt\\d2-p07-r2\\docs\\verification\\d2-p07-native\\round1\\plan.json",
+  "identifiedBy": "designator + position + value",
+  "page": "2e2aa107ff1f4ba7",
+  "identity": {
+    "focusedProjectName": "/test v4",
+    "focusedProjectUuid": "1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b",
+    "consistent": true
+  },
+  "selection": {
+    "matched": [
+      "part R13 (c05659437aacbb72)",
+      "part R14 (e2116983bf54fb32)",
+      "part U15 (630a911e16504efe)",
+      "flag VCC_5V (1faf2e41de0fc8ae)",
+      "flag GND (217e947cad36dac0)",
+      "flag GND (43b9ee4bc1b8ba54)",
+      "wire VCC_5V (1a77739aece99463)",
+      "wire GND (48e4c7230d913117)",
+      "wire MID (54827dd347a88689)",
+      "wire GND (5c1ec9f51ed80760)",
+      "wire OUT (f1d7e0c15fb666e5)"
+    ],
+    "absent": [],
+    "mismatches": []
+  },
+  "deletes": [
+    {
+      "phase": "wires",
+      "ids": [
+        "1a77739aece99463",
+        "48e4c7230d913117",
+        "54827dd347a88689",
+        "5c1ec9f51ed80760",
+        "f1d7e0c15fb666e5"
+      ],
+      "answered": true,
+      "deleted": [
+        "1a77739aece99463",
+        "48e4c7230d913117",
+        "54827dd347a88689",
+        "5c1ec9f51ed80760",
+        "f1d7e0c15fb666e5"
+      ],
+      "notFound": [],
+      "failed": []
+    },
+    {
+      "phase": "flags",
+      "ids": [
+        "1faf2e41de0fc8ae",
+        "217e947cad36dac0",
+        "43b9ee4bc1b8ba54"
+      ],
+      "answered": true,
+      "deleted": [
+        "1faf2e41de0fc8ae",
+        "217e947cad36dac0",
+        "43b9ee4bc1b8ba54"
+      ],
+      "notFound": [],
+      "failed": []
+    },
+    {
+      "phase": "parts",
+      "ids": [
+        "c05659437aacbb72",
+        "e2116983bf54fb32",
+        "630a911e16504efe"
+      ],
+      "answered": true,
+      "deleted": [
+        "c05659437aacbb72",
+        "e2116983bf54fb32",
+        "630a911e16504efe"
+      ],
+      "notFound": [],
+      "failed": []
+    }
+  ],
+  "verify": {
+    "remaining": [],
+    "outOfScope": [],
+    "planStillMatches": [],
+    "basis": "sch.geometry after the deletes: every deleted id is gone, the plan's identity check finds nothing of it any more, and every primitive that was not the plan's is field-for-field what it was"
+  },
+  "save": {
+    "ok": true,
+    "answered": {
+      "saved": true,
+      "savedVerified": false,
+      "hostAnswer": true,
+      "stateReadback": "unavailable"
+    }
+  },
+  "persistence": "saved_unverified",
+  "steps": [
+    {
+      "action": "doc.list",
+      "purpose": "read the focused project and page",
+      "ok": true,
+      "wrote": false,
+      "code": "",
+      "message": "",
+      "unknown": false
+    },
+    {
+      "action": "sys.identity",
+      "purpose": "confirm the editor's two layers of focus agree",
+      "ok": true,
+      "wrote": false,
+      "code": "",
+      "message": "",
+      "unknown": false
+    },
+    {
+      "action": "sch.geometry",
+      "purpose": "read the page before deleting anything",
+      "ok": true,
+      "wrote": false,
+      "code": "",
+      "message": "",
+      "unknown": false
+    },
+    {
+      "action": "sch.delete_primitives",
+      "purpose": "delete the plan's wires (5 id(s))",
+      "ok": true,
+      "wrote": true,
+      "code": "",
+      "message": "",
+      "unknown": false
+    },
+    {
+      "action": "sch.delete_primitives",
+      "purpose": "delete the plan's flags (3 id(s))",
+      "ok": true,
+      "wrote": true,
+      "code": "",
+      "message": "",
+      "unknown": false
+    },
+    {
+      "action": "sch.delete_primitives",
+      "purpose": "delete the plan's parts (3 id(s))",
+      "ok": true,
+      "wrote": true,
+      "code": "",
+      "message": "",
+      "unknown": false
+    },
+    {
+      "action": "sch.geometry",
+      "purpose": "read the page back after the deletes",
+      "ok": true,
+      "wrote": false,
+      "code": "",
+      "message": "",
+      "unknown": false
+    },
+    {
+      "action": "sch.doc.save",
+      "purpose": "persist the clean-up",
+      "ok": true,
+      "wrote": true,
+      "code": "",
+      "message": "",
+      "unknown": false
+    }
+  ],
+  "notes": [],
+  "final": "5 wire(s), 3 flag(s) and 3 part(s) of the plan deleted from page 2e2aa107ff1f4ba7, read back gone; nothing else on the page changed; saved",
+  "durationMs": 1169
+}

@@ -1,0 +1,120 @@
+{
+  "note": "Round-1 (commit bc08556) archived byte-identical before r2 discard; all destination files verified equal to source SHA-256.",
+  "files": {
+    "REPORT_R1.md": {
+      "sha256": "395b840bedbe5e7b16239ab20a3cbe39637c5a39edf941f081ed689680a2e346",
+      "bytes": 32380,
+      "source": "REPORT.md"
+    },
+    "apply_summary.json": {
+      "sha256": "0165325f561821e3c8df2cbfc9bc3602da6bbb82f2850f2b640a01c4d6d8378b",
+      "bytes": 3630,
+      "source": "apply_summary.json"
+    },
+    "protel2_audit.json": {
+      "sha256": "3dee9bec570ddfa909739d37e40bcaf947fa5e35dbb32116354e6895306292bb",
+      "bytes": 6081,
+      "source": "protel2_audit.json"
+    },
+    "lint_report.json": {
+      "sha256": "78fc7f1ff137859295f0e96ecf5aa55d3c9f61b816c951b3482f4af6ebbc5fad",
+      "bytes": 1507,
+      "source": "lint_report.json"
+    },
+    "lint_report_unscoped_fullschematic.json": {
+      "sha256": "f9bb4e588c23c1253fdd6199362394039d81142916bd8ff697ba09cf34923c43",
+      "bytes": 1853,
+      "source": "lint_report_unscoped_fullschematic.json"
+    },
+    "lint_netlist_page_scoped.json": {
+      "sha256": "40f53088d5fe6f34220a7a0fa22213a3c26a19dadaa00fab54983de4fa4561a8",
+      "bytes": 15100,
+      "source": "lint_netlist_page_scoped.json"
+    },
+    "negative_controls.json": {
+      "sha256": "0690affafc4005749426461482d62c4beba09fdef848768dd128ab41d17a6ca1",
+      "bytes": 5108,
+      "source": "negative_controls.json"
+    },
+    "offline_gate_check.json": {
+      "sha256": "602b1d872431abb33bee0c389e575bf05017bb276d70a362adc41c80dc674179",
+      "bytes": 1665,
+      "source": "offline_gate_check.json"
+    },
+    "p44_report.json": {
+      "sha256": "4824b2db26cfd3431ca352811b2448294b21447b7a3e65a4f240555d642fd6b1",
+      "bytes": 6239,
+      "source": "p44_report.json"
+    },
+    "pipeline_status.json": {
+      "sha256": "aeed6b08cabb16dd173852d30d606c16ab442589e3a866e9855848606bf37f3e",
+      "bytes": 1631,
+      "source": "pipeline_status.json"
+    },
+    "plan.json": {
+      "sha256": "8db661de3511debdbcc21799016f4e0fe8e80689b21fa1951b6726ca210a9c09",
+      "bytes": 11843,
+      "source": "plan.json"
+    },
+    "preflight.json": {
+      "sha256": "1980537ba17e4ebf1035ff1d83b782963b4ad6d79947dafeea8dec8da9c63933",
+      "bytes": 4992,
+      "source": "preflight.json"
+    },
+    "mapping.json": {
+      "sha256": "ac6ca044eb8b52366486e93c576dcb30bccb44628800b28c0a611e5d9a9000d1",
+      "bytes": 1336,
+      "source": "mapping.json"
+    },
+    "post_audit.json": {
+      "sha256": "e6fcee8b5e28afa952d7403acf084b5af9aee7b735193effdb51c78d6e4891b9",
+      "bytes": 14926,
+      "source": "post_audit.json"
+    },
+    "census_audit.json": {
+      "sha256": "0b69e9bd4bf9deb4200123603445ccb71ef93b74ad55d0ec70c651020f47a3d1",
+      "bytes": 8413,
+      "source": "census_audit.json"
+    },
+    "compile_report.json": {
+      "sha256": "d2ddcfe5c7bf4f4d65c9f437017d44ba88db18c98f017c2e78d45c2ef7988446",
+      "bytes": 6719,
+      "source": "compile_report.json"
+    },
+    "render_info.json": {
+      "sha256": "5d5e5f64a5516b2b42a1d06d0b269db1e19ed8dacc644eb1a22b06b75708989a",
+      "bytes": 1043,
+      "source": "render_info.json"
+    },
+    "live_readback_summary.json": {
+      "sha256": "7e5492cc0624c3da466fa312ca5e142b463f0e4a9c6784c9640d41bd16e050bc",
+      "bytes": 4997,
+      "source": "live_readback_summary.json"
+    },
+    "page_identity.json": {
+      "sha256": "9b0477e85f0c5751bfefdd5246c857ddc2a896c3c93b5435842df30cef196c42",
+      "bytes": 314,
+      "source": "page_identity.json"
+    },
+    "plan_summary.json": {
+      "sha256": "a378ccb0ceea5b1f642e15b5424759743a60f22ce3cbbd5244bb311cf14fa806",
+      "bytes": 2516,
+      "source": "plan_summary.json"
+    },
+    "inputs/circuit.json": {
+      "sha256": "c90a1478b49859404aea72c85111be3255673c91ad8a3e1de5df623dc08b8567",
+      "bytes": 942,
+      "source": "inputs/circuit.json"
+    },
+    "inputs/presentation.json": {
+      "sha256": "6a62b07682d061f4101f214527333fd3e628a96123dd2ea88377c9b993c0ea4f",
+      "bytes": 1209,
+      "source": "inputs/presentation.json"
+    },
+    "inputs/profiles.json": {
+      "sha256": "179ce9f138955f4bf4744feaaef6301ab74171dd6d4f746ce229bcbd00240e8b",
+      "bytes": 12051,
+      "source": "inputs/profiles.json"
+    }
+  }
+}
