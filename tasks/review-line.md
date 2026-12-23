@@ -33,8 +33,8 @@ import review。Finding、severity、mode 与报告措辞仍归 review；B1–B3
    `tasks/shared-platform.md` 的集成锁；审查规则变化与迁移不得同批。
 3. 规则语义、严重度或 verdict 变化必须先有行为证据和反例；纯解耦批不得借测试红灯改判。
 4. 全量 pytest 一次只跑一轮，`-n 6 --dist loadfile`（单 run 上限 6）且每批独立 basetemp；真机操作串行，
-   只碰任务书逐字点名的 `test`/`test2`，真实工程不写。
-5. 任何 git 写、push、发布、删除或 worktree add/remove/prune 都要另获岳的明确批准。
+   默认只碰任务书逐字点名的 V4 `test v4`（`test`/`test2` 老工程须显式放行），真实工程不写。
+5. git 写与删除按 `AGENTS.md` 红线 1 分区执行（任务 worktree 白名单内自主小批 commit；主仓 commit 逐笔令牌；**push/发布逐次经岳批准**）；删除一律进回收站，删分支与未合入 worktree 回收须岳批准（已合入且干净的 swarm/任务 worktree 由 Integrator 按规回收）。
 
 ## 4. 验收与交接
 
@@ -57,7 +57,10 @@ import review。Finding、severity、mode 与报告措辞仍归 review；B1–B3
 shared 集成、全量测试与真机仍由 `tasks/shared-platform.md` 串行；证据区不按名字清理；派单任务 worktree
 的新增由主代理 `claim` 登记执行，`git worktree remove/prune` 与分支删除仍逐次经岳明确批准。
 
-## 5. 当前任务入口（2026-12-15）
+## 5. 当前任务入口（2026-12-23 更新）
+
+- **`v0.6.9-rc.2` 预发布已发布**（`prerelease=true`，tag `dce1257`；说明与验证记录见 `docs/releases/v0.6.9-rc.2.md`、`docs/releases/v0.6.9-rc.2-verification.md`）。本周期审查收尾已落：多 PCB 未分区 `footprintScope.checked: false` 门控与 `completion.verdict` 门控、`boardEndpoints` 进 `board-report.md`/`report.md` 与 resume 实时补算（merge `4e18bbe`）、重号 `net.pins` 截断只读评估（`docs/verification/dup-net-pins-assessment-1223.md`，保留不改 parser）、`_rust` 二进制同步（`test_621d2` 51 passed）。L2 一次通过（pytest 538 passed / 1 skipped，三组件全绿）；**未跑 L3、L4 未通过（基线 8/14）**。
+- **当前已知审查边界与下一批候选**：光耦共地规则仍未修（`PGND`/`GND` 同网不报隔离错）；重号第 2+ 副本截断仍记入 `unproven_nets`；`tests/test_200a_report_integration.py::test_json_keeps_the_three_arrays_and_gains_no_part_list` 基线 1 红（`frontPage`/`questions` 键，基线 `e000b07` 已复现）未改未藏。下一批候选 R1–R5（见 `tasks/SCHEDULE.md`「下一滚动版本」）**全部待岳选定，未授权不开工**。
 
 - [M9 后续复验](../outputs/review/l4_next/acceptance.md)完成历史位号核查、阻值双证据、信号接口、器件工况与串联铜损开发。定向 L2 通过 1,513 项。独立新样本首次执行 8/9，7 项相符，解封后修复回归 9/9。**L4 未通过**，独立高风险真值与实际板况仍缺证。[逐项证据](../outputs/review/l4_next/index.html)和[工程核对清单](../outputs/review/l4_next/engineering.xlsx)可按位号、板和证据状态核对。
 

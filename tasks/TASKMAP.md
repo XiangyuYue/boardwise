@@ -22,7 +22,7 @@
 
 > **逐批状态与读数只留在本索引一行与对应任务书/证据目录**；批次过程与旧流水原文在 [绘制手册与索引历史归档](../docs/archive/draw-manual-and-index-history-2026-12.md)（git 跟踪），需要历史细节再查 `PROGRESS.md`（只 grep）。
 
-- **当前主线**：0.6.8 轻量绘制（[068D](draw_lightweight_068.md)）与跨题型泛化；0.6.8 审查质量以 [068Q](review_quality_068.md) 的留出证据推进。近期验收与未决项见 [SCHEDULE](SCHEDULE.md)、[draw-line](draw-line.md)。
+- **当前主线**：`v0.6.8` 正式版 Latest；`v0.6.9-rc.2` 预发布已于 2026-12-23 发布（徽章原理图标签修正、审查候选 2 收尾与 `.eprj3` 绘制 SOP 固化已完成）。后续绘制 D1–D4 / 审查 R1–R5 候选待岳选定，未授权不开工；滚动排期见 [SCHEDULE](SCHEDULE.md)，绘制延续 [068D](draw_lightweight_068.md) 方向、审查延续 [068Q](review_quality_068.md) 证据边界，派单见 [draw-line](draw-line.md) 与 [review-line](review-line.md)。
 - **在途/待续（按行查）**：700AM 规划；700AN 规则修复已验、RC 候选视觉判废转 700AO；700AO 未开工；700AP 本地 DSH beta 只作离线证据、不是发布；LCEDA-CLI 实机已验、发布未通过。
 - **已关闭但不可误读**：548D3 自动整页仍开放；547G 暂停；548J 的 B1 停止；P7 原生验收未通过（见 `tasks/draw-line.md`）；历史批次通过不自动成为当前页验收。
 - **读表口径**：状态取该编号最后一次记录（已落/工作树/搁置/在途/规划）；证据列原样抄自 PROGRESS 或任务书路径，空白即无路径；细节打开任务书/证据目录。
@@ -520,6 +520,11 @@
 | 编号 | 主题 | 状态 | 证据/任务书路径 |
 |---|---|---|---|
 | doc-wave1 | Swarm 治理基座与第一批 11 份臃肿文档清理（7 个子任务、跟踪归档与 85 项新守卫测试） | 已落 | 基座 `9e93f89`、清理合入 `290acc14`；归档在 `docs/archive/*-2026-12.md`；测试 `tests/test_doc_wave1_*_cleanup.py` |
+| release v0.6.9-rc.1 | 0.6.9 首轮预发布（光耦链路与绘制/桥接增量） | 已落（预发布） | tag `9f2c3ca`；`docs/releases/v0.6.9-rc.1.md`、`docs/releases/v0.6.9-rc.1-verification.md` |
+| release v0.6.9-rc.2 | 0.6.9 第二预发布：审查可信度门控、重号装配三档、dry-run/cache-only、bridge 可选分页/hash、`boardEndpoints`、`_rust` 同步、`.eprj3` SOP 与徽章标签修正 | 已落（预发布） | tag `dce1257`；`docs/releases/v0.6.9-rc.2.md`、`docs/releases/v0.6.9-rc.2-verification.md`；L2 轮次 `release-f142c840db` |
+| be-report-md-1223 | `boardEndpoints` 进 `board-report.md`/`report.md` 附加小节（零端点逐字节兼容）+ resume 在 deepcopy 副本实时补算（不动冻结 checkpoint） | 已落 | merge `4e18bbe`；`tests/test_be_report_md_1223.py`、`docs/verification/be-report-md-1223/contract.md` |
+| dup-net-pins-1223 | 重号 `net.pins` 截断只读评估：保留 049/105/107 防一脚多网截断设计，不改 parser | 已落（只读评估） | `docs/verification/dup-net-pins-assessment-1223.md` |
+| badge-sch-1223 | 「提示符徽章」三页原理图（`.eprj3` 工程路线）与 P2/P3 LED 网络标签修正、宿主三关回验（按岳裁不做 PCB） | 已落（原理图） | 工程在本地 `E:\LC Project\提示符徽章`（不入库）；README 图 `docs/assets/badge-schematic-p2.png`、`p3.png` |
 | draw-stage-contract | 12-19 周六拍板的多代理三阶段协作合同、审查线嵌入与 P1–P5 阶段方向整理入跟踪文档 | 已落（文档与离线空跑） | [三阶段协作合同与阶段方向](../docs/draw-staged-collaboration-contract.md)；本地离线包 `evidence/draw-contract-7e99/`（未接生产调度） |
 | 068Q | 0.6.8 审查质量与可复现性，含覆盖、工具、评估、范围和报告五项 | 在途 | [审查质量计划](review_quality_068.md) |
 | 068Q1a | Q1、Q3 首批，晶振与 LED 对照、回流路径证据和可复跑评测 | 工作树 | [首批合成基线](review_quality_068q1.md) |
