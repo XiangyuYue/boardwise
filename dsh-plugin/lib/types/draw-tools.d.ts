@@ -49,5 +49,16 @@ export declare function registerDrawWorkflowTool(ctx: Context, sessions: DrawWor
  * pre-execute listener. The caller mounts it only when the existing
  * pre-execute gates are mounted, so the same missing-service partial mounts
  * (no fs / workingDirectory / projection registry) stay gate-free.
+ *
+ * `guard` is invoked as a method of the tools service, never detached into
+ * a local (`const register = tools.guard; register(...)`). In DSH the host
+ * method reads `this.guards` and `this.ctx`, and `ctx.tools` is a Cordis
+ * traceable proxy whose shadow method supplies the calling plugin's context
+ * as `this`: that receiver is what ties the guard's effect to this plugin's
+ * lifetime. A bare call runs with `this === undefined` in strict mode and
+ * throws `TypeError: Cannot read properties of undefined (reading 'guards')`
+ * while the host loads the plugin. Keep the member call below. The returned
+ * disposer removes the guard immediately; disposing the plugin context does
+ * too, because the host registered the guard through that context's effect.
  */
 export declare function mountDrawWorkflowGuard(ctx: Context, sessions: DrawWorkflowSessions): (() => void) | undefined;
