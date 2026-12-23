@@ -160,7 +160,7 @@ describe('boardwise-dsh: plugin registration contract', () => {
     }
   })
 
-  it('declares review_read over the seven transport sections', () => {
+  it('declares review_read over the eight transport sections', () => {
     const tool = registered().get('boardwise_review_read') as CapturedTool
     expect(Object.keys(tool.parameters)).toEqual([
       'out', 'section', 'minSeverity', 'excludeRule', 'compact', 'limit', 'offset',
@@ -175,6 +175,7 @@ describe('boardwise-dsh: plugin registration contract', () => {
       'officialCli',
       'artifacts',
       'netlist',
+      'warningDispositionSummary',
     ])
     // The read is cheap next to a live capture, but it still gets a budget.
     expect(tool.timeoutMs).toBe(120_000)
@@ -194,7 +195,7 @@ describe('boardwise-dsh: plugin registration contract', () => {
     expect(tool.timeoutMs).toBe(600_000)
   })
 
-  it('declares triage entries as exactly key/verdict/reason strings, with no TS verdict enum', () => {
+  it('declares triage entries as key/verdict/reason plus optional disposition/byEngineer, with no TS verdict enum', () => {
     const tool = registered().get('boardwise_triage_batch') as CapturedTool
     expect(Object.keys(tool.parameters)).toEqual(['out', 'entries'])
     expect(tool.parameters['out']?.required).toBe(true)
@@ -204,11 +205,19 @@ describe('boardwise-dsh: plugin registration contract', () => {
     const item = tool.parameters['entries']?.items as NonNullable<CapturedParameter['items']>
     expect(item.type).toBe('object')
     expect(item.additionalProperties).toBe(false)
-    expect(Object.keys(item.properties ?? {})).toEqual(['key', 'verdict', 'reason'])
+    expect(Object.keys(item.properties ?? {})).toEqual([
+      'key', 'verdict', 'reason', 'disposition', 'byEngineer',
+    ])
     for (const field of ['key', 'verdict', 'reason'] as const) {
       expect(item.properties?.[field]?.type).toBe('string')
       expect(item.properties?.[field]?.required).toBe(true)
     }
+    expect(item.properties?.['disposition']?.type).toBe('string')
+    expect(item.properties?.['disposition']?.enum).toEqual(['explained', 'accepted'])
+    expect(item.properties?.['disposition']?.required).toBeUndefined()
+    expect(item.properties?.['byEngineer']?.type).toBe('boolean')
+    expect(item.properties?.['byEngineer']?.required).toBeUndefined()
+    expect(item.properties?.['byEngineer']?.enum).toBeUndefined()
     // needs-manual / admissibility / pending stay Python's judgement: the
     // plugin must not pin a TS enum here.
     expect(item.properties?.['verdict']?.enum).toBeUndefined()
