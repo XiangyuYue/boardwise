@@ -1,63 +1,215 @@
-# D2 P07 第 2 轮有界修正报告（停止交接：离线联合闸未过，未落画布，未验收）
+# D2 P07 第 3 轮原生落图与机器两关实测报告（d2-p07-r3）
 
-> 状态：**停止交接 / 未验收（STOPPED / NOT ACCEPTED）**。严格遵守「离线闸不过绝不落画布」：第 2 轮未执行 `draw plan` / `draw apply`（`r2_plan.json` 不存在 = true），测试页 `2e2aa107ff1f4ba7` 保持 Step B `draw discard` 后的**空页状态**。本 builder 不代签视觉关。
+> 状态：**机器两关（编译/自审闸与逐脚连通回验）通过；Gate 3 视觉关待全新盲测独立 critic 与主代理亲看裁决**。本 builder 按 `boardwise-draw` §5B 不代签视觉关。
 
-## 1. Round-1 机器读数、S-20 判废与证据归档（Step A 已完成）
-- Round-1（commit `bc08556e7dc3f60ea13142e535e43354e3b166de`）机器两关曾全过：compile/plan/apply 无 `--force` `ok=True`、`verificationOk=True`、Protel2 7/7 脚连通与导出模型复核全对、负控先红后绿、lint `0E/0W/1I skipped=[]`（详见 `round1/REPORT_R1.md`、`round1/apply_summary.json`、`round1/protel2_audit.json`、`round1/lint_report.json`）。
-- 独立 critic（memberId `8b4b41fe-cde8-41d3-b52a-d7eeed41a3eb`）给出 `VERDICT: FAIL`，唯一判废项 **S-20 [硬]**：R1 值 `1k` 与位号同叠本体上方（非左上/左下）；R2 位号与值同列置于右侧（非左上/左下）；两电阻一横一竖不享密集支路变体。其余逐脚 S-22 首段沿轴、旗挂点、字 0° 零重叠、读向均被 critic 判 PASS。
-- 根因：Round-1 `inputs/presentation.json` 多写 `partTexts: {"R1":"above","R2":"below"}` 覆盖了 S-20 默认字位（把位号与值两行推同侧）；离线 `readability.check` 未把该 spec 覆盖识别为硬拒（机器尺与 S-20 视觉硬项空隙，如实记录）。
-- 归档位置（本 worktree 跟踪目录 `docs/verification/d2-p07-native/round1/`）：`REPORT_R1.md`、全部指定 JSON、`inputs/` 三个 JSON、`SHA256SUMS.json`（字节级 SHA-256 复核全部一致 = **true**）、`VISUAL_CRITIC_VERDICT.md`（critic 原文逐字归档，首行 `VERDICT: FAIL`，附 memberId 与坐标拒因补充）、`PIPELINE_STATUS_NOTE.md`（`coroutine raised StopIteration` 为早先中断残留键的核查说明）。
-- Round-1 原生图本地归档（不进 git，行内代码路径）：`E:\boardwise\evidence\d2-p07-native\round1_p07_native.png` 与 `E:\boardwise\evidence\d2-p07-native\round1_p07_native.svg`（原 `p07_native_final.*` 未删除）。
+## 0. 批次身份、基线与页纪律
 
-## 2. Step B：生产 `draw discard` 撤回与 census 归零证据（已完成，`bridge-real` 锁内）
-- 身份核验：焦点工程 `/test v4` / `test v4`，`projectUuid=1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b`；只允许页常量 `ALLOWED_TEST_PAGE = "2e2aa107ff1f4ba7"`，断言不在 11 个 `FORBIDDEN_PAGE_UUIDS` 内；`doc.open` 后轮询 `sys.identity` 确认 `activeDocument.uuid` 匹配、`consistent=True` 并等 1.2s 复核。未调用 `sch.doc.new`。
-- 执行命令（无 `--force`）：`boardwise draw discard E:\boardwise\.tmp_wt\d2-p07-r2\docs\verification\d2-p07-native\round1\plan.json --page 2e2aa107ff1f4ba7 --project "test v4" --save --json E:\boardwise\.tmp_wt\d2-p07-r2\docs\verification\d2-p07-native\r2_discard.json`
-- 结果：`exit=0`（非 exit 4 guard refused），实时 `sch.geometry` census：撤回前 `{parts:3, wires:5, flags:3}` → 撤回后 **`{parts:0, wires:0, flags:0}`**（见 `r2_discard_and_census.json`、`r2_discard.json`）。
-- 重新聚焦 + 1.2s 后跑 `boardwise draw preflight --project "test v4" --page 2e2aa107ff1f4ba7 --json .../r2_preflight.json`（不带 `--page-box`）：`ok=true`，`pageUuid=2e2aa107ff1f4ba7`，`pageBox=[0,0,1170,825]`，`keepouts=[[460,10,1160,190]]`。
+- 任务 / worktree / 分支：`d2-p07-r3` / `E:\boardwise\.tmp_wt\d2-p07-r3` / `task/d2-p07-r3`；基线 `base_sha = 55df44a189a403c7442ba8aed5e9e54d8fee68ad`（即引擎修复合入后的本地 `main`，已含 `_lead_starts_along_escape` 与 `tests/test_p3_rail_stems.py` 5 个回归测试）。
+- 唯一落图页：`ALLOWED_TEST_PAGE = 2e2aa107ff1f4ba7`（`Schematic2`，`schematicUuid = e5fda5bc45dc38c8`，页标签 `P18`）；目标工程 `/test v4`，`projectUuid = 1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b`。
+- 页纪律实测：零新建页/板（未调用 `sch.doc.new`，全工程模型页 UUID 数前后均为 12，`added=[] / removed=[]`，`doc.list` `schematicPages` 前后均为 `12`）；本批**零 `draw discard`**（落图前锁内现测 census 为 `0/0/0`）；`draw apply` 未带 `--force`；落图后**零画布手调**（`attributeMoveCount=0`，未调用任何 ATTR 位姿/可见性微调）；`--page` 与 `plan.target.pageUuid` 均为 `2e2aa107ff1f4ba7`，11 个既有页 UUID 硬编码于脚本 `FORBIDDEN_PAGE_UUIDS` 并断言 `ALLOWED_TEST_PAGE not in FORBIDDEN_PAGE_UUIDS`。
+- 真机串行纪律：全部 bridge 读写均在 `E:\boardwise\.venv\Scripts\python.exe tools\swarm_task.py lock-run --repo E:\boardwise --name bridge-real -- ...` 锁内执行；全程连接主代理已在 61190 端口运行的 daemon（`BOARDWISE_NO_AUTO_DAEMON=1`），未 kill/restart daemon，未运行 `bridge start`。
+- 光耦部分不在本批范围：6 件隔离光耦三关已在 commit `b143ade` 完成（证据目录 `docs/verification/parity-isolated-opto-1223/`），本批未重画光耦。
 
-## 3. Step C：去掉 `partTexts` 离线编译与 S-20/S-22 联合闸（未过 → 停止，未落画布）
-- 最小 spec diff：从 `inputs/presentation.json` **删除 `partTexts` 键**（其余字段最终保持 Round-1 原样，见工作输入 `inputs/presentation.json`；`circuit.json` 与 `profiles.json` 与 Round-1 SHA-256 完全一致，未动网表/profile/阈值/页框/`src/`）。
-- 去掉 `partTexts` 后的实测规律（全部基于生产 `draw compile` 离线候选与 `drawcompiler.textmetrics.symbol_rows` 核对）：
-  1. `textPlacement: native-attr` 下 R0603 字框来自 profile 原生 `texts`：`rotation=0` 时 ref 局部 `(-10,5)`、value `(-10,-15)`（左上正上方 / 左下正下方，满足 S-20）；`rotation=90` 时 `(7,0)/(7,-10)`、`rotation=270` 时 `(10,0)/(10,-10)`（右列，S-20 不过——**R2 Round-1 右侧字列直接由 `userLocks` 的 `rotation=270` 原生姿态造成**）。`symbol_rows` 另给出 `rot=180` 或 `mirror=True` 时参考框为 `(-10,5)/(-10,-15)`。
-  2. 满足 S-20 字框的姿态下，R0603 的 GND 脚（pin 2）朝**水平**（如 `rot=0` 时朝右 `outward=(1,0)`）。`drawcompiler` 旗位放置 `_place_flag` 先走直落竖向梯级 `_flag_anchor`（GND `natural=-1`），直落无遮挡即直接返回 `lead=[tip, (tip_x, tip_y-25)]`（水平段长度 0），而 `_axis_lateral_needed` 条件要求 `escape == direction`（引脚本身竖直朝旗）故不触发水平脚 lateral 分支，最终 `test_p3_rail_stems` S-22 报 `turned at the toe to (0.0, -25.0)`。
-  3. 已实测的离线调整（详见 `r2_offline_attempts_summary.json`、`r2_s20_offline_check.json` 与主仓本地 `r2_cand_*` 预览目录）：
-     - 仅去 `partTexts`（`R2` 保持 `rot=270`）：`R2` S-20 不过、`min_text_gap=0.0`。
-     - 去 `partTexts` + 放开 R1/R2 rotation（`R2` 座位仍锁在 `(250,460)` 转水平 rot0）：**S-20 两件全过**（`s20OK=True`），但 S-22 3 处脚尖急折（MID 两脚尖同在 x=230 直折、GND 直落）。
-     - `sidePreferences.gnd` 改为 `right`/`left`/`top`（`R2` rot0 在 `(270,500)`/`(290,500)`）：S-20 仍全过、`mtg=7.438`、readability `0` 硬违例，但 `R2.2` 仍报同一条 `turned at the toe to (0.0, -25.0)`（该键不控制 `_place_flag` 的直落路径）。
-     - `flagShareGroups` 合并 GND 单组 `[["U1.2","R2.2"]]`：`draw compile` `ok=False`（拒绝）。
-     - 多组 `userLocks` 位置/姿态调整（16+ 组）与 legacy `textPlacement` 移除对照：均未同时通过 S-20 + S-22 + `min_text_gap>0` 全部门（连续多轮无新突破，触发 brief 停止线）。
-- **离线 S-20 单独已达成的字位坐标证据**（来自离线候选 `draw compile` 的 `layout.json` 实测，**未落画布**；坐标系为原理图 Y 向上，`bbox=[left,bottom,right,top]`）：
+## 1. 前因后果链：Round 1 → Round 2 → 引擎修复 → Round 3
 
-| 器件 | 本体 bbox | 位号 ref bbox | 值 value bbox | ref底-本体顶 | value顶-本体底 | ref/value dx_left |
-| --- | --- | --- | --- | --- | --- | --- |
-| R1 | `[199.5,495.5,220.5,504.5]` | `[200,505,209.136,515]` | `[200,485,207.549,495]` | 0.5 | -0.5 | 0.5/0.5 |
-| R2 | `[259.5,495.5,280.5,504.5]` | `[260,505,269.136,515]` | `[260,485,267.549,495]` | 0.5 | -0.5 | 0.5/0.5 |
+1. **Round 1（commit `bc08556`，已归档于 `round1/`）**：在 `/test v4` 新建本任务专用页 `2e2aa107ff1f4ba7`（标签 `P18`），经生产 `preflight → compile → plan → apply` 落图：机器两关过（Protel2 `7/7`、导出模型 `7/7`、错网负控过、lint `0E/0W/1I skipped=[]`），但独立 critic 视觉判 `VERDICT: FAIL`，唯一原因是 worker 在 `presentation.json` 多写 `partTexts` 覆盖导致电阻位号/值字位置偏离 S-20（见 `round1/VISUAL_CRITIC_VERDICT.md`、`round1/REPORT_R1.md`）。随后 Round 2 用生产 `draw discard` 在 `bridge-real` 锁内干净撤回 R1 图元，页 census 回到 `0 件/0 线/0 旗`（`r2_discard_and_census.json`、`r2_preflight.json` `ok=True`）。
+2. **Round 2（未落画布，已归档于 `round2/` 与根 `r2_*`）**：去掉 `partTexts` 后离线 S-20 达标（`min_text_gap=7.43835`），但撞上 `drawcompiler.py` 中 `_rail_flag_seat` 对水平 GND 引脚直接竖直挂旗杆、导致脚尖立刻垂直急折的 S-22 引擎缺口（典型拒因原文：`axis: R2.2 net=GND tip=(290.0, 500.0) outward=(1.0, 0.0); turned at the toe to (0.0, -25.0)`），S-20 与 S-22 无法同时通过。按纪律 Round 2 未落画布，页保持空页。原根 `REPORT.md`（R2 版）已原样复制归档为 `round2/REPORT_R2.md`（SHA-256 `5c16ccccb3af87e7e6b6aaa4f10e365113a1508447617cc3791545cbf7cc734c` 与原件一致，见 `round2/SHA256SUMS.json`，共登记 `21` 项含根目录各 `r2_*` 文件哈希），R2 `presentation` 副本存于 `round2/inputs_presentation.json`（SHA-256 `fe7056f9c3b30e27afc48f800eb2101f95eec91d83ad18da05dcc29dab974d55`）。`round1/`、根目录各 `r2_*`、`scripts/protel2_audit.py` 以及 R1 根目录其余跟踪文件均原样未改（git status 无改动）。
+3. **引擎根因与最小修复（已合入本地 `main`）**：`_rail_flag_seat` 在给水平朝向电源/GND 脚放旗时未保证首段先沿引脚朝外轴直出，直接把旗杆竖接在脚尖上造成 S-22 脚尖急折。修复在 `drawcompiler.py` 新增 `_lead_starts_along_escape` 守卫并最小修正 `_rail_flag_seat` 分支，配套 `tests/test_p3_rail_stems.py` 5 个回归测试；merge commit `55df44a189a403c7442ba8aed5e9e54d8fee68ad`，L2 `release-374a5ed28e` **passed**。
+4. **Round 3（本轮）**：在上述已修复基线 `55df44a` 上，使用 Lead 离线验证过的三输入文件，在同一既有空页 `2e2aa107ff1f4ba7`（`P18`）重走完整生产链并实测机器两关与原生渲染。
 
-- 上述离线候选虽然 S-20 达标，但同时存在 S-22 脚尖急折（不满足 brief 联合离线硬闸），故**按 brief 规定停止，绝不把离线不过候选落到画布**。
+## 2. 输入与基线核验（Step 0 / Step 1）
 
-## 4. 第 2 轮画布状态与机器两关读数（如实披露：未执行 Round-2 落图）
-- 第 2 轮 `draw plan` / `draw apply`：**未执行**（离线联合闸未过，执行 `r2_solve_offline.py` 失败即退出，不进入锁内落图脚本）。
-- 画布当前状态 = Step B 完成时的状态：测试页 `2e2aa107ff1f4ba7` 经生产 `draw discard` 撤回 Round-1 图元并 `--save` 后，实时 `sch.geometry` census `{parts:0, wires:0, flags:0}`；此后无任何 bridge 写操作（离线 `draw compile` 不连 daemon），未写入任何 11 个既有页 UUID、未新建页、未 kill/restart daemon。
-- 因此本轮**没有**新的 Round-2 Protel2 保存后逐脚读数、负控、lint、P44 或 `p07_r2_native_final.png/.svg`（这些文件不存在，不用 Round-1 旧数冒充）。Round-1 对应读数已在 `round1/` 归档备查。
+- 三输入文件复制自 Lead 本地目录 `E:\boardwise\.tmp_dispatch_1223\p07_r3_offline\`（`circuit.json` / `presentation.json` / `profiles.json`）到 worktree `docs/verification/d2-p07-native/inputs/`。核验结果（完整记录 `r3_input_hashes.json`）：
+  - `partTexts` 不存在（`False`），`textPlacement` 为 `native-attr`；
+  - `userLocks` 精确为 `U1(100,500,rot0)`、`R1(210,500,rot0)`、`R2(270,500,rot0)`；
+  - `circuit.json` 与 `profiles.json` 的 SHA-256 与 R1 `round1/inputs/` 逐字节一致（物理拓扑与已校准符号 profile 未变）。
 
-## 5. `tasks/draw-line.md` 台账处理与给 Integrator 的原位替换文本（Worker 不改热文件）
-- 当前树 `tasks/draw-line.md` 相关原行（供 Integrator 精确匹配，Worker 未改动该文件）：
+| 文件 | SHA-256 | 与历史版本关系 |
+| --- | --- | --- |
+| `inputs/circuit.json` | `c90a1478b49859404aea72c85111be3255673c91ad8a3e1de5df623dc08b8567` | 与 R1 完全一致 |
+| `inputs/presentation.json`（R3） | `5ef4c4dc058dcbee9be0ac0ced4793377a743e6e05fbf772a90b1260ba423db9` | R1 为 `6a62b07682d0…`、R2 为 `fe7056f9c3b3…`；R3 去掉 `partTexts` 并采用修复后 Lead 验证配方 |
+| `inputs/profiles.json` | `179ce9f138955f4bf4744feaaef6301ab74171dd6d4f746ce229bcbd00240e8b` | 与 R1 完全一致（真机已校准 profile） |
+
+- 物理拓扑（源 `CircuitSpec` 网表）：`VCC_5V`（`power`，成员 `U1.1`）、`GND`（`gnd`，成员 `U1.2`/`R2.2`）、`OUT`（`signal`，成员 `U1.3`/`R1.1`）、`MID`（`signal`，成员 `R1.2`/`R2.1`，严格 2 脚）。电源与地一律走旗标，信号网走实线铜连接（0 网络标签）。
+
+## 3. Step 2 活页 preflight 与离线闸
+
+- 活页身份：`doc.open {"uuid":"2e2aa107ff1f4ba7"}` 后轮询 `sys.identity` 确认 `activeDocument.uuid == 2e2aa107ff1f4ba7`、`consistent == True`、焦点工程名 `/test v4`、`projectUuid` 匹配并等 1.2s 再确认。
+- 落图前 census（现读 `sch.geometry`）：Step 2 preflight 前 `{'parts': 0, 'wires': 0, 'flags': 0}`；Step 3 `plan` 前锁内再次现测 `{'parts': 0, 'wires': 0, 'flags': 0}`（两次均 `0/0/0`）。未触发任何 `discard`。
+- `boardwise draw preflight --project "test v4" --page 2e2aa107ff1f4ba7 --json docs/verification/d2-p07-native/r3_preflight.json`（未带 `--page-box`）：`exit=0`，`ok=True`，`pageUuid=2e2aa107ff1f4ba7`，真实 `pageBox = [0.0, 0.0, 1170.0, 825.0]`，`keepouts = [[460.0, 10.0, 1160.0, 190.0]]`（右下标题栏禁地，本图所有器件/线/旗均位于左侧 y≈445–550 区域，远离禁地）。
+- worktree 编译器代码核验：`src/boardwise/engines/drawcompiler.py` 含 `_lead_starts_along_escape`（第 29099 行定义、第 29246 行调用），离线 `compile` 与 `plan` 子进程均设 `PYTHONPATH` 指向本 worktree `src`，运行本 worktree 修复后代码。
+- `draw compile`：`exit=0`，`ok=True`，候选数 `1`（索引 `0`，文件 `cand1.layout.json`/`cand1.svg` 为 1-based 文件名；`plan` 传 `--candidate 0` 与离线选中候选一致）。
+- 离线机器与样式闸汇总（`r3_offline_gate.json` `overallOfflineOK = True`）：
+  - `readability.check`：`hard_violations = []`（0）、`grammar_findings = []`（0）；
+  - 官方 S-22 尺（`test_first_draft_spec_enrichment._axis_expectations` + `test_p3_rail_stems._axis_stem_defects`）：`s22Defects = []`（0 缺陷）；
+  - `min_text_gap = 7.438345900814855`（> 0；SVG 底部 soft metrics 文本读数 `7.43835` 交叉一致）；
+  - `labels` 数量 = `0`（0 网络标签）；
+  - 派生网表 `partitionOK = True`，`wiredPinCount = 7`，`MID` 网成员严格 `['R1.2', 'R2.1']`（`midPrivateOK = True`）；
+  - 其它软读数：`crossings = 0.0`、`bends = 2.0`、`wire_length = 175`。
+
+### 3.1 离线 S-20 位号/值坐标与 SVG `<text>` 交叉核对（`r3_offline_gate.json` `candidates[0].s20`）
+
+坐标系约定：`layout.json` 中 bbox 为原理图 Y-up 的 `[left, bottom, right, top]`（y 越大越靠上）；离线 SVG `<text>` 元素的坐标满足 `y_svg = 828.0 - y_anchor_up` 且 `x` 与 layout 锚点 x 在 0.01 内一致（每件 ref/val 按文本+x 独立匹配校验，`svgMatchToLayoutAnchorOK` 全 True，避免两个同为 `1k` 的值串混淆）。
+
+| 器件（离线 specId） | 本体 bbox（Y-up） | ref 文本 / bbox / 锚点 | 值文本 / bbox / 锚点 | ref 在本体上方 | 值在本体下方 | 靠左（dx 距本体左边） | 旋转 | 重叠 | SVG `<text>` 复核 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `U1` | `[59.5, 479.5, 140.5, 515.5]` | `U1` / `[58.3, 519.5, 67.436, 529.5]` / `[62.868, 524.5]` | `A3144` / `[58.3, 459.5, 78.966, 469.5]` / `[68.633, 464.5]` | `True`（余量 `4.0`） | `True`（余量 `-10.0`） | ref `-1.2` / val `-1.2`（靠左非右列） | ref `0.0` / val `0.0` | 无 | `True` |
+| `R1` | `[199.5, 495.5, 220.5, 504.5]` | `R1` / `[200.0, 505.0, 209.136, 515.0]` / `[204.568, 510.0]` | `1k` / `[200.0, 485.0, 207.549, 495.0]` / `[203.774, 490.0]` | `True`（余量 `0.5`） | `True`（余量 `-0.5`） | ref `0.5` / val `0.5`（靠左非右列） | ref `0.0` / val `0.0` | 无 | `True` |
+| `R2` | `[259.5, 495.5, 280.5, 504.5]` | `R2` / `[260.0, 505.0, 269.136, 515.0]` / `[264.568, 510.0]` | `1k` / `[260.0, 485.0, 267.549, 495.0]` / `[263.774, 490.0]` | `True`（余量 `0.5`） | `True`（余量 `-0.5`） | ref `0.5` / val `0.5`（靠左非右列） | ref `0.0` / val `0.0` | 无 | `True` |
+
+离线选中候选布局 JSON 已存 `docs/verification/d2-p07-native/r3_layout.json`（SHA-256 `78e3fd36bd2c5fca54524c22686f6d73cd1896da3b2dd01c275376550143a4d3`）；离线候选 SVG 存本地 `E:\boardwise\evidence\d2-p07-native\r3_offline_cand.svg`（`11500` bytes，SHA-256 `33f60e6616557e1da61d2e4a9d29017babf319257e971cf646569cb088f1fbb0`）。`textBodyOverlaps` 与 `textTextOverlaps` 均为空数组。
+
+## 4. Step 3 生产 plan → apply（无 `--force`）→ save（`bridge-real` 锁内）
+
+- `draw plan`（`r3_plan_summary.json`、`r3_plan.json`）：`exitCode=0`，`ok=True`，`planTargetPageUuid=2e2aa107ff1f4ba7`（不在 11 禁写页集合内）；`partCount=3`，`wireCount=5`，`flagCount=3`，`attributeMoveCount=0`。
+- `draw apply`（`r3_apply_summary.json`，完整原始报告在本地 `E:\boardwise\evidence\d2-p07-native\r3_apply_raw.json`）：命令 argv 完整记录于 `r3_apply_summary.json`，核心为 `boardwise draw apply docs/verification/d2-p07-native/r3_plan.json --page 2e2aa107ff1f4ba7 --circuit .../inputs/circuit.json --presentation .../inputs/presentation.json --profiles .../inputs/profiles.json --project "test v4" --render <本地 p07_r3_apply_render.png> --json <本地 r3_apply_raw.json>`（**无 `--force`**）。
+  - 读数：`processExitCode=0`，`exitCode=0`，`ok=True`，`outcome="applied"`，`verification.ok=True`，`save.ok=True`；
+  - `save.answered`：`{"saved": true, "savedVerified": false, "hostAnswer": true, "stateReadback": "unavailable"}` → 持久性如实记为 **`saved_unverified`**（宿主回报 `saved=true` 但 `savedVerified=false`、`stateReadback=unavailable`，与 R1 宿主口径一致；保存后已重新 `doc.open` + `sys.identity` 确认焦点在本页并回读到 3 件器件）；
+  - 新增审查发现 `newBySeverity`：`{"ERROR": [], "WARN": [], "INFO": []}`；`forcedWarns=[]`；控制台含 `values 3/3 written · read back and equal` 与 `verify  live ok · canvas ok`；
+  - 审计透明说明：第一次锁内脚本在 `draw apply` 成功并写完 `r3_plan_summary.json`/`r3_apply_summary.json`/`r3_mapping.json` 后，于本地保存 Protel2 哈希时因脚本内函数别名笔误（调用了未定义的 `sha(...)`，common 中定义名为 `sha_bytes(...)`）中断在只读回读阶段。随后**未重跑 `plan` 或 `apply`**，只在 `bridge-real` 锁内运行只读回读与渲染续抓脚本，重新从 `sch.geometry` 现读重建 `r3_mapping.json`，并断言两次映射的 `UniqueId` 完全一致（通过）。整个过程画布位姿/文字/旗位零手改。
+
+### 4.1 页 census before / after 与保存后宿主位号 / UniqueId 映射（`r3_mapping.json`）
+
+- Live `sch.geometry` census：落图前 `0 件 / 0 线 / 0 旗` → 落图保存后 **`3 件 / 5 线 / 3 旗`**（`netlabels` 数 = `0`）。
+
+| specId | 计划位号 | 宿主保存后位号 | UniqueId | primitiveId / record_id | live (X, Y) | rotation / mirror | 位置匹配距离 | 符号（native） |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `U1` | `U15` | `U15` | `gge55` | `98197480e877710b` | `(100, 500)` | `0` / `False`（与计划一致 `True`） | `0.0` | `A3144` |
+| `R1` | `R13` | `R13` | `gge53` | `5d68e668bce41910` | `(210, 500)` | `0` / `False`（与计划一致 `True`） | `0.0` | `0603WAF1001T5E` |
+| `R2` | `R14` | `R14` | `gge54` | `3e9e463d1b2d971c` | `(270, 500)` | `0` / `False`（与计划一致 `True`） | `0.0` | `0603WAF1001T5E` |
+
+Native 旗标实测（`r3_live_readback_summary.json` `netflagsLive`）：`VCC_5V` 旗 `(40, 525)` rot `0`（`Power-5V`），`GND` 旗 `(100, 445)` rot `0` 与 `(320, 475)` rot `0`（`Ground-GND`）；均来自宿主真实库 native symbol，器件符号 `A3144`（SOT-23）与 `0603WAF1001T5E` 为宿主已校准 native profile 落图。
+
+## 5. 保存后逐脚连通回验（机器第 2 关）
+
+### 5.1 Protel2 按本页 Unique ID 过滤逐脚核对（未改动的 `scripts/protel2_audit.py`）
+
+- 实时 `sch.netlist` Protel2 保存于本地 `E:\boardwise\evidence\d2-p07-native\r3_protel2.net`（SHA-256 `af46fd0d76d1b7a628ee786d722da9aa893e8985240fc96c5ea9b975f2e8fba0`；`protelTotalComponentBlocks=55` 为整工程器件块数，`pageComponentCountExpected=3`）。按本页 3 件 `UniqueId`（`gge53/gge54/gge55`）映射到宿主最新位号过滤后核对：
+  - 总体：`ok=True`，`pinPartitionAllOK=True`，`pinCountExpected=7`（逐脚 `partitionOK=True` **7/7**），`netCountOK/netCountExpected = 4/4`，`uniqueIdDesMatch=True`（Protel2 组件段 `Unique ID` 与 live 位号逐一对应），`distinctLiveGroups=4` / `distinctExpectedGroups=4`（4 个独立网络无合并短接），`multiNetPins=0`、`unwiredExpectedPins=0`、`ncTotal=0`。
+
+| 源网 | 类 | Protel2 宿主网名 | 本页期望成员（live 位号） | 本页实测成员 | 缺失 / 多出 | 网名精确相等 | 跨页同网脚处理 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `OUT` | `signal` | `$9N8` | `["R13.1", "U15.3"]` | `["R13.1", "U15.3"]` | `0 / 0` | `None` | 非本页同网脚 0 个按 Unique ID/页归属排除 |
+| `MID` | `signal` | `$9N7` | `["R13.2", "R14.1"]` | `["R13.2", "R14.1"]` | `0 / 0` | `None` | 非本页同网脚 0 个按 Unique ID/页归属排除 |
+| `VCC_5V` | `power` | `VCC_5V` | `["U15.1"]` | `["U15.1"]` | `0 / 0` | `True` | 非本页同网脚 0 个按 Unique ID/页归属排除 |
+| `GND` | `gnd` | `GND` | `["R14.2", "U15.2"]` | `["R14.2", "U15.2"]` | `0 / 0` | `True` | 非本页同网脚 15 个按 Unique ID/页归属排除 |
+
+说明：`OUT`/`MID` 在图面上为连续实线铜连接、无网络标签，宿主在 Protel2 导出中给这两条铜线分配自动网名 `$9N8` / `$9N7`（`namedNetExactMatch=null` 表示不按网名比较而按连通分区与成员核对）；`VCC_5V`/`GND` 经旗标得名，网名精确相等（`true`）。`MID` 严格为 `{R13.2, R14.1}` 两脚，无第三脚。
+
+逐脚 7 行明细（全部 `partitionOK=True`）：
+
+| specPin | livePin | 源网 | Protel2 网名 | 期望 live 组 | partitionOK |
+| --- | --- | --- | --- | --- | --- |
+| `R1.1` | `R13.1` | `OUT` | `$9N8` | `["R13.1", "U15.3"]` | `True` |
+| `U1.3` | `U15.3` | `OUT` | `$9N8` | `["R13.1", "U15.3"]` | `True` |
+| `R1.2` | `R13.2` | `MID` | `$9N7` | `["R13.2", "R14.1"]` | `True` |
+| `R2.1` | `R14.1` | `MID` | `$9N7` | `["R13.2", "R14.1"]` | `True` |
+| `U1.1` | `U15.1` | `VCC_5V` | `VCC_5V` | `["U15.1"]` | `True` |
+| `R2.2` | `R14.2` | `GND` | `GND` | `["R14.2", "U15.2"]` | `True` |
+| `U1.2` | `U15.2` | `GND` | `GND` | `["R14.2", "U15.2"]` | `True` |
+
+### 5.2 错网负控 4 次原始记录（`r3_negative_controls.json`）
+
+未改动的生产对账脚本 `scripts/protel2_audit.py` 通过子进程独立运行 4 次（`clean` → `tamper-expect` → `tamper-protel` → `clean`），`allExpectationsMet = True`，`inputFilesUnchanged = True`（审计前后 `circuit.json`、`r3_protel2.net`、`r3_mapping.json` 的 SHA-256 不变，变异只发生在脚本内存副本）：
+
+1. `clean_initial`（`--mode clean`）：`exitCode = 0`, `ok = true`
+   - 命令：`python -B --mode clean --protel2 E:\boardwise\evidence\d2-p07-native\r3_protel2.net --circuit E:\boardwise\.tmp_wt\d2-p07-r3\docs\verification\d2-p07-native\inputs\circuit.json --mapping E:\boardwise\.tmp_wt\d2-p07-r3\docs\verification\d2-p07-native\r3_mapping.json --out E:\boardwise\evidence\d2-p07-native\r3_pa_clean_initial.json`（解释器 `E:/boardwise/.venv/Scripts/python.exe`）
+   - stdout 原文：`clean: ok=true netsOK=4/4 pinsPartitionOK=7/7 uniqueIdDesMatch=True multiNetPins=0 unwired=0 ncOK=0/0`
+2. `mutate_expect`（`--mode tamper-expect`）：`exitCode = 1`, `ok = false`
+   - 命令：`python -B --mode tamper-expect --protel2 E:\boardwise\evidence\d2-p07-native\r3_protel2.net --circuit E:\boardwise\.tmp_wt\d2-p07-r3\docs\verification\d2-p07-native\inputs\circuit.json --mapping E:\boardwise\.tmp_wt\d2-p07-r3\docs\verification\d2-p07-native\r3_mapping.json --out E:\boardwise\evidence\d2-p07-native\r3_pa_tamper_expect.json`（解释器 `E:/boardwise/.venv/Scripts/python.exe`）
+   - stdout 原文：`tamper-expect: ok=false netsOK=2/4 pinsPartitionOK=3/7 uniqueIdDesMatch=True multiNetPins=0 unwired=0 ncOK=0/0`
+3. `mutate_protel`（`--mode tamper-protel`）：`exitCode = 1`, `ok = false`
+   - 命令：`python -B --mode tamper-protel --protel2 E:\boardwise\evidence\d2-p07-native\r3_protel2.net --circuit E:\boardwise\.tmp_wt\d2-p07-r3\docs\verification\d2-p07-native\inputs\circuit.json --mapping E:\boardwise\.tmp_wt\d2-p07-r3\docs\verification\d2-p07-native\r3_mapping.json --out E:\boardwise\evidence\d2-p07-native\r3_pa_tamper_protel.json`（解释器 `E:/boardwise/.venv/Scripts/python.exe`）
+   - stdout 原文：`tamper-protel: ok=false netsOK=2/4 pinsPartitionOK=3/7 uniqueIdDesMatch=True multiNetPins=0 unwired=0 ncOK=0/0`
+4. `clean_restore`（`--mode clean`）：`exitCode = 0`, `ok = true`
+   - 命令：`python -B --mode clean --protel2 E:\boardwise\evidence\d2-p07-native\r3_protel2.net --circuit E:\boardwise\.tmp_wt\d2-p07-r3\docs\verification\d2-p07-native\inputs\circuit.json --mapping E:\boardwise\.tmp_wt\d2-p07-r3\docs\verification\d2-p07-native\r3_mapping.json --out E:\boardwise\.tmp_wt\d2-p07-r3\docs\verification\d2-p07-native\r3_protel2_audit.json`（解释器 `E:/boardwise/.venv/Scripts/python.exe`）
+   - stdout 原文：`clean: ok=true netsOK=4/4 pinsPartitionOK=7/7 uniqueIdDesMatch=True multiNetPins=0 unwired=0 ncOK=0/0`
+
+输出文件：clean 恢复结果存跟踪文件 `r3_protel2_audit.json`（**未覆盖** R1 根目录既有 `protel2_audit.json`），其余 3 次原始输出 JSON 存本地 `E:\boardwise\evidence\d2-p07-native\` 下 `r3_pa_clean_initial.json`、`r3_pa_tamper_expect.json`、`r3_pa_tamper_protel.json`。两次变异均把通过数打到 `netsOK=2/4`、`pinsPartitionOK=3/7`（`rc=1` 先红），恢复 `clean` 后立即回到 `4/4`、`7/7`（`rc=0` 复绿），证明对账脚本非恒绿。
+
+### 5.3 导出模型 `_parse_archive` 复核与原生 SVG 连通/S-22 复核
+
+- 本地导出工程文件（`sys.get_project_file`，均不 commit）：落图前 `E:\boardwise\evidence\d2-p07-native\r3_export_before_plan.epro2`（SHA-256 `6aab574882004dcba5aaeaee72cced5462ba027afe5af38d6be00e2e0dc45ccd`；Step 2 preflight 前另一份 `r3_export_before_apply.epro2` SHA-256 `535dbc7e48bf19fa7cca7a66b65ea360f655f1d0898ff21adf34736466813631`），落图保存后 `E:\boardwise\evidence\d2-p07-native\r3_live_export_after.epro2`（SHA-256 `7e7d7a430c70fec7716e628cbbe4e9527b47cf2642c0804537ad0267db9bfb6b`）。
+- `_parse_archive` 模型复核（`r3_post_audit.json` `gate2Connectivity.modelAudit`）：按本页 placement 与 `component.props['unique_id']`（注意 `c.uid` 是库符号 UUID 而非实例 `UniqueId`）匹配本页 3 件，`modelInstanceUniqueIdMatchesLiveAll=True`，`modelRecordIdMatchesLivePrimitiveIdAll=True`（模型 `symbol_placements.record_id` 与 live `primitiveId` 逐件一致），`pin_net_keys_match_expected=True`，逐脚分区 **7/7**（`pinPartitionAllOK=True`）。模型网名：`OUT`→`NET1`（成员 `U15.3,R13.1`）、`MID`→`NET2`（成员 `R13.2,R14.1`）、`VCC_5V`→`VCC_5V`、`GND`→`GND`；本页 `flagFacts` 3 条。
+- 原生 `export.render` SVG 铜连通并查集与官方 S-22 尺（`r3_post_audit.json`）：解析 `c_partid="wire"` 的 `<polyline>` 共 `7` 条折线（转 `(x, -y_svg)` 回 Y-up），`crossNetCopperShortCount = 0`（0 跨网短接），`signalSingleCopper` 中 `OUT`/`MID` 均为 `True`（各自单一铜连通域），非正交线段 `0`、交叉点 `0`；原生 S-22 `passCount/pinCount = 7/7`、`defectCount = 0`（`allOK = True`）。
+
+## 6. 11 个既有页零写入与零新增页证据（`r3_census_audit.json`）
+
+- 写入目标白名单约束：`plan.target.pageUuid` 为 `2e2aa107ff1f4ba7`，`draw apply --page` 为 `2e2aa107ff1f4ba7`，所有 `doc.open` / `sch.geometry` / `export.render` 目标均为本任务页；11 个禁写页 UUID 从不作为任何命令目标。
+- 导出模型前后逐页结构指纹对比（`page_model_fingerprints` 对 designator、`record_id`、`part_id`、value/lcsc/mpn、pin 编号、rotation、mirror、unit_count、逐页 pin-net **连接分区**、所有命名网分配、`flag_facts` 证据做 canonical JSON 的 SHA-256）：
+  - `allForbiddenStructuralFingerprintsUnchanged = True`（**11/11 不变**）；
+  - `allForbiddenComponentCountsUnchanged = True`、`allForbiddenFlagCountsUnchanged = True`、`allForbiddenNamedNetAssignmentsUnchanged = True`（命名网分配 diff 全为 0）；
+  - 全工程模型页 UUID 集合：`added=[]`、`removed=[]`，页数 `12 -> 12`；`doc.list` `schematicPages` 前后均为 `12`（不变），`pageUuids` 集合不变（`True`）；
+  - 本任务页 `2e2aa107ff1f4ba7` 前后均在模型页集合中（`allowedTestPagePresentBeforeAndAfter = True`），模型内器件数 `0 -> 3`（唯一发生变化的页）。
+  - **自动编号位移如实披露**：本页 `OUT`/`MID` 为无网络标签实线铜网，导出模型按未命名铜网编号规则占用了 `NET1`/`NET2` 等序号，导致 11 个既有页上共 `74` 个引脚的**原始未命名网标签字符串 `NET<n>` 编号平移**（`totalRawAutoNetNumberLabelShiftedPinCount=74`）。这只是自动编号标签改名位移：**逐脚连接分区（哪些脚连在同一个铜网上）、所有命名网分配、`record_id`/位姿/值均逐字节未变**（由不含自动编号字面名、只含等价连接分区的 `structuralFingerprintSha256` 11/11 完全一致所证明）。此现象与 R1 相同，属导出模型对全工程无名铜网顺序编号的固有行为。
+
+## 7. Step 4 原生最终渲染、`draw lint` 与 P44 诊断
+
+### 7.1 原生 PNG / SVG 精确路径与 SHA-256（供盲测 critic 直接使用）
+
+渲染前已重新 `doc.open` 本任务页、轮询 `sys.identity` 确认 `activeDocument.uuid == 2e2aa107ff1f4ba7` 且 `consistent == True`、等待 1.2s 后再确认，随后调用生产 `export.render`（`format` 为 `png`/`svg`、`scope` 为 `page`、`pageUuid` 为 `2e2aa107ff1f4ba7`）：
+
+| 产物 | 绝对路径（行内代码） | 字节数 | SHA-256 | 校验 |
+| --- | --- | --- | --- | --- |
+| 原生最终 PNG | `E:\boardwise\evidence\d2-p07-native\p07_r3_native_final.png` | `363394` | `0ff183ec397d54832f393e335d16dc7510fcc6afa78065257a53ae30abb38777` | PNG magic `True`，非空；与 `draw apply --render` 图逐字节一致（`True`） |
+| 原生最终 SVG | `E:\boardwise\evidence\d2-p07-native\p07_r3_native_final.svg` | `68066` | `657c98a612c8d0cdcda4469bca2defc874054d56eb415943dc5a6d1dc7ca4533` | 非空有效 SVG（S-22/lint 已解析通过） |
+| apply 阶段渲染 PNG | `E:\boardwise\evidence\d2-p07-native\p07_r3_apply_render.png` | — | `0ff183ec397d54832f393e335d16dc7510fcc6afa78065257a53ae30abb38777` | 与最终 PNG SHA-256 相同 |
+
+跟踪信息文件：`docs/verification/d2-p07-native/r3_render_info.json`。以上 `.png`/`.svg`/`.epro2` 均只存本地，**不入 git**。
+
+### 7.2 `draw lint`（`r3_lint_report.json` / `r3_lint_report_unscoped_fullschematic.json`）
+
+- 命令（离线 replay，给齐 4 个生产输入使各 lint 层无无谓 skip）：`boardwise draw lint --snapshot <本地 r3_lint_snapshot.json> --render <本地 p07_r3_native_final.svg> --bodies <本地 r3_lint_bodies.json> --netlist <网表 JSON> --json <报告 JSON>`。其中 `r3_lint_bodies.json` 来自 live `sch.geometry` 实测 part bboxes（3/3 measured），快照来自保存后 live `sch.geometry`。
+- **本页 Unique ID 过滤网表**（`r3_lint_netlist_page_scoped.json`）：EasyEDA `sch.netlist` 的 `components` 字典键即组件 `Unique ID`，只保留本页 3 个 `UniqueId`（`gge53, gge54, gge55`）对应条目深拷贝，**不改任何 `pinInfoMap.net`**，断言 3 个 `UniqueId` 全部存在于宿主网表中。
+  - 读数：**`ERROR = 0 / WARN = 0 / INFO = 1`**，`skipped = []`（`skippedCount = 0`），`exitCode = 0`、`reportExitCode = 0`（`netlistStats` 见 `r3_post_audit.json` `lintPageScoped.netlistStats`，L12 网表谓词实际运行）。
+  - 唯一 1 条 `INFO`：`L9-board-fill` — `placed content spans 280×80 of the 1170×825 sheet (2.3%) — the layout distribution is worth an eye before the page is called done`（填充率提示，非 ERROR/WARN）。
+- **未过滤整份宿主 EasyEDA 网表对照**（`r3_lint_report_unscoped_fullschematic.json`）：
+  - 读数：**`ERROR = 1 / WARN = 0 / INFO = 1`**，`skipped = []`（`skippedCount = 0`），`exitCode` 非零（因 1 条 ERROR，如实记录于报告 JSON）。
+  - 差异来源解释：未过滤网表包含 `Schematic2` 其它既有页的器件，L12 对网表内全部组件做检查，命中既有页 `ebcec80076a7659e`（属于 11 个禁写既有页之一）上的连接器 `JCAM501`（`unique_id=gge7`，非本任务页器件）：`netlist: JCAM501 puts pins 13 and 21 both on net GND — its pins are all the passive numeric shape, so two ends on one net is still a part shorted to itself`。该 ERROR 与 R1 未过滤网表报告的 `JCAM501` ERROR 完全相同，属其它既有页既有状态；本页 3 件器件无 ERROR。
+
+### 7.3 P44 四条功能关系诊断数（`r3_p44_report.json`，非机械阈）
+
+非机械阈说明：P44 四条均为功能关系诊断读数，**不设 30–65 等机械阈值裁决**（`docs/draw.md` §Baseline 与 `boardwise-draw` §5B/§5C 明确机器读数不能替代逐岛视觉，P1–P4 官方状态均为 `unverified` 而非 pass/fail 阈值判定）。
+
+官方 `draw compile` stdout P44 相关行原文：
 
 ```text
-L16: - **当前编译链真实读数**：P07 声明型内联与上游 opt-in `enrich_auto_first_draft` 已在 `main`（离线原尺 `P01–P08` + `hiddenA` 显式声明 15/15 过尺；`P07_chain` 裸输入引擎仍 abstain）；归档光耦离线 `ok=True`（电源旗 profile 已补、`native-attr` 文字可消 grammar），但**整页原生落图三关未做**；MCU 脚映射经 D3 只读侦察裁定：068I/717A 实际资产为 STM32G431RBT6(C431633)，`BOOT0_N` 接 `U1.12(PA0)` 属源网表脚功能冲突而非解析器 bug（证据 `docs/verification/d3-mcu-pinmap/REPORT.md`）；原设计应改接 61 还是改网名仍待确认。
-L17: - **候选与 WIP 状态（本地 `main`，未 push）**：D1 受控模块 `src/boardwise/engines/eprj3gen.py`、D3 只读侦察证据、D4 `boardwise_draw_workflow` 工作流与 `tools.guard` 前置闸已合入本地 `main`（L2 `release-4621ee418f` 通过，未 push）；D4 原 WIP 分支 `wip/dsh-draw-workflow-unfinished` 保留未删（其有效改动已移植修复合入），`wip/drawapply-carrier-legs-untested` 仍未合入未动。D1 本批交付受控模块（未接 CLI、未跑官方 `format validate` 与原生三关）；D2 光耦/P07 原生整页三关仍未做（须授权 `test v4` 空页与在线配对）；700AO/P7 未验收锚与「新自动整页须逐案批准」边界不变；不承诺跨题型模板换皮泛化。
-L95: 1. **自动首稿追平（068D，第一优先）**：候选 A `P07_chain` 的串联内联 U 形绕行（`bends=3`）与候选 B 归档光耦自动首稿的 SIG 标签框偏离锚点 / VCC 缺电源旗 / 值框贴压本体 REFUSE，按排期二选一先派；按 068D 先验普通电路的默认画法与局部修改，再验 19 件反激图，MUST 保留显式小核心、直接接地附件、附件回流直出与正对脚排字避让的现有边界，不把它们外推成任意电路自动通过。
-L108: 1. **自动首稿追平（068D，先派）**：按排期在候选 A（`P07_chain` 串联内联 U 形绕行 `bends=3`）与候选 B（归档光耦 SIG 标签框偏离锚点 / VCC 缺电源旗 / 值框贴压本体 REFUSE）中二选一先派；按 [068D](draw_lightweight_068.md) 的顺序，普通电路默认画法 → 局部修改 → 反激 19 件，每个候选都要有来源摘要、逐脚与独立视觉分开的记录。
+  delivery: UNVERIFIED — route automatic, visual review required (single-module candidate 0; compile ok is not an acceptance)
+  P44-P1 unverified: host-pin groups — 3 part(s), 5 segment(s), flags GND=2, VCC_5V=1; counts cannot prove a functional group
+  P44-P2 unverified: flag clusters — flags GND=2, VCC_5V=1, 0 labelled net(s); counts cannot prove co-membership
+  P44-P3 unverified: 5 segment(s), path 175, direct 175, max excess 0 (VCC_5V segment 0); a necessary detour is not a gratuitous one
+  P44-P4 unverified: origin span [170, 0] over 3 part(s); diagnostic, not a threshold
 ```
 
-- 给 Integrator 的 P07 行原位替换建议（P07 状态必须如实从「已落/待视觉」回退或标注为「R1 S-20 判废已撤、R2 离线联合闸未过未落，停止待裁决」，光耦 `b143ade` 状态与读数本批未动、请保持原记录或仅注明与 P07 行不混淆）：
+- **P1（离宿主脚距离）**：官方 `status=unverified`，counts `{"parts": 3, "segments": 5, "labels": 0, "powerSymbols": 3, "flagsByNet": {"GND": 2, "VCC_5V": 1}}`。live 脚尖欧氏距离诊断：`R1.1`（宿主 `R13.1`）到 `U1.3`（宿主 `U15.3`）脚尖距离 `40.0`，`R1` 本体原点到 `U1.3` 脚尖 `60.0`，`R1.2` 到 `R2.1` 脚尖 `20.0`（未套用已退役的 30–65 机械体距阈）。
+- **P2（旗域同形）**：官方 `status=unverified`，counts `{"flagsByNet": {"GND": 2, "VCC_5V": 1}, "labelledPartsByNet": {}}`。live 旗域同形：`VCC_5V` 1 旗全为 `Power-5V` rot `0`（`uniformSymbolName=True`）；`GND` 2 旗全为 `Ground-GND` rot `0`（`uniformSymbolName=True`），符号字形与朝向各自统一，无全板母线、无网络标签。
+- **P3（无绕行）**：官方 `status=unverified`，`path 175, direct 175, max excess 0`（`VCC_5V segment 0`）。live 读数：layout 各网段数 `{"VCC_5V": 1, "MID": 1, "OUT": 1, "GND": 2}`，layout 各网实画长 `{"GND": 80.0, "MID": 20.0, "OUT": 40.0, "VCC_5V": 35.0}`，各网弯折数 `{"GND": 1, "MID": 0, "OUT": 0, "VCC_5V": 1}`（`OUT` 40 长 0 弯，`MID` 20 长 0 弯直线共线干路，`VCC_5V` 35 长 1 弯先左直出再向上；`GND` 两段 layout 折线合计 80 长、弯折合计 1，具体为 `U1.2` 脚尖 `(100,470)` 直下 `(100,445)` 长 25（0 弯）与 `R2.2` 脚尖 `(290,500)` 先向右沿脚尖轴直出 30 到 `(320,500)` 再向下 25 到 `(320,475)` 长 55（1 弯）——水平出脚先直出 30 再折向旗标，正是本轮 `_rail_flag_seat` 修复消除脚尖急折的效果）；SVG 非正交边 `0`、交叉点 `0`、跨网短接 `0`、S-22 缺陷 `0`。
+- **P4（岛的两维跨度）**：官方 `status=unverified`（stdout `origin span [170, 0] over 3 part(s)`）。live 读数：`originSpanX=170`、`originSpanY=0`，三件原点 `[[100, 500], [210, 500], [270, 500]]`（同一行水平排列，diagnostic only）。
 
-```text
-P07（D2 第二模块，物理电路 `partTexts` 根因修正批）：第 1 轮落 `test v4` 自建页 `2e2aa107ff1f4ba7`（`bc08556`，证据 `docs/verification/d2-p07-native/round1/`）机器两关过但独立 critic 以 S-20 [硬]（`partTexts` 覆盖默认字位）判 `VERDICT: FAIL`；第 2 轮已在 `bridge-real` 锁内用生产 `draw discard`（无 `--force`，exit 0）将该页撤回并保存至 census `0/0/0`，随后离线去 `partTexts` 编译发现 R0603 在 S-20 原生字锚姿态（水平脚）下 GND 旗被 `_place_flag` 直落 25 导致 S-22 脚尖急折，多轮最小 `userLocks`/`sidePreferences` 调整未同时过 S-20+S-22，按纪律停止未落画布（页当前为空页 `2e2aa107ff1f4ba7`，证据 `docs/verification/d2-p07-native/REPORT.md` 与 `r2_*`），P07 记为**未验收/阻塞待裁决**（非已落通过）。光耦 `b143ade` 行不受本批影响、保持其原有状态与证据路径不变。
+## 8. 记账类型（`accounting`）
+
+- 记账类型：**`automatic`** —— 准确口径为 **`automatic`（上游显式声明后的自动编译落图）**：agent 在上游 `PresentationSpec` 显式给出 `mainPaths`（`U1 —OUT— R1 —MID— R2`）、`userLocks`（`U1(100,500,0)`、`R1(210,500,0)`、`R2(270,500,0)`）、`flagShareGroups`（`GND` 下 `U1.2` 与 `R2.2` 各自本地旗分组）、`textPlacement="native-attr"`、`labelPolicy.highFanout="wire"`（不含 `partTexts`），随后由现有生产编译器自动摆旗、选路径、生成文字位置并经 `preflight → compile → plan → apply` 落图。
+- 按 `boardwise-draw` §0A.4 与 §5B 要求如实声明：这**不是**零声明裸 `draw propose` 默认能力，也不是 `reference-replay`；落图后位姿/文字/旗位**零画布手调**（`attributeMoveCount=0`，未调用受守卫 ATTR 位姿微调接口），因此不是 `agent-adjusted`。
+
+## 9. 台账原位更新建议（供 Integrator 合入时定稿，本 worker 不修改热文件）
+
+`tasks/review-line.md` 第 63 行**不需要动**（本批只涉及绘制线 D2，审查线内容与台账无变化）。
+
+`tasks/draw-line.md` 第 16–17 行（当前两行分别为 `- **当前编译链真实读数**：…` 与 `- **候选与 WIP 状态（本地 main，未 push）**：…`）的**精确原位替换全文**如下（Gate 3 最终结论由主代理按全新盲测 critic 与亲看结果定稿；若 Gate 3 已过，将末尾 Gate 3 待裁决句替换为通过结论即可）：
+
+```markdown
+- **当前编译链真实读数**：P07 声明型内联与上游 opt-in `enrich_auto_first_draft` 已在 `main`（离线原尺 `P01–P08` + `hiddenA` 显式声明 15/15 过尺；`P07_chain` 裸输入引擎仍 abstain）；`_rail_flag_seat` 水平出脚脚尖急折 S-22 缺口已由 `_lead_starts_along_escape` 守卫修复合入本地 `main`（merge `55df44a`，L2 `release-374a5ed28e` passed），P07 在 `test v4` 既有页 `2e2aa107ff1f4ba7`（`P18`）第 3 轮原生落图机器两关通过（S-22/S-20 离线双过、`min_text_gap=7.43835`、`apply ok=True` 无 `--force`、Protel2 与导出模型 `7/7`、错网负控 `0/1/1/0`、lint `0E/0W/1I skipped=[]`、11 既有页零写入，详见 `docs/verification/d2-p07-native/REPORT.md`），Gate 3 以独立 critic 与主代理亲看裁决为准（由主代理填入最终结论）；MCU 脚映射经 D3 只读侦察裁定：068I/717A 实际资产为 STM32G431RBT6(C431633)，`BOOT0_N` 接 `U1.12(PA0)` 属源网表脚功能冲突而非解析器 bug（证据 `docs/verification/d3-mcu-pinmap/REPORT.md`），原设计应改接 61 还是改网名仍待确认。
+- **候选与 WIP 状态（本地 `main`，未 push）**：D1 受控模块 `src/boardwise/engines/eprj3gen.py`、D3 只读侦察证据、D4 `boardwise_draw_workflow` 工作流与 `tools.guard` 前置闸已合入本地 `main`（L2 `release-4621ee418f` 通过，未 push）；D4 原 WIP 分支 `wip/dsh-draw-workflow-unfinished` 保留未删（其有效改动已移植修复合入），`wip/drawapply-carrier-legs-untested` 仍未合入未动。D1 本批交付受控模块（未接 CLI、未跑官方 `format validate` 与原生三关）；D2 中 6 件隔离光耦已在 commit `b143ade` 三关全过（证据 `docs/verification/parity-isolated-opto-1223/`，独立视觉 PASS、14/14 脚、错网变异过），P07 R3 机器两关与原生渲染已完成（`automatic` 上游显式声明后自动编译、零画布手调），Gate 3 独立视觉结论待主代理按盲测 critic 与亲看定稿（定稿前不写成 P07 三关全过）；700AO/P7 未验收锚与「新自动整页须逐案批准」边界不变；不承诺跨题型模板换皮泛化。
 ```
 
-## 6. 下一步最小动作建议（交给主代理 / Lead 裁决）
-1. 离线联合闸缺口在引擎路由层：`R0603` S-20 左上/左下原生字锚姿态下 GND 脚水平，而 `_place_flag` 对水平 GND 脚优先返回 0 水平段的直落 25 竖线（`test_p3_rail_stems` S-22 判脚尖急折）。这需要主代理决定走 shared-platform / 引擎小批修正 `_place_flag`（使水平脚默认优先 `_flag_pin_lead` 或 pin escape 直出梯级，并配变异先红测试）或在 `boardwise-draw` SOP 明确裁决——**Worker 不得自行改 `src/`、放宽 S-22 或手调画布**。
-2. 引擎修复合入后，可直接复用本批空页 `2e2aa107ff1f4ba7`（先确认 census 仍 `0/0/0`）、已校准 `profiles.json` 与 `scripts/r2_solve_offline.py` 离线闸，通过后重走锁内 plan/apply、Protel2 正负控、lint/P44、原生渲染与全新盲测 critic。
+## 10. 复算入口与残余风险
 
-Gate 3 视觉待全新盲测独立 critic 与主代理亲看裁决，本 builder 不代签
+- 关键跟踪证据文件（均在 `docs/verification/d2-p07-native/` 下）：`r3_preflight.json`、`r3_census_before.json`、`r3_compile_report.json`、`r3_offline_gate.json`、`r3_layout.json`、`r3_plan.json`、`r3_plan_summary.json`、`r3_apply_summary.json`、`r3_mapping.json`、`r3_protel2_audit.json`、`r3_negative_controls.json`、`r3_census_audit.json`、`r3_lint_netlist_page_scoped.json`、`r3_lint_report.json`、`r3_lint_report_unscoped_fullschematic.json`、`r3_p44_report.json`、`r3_post_audit.json`、`r3_render_info.json`、`r3_live_readback_summary.json`、`r3_bridge_readback.json`、`r3_input_hashes.json`，以及 `round2/`（`REPORT_R2.md`、`inputs_presentation.json`、`SHA256SUMS.json`）。
+- 主代理 / critic 可复算命令（离线）：设置 `PYTHONPATH` 指向仓库 `src` 后运行 `python docs/verification/d2-p07-native/scripts/protel2_audit.py --mode clean --protel2 E:/boardwise/evidence/d2-p07-native/r3_protel2.net --circuit docs/verification/d2-p07-native/inputs/circuit.json --mapping docs/verification/d2-p07-native/r3_mapping.json --out <临时输出.json>`（期望 `rc=0`、stdout `clean: ok=true netsOK=4/4 pinsPartitionOK=7/7 uniqueIdDesMatch=True multiNetPins=0 unwired=0 ncOK=0/0`）；换 `--mode tamper-expect` / `--mode tamper-protel` 并写不同 `--out` 临时路径复算负控（期望 `rc=1`）。
+- 残余风险：
+  1. `save.answered.savedVerified=false`（持久性记 `saved_unverified`），但保存后重开焦点回读、Protel2 网表、`.epro2` 导出模型与 PNG/SVG 均一致反映本页 3 件新图元，11 个既有页零改动。
+  2. `draw lint` 页级 `L9-board-fill` 1 条 `INFO`（2.3% 填充率）与未过滤网表来自既有页 `ebcec80076a7659e` 的 `JCAM501` `ERROR` 均属既有生产规则口径，已如实分列、未掩藏未删改。
+  3. 落图为单组 3 件 P07 最小电路（`U1`/`R1`/`R2`）在整页 `A4` 图幅上的局部左中排布，不代表跨题型整页泛化能力；`U1.2` 竖脚的 `GND` 脚名由 native 符号自身竖排绘制（native symbol art 固有属性，非本批添加文字）。
+  4. Gate 3 视觉关按 `boardwise-draw` §5B 必须由全新盲测独立 critic 与主代理亲看裁决，本报告不作视觉通过声明。
+
+Gate 3 独立视觉结论由主代理填入，本 builder 不代签

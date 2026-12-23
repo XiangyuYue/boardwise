@@ -1,0 +1,76 @@
+{
+  "ok": true,
+  "pageUuid": "2e2aa107ff1f4ba7",
+  "forceUsed": false,
+  "discardUsed": false,
+  "newPageCreated": false,
+  "note": "plan and apply already succeeded in first lock run (see r3_plan_summary.json and r3_apply_summary.json); this run only repeats post-save read-only captures and final native renders after a local NameError on sha() helper alias",
+  "captureResumedAfterLocalNameErrorOnly": true,
+  "startedAt": 1798028735.269997,
+  "schematicPagesAfter": 12,
+  "pageUuidsAfter": [
+    "2e2aa107ff1f4ba7",
+    "4b4a637a79066b0d",
+    "4de22e20fbe52bcb",
+    "77e062b7f4aa9113",
+    "a421cf35fc570343",
+    "ae45e482ff90bcee",
+    "d67cc69a7e0c0a1e",
+    "d87d88fe7344edee",
+    "e324a56e98e5a653",
+    "e8516dcaf2bf1d34",
+    "e980ada0cfac9755",
+    "ebcec80076a7659e"
+  ],
+  "plan": {
+    "exitCode": 0,
+    "ok": true,
+    "planTargetPageUuid": "2e2aa107ff1f4ba7",
+    "partCount": 3,
+    "wireCount": 5,
+    "flagCount": 3,
+    "attributeMoveCount": 0
+  },
+  "apply": {
+    "processExitCode": 0,
+    "exitCode": 0,
+    "ok": true,
+    "outcome": "applied",
+    "verificationOk": true,
+    "saveOk": true
+  },
+  "applySaveBlock": {
+    "ok": true,
+    "answered": {
+      "saved": true,
+      "savedVerified": false,
+      "hostAnswer": true,
+      "stateReadback": "unavailable"
+    }
+  },
+  "identityAfterSave": {
+    "activeUuid": "2e2aa107ff1f4ba7",
+    "consistent": true,
+    "projectUuid": "1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b",
+    "projectName": "/test v4"
+  },
+  "censusBeforePlanLiveGeometry": {
+    "parts": 0,
+    "wires": 0,
+    "flags": 0
+  },
+  "censusAfterApplyLiveGeometry": {
+    "parts": 3,
+    "wires": 5,
+    "flags": 3
+  },
+  "protel2Path": "E:\\boardwise\\evidence\\d2-p07-native\\r3_protel2.net",
+  "protel2Sha256": "589e8118024bd22f634450a41a6b9907e103f81be6efb752e3a0763ce1702537",
+  "identityBeforeFinalRender": {
+    "activeUuid": "2e2aa107ff1f4ba7",
+    "consistent": true
+  },
+  "exportBeforePlanSha256": "6aab574882004dcba5aaeaee72cced5462ba027afe5af38d6be00e2e0dc45ccd",
+  "exportAfterSha256": "7e7d7a430c70fec7716e628cbbe4e9527b47cf2642c0804537ad0267db9bfb6b",
+  "accounting": "automatic"
+}

@@ -1,0 +1,63 @@
+{
+  "argv": [
+    "boardwise",
+    "draw",
+    "plan",
+    "--circuit",
+    "E:\\boardwise\\.tmp_wt\\d2-p07-r3\\docs\\verification\\d2-p07-native\\inputs\\circuit.json",
+    "--presentation",
+    "E:\\boardwise\\.tmp_wt\\d2-p07-r3\\docs\\verification\\d2-p07-native\\inputs\\presentation.json",
+    "--profiles",
+    "E:\\boardwise\\.tmp_wt\\d2-p07-r3\\docs\\verification\\d2-p07-native\\inputs\\profiles.json",
+    "--preflight",
+    "E:\\boardwise\\.tmp_wt\\d2-p07-r3\\docs\\verification\\d2-p07-native\\r3_preflight.json",
+    "--candidate",
+    "0",
+    "--page",
+    "2e2aa107ff1f4ba7",
+    "--project",
+    "test v4",
+    "--lcsc",
+    "U1=C18221460",
+    "--lcsc",
+    "R1=C21190",
+    "--lcsc",
+    "R2=C21190",
+    "--out",
+    "E:\\boardwise\\.tmp_wt\\d2-p07-r3\\docs\\verification\\d2-p07-native\\r3_plan.json",
+    "--json",
+    "E:\\boardwise\\evidence\\d2-p07-native\\r3_plan_result.json"
+  ],
+  "exitCode": 0,
+  "ok": true,
+  "planTargetPageUuid": "2e2aa107ff1f4ba7",
+  "partCount": 3,
+  "wireCount": 5,
+  "flagCount": 3,
+  "attributeMoveCount": 0,
+  "plannedParts": [
+    {
+      "specId": "R1",
+      "designator": "R13",
+      "x": 210.0,
+      "y": 500.0,
+      "rotation": 0.0
+    },
+    {
+      "specId": "R2",
+      "designator": "R14",
+      "x": 270.0,
+      "y": 500.0,
+      "rotation": 0.0
+    },
+    {
+      "specId": "U1",
+      "designator": "U15",
+      "x": 100.0,
+      "y": 500.0,
+      "rotation": 0.0
+    }
+  ],
+  "stdoutTail": "bd9…\n  3 part(s), 5 wire(s), 3 flag(s), 7 island row(s)\n  part    R13  R1   1k       R0603          C21190   at (210, 500) rot 0  pins 1(-20,+0), 2(+20,+0)\n  part    R14  R2   1k       R0603          C21190   at (270, 500) rot 0  pins 1(-20,+0), 2(+20,+0)\n  part    U15  U1   A3144    HALL           C18221460 at (100, 500) rot 0  pins 1(-50,+0), 2(+0,-30), 3(+50,+0)\n  wire    VCC_5V   (50, 500) → (40, 500) → (40, 525)  from U1.1\n  wire    MID      (230, 500) → (250, 500)  from R1.2\n  wire    OUT      (150, 500) → (190, 500)  from U1.3\n  wire    GND      (290, 500) → (320, 500) → (320, 475)  from R2.2\n  wire    GND      (100, 470) → (100, 445)  from U1.2\n  flag    Power  VCC_5V   PWR-VCC_5V at (40, 525)\n  flag    Ground GND      PWR-GND    at (320, 475)\n  flag    Ground GND      PWR-GND    at (100, 445)\n  note: the layout is 053 stage B's candidate 0 (3515d02bdfa8…)\n  note: the designator pool is empty (offline)\n  note: 6 text box(es) in the layout are the editor's own annotations (designator and value are drawn by the host when a part is placed); C1 places no text primitive, so the drawn text is the host's\n  pool    the page (0 designator(s)) ∪ the project export (100 more)\n  census  page 2e2aa107ff1f4ba7 · 0 part(s), 0 wire(s), 0 flag(s) · 5189521c9b79…\n  note: S-01: the sheet is the one `draw preflight` proved — Width 1170 x Height 825 = box 0,0,1170,825, page 2e2aa107ff1f4ba7 (project 1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b), report E:\\boardwise\\.tmp_wt\\d2-p07-r3\\docs\\verification\\d2-p07-native\\r3_preflight.json (sha256 1980537ba17e…)\nboardwise draw plan: 3 part(s), 5 wire(s), 3 flag(s); already-applied is decided by the plan's own postconditions at apply time\n  wrote E:\\boardwise\\.tmp_wt\\d2-p07-r3\\docs\\verification\\d2-p07-native\\r3_plan.json\n",
+  "stderrTail": ""
+}

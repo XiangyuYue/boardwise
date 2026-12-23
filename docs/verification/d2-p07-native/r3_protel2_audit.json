@@ -1,0 +1,276 @@
+{
+  "mode": "clean",
+  "ok": true,
+  "notes": [],
+  "protelSha256": "af46fd0d76d1b7a628ee786d722da9aa893e8985240fc96c5ea9b975f2e8fba0",
+  "protelTotalComponentBlocks": 55,
+  "protelTotalNetBlocks": 50,
+  "pageComponentCountExpected": 3,
+  "uniqueIdDesMatch": true,
+  "uidMappedDesignators": [
+    "R13",
+    "R14",
+    "U15"
+  ],
+  "missingUniqueIdsInProtel": [],
+  "netCountExpected": 4,
+  "netCountOK": 4,
+  "pinCountExpected": 7,
+  "pinPartitionAllOK": 7,
+  "netChecks": [
+    {
+      "srcNet": "OUT",
+      "srcNetClass": "signal",
+      "expectedLiveGroup": [
+        "R13.1",
+        "U15.3"
+      ],
+      "candidateLiveNetNames": [
+        "$9N8"
+      ],
+      "liveNetName": "$9N8",
+      "pageMembersOnChosenNet": [
+        "R13.1",
+        "U15.3"
+      ],
+      "missingOnPage": [],
+      "extraOnPage": [],
+      "namedNetExactMatch": null,
+      "nonPageMembersOnSameProtelNet": [],
+      "ok": true,
+      "pins": [
+        {
+          "specPin": "R1.1",
+          "livePin": "R13.1",
+          "inExpectedNetBlock": true,
+          "inOnlyThisNetOnPage": true
+        },
+        {
+          "specPin": "U1.3",
+          "livePin": "U15.3",
+          "inExpectedNetBlock": true,
+          "inOnlyThisNetOnPage": true
+        }
+      ]
+    },
+    {
+      "srcNet": "MID",
+      "srcNetClass": "signal",
+      "expectedLiveGroup": [
+        "R13.2",
+        "R14.1"
+      ],
+      "candidateLiveNetNames": [
+        "$9N7"
+      ],
+      "liveNetName": "$9N7",
+      "pageMembersOnChosenNet": [
+        "R13.2",
+        "R14.1"
+      ],
+      "missingOnPage": [],
+      "extraOnPage": [],
+      "namedNetExactMatch": null,
+      "nonPageMembersOnSameProtelNet": [],
+      "ok": true,
+      "pins": [
+        {
+          "specPin": "R1.2",
+          "livePin": "R13.2",
+          "inExpectedNetBlock": true,
+          "inOnlyThisNetOnPage": true
+        },
+        {
+          "specPin": "R2.1",
+          "livePin": "R14.1",
+          "inExpectedNetBlock": true,
+          "inOnlyThisNetOnPage": true
+        }
+      ]
+    },
+    {
+      "srcNet": "VCC_5V",
+      "srcNetClass": "power",
+      "expectedLiveGroup": [
+        "U15.1"
+      ],
+      "candidateLiveNetNames": [
+        "VCC_5V"
+      ],
+      "liveNetName": "VCC_5V",
+      "pageMembersOnChosenNet": [
+        "U15.1"
+      ],
+      "missingOnPage": [],
+      "extraOnPage": [],
+      "namedNetExactMatch": true,
+      "nonPageMembersOnSameProtelNet": [],
+      "ok": true,
+      "pins": [
+        {
+          "specPin": "U1.1",
+          "livePin": "U15.1",
+          "inExpectedNetBlock": true,
+          "inOnlyThisNetOnPage": true
+        }
+      ]
+    },
+    {
+      "srcNet": "GND",
+      "srcNetClass": "gnd",
+      "expectedLiveGroup": [
+        "R14.2",
+        "U15.2"
+      ],
+      "candidateLiveNetNames": [
+        "GND"
+      ],
+      "liveNetName": "GND",
+      "pageMembersOnChosenNet": [
+        "R14.2",
+        "U15.2"
+      ],
+      "missingOnPage": [],
+      "extraOnPage": [],
+      "namedNetExactMatch": true,
+      "nonPageMembersOnSameProtelNet": [
+        "CCAM501.2",
+        "CVBUS501.2",
+        "JBAT501.2",
+        "JCAM501.13",
+        "JCAM501.21",
+        "RBATG501.2",
+        "RCC501.2",
+        "RCC502.2",
+        "RUSBG501.2",
+        "USB501.1",
+        "USB501.2",
+        "USB501.3",
+        "USB501.4",
+        "USB501.A1B12",
+        "USB501.B1A12"
+      ],
+      "ok": true,
+      "pins": [
+        {
+          "specPin": "R2.2",
+          "livePin": "R14.2",
+          "inExpectedNetBlock": true,
+          "inOnlyThisNetOnPage": true
+        },
+        {
+          "specPin": "U1.2",
+          "livePin": "U15.2",
+          "inExpectedNetBlock": true,
+          "inOnlyThisNetOnPage": true
+        }
+      ]
+    }
+  ],
+  "pinRows": [
+    {
+      "specPin": "R1.1",
+      "livePin": "R13.1",
+      "srcNet": "OUT",
+      "protelNetName": "$9N8",
+      "expectedLiveGroup": [
+        "R13.1",
+        "U15.3"
+      ],
+      "partitionOK": true
+    },
+    {
+      "specPin": "U1.3",
+      "livePin": "U15.3",
+      "srcNet": "OUT",
+      "protelNetName": "$9N8",
+      "expectedLiveGroup": [
+        "R13.1",
+        "U15.3"
+      ],
+      "partitionOK": true
+    },
+    {
+      "specPin": "R1.2",
+      "livePin": "R13.2",
+      "srcNet": "MID",
+      "protelNetName": "$9N7",
+      "expectedLiveGroup": [
+        "R13.2",
+        "R14.1"
+      ],
+      "partitionOK": true
+    },
+    {
+      "specPin": "R2.1",
+      "livePin": "R14.1",
+      "srcNet": "MID",
+      "protelNetName": "$9N7",
+      "expectedLiveGroup": [
+        "R13.2",
+        "R14.1"
+      ],
+      "partitionOK": true
+    },
+    {
+      "specPin": "U1.1",
+      "livePin": "U15.1",
+      "srcNet": "VCC_5V",
+      "protelNetName": "VCC_5V",
+      "expectedLiveGroup": [
+        "U15.1"
+      ],
+      "partitionOK": true
+    },
+    {
+      "specPin": "R2.2",
+      "livePin": "R14.2",
+      "srcNet": "GND",
+      "protelNetName": "GND",
+      "expectedLiveGroup": [
+        "R14.2",
+        "U15.2"
+      ],
+      "partitionOK": true
+    },
+    {
+      "specPin": "U1.2",
+      "livePin": "U15.2",
+      "srcNet": "GND",
+      "protelNetName": "GND",
+      "expectedLiveGroup": [
+        "R14.2",
+        "U15.2"
+      ],
+      "partitionOK": true
+    }
+  ],
+  "distinctLiveGroups": 4,
+  "distinctExpectedGroups": 4,
+  "partitionDistinct": true,
+  "multiNetPins": [],
+  "unwiredExpectedPins": [],
+  "ncTotal": 0,
+  "ncOK": 0,
+  "ncBad": [],
+  "ncRows": [],
+  "nonPageMembersOnSameProtelNets": {
+    "GND": [
+      "CCAM501.2",
+      "CVBUS501.2",
+      "JBAT501.2",
+      "JCAM501.13",
+      "JCAM501.21",
+      "RBATG501.2",
+      "RCC501.2",
+      "RCC502.2",
+      "RUSBG501.2",
+      "USB501.1",
+      "USB501.2",
+      "USB501.3",
+      "USB501.4",
+      "USB501.A1B12",
+      "USB501.B1A12"
+    ]
+  }
+}

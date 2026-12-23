@@ -1,0 +1,794 @@
+{
+  "ok": true,
+  "pageUuid": "2e2aa107ff1f4ba7",
+  "projectName": "/test v4",
+  "preflight": {
+    "ok": true,
+    "pageBox": [
+      0.0,
+      0.0,
+      1170.0,
+      825.0
+    ],
+    "keepouts": [
+      [
+        460.0,
+        10.0,
+        1160.0,
+        190.0
+      ]
+    ]
+  },
+  "compile": {
+    "ok": true,
+    "selectedCandidateIndex": 0,
+    "hardViolations": 0,
+    "grammarFindings": 0,
+    "s22Defects": 0,
+    "minTextGap": 7.438345900814855,
+    "labelsCount": 0,
+    "s20OK": true
+  },
+  "bridgePlanApply": {
+    "plan": {
+      "exitCode": 0,
+      "ok": true,
+      "planTargetPageUuid": "2e2aa107ff1f4ba7",
+      "partCount": 3,
+      "wireCount": 5,
+      "flagCount": 3,
+      "attributeMoveCount": 0
+    },
+    "apply": {
+      "processExitCode": 0,
+      "exitCode": 0,
+      "ok": true,
+      "outcome": "applied",
+      "verificationOk": true,
+      "saveOk": true
+    },
+    "censusBefore": {
+      "parts": 0,
+      "wires": 0,
+      "flags": 0
+    },
+    "censusAfter": {
+      "parts": 3,
+      "wires": 5,
+      "flags": 3
+    },
+    "save": {
+      "ok": true,
+      "answered": {
+        "saved": true,
+        "savedVerified": false,
+        "hostAnswer": true,
+        "stateReadback": "unavailable"
+      }
+    }
+  },
+  "gate2Connectivity": {
+    "protel2Ok": true,
+    "pinPartitionAllOK": 7,
+    "pinPassCount": 7,
+    "pinCountExpected": 7,
+    "netCountOK": 4,
+    "netCountExpected": 4,
+    "uniqueIdDesMatch": true,
+    "ncAllMet": true,
+    "ncExitPattern": [
+      0,
+      1,
+      1,
+      0
+    ],
+    "modelPinPartitionAllOK": true,
+    "modelPinPassCount": 7,
+    "modelPinCountExpected": 7,
+    "modelUidMatchesLiveUniqueId": false,
+    "crossNetCopperShortCount": 0,
+    "signalSingleCopper": {
+      "OUT": true,
+      "MID": true
+    },
+    "modelAudit": {
+      "matchedComponentCount": 3,
+      "placementRowsOnPage": 3,
+      "pinCount": 7,
+      "passPinCount": 7,
+      "pinPartitionAllOK": true,
+      "pin_net_keys_match_expected": true,
+      "components": [
+        {
+          "specId": "R1",
+          "liveDesignator": "R13",
+          "expectedUniqueId": "gge53",
+          "lcsc": "C21190",
+          "value": "1k",
+          "pinCount": 2,
+          "modelInstanceUniqueId": "gge53",
+          "instanceUniqueIdMatchesLive": true,
+          "modelLibrarySymbolUuid": "9f5631281bfdf393",
+          "modelRecordId": "5d68e668bce41910",
+          "modelRecordIdMatchesLivePrimitiveId": true
+        },
+        {
+          "specId": "R2",
+          "liveDesignator": "R14",
+          "expectedUniqueId": "gge54",
+          "lcsc": "C21190",
+          "value": "1k",
+          "pinCount": 2,
+          "modelInstanceUniqueId": "gge54",
+          "instanceUniqueIdMatchesLive": true,
+          "modelLibrarySymbolUuid": "9f5631281bfdf393",
+          "modelRecordId": "3e9e463d1b2d971c",
+          "modelRecordIdMatchesLivePrimitiveId": true
+        },
+        {
+          "specId": "U1",
+          "liveDesignator": "U15",
+          "expectedUniqueId": "gge55",
+          "lcsc": "C18221460",
+          "value": "A3144",
+          "pinCount": 3,
+          "modelInstanceUniqueId": "gge55",
+          "instanceUniqueIdMatchesLive": true,
+          "modelLibrarySymbolUuid": "4ca03b12f4c83eb6",
+          "modelRecordId": "98197480e877710b",
+          "modelRecordIdMatchesLivePrimitiveId": true
+        }
+      ],
+      "pinRows": [
+        {
+          "pin": "R1.1",
+          "liveDesignator": "R13",
+          "srcNet": "OUT",
+          "liveNet": "NET1",
+          "srcMates": [
+            "R1.1",
+            "U1.3"
+          ],
+          "liveMates": [
+            "R1.1",
+            "U1.3"
+          ],
+          "partitionOK": true
+        },
+        {
+          "pin": "R1.2",
+          "liveDesignator": "R13",
+          "srcNet": "MID",
+          "liveNet": "NET2",
+          "srcMates": [
+            "R1.2",
+            "R2.1"
+          ],
+          "liveMates": [
+            "R1.2",
+            "R2.1"
+          ],
+          "partitionOK": true
+        },
+        {
+          "pin": "R2.1",
+          "liveDesignator": "R14",
+          "srcNet": "MID",
+          "liveNet": "NET2",
+          "srcMates": [
+            "R1.2",
+            "R2.1"
+          ],
+          "liveMates": [
+            "R1.2",
+            "R2.1"
+          ],
+          "partitionOK": true
+        },
+        {
+          "pin": "R2.2",
+          "liveDesignator": "R14",
+          "srcNet": "GND",
+          "liveNet": "GND",
+          "srcMates": [
+            "R2.2",
+            "U1.2"
+          ],
+          "liveMates": [
+            "R2.2",
+            "U1.2"
+          ],
+          "partitionOK": true
+        },
+        {
+          "pin": "U1.1",
+          "liveDesignator": "U15",
+          "srcNet": "VCC_5V",
+          "liveNet": "VCC_5V",
+          "srcMates": [
+            "U1.1"
+          ],
+          "liveMates": [
+            "U1.1"
+          ],
+          "partitionOK": true
+        },
+        {
+          "pin": "U1.2",
+          "liveDesignator": "U15",
+          "srcNet": "GND",
+          "liveNet": "GND",
+          "srcMates": [
+            "R2.2",
+            "U1.2"
+          ],
+          "liveMates": [
+            "R2.2",
+            "U1.2"
+          ],
+          "partitionOK": true
+        },
+        {
+          "pin": "U1.3",
+          "liveDesignator": "U15",
+          "srcNet": "OUT",
+          "liveNet": "NET1",
+          "srcMates": [
+            "R1.1",
+            "U1.3"
+          ],
+          "liveMates": [
+            "R1.1",
+            "U1.3"
+          ],
+          "partitionOK": true
+        }
+      ],
+      "flagFacts": [
+        {
+          "net": "GND",
+          "cls": "gnd",
+          "symbolTitle": "Ground-GND",
+          "x": 320.0,
+          "y": 475.0,
+          "rotation": 0.0
+        },
+        {
+          "net": "GND",
+          "cls": "gnd",
+          "symbolTitle": "Ground-GND",
+          "x": 100.0,
+          "y": 445.0,
+          "rotation": 0.0
+        },
+        {
+          "net": "VCC_5V",
+          "cls": "power",
+          "symbolTitle": "Power-5V",
+          "x": 40.0,
+          "y": 525.0,
+          "rotation": 0.0
+        }
+      ],
+      "modelInstanceUniqueIdMatchesLiveAll": true,
+      "modelRecordIdMatchesLivePrimitiveIdAll": true
+    },
+    "modelInstanceUniqueIdMatchesLiveAll": true,
+    "modelRecordIdMatchesLivePrimitiveIdAll": true,
+    "modelUniqueIdFieldNote": "Instance UniqueId in _parse_archive lives in component.props[unique_id] (c.uid is library symbol uuid); matched model components by props[unique_id] == live state.UniqueId and cross-checked symbol_placements.record_id == live primitiveId and designator on pageUuid."
+  },
+  "s22LiveSvg": {
+    "allOK": true,
+    "pinCount": 7,
+    "passCount": 7,
+    "defectCount": 0,
+    "defects": [],
+    "rows": [
+      {
+        "specPin": "U1.3",
+        "tip": [
+          150.0,
+          500.0
+        ],
+        "s22OK": true
+      },
+      {
+        "specPin": "R1.1",
+        "tip": [
+          190.0,
+          500.0
+        ],
+        "s22OK": true
+      },
+      {
+        "specPin": "R1.2",
+        "tip": [
+          230.0,
+          500.0
+        ],
+        "s22OK": true
+      },
+      {
+        "specPin": "R2.1",
+        "tip": [
+          250.0,
+          500.0
+        ],
+        "s22OK": true
+      },
+      {
+        "specPin": "U1.1",
+        "tip": [
+          50.0,
+          500.0
+        ],
+        "s22OK": true
+      },
+      {
+        "specPin": "U1.2",
+        "tip": [
+          100.0,
+          470.0
+        ],
+        "s22OK": true
+      },
+      {
+        "specPin": "R2.2",
+        "tip": [
+          290.0,
+          500.0
+        ],
+        "s22OK": true
+      }
+    ],
+    "ruler": "test_p3_rail_stems._axis_stem_defects on native export.render SVG <polyline c_partid=\"wire\"> points converted (x, -y_svg) to y-up"
+  },
+  "svgNonOrthogonalEdges": 0,
+  "svgCrossingSites": 0,
+  "svgWirePolylineCount": 7,
+  "lintPageScoped": {
+    "exitCode": 0,
+    "reportExitCode": 0,
+    "counts": {
+      "ERROR": 0,
+      "WARN": 0,
+      "INFO": 1
+    },
+    "bySeverityComputed": {
+      "ERROR": 0,
+      "WARN": 0,
+      "INFO": 1
+    },
+    "skipped": [],
+    "skippedCount": 0,
+    "findingCount": 1,
+    "netlistStats": {
+      "provided": true,
+      "path": "E:\\boardwise\\.tmp_wt\\d2-p07-r3\\docs\\verification\\d2-p07-native\\r3_lint_netlist_page_scoped.json",
+      "components": 3,
+      "pins": 7,
+      "nets": 4,
+      "predicates": {
+        "L12-two-pin-same-net": 0,
+        "L12-ground-supply-pin-short": 0,
+        "L12-ground-flag-absent-from-netlist": 0
+      }
+    },
+    "findings": [
+      {
+        "predicate": "L9-board-fill",
+        "severity": "INFO",
+        "message": "placed content spans 280×80 of the 1170×825 sheet (2.3%) — the layout distribution is worth an eye before the page is called done",
+        "x": 585.0,
+        "y": 412.5
+      }
+    ],
+    "reportPath": "E:\\boardwise\\.tmp_wt\\d2-p07-r3\\docs\\verification\\d2-p07-native\\r3_lint_report.json",
+    "command": "boardwise draw lint --snapshot <local r3_lint_snapshot.json> --render <local p07_r3_native_final.svg> --bodies <local r3_lint_bodies.json> --netlist r3_lint_netlist_page_scoped.json --json r3_lint_report.json"
+  },
+  "lintUnscoped": {
+    "exitCode": 1,
+    "reportExitCode": 1,
+    "counts": {
+      "ERROR": 1,
+      "WARN": 0,
+      "INFO": 1
+    },
+    "bySeverityComputed": {
+      "ERROR": 1,
+      "WARN": 0,
+      "INFO": 1
+    },
+    "skipped": [],
+    "findingCount": 2,
+    "netlistStats": {
+      "provided": true,
+      "path": "E:\\boardwise\\evidence\\d2-p07-native\\r3_lint_netlist.json",
+      "components": 55,
+      "pins": 172,
+      "nets": 50,
+      "predicates": {
+        "L12-two-pin-same-net": 1,
+        "L12-ground-supply-pin-short": 0,
+        "L12-ground-flag-absent-from-netlist": 0
+      }
+    },
+    "findings": [
+      {
+        "predicate": "L9-board-fill",
+        "severity": "INFO",
+        "message": "placed content spans 280×80 of the 1170×825 sheet (2.3%) — the layout distribution is worth an eye before the page is called done",
+        "x": 585.0,
+        "y": 412.5
+      },
+      {
+        "predicate": "L12-two-pin-same-net",
+        "severity": "ERROR",
+        "message": "netlist: JCAM501 puts pins 13 and 21 both on net GND — its pins are all the passive numeric shape, so two ends on one net is still a part shorted to itself",
+        "x": 0.0,
+        "y": 0.0,
+        "objects": [
+          "JCAM501",
+          "GND"
+        ]
+      }
+    ],
+    "reportPath": "E:\\boardwise\\.tmp_wt\\d2-p07-r3\\docs\\verification\\d2-p07-native\\r3_lint_report_unscoped_fullschematic.json",
+    "note": "Unfiltered host EasyEDA netlist covers other pre-existing pages of Schematic2 too; L12 loops all netlist components so it flags pre-existing components/nets on other pages, not on ALLOWED_TEST_PAGE. Page-scoped report filters components to this page UniqueIds (gge53,gge54,gge55) without altering any pin net.",
+    "crossPageErrorOrigin": {
+      "designator": "JCAM501",
+      "uniqueId": "gge7",
+      "pageUuid": "ebcec80076a7659e",
+      "pageIsOneOf11ForbiddenExistingPages": true,
+      "onAllowedTestPage": false,
+      "note": "JCAM501 属既有页 ebcec80076a7659e（11 个禁写既有页之一），不在本任务页 2e2aa107ff1f4ba7；与 R1 未过滤网表报的既有 JCAM501 ERROR 完全相同。"
+    }
+  },
+  "p44": {
+    "officialCliFunctions": {
+      "P1": {
+        "status": "unverified",
+        "reason": "host-pin groups are read from the presentation's functional branches and from the render; a body-origin → host-pin distance is a diagnostic, not a membership proof",
+        "counts": {
+          "parts": 3,
+          "segments": 5,
+          "labels": 0,
+          "powerSymbols": 3,
+          "flagsByNet": {
+            "GND": 2,
+            "VCC_5V": 1
+          }
+        },
+        "countsProveNothing": "the counts say what the plan contains; they do not say that a pull-up sits beside its own host pin or that the decoupling pair is one group"
+      },
+      "P2": {
+        "status": "unverified",
+        "reason": "flag clusters are read as connected groups of member pins on the render, with no full-page bus; the plan's counts say nothing about co-membership",
+        "counts": {
+          "flagsByNet": {
+            "GND": 2,
+            "VCC_5V": 1
+          },
+          "labelledPartsByNet": {}
+        },
+        "countsProveNothing": "a flag count cannot prove that the right pins share a cluster, and one page-wide bus would not show up as a count at all"
+      },
+      "P3": {
+        "status": "unverified",
+        "reason": "a detour can be the only legal way around an obstacle, so excess is a diagnostic and neither a rejection nor an acceptance; crossings and hidden connection destinations are read on the render",
+        "segments": [
+          {
+            "index": 0,
+            "net": "VCC_5V",
+            "points": 3,
+            "path": 35.0,
+            "direct": 35.0,
+            "excess": 0.0
+          },
+          {
+            "index": 1,
+            "net": "MID",
+            "points": 2,
+            "path": 20.0,
+            "direct": 20.0,
+            "excess": 0.0
+          },
+          {
+            "index": 2,
+            "net": "OUT",
+            "points": 2,
+            "path": 40.0,
+            "direct": 40.0,
+            "excess": 0.0
+          },
+          {
+            "index": 3,
+            "net": "GND",
+            "points": 3,
+            "path": 55.0,
+            "direct": 55.0,
+            "excess": 0.0
+          },
+          {
+            "index": 4,
+            "net": "GND",
+            "points": 2,
+            "path": 25.0,
+            "direct": 25.0,
+            "excess": 0.0
+          }
+        ],
+        "byNet": {
+          "GND": {
+            "segments": 2,
+            "path": 80.0,
+            "direct": 80.0,
+            "excess": 0.0
+          },
+          "MID": {
+            "segments": 1,
+            "path": 20.0,
+            "direct": 20.0,
+            "excess": 0.0
+          },
+          "OUT": {
+            "segments": 1,
+            "path": 40.0,
+            "direct": 40.0,
+            "excess": 0.0
+          },
+          "VCC_5V": {
+            "segments": 1,
+            "path": 35.0,
+            "direct": 35.0,
+            "excess": 0.0
+          }
+        },
+        "maxExcess": {
+          "net": "VCC_5V",
+          "index": 0,
+          "excess": 0.0
+        }
+      },
+      "P4": {
+        "status": "unverified",
+        "reason": "subgroup relationships and alignment are read on the render; the origin span is a diagnostic and establishes no readability",
+        "span": [
+          170.0,
+          0.0
+        ],
+        "parts": 3
+      }
+    },
+    "officialCompileStdoutP44Lines": [
+      "  delivery: UNVERIFIED — route automatic, visual review required (single-module candidate 0; compile ok is not an acceptance)",
+      "  P44-P1 unverified: host-pin groups — 3 part(s), 5 segment(s), flags GND=2, VCC_5V=1; counts cannot prove a functional group",
+      "  P44-P2 unverified: flag clusters — flags GND=2, VCC_5V=1, 0 labelled net(s); counts cannot prove co-membership",
+      "  P44-P3 unverified: 5 segment(s), path 175, direct 175, max excess 0 (VCC_5V segment 0); a necessary detour is not a gratuitous one",
+      "  P44-P4 unverified: origin span [170, 0] over 3 part(s); diagnostic, not a threshold"
+    ],
+    "liveFourDiagnostics": {
+      "P1_hostPinDistances": {
+        "R1_1_to_U1_3_pin_tip_euclid": 40.0,
+        "R1_origin_to_U1_3_pin_tip_euclid": 60.0,
+        "R1_2_to_R2_1_pin_tip_euclid": 20.0,
+        "pinTipPairs": {
+          "R1.1": [
+            190.0,
+            500.0
+          ],
+          "R1.2": [
+            230.0,
+            500.0
+          ],
+          "R2.1": [
+            250.0,
+            500.0
+          ],
+          "R2.2": [
+            290.0,
+            500.0
+          ],
+          "U1.1": [
+            50.0,
+            500.0
+          ],
+          "U1.2": [
+            100.0,
+            470.0
+          ],
+          "U1.3": [
+            150.0,
+            500.0
+          ]
+        },
+        "thresholdNote": "diagnostic only; retired 30-65 mechanical body-distance threshold NOT applied (docs/draw.md)"
+      },
+      "P2_flagDomainHomogeneity": {
+        "VCC_5V": {
+          "count": 1,
+          "symbolNames": [
+            "Power-5V"
+          ],
+          "rotations": [
+            "0"
+          ],
+          "uniformSymbolName": true
+        },
+        "GND": {
+          "count": 2,
+          "symbolNames": [
+            "Ground-GND"
+          ],
+          "rotations": [
+            "0"
+          ],
+          "uniformSymbolName": true
+        }
+      },
+      "P3_noDetour": {
+        "layoutSegmentCountsByNet": {
+          "VCC_5V": 1,
+          "MID": 1,
+          "OUT": 1,
+          "GND": 2
+        },
+        "layoutBendsByNet": {
+          "GND": 1,
+          "MID": 0,
+          "OUT": 0,
+          "VCC_5V": 1
+        },
+        "layoutDrawnLengthByNet": {
+          "GND": 80.0,
+          "MID": 20.0,
+          "OUT": 40.0,
+          "VCC_5V": 35.0
+        },
+        "svgWirePolylineCount": 7,
+        "svgNonOrthogonalEdges": 0,
+        "svgCrossingSites": 0,
+        "crossNetCopperShortCount": 0,
+        "s22LiveDefectCount": 0
+      },
+      "P4_islandSpan": {
+        "originSpanX": 170,
+        "originSpanY": 0,
+        "originXYList": [
+          [
+            100,
+            500
+          ],
+          [
+            210,
+            500
+          ],
+          [
+            270,
+            500
+          ]
+        ],
+        "thresholdNote": "diagnostic only; origin span is not an acceptance threshold"
+      }
+    },
+    "nonMechanicalNote": "P44 四条均为功能关系诊断读数，不设 30-65 等机械阈值裁决（机器闸与视觉闸互不替代，见 docs/draw.md §Baseline 与 boardwise-draw §5B/§5C）。"
+  },
+  "censusSummary": {
+    "allForbiddenStructuralFingerprintsUnchanged": true,
+    "allForbiddenComponentCountsUnchanged": true,
+    "allForbiddenFlagCountsUnchanged": true,
+    "allForbiddenNamedNetAssignmentsUnchanged": true,
+    "totalRawAutoNetNumberLabelShiftedPinCount": 74,
+    "rawAutoNetNumberShiftNote": "Unnamed copper nets carry auto NET<n> labels in _parse_archive model; shifts in NET<n> numbering labels (if any) do not change connectivity partitions, which are invariant and verified unchanged by structuralFingerprintSha256.",
+    "addedPageUuidsVsBeforePlan": [],
+    "removedPageUuidsVsBeforePlan": [],
+    "pageCountBefore": 12,
+    "pageCountAfter": 12,
+    "schematicPagesBeforeDocList": 12,
+    "schematicPagesAfterDocList": 12,
+    "allowedTestPagePresentBeforeAndAfter": true,
+    "allowedTestPageComponentCountInModelBefore": 0,
+    "allowedTestPageComponentCountInModelAfter": 3,
+    "planTargetPageUuid": "2e2aa107ff1f4ba7",
+    "schematicPagesDocListUnchanged": true,
+    "pageUuidsUnchangedFromBeforePlanToAfter": true
+  },
+  "render": {
+    "pngPath": "E:\\boardwise\\evidence\\d2-p07-native\\p07_r3_native_final.png",
+    "pngSha256": "0ff183ec397d54832f393e335d16dc7510fcc6afa78065257a53ae30abb38777",
+    "pngBytes": 363394,
+    "pngMagicOk": true,
+    "svgPath": "E:\\boardwise\\evidence\\d2-p07-native\\p07_r3_native_final.svg",
+    "svgSha256": "657c98a612c8d0cdcda4469bca2defc874054d56eb415943dc5a6d1dc7ca4533",
+    "svgBytes": 68066,
+    "applyRenderPngSha256": "0ff183ec397d54832f393e335d16dc7510fcc6afa78065257a53ae30abb38777",
+    "finalPngMatchesApplyRender": true,
+    "protel2Path": "E:\\boardwise\\evidence\\d2-p07-native\\r3_protel2.net",
+    "protel2Sha256": "589e8118024bd22f634450a41a6b9907e103f81be6efb752e3a0763ce1702537",
+    "exportBeforePlanPath": "E:\\boardwise\\evidence\\d2-p07-native\\r3_export_before_plan.epro2",
+    "exportBeforePlanSha256": "6aab574882004dcba5aaeaee72cced5462ba027afe5af38d6be00e2e0dc45ccd",
+    "exportAfterPath": "E:\\boardwise\\evidence\\d2-p07-native\\r3_live_export_after.epro2",
+    "exportAfterSha256": "7e7d7a430c70fec7716e628cbbe4e9527b47cf2642c0804537ad0267db9bfb6b",
+    "activeDocumentUuidVerifiedImmediatelyBeforeRender": "2e2aa107ff1f4ba7"
+  },
+  "mapping": {
+    "pageUuid": "2e2aa107ff1f4ba7",
+    "projectUuid": "1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b",
+    "builtFromFreshLiveReadbackAfterSave": true,
+    "specToLive": {
+      "R1": {
+        "plannedDesignator": "R13",
+        "liveDesignator": "R13",
+        "designator": "R13",
+        "hostDesignator": "R13",
+        "uniqueId": "gge53",
+        "primitiveId": "5d68e668bce41910",
+        "x": 210,
+        "y": 500,
+        "rotation": 0,
+        "mirror": false,
+        "plannedX": 210.0,
+        "plannedY": 500.0,
+        "plannedRotation": 0.0,
+        "rotationMatchesPlan": true,
+        "positionMatchDistance": 0.0,
+        "symbolTitle": "0603WAF1001T5E"
+      },
+      "R2": {
+        "plannedDesignator": "R14",
+        "liveDesignator": "R14",
+        "designator": "R14",
+        "hostDesignator": "R14",
+        "uniqueId": "gge54",
+        "primitiveId": "3e9e463d1b2d971c",
+        "x": 270,
+        "y": 500,
+        "rotation": 0,
+        "mirror": false,
+        "plannedX": 270.0,
+        "plannedY": 500.0,
+        "plannedRotation": 0.0,
+        "rotationMatchesPlan": true,
+        "positionMatchDistance": 0.0,
+        "symbolTitle": "0603WAF1001T5E"
+      },
+      "U1": {
+        "plannedDesignator": "U15",
+        "liveDesignator": "U15",
+        "designator": "U15",
+        "hostDesignator": "U15",
+        "uniqueId": "gge55",
+        "primitiveId": "98197480e877710b",
+        "x": 100,
+        "y": 500,
+        "rotation": 0,
+        "mirror": false,
+        "plannedX": 100.0,
+        "plannedY": 500.0,
+        "plannedRotation": 0.0,
+        "rotationMatchesPlan": true,
+        "positionMatchDistance": 0.0,
+        "symbolTitle": "A3144"
+      }
+    },
+    "uniqueIdToLiveDesignator": {
+      "gge53": "R13",
+      "gge54": "R14",
+      "gge55": "U15"
+    },
+    "liveDesignatorToUniqueId": {
+      "R13": "gge53",
+      "R14": "gge54",
+      "U15": "gge55"
+    }
+  },
+  "accounting": "automatic",
+  "accountingExplanation": "上游显式 PresentationSpec 声明（mainPaths、userLocks、flagShareGroups、textPlacement=native-attr、无 partTexts）后，经生产 preflight → compile → plan → apply（无 --force）链落图；落图后位姿/文字/旗位零画布手调，本批未调用 draw discard，未新建页。",
+  "forceUsed": false,
+  "discardUsedInRound3": false,
+  "newPageCreatedInRound3": false,
+  "gate3Visual": {
+    "status": "PENDING_INDEPENDENT_CRITIC_AND_LEAD",
+    "note": "Gate 3 独立视觉结论由主代理按全新盲测 critic 与亲看填入，本 builder 不代签视觉关"
+  }
+}

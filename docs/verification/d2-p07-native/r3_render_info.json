@@ -1,0 +1,18 @@
+{
+  "pngPath": "E:\\boardwise\\evidence\\d2-p07-native\\p07_r3_native_final.png",
+  "pngSha256": "0ff183ec397d54832f393e335d16dc7510fcc6afa78065257a53ae30abb38777",
+  "pngBytes": 363394,
+  "pngMagicOk": true,
+  "svgPath": "E:\\boardwise\\evidence\\d2-p07-native\\p07_r3_native_final.svg",
+  "svgSha256": "657c98a612c8d0cdcda4469bca2defc874054d56eb415943dc5a6d1dc7ca4533",
+  "svgBytes": 68066,
+  "applyRenderPngSha256": "0ff183ec397d54832f393e335d16dc7510fcc6afa78065257a53ae30abb38777",
+  "finalPngMatchesApplyRender": true,
+  "protel2Path": "E:\\boardwise\\evidence\\d2-p07-native\\r3_protel2.net",
+  "protel2Sha256": "589e8118024bd22f634450a41a6b9907e103f81be6efb752e3a0763ce1702537",
+  "exportBeforePlanPath": "E:\\boardwise\\evidence\\d2-p07-native\\r3_export_before_plan.epro2",
+  "exportBeforePlanSha256": "6aab574882004dcba5aaeaee72cced5462ba027afe5af38d6be00e2e0dc45ccd",
+  "exportAfterPath": "E:\\boardwise\\evidence\\d2-p07-native\\r3_live_export_after.epro2",
+  "exportAfterSha256": "7e7d7a430c70fec7716e628cbbe4e9527b47cf2642c0804537ad0267db9bfb6b",
+  "activeDocumentUuidVerifiedImmediatelyBeforeRender": "2e2aa107ff1f4ba7"
+}

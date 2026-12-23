@@ -1,0 +1,69 @@
+{
+  "page": "E:\\boardwise\\evidence\\d2-p07-native\\r3_lint_snapshot.json",
+  "source": "replay",
+  "findings": [
+    {
+      "predicate": "L9-board-fill",
+      "severity": "INFO",
+      "message": "placed content spans 280×80 of the 1170×825 sheet (2.3%) — the layout distribution is worth an eye before the page is called done",
+      "x": 585.0,
+      "y": 412.5
+    },
+    {
+      "predicate": "L12-two-pin-same-net",
+      "severity": "ERROR",
+      "message": "netlist: JCAM501 puts pins 13 and 21 both on net GND — its pins are all the passive numeric shape, so two ends on one net is still a part shorted to itself",
+      "x": 0.0,
+      "y": 0.0,
+      "objects": [
+        "JCAM501",
+        "GND"
+      ]
+    }
+  ],
+  "counts": {
+    "ERROR": 1,
+    "WARN": 0,
+    "INFO": 1
+  },
+  "predicates": {
+    "L9-board-fill": 1,
+    "L12-two-pin-same-net": 1
+  },
+  "netlist": {
+    "provided": true,
+    "path": "E:\\boardwise\\evidence\\d2-p07-native\\r3_lint_netlist.json",
+    "components": 55,
+    "pins": 172,
+    "nets": 50,
+    "predicates": {
+      "L12-two-pin-same-net": 1,
+      "L12-ground-supply-pin-short": 0,
+      "L12-ground-flag-absent-from-netlist": 0
+    }
+  },
+  "skipped": [],
+  "bodies": {
+    "provided": true,
+    "count": 3,
+    "measured": 3,
+    "parts": 3
+  },
+  "exitCode": 1,
+  "textReadable": true,
+  "notes": [
+    "netlist r3_lint_netlist.json: 55 components / 172 pins / 50 nets — the netlist predicates (L12) ran against it"
+  ],
+  "thresholds": {
+    "L1_TEXT_WIRE_PENETRATION": 10.0,
+    "L2_TEXT_OVERLAP": 5.0,
+    "L5_DUPLICATE_NET_GAP": 20.0,
+    "L7_LABEL_WIRE_GAP": 3.0,
+    "L9_FILL_RATIO": 0.04,
+    "L6_CLUSTER_GAP": 20.0,
+    "L6_CLUSTER_WARN": 3,
+    "L6_CLUSTER_SPREAD": 8.0,
+    "L6_PAGE_WARN": 3,
+    "L10_EDGE_EPS": 0.5
+  }
+}

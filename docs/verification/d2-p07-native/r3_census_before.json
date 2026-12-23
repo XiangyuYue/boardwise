@@ -1,0 +1,29 @@
+{
+  "pageUuid": "2e2aa107ff1f4ba7",
+  "census": {
+    "parts": 0,
+    "wires": 0,
+    "flags": 0
+  },
+  "identityActiveUuid": "2e2aa107ff1f4ba7",
+  "identityConsistent": true,
+  "projectName": "/test v4",
+  "projectUuid": "1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b",
+  "pageRowScrubbedName": "<page>",
+  "pageUuidInDocList": true,
+  "pageRowKeys": [
+    "active",
+    "name",
+    "parentName",
+    "parentUuid",
+    "type",
+    "uuid"
+  ],
+  "capturedAt": 1798028497.3470383,
+  "pageTitleRaw": "<redacted-label-check-below>",
+  "censusBeforePlanLiveRecheck": {
+    "parts": 0,
+    "wires": 0,
+    "flags": 0
+  }
+}

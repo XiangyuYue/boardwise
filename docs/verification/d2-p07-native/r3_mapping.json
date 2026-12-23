@@ -1,0 +1,71 @@
+{
+  "pageUuid": "2e2aa107ff1f4ba7",
+  "projectUuid": "1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b",
+  "builtFromFreshLiveReadbackAfterSave": true,
+  "specToLive": {
+    "R1": {
+      "plannedDesignator": "R13",
+      "liveDesignator": "R13",
+      "designator": "R13",
+      "hostDesignator": "R13",
+      "uniqueId": "gge53",
+      "primitiveId": "5d68e668bce41910",
+      "x": 210,
+      "y": 500,
+      "rotation": 0,
+      "mirror": false,
+      "plannedX": 210.0,
+      "plannedY": 500.0,
+      "plannedRotation": 0.0,
+      "rotationMatchesPlan": true,
+      "positionMatchDistance": 0.0,
+      "symbolTitle": "0603WAF1001T5E"
+    },
+    "R2": {
+      "plannedDesignator": "R14",
+      "liveDesignator": "R14",
+      "designator": "R14",
+      "hostDesignator": "R14",
+      "uniqueId": "gge54",
+      "primitiveId": "3e9e463d1b2d971c",
+      "x": 270,
+      "y": 500,
+      "rotation": 0,
+      "mirror": false,
+      "plannedX": 270.0,
+      "plannedY": 500.0,
+      "plannedRotation": 0.0,
+      "rotationMatchesPlan": true,
+      "positionMatchDistance": 0.0,
+      "symbolTitle": "0603WAF1001T5E"
+    },
+    "U1": {
+      "plannedDesignator": "U15",
+      "liveDesignator": "U15",
+      "designator": "U15",
+      "hostDesignator": "U15",
+      "uniqueId": "gge55",
+      "primitiveId": "98197480e877710b",
+      "x": 100,
+      "y": 500,
+      "rotation": 0,
+      "mirror": false,
+      "plannedX": 100.0,
+      "plannedY": 500.0,
+      "plannedRotation": 0.0,
+      "rotationMatchesPlan": true,
+      "positionMatchDistance": 0.0,
+      "symbolTitle": "A3144"
+    }
+  },
+  "uniqueIdToLiveDesignator": {
+    "gge53": "R13",
+    "gge54": "R14",
+    "gge55": "U15"
+  },
+  "liveDesignatorToUniqueId": {
+    "R13": "gge53",
+    "R14": "gge54",
+    "U15": "gge55"
+  }
+}

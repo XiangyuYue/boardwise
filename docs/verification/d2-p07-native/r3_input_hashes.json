@@ -1,0 +1,58 @@
+{
+  "circuitSha256": "c90a1478b49859404aea72c85111be3255673c91ad8a3e1de5df623dc08b8567",
+  "presentationSha256": "5ef4c4dc058dcbee9be0ac0ced4793377a743e6e05fbf772a90b1260ba423db9",
+  "profilesSha256": "179ce9f138955f4bf4744feaaef6301ab74171dd6d4f746ce229bcbd00240e8b",
+  "r1CircuitSha256": "c90a1478b49859404aea72c85111be3255673c91ad8a3e1de5df623dc08b8567",
+  "r1ProfilesSha256": "179ce9f138955f4bf4744feaaef6301ab74171dd6d4f746ce229bcbd00240e8b",
+  "r2PresentationSha256": "fe7056f9c3b30e27afc48f800eb2101f95eec91d83ad18da05dcc29dab974d55",
+  "partTextsPresent": false,
+  "textPlacement": "native-attr",
+  "userLocks": [
+    {
+      "partId": "U1",
+      "x": 100,
+      "y": 500,
+      "rotation": 0
+    },
+    {
+      "partId": "R1",
+      "x": 210,
+      "y": 500,
+      "rotation": 0
+    },
+    {
+      "partId": "R2",
+      "x": 270,
+      "y": 500,
+      "rotation": 0
+    }
+  ],
+  "netClasses": {
+    "OUT": "signal",
+    "MID": "signal",
+    "VCC_5V": "power",
+    "GND": "gnd"
+  },
+  "netMembers": {
+    "OUT": [
+      "U1.3",
+      "R1.1"
+    ],
+    "MID": [
+      "R1.2",
+      "R2.1"
+    ],
+    "VCC_5V": [
+      "U1.1"
+    ],
+    "GND": [
+      "U1.2",
+      "R2.2"
+    ]
+  },
+  "midMembers": [
+    "R1.2",
+    "R2.1"
+  ],
+  "round2ArchivedFilesCount": 21
+}

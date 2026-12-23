@@ -1,0 +1,60 @@
+{
+  "netflagsLive": [
+    {
+      "net": "VCC_5V",
+      "x": 40,
+      "y": 525,
+      "rotation": 0,
+      "symbolName": "Power-5V",
+      "primitiveId": "e352bf4481ed10a0"
+    },
+    {
+      "net": "GND",
+      "x": 320,
+      "y": 475,
+      "rotation": 0,
+      "symbolName": "Ground-GND",
+      "primitiveId": "aebc5d6046c9cef6"
+    },
+    {
+      "net": "GND",
+      "x": 100,
+      "y": 445,
+      "rotation": 0,
+      "symbolName": "Ground-GND",
+      "primitiveId": "bef9c0098da1c517"
+    }
+  ],
+  "netlabelsCount": 0,
+  "bboxesForParts": {
+    "5d68e668bce41910": {
+      "minX": 199.5,
+      "minY": 495.5,
+      "maxX": 220.5,
+      "maxY": 504.5
+    },
+    "3e9e463d1b2d971c": {
+      "minX": 259.5,
+      "minY": 495.5,
+      "maxX": 280.5,
+      "maxY": 504.5
+    },
+    "98197480e877710b": {
+      "minX": 59.5,
+      "minY": 479.5,
+      "maxX": 140.5,
+      "maxY": 515.5
+    }
+  },
+  "censusLiveGeometry": {
+    "parts": 3,
+    "wires": 5,
+    "flags": 3
+  },
+  "identityAfterSave": {
+    "activeUuid": "2e2aa107ff1f4ba7",
+    "consistent": true,
+    "projectUuid": "1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b",
+    "projectName": "/test v4"
+  }
+}
