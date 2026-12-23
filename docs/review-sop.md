@@ -157,7 +157,9 @@ AI 该怎么做（「未形成硬约束」那节把话说死）。
   receipt。欠账批次不能靠换 out 绕过。墙钟预算是 30 分钟或 60 model steps，新阶段收据开新段；
   review_read/finalize/doctor 可收尾。联合 DSH **169 passed / 1 skipped**，跨目录、预算与
   error-result 独立变异均先红后恢复；541R4 起 error `tool/result` 只清 pending、不记深挖。
-- **公开接口**：受管工具固定 argv，review_read 只有六个公开 section；bridge 由 protocol
+- **公开接口**：受管工具固定 argv，review_read 的 `section` 只接受白名单内的公开节
+  （`verdict` / `findings` / `crossView` / `coverage` / `officialCli` / `artifacts` / `netlist` /
+  `warningDispositionSummary`）；bridge 由 protocol
   唯一目录在 daemon 前拒绝非 read/未知动作，并附 `tool-gap`。Python 目录闸 **36 passed**，
   DSH 拒绝/普通结果回归已核。
 
@@ -636,6 +638,12 @@ verdict 至少是 `complete-with-open-items`；别的缺口还在时它仍是 `i
      异常摘要与分页，`findings` 返回紧凑行与分页。**`compact` 默认只回前 20 条**——它用于定位与浏览省 token，
      做逐条分诊、统计总数或交付清单时必须检查 `hasMore`/`nextOffset` 翻完所有页，或直接读对应完整 section，
      **绝不把第一页 20 条当成全量 findings/coverage**；非 `coverage`/`findings` 的 section 传 `compact` 不改变内容。
+   - `warningDispositionSummary` 读 `report.json` 里 R2 的 triage 处置汇总（`schema` 为
+     `boardwise.triageDispositionSummary/1`，含 `explained`/`accepted`/`dispositioned`/`reopened`/`invalid`
+     与逐行数组）。有该节时 `payload.status = "ok"` 并原样返回该节；旧报告没有该键（或值不是对象）时
+     `status: "missing"`、`section: null`，**不伪造 `dispositioned: 0`**。`--min-severity` /
+     `--exclude-rule` 只作用于 `findings`，对 `warningDispositionSummary` 等其它节一律退出 2（与
+     `officialCli` 相同）。
 2. **分诊**：无逐条文本的槽位（V3 主机 ERC 只有 host-wide 合计，§6 坑 27；V4.1.93 起带
    逐条 `items`，按条目分诊、不必退化）只能标
    `needs-manual`，它**仍然算 pending**；**不许**用 有益/有害/无害 三词把无细节项关掉
@@ -644,11 +652,19 @@ verdict 至少是 `complete-with-open-items`；别的缺口还在时它仍是 `i
    `completion.warningsPendingTriage` 与 `warningsNeedsManual` 里同时计数，不许把这两个
    数读成 0，也不许拿「pending=0」当板子干净。
    - **工程师澄清要当场落侧车，不只留在对话里**：工程师口头说明的抱闸/飞线、驱动默认下拉、软件补偿、
-     保留设计等背景，当场写进 `--reason` 落盘 `warning-triage.json`（现有 triage 侧车按结构化 key 跨
-     重跑合并保留；要判装配未知接受时另用 `parts accept-unknown --reason` 写进 intent 合同）。注意当前
-     `有益/有害/无害` 是「警告价值」判决词表，**没有**自动绑定设计版本/电路上下文哈希做「条件失效自动重开」——
-     换 `--out` 目录侧车不会自动跟随，设计改版后重审必须对照上版 key、相关网络成员与设计版本复核澄清是否仍成立，
-     失效的澄清重新打开，不得拿旧理由永久压警告。
+     保留设计等背景，当场写进 `--reason` 落盘 `warning-triage.json`（triage 侧车按结构化 key 跨重跑合并保留；
+     要判装配未知接受时另用 `parts accept-unknown --reason` 写进 intent 合同）。`有益/有害/无害` 仍是
+     「警告价值」判决词表；另有可选处置 `triage --disposition explained|accepted [--by-engineer]`（批量
+     `triage-batch` 每行等价字段为 `disposition` 与 JSON 布尔 `byEngineer`，DSH `boardwise_triage_batch`
+     原样透传、schema 已放行这两键）：`explained` 记录解释（不带 `--by-engineer` 时 actor 为 `ai`），
+     `accepted` 必须工程师本人 `--by-engineer`，不抬高完成度（最多 `complete-with-open-items`，原本
+     `incomplete` 保持 `incomplete` 与退出 3）；`needs-manual` 不能带处置，非法组合整批退出 2 零写入。
+     每条处置绑定槽位上下文的 `contextHash`：判决或上下文变化后旧处置不再计入已处置（侧车条目保留作审计，
+     重开/失效增量披露在 `report.warningDispositionSummary` 的 `reopened` / `invalid` 里），换 `--out` 目录
+     也不会自动带入旧侧车；设计改版后必须复核旧澄清是否仍成立。
+     - DSH 侧同名键：`boardwise_review_read` 用 `section: "warningDispositionSummary"` 读上述汇总；
+       `boardwise_triage_batch` 的每个 `entries` 行是 `{key, verdict, reason}` 加可选 `disposition`
+       （`"explained"` | `"accepted"`）与 `byEngineer`（布尔）；组合合法性只由 Python 判定，TS 不改写字段。
 3. **environment / evidence 覆盖补全**：`environment`（运行/期望 connector 版本与限制）
    和 `evidence.channels` 的 `liveSchematic` / `archivePcb` / `livePcb` /
    `schematicImage` / `pcbImage` / `datasheets` **live 与 archive 分开记**；状态只用
