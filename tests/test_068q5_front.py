@@ -109,6 +109,19 @@ def _report(
     }
 
 
+def _assert_only_review_scope_added(before: dict, after: dict) -> None:
+    """52b4810 documents `board_report_section` writing `report["reviewScope"]` in place
+    before report.json is serialized (pinned by `test_rev1223_frontpage_scope.py`).
+    Pin that exact contract without weakening the non-mutation check on every
+    pre-existing key, and derive the added value independently.
+    """
+    assert set(after) - set(before) <= {engine.REVIEW_SCOPE_KEY}
+    assert engine.REVIEW_SCOPE_KEY in after
+    for key, value in before.items():
+        assert after[key] == value, f"board_report_section mutated {key!r}"
+    assert after[engine.REVIEW_SCOPE_KEY] == engine.review_scope_section(before)
+
+
 def _front(report: dict) -> tuple[dict, dict, list[dict]]:
     section = engine.board_report_section(report)
     assert isinstance(section, dict)
@@ -323,7 +336,7 @@ def test_gaps_disclose_dropped_pages_and_unchecked_pcb_drc_without_changing_verd
     base = _report([], pages_dropped=0, pcb_checked=True)
     snapshot = copy.deepcopy(gapped)
     section, front, risks = _front(gapped)
-    assert gapped == snapshot
+    _assert_only_review_scope_added(snapshot, gapped)
     assert risks == []
     gaps = front["gaps"]
     assert isinstance(gaps, list) and gaps
@@ -384,6 +397,6 @@ def test_applied_once_selection_waiver_is_not_a_finding_and_keeps_r1_warn():
     assert 0 in [int(value) for value in EVIDENCE_LINK.findall(first_screen)]
     _assert_clickable(markdown, findings, risks, {0: "MARKER-R1-WARN"})
 
-    assert report == snapshot
+    _assert_only_review_scope_added(snapshot, report)
     base_section = engine.board_report_section(_report(findings))
     assert section["verdict"] == base_section["verdict"]

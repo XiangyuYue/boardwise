@@ -25,12 +25,14 @@ whenToUse: 提到原理图绘制、画图/落图、PresentationSpec、功能岛/
   通用 `boardwise` skill、本 skill、`tasks/draw-line.md`、`docs/draw-agent-quickstart.md`、
   `docs/draw-agent-assets.md`、`docs/draw.md` 和 `docs/schematic-style-spec.md`。历史样例按
   当前任务选择，先读其任务卡与对应证据。
-- **DSH 入口 `boardwise_draw_workflow` 尚未合入 `main`（2026-12-22 核对）**：实现仍在未合并 WIP 分支
-  `wip/dsh-draw-workflow-unfinished`，`main` 的 `dsh-plugin` 未注册它，配套的「未先调用即拒绝」前置闸也不在
-  当前 `main` 工具面内；**当前 DSH 会话不要首调它，也不要假报已调用或通过该闸**。在 `main` 上直接从本 skill
-  与 `docs/draw-agent-quickstart.md` 走本节固定顺序，实际打开上述文件阅读后使用已注册的离线工具配合只读桥动作；
-  Kimi 等其它 harness 走同一流程。仅当 `boardwise_draw_workflow` 合入并出现在当前会话工具清单中时才调用它，
-  并按其返回的必读清单补齐阅读。
+- **DSH 入口 `boardwise_draw_workflow` 在当前会话工具清单中时先调用它**：按其返回的 `requiredReading`
+  逐项实际打开阅读（`AGENTS.md`、项目地图、通用与本 skill、`tasks/draw-line.md`、`docs/draw-agent-quickstart.md`、
+  `docs/draw-agent-assets.md`、`docs/draw.md`、`docs/schematic-style-spec.md`），再按其工具顺序进入固定流程。
+  在宿主提供 `tools.guard` 时，同一 Session 未调用入口的单调闸只拒绝五个目标绘制工具（`boardwise_draw_compile` /
+  `boardwise_draw_plan` / `boardwise_draw_lint` / `boardwise_draw_v4_facts` / `boardwise_draw_explain`），其它工具不受影响；
+  调用入口只证明本 Session 调过它，不证明文档已读懂，也不约束阶段顺序或证明完成落图。若当前会话未注册该工具或宿主无
+  `tools.guard`（例如旧版插件/宿主），不把缺工具或未拦截当入口闸报错，直接从本 skill 与 `docs/draw-agent-quickstart.md`
+  按固定顺序进入；Kimi 等其它 harness 走同一流程。
 - 固定顺序是事实核对（`boardwise_draw_v4_facts` / `boardwise_draw_explain`）→实测
   `SymbolProfile`→写清功能拓扑与阅读方向→`boardwise_draw_compile`→检查候选→
   `boardwise_draw_plan`→在明确授权且有写工具时落图→保存后逐脚回读、原生渲染、lint 与独立视觉。

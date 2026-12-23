@@ -19,7 +19,7 @@
     "rulebody": "dcc659a6"
   },
   "schemas": {
-    "contracts/json/review-report-v1.schema.json": "644470549812db3d440fd72966b99801da58e845514eb163890f407e48b7ea20",
+    "contracts/json/review-report-v1.schema.json": "7e842eb9064497e490143c5f1c28a56422cd7f59b9ed006e4f6b23cdd1444c3e",
     "contracts/json/layout-plan-v1.schema.json": "7f0d1b54779b0a8457905c6f65926dc48e7c4451cb62d67f1f99ee56e1367e4d",
     "contracts/json/draw-compile-result-v1.schema.json": "aa6466feffa9fe14d89cd17533fb543a8b68194ac64b27710878e8b994c25464",
     "contracts/json/draw-page-compile-result-v1.schema.json": "1cb90569888bae967f1a13f691fb395c29ae2b2633790c306a9c360d0153fc6a",
