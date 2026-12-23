@@ -2907,7 +2907,7 @@
             "description": null,
             "epilog": null,
             "helpWidth": 80,
-            "help": "usage: boardwise draw [-h] [--from FROM_FILE] [--spec SPEC] [--golden GOLDEN]\n                      [--yes] [--screenshot SCREENSHOT] [--overrides OVERRIDES]\n                      [--render RENDER] [--solver]\n                      [--naming {auto,wire,text,label,none}]\n                      [--port-meta PORT_META] [--library LIBRARY]\n                      {compile,plan,apply,discard,lint,propose,islands,v4-facts,move-propose,explain,preflight} ...\n\npositional arguments:\n  {compile,plan,apply,discard,lint,propose,islands,v4-facts,move-propose,explain,preflight}\n    compile             Offline: compile two specs into legal drawings, rank\n                        them, and write the previews (053 stage B, task 054).\n    plan                Offline (or page-bound): one candidate -> the ChangePlan\n                        a human authorises.\n    apply               On the live page: guard, land the drawing, read it back,\n                        save, render.\n    discard             On the live page: delete exactly one plan's drawing,\n                        identity-checked.\n    lint                Read-only readability lint of one page: 19 predicates\n                        (16 geometric + 3 netlist-only), findings by severity\n                        (task 111).\n    propose             Offline: one DesignIntent contract -> one\n                        PresentationSpec draft (module list + flow + roles,\n                        109).\n    islands             Offline: propose the islands a spec has not declared,\n                        and write a judged proposal into it (530E).\n    v4-facts            Read an .eprj3 project and emit evidence-bound V4\n                        net/pin facts.\n    move-propose        Propose an agent-adjusted move from V4 evidence or an\n                        offline layout.\n    explain             Read-only netlist queries beside the draw flow:\n                        --summary, --net, --part, or --from/--to. One JSON\n                        document (boardwise.netQuery/1); draws nothing and plans\n                        nothing.\n    preflight           Read-only: prove the page, sheet, pool and write policy\n                        before compile or apply. Nothing is compiled or written.\n\noptions:\n  -h, --help            show this help message and exit\n  --from FROM_FILE      Path to the golden .epro2 whose connectivity is the\n                        design input.\n  --spec SPEC           Path to a board spec. The design is assembled from its\n                        block templates; --from is then only used for the\n                        double-check.\n  --golden GOLDEN       With --spec: the .epro2 to double-check the spec netlist\n                        against **before** anything is created. A mismatch\n                        aborts the run.\n  --yes                 Skip the execution gate (print the plan and go).\n  --screenshot SCREENSHOT\n                        Where to write the post-draw canvas screenshot (PNG\n                        path).\n  --overrides OVERRIDES\n                        Golden-corrections sidecar (JSON). Default: the file\n                        next to the golden fixture, `<stem>.overrides.json`. The\n                        fixture itself is evidence and is never edited; the\n                        sidecar carries the corrections and every hit is\n                        reported with its provenance.\n  --render RENDER       Where to write the acceptance image — an `export.render`\n                        document render (PNG). A viewport screenshot is NOT\n                        evidence (cached frames).\n  --solver              Use the generic layout solver instead of replaying the\n                        golden page's own geometry (the default).\n  --naming {auto,wire,text,label,none}\n                        How signal nets are named (default: auto). auto: name a\n                        signal net only when it is long or cross-page —\n                        everything else is read off its wires (a net label is an\n                        electrical net port in EasyEDA, so naming everything\n                        buries connections); wire: the wire carries the net name\n                        only; text: wire plus a decorative text label beside\n                        every signal net (visible, not an electrical object —\n                        the report says so); label: the native net-label API\n                        (needs an EDA v4 host; dormant); none: no signal names\n                        at all. Rails always keep their flags.\n  --port-meta PORT_META\n                        Spec mode only: the port-metadata sidecar the pre-draw\n                        validation reads (default:\n                        blocklib/blocks.portmeta.json, same convention as\n                        `validate`). Without it the levels and power-tree gates\n                        answer \"cannot tell\", which refuses the draw.\n  --library LIBRARY     Spec mode only: curated part library a `part` reference\n                        in the spec can cite (default: none; a part citation\n                        without a library is undecidable, which refuses the\n                        draw).\n",
+            "help": "usage: boardwise draw [-h] [--from FROM_FILE] [--spec SPEC] [--golden GOLDEN]\n                      [--yes] [--screenshot SCREENSHOT] [--overrides OVERRIDES]\n                      [--render RENDER] [--solver]\n                      [--naming {auto,wire,text,label,none}]\n                      [--port-meta PORT_META] [--library LIBRARY]\n                      {compile,plan,apply,discard,lint,propose,islands,v4-facts,move-propose,explain,preflight,eprj3} ...\n\npositional arguments:\n  {compile,plan,apply,discard,lint,propose,islands,v4-facts,move-propose,explain,preflight,eprj3}\n    compile             Offline: compile two specs into legal drawings, rank\n                        them, and write the previews (053 stage B, task 054).\n    plan                Offline (or page-bound): one candidate -> the ChangePlan\n                        a human authorises.\n    apply               On the live page: guard, land the drawing, read it back,\n                        save, render.\n    discard             On the live page: delete exactly one plan's drawing,\n                        identity-checked.\n    lint                Read-only readability lint of one page: 19 predicates\n                        (16 geometric + 3 netlist-only), findings by severity\n                        (task 111).\n    propose             Offline: one DesignIntent contract -> one\n                        PresentationSpec draft (module list + flow + roles,\n                        109).\n    islands             Offline: propose the islands a spec has not declared,\n                        and write a judged proposal into it (530E).\n    v4-facts            Read an .eprj3 project and emit evidence-bound V4\n                        net/pin facts.\n    move-propose        Propose an agent-adjusted move from V4 evidence or an\n                        offline layout.\n    explain             Read-only netlist queries beside the draw flow:\n                        --summary, --net, --part, or --from/--to. One JSON\n                        document (boardwise.netQuery/1); draws nothing and plans\n                        nothing.\n    preflight           Read-only: prove the page, sheet, pool and write policy\n                        before compile or apply. Nothing is compiled or written.\n    eprj3               Offline .esch2 page tools: Gate-1 self-audit, flag Name\n                        sync, 5-grid audit and 5-grid snap. No bridge, no\n                        editor.\n\noptions:\n  -h, --help            show this help message and exit\n  --from FROM_FILE      Path to the golden .epro2 whose connectivity is the\n                        design input.\n  --spec SPEC           Path to a board spec. The design is assembled from its\n                        block templates; --from is then only used for the\n                        double-check.\n  --golden GOLDEN       With --spec: the .epro2 to double-check the spec netlist\n                        against **before** anything is created. A mismatch\n                        aborts the run.\n  --yes                 Skip the execution gate (print the plan and go).\n  --screenshot SCREENSHOT\n                        Where to write the post-draw canvas screenshot (PNG\n                        path).\n  --overrides OVERRIDES\n                        Golden-corrections sidecar (JSON). Default: the file\n                        next to the golden fixture, `<stem>.overrides.json`. The\n                        fixture itself is evidence and is never edited; the\n                        sidecar carries the corrections and every hit is\n                        reported with its provenance.\n  --render RENDER       Where to write the acceptance image — an `export.render`\n                        document render (PNG). A viewport screenshot is NOT\n                        evidence (cached frames).\n  --solver              Use the generic layout solver instead of replaying the\n                        golden page's own geometry (the default).\n  --naming {auto,wire,text,label,none}\n                        How signal nets are named (default: auto). auto: name a\n                        signal net only when it is long or cross-page —\n                        everything else is read off its wires (a net label is an\n                        electrical net port in EasyEDA, so naming everything\n                        buries connections); wire: the wire carries the net name\n                        only; text: wire plus a decorative text label beside\n                        every signal net (visible, not an electrical object —\n                        the report says so); label: the native net-label API\n                        (needs an EDA v4 host; dormant); none: no signal names\n                        at all. Rails always keep their flags.\n  --port-meta PORT_META\n                        Spec mode only: the port-metadata sidecar the pre-draw\n                        validation reads (default:\n                        blocklib/blocks.portmeta.json, same convention as\n                        `validate`). Without it the levels and power-tree gates\n                        answer \"cannot tell\", which refuses the draw.\n  --library LIBRARY     Spec mode only: curated part library a `part` reference\n                        in the spec can cite (default: none; a part citation\n                        without a library is undecidable, which refuses the\n                        draw).\n",
             "actions": [
               {
                 "optionStrings": [
@@ -5062,6 +5062,313 @@
                         "help": "Write the machine-readable checks/problems/nextCommand result.",
                         "metavar": "'PATH'",
                         "choices": "None"
+                      }
+                    ]
+                  },
+                  "eprj3": {
+                    "prog": "boardwise draw eprj3",
+                    "description": "Offline post-processing and Gate-1 self-audit for .esch2 pages from the .eprj3 generation route (engines/eprj3gen.py). Operates on page files only, never opens project containers or contacts the editor. Exit 0 ok/clean / 1 audit violations or refused page (same scale as draw lint: 0 no ERROR, 1 ERROR) / 2 bad input or path refusal. Does not replace official format validate, Gate 2 host Protel2 readback or Gate 3 native visual review.",
+                    "epilog": null,
+                    "helpWidth": 80,
+                    "help": "usage: boardwise draw eprj3 [-h]\n                            {audit-page,sync-flags,grid-audit,snap-grid} ...\n\nOffline post-processing and Gate-1 self-audit for .esch2 pages from the .eprj3\ngeneration route (engines/eprj3gen.py). Operates on page files only, never opens\nproject containers or contacts the editor. Exit 0 ok/clean / 1 audit violations\nor refused page (same scale as draw lint: 0 no ERROR, 1 ERROR) / 2 bad input or\npath refusal. Does not replace official format validate, Gate 2 host Protel2\nreadback or Gate 3 native visual review.\n\npositional arguments:\n  {audit-page,sync-flags,grid-audit,snap-grid}\n    audit-page          Offline Gate-1 audit of one .esch2 page (exit 0 ok / 1\n                        error issues / 2 bad input).\n    sync-flags          Sync flag Name ATTR coordinates into a new .esch2\n                        (requires --out; never overwrites input).\n    grid-audit          Read-only 5-grid audit of one .esch2 page (exit 0 on-\n                        grid / 1 off-grid / 2 bad input).\n    snap-grid           Snap 5-grid coordinates into a new .esch2 (requires\n                        --out; parentId/net unchanged).\n\noptions:\n  -h, --help            show this help message and exit\n",
+                    "actions": [
+                      {
+                        "optionStrings": [
+                          "-h",
+                          "--help"
+                        ],
+                        "dest": "help",
+                        "nargs": "0",
+                        "const": "None",
+                        "default": "'==SUPPRESS=='",
+                        "type": null,
+                        "required": false,
+                        "help": "show this help message and exit",
+                        "metavar": "None",
+                        "choices": "None"
+                      },
+                      {
+                        "optionStrings": [],
+                        "dest": "eprj3_command",
+                        "nargs": "'A...'",
+                        "const": "None",
+                        "default": "None",
+                        "type": null,
+                        "required": true,
+                        "help": null,
+                        "metavar": "None",
+                        "choices": {
+                          "audit-page": {
+                            "prog": "boardwise draw eprj3 audit-page",
+                            "description": "Run eprj3gen.audit_esch2_page on one .esch2 page file. Exit 0 when ok=True, 1 when ok=False (ERROR-severity issues, like draw lint), 2 bad input or output refusal. Without --expected-nets, summary.expectedNetlistChecked is false. --json writes the full boardwise.eprj3Gate1Audit/1 report and must be written after the subcommand (parent draw has no --json).",
+                            "epilog": null,
+                            "helpWidth": 80,
+                            "help": "usage: boardwise draw eprj3 audit-page [-h] [--expected-nets JSON]\n                                       [--expected-nc JSON] [--sheet-attrs JSON]\n                                       [--json PATH]\n                                       PAGE_ESCH2\n\nRun eprj3gen.audit_esch2_page on one .esch2 page file. Exit 0 when ok=True, 1\nwhen ok=False (ERROR-severity issues, like draw lint), 2 bad input or output\nrefusal. Without --expected-nets, summary.expectedNetlistChecked is false.\n--json writes the full boardwise.eprj3Gate1Audit/1 report and must be written\nafter the subcommand (parent draw has no --json).\n\npositional arguments:\n  PAGE_ESCH2            Path to one .esch2 page record stream.\n\noptions:\n  -h, --help            show this help message and exit\n  --expected-nets JSON  JSON file of {net: [\"<Designator>.<pinNumber>\", ...]}\n                        expected business nets.\n  --expected-nc JSON    JSON file of expected NC pin references, e.g. [\"U1.3\"].\n  --sheet-attrs JSON    JSON file of explicit sheet attributes (default: parse\n                        page declarations; never assume A4).\n  --json PATH           Write the full boardwise.eprj3Gate1Audit/1 JSON report\n                        here (place after the subcommand).\n",
+                            "actions": [
+                              {
+                                "optionStrings": [
+                                  "-h",
+                                  "--help"
+                                ],
+                                "dest": "help",
+                                "nargs": "0",
+                                "const": "None",
+                                "default": "'==SUPPRESS=='",
+                                "type": null,
+                                "required": false,
+                                "help": "show this help message and exit",
+                                "metavar": "None",
+                                "choices": "None"
+                              },
+                              {
+                                "optionStrings": [],
+                                "dest": "page",
+                                "nargs": "None",
+                                "const": "None",
+                                "default": "None",
+                                "type": null,
+                                "required": true,
+                                "help": "Path to one .esch2 page record stream.",
+                                "metavar": "'PAGE_ESCH2'",
+                                "choices": "None"
+                              },
+                              {
+                                "optionStrings": [
+                                  "--expected-nets"
+                                ],
+                                "dest": "expected_nets",
+                                "nargs": "None",
+                                "const": "None",
+                                "default": "None",
+                                "type": null,
+                                "required": false,
+                                "help": "JSON file of {net: [\"<Designator>.<pinNumber>\", ...]} expected business nets.",
+                                "metavar": "'JSON'",
+                                "choices": "None"
+                              },
+                              {
+                                "optionStrings": [
+                                  "--expected-nc"
+                                ],
+                                "dest": "expected_nc",
+                                "nargs": "None",
+                                "const": "None",
+                                "default": "None",
+                                "type": null,
+                                "required": false,
+                                "help": "JSON file of expected NC pin references, e.g. [\"U1.3\"].",
+                                "metavar": "'JSON'",
+                                "choices": "None"
+                              },
+                              {
+                                "optionStrings": [
+                                  "--sheet-attrs"
+                                ],
+                                "dest": "sheet_attrs",
+                                "nargs": "None",
+                                "const": "None",
+                                "default": "None",
+                                "type": null,
+                                "required": false,
+                                "help": "JSON file of explicit sheet attributes (default: parse page declarations; never assume A4).",
+                                "metavar": "'JSON'",
+                                "choices": "None"
+                              },
+                              {
+                                "optionStrings": [
+                                  "--json"
+                                ],
+                                "dest": "json_path",
+                                "nargs": "None",
+                                "const": "None",
+                                "default": "None",
+                                "type": null,
+                                "required": false,
+                                "help": "Write the full boardwise.eprj3Gate1Audit/1 JSON report here (place after the subcommand).",
+                                "metavar": "'PATH'",
+                                "choices": "None"
+                              }
+                            ]
+                          },
+                          "sync-flags": {
+                            "prog": "boardwise draw eprj3 sync-flags",
+                            "description": "Run eprj3gen.sync_flag_name_attr and write the new page to required --out. In-place overwrite is not offered: --out resolving to the input path is refused with exit 2 and input bytes unchanged. Exit 0 written / 1 module refused page (no --out written) / 2 bad input or path refusal. Skips of rotated/mirrored/unknown flags are reported, not errors.",
+                            "epilog": null,
+                            "helpWidth": 80,
+                            "help": "usage: boardwise draw eprj3 sync-flags [-h] --out NEW_ESCH2 [--json PATH]\n                                       PAGE_ESCH2\n\nRun eprj3gen.sync_flag_name_attr and write the new page to required --out. In-\nplace overwrite is not offered: --out resolving to the input path is refused\nwith exit 2 and input bytes unchanged. Exit 0 written / 1 module refused page\n(no --out written) / 2 bad input or path refusal. Skips of\nrotated/mirrored/unknown flags are reported, not errors.\n\npositional arguments:\n  PAGE_ESCH2       Input .esch2 page (read-only).\n\noptions:\n  -h, --help       show this help message and exit\n  --out NEW_ESCH2  New .esch2 output path (must differ from input page; no in-\n                   place mode).\n  --json PATH      Write the sync summary JSON\n                   (schema/summary/changes/skipped/issues/out) here.\n",
+                            "actions": [
+                              {
+                                "optionStrings": [
+                                  "-h",
+                                  "--help"
+                                ],
+                                "dest": "help",
+                                "nargs": "0",
+                                "const": "None",
+                                "default": "'==SUPPRESS=='",
+                                "type": null,
+                                "required": false,
+                                "help": "show this help message and exit",
+                                "metavar": "None",
+                                "choices": "None"
+                              },
+                              {
+                                "optionStrings": [],
+                                "dest": "page",
+                                "nargs": "None",
+                                "const": "None",
+                                "default": "None",
+                                "type": null,
+                                "required": true,
+                                "help": "Input .esch2 page (read-only).",
+                                "metavar": "'PAGE_ESCH2'",
+                                "choices": "None"
+                              },
+                              {
+                                "optionStrings": [
+                                  "--out"
+                                ],
+                                "dest": "out",
+                                "nargs": "None",
+                                "const": "None",
+                                "default": "None",
+                                "type": null,
+                                "required": true,
+                                "help": "New .esch2 output path (must differ from input page; no in-place mode).",
+                                "metavar": "'NEW_ESCH2'",
+                                "choices": "None"
+                              },
+                              {
+                                "optionStrings": [
+                                  "--json"
+                                ],
+                                "dest": "json_path",
+                                "nargs": "None",
+                                "const": "None",
+                                "default": "None",
+                                "type": null,
+                                "required": false,
+                                "help": "Write the sync summary JSON (schema/summary/changes/skipped/issues/out) here.",
+                                "metavar": "'PATH'",
+                                "choices": "None"
+                              }
+                            ]
+                          },
+                          "grid-audit": {
+                            "prog": "boardwise draw eprj3 grid-audit",
+                            "description": "Run eprj3gen.audit_grid5 read-only (never modifies any file). Exit 0 ok=True (no off-grid-5), 1 ok=False (off-grid-5 or invalid page document), 2 bad input or output refusal.",
+                            "epilog": null,
+                            "helpWidth": 80,
+                            "help": "usage: boardwise draw eprj3 grid-audit [-h] [--json PATH] PAGE_ESCH2\n\nRun eprj3gen.audit_grid5 read-only (never modifies any file). Exit 0 ok=True (no\noff-grid-5), 1 ok=False (off-grid-5 or invalid page document), 2 bad input or\noutput refusal.\n\npositional arguments:\n  PAGE_ESCH2   Input .esch2 page (read-only).\n\noptions:\n  -h, --help   show this help message and exit\n  --json PATH  Write the boardwise.eprj3Grid5Audit/1 JSON report here.\n",
+                            "actions": [
+                              {
+                                "optionStrings": [
+                                  "-h",
+                                  "--help"
+                                ],
+                                "dest": "help",
+                                "nargs": "0",
+                                "const": "None",
+                                "default": "'==SUPPRESS=='",
+                                "type": null,
+                                "required": false,
+                                "help": "show this help message and exit",
+                                "metavar": "None",
+                                "choices": "None"
+                              },
+                              {
+                                "optionStrings": [],
+                                "dest": "page",
+                                "nargs": "None",
+                                "const": "None",
+                                "default": "None",
+                                "type": null,
+                                "required": true,
+                                "help": "Input .esch2 page (read-only).",
+                                "metavar": "'PAGE_ESCH2'",
+                                "choices": "None"
+                              },
+                              {
+                                "optionStrings": [
+                                  "--json"
+                                ],
+                                "dest": "json_path",
+                                "nargs": "None",
+                                "const": "None",
+                                "default": "None",
+                                "type": null,
+                                "required": false,
+                                "help": "Write the boardwise.eprj3Grid5Audit/1 JSON report here.",
+                                "metavar": "'PATH'",
+                                "choices": "None"
+                              }
+                            ]
+                          },
+                          "snap-grid": {
+                            "prog": "boardwise draw eprj3 snap-grid",
+                            "description": "Run eprj3gen.snap_to_grid5 and write the snapped page to required --out. Only numeric grid-covered coordinates change; parentId and net membership stay unchanged. --out equal to input is refused (exit 2). Exit 0 written / 1 module refused page / 2 bad input.",
+                            "epilog": null,
+                            "helpWidth": 80,
+                            "help": "usage: boardwise draw eprj3 snap-grid [-h] --out NEW_ESCH2 [--json PATH]\n                                      PAGE_ESCH2\n\nRun eprj3gen.snap_to_grid5 and write the snapped page to required --out. Only\nnumeric grid-covered coordinates change; parentId and net membership stay\nunchanged. --out equal to input is refused (exit 2). Exit 0 written / 1 module\nrefused page / 2 bad input.\n\npositional arguments:\n  PAGE_ESCH2       Input .esch2 page (read-only).\n\noptions:\n  -h, --help       show this help message and exit\n  --out NEW_ESCH2  New .esch2 output path (must differ from input page).\n  --json PATH      Write the snap summary and changes JSON (changes/summary/out)\n                   here.\n",
+                            "actions": [
+                              {
+                                "optionStrings": [
+                                  "-h",
+                                  "--help"
+                                ],
+                                "dest": "help",
+                                "nargs": "0",
+                                "const": "None",
+                                "default": "'==SUPPRESS=='",
+                                "type": null,
+                                "required": false,
+                                "help": "show this help message and exit",
+                                "metavar": "None",
+                                "choices": "None"
+                              },
+                              {
+                                "optionStrings": [],
+                                "dest": "page",
+                                "nargs": "None",
+                                "const": "None",
+                                "default": "None",
+                                "type": null,
+                                "required": true,
+                                "help": "Input .esch2 page (read-only).",
+                                "metavar": "'PAGE_ESCH2'",
+                                "choices": "None"
+                              },
+                              {
+                                "optionStrings": [
+                                  "--out"
+                                ],
+                                "dest": "out",
+                                "nargs": "None",
+                                "const": "None",
+                                "default": "None",
+                                "type": null,
+                                "required": true,
+                                "help": "New .esch2 output path (must differ from input page).",
+                                "metavar": "'NEW_ESCH2'",
+                                "choices": "None"
+                              },
+                              {
+                                "optionStrings": [
+                                  "--json"
+                                ],
+                                "dest": "json_path",
+                                "nargs": "None",
+                                "const": "None",
+                                "default": "None",
+                                "type": null,
+                                "required": false,
+                                "help": "Write the snap summary and changes JSON (changes/summary/out) here.",
+                                "metavar": "'PATH'",
+                                "choices": "None"
+                              }
+                            ]
+                          }
+                        }
                       }
                     ]
                   }

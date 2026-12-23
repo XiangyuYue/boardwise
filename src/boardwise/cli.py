@@ -578,6 +578,9 @@ def build_parser() -> argparse.ArgumentParser:
     # 700AI: registered after `explain`, so the frozen draw command order grows
     # only at its tail. The option definitions stay in the draw command module.
     draw_commands.register_preflight_parser(_draw_subparsers(sub))
+    # D1-CLI: offline .esch2 post-processing group appended after preflight so
+    # the frozen draw parser order grows only at its tail.
+    draw_commands.register_eprj3_parser(_draw_subparsers(sub))
 
     shared_commands.register_persistence_parser(sub)
 
@@ -24494,6 +24497,283 @@ def _draw_preflight_emit(
     return 0 if payload["ok"] else code
 
 
+
+class _Eprj3CliInputError(Exception):
+    """Bad user input for `draw eprj3` (reported by name and mapped to exit 2)."""
+
+
+def _eprj3_same_path(a: Path, b: Path) -> bool:
+    """True when two paths resolve to the same filesystem location (case-insensitive OS aware)."""
+    return os.path.normcase(str(a.resolve())) == os.path.normcase(str(b.resolve()))
+
+
+def _eprj3_validate_io_paths(
+    page_arg: str,
+    *,
+    out_arg: str | None = None,
+    json_arg: str | None = None,
+) -> None:
+    """Refuse output paths that would overwrite the input page or each other."""
+    page_path = Path(page_arg)
+    if out_arg is not None and _eprj3_same_path(Path(out_arg), page_path):
+        raise _Eprj3CliInputError(
+            f"--out {out_arg} resolves to the input page itself ({page_arg}); "
+            "write to a different --out path (in-place overwrite is not supported)"
+        )
+    if json_arg:
+        if out_arg is not None and _eprj3_same_path(Path(json_arg), Path(out_arg)):
+            raise _Eprj3CliInputError(
+                f"--json {json_arg} resolves to the same file as --out ({out_arg})"
+            )
+        if _eprj3_same_path(Path(json_arg), page_path):
+            raise _Eprj3CliInputError(
+                f"--json {json_arg} resolves to the input page itself ({page_arg}); "
+                "refusing to overwrite input with JSON"
+            )
+
+
+def _eprj3_read_text_file(raw_path: str, label: str) -> str:
+    path = Path(raw_path)
+    if not path.is_file():
+        raise _Eprj3CliInputError(
+            f"{label} file does not exist or is not a regular file: {raw_path}"
+        )
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        raise _Eprj3CliInputError(
+            f"cannot read {label} {raw_path} as UTF-8 text: {exc}"
+        ) from exc
+
+
+def _eprj3_load_json_file(raw_path: str, option: str) -> Any:
+    text = _eprj3_read_text_file(raw_path, f"{option} JSON")
+    try:
+        return json.loads(text)
+    except ValueError as exc:
+        raise _Eprj3CliInputError(
+            f"{option} is not valid JSON in {raw_path}: {exc}"
+        ) from exc
+
+
+def _eprj3_write_text_atomic(target: Path, text: str) -> None:
+    """Write UTF-8 .esch2 text via a sibling temp file + fsync + atomic os.replace.
+
+    Mirrors `_write_json_atomic`'s same-directory replace discipline; newline=""
+    keeps the exact text serialized by eprj3gen without platform newline rewriting.
+    """
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temp = target.parent / f".{target.name}.{os.getpid()}.tmp"
+    with open(temp, "w", encoding="utf-8", newline="") as handle:
+        handle.write(text)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(temp, target)
+
+
+def _eprj3_write_json_report(json_path: str | None, payload: dict[str, Any]) -> None:
+    if not json_path:
+        return
+    try:
+        _write_json_atomic(Path(json_path), payload)
+    except OSError as exc:
+        raise _Eprj3CliInputError(
+            f"cannot write --json report {json_path}: {exc}"
+        ) from exc
+    print(f"  report: {json_path}")
+
+
+def _eprj3_print_issues(issues: Any) -> None:
+    for issue in issues or ():
+        if not isinstance(issue, dict):
+            print(f"  issue: {issue}")
+            continue
+        code = issue.get("code", "?")
+        severity = issue.get("severity", "?")
+        obj = issue.get("objectId")
+        message = issue.get("message") or ""
+        head = f"  [{severity}] {code}" + (f" {obj}" if obj else "")
+        print(head + (f": {message}" if message else ""))
+
+
+def _cmd_draw_eprj3_audit_page(args: argparse.Namespace) -> int:
+    """Offline Gate-1 self-audit of one .esch2 page: 0 ok / 1 error issues / 2 bad input."""
+    from .engines import eprj3gen
+
+    _eprj3_validate_io_paths(args.page, json_arg=args.json_path)
+    page_text = _eprj3_read_text_file(args.page, "page")
+
+    expected_nets = None
+    if args.expected_nets:
+        data = _eprj3_load_json_file(args.expected_nets, "--expected-nets")
+        if not isinstance(data, dict) or not all(
+            isinstance(k, str) and isinstance(v, list) for k, v in data.items()
+        ):
+            raise _Eprj3CliInputError(
+                "--expected-nets must be a JSON object mapping net names to "
+                f"pin-reference lists: {args.expected_nets}"
+            )
+        expected_nets = data
+
+    expected_nc = None
+    if args.expected_nc:
+        data = _eprj3_load_json_file(args.expected_nc, "--expected-nc")
+        if not isinstance(data, list):
+            raise _Eprj3CliInputError(
+                f"--expected-nc must be a JSON array of pin references: {args.expected_nc}"
+            )
+        expected_nc = data
+
+    sheet_attrs = None
+    if args.sheet_attrs:
+        data = _eprj3_load_json_file(args.sheet_attrs, "--sheet-attrs")
+        if not isinstance(data, dict):
+            raise _Eprj3CliInputError(
+                f"--sheet-attrs must be a JSON object of sheet attributes: {args.sheet_attrs}"
+            )
+        sheet_attrs = data
+
+    result = eprj3gen.audit_esch2_page(
+        page_text,
+        expected_nets=expected_nets,
+        expected_nc=expected_nc,
+        sheet_attrs=sheet_attrs,
+    )
+    _eprj3_write_json_report(args.json_path, result)
+    summary = result["summary"]
+    print(
+        f"boardwise draw eprj3 audit-page: ok={result['ok']} "
+        f"errors={summary['errorCount']} warnings={summary['warningCount']} "
+        f"info={summary['infoCount']} "
+        f"expectedNetlistChecked={summary['expectedNetlistChecked']} "
+        f"expectedNcChecked={summary['expectedNcChecked']}"
+    )
+    _eprj3_print_issues(result["issues"])
+    return 0 if result["ok"] else 1
+
+
+def _cmd_draw_eprj3_sync_flags(args: argparse.Namespace) -> int:
+    """Sync flag Name ATTR coordinates into a required new --out (never in-place)."""
+    from .engines import eprj3gen
+
+    out_path = Path(args.out)
+    _eprj3_validate_io_paths(args.page, out_arg=args.out, json_arg=args.json_path)
+    page_text = _eprj3_read_text_file(args.page, "page")
+    result = eprj3gen.sync_flag_name_attr(page_text)
+    report = {key: value for key, value in result.items() if key != "text"}
+    if result["ok"]:
+        text = eprj3gen.render_esch2_text(result)
+        try:
+            _eprj3_write_text_atomic(out_path, text)
+        except OSError as exc:
+            raise _Eprj3CliInputError(
+                f"cannot write --out page {args.out}: {exc}"
+            ) from exc
+        report["out"] = str(out_path)
+    else:
+        report["out"] = None
+    _eprj3_write_json_report(args.json_path, report)
+
+    s = result["summary"]
+    print(
+        f"boardwise draw eprj3 sync-flags: ok={result['ok']} checked={s['checked']} "
+        f"updated={s['updated']} unchanged={s['unchanged']} skipped={s['skipped']}"
+    )
+    for item in result.get("skipped") or ():
+        print(
+            f"  skipped {item.get('objectId')} ({item.get('net') or '?'}): "
+            f"{item.get('reason')}"
+        )
+    _eprj3_print_issues(result.get("issues"))
+    if result["ok"]:
+        print(f"  wrote: {out_path}")
+    else:
+        print(f"boardwise draw eprj3 sync-flags: --out not written: {args.out}", file=sys.stderr)
+    return 0 if result["ok"] else 1
+
+
+def _cmd_draw_eprj3_grid_audit(args: argparse.Namespace) -> int:
+    """Read-only 5-grid audit: 0 on-grid / 1 off-grid or bad page doc / 2 bad input."""
+    from .engines import eprj3gen
+
+    _eprj3_validate_io_paths(args.page, json_arg=args.json_path)
+    page_text = _eprj3_read_text_file(args.page, "page")
+    result = eprj3gen.audit_grid5(page_text)
+    _eprj3_write_json_report(args.json_path, result)
+
+    s = result["summary"]
+    print(
+        f"boardwise draw eprj3 grid-audit: ok={result['ok']} "
+        f"step={s['step']} checked={s['checked']} offGrid={s['offGrid']}"
+    )
+    _eprj3_print_issues(result["issues"])
+    return 0 if result["ok"] else 1
+
+
+def _cmd_draw_eprj3_snap_grid(args: argparse.Namespace) -> int:
+    """Snap 5-grid coordinates into a required new --out (parentId/net unchanged)."""
+    from .engines import eprj3gen
+
+    out_path = Path(args.out)
+    _eprj3_validate_io_paths(args.page, out_arg=args.out, json_arg=args.json_path)
+    page_text = _eprj3_read_text_file(args.page, "page")
+    result = eprj3gen.snap_to_grid5(page_text)
+    report = {key: value for key, value in result.items() if key != "text"}
+    if result["ok"]:
+        text = eprj3gen.render_esch2_text(result)
+        try:
+            _eprj3_write_text_atomic(out_path, text)
+        except OSError as exc:
+            raise _Eprj3CliInputError(
+                f"cannot write --out page {args.out}: {exc}"
+            ) from exc
+        report["out"] = str(out_path)
+    else:
+        report["out"] = None
+    _eprj3_write_json_report(args.json_path, report)
+
+    s = result["summary"]
+    print(
+        f"boardwise draw eprj3 snap-grid: ok={result['ok']} "
+        f"checked={s['checked']} changedFields={s['changedFields']} "
+        f"changedRecords={s['changedRecords']}"
+    )
+    for item in result.get("changes") or ():
+        print(
+            f"  {item.get('objectId')} {item.get('field')}: "
+            f"{item.get('before')} -> {item.get('after')}"
+        )
+    _eprj3_print_issues(result.get("issues"))
+    if result["ok"]:
+        print(f"  wrote: {out_path}")
+    else:
+        print(f"boardwise draw eprj3 snap-grid: --out not written: {args.out}", file=sys.stderr)
+    return 0 if result["ok"] else 1
+
+
+_DRAW_EPRJ3_HANDLERS = {
+    "audit-page": _cmd_draw_eprj3_audit_page,
+    "sync-flags": _cmd_draw_eprj3_sync_flags,
+    "grid-audit": _cmd_draw_eprj3_grid_audit,
+    "snap-grid": _cmd_draw_eprj3_snap_grid,
+}
+
+
+def _cmd_draw_eprj3(args: argparse.Namespace) -> int:
+    """`draw eprj3 audit-page|sync-flags|grid-audit|snap-grid` — offline .esch2 tools."""
+    handler = _DRAW_EPRJ3_HANDLERS[args.eprj3_command]
+    try:
+        return handler(args)
+    except _Eprj3CliInputError as exc:
+        print(f"boardwise draw eprj3 {args.eprj3_command}: {exc}", file=sys.stderr)
+        return 2
+    except OSError as exc:
+        print(
+            f"boardwise draw eprj3 {args.eprj3_command}: file I/O refused: {exc}",
+            file=sys.stderr,
+        )
+        return 2
+
 DRAW_COMMANDS = {
     "compile": _cmd_draw_compile,
     "plan": _cmd_draw_plan,
@@ -24507,6 +24787,8 @@ DRAW_COMMANDS = {
     "explain": _cmd_draw_explain,
     # 700AI: registered last, so no earlier command moved.
     "preflight": _cmd_draw_preflight,
+    # D1-CLI: offline .esch2 page post-processing and Gate-1 audit, appended last.
+    "eprj3": _cmd_draw_eprj3,
 }
 
 

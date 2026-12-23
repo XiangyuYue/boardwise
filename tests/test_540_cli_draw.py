@@ -32,11 +32,15 @@ DRAW_PARSER_COMMANDS = [
     "move-propose", "explain",
     # 700AI: the read-only front door, appended so no earlier command moved.
     "preflight",
+    # D1-CLI: appended after preflight so no earlier command moved.
+    "eprj3",
 ]
 DRAW_REGISTRY_COMMANDS = [
     "compile", "plan", "apply", "discard", "propose", "lint", "islands", "v4-facts",
     "move-propose", "explain",
     "preflight",
+    # D1-CLI: appended after preflight so no earlier registry key moved.
+    "eprj3",
 ]
 
 
@@ -55,6 +59,8 @@ def test_top_level_and_draw_command_order_are_frozen():
     assert list(cli.DRAW_COMMANDS) == DRAW_REGISTRY_COMMANDS
     islands = _subparsers(draw.choices["islands"])
     assert list(islands.choices) == ["propose", "apply"]
+    eprj3 = _subparsers(draw.choices["eprj3"])
+    assert list(eprj3.choices) == ["audit-page", "sync-flags", "grid-audit", "snap-grid"]
     edit = _subparsers(top.choices["edit"])
     assert list(edit.choices) == ["plan", "preview", "apply"]
     assert list(cli.EDIT_COMMANDS) == ["plan", "preview", "apply"]
