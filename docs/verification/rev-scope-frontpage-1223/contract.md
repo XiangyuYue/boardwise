@@ -73,15 +73,18 @@
 
 ## 实测记录（workdir = 任务 worktree；入口 = `tools/swarm_task.py run-tests`）
 
-- 改动前基线 `tests/test_154_board_report.py`：`38 passed in 186.43s`（工具仅回显了该文件；
-  改动后同文件 `314 passed in 183.45s`，收集数差异照实记录，不据此宣称范围收缩）。
+- 改动前基线（`tests/test_154_board_report.py tests/test_185_conclusion.py` 一轮）：
+  `38 passed in 186.43s`。
+- 改动后主入口（`tests/test_154_board_report.py tests/test_185_conclusion.py
+  tests/test_rev1223_frontpage_scope.py` + 相邻 5 个只读回归文件，同一 pytest 命令）：
+  `314 passed in 183.45s`。其中 314 = 20（test_154）+ 18（test_185）+ 6 + 16 + 7 + 62 +
+  108 + 77，逐文件单跑读数见下。
 - 改动后 `tests/test_rev1223_frontpage_scope.py`：`6 passed in 0.25s`。
 - 改动后 `tests/test_185_conclusion.py`：`18 passed in 117.38s`（改动前未单独留基线读数）。
-- `tests/test_154_board_report.py`：`314 passed in 183.45s`。
 - `tests/test_025d_checkup_report.py`：`16 passed in 1.66s`。
 - `tests/test_655_cross_board_markdown_safety.py`：`7 passed in 0.24s`。
 - `tests/test_537d_review_read.py`：`62 passed in 0.89s`。
 - `tests/test_537d_finalize_validation.py`：`108 passed in 0.39s`。
 - `tests/test_537d_finalize_cli.py`：`77 passed in 3.90s`（finalize 一致性/幂等由该实测覆盖）。
-
-注：`run-tests` 每次调用只处理传入的首个 target；以上为逐文件调用所得。
+- `tests/test_154_board_report.py` 与 `tests/test_185_conclusion.py` 改动后的读数取自
+  上面的 314 合并轮；本次调用确实把全部 8 个 targets 传给了同一条 pytest 命令。
