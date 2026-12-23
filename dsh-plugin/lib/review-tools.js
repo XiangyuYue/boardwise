@@ -22,6 +22,7 @@ const REVIEW_READ_SECTIONS = [
     'officialCli',
     'artifacts',
     'netlist',
+    'warningDispositionSummary',
 ];
 const TRIAGE_BATCH_SCHEMA = 'boardwise.triage-batch/1';
 const TRIAGE_BATCH_RESULT_SCHEMA = 'boardwise.triage-batch-result/1';
@@ -329,7 +330,9 @@ export function registerReviewWorkflow(ctx) {
             'verdict (report.conclusion, the only board-level answer), findings (findings + the triage ledger), ' +
             'crossView, coverage, officialCli (the report\'s official LCEDA CLI native DRC section, as merged by ' +
             'boardwise_review_official_evidence), artifacts (every cited file with exists/bytes/sha256 status) or ' +
-            'netlist (the live capture\'s own netlist, only when its identity and liveSchematic are proven). ' +
+            'netlist (the live capture\'s own netlist, only when its identity and liveSchematic are proven), or ' +
+            'warningDispositionSummary (R2 triage-disposition disclosure summary; an old report without it is an explicit ' +
+            'missing payload, never zero dispositions). ' +
             'The CLI writes the whole envelope `{schema: "boardwise.review-read/1", section, report: {path, schema}, ' +
             'payload}` to a private temp file via `--json`, and this tool returns that parsed object and renders it as ' +
             'complete pretty JSON. There is no `ok` field: a successful read is not a passed board, and the verdict ' +
@@ -355,7 +358,7 @@ export function registerReviewWorkflow(ctx) {
                 type: 'string',
                 required: true,
                 enum: REVIEW_READ_SECTIONS,
-                description: 'Which question to answer: verdict / findings / crossView / coverage / officialCli / artifacts / netlist.',
+                description: 'Which question to answer: verdict / findings / crossView / coverage / officialCli / artifacts / netlist / warningDispositionSummary.',
             },
             minSeverity: {
                 type: 'string',
@@ -541,11 +544,14 @@ export function registerReviewWorkflow(ctx) {
     ctx.tools.register(defineTool({
         name: 'boardwise_triage_batch',
         description: 'Apply a whole batch of warning verdicts to an existing `checkup` report in one atomic step. Each entry is ' +
-            'exactly {key, verdict, reason}; the plugin writes the versioned batch ' +
+            '{key, verdict, reason} plus optional `disposition` (exactly "explained" or "accepted") and optional ' +
+            '`byEngineer` (boolean; "accepted" requires true); the plugin writes the versioned batch ' +
             '`{schema: "boardwise.triage-batch/1", entries}` to its own temp file and passes it to ' +
             '`boardwise triage-batch --input ... --json ...`. Python validates the **whole** batch before the first ' +
             'writer: an unknown key, an empty reason, a word outside the vocabulary, a three-word verdict on a slot with ' +
-            'no per-item text, or the same key twice refuses everything with exit 2 and leaves every file byte-identical. ' +
+            'no per-item text, a disposition with needs-manual, a disposition outside explained/accepted, a non-boolean ' +
+            'byEngineer, byEngineer without disposition, accepted without byEngineer=true, or the same key twice refuses ' +
+            'everything with exit 2 and leaves every file byte-identical. ' +
             'The plugin makes none of those judgements itself — needs-manual, admissibility and pending counts are ' +
             'Python\'s, and verdict is deliberately not an enum here. On exit 0 the parsed ' +
             '`boardwise.triage-batch-result/1` object is returned and rendered as complete pretty JSON; exit 0 means the ' +
@@ -577,6 +583,17 @@ export function registerReviewWorkflow(ctx) {
                             type: 'string',
                             required: true,
                             description: 'Why that verdict. Written verbatim to the batch; Python trims and validates it.',
+                        },
+                        disposition: {
+                            type: 'string',
+                            enum: ['explained', 'accepted'],
+                            description: 'Optional R2 triage disposition, exactly "explained" or "accepted". Per-row combination rules ' +
+                                '(needs-manual cannot carry one, accepted requires byEngineer=true) are judged by Python only.',
+                        },
+                        byEngineer: {
+                            type: 'boolean',
+                            description: 'Optional JSON boolean for a dispositioned row (requires disposition; true when disposition is ' +
+                                '"accepted"). Written verbatim; Python validates type and combinations.',
                         },
                     },
                 },

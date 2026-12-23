@@ -45,6 +45,11 @@ never derives a conclusion from prose:
   resolve (a repeated designator keeps only its last placement) keeps its row
   with ``pinName: null`` and is named in ``unresolvedPins`` — ``null`` is
   unknown, ``""`` is a real empty name, and neither hides the member.
+* ``warningDispositionSummary`` (R2) copies the report's triage-disposition
+  disclosure summary ``report.warningDispositionSummary`` whole beside its
+  ``source``. A missing (or non-object) section is ``status: "missing"`` with
+  ``section: None`` — an old report never dispositioned anything, and a
+  stand-in ``dispositioned: 0`` would read as 「the report said zero」.
 * ``artifacts`` (537D1a2b) lists **only** the files the report's own machine
   fields cite, in a frozen order: the canvas images the renderer wrote, every
   channel's ``artifacts`` in :data:`~boardwise.engines.evidence.CHANNEL_ORDER`,
@@ -88,6 +93,11 @@ from .evidence import CHANNEL_ARCHIVE_PCB, CHANNEL_ORDER
 #: the consumption tests keep them in step with ``engines.officialcli``.
 OFFICIAL_CLI_KEY = "officialCli"
 NOT_ATTEMPTED_CHANNELS = ("netlist", "render")
+#: ``report.warningDispositionSummary`` — R2's triage-disposition disclosure
+#: summary, written by the re-gate when the sidecar has at least one
+#: disposition to disclose (valid, reopened or invalid). Spelled here for the
+#: same module-purity reason as ``OFFICIAL_CLI_KEY``.
+WARNING_DISPOSITION_SUMMARY_KEY = "warningDispositionSummary"
 
 #: The envelope every section is wrapped in by the CLI. Frozen: the 537D3 plugin
 #: and the finalize validator both key off it, and it deliberately carries no
@@ -109,6 +119,7 @@ REVIEW_READ_SECTIONS = (
     "officialCli",
     "artifacts",
     "netlist",
+    "warningDispositionSummary",
 )
 
 #: Where the board-level answer lives, spelled out in the payload so no reader
@@ -964,6 +975,43 @@ def _official_cli_projection(report: dict) -> dict:
     }
 
 
+def _warning_disposition_summary_projection(report: dict) -> dict:
+    """R2's triage-disposition disclosure summary, or an explicit absence.
+
+    ``report.warningDispositionSummary`` is written by the CLI's re-gate when
+    the sidecar carries at least one disposition to disclose (valid, reopened
+    or invalid). This projection hands the section back whole — it never
+    re-counts rows or decides pending/manual — and says where it came from.
+
+    A missing section (an old report that predates R2) **or** a value that is
+    not an object is ``status: "missing"`` with ``section: None``: an empty
+    stand-in with ``dispositioned: 0`` would be 「the report said zero
+    dispositions」, which is the absence-as-answer mistake this module exists
+    to prevent. The CLI still exits 0: ``status: "missing"`` is this
+    section's answer, exactly as ``officialCli`` does when absent.
+    """
+    section = report.get(WARNING_DISPOSITION_SUMMARY_KEY)
+    if not isinstance(section, dict):
+        return {
+            "status": "missing",
+            "section": None,
+            "source": "report.warningDispositionSummary",
+            "note": (
+                "报告没有可用的 warningDispositionSummary 节：没有披露 triage "
+                "处置汇总（缺节或不是对象都不等于「零处置」）"
+            ),
+        }
+    return {
+        "status": "ok",
+        "section": copy.deepcopy(section),
+        "source": "report.warningDispositionSummary",
+        "note": (
+            "这是报告披露的 triage disposition 汇总；它不改变待办/人工事项的"
+            "计数，也不是板级结论（板级答案只认 report.conclusion）"
+        ),
+    }
+
+
 #: ``--section`` name → projection. One table, so the CLI's argparse choices and
 #: the dispatch cannot drift apart (a new section is one row, not two edits).
 _PROJECTIONS = {
@@ -974,6 +1022,7 @@ _PROJECTIONS = {
     "officialCli": _official_cli_projection,
     "artifacts": _artifacts_projection,
     "netlist": _netlist_projection,
+    "warningDispositionSummary": _warning_disposition_summary_projection,
 }
 
 
