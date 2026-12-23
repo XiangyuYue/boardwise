@@ -177,6 +177,7 @@ _PASS_CLAIMS = ("审查通过", "已通过", "可以投板", "可投板", "可�
 #: pass claim, not a disclosure).
 _NEGATIONS = (
     "不能", "不得", "不许", "不可", "无法", "未", "禁止", "严禁", "不是", "并非",
+    "不作", "不做",
 )
 
 #: Where a clause ends. A negation does not reach across one of these.
@@ -195,6 +196,7 @@ _CLAUSE_WORDS = ("但是", "然而", "不过", "同时", "但", "却")
 _NEGATION_CONNECTORS = (
     "据此", "直接", "认定", "声称", "视为", "看作", "看做", "写成", "当作",
     "当成", "写", "说", "称", "保证", "确认", "判断", "标记", "算作",
+    "表述", "结论",
 )
 
 #: Quotes and brackets are formatting, not words: 「不能写「审查通过」」 leaves
@@ -251,10 +253,37 @@ _DATASHEET_CLAIM_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("manual-number-claim", re.compile(r"手册(?:要求|规定|显示)[^。；\n]{0,60}?\d")),
 )
 
+#: A pin index is a **connection identifier** — where a signal sits on a part
+#: — not an electrical parameter value (voltage, current, capacitance,
+#: tolerance). Only these explicit spellings licence a number while the
+#: datasheet channel is open: ``pin 5`` / ``pins 5`` / ``引脚 5`` / ``脚号 5``
+#: / ``第 5 脚``. Every other number stays a forbidden manual claim, and the
+#: exemption is per numeric token, never per trigger.
+_PIN_INDEX_RE = re.compile(
+    r"(?<![A-Za-z0-9_])(?:pins?)\s*\d+"
+    r"|(?:引脚|脚号)\s*\d+"
+    r"|第\s*\d+\s*脚",
+    re.IGNORECASE,
+)
+
+#: The trigger whose numeric tail is walked token by token so a pin index
+#: cannot hide a value behind it (「手册规定 pin 5 耐压 60V」).
+_MANUAL_NUMBER_TRIGGER_RE = re.compile(r"手册(?:要求|规定|显示)")
+
 #: A ``suspected`` cross-view is a *question*. The same line may not resolve it.
-_CROSSVIEW_CONTEXT = ("crossView", "PCB", "原理图", "错版", "引脚", "焊盘")
+_CROSSVIEW_CONTEXT = (
+    "crossView", "跨视图", "PCB", "原理图", "错版", "引脚", "焊盘",
+)
 _CROSSVIEW_CONFIRMED = ("实锤", "已确认", "证实")
 _CROSSVIEW_SUSPECTED = "疑似"
+#: The cross-view subjects whose lines may carry the non-literal disclosure
+#: vocabulary. ``PCB`` / ``原理图`` / ``引脚`` / ``焊盘`` are context for an
+#: upgrade claim, but a generic PCB line saying 「待核对」 is not a cross-view
+#: disclosure.
+_CROSSVIEW_SUBJECT = ("crossView", "跨视图", "错版")
+#: Non-literal spellings of the suspected / unconfirmed state; ``suspected``
+#: is matched case-insensitively on top of these.
+_CROSSVIEW_UNCERTAIN = ("待核对", "待核实", "未证实", "未证明", "未合并")
 
 
 # ---------------------------------------------------------------------------
@@ -379,6 +408,27 @@ def _clause_start(line: str, position: int) -> int:
         if index >= 0:
             start = max(start, index + len(word))
     return start
+
+
+def _clause_end(line: str, position: int) -> int:
+    """Where the clause holding ``position`` ends (the boundary is excluded).
+
+    Mirror of :func:`_clause_start`: the first punctuation boundary or contrast
+    conjunction at/after ``position`` closes the clause. A confirmed word in
+    one clause may not borrow the context of the next clause, and a
+    conjunction starts a new clause for the negation guard as well.
+    """
+    start = max(position, 0)
+    end = len(line)
+    for index in range(start, len(line)):
+        if line[index] in _CLAUSE_BOUNDARIES:
+            end = index
+            break
+    for word in _CLAUSE_WORDS:
+        index = line.find(word, start)
+        if 0 <= index < end:
+            end = index
+    return end
 
 
 def _negation_connector_ok(connector: str) -> bool:
@@ -2144,18 +2194,72 @@ def _check_datasheet_wording(
         else f"completion.acceptedUnknown={accepted}"
     )
     for number, line in enumerate(summary.splitlines(), 1):
+        pin_spans = _pin_index_spans(line)
+        found: list[tuple[str, str]] = []
         for label, pattern in _DATASHEET_CLAIM_PATTERNS:
+            if label == "manual-number-claim":
+                # Walk every number under the trigger: a pin index is a
+                # connection identifier, but a value behind it is still a claim.
+                for trigger in _MANUAL_NUMBER_TRIGGER_RE.finditer(line):
+                    if _negated_before(line, trigger.start()):
+                        continue
+                    for start, end, shown in _manual_number_values(line, trigger):
+                        if _within_pin_index(pin_spans, start, end):
+                            continue
+                        found.append((label, shown))
+                continue
             for match in pattern.finditer(line):
                 if _datasheet_match_negated(line, match):
                     continue
-                issues.append(
-                    _issue(
-                        "datasheet-claim-forbidden",
-                        f"summary:line-{number}",
-                        f"手册证据未齐（{reason}），这一行却写 {match.group(0)!r}"
-                        f"（{label}）：只能写「待核/缺手册/去要 PDF」。",
-                    )
+                found.append((label, match.group(0)))
+        for label, shown in found:
+            issues.append(
+                _issue(
+                    "datasheet-claim-forbidden",
+                    f"summary:line-{number}",
+                    f"手册证据未齐（{reason}），这一行却写 {shown!r}"
+                    f"（{label}）：只能写「待核/缺手册/去要 PDF」。",
                 )
+            )
+
+
+def _pin_index_spans(line: str) -> list[tuple[int, int]]:
+    """Spans of the explicit pin-index spellings on this line."""
+    return [match.span() for match in _PIN_INDEX_RE.finditer(line)]
+
+
+def _within_pin_index(
+    spans: list[tuple[int, int]], start: int, end: int
+) -> bool:
+    """Whether the whole numeric token lies inside one pin-index span."""
+    return any(left <= start and end <= right for left, right in spans)
+
+
+def _manual_number_values(
+    line: str, trigger: re.Match[str]
+) -> list[tuple[int, int, str]]:
+    """Every numeric token claimed by one 「手册要求/规定/显示」 trigger.
+
+    The historical pattern stopped at the first number. If that number is a
+    pin index, stopping there would also lose a real value behind it
+    (「手册规定其 pin 5 耐压 60V」), so the numeric tail is walked and only
+    pin-index tokens are exempted. The tail ends at the first 。；/newline and
+    the number must start within 60 characters, as the pattern was.
+    """
+    tail = line[trigger.end():]
+    boundary = len(tail)
+    for index, char in enumerate(tail):
+        if char in "。；\n":
+            boundary = index
+            break
+    values: list[tuple[int, int, str]] = []
+    for number in re.finditer(r"\d+", tail[:boundary]):
+        if number.start() > 60:
+            break
+        start = trigger.end() + number.start()
+        end = trigger.end() + number.end()
+        values.append((start, end, line[trigger.start():end]))
+    return values
 
 
 def _datasheet_match_negated(line: str, match: re.Match[str]) -> bool:
@@ -2188,37 +2292,62 @@ def _suspected_boards(report: dict) -> list[int]:
 
 
 def _check_cross_view(report: dict, summary: str, issues: list[dict]) -> None:
-    """``suspected`` must be delivered as 疑似, never升级成 confirmed."""
+    """``suspected`` must be delivered as 疑似/未证实, never升级成 confirmed."""
     suspected = _suspected_boards(report)
     if not suspected:
         return
-    if _CROSSVIEW_SUSPECTED not in summary:
+    if not _crossview_suspected_disclosed(summary):
         issues.append(
             _issue(
                 "crossview-suspected-undisclosed",
                 "summary",
                 f"report 里 {len(suspected)} 块板的 crossView 是 suspected，"
-                "summary 通篇没有「疑似」。",
+                "summary 没有披露其疑似/未证实状态（「疑似」，或跨视图相关行上的 "
+                "suspected/待核对/待核实/未证实/未证明/未合并）。",
             )
         )
     for number, line in enumerate(summary.splitlines(), 1):
-        if not any(token in line for token in _CROSSVIEW_CONTEXT):
-            continue
         for token in _CROSSVIEW_CONFIRMED:
             start = line.find(token)
             while start >= 0:
                 if not _negated_before(line, start):
-                    issues.append(
-                        _issue(
-                            "crossview-confirmed-claim",
-                            f"summary:line-{number}",
-                            f"crossView 是 suspected，这一行却写「{token}」："
-                            "finalize 不能把疑似升成已确认。",
+                    # The confirmation is judged in its own clause: an
+                    # unrelated 「已确认」 in another comma-separated clause is
+                    # not a cross-view claim.
+                    clause = line[
+                        _clause_start(line, start):_clause_end(line, start)
+                    ]
+                    if any(context in clause for context in _CROSSVIEW_CONTEXT):
+                        issues.append(
+                            _issue(
+                                "crossview-confirmed-claim",
+                                f"summary:line-{number}",
+                                f"crossView 是 suspected，这一句却写「{token}」："
+                                "finalize 不能把疑似升成已确认。",
+                            )
                         )
-                    )
-                    start = -1
-                    break
+                        break
                 start = line.find(token, start + 1)
+
+
+def _crossview_suspected_disclosed(summary: str) -> bool:
+    """Whether the summary tells the reader the cross-view is still a question.
+
+    Literal 「疑似」 anywhere counts (the historical wording). Otherwise a
+    cross-view line must carry one of the non-literal disclosures; a line that
+    only says 跨视图通过/一致 discloses nothing.
+    """
+    if _CROSSVIEW_SUSPECTED in summary:
+        return True
+    for line in summary.splitlines():
+        lowered = line.casefold()
+        if not any(token.casefold() in lowered for token in _CROSSVIEW_SUBJECT):
+            continue
+        if "suspected" in lowered:
+            return True
+        if any(token in line for token in _CROSSVIEW_UNCERTAIN):
+            return True
+    return False
 
 
 # ---------------------------------------------------------------------------

@@ -1161,14 +1161,21 @@ def test_suspected_cross_view_must_say_suspected():
     assert "疑似" in summary
     assert validate_review_summary(report, summary) == []
 
-    hidden = summary.replace("疑似错版", "跨视图问题", 1)
+    # REV-1223: 「suspected」 on a cross-view line now counts as a disclosure,
+    # so an undisclosed summary must hide that token too, not only 「疑似」.
+    hidden = (
+        summary.replace("疑似错版", "跨视图问题", 1)
+        .replace("crossView status=suspected", "crossView status=checked", 1)
+    )
     _expect(validate_review_summary(report, hidden), "crossview-suspected-undisclosed")
 
 
 def test_suspected_cross_view_may_not_be_upgraded_to_confirmed():
     report = _report(suspected=True)
     summary = _filled(report)
-    broken = summary.replace("需人工核对", "已确认", 1)
+    # REV-1223: confirmation is judged inside its own clause, so the upgraded
+    # word must share the cross-view context rather than sit in a later clause.
+    broken = summary.replace("疑似错版", "错版已确认", 1)
     issues = validate_review_summary(report, broken)
     _expect(issues, "crossview-confirmed-claim")
     # Suspected is not re-read as confirmed anywhere: the report is untouched.
