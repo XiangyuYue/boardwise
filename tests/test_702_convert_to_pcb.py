@@ -391,8 +391,9 @@ def _synthetic_epro2(directory: Path, *, declare: bool = True) -> Path:
     * ``R2`` — no such ATTR at all (the old props shape);
     * ``U3`` — ``Convert to PCB = "yes"`` (an unknown-to-the-rule value).
 
-    ``D1`` also carries a decoy ATTR (``Add into BOM``) that must **not** be
-    copied: the parser copies one key, not the attribute bag.
+    ``D1`` also carries ``Add into BOM = "yes"``: since 1223 that one key is
+    copied verbatim as well, while the rest of the attribute bag is still not
+    copied.
 
     ``declare=False`` builds the *same* page without any ``Convert to PCB``
     ATTR — the negative control for 「props 与旧行为一致」.
@@ -436,14 +437,18 @@ def test_the_real_parser_copies_the_declaration_verbatim_and_nothing_else(tmp_pa
     assert components["U3"].props[KEY] == "yes"
     # 缺键的那颗：没有这个键，也就没有默认值
     assert KEY not in components["R2"].props
-    # 其他实例 ATTR 一个都不复制
-    assert "Add into BOM" not in components["D1"].props
+    # 1223: Add into BOM 现在原样进 props；其余实例 ATTR 一个都不复制
+    assert components["D1"].props["Add into BOM"] == "yes"
+    assert "Designator" not in components["D1"].props
+    assert "Supplier Footprint" not in components["D1"].props
     # 身份字段照旧解析（Supplier Footprint → footprint），身份溯源仍在
     assert components["D1"].footprint == "0603"
     assert components["R2"].footprint == "0603"
     assert "identity_provenance" in components["D1"].props
-    # 既有 props 形状不动：D1 相对 R2 只多这一个键
-    assert set(components["D1"].props) - set(components["R2"].props) == {KEY}
+    # D1 相对 R2 只多这两个已公开的声明键
+    assert set(components["D1"].props) - set(components["R2"].props) == {
+        KEY, "Add into BOM",
+    }
     assert set(components["R2"].props) <= set(components["D1"].props)
 
 
