@@ -6,13 +6,10 @@
 
 ## 必须先走统一入口
 
-**注意：`boardwise_draw_workflow` 目前未合入 `main`、在 `main` 的 DSH 工具面中不可用**（实现仍在本地 WIP 分支
-`wip/dsh-draw-workflow-unfinished`，2026-12-22 核对 `main` 的 `dsh-plugin` 未注册它，「未先调用即拒绝专用工具」
-的前置闸也未在 `main` 生效）。因此在当前 `main` 上，DeepSeek Harness（DSH）会话**不要首调它，也不要把没调它
-当成入口闸报错**：先逐项实际打开阅读本仓库 `boardwise` / `boardwise-draw` skills、本文及下文列出的手册与规格文件，
-再直接用 `main` 已注册的离线绘制工具（下表 `boardwise_draw_*` 等已注册项）配合 `boardwise_bridge` 只读动作进入绘制。
-Kimi 和其它 harness 按相同文件清单阅读。仅当 `boardwise_draw_workflow` 出现在当前会话工具清单中时，才先调用它并按
-其返回的 `requiredReading` 补齐阅读。
+DeepSeek Harness（DSH）会话先看当前会话的工具清单：当其中存在 `boardwise_draw_workflow` 时，先调用它，再按其返回的
+`requiredReading` 逐项实际打开补齐阅读，并按返回的工具顺序进入绘制。若当前会话未注册该工具（例如旧版 DSH 插件尚未更新），
+不把它当入口闸报错，直接从本仓库 `boardwise` / `boardwise-draw` skills、本文及下文列出的手册与规格文件进入，并使用
+当前已注册的离线 `boardwise_draw_*` 工具配合 `boardwise_bridge` 只读动作进入绘制。Kimi 和其它 harness 按相同文件清单阅读。
 
 | 阶段 | 首选工具 | 要确认的结果 |
 |---|---|---|

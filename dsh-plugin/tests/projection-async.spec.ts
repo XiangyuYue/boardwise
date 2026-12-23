@@ -53,7 +53,7 @@ interface Tool {
 type Decision = { kind: 'allow' } | { kind: 'deny'; reason: string }
 type Listener = (exec: unknown, next: () => Promise<Decision>) => Promise<Decision>
 
-/** The original eight tools, the two PCB probes, the four drawing tools, and the two netlist query doors. */
+/** The original eight tools, the two PCB probes, the four drawing tools, the two netlist query doors, the official CLI tools, then the appended workflow entry. */
 const TOOL_ORDER = [
   'boardwise_checkup',
   'boardwise_arch',
@@ -78,6 +78,7 @@ const TOOL_ORDER = [
   'boardwise_lceda_netlist',
   'boardwise_lceda_render',
   'boardwise_review_official_evidence',
+  'boardwise_draw_workflow',
 ] as const
 
 /** Everything before the finalize tool: registered without touching projections. */

@@ -6,13 +6,29 @@ vi.mock('node:child_process', () => ({ spawn: vi.fn() }))
 import { existsSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { Context } from '@deepseek-ai/cordis'
+import { checkSessionLog, SessionId } from '@deepseek-ai/dsh-session'
+import type { SessionHeader } from '@deepseek-ai/dsh-session'
+import { ArraySessionData, SessionDataService } from '@deepseek-ai/dsh-session-data'
+import type { SessionData, SessionDataCreateOptions } from '@deepseek-ai/dsh-session-data'
+import { SessionProjectionRegistry } from '@deepseek-ai/dsh-session-projection'
 import { apply } from '../src/index.ts'
+import { createDrawWorkflowSessions, mountDrawWorkflowGuard } from '../src/draw-tools.ts'
 import { installSpawn, spawnedCommand } from './fake-child.ts'
 
 interface Tool {
   name: string
-  execute: (args: Record<string, unknown>, exec: { signal: AbortSignal }) => Promise<unknown>
+  description?: string
+  execute: (args: Record<string, unknown>, exec: {
+    signal: AbortSignal
+    agent?: { session?: object }
+  }) => Promise<unknown>
 }
+
+/** The host's monotonic tools.guard shape: a denial reason or undefined. */
+type DrawGate = (
+  execution: { name: string; agent?: { session?: object } },
+) => string | { reason: string } | undefined
 
 const exec = { signal: new AbortController().signal }
 const saved = { BOARDWISE_EXE: process.env['BOARDWISE_EXE'], PATH: process.env['PATH'] }
@@ -37,6 +53,105 @@ function registered(): Map<string, Tool> {
   return tools
 }
 
+/** In-memory session-data face the real projection registry needs in tests. */
+class MemorySessionDataService extends SessionDataService {
+  constructor(ctx: Context) {
+    super(ctx, 'sessionData')
+  }
+
+  protected async createData(
+    header: SessionHeader,
+    options: SessionDataCreateOptions,
+  ): Promise<SessionData> {
+    const log = checkSessionLog(
+      header.id,
+      header,
+      options.seed,
+      options.inheritedEventCount,
+      'snapshot',
+    )
+    return new ArraySessionData(log, this)
+  }
+
+  async open(): Promise<never> {
+    throw new Error('MemorySessionDataService.open is not used by these tests')
+  }
+}
+
+/**
+ * A tools service shaped like the real DSH host: `guard` and `register` live
+ * on the class prototype and read `this.guards` / `this.registered`. Cordis
+ * exposes `ctx.tools` as a traceable proxy whose shadow method runs the host
+ * method with the calling plugin's context as `this`; a detached bare call
+ * (`const register = tools.guard; register(...)`) gets `this === undefined` in
+ * strict mode and throws. An object-literal arrow fake hid exactly that
+ * production failure. The guard disposer removes only its own guard.
+ */
+class PrototypeGuardTools {
+  readonly registered = new Map<string, Tool>()
+  readonly guards: DrawGate[] = []
+  guardCalls = 0
+
+  register(definition: unknown): () => void {
+    const tool = definition as Tool
+    this.registered.set(tool.name, tool)
+    return () => {}
+  }
+
+  guard(candidate: DrawGate): () => void {
+    const receiver: unknown = this
+    if (!(receiver instanceof PrototypeGuardTools) || !Array.isArray(this.guards)) {
+      throw new TypeError('tools.guard was called without its tools receiver (lost this.guards)')
+    }
+    this.guardCalls += 1
+    this.guards.push(candidate)
+    let disposed = false
+    return () => {
+      if (disposed) return
+      disposed = true
+      const index = this.guards.indexOf(candidate)
+      if (index !== -1) this.guards.splice(index, 1)
+    }
+  }
+}
+
+interface DrawHarness {
+  tools: Map<string, Tool>
+  gate: DrawGate
+  listeners: Map<string, unknown[]>
+  service: PrototypeGuardTools
+}
+
+/**
+ * Register the real plugin on a context with the services the existing gates
+ * require, and capture what the host tools service receives. The draw gate is
+ * mounted through tools.guard (after the pre-execute waterfall), never as a
+ * third tools/pre-execute listener.
+ */
+async function registeredWithDrawGate(): Promise<DrawHarness> {
+  const cordis = new Context()
+  new MemorySessionDataService(cordis)
+  const projections = new SessionProjectionRegistry(cordis)
+  const service = new PrototypeGuardTools()
+  const listeners = new Map<string, unknown[]>()
+  const pluginCtx = {
+    tools: service,
+    sessionProjections: projections,
+    fs: {},
+    workingDirectory: { get: () => '/boardwise-draw-workflow-test' },
+    on: (event: string, listener: unknown) => {
+      const existing = listeners.get(event)
+      if (existing === undefined) listeners.set(event, [listener])
+      else existing.push(listener)
+      return () => true
+    },
+  }
+  await apply(pluginCtx as never)
+  const gate = service.guards[0]
+  if (gate === undefined) throw new Error('draw workflow guard was not mounted')
+  return { tools: service.registered, gate, listeners, service }
+}
+
 async function callObject(name: string, args: Record<string, unknown>): Promise<Record<string, unknown>> {
   const tool = registered().get(name)
   if (tool === undefined) throw new Error(`no such tool: ${name}`)
@@ -45,6 +160,189 @@ async function callObject(name: string, args: Record<string, unknown>): Promise<
   expect(value).not.toBeNull()
   return value as Record<string, unknown>
 }
+
+describe('boardwise_draw_workflow: required drawing entry', () => {
+  it('returns the repository reading set, exact tool route and completion states', async () => {
+    const tools = registered()
+    const workflow = tools.get('boardwise_draw_workflow')
+    expect(workflow).toBeDefined()
+    const result = await workflow!.execute({}, exec) as Record<string, unknown>
+
+    expect(result['schema']).toBe('boardwise.draw-workflow/1')
+    expect(result['requiredReading']).toEqual(expect.arrayContaining([
+      'AGENTS.md',
+      '.agents/skills/boardwise-draw/SKILL.md',
+      'tasks/draw-line.md',
+      'docs/draw-agent-quickstart.md',
+      'docs/draw-agent-assets.md',
+      'docs/draw.md',
+      'docs/schematic-style-spec.md',
+    ]))
+    expect(result['writeSurface']).toMatchObject({ available: false })
+    expect(result['outcomes']).toEqual(expect.objectContaining({
+      complete: expect.any(String),
+      blocked: expect.any(String),
+      pendingVerification: expect.any(String),
+    }))
+
+    for (const name of [
+      'boardwise_draw_compile',
+      'boardwise_draw_lint',
+      'boardwise_draw_v4_facts',
+      'boardwise_draw_plan',
+      'boardwise_draw_explain',
+    ]) {
+      expect(tools.get(name)?.description).toContain('boardwise_draw_workflow')
+    }
+  })
+
+  it('appends boardwise_draw_workflow last, keeps every older tool index, and keeps the pre-execute slot at two listeners', async () => {
+    const { tools, listeners } = await registeredWithDrawGate()
+    expect([...tools.keys()]).toEqual([
+      'boardwise_checkup',
+      'boardwise_arch',
+      'boardwise_doctor',
+      'boardwise_bridge',
+      'boardwise_review_read',
+      'boardwise_review_evidence',
+      'boardwise_triage_batch',
+      'boardwise_review_finalize',
+      'boardwise_parts_hunt',
+      'boardwise_pcb_connection',
+      'boardwise_pcb_path',
+      'boardwise_draw_compile',
+      'boardwise_draw_lint',
+      'boardwise_draw_v4_facts',
+      'boardwise_draw_plan',
+      'boardwise_review_net',
+      'boardwise_draw_explain',
+      'boardwise_lceda_status',
+      'boardwise_lceda_preflight',
+      'boardwise_lceda_drc',
+      'boardwise_lceda_netlist',
+      'boardwise_lceda_render',
+      'boardwise_review_official_evidence',
+      'boardwise_draw_workflow',
+    ])
+    // present delivery + the composed stage/datasheet gate: the draw entry
+    // refusal adds no listener to the shared pre-execute waterfall.
+    expect(listeners.get('tools/pre-execute')).toHaveLength(2)
+  })
+
+  it('guards exactly the five managed draw tools per Session and per plugin instance, and leaves other tools alone', async () => {
+    const { tools, gate } = await registeredWithDrawGate()
+    const managed = [
+      'boardwise_draw_compile',
+      'boardwise_draw_plan',
+      'boardwise_draw_lint',
+      'boardwise_draw_v4_facts',
+      'boardwise_draw_explain',
+    ] as const
+    const session = {}
+    const anotherSession = {}
+
+    for (const name of managed) {
+      const denied = gate({ name, agent: { session } })
+      expect(denied, name).toEqual(expect.any(String))
+      expect(String(denied), name).toMatch(/boardwise_draw_workflow/)
+    }
+    // No Session at all is not a permit either.
+    for (const name of managed) {
+      expect(gate({ name }), name).toEqual(expect.any(String))
+    }
+    // Every non-managed tool passes immediately, before any workflow call:
+    // this is the path datasheet-flow's "never touches another tool" counts on.
+    for (const name of [
+      'present',
+      'boardwise_parts_hunt',
+      'boardwise_checkup',
+      'boardwise_review_finalize',
+      'boardwise_bridge',
+      'boardwise_lceda_preflight',
+      'boardwise_draw_workflow',
+    ]) {
+      expect(gate({ name, agent: { session } }), name).toBeUndefined()
+    }
+
+    // The entry opens the permit for this Session only.
+    await tools.get('boardwise_draw_workflow')!.execute({}, { ...exec, agent: { session } })
+    for (const name of managed) {
+      expect(gate({ name, agent: { session } }), name).toBeUndefined()
+    }
+    for (const name of managed) {
+      expect(gate({ name, agent: { session: anotherSession } }), name).toEqual(expect.any(String))
+    }
+    expect(gate({ name: 'boardwise_lceda_preflight', agent: { session: anotherSession } }))
+      .toBeUndefined()
+
+    // A second plugin instance owns a separate permit store: the first
+    // instance's opened Session is not accepted by the second one.
+    const second = await registeredWithDrawGate()
+    for (const name of managed) {
+      expect(second.gate({ name, agent: { session } }), name).toEqual(expect.any(String))
+    }
+    await second.tools.get('boardwise_draw_workflow')!.execute({}, { ...exec, agent: { session: anotherSession } })
+    expect(second.gate({ name: 'boardwise_draw_compile', agent: { session: anotherSession } })).toBeUndefined()
+    expect(second.gate({ name: 'boardwise_draw_compile', agent: { session } })).toEqual(expect.any(String))
+  })
+})
+
+describe('draw workflow guard: host-shaped prototype tools service', () => {
+  it('mounts via a method call, keeps the plugin receiver alive, degrades without guard, and its disposer removes the guard', () => {
+    const service = new PrototypeGuardTools()
+    const sessions = createDrawWorkflowSessions()
+    const disposer = mountDrawWorkflowGuard({ tools: service } as never, sessions)
+    expect(typeof disposer).toBe('function')
+    expect(service.guardCalls).toBe(1)
+    expect(service.guards).toHaveLength(1)
+
+    const gate = service.guards[0]!
+    const session = {}
+    const otherSession = {}
+    expect(gate({ name: 'boardwise_draw_compile', agent: { session } })).toEqual(expect.any(String))
+    expect(gate({ name: 'present', agent: { session } })).toBeUndefined()
+    sessions.open(session)
+    expect(gate({ name: 'boardwise_draw_compile', agent: { session } })).toBeUndefined()
+    expect(gate({ name: 'boardwise_draw_compile', agent: { session: otherSession } })).toEqual(expect.any(String))
+
+    // The host disposer handed back through mountDrawWorkflowGuard really
+    // removes this guard from the service's container, and is idempotent.
+    disposer!()
+    expect(service.guards).toHaveLength(0)
+    disposer!()
+    expect(service.guards).toHaveLength(0)
+
+    // A host whose tools service predates guard() still gets no mount and no throw.
+    expect(mountDrawWorkflowGuard({ tools: {} } as never, createDrawWorkflowSessions())).toBeUndefined()
+    expect(mountDrawWorkflowGuard({} as never, createDrawWorkflowSessions())).toBeUndefined()
+  })
+
+  it('the prototype fake rejects a detached bare call, so the old destructured mounting cannot pass unnoticed', () => {
+    const service = new PrototypeGuardTools()
+    const register = service.guard
+    expect(() => register(() => undefined)).toThrow(TypeError)
+    expect(service.guards).toHaveLength(0)
+    expect(service.guardCalls).toBe(0)
+  })
+
+  it('apply mounts exactly one prototype guard with real this and keeps the pre-execute listeners at two', async () => {
+    const { tools, listeners, service } = await registeredWithDrawGate()
+    expect(service.guardCalls).toBe(1)
+    expect(service.guards).toHaveLength(1)
+    expect(listeners.get('tools/pre-execute')).toHaveLength(2)
+
+    const gate = service.guards[0]!
+    const session = {}
+    const otherSession = {}
+    expect(gate({ name: 'boardwise_draw_compile', agent: { session } })).toEqual(expect.any(String))
+    expect(gate({ name: 'present', agent: { session } })).toBeUndefined()
+    expect(gate({ name: 'boardwise_lceda_preflight', agent: { session } })).toBeUndefined()
+
+    await tools.get('boardwise_draw_workflow')!.execute({}, { ...exec, agent: { session } })
+    expect(gate({ name: 'boardwise_draw_compile', agent: { session } })).toBeUndefined()
+    expect(gate({ name: 'boardwise_draw_compile', agent: { session: otherSession } })).toEqual(expect.any(String))
+  })
+})
 
 function flagValue(argv: readonly string[], flag: string): string | undefined {
   const index = argv.indexOf(flag)

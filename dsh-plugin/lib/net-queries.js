@@ -246,7 +246,8 @@ export function registerNetQueries(ctx) {
     }));
     ctx.tools.register(defineTool({
         name: 'boardwise_draw_explain',
-        description: 'Ask the draw line\'s read-only netlist questions — the same four, the same document — before ' +
+        description: 'Call `boardwise_draw_workflow` first for any drawing task. Then ask the draw line\'s read-only netlist ' +
+            'questions — the same four, the same document — before ' +
             'any geometry exists: what does the netlist a plan would be drawn from actually say? ' +
             'summary is the inventory a plan is judged on; net and part are the two lookups a rejection ' +
             'round argues about; from with to says whether two pins as REF.PIN are one net (same-net), one ' +
