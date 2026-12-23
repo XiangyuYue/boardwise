@@ -108,22 +108,19 @@ Re-run: `7 passed in 3.32s` / `L1 focused passed 4.19s`.
 | `tests/test_107_dup_net_unproven.py` | `16 passed in 15.53s` |
 | `tests/test_553_cross_board_designators.py` | `7 passed in 1.09s` |
 | `tests/test_038m_device_differential.py` | `21 passed in 0.20s` |
-| `tests/test_621d2_canonical_model.py` | initially `6 failed, 42 passed, 3 skipped in 1.22s` (missing Rust binary); after lead supplied the main-repo binary `9 failed, 42 passed in 3.43s` (version mismatch, see below); not caused by this batch |
+| `tests/test_621d2_canonical_model.py` | **environment repaired, then passed:** `51 passed in 1.38s` (`L1 focused passed 2.02s`); log `.tmp_mut/reg_test_621d2_final.log` |
 | `tests/test_owner_rules.py` | `16 passed in 10.25s` |
 | `tests/test_layer_rules.py` | `9 passed in 21.94s` |
 
-Environment blocker on `test_621d2_canonical_model.py`: initial failures were
-`boardwise.core.reviewmath.ReviewMathBackendError` at
-`src/boardwise/core/reviewmath.py:425` (`BOARDWISE_RUST_REVIEW=require runs the
-Rust review-math backend, and no binary is there ...`); `Test-Path` confirmed
-neither binary path exists in this worktree. After lead copied the main-repo
-compiled binary into the gitignored `src/boardwise/_rust/` path, a single-file
-rerun gave `9 failed, 42 passed in 3.43s` (no longer skipped) because the
-handshake refuses the version mismatch at `src/boardwise/core/reviewmath.py:367`:
-`the Rust binary at ...\src\boardwise\_rust\boardwise-cli.exe reports version
-'0.6.6' while this boardwise is '0.6.9-rc.1'; a distribution that mixes two
-builds is refused rather than run — rebuild the binary from the same revision,
-or name the matching one with BOARDWISE_RUST_BIN`. No new-field/model assertion
-failed. The test file was not modified and no backend was bypassed. Logs:
-`.tmp_mut/reg_test_621d2_canonical_model.log` and
-`.tmp_mut/reg_test_621d2_after_envfix.log`.
+Environment repair record for `test_621d2_canonical_model.py`: the first run
+had `6 failed, 42 passed, 3 skipped in 1.22s` because the worktree lacked the
+gitignored Rust backend (`ReviewMathBackendError` at
+`src/boardwise/core/reviewmath.py:425`); a subsequent main-repo copy was
+refused for version mismatch (`0.6.6` vs `0.6.9-rc.1`, `9 failed, 42 passed in
+3.43s`, `reviewmath.py:367`). After lead placed the matching `0.6.9-rc.1`
+binary into the gitignored `src/boardwise/_rust/` path, the controlled rerun
+passed: `51 passed in 1.38s` / `L1 focused passed 2.02s`. The test file was
+never modified and no backend was bypassed. Earlier logs:
+`.tmp_mut/reg_test_621d2_canonical_model.log`,
+`.tmp_mut/reg_test_621d2_after_envfix.log`; final log:
+`.tmp_mut/reg_test_621d2_final.log`.

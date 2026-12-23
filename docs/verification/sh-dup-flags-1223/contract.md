@@ -121,6 +121,14 @@ absent (`get` default), paired with `has_* = False`.
   cross-board handling) is altered or newly claimed by this batch.
 - No new document cross-file literal pin or hot-file update is included.
 
+## Verification note
+
+All listed focused regression files are green in this worktree, including
+`tests/test_621d2_canonical_model.py` → `51 passed in 1.38s` after the
+gitignored matching Rust binary (`0.6.9-rc.1`) was placed; the earlier
+worktree-missing-binary reading is retained only as environment-repair history
+in `mutation.md`. The new test file independently reads `7 passed in 3.25s`.
+
 ## Rollback
 
 Revert this batch's commit(s). The field is additive with a `{}` default and
