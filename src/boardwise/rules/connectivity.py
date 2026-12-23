@@ -79,6 +79,20 @@ def _pin_net_evidence(comp: Component) -> list[str]:
     ]
 
 
+def _flag_negative(value: object) -> bool:
+    """Explicit negative, in the same spelling ``output_exclusions`` uses."""
+    return value is False or (
+        isinstance(value, str) and value.strip().casefold() in {"no", "false"}
+    )
+
+
+def _flag_positive(value: object) -> bool:
+    """Explicit positive (the BOM side of a contradictory flag pair)."""
+    return value is True or (
+        isinstance(value, str) and value.strip().casefold() in {"yes", "true"}
+    )
+
+
 class DecouplingPerIC(Rule):
     """Every IC should share at least one pin net with a capacitor.
 
@@ -183,8 +197,15 @@ class DuplicateDesignators(OutcomeRule):
       sheets, so the name still resolves to two parts in one netlist.
       ``model.cross_page_designators``.
 
-    Both remain ERROR. The original A1 project-wide ruling is narrowed by 553:
-    only the cross-board defect class is retired, not either same-board class.
+    Without per-placement facts both remain ERROR. The original A1 project-wide
+    ruling is narrowed by 553: only the cross-board defect class is retired, not
+    either same-board class. When the parser supplies
+    ``duplicate_placement_flags`` for a repeated name, the rule reads each
+    copy's own ``Add into BOM`` / ``Convert to PCB`` declaration instead of
+    treating every repeated name as an assembly clash: all copies explicitly
+    unmounted is INFO (parked/drawing-only copies), a mix is WARN, and fitted or
+    undeclared copies keep the legacy ERROR. An empty or absent flags map, a
+    short list, or a name with no list is the unchanged legacy path.
 
     **A name on another board is not a defect (553).** Each board numbers its
     own parts. ``model.cross_board_designators`` and
@@ -206,6 +227,131 @@ class DuplicateDesignators(OutcomeRule):
     level = LEVEL
     source = "house rule; the parser records the clashes (011c sec.3.2, 040 §WI-3)"
 
+    @staticmethod
+    def _placements_for(
+        model: DesignModel, designator: str
+    ) -> list[dict[str, object]] | None:
+        """Per-placement facts for one repeated name, or ``None`` for legacy."""
+        flags_map = getattr(model, "duplicate_placement_flags", None)
+        if not isinstance(flags_map, dict) or not flags_map:
+            return None
+        placements = flags_map.get(designator)
+        if not isinstance(placements, list) or len(placements) < 2:
+            return None
+        if not all(isinstance(item, dict) for item in placements):
+            return None
+        return placements
+
+    @staticmethod
+    def _explicitly_unmounted(placement: dict[str, object]) -> bool:
+        """A declared non-BOM/non-PCB copy, unless BOM says it is fitted.
+
+        ``Add into BOM=yes`` together with ``Convert to PCB=no`` is a
+        contradictory flag pair: it is conservatively not treated as an
+        explicitly unmounted copy, so it cannot quietly drop the ERROR to INFO.
+        """
+        has_bom = bool(placement.get("has_add_into_bom"))
+        has_pcb = bool(placement.get("has_convert_to_pcb"))
+        bom = placement.get("add_into_bom")
+        pcb = placement.get("convert_to_pcb")
+        bom_neg = has_bom and _flag_negative(bom)
+        pcb_neg = has_pcb and _flag_negative(pcb)
+        bom_pos = has_bom and _flag_positive(bom)
+        return (bom_neg or pcb_neg) and not bom_pos
+
+    @staticmethod
+    def _flag_text(
+        placement: dict[str, object], has_key: str, value_key: str
+    ) -> str:
+        if not placement.get(has_key):
+            return "<not declared>"
+        return repr(placement.get(value_key))
+
+    def _placement_evidence(
+        self, designator: str, placements: list[dict[str, object]]
+    ) -> list[str]:
+        total = len(placements)
+        evidence: list[str] = []
+        for index, placement in enumerate(placements, start=1):
+            page = placement.get("page")
+            where = str(page) if page not in (None, "") else "<page unknown>"
+            evidence.append(
+                f"{designator} placement {index}/{total} on page {where}: "
+                "Add into BOM="
+                + self._flag_text(placement, "has_add_into_bom", "add_into_bom")
+                + ", Convert to PCB="
+                + self._flag_text(
+                    placement, "has_convert_to_pcb", "convert_to_pcb"
+                )
+            )
+        return evidence
+
+    def _flagged_row(
+        self,
+        designator: str,
+        placements: list[dict[str, object]],
+        *,
+        legacy_message: str,
+        legacy_evidence: list[str],
+    ) -> tuple[Outcome, str]:
+        total = len(placements)
+        unmounted = sum(
+            1 for placement in placements if self._explicitly_unmounted(placement)
+        )
+        if unmounted == total:
+            message = (
+                f"{designator} has {total} placements and all of them explicitly "
+                "declare not in the BOM or not converted to PCB (parked / "
+                "non-mounted copies on the drawing); this is not a board-assembly "
+                "clash. The repeated designator is still a drawing and netlist-"
+                "reading issue: the parser keeps only the first placement in "
+                "net.pins and records the later copies' nets in unproven_nets, "
+                "so net membership is not fully proven."
+            )
+            evidence = self._placement_evidence(designator, placements)
+            return (
+                Outcome(
+                    rule_id=self.id,
+                    state="VIOLATION",
+                    subject=designator,
+                    message=message,
+                    evidence=evidence,
+                ),
+                "INFO",
+            )
+        if unmounted:
+            message = (
+                f"{designator} has {total} placements and {unmounted} of {total} "
+                "explicitly declare not in the BOM or not converted to PCB "
+                "(non-mounted / parked copies), while the remaining placements do "
+                "not; suspected mixed old or mutually exclusive symbols, or "
+                "inconsistent BOM flags. Check each copy's value and nets and "
+                "confirm Add into BOM. The parser keeps only the first placement "
+                "in net.pins and records the later copies' nets in unproven_nets, "
+                "so net membership is not fully proven."
+            )
+            evidence = self._placement_evidence(designator, placements)
+            return (
+                Outcome(
+                    rule_id=self.id,
+                    state="VIOLATION",
+                    subject=designator,
+                    message=message,
+                    evidence=evidence,
+                ),
+                "WARN",
+            )
+        return (
+            Outcome(
+                rule_id=self.id,
+                state="VIOLATION",
+                subject=designator,
+                message=legacy_message,
+                evidence=list(legacy_evidence),
+            ),
+            "ERROR",
+        )
+
     def outcomes(self, model: DesignModel) -> list[Outcome]:
         return [outcome for outcome, _severity in self._rows(model)]
 
@@ -223,19 +369,30 @@ class DuplicateDesignators(OutcomeRule):
     def _rows(self, model: DesignModel) -> list[tuple[Outcome, str | None]]:
         rows: list[tuple[Outcome, str | None]] = []
         for designator in model.duplicate_designators:
-            rows.append((
-                Outcome(
-                    rule_id=self.id,
-                    state="VIOLATION",
-                    subject=designator,
-                    message=(
-                        f"{designator} is used by more than one placed part on "
-                        "one page; the model kept the first placement"
+            legacy_message = (
+                f"{designator} is used by more than one placed part on "
+                "one page; the model kept the first placement"
+            )
+            legacy_evidence = [f"duplicate designator {designator}"]
+            placements = self._placements_for(model, designator)
+            if placements is None:
+                rows.append((
+                    Outcome(
+                        rule_id=self.id,
+                        state="VIOLATION",
+                        subject=designator,
+                        message=legacy_message,
+                        evidence=legacy_evidence,
                     ),
-                    evidence=[f"duplicate designator {designator}"],
-                ),
-                "ERROR",
-            ))
+                    "ERROR",
+                ))
+            else:
+                rows.append(self._flagged_row(
+                    designator,
+                    placements,
+                    legacy_message=legacy_message,
+                    legacy_evidence=legacy_evidence,
+                ))
         for designator, pages in sorted(model.cross_page_designators.items()):
             # An empty page list is what a consumer states when it knows a name
             # is on more than one page but cannot name them (the per-page tier
@@ -258,16 +415,25 @@ class DuplicateDesignators(OutcomeRule):
                     "the name twice"
                 )
                 evidence = [f"designator {designator} on more than one page"]
-            rows.append((
-                Outcome(
-                    rule_id=self.id,
-                    state="VIOLATION",
-                    subject=designator,
-                    message=message,
-                    evidence=evidence,
-                ),
-                "ERROR",
-            ))
+            placements = self._placements_for(model, designator)
+            if placements is None:
+                rows.append((
+                    Outcome(
+                        rule_id=self.id,
+                        state="VIOLATION",
+                        subject=designator,
+                        message=message,
+                        evidence=evidence,
+                    ),
+                    "ERROR",
+                ))
+            else:
+                rows.append(self._flagged_row(
+                    designator,
+                    placements,
+                    legacy_message=message,
+                    legacy_evidence=evidence,
+                ))
         # 553: `cross_board_designators` is deliberately not read here. It is a
         # project fact (``ProjectModel.multi_board_designators()``), not a repeat
         # inside any one netlist -- see the class docstring.

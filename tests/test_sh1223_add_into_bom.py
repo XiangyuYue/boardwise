@@ -282,6 +282,12 @@ def test_two_public_read_only_fixtures_carry_verbatim_bom_values():
 
 
 def test_duplicate_designator_findings_do_not_change_with_the_new_key(tmp_path):
+    """1223: the new key is now consumed by the three-tier duplicate rule.
+
+    The historical function name is kept, but the contract moved on: an
+    undeclared pair (baseline) is still ERROR, a no/yes mixed pair (declared)
+    is WARN, and all copies explicitly ``Add into BOM=no`` is INFO.
+    """
     baseline_model = build_project_model(_duplicate(tmp_path, with_bom=False))
     declared_model = build_project_model(_duplicate(tmp_path, with_bom=True))
 
@@ -296,7 +302,16 @@ def test_duplicate_designator_findings_do_not_change_with_the_new_key(tmp_path):
     baseline = duplicate_findings(baseline_model)
     declared = duplicate_findings(declared_model)
     assert baseline, "paired fixture must exercise the duplicate rule"
-    assert declared == baseline
-    assert all(row[1] == "ERROR" for row in baseline)
+    assert [row[1] for row in baseline] == ["ERROR"]
+    assert [row[1] for row in declared] == ["WARN"]
+    assert declared != baseline
     assert declared_model.components["R1"].props[BOM] == "no"
     assert BOM not in baseline_model.components["R1"].props
+
+    board = declared_model.boards[0]
+    placements = board.duplicate_placement_flags["R1"]
+    assert [item["add_into_bom"] for item in placements] == ["no", "yes"]
+    board.duplicate_placement_flags = {
+        "R1": [{**item, "add_into_bom": "no"} for item in placements],
+    }
+    assert [row[1] for row in duplicate_findings(declared_model)] == ["INFO"]
