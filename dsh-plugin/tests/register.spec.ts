@@ -161,7 +161,7 @@ describe('boardwise-dsh: plugin registration contract', () => {
   it('declares review_read over the seven transport sections', () => {
     const tool = registered().get('boardwise_review_read') as CapturedTool
     expect(Object.keys(tool.parameters)).toEqual([
-      'out', 'section', 'minSeverity', 'excludeRule',
+      'out', 'section', 'minSeverity', 'excludeRule', 'compact', 'limit', 'offset',
     ])
     expect(tool.parameters['out']?.required).toBe(true)
     expect(tool.parameters['section']?.required).toBe(true)
@@ -219,14 +219,16 @@ describe('boardwise-dsh: plugin registration contract', () => {
 
   it('declares review_finalize with out plus the optional stage, and a delivery-not-board promise', () => {
     const tool = registered().get('boardwise_review_finalize') as CapturedTool
-    // 541R3: `stage` is the only addition — a scheduling label, not a verdict.
-    expect(Object.keys(tool.parameters)).toEqual(['out', 'stage'])
+    // 541R3 `stage` + 1223 `dryRun` (opt-in preflight, no receipt) — neither is a verdict.
+    expect(Object.keys(tool.parameters)).toEqual(['out', 'stage', 'dryRun'])
     expect(tool.parameters['out']?.required).toBe(true)
     expect(tool.parameters['out']?.type).toBe('string')
     // Optional: a call without it is the old call, argv included.
     expect(tool.parameters['stage']?.required).toBeUndefined()
     expect(tool.parameters['stage']?.type).toBe('string')
     expect(tool.parameters['stage']?.enum).toEqual(['initial', 'partial'])
+    expect(tool.parameters['dryRun']?.required).toBeUndefined()
+    expect(tool.parameters['dryRun']?.type).toBe('boolean')
     expect(tool.timeoutMs).toBe(120_000)
     expect(tool.output.schema.type).toBe('object')
     // The receipt is a delivery statement; the board answer stays in the report.
@@ -239,7 +241,7 @@ describe('boardwise-dsh: plugin registration contract', () => {
     const tool = registered().get('boardwise_parts_hunt') as CapturedTool
     expect(Object.keys(tool.parameters)).toEqual([
       'file', 'project', 'instance', 'out',
-      'fromReport', 'offline', 'limit', 'cache', 'noCache', 'shelf', 'answers', 'claims', 'attempts',
+      'fromReport', 'offline', 'cacheOnly', 'limit', 'cache', 'noCache', 'shelf', 'answers', 'claims', 'attempts',
     ])
     // The CLI refuses a missing `out`; it is required here so the refusal is
     // before the spawn rather than after a half-written hunt.

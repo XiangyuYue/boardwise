@@ -840,7 +840,7 @@ describe('541R3 finalize stage argument', () => {
     const h = await harness()
     const tool = h.tools.get(REVIEW_FINALIZE_TOOL)
     expect(tool).toBeDefined()
-    expect(Object.keys(tool?.parameters ?? {})).toEqual(['out', 'stage'])
+    expect(Object.keys(tool?.parameters ?? {})).toEqual(['out', 'stage', 'dryRun'])
     const out = tempDir()
     writeFileSync(
       join(out, 'finalize.json'),
