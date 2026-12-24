@@ -92,8 +92,8 @@
 
 ## 当前缺口与下一小批（按优先级）
 
-1. **突破整页绘制（岳最新指令，第一优先）**：目标与禁线不变（19 件 16 网、1170×825 原框整页三关与盲读五要素）。wave 1（岛页离线 cross 1→0、MCU 15s 预算 ok=False→True）已 push 至 origin/main `61cd8d4`；随后按 SOP 转正式非岛页 `flyback` 语法路径，A（关系半步舍入死区）/B（全 rung 旗走廊预留）/C（声明文字冲突落座）三项通用修复已合入本地 `main`（merge `6499f60`，未 push，L2 `release-92b7935b46` `569 passed`、回放几何零漂移），但整页 `ok=True` 仍未达成：`topology-search` 已到最后末端标签载体 `GATE` 框被 `LED_K` 线穿无自由座。下一步待岳选路（窄打标签载体预留，或走 SOP `agent-adjusted` 受守卫布局/路径上 `test v4` 新页验三关），详 `docs/verification/wp-flyback-grammar/INTEGRATION_LOCAL.md`。禁模板换皮、手调冒充自动、改网表或放宽阈值。
-2. **MCU 权威脚映射只读侦察**：候选 1 收口后再派；未证可解不改布局引擎、不扩大已停止的 MCU 距离扫描。跨题型复用 713A 留出集与 713B–713G 停止证据，新的自动整页任务仍逐案批准，先交证据再排期。
+1. **突破整页绘制（岳最新指令，第一优先）**：旗舰靶为 Test V4 反激 19 件 16 网、1170×825 原框整页原生三关与盲读五要素，阶梯靶为极简 LDO / MCU 去耦 / 光耦分压首编。当前事实：① 手写 `islands` 触发的岛页离线旁路虽可达 `cross=0`/`44/44`，但分岛与阅读方向不符 SOP（不按语法裁决摆），不作为整页答案；② 正式非岛页 `flyback` 语法正路已本地合入三个通用修复（关系半步死区、全 rung 旗走廊预留、声明文字冲突落座，未 push），推进到最后末端标签载体座位冲突（`GATE` 框被 `LED_K` 走线穿过无自由座），整页 `ok=True` 尚未达成；③ 极简 MCU 去耦 15s 预算离线 `ok=True`（26/26 声明脚、8 条 near 全 ≤300），仍差电源旗 profile 库装配（仓内已跟踪真机实测旗库见 `docs/verification/pwr-vcc-profiles-1222/`）。批次读数不在本手册堆放，一律查 `docs/verification/whole-page-break-wave1/INTEGRATION.md` 与 `docs/verification/wp-flyback-grammar/INTEGRATION_LOCAL.md`。
+2. **下一小批路线（待岳裁定后执行，不盲目连磨编译器）**：**路线 A（优先验真机三关）**——走 SOP 正式 `agent-adjusted` 路线，用 `userLocks` 受守卫位姿或已有候选在 `test v4` 新建页上跑 `draw preflight → compile/plan → apply --render → lint`、保存回读与独立盲读（`test v4` 内已留有本次新建未写图元的空白页 `P19`（`e45623829027c36b`），是否复用由岳定；禁覆盖既有页，文字/native 未校准 `min_text_gap=0` 禁落图，若用非 `native-attr` 移字须先核 `drawapply` 属性移动一致性）。**路线 B（继续攻自动正路）**——只派一个窄批处理末端标签载体与走线避让（或锁定位姿下脚号文字穿线），先离线出 `ok=True` 候选再谈真机。极简阶梯另可用 `docs/verification/pwr-vcc-profiles-1222/` 的实测旗 profile 合并库装配（合并产物写跟踪新文件，不改 `evidence/` 原库），并审旗数是否过密、需否按规则汇聚。
 3. **文档与证据**：现行手册只写当前合同；批次读数进任务书或 `docs/verification/<批号>/`；历史原文进 `docs/archive/`。引用本地产物写行内代码路径，不写 Markdown 链接。
 
 ## 常用命令与证据路径
