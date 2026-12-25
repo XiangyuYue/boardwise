@@ -4368,3 +4368,37 @@ def test_draw_eprj3_cli_surface_matches_docs_and_module_entry_points(capsys):
         assert sub in d1_row, f"asset table D1 row missing subcommand {sub}"
         assert fn_name in d1_row, f"asset table D1 row missing module entry {fn_name}"
 
+
+def test_draw_development_process_doctrine_is_present_and_routed():
+    """护绘制线长期流程总纲在场、关键纪律齐全，并被 AGENTS.md 与派单入口引用。"""
+    doctrine_path = REPO / "docs" / "draw-development-process.md"
+    assert doctrine_path.is_file(), "docs/draw-development-process.md is missing"
+    doctrine = doctrine_path.read_text(encoding="utf-8")
+    for token in (
+        "C1 最初底稿初稿",
+        "C2 修图",
+        "C3 审查后的修改",
+        "agent-adjusted",
+        "reference-replay",
+        "关闭并从磁盘重新加载",
+        "design-intent.json",
+        "submission.json",
+        "acceptance.json",
+        "needs_more_evidence",
+        "回收站",
+        "六节",
+        "closeout",
+        "bridge-real",
+        "--approve-main-commit",
+        "Phase 0",
+        "Phase 1",
+        "Phase 2",
+        "Phase 3",
+        "不叠日期补丁段",
+    ):
+        assert token in doctrine, f"draw-development-process.md lost {token!r}"
+    agents_txt = (REPO / "AGENTS.md").read_text(encoding="utf-8")
+    assert "docs/draw-development-process.md" in agents_txt
+    draw_line_txt = (REPO / "tasks" / "draw-line.md").read_text(encoding="utf-8")
+    assert "draw-development-process.md" in draw_line_txt
+

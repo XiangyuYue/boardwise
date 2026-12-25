@@ -39,8 +39,8 @@ def test_draw_line_priority_follows_agent_adjusted_and_reference_study():
         assert "自动首稿" not in first, "auto first-draft expansion must not be priority 1"
         assert "P07_chain" not in first, "068D P07_chain auto draft must not be priority 1"
         assert "P7" not in first, "P7 must not be default priority 1"
-    assert "参考项目" in queue_items[0] and "只读" in queue_items[0], (
-        "current priority 1 must be the read-only reference-project and prior-plan study"
+    assert "参考项目" in queue_items[0] and "校准" in queue_items[0], (
+        "current priority 1 must be the approved calibration batch against the reference project"
     )
     assert "agent-adjusted" in gap_items[1] and ".eprj3" in gap_items[1]
     assert len(queue_items) >= 2

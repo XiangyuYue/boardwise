@@ -92,9 +92,9 @@
 
 ## 当前缺口与下一小批（按优先级）
 
-1. **吃透参考项目与既定方向规划（当前第 1 优先，只读）**：按岳 2026-12-26 裁定，先读岳既定绘制方向与规划（`AGENTS.md` §0、`docs/roadmap.md` §4/§8、`docs/draw-staged-collaboration-contract.md`、历史 [068D](draw_lightweight_068.md) 对照设计），并只读吃透参考项目 `D:\dsh\pcbclitool-re`（`easyedatool`）的输入模型、原理图生成管线、CLI/skill 工作流与验收闸，对照仓库已有同题实测读数向岳提交差距与路线方案；与岳商讨定方向前不开新绘制/引擎批、不重开 FOC 绘制。审查线与原理图绘制线后续并行推进，各自走本线派单入口与文件域隔离。
-2. **`agent-adjusted` 与 `.eprj3` 两条受守卫主链为执行默认**：局部绘制/改图走 `draw move-propose` → `edit plan --move` → `moveblock` → 授权 `edit preview`/`edit apply` → 保存关闭从磁盘重载 → Protel2 逐脚 + `draw lint` + 原生独立视觉；新建整份多页走 `.eprj3` 离线工程生成手册。画图默认零引擎改动；`draw compile` 仅作辅助首稿草稿，拒图或 `recovery.route="agent-adjusted"` 转主链或如实报受阻，严禁扩自动编译/布局/布线器（例外三步见 `AGENTS.md` §0.3）。
-3. **历史停止项与文档证据纪律**：068D 自动首稿追平、`wp-*`/`jointcompile` 自动整页扩充、700AO RC 视觉未过等只作历史边界证据；新自动整页任务仍须岳逐案批准并交新证据，不扩大已停止的 MCU 距离扫描。现行手册只写当前合同；批次读数进任务书或 `docs/verification/<批号>/`；历史原文进 `docs/archive/`；引用本地产物写行内代码路径，不写 Markdown 链接。
+1. **无污染校准对照实测（丙，岳已批准开工）**：按长期开发流程总纲 [`docs/draw-development-process.md`](../docs/draw-development-process.md) 执行（全生命周期目标：**初稿生成 C1、修图 C2、审查后的修改 C3** 都要做；通用编译器算法扩充路线已判错）。只读吃透参考项目 `D:\dsh\pcbclitool-re`（`easyedatool`）与既定规划已完成并沉淀入总纲；当前在隔离目录用正确核心标志/电源旗名单与真实库符号测参考项目初稿与局部修改机制，用 boardwise 独立源网表/几何/视觉尺交 T11 矩阵，交岳裁定 C1 初稿主路线前不改 `src/` 引擎、不重开 FOC。
+2. **`agent-adjusted` 与 `.eprj3` 两条受守卫主链为执行默认**：局部绘制/修图走 `draw move-propose` → `edit plan --move` → `moveblock` → 授权 `edit preview`/`edit apply` → 保存关闭从磁盘重载 → Protel2 逐脚 + `draw lint` + 原生独立视觉；新建整份多页走 `.eprj3` 离线工程生成手册。画图默认零引擎改动；`draw compile` 仅作辅助首稿草稿，拒图或 `recovery.route="agent-adjusted"` 转主链或如实报受阻，严禁扩自动编译/布局/布线器（例外三步见 `AGENTS.md` §0.3）。
+3. **审查线优先级与历史停止项纪律**：按岳 2026-12-26 裁定，当前**原理图绘制优先**，审查线暂不独立推进新功能批，仅保留服务绘制的协同接点（01 源/脚号/极性核对、02/03 电气与隔离核对、C3 审查后修改链）。历史 [068D](draw_lightweight_068.md) 追平、`wp-*`/`jointcompile` 扩充与 700AO 只作边界证据；新自动整页任务须岳逐案批准并交新证据，不扩大已停止的 MCU 距离扫描。引用本地产物写行内代码路径，不写 Markdown 链接。
 
 ## 常用命令与证据路径
 
@@ -105,9 +105,9 @@
 
 ## 当前待派队列（按优先级）
 
-1. **参考项目与既定方向研究（只读，当前唯一已派方向）**：只读吃透 `D:\dsh\pcbclitool-re`（`easyedatool`）与岳既定方向规划，产出差距对照与候选路线交岳商讨；商讨定方向前不派新绘图或引擎开发批。全仓当前方向：审查线与原理图绘制线并行推进。
-2. **已定方向的落地（待第 1 项经岳裁定后另立六节任务书）**：按岳选定结果走 `agent-adjusted` 主链真机闭环、`.eprj3` 路线闭环或获准的最小缺口开发；D3 遗留的 `BOOT0_N` 改接 `U1.61` 还是改网名待设计者确认，不扩大已停止的 MCU 距离扫描。
-3. **历史待派项处置**：原 068D 自动首稿第 1 位、MCU 自动首稿侦察第 2 位及 717K-K6B 后续自动编译项随本次路线归位退出默认待派队列，仅作历史证据保留；未获岳点名不重启，不把历史离线通过写成当前整页通过。
+1. **丙：参考项目校准对照实测（岳已批准开工，当前唯一已派批）**：在隔离目录校准实测参考项目 `easyedatool` 的真实初稿生成（正确核心/附件输入与电源旗名单、真实库符号、开/关 DRC 对照）与局部修改表达，按总纲三阶段留证并产出 T11「已追平/未达/未证」矩阵交岳定 C1 路线；前置只读研究已完成。
+2. **全生命周期后续阶段（待丙收口后岳选定，绘制优先）**：按总纲 Phase 1→3 依次推进初稿闭环（Phase 1）→ 修图与画法快照闭环（Phase 2）→ 审查后的修改闭环（Phase 3）；D3 遗留 `BOOT0_N` 改接 `U1.61` 还是改网名属电路设计决定，待设计者确认，不扩大已停止的 MCU 距离扫描。
+3. **非当前派单项**：审查线独立新功能批（发版、L4、独立审查扩项）、FOC 整板重画、旧自动编译扩充项均**不在当前队列**；未获岳明确点名与授权一律不开工。
 
 P7 原生回读是未验收历史失败项（布局视觉 **fail**、native symbol art 未验收）：只在岳逐案专项授权时另立专项批处理，不占默认待派第 1 位，也不得写成已验收；拒因与证据见「当前落点（2026-12-09，P7 未验收）」与 `docs/pits.md` 54–60。
 
@@ -124,5 +124,6 @@ P7 原生回读是未验收历史失败项（布局视觉 **fail**、native symb
 
 - 现行手册：`docs/draw.md`（命令面、preflight、三关、Baseline、700AK/AN、joint service groups、offline move、P7 原生回读）。
 - 资产盘点：`docs/draw-agent-assets.md`（工作单、局部操作、数据合同、检查器、证据与缺口）。
+- 长期开发流程与路线总纲：[draw-development-process.md](../docs/draw-development-process.md)（C1/C2/C3 全生命周期、阶段门、三阶段交接、三关与真机重载闭环、反虚报与回收站/git/测试纪律）。
 - 任务账：`tasks/TASKMAP.md`（按编号查状态）；历史原文：`docs/archive/draw-manual-and-index-history-2026-12.md`。
 - 本地产物路径（如 `evidence/...`、`outputs/...`）只写行内代码，不写成 Markdown 链接；能复用的公开读数放 `docs/verification/<批号>/`。

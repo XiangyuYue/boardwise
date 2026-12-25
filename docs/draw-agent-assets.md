@@ -104,7 +104,7 @@
 
 ## 0. 开发前必读与记账规则
 
-1. 通用纪律读根 [`AGENTS.md`](../AGENTS.md) 与 `boardwise` skill；绘制裁决读`boardwise-draw` skill。任务派单入口仍是 [`tasks/draw-line.md`](../tasks/draw-line.md)。
+1. 通用纪律读根 [`AGENTS.md`](../AGENTS.md) 与 `boardwise` skill；绘制裁决读`boardwise-draw` skill；长期流程与全生命周期路线总纲读 [`docs/draw-development-process.md`](./draw-development-process.md)。任务派单入口仍是 [`tasks/draw-line.md`](../tasks/draw-line.md)。
 2. **先查本文的资产表，再写派单。** 派单必须写明：复用哪个现有资产、它为什么不够、只补哪一层薄缺口。禁止绕开资产盘点另起第三套模型、布局器、网表语义或真机执行器。
 3. 所有 agent 局部调整记 **`agent-adjusted`**；编译器生成记 `automatic`，历史重放记`reference-replay`。三者不得混账。`route` 只说明来源，不证明图好。
 4. 本文所列“已有”指**仓库中存在代码/合同/测试或证据**，不等于当前混合工作树已经验收，也不等于已发布。具体批次仍需核当前 SHA、测试和适用边界。

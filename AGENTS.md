@@ -46,6 +46,8 @@
 - [`docs/draw-agent-assets.md`](docs/draw-agent-assets.md)——**绘制线资产盘点（动手前必查）**：
   agent 工作单、局部操作、数据合同、检查器、证据与缺口。新增或修改绘制工具前先查复用面并
   同步更新；不得绕开盘点另起第三套模型、布局器或真机执行器。
+- [`docs/draw-development-process.md`](docs/draw-development-process.md)——**绘制线长期开发流程与路线总纲（绘制开发领批前必读）**：
+  全生命周期目标（初稿→修图→审查后修改）、阶段门、三阶段交接与三关/真机重载闭环、反虚报纪律。
 
 `tasks/SCHEDULE.md` 是**滚动排期**（最近几个版本的具体任务与依赖）；
 `PROGRESS.md` 是按时间的**流水账**，**不要从头读**——只在需要查历史细节时 grep 它。
