@@ -1,19 +1,23 @@
-# 交接记忆 —— 换 harness / 开新会话先读这份
+# 当前交接与入口路由（供换 harness / 新会话了解状态）
 
-> **定位：只做当前交接摘要与路由，不堆逐批流水。** 细节一律以链接的权威件、`tasks/` 派单与 `evidence/<批号>/` 为准。
+> **定位：只作当前状态与入口路由，不作规则来源，不堆逐批流水。**
+> **新会话或上下文压缩续接后，必须先读 [`AGENTS.md`](../AGENTS.md) §0（现行文档与路线铁律）与现行两份 SKILL 原文，再读本文件了解状态**；严禁凭本文件、交接摘要或旧对话记忆代替阅读现行 SOP 去开发或画图。凡本文件与现行 SOP 不一致，一律以现行 SOP 原文为准。
 > 2026-11-30 至 12-16 叠在这里的旧“当前状态”（含 715A–717K 逐批读数、2026-12-05 混合工作树快照、旧 HEAD/未推读数）已**原文**移入跟踪归档
 > [`docs/archive/handoff-history-2026-12.md`](archive/handoff-history-2026-12.md)；再早的历史查 `PROGRESS.md`（**只 grep，不从头读**）。
 
 ## 项目大致内容
 
-- 一句话：boardwise 是立创 EDA Pro（EasyEDA Pro）的 AI harness —— 离线设计审查、把发现画回画布、从一条 finding 生成并执行局部修改、经本机 bridge 读写活着的编辑器，以及原理图自动绘制（`draw compile → plan → apply → lint`）。
+- 一句话：boardwise 是立创 EDA Pro（EasyEDA Pro）的 AI harness —— 离线设计审查、把发现画回画布、从一条 finding 生成并执行局部修改、经本机 bridge 读写活着的编辑器，以及受控局部绘制修复（主链为 `agent-adjusted` 工作单 → `edit plan --move` → `edit apply`；`draw compile` 仅为可出初始草稿的辅助链）。
 - 稳定件三份：[`docs/roadmap.md`](roadmap.md)（当前在哪、版本骨架、五个方向、绘制主线验收锚）、[`docs/product-boundary.md`](product-boundary.md)（硬边界）、[`tasks/TASKMAP.md`](../tasks/TASKMAP.md)（任务全图，按编号查）。
 - 仓库 `E:\boardwise`，主分支 `main`；GitHub 旧址 `xianyuyijinban/boardwise` 重定向到 `XiangyuYue/boardwise`（`origin` URL 是否改见「还没定的」）。Python 一律用 `.venv/Scripts/python.exe`；桥 daemon 默认 `127.0.0.1:61190`。
 
-## 当前状态（2026-12-23 快照：v0.6.9-rc.2 预发布已发布；后续变动以 git 与最新证据为准）
+## 当前状态（当前事实快照；实时分支与版本号以 `git` 与配置文件读数为准）
 
+- **本地基线回退与路线归位（岳裁决，当前事实）**：本地 `main` 已回退到整页自动编译器扩充潮（`jointcompile`、紧凑自动布局扩充等）与 FOC 自动绘制错误尝试**之前**的状态（基点 `b57f8ba`），其后仅保留 `AGENTS.md` 现行文档与路线铁律及本交接更新。**已回退内容不再作为代码基线或可用工具宣传**：`jointcompile` 自动整页编译器扩充、`LcedaApplier` 在线落地扩充、错误的 A2 视觉验收报告均已从本地 `main` 移除，对应的临时立创工程、任务 worktree/分支与临时文件已回收。全程未 push。
+- **绘制路线当前口径**：严格按 `AGENTS.md` §0、`boardwise-draw` SKILL 与 [`docs/draw-agent-assets.md`](draw-agent-assets.md) 的 **agent 主链（`agent-adjusted`：`draw move-propose` → `edit plan --move` → `moveblock` → 授权 `edit apply`）** 或现行 `.eprj3` 离线工程生成手册执行；`draw compile` 只是辅助草稿链，编译失败必须转 `agent-adjusted` 或如实报受阻。**画图任务默认零引擎/编译器/执行器代码改动**（除非最小复现证明缺口且经岳事先批准）。
+- **FOC 四页电机驱动板任务现状**：此前两版尝试（A2 单页编译/手搓、A3 四页子代理手写坐标与 `.esch2`）均因路线错误废弃，相关立创工程 `MotorDrive48_A3` / `MotorDrive48_3Comm` 与临时产物已送回收站清理，仓库内不保留其结果文件。岳指定的参考与逆向项目为 `D:\dsh\pcbclitool-re\`（离线工程生成工具 `easyedatool`）。下次重开 FOC 绘制必须先用只读方式研究该参考工具与现行 SOP，向岳提交基于参考回放/离线工程生成而非自造编译器的方案并获批准后再开工。
 - **版本状态**：最新正式版仍是 `v0.6.8`（2026-12-22 发布，非 prerelease、GitHub Latest；tag `v0.6.8` → `8ed670f`），见 [v0.6.8 发布说明](releases/v0.6.8.md) 与 [验收记录](releases/v0.6.8-verification.md)。最新预发布候选 **`v0.6.9-rc.2` 已于 2026-12-23 发布**（`prerelease=true`，不抢 Latest；轻量 tag `v0.6.9-rc.2` → `dce1257`），见 [v0.6.9-rc.2 发布说明](releases/v0.6.9-rc.2.md) 与 [验证记录](releases/v0.6.9-rc.2-verification.md)；前一预发布 `v0.6.9-rc.1`（tag 指向 `9f2c3ca`）保留未动。远端 `origin/main` 已包含发版准备 commit `dce1257` 与验证记录 commit `64f3cfe`，最新 HEAD 以 `git log -1 origin/main` 为准。
-- **远端与版本一致性**：本地 `main` 领先 `origin/main`（`origin/main` 仍 `774df987`，本轮 R1–R4①/R3/D1–D4、R4② 复评与绘制 `_rail_flag_seat` S-22 修复等均只在**本地合入未 push**）。`pyproject.toml` / `__version__`、Rust workspace / `Cargo.lock`、根与 DSH `package.json` / `package-lock.json` 仍为 `0.6.9-rc.2`（未改版本号）；connector 包与扩展仍为 `0.6.4`（未 bump）。
+- **远端与版本一致性**：本地 `main` 领先 `origin/main`（`origin/main` 仍 `774df987`，本轮 R1–R4①/R3/D1–D4、R4② 复评与绘制 `_rail_flag_seat` S-22 修复等均只在**本地合入未 push**）。`pyproject.toml` 当前版本为 `0.6.9-rc.3`（基线含 rc.3 发版准备 commit），其余各包版本号以对应 `package.json` / `Cargo.toml` 文件实际读数为准。
 - **`v0.6.9-rc.2` 验收与未跑边界（分开记账）**：L2 `release`（轮次 `release-f142c840db`）一次通过：20 个精选 pytest 文件 **538 passed, 1 skipped, 0 failed**，connector / DSH / Rust 三组件全绿（DSH vitest 387 passed / 1 skipped，Rust clippy `-D warnings` 0 告警），3 个附件保密闸通过（exe 内 564 个压缩流），GitHub 4 个附件下载回读与本地、服务端 SHA-256 三方全一致。**未跑 L3 全仓 pytest**（未授权）；**L4 未通过**（基线 8/14 未重跑）。光耦共地审查盲区仍未修（`PGND`/`GND` 并成同一网络时 `review` 不会报隔离错误，不能把审查通过当隔离合格）；重号第 2+ 副本仍不写 `net.pins`（`unproven_nets` 截断披露保留）。基线既有红 `tests/test_200a_report_integration.py::test_json_keeps_the_three_arrays_and_gains_no_part_list`（`frontPage`/`questions` 键，在未改动的 `e000b07` 上即 `1 failed, 11 passed`）未改未藏，已在 Release 披露。v0.6.8 发版时的 18 个基线红此前已在本地 `main` 清零。
 - **本周期审查收尾（候选 2）**：`boardEndpoints` 模型与离线/在线汇总已进 `board-report.md` / `report.md` 后部附加小节（无数据或全零端点时逐字节不输出，不动首屏与 `conclusion`），`checkup --resume` 在 `deepcopy(entry)` 副本上实时补算而不写冻结 checkpoint、不改 `findings`/`checksRun`（主代理 M1–M3 变异先红后恢复 SHA-256，合入 merge `4e18bbe`，主仓 5 个关联文件 89 passed）。重号 `net.pins` 截断只读评估已落（`docs/verification/dup-net-pins-assessment-1223.md`）：保留防「一脚多网」污染设计不改 parser，方向 A 报告分桶披露列为后续候选 R1。另有 `review finalize --dry-run`、`parts hunt --cache-only`、重号 `Add into BOM`/`Convert to PCB` 三档（`DuplicateDesignators`）、bridge `offset`/`withHash`/`snapshotHash` 可选参数随本版交付（详见发布说明）。
 - **徽章原理图与绘制 SOP（候选 3 / 4）**：岳裁决徽章只画原理图、不做 PCB（旧四层 PCB/Gerber/下单目标作废，绝不恢复执行）。「提示符徽章」工程在本地 `E:\LC Project\提示符徽章`（`.eprj3` 三页，工程文件不入 git；岳的 `test v4` 与 61190 bridge daemon 未动）。P2/P3 共 256 个 LED 阴极 `LCOM`/`RCOM` 标签已搬到各自短桩外端点上方、32 个母线 `LROW`/`RROW` 标签对齐母线顶端；三关实测：官方 `format validate` 0E/0W、宿主 Protel2 回读 73/73 网络精确相等 + 31/31 NC + 294 器件 + 0 串网、渲染视觉与像素审计 `touchGreen=0, touchRed=0` 通过（ERC 0 error，仅 9 组原有 `ATTRMATCHCODE` warn）。README 展示图 `docs/assets/badge-schematic-p2.png` / `p3.png` 已换新。`.eprj3` 工程级离线生成路线已固化进 `docs/draw.md` 与双份 `boardwise` / `boardwise-draw` SKILL（文档钉通过）。P07 声明型内联与上游 opt-in `enrich_auto_first_draft` 已在 `main`（离线原尺 `P01–P08` + `hiddenA` 显式声明下 **15/15** 过尺；`P07_chain` 未声明裸输入引擎仍 abstain；归档光耦离线 `ok=True`、`12/12` 连通、`hard=0`，但整页原生落图三关与独立视觉签字未做；MCU 加 `native-attr` 可消 grammar 但权威脚映射仍未解决）。离线证据见 `docs/verification/auto-spec-enrich-1222/REPORT.md`、`docs/verification/p07-inline-1222/REPORT.md`、`docs/verification/pwr-vcc-profiles-1222/REPORT.md`（离线简化预览非原生字锚校准）。
@@ -39,7 +43,7 @@
 | 线 | 当前定位与下一步入口 | 派单 / 权威件 |
 |---|---|---|
 | **审查线** | `v0.6.9-rc.2` 预发布已交付审查可信度修复与候选 2 收尾；子代理/swarm 默认在任务 worktree 非 `main` 分支开发（本地 `main` 合并由唯一 Integrator 令牌执行，全部未 push）；R1/R2/R4① 与 R3（并列视图 `placement_pin_view`，merge `e23d9d2`，不动 `net.pins` 截断与 findings）已本地合入；R4② L4 已复评（`docs/verification/l4-recheck-1223/REPORT.md`）但 `l4Passed=false`（缺工程师签核独立高风险真值与合法例外）；R5 发版/push/connector bump/L3 全量待岳拍板；`test_200a` 基线红已修复；live 审查路径本轮未新验；GitHub issue 由提出人自己关，我们只 comment「待验证」 | [`tasks/review-line.md`](../tasks/review-line.md)、[`tasks/review_quality_068.md`](../tasks/review_quality_068.md) |
-| **绘制线** | 新建多页默认 `.eprj3` 离线生成路线已入 SOP；徽章三页原理图已交付过三关（按岳裁不做 PCB）；D1 已接 `draw eprj3` 四个离线子命令（merge `46e43ae`，未跑官方 `format validate`；`ensure-lib`/`place-labels` 留模块层）、D3 脚冲突侦察、D4 工作流已本地合入未推送；D2 光耦（`b143ade`，`agent-adjusted` 后三关过）与 P07（页 `2e2aa107ff1f4ba7`，`automatic` 上游显式声明后三关过，见行内路径 `docs/verification/d2-p07-native/REPORT.md`）原生三关均过；`_rail_flag_seat` 水平脚地旗 S-22 修复已合入（merge `55df44a`），本地 `test_618` 历史几何钉红 3 条（`test_620a` 过）按 618/620A 合同未改测试期望待岳裁；`BOOT0_N` 源网表脚冲突改法待设计者定；700AO/P7 未验收锚与「新自动整页逐案批准」边界不变 | [`tasks/draw-line.md`](../tasks/draw-line.md)、[Agent 绘制速查](draw-agent-quickstart.md)、[`tasks/draw_lightweight_068.md`](../tasks/draw_lightweight_068.md) |
+| **绘制线** | **当前第一准则：先读 `AGENTS.md` §0，走 `agent-adjusted` 主链或现行 `.eprj3` 离线手册，严禁硬凑或扩充编译器**；新建多页 `.eprj3` 离线生成路线已入 SOP；徽章三页原理图已交付过三关（按岳裁不做 PCB）；D1 已接 `draw eprj3` 四个离线子命令（merge `46e43ae`，未跑官方 `format validate`；`ensure-lib`/`place-labels` 留模块层）、D3 脚冲突侦察、D4 工作流已本地合入未推送；D2 光耦（`b143ade`，`agent-adjusted` 后三关过）与 P07（页 `2e2aa107ff1f4ba7`，`automatic` 上游显式声明后三关过，见行内路径 `docs/verification/d2-p07-native/REPORT.md`）原生三关均过；`_rail_flag_seat` 水平脚地旗 S-22 修复已合入（merge `55df44a`），本地 `test_618` 历史几何钉红 3 条（`test_620a` 过）按 618/620A 合同未改测试期望待岳裁；`BOOT0_N` 源网表脚冲突改法待设计者定；700AO/P7 未验收锚与「新自动整页逐案批准」边界不变 | [`tasks/draw-line.md`](../tasks/draw-line.md)、[Agent 绘制速查](draw-agent-quickstart.md)、[`tasks/draw_lightweight_068.md`](../tasks/draw_lightweight_068.md) |
 | **插件线** | `dsh-plugin/` 与外部版本同号（当前 `0.6.9-rc.2`），TS 侧不实现审查逻辑；connector 当前 `0.6.4`（含新可选参数）；未完成的工作流改动不得绕过挂载/listener 合同混入 | `dsh-plugin/README.md`、`tasks/shared-platform.md` |
 | **共享平台与迁移** | shared parser/model/bridge/core/CLI 改动走集成锁；Kimi Code → dsh 深度 harness 化为 2027-03 方向记录（见 roadmap §9） | [`tasks/shared-platform.md`](../tasks/shared-platform.md)、迁移方案 Q1–Q14 待岳裁 |
 
@@ -51,7 +55,7 @@
 
 | 什么时候 | 读哪份 |
 |---|---|
-| 动手之前（任何一次） | [`AGENTS.md`](../AGENTS.md)——红线 + 项目地图；**dsh 原生自动读它** |
+| 动手之前（任何一次） | [`AGENTS.md`](../AGENTS.md) **§0 现行文档与路线铁律** + 红线；**dsh 原生自动读它**；本文件仅补充当前状态 |
 | 审查 SOP（何时加载 / 闭环 / R1–R3 / 坑表 / 命令面） | `.kimi-code/skills/boardwise/SKILL.md` 与 `.agents/skills/boardwise/SKILL.md`，**逐字节相同的两份**，`test_doc_claims` 盯着 |
 | 绘制线专项裁决（分岛/合岛、成对支路、机器闸与视觉闸分工） | 同目录的 `boardwise-draw/SKILL.md`（也是两份同步） |
 | 现在在哪 / 版本骨架 / 方向 | [`docs/roadmap.md`](roadmap.md)（**稳定层**） |
@@ -73,6 +77,7 @@
 | 工程容器文件（`.epro2/.eprj2/.eprj3/.epru/.esch/.epcb`）**永不入库**，派生副本同罪 | SKILL.md §4 R4；`tools/check_repo_hygiene.py` |
 | 公开产物里公司板只用 `PCB1/PCB2/PCB3` 匿名代号 | SKILL.md §4 R4b |
 | **绘图交付三关**：`ok=True` 自审闸 → 连通回验 → 视觉自审，缺一关不许端 | `docs/schematic-style-spec.md`；`boardwise-draw/SKILL.md` |
+| **现行文档优先、`agent-adjusted` 是主链不是绕闸、画图不改编译器** | `AGENTS.md` §0；`docs/draw-agent-assets.md` 主链小节；`boardwise-draw/SKILL.md` §4/§6 |
 | 文档里 load-bearing 的声明必须**机器可验**（文案不许跑赢数据） | SKILL.md §7；`tests/test_doc_claims.py` |
 | 普通补丁默认 L2，L3 须明确授权，何时发由岳定 | [分级发布规则](testing-doctrine.md#发布闸)、`docs/roadmap.md` §1 |
 | 新增 bridge 动作三处同步（`protocol.py` 目录 + connector handler + `docs/bridge.md` §4） | SKILL.md §7 |
