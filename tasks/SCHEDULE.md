@@ -46,14 +46,14 @@
 
 | 候选顺序 | 线 / 候选批次 | 范围与当前状态锚 | 派单前置 / 依赖 |
 |---|---|---|---|
-| 本地已合入未推送 · 审查 R1 | 报告披露对齐、截断分桶与基线红清理 | `unproven_nets` 中 `TRUNCATED_BY_*` 原因分桶进报告/首屏；`boardEndpoints` 补 `report.json` schema/文档说明；查明 `test_200a_report_integration.py` 中 `frontPage`/`questions` 既有键后清理该基线红（改测试期望须先经岳确认） | 单缺口文件域，经 `swarm_task.py claim`；不把 L4 未过写成通过 |
-| 本地已合入未推送（模块 + 4 个离线 CLI 子命令）· 绘制 D1 | `.eprj3` 离线生成器产品化 | `eprj3gen.py` 已接正式 `draw eprj3` 组：`audit-page`/`sync-flags`/`grid-audit`/`snap-grid`（`--out` 只写新文件拒绝覆盖输入、`contracts/cli/v1.json` 已同步，merge `46e43ae`，L2 `release-e5667e9951` 过）；`ensure-lib`/`place-labels` 留模块层；未跑官方 `format validate` 与整工程三关 | 已完成本轮 CLI 集成锁；后续 `format validate` 或另两函数 CLI 化另开集成锁小批 |
+| 已合入本地 main · 审查 R1 | 报告披露对齐、截断分桶与基线红清理 | `unproven_nets` 中 `TRUNCATED_BY_*` 原因分桶进报告/首屏；`boardEndpoints` 补 `report.json` schema/文档说明；查明 `test_200a_report_integration.py` 中 `frontPage`/`questions` 既有键后清理该基线红（改测试期望须先经岳确认） | 单缺口文件域，经 `swarm_task.py claim`；不把 L4 未过写成通过 |
+| 已合入本地 main（模块 + 4 个离线 CLI 子命令）· 绘制 D1 | `.eprj3` 离线生成器产品化 | `eprj3gen.py` 已接正式 `draw eprj3` 组：`audit-page`/`sync-flags`/`grid-audit`/`snap-grid`（`--out` 只写新文件拒绝覆盖输入、`contracts/cli/v1.json` 已同步，merge `46e43ae`，L2 `release-e5667e9951` 过）；`ensure-lib`/`place-labels` 留模块层；未跑官方 `format validate` 与整工程三关 | 已完成本轮 CLI 集成锁；后续 `format validate` 或另两函数 CLI 化另开集成锁小批 |
 | 三关均已本地完成（未 push）· 绘制 D2 | 光耦 / P07 原生整页三关验收 | 光耦 6 件在 `b143ade` 过三关（显式声明编译 + `agent-adjusted` 修正，独立视觉 PASS）；P07 在 `/test v4` 本任务自建页 `2e2aa107ff1f4ba7` 过三关（上游显式 `mainPaths` 声明后 `automatic`、零手调、7/7 脚 Protel2 与导出核对、错网负控先红、lint 页级 `0E/0W/1I`、独立盲测 critic PASS 与 Lead 亲看 PASS，见 `docs/verification/d2-p07-native/REPORT.md`） | 已完成；过程中合入 `_rail_flag_seat` 水平出脚 S-22 通用修复（merge `55df44a`，L2 `release-374a5ed28e` 过）；本地 `test_618` 历史几何钉红 3 条待岳裁 |
-| 本地已合入未推送 · 绘制 D3 | MCU 权威脚映射只读侦察 | 已裁定 068I/717A 实际资产为 STM32G431RBT6(C431633)，`BOOT0_N` 接 `U1.12(PA0)` 为源网表脚功能冲突而非解析器 bug（`docs/verification/d3-mcu-pinmap/REPORT.md`） | 已本地合入；改接 `U1.61(PB8-BOOT0)` 还是改网名属电路设计决定，待设计者/岳确认 |
-| 本地已合入未推送 · 绘制 D4 | DSH 绘制工作流收口 | 二选一：修 `wip/dsh-draw-workflow-unfinished` 的 8 个 listener/工具顺序合同失败，或把三阶段「01 规划→02 绘制→03 独立审查」离线合同接成显式 opt-in DSH 编排 | 需岳点名范围；不接自动调度承诺，不把未合入工具写成 `main` 可用 |
-| 本地已合入未推送 · 审查 R2 | `triage` disposition 与跨版本台账 | `explained`/`accepted` 处置 + `contextHash`/设计版本变化自动重开；不动 `needs-manual` 仍 pending 硬合同 | shared 集成锁；岳先裁 `accepted` 是否进 `complete-with-open-items` 与 finalize 准入 |
-| 本地已合入未推送（并列视图方案）· 审查 R3 | 重号多放置实例级建模 | 采用并列事实视图 `DesignModel.placement_pin_view`（merge `e23d9d2`），不改 `net.pins` 键体系、不洗 `unproven_nets` 或 findings，避免一脚多网污染；`board_report.placementPinView` 与 Markdown 尾节已挂；L2 `release-7e25003269` 过（`1680 passed / 0 failed / 1 skipped` + 三组件） | 已本地合入；未 push、未跑 L3 全量（shared 波及评估已披露） |
-| R4① 本地已合入未推送 / R4② 已复评但 L4 未过 · 审查 R4 | 光耦共地规则补齐与 L4 独立召回评测 | ① 已合入（规则数仍 24）；② 复评已合入（merge `4c62f51`，`docs/verification/l4-recheck-1223/REPORT.md`）：补测 13/14 执行 13/13 相符、fresh 9/9 相符，历史首封盲测仍 8/9 执行 7/8 相符；`l4Passed=false`（高风险召回/例外误报分母为 0） | ② 剩余缺口是**工程师签核的新独立高风险真值与合法例外**（非代码问题，AI 不可伪造）；L3 与后续盲测仍须岳逐项授权 |
+| 已合入本地 main · 绘制 D3 | MCU 权威脚映射只读侦察 | 已裁定 068I/717A 实际资产为 STM32G431RBT6(C431633)，`BOOT0_N` 接 `U1.12(PA0)` 为源网表脚功能冲突而非解析器 bug（`docs/verification/d3-mcu-pinmap/REPORT.md`） | 已本地合入；改接 `U1.61(PB8-BOOT0)` 还是改网名属电路设计决定，待设计者/岳确认 |
+| 本地已合入（随 `b57f8ba` 保留）· 绘制 D4 | DSH 绘制工作流入口与工具面现状 | 已合入的是 `boardwise_draw_workflow`（追加在工具列表末尾）+ `tools.guard` 同 Session 单调闸（只拦 5 个离线绘制工具），证据 `docs/verification/d4-dsh-draw-workflow/`；原 `wip/dsh-draw-workflow-unfinished` 分支保留未删；DSH 面仍只有离线 compile/plan/lint 等，无 apply、无 `agent-adjusted` 工作单工具，返回顺序仍偏 compile | 若要把 DSH 工具面顺序对齐 `AGENTS.md` §0 主链或接三阶段编排，须岳点名范围、走集成锁；不把 DSH 工具面写成已能原生落图 |
+| 已合入本地 main · 审查 R2 | `triage` disposition 与跨版本台账 | `explained`/`accepted` 处置 + `contextHash`/设计版本变化自动重开；不动 `needs-manual` 仍 pending 硬合同 | shared 集成锁；岳先裁 `accepted` 是否进 `complete-with-open-items` 与 finalize 准入 |
+| 已合入本地 main（并列视图方案）· 审查 R3 | 重号多放置实例级建模 | 采用并列事实视图 `DesignModel.placement_pin_view`（merge `e23d9d2`），不改 `net.pins` 键体系、不洗 `unproven_nets` 或 findings，避免一脚多网污染；`board_report.placementPinView` 与 Markdown 尾节已挂；L2 `release-7e25003269` 过（`1680 passed / 0 failed / 1 skipped` + 三组件） | 已本地合入；未 push、未跑 L3 全量（shared 波及评估已披露） |
+| R4① 已合入本地 main / R4② 已复评但 L4 未过 · 审查 R4 | 光耦共地规则补齐与 L4 独立召回评测 | ① 已合入（规则数仍 24）；② 复评已合入（merge `4c62f51`，`docs/verification/l4-recheck-1223/REPORT.md`）：补测 13/14 执行 13/13 相符、fresh 9/9 相符，历史首封盲测仍 8/9 执行 7/8 相符；`l4Passed=false`（高风险召回/例外误报分母为 0） | ② 剩余缺口是**工程师签核的新独立高风险真值与合法例外**（非代码问题，AI 不可伪造）；L3 与后续盲测仍须岳逐项授权 |
 | 待岳选定 · 审查 R5 / 发布工程 | `0.6.9` 正式版节奏与包/仓库版本 | 正式版时点（L3 须逐次批准、`test v4` 真机回归）；connector 是否 bump `0.6.5`；本地 `origin` URL 改 `XiangyuYue/boardwise`；根目录历史 untracked 残留逐项送回收站 | 逐项岳拍板；本仓 push/发布继续遵守红线与保密闸 |
 | 默认不列入下一批 | 整页自动泛化重试 / 未收口历史坑 / 068Q 余项自动扩项 | P7 原生整页仍是视觉 fail 证据；700AO RC 单岛视觉未过；未获批 MCU 扫描与模板换皮整页泛化；068Q 覆盖/误报漏报余项（`tasks/review_quality_068.md`）未获点名不自动开工 | 新自动整页须岳逐案批准并带新证据；其余项与绘制任务 `allowed` 零重叠时另批 |
 
@@ -92,15 +92,15 @@
 
 ## 滚动窗口（2026-12-23）
 
-- **状态**：v0.6.8 正式版为当前 Latest，`v0.6.9-rc.2` 预发布已于 12-23 发布；第一批文档去沉积已完成并推送 `main`（`290acc14`）。当前主攻候选见「下一滚动版本」（绘制自动首稿具体缺口、068Q 审查余项），P7 原生验收缺口仍作未过边界保留。旧版本 0.5.x–0.6.3 的详细排期、038Q 原生 CBB 长表、540/200 收口与 548K–548N2 四批流水，原文在 [绘制手册与索引历史归档](../docs/archive/draw-manual-and-index-history-2026-12.md)。
-- **近期方向**：绘制线先按 [draw-line](draw-line.md) 与 [`docs/draw.md`](../docs/draw.md) 的当前合同推进，P7 仍是未验收失败证据；审查线按 [review-line](review-line.md) 排；共享合同/全量/真机串行，算法与迁移不同批。
+- **状态**：v0.6.8 正式版为当前 Latest，`v0.6.9-rc.2` 预发布已于 12-23 发布；第一批文档去沉积已完成并推送 `main`（`290acc14`）。当前方向按「下一滚动版本」与 `AGENTS.md` §0 执行（绘制先走 `agent-adjusted` / `.eprj3` 主链并只读复盘参考项目，审查按审查线候选推进，不重启绘制自动首稿编译器扩充），P7 原生验收缺口仍作未过边界保留。旧版本 0.5.x–0.6.3 的详细排期、038Q 原生 CBB 长表、540/200 收口与 548K–548N2 四批流水，原文在 [绘制手册与索引历史归档](../docs/archive/draw-manual-and-index-history-2026-12.md)。
+- **近期方向**：审查线与原理图绘制线并行推进；绘制线以 `AGENTS.md` §0 的 `agent-adjusted` 主链与 `.eprj3` 手册为准（按 [draw-line](draw-line.md) 与 [`docs/draw.md`](../docs/draw.md) 合同执行），当前先只读吃透参考项目 `D:\dsh\pcbclitool-re` 再与岳定方向，P7 仍是未验收失败证据；审查线按 [review-line](review-line.md) 排；共享合同/全量/真机串行，算法与迁移不同批。
 - **排期纪律**：不做全局自动布局承诺；每批只补一个缺口，机器、逐脚、视觉分开验收；未获点名不动真机，不动他人 worktree/分支，发布以 Release 为准。
 
 | 方向 | 当前窗口 | 下一步 / 依赖 | 证据入口 |
 |---|---|---|---|
 | 文档单一事实源 | 现行手册原位维护当前合同，批次读数归任务书/验证目录，历史原文归跟踪归档 | 维持行数棘轮与文档测试；新规则先改合同再配负控 | `docs/archive/draw-manual-and-index-history-2026-12.md`、`tests/test_doc_wave1_pins_cleanup.py` |
 | P7 原生落图回读 | 机器对账与独立视觉分别记账；布局视觉仍 fail，native symbol art 未验收 | 按 `docs/pits.md` 54–60 与 `boardwise-draw` §5C 修原生文字、旗标、出线；不把 fake/离线结果当真机 | `tasks/draw-line.md` §当前落点（2026-12-09） |
-| 0.6.8 轻量绘制 | 按 068D 固定无坐标手调首编读数，核对简化声明、局部保持与型号文字重排 | 先普通电路默认画法与局部修改，再验 19 件反激；每批一个缺口 | `tasks/draw_lightweight_068.md` |
+| 0.6.8 轻量绘制（历史排期） | 068D 留作局部稳定与文字可编辑历史参考，其自动首稿扩充方向已停止 | 未获岳点名不重启普通电路自动首稿追平或 19 件反激自动编译扩充；局部修改走 `agent-adjusted` 主链 | `tasks/draw_lightweight_068.md` |
 | 跨题型泛化 | 713A 四题匿名化/并联扰动；713B–713G 停止证据齐；714A/B 隔离光耦离线回归 | 转 LDO 新型号或反激分区；不扩 MCU 扫描，不复制第二套引擎 | `evidence/713*_draw/`、`tasks/713g_parallel_joint_seat.md` |
 | 700AN / 700AO | 700AN 零铜规则已验但 RC 视觉判废；700AO 单模块内部网误发 port 标签未开工 | 先修 FILT 断头标签与 C1 引脚直出，再谈整页 | `tasks/700an_cross_island_wires.md`、`tasks/700ao_rc_internal_port_labels.md` |
 | 717K 系列 | K6B 仅 HOST_OUT 交付预览单项通过；整页未验收 | T3 native-off-carrier 另批；其它 K5 视觉拒因不混写 | `tasks/717k_rc_mechanism_plan.md`、`evidence/717k_draw/` |

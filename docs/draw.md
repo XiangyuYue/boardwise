@@ -4,7 +4,7 @@
 
 Two flows share this command family:
 
-- **The drawing compiler (053–074, the main line).** You state circuit intent —a `CircuitSpec` (what the circuit is) plus a `PresentationSpec` (how a human should read it) — and `draw compile` turns it into ranked `LayoutPlan`s offline, behind an independent readability gate; `draw plan` / `draw apply` land one into the open editor, and `draw discard` takes it back off. Grammars today (seven, in `grammar.NAMES` order): voltage divider, RC low-pass, LDO, power entry, IC periphery, flyback, mixed island; several modules compose onto one page. See **The compiled page** below and `docs/architecture.md`; the drawing rules it enforces are `docs/schematic-conventions.md` R6–R10.
+- **The drawing compiler (053–074, auxiliary draft and bounded compile chain).** You state circuit intent —a `CircuitSpec` (what the circuit is) plus a `PresentationSpec` (how a human should read it) — and `draw compile` turns it into ranked `LayoutPlan`s offline, behind an independent readability gate; `draw plan` / `draw apply` land one into the open editor, and `draw discard` takes it back off. Grammars today (seven, in `grammar.NAMES` order): voltage divider, RC low-pass, LDO, power entry, IC periphery, flyback, mixed island; several modules compose onto one page. See **The compiled page** below and `docs/architecture.md`; the drawing rules it enforces are `docs/schematic-conventions.md` R6–R10.
 - **The golden replay (006/006b, this document's original flow).** Redraws a golden board — currently the CH340 USB-UART schematic — on a **blank page of the open EasyEDA Pro project**, and diffs what the editor actually understood against the golden netlist, pin by pin. Zero differences is the definition of "drawn correctly"; since 006b the drawing also has to be *readable*, which is why the layout is replayed rather than solved.
 
 This page is the operator manual: what the flow does, what must be measured on the machine before it can be trusted, and the step-by-step verification checklist. Protocol details of the actions live in `docs/bridge.md` (the catalogue is also rendered by `boardwise bridge --help`).
@@ -43,9 +43,9 @@ with Path("page-preview.svg").open("x", encoding="utf-8") as output:
 
 需要显式的图框宽高和可解析的单单元符号。缺图、单元不明确或导线读取不完整会报错。页内注释支持矩形和文字，器件属性显示可见的位号、名称和全局网名。标题栏表格、分区标识及编辑器的精确字形和样式仍需对照原图。此入口只读，不会重新布线或校验电气连通。参考页的逐脚检查及同尺度对照见 712B（`evidence/712b/REPORT.md`）。
 
-## Preflight: the one default chain (700AI)
+## Preflight: the compiler chain front door (700AI)
 
-A drawing lands through this chain, in this order; each step refuses rather than guessing:
+Route by scenario per `AGENTS.md` §0: local guarded drawing and fixes take the `agent-adjusted` main chain (`boardwise draw move-propose` → `edit plan --move` → `moveblock` after-proof → authorized `edit preview` / `edit apply` → save and close-reload from disk → Protel2/`sch.netlist` pin-by-pin check + `draw lint` + native PNG per-island review); new whole multi-sheet projects take the `.eprj3` route in the next section. Drawings landed via `draw compile` / `draw plan` / `draw apply` (auxiliary initial drafts and bounded single-page compiles) land through this chain, in this order — compile refusal or `recovery.route="agent-adjusted"` switches to `agent-adjusted` or reports blocked, never forcing the compiler; each step refuses rather than guessing:
 
 ```
 profile → boardwise draw preflight → draw compile → draw plan → draw apply
@@ -65,7 +65,7 @@ Exit 0 only when every check passed; then `nextCommand` is the `draw compile` co
 Route decision by scenario (岳 ruling, applied on a full multi-sheet project):
 
 - **New, whole multi-sheet schematic project from scratch** → default to creating a standalone `.eprj3` project with the official `lceda-pro` CLI, writing `.esch2` pages offline, passing `lceda-pro format validate`, and verifying inside the host (readback + Protel2 + native PNG). Do **not** drive per-part canvas placement APIs to assemble a fresh multi-page project.
-- **Single-page / local bounded compile, replay or guarded local edit on an authorized test page** → keep the compiler chain `profile → boardwise draw preflight → draw compile → draw plan → draw apply → readback → render → draw lint` described in **Preflight** above. `boardwise draw preflight` remains the read-only front door for that chain; both routes require a measured sheet and neither falls back to A4 (不默认 A4).
+- **Single-page / local bounded compile, replay or guarded local edit on an authorized test page** → guarded local edit takes the `agent-adjusted` main chain above; bounded compile / replay keeps the compiler chain `profile → boardwise draw preflight → draw compile → draw plan → draw apply → readback → render → draw lint` described in **Preflight** above. `boardwise draw preflight` remains the read-only front door for that chain; both routes require a measured sheet and neither falls back to A4 (不默认 A4).
 
 Hard rules for the project-file generation route (validated on a 294-business-component, 3-sheet A2 LED-matrix project with 73 multi-pin nets and 31 NC pins):
 

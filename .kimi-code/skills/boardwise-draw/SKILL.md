@@ -33,11 +33,18 @@ whenToUse: 提到原理图绘制、画图/落图、PresentationSpec、功能岛/
   调用入口只证明本 Session 调过它，不证明文档已读懂，也不约束阶段顺序或证明完成落图。若当前会话未注册该工具或宿主无
   `tools.guard`（例如旧版插件/宿主），不把缺工具或未拦截当入口闸报错，直接从本 skill 与 `docs/draw-agent-quickstart.md`
   按固定顺序进入；Kimi 等其它 harness 走同一流程。
-- 固定顺序是事实核对（`boardwise_draw_v4_facts` / `boardwise_draw_explain`）→实测
-  `SymbolProfile`→写清功能拓扑与阅读方向→`boardwise_draw_compile`→检查候选→
-  `boardwise_draw_plan`→在明确授权且有写工具时落图→保存后逐脚回读、原生渲染、lint 与独立视觉。
-  当前 DSH 绘制工具提供离线 compile/plan/lint 和只读证据，没有原理图 apply；缺 profile、写工具、
-  原生回读或视觉签字时必须按实际情况交“受阻”或“待验证”。
+- 现行主链按 `AGENTS.md` §0 与 `docs/draw-agent-assets.md` 执行：局部绘制/改图主链是
+  `agent-adjusted`（事实查询 → Agent 语义分岛与局部调整判断 → `boardwise draw move-propose`
+  工作单 → `edit plan --move` → `moveblock` 后置条件与逐脚校验 → 授权后 `edit preview` /
+  `edit apply` → 保存并关闭从磁盘重载 → 宿主 Protel2 逐脚核对 + `draw lint` + 原生渲染逐岛独立视觉）；
+  新建整份多页工程按 §0-pre 的 `.eprj3` 离线工程生成手册执行。`draw compile` 只是产生初始草稿的
+  辅助链。编译拒图或返回 `recovery.route="agent-adjusted"` 时必须转 `agent-adjusted` 主链或如实
+  报受阻；严禁改规格硬凑编译器或扩充自动编译/布局/布线器（画图默认零引擎改动，例外三步见 `AGENTS.md` §0.3）。
+  在获准使用辅助编译链出草稿时，DSH 离线工具顺序是事实核对（`boardwise_draw_v4_facts` /
+  `boardwise_draw_explain`）→实测 `SymbolProfile`→写清功能拓扑与阅读方向→`boardwise_draw_compile`
+  →检查候选→`boardwise_draw_plan`→在明确授权且有写工具时落图→保存重载后逐脚回读、原生渲染、lint 与独立视觉。
+  当前 DSH 绘制工具只提供离线 compile/plan/lint 和只读证据，未接 `agent-adjusted` 工作单工具也没有
+  原理图 apply；缺 profile、写工具、原生回读或视觉签字时必须按实际情况交“受阻”或“待验证”。
 - 逐岛视觉必须对照 `docs/schematic-style-spec.md` 的 P7 用户拒收清单。重点核对岛内短网是否
   误打标签、桥式整流的输入/输出方向、反激主功率链和反馈读向、地旗对称性、连接器间距、
   电阻支路的无故折线，以及 5V→3.3V 电源链的顺序与岛间净距。
@@ -75,7 +82,8 @@ whenToUse: 提到原理图绘制、画图/落图、PresentationSpec、功能岛/
    写 `group` / `owner` / `kind` / `role`。每个岛一句话说得清功能，三条理由照 §2 写。
 3. **阅读关系**：主信号链与第三脚取样用 `mainPaths`（可带 `attachments`）；页级版式只用
    `islands[].side`。这三个键各管一件事，不要互相顶替。
-4. **编译**：先 `compile_islands`（逐岛 block/plan/gate，一岛失败只拒该岛），再
+4. **编译（本节是辅助编译链的子岛声明工作台，主链按上文 `agent-adjusted` / `.eprj3` 执行）**：
+   在获准使用辅助编译链时，先 `compile_islands`（逐岛 block/plan/gate，一岛失败只拒该岛），再
    `boardwise draw compile` 出整页候选；`ok=True` 才允许 `boardwise draw plan` →
    `boardwise draw apply`。
 5. **逐脚**：整页 pin audit 全表（pins / nets / nc / groups / partitionEqual / missing /
@@ -331,7 +339,11 @@ core 岛里、与反馈件共享网）；`side: "bottom"` 只把反馈岛放到�
 
 ## 8. 命令面与交付口径
 
-- 链（唯一默认）：`profile → boardwise draw preflight → draw compile → draw plan
+- 局部绘制/改图主链（`agent-adjusted`，新建多页走 `.eprj3`）：`boardwise draw move-propose`
+  → `edit plan --move` → `moveblock` after-proof 与逐脚校验 → 授权 `edit preview` / `edit apply`
+  → 保存并关闭从磁盘重载 → Protel2/`sch.netlist` + `draw lint` + 原生渲染独立视觉。
+- 受守卫编译链（辅助首稿与受控单页编译落图链，非全局唯一默认链）：
+  `profile → boardwise draw preflight → draw compile → draw plan
   → draw apply → readback → render → draw lint`。`preflight` 只读：项目/页身份、
   真实图幅（读不到就拒，不默认 A4）、项目级位号池、写授权，`ok` 才给
   nextCommand；compile/plan 都带 `--preflight <报告>`，live plan 重读目标页，

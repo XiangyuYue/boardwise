@@ -23,36 +23,35 @@ def _numbered_items(section: str) -> list[str]:
     return [line for line in section.splitlines() if re.match(r"^\d+\. ", line)]
 
 
-def test_draw_line_priority_starts_with_068d_first_draft_not_p7():
+def test_draw_line_priority_follows_agent_adjusted_and_reference_study():
     draw_line = _read("tasks/draw-line.md")
     gap = _section(draw_line, "## 当前缺口与下一小批（按优先级）", "## 常用命令与证据路径")
-    queue = _section(draw_line, "## 当前待派队列（按优先级，2026-12-22）", "## 派单必写清单")
+    queue = _section(draw_line, "## 当前待派队列（按优先级）", "## 派单必写清单")
 
     gap_items = _numbered_items(gap)
     queue_items = _numbered_items(queue)
     assert gap_items, "当前缺口与下一小批 lost its numbered priority list"
     assert queue_items, "当前待派队列 lost its numbered priority list"
 
-    gap_first = gap_items[0]
-    assert "P07_chain" in gap_first or "光耦" in gap_first, (
-        "当前缺口与下一小批 first priority must be the 068D automatic first-draft work"
+    # 2026-12-26 AGENTS.md §0 ruling: agent-adjusted / .eprj3 are the main chains;
+    # automatic compiler expansion and 068D auto-first-draft are not default work.
+    for first in (gap_items[0], queue_items[0]):
+        assert "自动首稿" not in first, "auto first-draft expansion must not be priority 1"
+        assert "P07_chain" not in first, "068D P07_chain auto draft must not be priority 1"
+        assert "P7" not in first, "P7 must not be default priority 1"
+    assert "参考项目" in queue_items[0] and "只读" in queue_items[0], (
+        "current priority 1 must be the read-only reference-project and prior-plan study"
     )
-    assert "自动首稿" in gap_first, "gap first priority lost 自动首稿"
-
-    queue_first = queue_items[0]
-    assert "P07_chain" in queue_first or "光耦" in queue_first, (
-        "当前待派队列 first priority must be the 068D automatic first-draft work"
+    assert "agent-adjusted" in gap_items[1] and ".eprj3" in gap_items[1]
+    assert len(queue_items) >= 2
+    assert "不扩大已停止的 MCU 距离扫描" in draw_line, (
+        "stopped MCU distance-scan boundary must be kept"
     )
-    assert "自动首稿" in queue_first, "queue first priority lost 自动首稿"
-    assert "P7 原生回读" not in queue_first, "当前待派队列 still puts P7 原生回读 first"
-    assert "P7" not in queue_first, "当前待派队列 first item still names P7"
-    assert len(queue_items) >= 2, "当前待派队列 lost its second priority"
-    assert "MCU 权威脚映射只读侦察" in queue_items[1], (
-        "当前待派队列 second priority must be the MCU authoritative pin-map read-only recon"
+    assert "agent-adjusted" in draw_line and 'recovery.route="agent-adjusted"' in draw_line
+    assert "只碰任务书逐字点名的 `test`/`test2`" not in draw_line, (
+        "V3 test/test2 must not be stated as default live write target"
     )
-    assert "不扩大已停止的 MCU 距离扫描" in queue_items[1], (
-        "MCU read-only recon lost the stopped distance-scan boundary"
-    )
+    assert "`test v4`" in draw_line, "draw-line lost the V4 test v4 write target"
 
     assert "未验收历史失败项" in draw_line, "P7 lost its unaccepted historical-failure label"
     assert "只在岳逐案专项授权时另立专项批处理" in draw_line, (
