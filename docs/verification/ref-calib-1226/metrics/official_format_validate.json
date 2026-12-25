@@ -1,0 +1,267 @@
+{
+    "lcOriginalPidsUnchanged":  true,
+    "finalPids":  [
+                      7204,
+                      12820,
+                      36304,
+                      37816,
+                      48884
+                  ],
+    "results":  [
+                    {
+                        "tag":  "ldo__pages_erc",
+                        "rc":  null,
+                        "wallS":  1.042,
+                        "ok":  true,
+                        "summary":  {
+                                        "error":  0,
+                                        "warning":  1,
+                                        "info":  1,
+                                        "byCode":  {
+                                                       "COMPANION_MISSING":  1,
+                                                       "REF_UNVERIFIABLE":  1
+                                                   }
+                                    }
+                    },
+                    {
+                        "tag":  "ldo__pages_nodrc",
+                        "rc":  null,
+                        "wallS":  1.041,
+                        "ok":  true,
+                        "summary":  {
+                                        "error":  0,
+                                        "warning":  1,
+                                        "info":  1,
+                                        "byCode":  {
+                                                       "COMPANION_MISSING":  1,
+                                                       "REF_UNVERIFIABLE":  1
+                                                   }
+                                    }
+                    },
+                    {
+                        "tag":  "ldo__buildpy_erc",
+                        "rc":  null,
+                        "wallS":  1.032,
+                        "ok":  true,
+                        "summary":  {
+                                        "error":  0,
+                                        "warning":  1,
+                                        "info":  1,
+                                        "byCode":  {
+                                                       "COMPANION_MISSING":  1,
+                                                       "REF_UNVERIFIABLE":  1
+                                                   }
+                                    }
+                    },
+                    {
+                        "tag":  "mcu__pages_erc",
+                        "rc":  null,
+                        "wallS":  1.081,
+                        "ok":  true,
+                        "summary":  {
+                                        "error":  0,
+                                        "warning":  1,
+                                        "info":  1,
+                                        "byCode":  {
+                                                       "COMPANION_MISSING":  1,
+                                                       "REF_UNVERIFIABLE":  1
+                                                   }
+                                    }
+                    },
+                    {
+                        "tag":  "mcu__pages_nodrc",
+                        "rc":  null,
+                        "wallS":  1.105,
+                        "ok":  true,
+                        "summary":  {
+                                        "error":  0,
+                                        "warning":  1,
+                                        "info":  1,
+                                        "byCode":  {
+                                                       "COMPANION_MISSING":  1,
+                                                       "REF_UNVERIFIABLE":  1
+                                                   }
+                                    }
+                    },
+                    {
+                        "tag":  "mcu__buildpy_erc",
+                        "rc":  null,
+                        "wallS":  1.014,
+                        "ok":  true,
+                        "summary":  {
+                                        "error":  0,
+                                        "warning":  1,
+                                        "info":  1,
+                                        "byCode":  {
+                                                       "COMPANION_MISSING":  1,
+                                                       "REF_UNVERIFIABLE":  1
+                                                   }
+                                    }
+                    },
+                    {
+                        "tag":  "opto_common__pages_erc",
+                        "rc":  null,
+                        "wallS":  1.045,
+                        "ok":  true,
+                        "summary":  {
+                                        "error":  0,
+                                        "warning":  1,
+                                        "info":  1,
+                                        "byCode":  {
+                                                       "COMPANION_MISSING":  1,
+                                                       "REF_UNVERIFIABLE":  1
+                                                   }
+                                    }
+                    },
+                    {
+                        "tag":  "opto_common__pages_nodrc",
+                        "rc":  null,
+                        "wallS":  0.999,
+                        "ok":  true,
+                        "summary":  {
+                                        "error":  0,
+                                        "warning":  1,
+                                        "info":  1,
+                                        "byCode":  {
+                                                       "COMPANION_MISSING":  1,
+                                                       "REF_UNVERIFIABLE":  1
+                                                   }
+                                    }
+                    },
+                    {
+                        "tag":  "opto_common__buildpy_erc",
+                        "rc":  null,
+                        "wallS":  1.071,
+                        "ok":  true,
+                        "summary":  {
+                                        "error":  0,
+                                        "warning":  1,
+                                        "info":  1,
+                                        "byCode":  {
+                                                       "COMPANION_MISSING":  1,
+                                                       "REF_UNVERIFIABLE":  1
+                                                   }
+                                    }
+                    },
+                    {
+                        "tag":  "opto_iso__pages_erc",
+                        "rc":  null,
+                        "wallS":  0.958,
+                        "ok":  true,
+                        "summary":  {
+                                        "error":  0,
+                                        "warning":  1,
+                                        "info":  1,
+                                        "byCode":  {
+                                                       "COMPANION_MISSING":  1,
+                                                       "REF_UNVERIFIABLE":  1
+                                                   }
+                                    }
+                    },
+                    {
+                        "tag":  "opto_iso__pages_nodrc",
+                        "rc":  null,
+                        "wallS":  1.104,
+                        "ok":  true,
+                        "summary":  {
+                                        "error":  0,
+                                        "warning":  1,
+                                        "info":  1,
+                                        "byCode":  {
+                                                       "COMPANION_MISSING":  1,
+                                                       "REF_UNVERIFIABLE":  1
+                                                   }
+                                    }
+                    },
+                    {
+                        "tag":  "opto_iso__buildpy_erc",
+                        "rc":  null,
+                        "wallS":  1.061,
+                        "ok":  true,
+                        "summary":  {
+                                        "error":  0,
+                                        "warning":  1,
+                                        "info":  1,
+                                        "byCode":  {
+                                                       "COMPANION_MISSING":  1,
+                                                       "REF_UNVERIFIABLE":  1
+                                                   }
+                                    }
+                    },
+                    {
+                        "tag":  "flyback__pages_erc",
+                        "rc":  null,
+                        "wallS":  1.044,
+                        "ok":  true,
+                        "summary":  {
+                                        "error":  0,
+                                        "warning":  1,
+                                        "info":  1,
+                                        "byCode":  {
+                                                       "COMPANION_MISSING":  1,
+                                                       "REF_UNVERIFIABLE":  1
+                                                   }
+                                    }
+                    },
+                    {
+                        "tag":  "flyback__pages_nodrc",
+                        "rc":  null,
+                        "wallS":  1.027,
+                        "ok":  true,
+                        "summary":  {
+                                        "error":  0,
+                                        "warning":  1,
+                                        "info":  1,
+                                        "byCode":  {
+                                                       "COMPANION_MISSING":  1,
+                                                       "REF_UNVERIFIABLE":  1
+                                                   }
+                                    }
+                    },
+                    {
+                        "tag":  "flyback__buildpy_erc",
+                        "rc":  null,
+                        "wallS":  1.013,
+                        "ok":  true,
+                        "summary":  {
+                                        "error":  0,
+                                        "warning":  1,
+                                        "info":  1,
+                                        "byCode":  {
+                                                       "COMPANION_MISSING":  1,
+                                                       "REF_UNVERIFIABLE":  1
+                                                   }
+                                    }
+                    },
+                    {
+                        "tag":  "flyback__pages_1blk_erc",
+                        "rc":  null,
+                        "wallS":  1.041,
+                        "ok":  true,
+                        "summary":  {
+                                        "error":  0,
+                                        "warning":  1,
+                                        "info":  1,
+                                        "byCode":  {
+                                                       "COMPANION_MISSING":  1,
+                                                       "REF_UNVERIFIABLE":  1
+                                                   }
+                                    }
+                    },
+                    {
+                        "tag":  "flyback__pages_dq_erc",
+                        "rc":  null,
+                        "wallS":  1.088,
+                        "ok":  true,
+                        "summary":  {
+                                        "error":  0,
+                                        "warning":  1,
+                                        "info":  1,
+                                        "byCode":  {
+                                                       "COMPANION_MISSING":  1,
+                                                       "REF_UNVERIFIABLE":  1
+                                                   }
+                                    }
+                    }
+                ]
+}

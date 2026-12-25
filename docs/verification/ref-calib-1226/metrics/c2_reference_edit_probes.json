@@ -1,0 +1,1164 @@
+{
+  "C2_ref_value_change": [
+    {
+      "case": "ldo",
+      "targetPart": "R1",
+      "oldValueLine": "value = \"1k\"",
+      "newValue": "4.7k",
+      "genRc": 0,
+      "genElapsedS": 0.078,
+      "genStdoutTail": "E:\\boardwise\\.tmp_ref_calib\\c2\\ref_value_ldo\\out：器件 4，符号 11，封装 12，网络 3，原理图连线 8，位号藏起 0（用时 32 ms）\n原理图 1 页：出图框 0，压标题栏 0，重叠 0\n  CalLdo.eprj3\n  sch/Schematic1/Schematic1.ecfg\n  sch/Schematic1/Schematic1.evar\n  sch/Schematic1/P1.esch2\n  pcb/PCB1.epcb2\n自动 DRC（0.0 s，--no-drc 关掉；细看 easyedatool drc）：没连上 10；焊盘散热收工检查：已查 10 个焊盘，待处理 0 处，有理由保留 0 处\n  GND U1.1 没连上，飞线到 C1.2 (16.70, 65.00)\n  GND C1.2 没连上，飞线到 U1.1 (12.47, 62.70)\n  GND C2.2 没连上，飞线到 C1.2 (16.70, 65.00)\n  GND R1.2 没连上，飞线到 C2.2 (20.20, 65.00)\n  VCC_3V3 U1.2 没连上，飞线到 U1.4 (6.53, 65.00)\n  VCC_3V3 U1.4 没连上，飞线到 U1.2 (12.47, 65.00)\n  VCC_3V3 C2.1 没连上，飞线到 U1.2 (12.47, 65.00)\n  VCC_3V3 R1.1 没连上，飞线到 C2.1 (18.80, 65.00)\n  VCC_5V U1.3 没连上，飞线到 C1.1 (15.30, 65.00)\n  VCC_5V C1.1 没连上，飞线到 U1.3 (12.47, 67.30)\n自动 ERC（4 ms，--no-drc 关掉；细看 easyedatool erc）：致命错误 0、错误 0、警告 0、提示 0\n",
+      "genStderrTail": "",
+      "diff": {
+        "involvedPartMovedCount": 0,
+        "uninvolvedPartsMovedCount": 0,
+        "uninvolvedPartsMovedDetails": [],
+        "allPartPoseDiffs": [],
+        "uninvolvedTextAnchorsChangedCount": 0,
+        "involvedTextDelta": {
+          "R1": {
+            "before": {
+              "des": [
+                95.6,
+                -698.5
+              ],
+              "val": [
+                108.79999999999998,
+                -698.5
+              ]
+            },
+            "after": {
+              "des": [
+                86.4,
+                -698.5
+              ],
+              "val": [
+                99.6,
+                -698.5
+              ]
+            },
+            "desDelta": [
+              -9.2,
+              0.0
+            ],
+            "valDelta": [
+              -9.2,
+              0.0
+            ]
+          }
+        },
+        "segmentsTotalBefore": 13,
+        "segmentsTotalAfter": 13,
+        "segmentsUnchangedMultiset": 13,
+        "segmentsRemoved": 0,
+        "segmentsAdded": 0,
+        "esch2ByteIdentical": false,
+        "pcbByteIdentical": false
+      },
+      "postChangePartitionExactGlobal": true,
+      "postChangeExactElectricalNets": "3/3",
+      "checkRc": 0,
+      "checkSummaryLines": [
+        "工程文件  没问题（换行、编码、记录格式、索引版本号）",
+        "原理图  1 页：没接到引脚的导线 0，两个网络名连在一起 0，引脚或符号贴着却没接导线 0，只接了一个引脚的网络 0（提示）",
+        "网表    原理图 10 个引脚接了网络，PCB 10 个焊盘有网络：逐脚差异 0（用时 3 ms）",
+        "全部通过"
+      ]
+    },
+    {
+      "case": "flyback",
+      "targetPart": "R3",
+      "oldValueLine": "value = \"75k 1% 0603\"",
+      "newValue": "100k 0.1%",
+      "genRc": 0,
+      "genElapsedS": 0.103,
+      "genStdoutTail": "E:\\boardwise\\.tmp_ref_calib\\c2\\ref_value_flyback\\out：器件 19，符号 21，封装 21，网络 16，原理图连线 48，位号藏起 0（用时 44 ms）\n原理图 1 页：出图框 0，压标题栏 0，重叠 4\n  第 1 页 Q1 的值 压到 网络标签 SRC\n  第 1 页 Q1 的值 压到 R5\n  第 1 页 导线穿过 Q1 的值\n  第 1 页 C6 的值 压到 PGND 标志\n  CalFlyback.eprj3\n  sch/Schematic1/Schematic1.ecfg\n  sch/Schematic1/Schematic1.evar\n  sch/Schematic1/P1.esch2\n  pcb/PCB1.epcb2\n自动 DRC（0.0 s，--no-drc 关掉；细看 easyedatool drc）：没连上 42，飞线交叉 29 处；焊盘散热收工检查：已查 44 个焊盘，待处理 0 处，有理由保留 0 处\n  CLAMP R3.1 没连上，飞线到 C5.1 (115.75, 67.00)\n  CLAMP C5.1 没连上，飞线到 R3.1 (125.25, 67.00)\n  CLAMP D1.1 没连上，飞线到 C5.1 (115.75, 67.00)\n  CLAMP_B R3.2 没连上，飞线到 R15.1 (128.75, 67.00)\n  CLAMP_B R15.1 没连上，飞线到 R3.2 (126.75, 67.00)\n  COMP U5.4 没连上，飞线到 C10.1 (6.30, 138.00)\n  COMP C10.1 没连上，飞线到 U5.4 (42.65, 63.27)\n  CS_FILT R4.2 没连上，飞线到 C6.1 (202.30, 68.00)\n  CS_FILT C6.1 没连上，飞线到 R4.2 (207.25, 68.00)\n  FB_SENSE R7.2 没连上，飞线到 U4.1 (70.00, 61.55)\n  ……还有 32 条\n自动 ERC（11 ms，--no-drc 关掉；细看 easyedatool erc）：致命错误 0、错误 0、警告 3、提示 0（单引脚导线 2 条 2 个，引脚悬空 1 条 2 个）\n  警告 单引脚导线：[P1] 导线 VFB_NF 是单网络，仅连接了一个元件引脚\n  警告 单引脚导线：[P1] 导线 GATE 是单网络，仅连接了一个元件引脚\n  警告 引脚悬空：[P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：T1.2、T1.5\n",
+      "genStderrTail": "",
+      "diff": {
+        "involvedPartMovedCount": 0,
+        "uninvolvedPartsMovedCount": 0,
+        "uninvolvedPartsMovedDetails": [],
+        "allPartPoseDiffs": [],
+        "uninvolvedTextAnchorsChangedCount": 0,
+        "involvedTextDelta": {},
+        "segmentsTotalBefore": 54,
+        "segmentsTotalAfter": 54,
+        "segmentsUnchangedMultiset": 54,
+        "segmentsRemoved": 0,
+        "segmentsAdded": 0,
+        "esch2ByteIdentical": false,
+        "pcbByteIdentical": false
+      },
+      "postChangePartitionExactGlobal": true,
+      "postChangeExactElectricalNets": "16/16",
+      "checkRc": 0,
+      "checkSummaryLines": [
+        "工程文件  没问题（换行、编码、记录格式、索引版本号）",
+        "原理图  1 页：没接到引脚的导线 0，两个网络名连在一起 0，引脚或符号贴着却没接导线 0，只接了一个引脚的网络 2（提示）",
+        "网表    原理图 44 个引脚接了网络，PCB 44 个焊盘有网络：逐脚差异 0（用时 11 ms）",
+        "全部通过"
+      ]
+    }
+  ],
+  "C2_ref_reverse_parts_order": [
+    {
+      "case": "ldo",
+      "partsCount": 4,
+      "orderReversedVerified": true,
+      "genRc": 0,
+      "genElapsedS": 0.083,
+      "diff": {
+        "involvedPartMovedCount": 0,
+        "uninvolvedPartsMovedCount": 2,
+        "uninvolvedPartsMovedDetails": [
+          {
+            "ref": "C2",
+            "from": [
+              105,
+              -730,
+              180,
+              false
+            ],
+            "to": [
+              105,
+              -690,
+              180,
+              false
+            ]
+          },
+          {
+            "ref": "R1",
+            "from": [
+              100,
+              -690,
+              180,
+              false
+            ],
+            "to": [
+              100,
+              -730,
+              180,
+              false
+            ]
+          }
+        ],
+        "allPartPoseDiffs": [
+          {
+            "ref": "C2",
+            "from": [
+              105,
+              -730,
+              180,
+              false
+            ],
+            "to": [
+              105,
+              -690,
+              180,
+              false
+            ]
+          },
+          {
+            "ref": "R1",
+            "from": [
+              100,
+              -690,
+              180,
+              false
+            ],
+            "to": [
+              100,
+              -730,
+              180,
+              false
+            ]
+          }
+        ],
+        "uninvolvedTextAnchorsChangedCount": 2,
+        "involvedTextDelta": {},
+        "segmentsTotalBefore": 13,
+        "segmentsTotalAfter": 13,
+        "segmentsUnchangedMultiset": 11,
+        "segmentsRemoved": 2,
+        "segmentsAdded": 2,
+        "esch2ByteIdentical": false,
+        "pcbByteIdentical": false
+      },
+      "postChangePartitionExactGlobal": true
+    },
+    {
+      "case": "mcu",
+      "partsCount": 9,
+      "orderReversedVerified": true,
+      "genRc": 0,
+      "genElapsedS": 0.097,
+      "diff": {
+        "involvedPartMovedCount": 0,
+        "uninvolvedPartsMovedCount": 9,
+        "uninvolvedPartsMovedDetails": [
+          {
+            "ref": "C1",
+            "from": [
+              120,
+              -555,
+              180,
+              false
+            ],
+            "to": [
+              120,
+              -405,
+              180,
+              false
+            ]
+          },
+          {
+            "ref": "C2",
+            "from": [
+              120,
+              -515,
+              180,
+              false
+            ],
+            "to": [
+              120,
+              -445,
+              180,
+              false
+            ]
+          },
+          {
+            "ref": "C3",
+            "from": [
+              120,
+              -475,
+              180,
+              false
+            ],
+            "to": [
+              120,
+              -485,
+              180,
+              false
+            ]
+          },
+          {
+            "ref": "C4",
+            "from": [
+              120,
+              -435,
+              180,
+              false
+            ],
+            "to": [
+              120,
+              -525,
+              180,
+              false
+            ]
+          },
+          {
+            "ref": "C5",
+            "from": [
+              115,
+              -395,
+              180,
+              false
+            ],
+            "to": [
+              115,
+              -565,
+              180,
+              false
+            ]
+          },
+          {
+            "ref": "C6",
+            "from": [
+              120,
+              -635,
+              180,
+              false
+            ],
+            "to": [
+              120,
+              -665,
+              180,
+              false
+            ]
+          },
+          {
+            "ref": "R1",
+            "from": [
+              115,
+              -665,
+              0,
+              false
+            ],
+            "to": [
+              115,
+              -625,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "R2",
+            "from": [
+              115,
+              -595,
+              180,
+              false
+            ],
+            "to": [
+              115,
+              -605,
+              180,
+              false
+            ]
+          },
+          {
+            "ref": "U1",
+            "from": [
+              310,
+              -570,
+              0,
+              false
+            ],
+            "to": [
+              320,
+              -570,
+              0,
+              false
+            ]
+          }
+        ],
+        "allPartPoseDiffs": [
+          {
+            "ref": "C1",
+            "from": [
+              120,
+              -555,
+              180,
+              false
+            ],
+            "to": [
+              120,
+              -405,
+              180,
+              false
+            ]
+          },
+          {
+            "ref": "C2",
+            "from": [
+              120,
+              -515,
+              180,
+              false
+            ],
+            "to": [
+              120,
+              -445,
+              180,
+              false
+            ]
+          },
+          {
+            "ref": "C3",
+            "from": [
+              120,
+              -475,
+              180,
+              false
+            ],
+            "to": [
+              120,
+              -485,
+              180,
+              false
+            ]
+          },
+          {
+            "ref": "C4",
+            "from": [
+              120,
+              -435,
+              180,
+              false
+            ],
+            "to": [
+              120,
+              -525,
+              180,
+              false
+            ]
+          },
+          {
+            "ref": "C5",
+            "from": [
+              115,
+              -395,
+              180,
+              false
+            ],
+            "to": [
+              115,
+              -565,
+              180,
+              false
+            ]
+          },
+          {
+            "ref": "C6",
+            "from": [
+              120,
+              -635,
+              180,
+              false
+            ],
+            "to": [
+              120,
+              -665,
+              180,
+              false
+            ]
+          },
+          {
+            "ref": "R1",
+            "from": [
+              115,
+              -665,
+              0,
+              false
+            ],
+            "to": [
+              115,
+              -625,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "R2",
+            "from": [
+              115,
+              -595,
+              180,
+              false
+            ],
+            "to": [
+              115,
+              -605,
+              180,
+              false
+            ]
+          },
+          {
+            "ref": "U1",
+            "from": [
+              310,
+              -570,
+              0,
+              false
+            ],
+            "to": [
+              320,
+              -570,
+              0,
+              false
+            ]
+          }
+        ],
+        "uninvolvedTextAnchorsChangedCount": 9,
+        "involvedTextDelta": {},
+        "segmentsTotalBefore": 31,
+        "segmentsTotalAfter": 31,
+        "segmentsUnchangedMultiset": 1,
+        "segmentsRemoved": 30,
+        "segmentsAdded": 30,
+        "esch2ByteIdentical": false,
+        "pcbByteIdentical": false
+      },
+      "postChangePartitionExactGlobal": true
+    },
+    {
+      "case": "flyback",
+      "partsCount": 19,
+      "orderReversedVerified": true,
+      "genRc": 0,
+      "genElapsedS": 0.103,
+      "diff": {
+        "involvedPartMovedCount": 0,
+        "uninvolvedPartsMovedCount": 19,
+        "uninvolvedPartsMovedDetails": [
+          {
+            "ref": "C10",
+            "from": [
+              240,
+              -310,
+              0,
+              false
+            ],
+            "to": [
+              240,
+              -300,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "C11",
+            "from": [
+              70,
+              -680,
+              0,
+              false
+            ],
+            "to": [
+              770,
+              -660,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "C13",
+            "from": [
+              160,
+              -700,
+              0,
+              false
+            ],
+            "to": [
+              860,
+              -730,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "C5",
+            "from": [
+              260,
+              -450,
+              0,
+              false
+            ],
+            "to": [
+              120,
+              -440,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "C6",
+            "from": [
+              710,
+              -450,
+              0,
+              false
+            ],
+            "to": [
+              710,
+              -440,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "D1",
+            "from": [
+              400,
+              -450,
+              0,
+              false
+            ],
+            "to": [
+              400,
+              -440,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "D3",
+            "from": [
+              160,
+              -730,
+              0,
+              false
+            ],
+            "to": [
+              860,
+              -680,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "Q1",
+            "from": [
+              650,
+              -620,
+              0,
+              false
+            ],
+            "to": [
+              380,
+              -610,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "R10",
+            "from": [
+              120,
+              -320,
+              0,
+              false
+            ],
+            "to": [
+              120,
+              -310,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "R15",
+            "from": [
+              120,
+              -450,
+              0,
+              false
+            ],
+            "to": [
+              260,
+              -440,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "R3",
+            "from": [
+              530,
+              -460,
+              0,
+              false
+            ],
+            "to": [
+              530,
+              -450,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "R4",
+            "from": [
+              850,
+              -460,
+              0,
+              false
+            ],
+            "to": [
+              850,
+              -450,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "R5",
+            "from": [
+              720,
+              -600,
+              0,
+              false
+            ],
+            "to": [
+              450,
+              -590,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "R7",
+            "from": [
+              415,
+              -725,
+              0,
+              false
+            ],
+            "to": [
+              495,
+              -675,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "R8",
+            "from": [
+              415,
+              -705,
+              180,
+              false
+            ],
+            "to": [
+              495,
+              -725,
+              180,
+              false
+            ]
+          },
+          {
+            "ref": "R9",
+            "from": [
+              765,
+              -720,
+              0,
+              false
+            ],
+            "to": [
+              145,
+              -720,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "T1",
+            "from": [
+              440,
+              -610,
+              0,
+              false
+            ],
+            "to": [
+              170,
+              -610,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "U4",
+            "from": [
+              560,
+              -720,
+              0,
+              false
+            ],
+            "to": [
+              640,
+              -720,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "U5",
+            "from": [
+              890,
+              -710,
+              0,
+              false
+            ],
+            "to": [
+              270,
+              -710,
+              0,
+              false
+            ]
+          }
+        ],
+        "allPartPoseDiffs": [
+          {
+            "ref": "C10",
+            "from": [
+              240,
+              -310,
+              0,
+              false
+            ],
+            "to": [
+              240,
+              -300,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "C11",
+            "from": [
+              70,
+              -680,
+              0,
+              false
+            ],
+            "to": [
+              770,
+              -660,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "C13",
+            "from": [
+              160,
+              -700,
+              0,
+              false
+            ],
+            "to": [
+              860,
+              -730,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "C5",
+            "from": [
+              260,
+              -450,
+              0,
+              false
+            ],
+            "to": [
+              120,
+              -440,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "C6",
+            "from": [
+              710,
+              -450,
+              0,
+              false
+            ],
+            "to": [
+              710,
+              -440,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "D1",
+            "from": [
+              400,
+              -450,
+              0,
+              false
+            ],
+            "to": [
+              400,
+              -440,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "D3",
+            "from": [
+              160,
+              -730,
+              0,
+              false
+            ],
+            "to": [
+              860,
+              -680,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "Q1",
+            "from": [
+              650,
+              -620,
+              0,
+              false
+            ],
+            "to": [
+              380,
+              -610,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "R10",
+            "from": [
+              120,
+              -320,
+              0,
+              false
+            ],
+            "to": [
+              120,
+              -310,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "R15",
+            "from": [
+              120,
+              -450,
+              0,
+              false
+            ],
+            "to": [
+              260,
+              -440,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "R3",
+            "from": [
+              530,
+              -460,
+              0,
+              false
+            ],
+            "to": [
+              530,
+              -450,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "R4",
+            "from": [
+              850,
+              -460,
+              0,
+              false
+            ],
+            "to": [
+              850,
+              -450,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "R5",
+            "from": [
+              720,
+              -600,
+              0,
+              false
+            ],
+            "to": [
+              450,
+              -590,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "R7",
+            "from": [
+              415,
+              -725,
+              0,
+              false
+            ],
+            "to": [
+              495,
+              -675,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "R8",
+            "from": [
+              415,
+              -705,
+              180,
+              false
+            ],
+            "to": [
+              495,
+              -725,
+              180,
+              false
+            ]
+          },
+          {
+            "ref": "R9",
+            "from": [
+              765,
+              -720,
+              0,
+              false
+            ],
+            "to": [
+              145,
+              -720,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "T1",
+            "from": [
+              440,
+              -610,
+              0,
+              false
+            ],
+            "to": [
+              170,
+              -610,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "U4",
+            "from": [
+              560,
+              -720,
+              0,
+              false
+            ],
+            "to": [
+              640,
+              -720,
+              0,
+              false
+            ]
+          },
+          {
+            "ref": "U5",
+            "from": [
+              890,
+              -710,
+              0,
+              false
+            ],
+            "to": [
+              270,
+              -710,
+              0,
+              false
+            ]
+          }
+        ],
+        "uninvolvedTextAnchorsChangedCount": 19,
+        "involvedTextDelta": {},
+        "segmentsTotalBefore": 54,
+        "segmentsTotalAfter": 54,
+        "segmentsUnchangedMultiset": 0,
+        "segmentsRemoved": 54,
+        "segmentsAdded": 54,
+        "esch2ByteIdentical": false,
+        "pcbByteIdentical": false
+      },
+      "postChangePartitionExactGlobal": true
+    }
+  ],
+  "C2_ref_serve_caption_and_layout_replay": {
+    "port": 59577,
+    "project": "E:\\boardwise\\.tmp_ref_calib\\c2\\ref_serve\\proj",
+    "ready": false,
+    "readyElapsedS": 2.233,
+    "apiInfoProbeError": "<urlopen error timed out>",
+    "exitCode": 1,
+    "exitedCleanlyWithin5s": true,
+    "totalServeLifetimeS": 4.276,
+    "captionMoveEffectOnDisk": {
+      "involvedPartMovedCount": 0,
+      "uninvolvedPartsMovedCount": 0,
+      "uninvolvedPartsMovedDetails": [],
+      "allPartPoseDiffs": [],
+      "uninvolvedTextAnchorsChangedCount": 0,
+      "involvedTextDelta": {},
+      "segmentsTotalBefore": 13,
+      "segmentsTotalAfter": 13,
+      "segmentsUnchangedMultiset": 13,
+      "segmentsRemoved": 0,
+      "segmentsAdded": 0,
+      "esch2ByteIdentical": true,
+      "pcbByteIdentical": true
+    },
+    "httpLog": [],
+    "editsLogExists": false,
+    "serveStdoutTail": "",
+    "serveStderrTail": "Error: 拒绝访问。 (os error 5)\n",
+    "layoutSave": {
+      "rc": 0,
+      "elapsedS": 0.039,
+      "stdout": "E:\\boardwise\\.tmp_ref_calib\\c2\\ref_serve\\design.layout.toml：器件 4、走线 0 条、过孔 0 个（从 E:\\boardwise\\.tmp_ref_calib\\c2\\ref_serve\\proj 记下）\n",
+      "stderr": "",
+      "layoutTomlExists": true,
+      "sections": [
+        "[parts]",
+        "[copper]"
+      ],
+      "sizeBytes": 1654
+    },
+    "regenAfterLayoutSave": {
+      "rc": 0,
+      "elapsedS": 0.08,
+      "stdout": "布局文件 E:\\boardwise\\.tmp_ref_calib\\c2\\ref_serve\\design.layout.toml：照它摆 4 个器件\nE:\\boardwise\\.tmp_ref_calib\\c2\\ref_serve\\proj：器件 4，符号 11，封装 12，网络 3，原理图连线 8，位号藏起 0（用时 29 ms）\n  布局文件记下了：器件 4、走线 0 条、过孔 0 个（E:\\boardwise\\.tmp_ref_calib\\c2\\ref_serve\\design.layout.toml）\n原理图 1 页：出图框 0，压标题栏 0，重叠 0\n  CalLdo.eprj3\n  sch/Schematic1/Schematic1.ecfg\n  sch/Schematic1/Schematic1.evar\n  sch/Schematic1/P1.esch2\n  pcb/PCB1.epcb2\n自动 DRC（0.0 s，--no-drc 关掉；细看 easyedatool drc）：没连上 10；焊盘散热收工检查：已查 10 个焊盘，待处理 0 处，有理由保留 0 处\n  GND U1.1 没连上，飞线到 C1.2 (16.70, 65.00)\n  GND C1.2 没连上，飞线到 U1.1 (12.47, 62.70)\n  GND C2.2 没连上，飞线到 C1.2 (16.70, 65.00)\n  GND R1.2 没连上，飞线到 C2.2 (20.20, 65.00)\n  VCC_3V3 U1.2 没连上，飞线到 U1.4 (6.53, 65.00)\n  VCC_3V3 U1.4 没连上，飞线到 U1.2 (12.47, 65.00)\n  VCC_3V3 C2.1 没连上，飞线到 U1.2 (12.47, 65.00)\n  VCC_3V3 R1.1 没连上，飞线到 C2.1 (18.80, 65.00)\n  VCC_5V U1.3 没连上，飞线到 C1.1 (15.30, 65.00)\n  VCC_5V C1.1 没连上，飞线到 U1.3 (12.47, 67.30)\n自动 ERC（5 ms，--no-drc 关掉；细看 easyedatool erc）：致命错误 0、错误 0、警告 0、提示 0\n",
+      "stderr": "",
+      "r1DesAnchorBeforeCaption": [
+        95.6,
+        -698.5
+      ],
+      "r1DesAnchorAfterCaption": [
+        95.6,
+        -698.5
+      ],
+      "r1DesAnchorAfterRegen": [
+        86.4,
+        -698.5
+      ],
+      "captionTextPreservedAfterRegen": false,
+      "regenVsBeforeCaptionDiff": {
+        "involvedPartMovedCount": 0,
+        "uninvolvedPartsMovedCount": 0,
+        "uninvolvedPartsMovedDetails": [],
+        "allPartPoseDiffs": [],
+        "uninvolvedTextAnchorsChangedCount": 1,
+        "involvedTextDelta": {},
+        "segmentsTotalBefore": 13,
+        "segmentsTotalAfter": 13,
+        "segmentsUnchangedMultiset": 13,
+        "segmentsRemoved": 0,
+        "segmentsAdded": 0,
+        "esch2ByteIdentical": false,
+        "pcbByteIdentical": false
+      }
+    },
+    "regenPartitionExactGlobal": true,
+    "finalCheckRc": 0,
+    "finalCheckLines": [
+      "工程文件  没问题（换行、编码、记录格式、索引版本号）",
+      "原理图  1 页：没接到引脚的导线 0，两个网络名连在一起 0，引脚或符号贴着却没接导线 0，只接了一个引脚的网络 0（提示）",
+      "网表    原理图 10 个引脚接了网络，PCB 10 个焊盘有网络：逐脚差异 0（用时 3 ms）",
+      "全部通过"
+    ],
+    "leftoverEasyedatoolServeCount": "0"
+  }
+}

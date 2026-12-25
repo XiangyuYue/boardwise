@@ -1,0 +1,22 @@
+{
+  "stage": "03-review",
+  "role": "03-visual-critic",
+  "critic": "critic-a",
+  "file": "docs/verification/ref-calib-1226/stages/03-review/critic-a/visual-first-notes.md",
+  "notesSha256": "c8a49c74cc35974e84a7b34e81b89218eb15a8f140818130e7a3f393101d318e",
+  "notesSha256Upper": "C8A49C74CC35974E84A7B34E81B89218EB15A8F140818130E7A3F393101D318E",
+  "computedAt": "2026-12-25T18:44:03.730Z",
+  "promiseBeforeUnseal": true,
+  "algorithm": "SHA-256",
+  "hashTool": "powershell.exe Get-FileHash",
+  "bytes": 88470,
+  "nodeCryptoSha256CrossCheck": "c8a49c74cc35974e84a7b34e81b89218eb15a8f140818130e7a3f393101d318e",
+  "getFileHashMatchesNodeCrypto": true,
+  "sealedFilesOpenedBeforeReceipt": [],
+  "blindInputsRead": [
+    "docs/verification/ref-calib-1226/metrics/neutral_source_for_blind03.json",
+    "docs/schematic-style-spec.md",
+    "docs/draw-development-process.md (lines 80-175 only)",
+    ".tmp_ref_calib/blind03/S1_A.png ... S5_B.png (10 images via read_image + self-made zoom crops in writeScope)"
+  ]
+}

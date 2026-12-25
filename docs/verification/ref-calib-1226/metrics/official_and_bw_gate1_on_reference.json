@@ -1,0 +1,4395 @@
+{
+  "lcPidsBefore": "",
+  "lcPidsAfter": "",
+  "lcPidSetUnchanged": true,
+  "officialFormatValidate": [
+    {
+      "tag": "ldo__pages_erc",
+      "file": "P1.esch2",
+      "returncode": -999,
+      "elapsedWallS": 15.099,
+      "durationMs": null,
+      "outerOk": null,
+      "ok": null,
+      "summary": {},
+      "problemsSample": []
+    },
+    {
+      "tag": "ldo__pages_nodrc",
+      "file": "P1.esch2",
+      "returncode": -999,
+      "elapsedWallS": 15.073,
+      "durationMs": null,
+      "outerOk": null,
+      "ok": null,
+      "summary": {},
+      "problemsSample": []
+    },
+    {
+      "tag": "ldo__buildpy_erc",
+      "file": "P1.esch2",
+      "returncode": -999,
+      "elapsedWallS": 15.089,
+      "durationMs": null,
+      "outerOk": null,
+      "ok": null,
+      "summary": {},
+      "problemsSample": []
+    },
+    {
+      "tag": "mcu__pages_erc",
+      "file": "P1.esch2",
+      "returncode": -999,
+      "elapsedWallS": 15.089,
+      "durationMs": null,
+      "outerOk": null,
+      "ok": null,
+      "summary": {},
+      "problemsSample": []
+    },
+    {
+      "tag": "mcu__pages_nodrc",
+      "file": "P1.esch2",
+      "returncode": -999,
+      "elapsedWallS": 15.075,
+      "durationMs": null,
+      "outerOk": null,
+      "ok": null,
+      "summary": {},
+      "problemsSample": []
+    },
+    {
+      "tag": "mcu__buildpy_erc",
+      "file": "P1.esch2",
+      "returncode": -999,
+      "elapsedWallS": 15.064,
+      "durationMs": null,
+      "outerOk": null,
+      "ok": null,
+      "summary": {},
+      "problemsSample": []
+    },
+    {
+      "tag": "opto_common__pages_erc",
+      "file": "P1.esch2",
+      "returncode": -999,
+      "elapsedWallS": 15.085,
+      "durationMs": null,
+      "outerOk": null,
+      "ok": null,
+      "summary": {},
+      "problemsSample": []
+    },
+    {
+      "tag": "opto_common__pages_nodrc",
+      "file": "P1.esch2",
+      "returncode": -999,
+      "elapsedWallS": 15.069,
+      "durationMs": null,
+      "outerOk": null,
+      "ok": null,
+      "summary": {},
+      "problemsSample": []
+    },
+    {
+      "tag": "opto_common__buildpy_erc",
+      "file": "P1.esch2",
+      "returncode": -999,
+      "elapsedWallS": 15.072,
+      "durationMs": null,
+      "outerOk": null,
+      "ok": null,
+      "summary": {},
+      "problemsSample": []
+    },
+    {
+      "tag": "opto_iso__pages_erc",
+      "file": "P1.esch2",
+      "returncode": -999,
+      "elapsedWallS": 15.075,
+      "durationMs": null,
+      "outerOk": null,
+      "ok": null,
+      "summary": {},
+      "problemsSample": []
+    },
+    {
+      "tag": "opto_iso__pages_nodrc",
+      "file": "P1.esch2",
+      "returncode": -999,
+      "elapsedWallS": 15.073,
+      "durationMs": null,
+      "outerOk": null,
+      "ok": null,
+      "summary": {},
+      "problemsSample": []
+    },
+    {
+      "tag": "opto_iso__buildpy_erc",
+      "file": "P1.esch2",
+      "returncode": -999,
+      "elapsedWallS": 15.06,
+      "durationMs": null,
+      "outerOk": null,
+      "ok": null,
+      "summary": {},
+      "problemsSample": []
+    },
+    {
+      "tag": "flyback__pages_erc",
+      "file": "P1.esch2",
+      "returncode": -999,
+      "elapsedWallS": 15.083,
+      "durationMs": null,
+      "outerOk": null,
+      "ok": null,
+      "summary": {},
+      "problemsSample": []
+    },
+    {
+      "tag": "flyback__pages_nodrc",
+      "file": "P1.esch2",
+      "returncode": -999,
+      "elapsedWallS": 15.073,
+      "durationMs": null,
+      "outerOk": null,
+      "ok": null,
+      "summary": {},
+      "problemsSample": []
+    },
+    {
+      "tag": "flyback__buildpy_erc",
+      "file": "P1.esch2",
+      "returncode": -999,
+      "elapsedWallS": 15.149,
+      "durationMs": null,
+      "outerOk": null,
+      "ok": null,
+      "summary": {},
+      "problemsSample": []
+    },
+    {
+      "tag": "flyback__pages_1blk_erc",
+      "file": "P1.esch2",
+      "returncode": -999,
+      "elapsedWallS": 15.079,
+      "durationMs": null,
+      "outerOk": null,
+      "ok": null,
+      "summary": {},
+      "problemsSample": []
+    },
+    {
+      "tag": "flyback__pages_dq_erc",
+      "file": "P1.esch2",
+      "returncode": -999,
+      "elapsedWallS": 15.073,
+      "durationMs": null,
+      "outerOk": null,
+      "ok": null,
+      "summary": {},
+      "problemsSample": []
+    }
+  ],
+  "boardwiseGate1Audit": [
+    {
+      "tag": "ldo__pages_erc",
+      "auditRc": 1,
+      "ok": false,
+      "summary": {
+        "pageUuid": "df8169ecff44662d",
+        "sheet": {
+          "width": 1170,
+          "height": 825,
+          "status": "declared",
+          "titleBlockBox": [
+            460,
+            10,
+            1160,
+            190
+          ],
+          "titleBlockChecked": true
+        },
+        "components": 4,
+        "pins": 10,
+        "nets": {
+          "GND": [
+            "C1.2",
+            "C2.2",
+            "R1.2",
+            "U1.1"
+          ],
+          "VCC_3V3": [
+            "C2.1",
+            "R1.1",
+            "U1.2",
+            "U1.4"
+          ],
+          "VCC_5V": [
+            "C1.1",
+            "U1.3"
+          ]
+        },
+        "explicitNc": [],
+        "explicitNcCount": 0,
+        "expectedNc": [],
+        "expectedNcCount": 0,
+        "unmentionedPins": [],
+        "unmentionedCount": 0,
+        "expectedNetlistChecked": true,
+        "expectedNcChecked": true,
+        "flagName": {
+          "checked": 0,
+          "skipped": [
+            {
+              "objectId": "645aba8ff78896ec",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "438490d6572d3378",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "ddae9008804062aa",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "496292fcf4163376",
+              "net": "VCC_3V3",
+              "reason": "unknown-flag-class"
+            }
+          ]
+        },
+        "errorCount": 29,
+        "warningCount": 0,
+        "infoCount": 0,
+        "issueCounts": {
+          "outside-sheet": 16,
+          "text-outside-sheet": 7,
+          "text-over-refdes": 1,
+          "text-over-symbol": 1,
+          "text-over-wire": 4
+        },
+        "notes": []
+      },
+      "issueCodeCounts": {
+        "error:outside-sheet": 16,
+        "error:text-outside-sheet": 7,
+        "error:text-over-wire": 4,
+        "error:text-over-refdes": 1,
+        "error:text-over-symbol": 1
+      },
+      "topKeys": [
+        "schema",
+        "ok",
+        "issues",
+        "summary"
+      ],
+      "issueSample": [
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (210.0, -710.0, 300.0, -670.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "U1",
+          "where": "body",
+          "box": [
+            210,
+            -710,
+            300,
+            -670
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (100.0, -738.0, 110.0, -722.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "C2",
+          "where": "body",
+          "box": [
+            100,
+            -738,
+            110,
+            -722
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (70.0, -720.0, 90.0, -711.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "645aba8ff78896ec",
+          "where": "body",
+          "box": [
+            70,
+            -720,
+            90,
+            -711
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (90.0, -694.0, 110.0, -686.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "R1",
+          "where": "body",
+          "box": [
+            90,
+            -694,
+            110,
+            -686
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (60.0, -680.0, 80.0, -671.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "438490d6572d3378",
+          "where": "body",
+          "box": [
+            60,
+            -680,
+            80,
+            -671
+          ]
+        }
+      ],
+      "gridRc": 0,
+      "gridOk": true,
+      "gridSummary": {
+        "step": 5,
+        "checked": 78,
+        "offGrid": 0
+      }
+    },
+    {
+      "tag": "ldo__pages_nodrc",
+      "auditRc": 1,
+      "ok": false,
+      "summary": {
+        "pageUuid": "df8169ecff44662d",
+        "sheet": {
+          "width": 1170,
+          "height": 825,
+          "status": "declared",
+          "titleBlockBox": [
+            460,
+            10,
+            1160,
+            190
+          ],
+          "titleBlockChecked": true
+        },
+        "components": 4,
+        "pins": 10,
+        "nets": {
+          "GND": [
+            "C1.2",
+            "C2.2",
+            "R1.2",
+            "U1.1"
+          ],
+          "VCC_3V3": [
+            "C2.1",
+            "R1.1",
+            "U1.2",
+            "U1.4"
+          ],
+          "VCC_5V": [
+            "C1.1",
+            "U1.3"
+          ]
+        },
+        "explicitNc": [],
+        "explicitNcCount": 0,
+        "expectedNc": [],
+        "expectedNcCount": 0,
+        "unmentionedPins": [],
+        "unmentionedCount": 0,
+        "expectedNetlistChecked": true,
+        "expectedNcChecked": true,
+        "flagName": {
+          "checked": 0,
+          "skipped": [
+            {
+              "objectId": "645aba8ff78896ec",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "438490d6572d3378",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "ddae9008804062aa",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "496292fcf4163376",
+              "net": "VCC_3V3",
+              "reason": "unknown-flag-class"
+            }
+          ]
+        },
+        "errorCount": 29,
+        "warningCount": 0,
+        "infoCount": 0,
+        "issueCounts": {
+          "outside-sheet": 16,
+          "text-outside-sheet": 7,
+          "text-over-refdes": 1,
+          "text-over-symbol": 1,
+          "text-over-wire": 4
+        },
+        "notes": []
+      },
+      "issueCodeCounts": {
+        "error:outside-sheet": 16,
+        "error:text-outside-sheet": 7,
+        "error:text-over-wire": 4,
+        "error:text-over-refdes": 1,
+        "error:text-over-symbol": 1
+      },
+      "topKeys": [
+        "schema",
+        "ok",
+        "issues",
+        "summary"
+      ],
+      "issueSample": [
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (210.0, -710.0, 300.0, -670.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "U1",
+          "where": "body",
+          "box": [
+            210,
+            -710,
+            300,
+            -670
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (100.0, -738.0, 110.0, -722.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "C2",
+          "where": "body",
+          "box": [
+            100,
+            -738,
+            110,
+            -722
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (70.0, -720.0, 90.0, -711.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "645aba8ff78896ec",
+          "where": "body",
+          "box": [
+            70,
+            -720,
+            90,
+            -711
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (90.0, -694.0, 110.0, -686.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "R1",
+          "where": "body",
+          "box": [
+            90,
+            -694,
+            110,
+            -686
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (60.0, -680.0, 80.0, -671.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "438490d6572d3378",
+          "where": "body",
+          "box": [
+            60,
+            -680,
+            80,
+            -671
+          ]
+        }
+      ],
+      "gridRc": 0,
+      "gridOk": true,
+      "gridSummary": {
+        "step": 5,
+        "checked": 78,
+        "offGrid": 0
+      }
+    },
+    {
+      "tag": "ldo__buildpy_erc",
+      "auditRc": 1,
+      "ok": false,
+      "summary": {
+        "pageUuid": "df8169ecff44662d",
+        "sheet": {
+          "width": 1170,
+          "height": 825,
+          "status": "declared",
+          "titleBlockBox": [
+            460,
+            10,
+            1160,
+            190
+          ],
+          "titleBlockChecked": true
+        },
+        "components": 4,
+        "pins": 10,
+        "nets": {
+          "GND": [
+            "C1.2",
+            "C2.2",
+            "R1.2",
+            "U1.1"
+          ],
+          "VCC_3V3": [
+            "C2.1",
+            "R1.1",
+            "U1.2",
+            "U1.4"
+          ],
+          "VCC_5V": [
+            "C1.1",
+            "U1.3"
+          ]
+        },
+        "explicitNc": [],
+        "explicitNcCount": 0,
+        "expectedNc": [],
+        "expectedNcCount": 0,
+        "unmentionedPins": [],
+        "unmentionedCount": 0,
+        "expectedNetlistChecked": true,
+        "expectedNcChecked": true,
+        "flagName": {
+          "checked": 0,
+          "skipped": []
+        },
+        "errorCount": 26,
+        "warningCount": 0,
+        "infoCount": 0,
+        "issueCounts": {
+          "outside-sheet": 14,
+          "text-outside-sheet": 10,
+          "text-over-wire": 2
+        },
+        "notes": []
+      },
+      "issueCodeCounts": {
+        "error:outside-sheet": 14,
+        "error:text-outside-sheet": 10,
+        "error:text-over-wire": 2
+      },
+      "topKeys": [
+        "schema",
+        "ok",
+        "issues",
+        "summary"
+      ],
+      "issueSample": [
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (170.0, -170.0, 260.0, -130.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "U1",
+          "where": "body",
+          "box": [
+            170,
+            -170,
+            260,
+            -130
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (615.0, -128.0, 625.0, -112.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "C1",
+          "where": "body",
+          "box": [
+            615,
+            -128,
+            625,
+            -112
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (915.0, -128.0, 925.0, -112.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "C2",
+          "where": "body",
+          "box": [
+            915,
+            -128,
+            925,
+            -112
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (610.0, -154.0, 630.0, -146.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "R1",
+          "where": "body",
+          "box": [
+            610,
+            -154,
+            630,
+            -146
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "wire 2173638b0f6acdaf endpoint ((640.0, -150.0) -> (680.0, -150.0)) leaves sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "wire:2173638b0f6acdaf",
+          "where": "LINE"
+        }
+      ],
+      "gridRc": 0,
+      "gridOk": true,
+      "gridSummary": {
+        "step": 5,
+        "checked": 60,
+        "offGrid": 0
+      }
+    },
+    {
+      "tag": "mcu__pages_erc",
+      "auditRc": 1,
+      "ok": false,
+      "summary": {
+        "pageUuid": "0ecaad2d39bba1ea",
+        "sheet": {
+          "width": 1170,
+          "height": 825,
+          "status": "declared",
+          "titleBlockBox": [
+            460,
+            10,
+            1160,
+            190
+          ],
+          "titleBlockChecked": true
+        },
+        "components": 9,
+        "pins": 80,
+        "nets": {
+          "BOOT0_N": [
+            "R2.1",
+            "U1.12"
+          ],
+          "GND": [
+            "C1.2",
+            "C2.2",
+            "C3.2",
+            "C4.2",
+            "C5.2",
+            "C6.2",
+            "R2.2",
+            "U1.15",
+            "U1.27",
+            "U1.31",
+            "U1.47"
+          ],
+          "NET1": [
+            "C1.1"
+          ],
+          "NET10": [
+            "U1.17"
+          ],
+          "NET11": [
+            "U1.18"
+          ],
+          "NET12": [
+            "U1.19"
+          ],
+          "NET13": [
+            "U1.2"
+          ],
+          "NET14": [
+            "U1.20"
+          ],
+          "NET15": [
+            "U1.21"
+          ],
+          "NET16": [
+            "U1.22"
+          ],
+          "NET17": [
+            "U1.23"
+          ],
+          "NET18": [
+            "U1.24"
+          ],
+          "NET19": [
+            "U1.25"
+          ],
+          "NET2": [
+            "C2.1"
+          ],
+          "NET20": [
+            "U1.26"
+          ],
+          "NET21": [
+            "U1.28"
+          ],
+          "NET22": [
+            "U1.3"
+          ],
+          "NET23": [
+            "U1.30"
+          ],
+          "NET24": [
+            "U1.33"
+          ],
+          "NET25": [
+            "U1.34"
+          ],
+          "NET26": [
+            "U1.35"
+          ],
+          "NET27": [
+            "U1.36"
+          ],
+          "NET28": [
+            "U1.37"
+          ],
+          "NET29": [
+            "U1.38"
+          ],
+          "NET3": [
+            "C3.1"
+          ],
+          "NET30": [
+            "U1.39"
+          ],
+          "NET31": [
+            "U1.4"
+          ],
+          "NET32": [
+            "U1.40"
+          ],
+          "NET33": [
+            "U1.41"
+          ],
+          "NET34": [
+            "U1.42"
+          ],
+          "NET35": [
+            "U1.43"
+          ],
+          "NET36": [
+            "U1.44"
+          ],
+          "NET37": [
+            "U1.45"
+          ],
+          "NET38": [
+            "U1.46"
+          ],
+          "NET39": [
+            "U1.49"
+          ],
+          "NET4": [
+            "C4.1"
+          ],
+          "NET40": [
+            "U1.5"
+          ],
+          "NET41": [
+            "U1.50"
+          ],
+          "NET42": [
+            "U1.51"
+          ],
+          "NET43": [
+            "U1.52"
+          ],
+          "NET44": [
+            "U1.53"
+          ],
+          "NET45": [
+            "U1.54"
+          ],
+          "NET46": [
+            "U1.55"
+          ],
+          "NET47": [
+            "U1.56"
+          ],
+          "NET48": [
+            "U1.57"
+          ],
+          "NET49": [
+            "U1.58"
+          ],
+          "NET5": [
+            "U1.1"
+          ],
+          "NET50": [
+            "U1.59"
+          ],
+          "NET51": [
+            "U1.6"
+          ],
+          "NET52": [
+            "U1.60"
+          ],
+          "NET53": [
+            "U1.61"
+          ],
+          "NET54": [
+            "U1.62"
+          ],
+          "NET55": [
+            "U1.63"
+          ],
+          "NET56": [
+            "U1.64"
+          ],
+          "NET57": [
+            "U1.8"
+          ],
+          "NET58": [
+            "U1.9"
+          ],
+          "NET6": [
+            "U1.10"
+          ],
+          "NET7": [
+            "U1.11"
+          ],
+          "NET8": [
+            "U1.13"
+          ],
+          "NET9": [
+            "U1.14"
+          ],
+          "NRST_N": [
+            "C6.1",
+            "R1.2",
+            "U1.7"
+          ],
+          "VCC_3V3": [
+            "C5.1",
+            "R1.1",
+            "U1.16",
+            "U1.29",
+            "U1.32",
+            "U1.48"
+          ]
+        },
+        "explicitNc": [],
+        "explicitNcCount": 0,
+        "expectedNc": [],
+        "expectedNcCount": 0,
+        "unmentionedPins": [
+          "U1.1",
+          "U1.10",
+          "U1.11",
+          "U1.13",
+          "U1.14",
+          "U1.17",
+          "U1.18",
+          "U1.19",
+          "U1.2",
+          "U1.20",
+          "U1.21",
+          "U1.22",
+          "U1.23",
+          "U1.24",
+          "U1.25",
+          "U1.26",
+          "U1.28",
+          "U1.3",
+          "U1.30",
+          "U1.33",
+          "U1.34",
+          "U1.35",
+          "U1.36",
+          "U1.37",
+          "U1.38",
+          "U1.39",
+          "U1.4",
+          "U1.40",
+          "U1.41",
+          "U1.42",
+          "U1.43",
+          "U1.44",
+          "U1.45",
+          "U1.46",
+          "U1.49",
+          "U1.5",
+          "U1.50",
+          "U1.51",
+          "U1.52",
+          "U1.53",
+          "U1.54",
+          "U1.55",
+          "U1.56",
+          "U1.57",
+          "U1.58",
+          "U1.59",
+          "U1.6",
+          "U1.60",
+          "U1.61",
+          "U1.62",
+          "U1.63",
+          "U1.64",
+          "U1.8",
+          "U1.9"
+        ],
+        "unmentionedCount": 54,
+        "expectedNetlistChecked": true,
+        "expectedNcChecked": true,
+        "flagName": {
+          "checked": 0,
+          "skipped": [
+            {
+              "objectId": "a6940026c746c9db",
+              "net": "VCC_3V3",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "2b96ae79729534c4",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "ef25b92c37db3c6b",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "11c3aea662ce47a4",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "58a833b03e17dcbb",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "6b9cab84d8ed0500",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "25bd7de6014f5db2",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "e4d8e7f5a925d50c",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "2c2e2fd4df64a613",
+              "net": "VCC_3V3",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "fef0d73d25f321de",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            }
+          ]
+        },
+        "errorCount": 67,
+        "warningCount": 0,
+        "infoCount": 0,
+        "issueCounts": {
+          "net-member-mismatch": 1,
+          "outside-sheet": 39,
+          "text-outside-sheet": 16,
+          "text-over-refdes": 4,
+          "text-over-symbol": 2,
+          "text-over-wire": 5
+        },
+        "notes": []
+      },
+      "issueCodeCounts": {
+        "error:outside-sheet": 39,
+        "error:text-outside-sheet": 16,
+        "error:text-over-wire": 5,
+        "error:text-over-symbol": 2,
+        "error:text-over-refdes": 4,
+        "error:net-member-mismatch": 1
+      },
+      "topKeys": [
+        "schema",
+        "ok",
+        "issues",
+        "summary"
+      ],
+      "issueSample": [
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (225.0, -735.0, 395.0, -405.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "U1",
+          "where": "body",
+          "box": [
+            225,
+            -735,
+            395,
+            -405
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (105.0, -669.0, 125.0, -661.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "R1",
+          "where": "body",
+          "box": [
+            105,
+            -669,
+            125,
+            -661
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (70.0, -675.0, 80.0, -670.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "a6940026c746c9db",
+          "where": "body",
+          "box": [
+            70,
+            -675,
+            80,
+            -670
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (115.0, -643.0, 125.0, -627.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "C6",
+          "where": "body",
+          "box": [
+            115,
+            -643,
+            125,
+            -627
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (85.0, -625.0, 105.0, -616.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "2b96ae79729534c4",
+          "where": "body",
+          "box": [
+            85,
+            -625,
+            105,
+            -616
+          ]
+        }
+      ],
+      "gridRc": 0,
+      "gridOk": true,
+      "gridSummary": {
+        "step": 5,
+        "checked": 180,
+        "offGrid": 0
+      }
+    },
+    {
+      "tag": "mcu__pages_nodrc",
+      "auditRc": 1,
+      "ok": false,
+      "summary": {
+        "pageUuid": "0ecaad2d39bba1ea",
+        "sheet": {
+          "width": 1170,
+          "height": 825,
+          "status": "declared",
+          "titleBlockBox": [
+            460,
+            10,
+            1160,
+            190
+          ],
+          "titleBlockChecked": true
+        },
+        "components": 9,
+        "pins": 80,
+        "nets": {
+          "BOOT0_N": [
+            "R2.1",
+            "U1.12"
+          ],
+          "GND": [
+            "C1.2",
+            "C2.2",
+            "C3.2",
+            "C4.2",
+            "C5.2",
+            "C6.2",
+            "R2.2",
+            "U1.15",
+            "U1.27",
+            "U1.31",
+            "U1.47"
+          ],
+          "NET1": [
+            "C1.1"
+          ],
+          "NET10": [
+            "U1.17"
+          ],
+          "NET11": [
+            "U1.18"
+          ],
+          "NET12": [
+            "U1.19"
+          ],
+          "NET13": [
+            "U1.2"
+          ],
+          "NET14": [
+            "U1.20"
+          ],
+          "NET15": [
+            "U1.21"
+          ],
+          "NET16": [
+            "U1.22"
+          ],
+          "NET17": [
+            "U1.23"
+          ],
+          "NET18": [
+            "U1.24"
+          ],
+          "NET19": [
+            "U1.25"
+          ],
+          "NET2": [
+            "C2.1"
+          ],
+          "NET20": [
+            "U1.26"
+          ],
+          "NET21": [
+            "U1.28"
+          ],
+          "NET22": [
+            "U1.3"
+          ],
+          "NET23": [
+            "U1.30"
+          ],
+          "NET24": [
+            "U1.33"
+          ],
+          "NET25": [
+            "U1.34"
+          ],
+          "NET26": [
+            "U1.35"
+          ],
+          "NET27": [
+            "U1.36"
+          ],
+          "NET28": [
+            "U1.37"
+          ],
+          "NET29": [
+            "U1.38"
+          ],
+          "NET3": [
+            "C3.1"
+          ],
+          "NET30": [
+            "U1.39"
+          ],
+          "NET31": [
+            "U1.4"
+          ],
+          "NET32": [
+            "U1.40"
+          ],
+          "NET33": [
+            "U1.41"
+          ],
+          "NET34": [
+            "U1.42"
+          ],
+          "NET35": [
+            "U1.43"
+          ],
+          "NET36": [
+            "U1.44"
+          ],
+          "NET37": [
+            "U1.45"
+          ],
+          "NET38": [
+            "U1.46"
+          ],
+          "NET39": [
+            "U1.49"
+          ],
+          "NET4": [
+            "C4.1"
+          ],
+          "NET40": [
+            "U1.5"
+          ],
+          "NET41": [
+            "U1.50"
+          ],
+          "NET42": [
+            "U1.51"
+          ],
+          "NET43": [
+            "U1.52"
+          ],
+          "NET44": [
+            "U1.53"
+          ],
+          "NET45": [
+            "U1.54"
+          ],
+          "NET46": [
+            "U1.55"
+          ],
+          "NET47": [
+            "U1.56"
+          ],
+          "NET48": [
+            "U1.57"
+          ],
+          "NET49": [
+            "U1.58"
+          ],
+          "NET5": [
+            "U1.1"
+          ],
+          "NET50": [
+            "U1.59"
+          ],
+          "NET51": [
+            "U1.6"
+          ],
+          "NET52": [
+            "U1.60"
+          ],
+          "NET53": [
+            "U1.61"
+          ],
+          "NET54": [
+            "U1.62"
+          ],
+          "NET55": [
+            "U1.63"
+          ],
+          "NET56": [
+            "U1.64"
+          ],
+          "NET57": [
+            "U1.8"
+          ],
+          "NET58": [
+            "U1.9"
+          ],
+          "NET6": [
+            "U1.10"
+          ],
+          "NET7": [
+            "U1.11"
+          ],
+          "NET8": [
+            "U1.13"
+          ],
+          "NET9": [
+            "U1.14"
+          ],
+          "NRST_N": [
+            "C6.1",
+            "R1.2",
+            "U1.7"
+          ],
+          "VCC_3V3": [
+            "C5.1",
+            "R1.1",
+            "U1.16",
+            "U1.29",
+            "U1.32",
+            "U1.48"
+          ]
+        },
+        "explicitNc": [],
+        "explicitNcCount": 0,
+        "expectedNc": [],
+        "expectedNcCount": 0,
+        "unmentionedPins": [
+          "U1.1",
+          "U1.10",
+          "U1.11",
+          "U1.13",
+          "U1.14",
+          "U1.17",
+          "U1.18",
+          "U1.19",
+          "U1.2",
+          "U1.20",
+          "U1.21",
+          "U1.22",
+          "U1.23",
+          "U1.24",
+          "U1.25",
+          "U1.26",
+          "U1.28",
+          "U1.3",
+          "U1.30",
+          "U1.33",
+          "U1.34",
+          "U1.35",
+          "U1.36",
+          "U1.37",
+          "U1.38",
+          "U1.39",
+          "U1.4",
+          "U1.40",
+          "U1.41",
+          "U1.42",
+          "U1.43",
+          "U1.44",
+          "U1.45",
+          "U1.46",
+          "U1.49",
+          "U1.5",
+          "U1.50",
+          "U1.51",
+          "U1.52",
+          "U1.53",
+          "U1.54",
+          "U1.55",
+          "U1.56",
+          "U1.57",
+          "U1.58",
+          "U1.59",
+          "U1.6",
+          "U1.60",
+          "U1.61",
+          "U1.62",
+          "U1.63",
+          "U1.64",
+          "U1.8",
+          "U1.9"
+        ],
+        "unmentionedCount": 54,
+        "expectedNetlistChecked": true,
+        "expectedNcChecked": true,
+        "flagName": {
+          "checked": 0,
+          "skipped": [
+            {
+              "objectId": "a6940026c746c9db",
+              "net": "VCC_3V3",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "2b96ae79729534c4",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "ef25b92c37db3c6b",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "11c3aea662ce47a4",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "58a833b03e17dcbb",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "6b9cab84d8ed0500",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "25bd7de6014f5db2",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "e4d8e7f5a925d50c",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "2c2e2fd4df64a613",
+              "net": "VCC_3V3",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "fef0d73d25f321de",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            }
+          ]
+        },
+        "errorCount": 67,
+        "warningCount": 0,
+        "infoCount": 0,
+        "issueCounts": {
+          "net-member-mismatch": 1,
+          "outside-sheet": 39,
+          "text-outside-sheet": 16,
+          "text-over-refdes": 4,
+          "text-over-symbol": 2,
+          "text-over-wire": 5
+        },
+        "notes": []
+      },
+      "issueCodeCounts": {
+        "error:outside-sheet": 39,
+        "error:text-outside-sheet": 16,
+        "error:text-over-wire": 5,
+        "error:text-over-symbol": 2,
+        "error:text-over-refdes": 4,
+        "error:net-member-mismatch": 1
+      },
+      "topKeys": [
+        "schema",
+        "ok",
+        "issues",
+        "summary"
+      ],
+      "issueSample": [
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (225.0, -735.0, 395.0, -405.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "U1",
+          "where": "body",
+          "box": [
+            225,
+            -735,
+            395,
+            -405
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (105.0, -669.0, 125.0, -661.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "R1",
+          "where": "body",
+          "box": [
+            105,
+            -669,
+            125,
+            -661
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (70.0, -675.0, 80.0, -670.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "a6940026c746c9db",
+          "where": "body",
+          "box": [
+            70,
+            -675,
+            80,
+            -670
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (115.0, -643.0, 125.0, -627.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "C6",
+          "where": "body",
+          "box": [
+            115,
+            -643,
+            125,
+            -627
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (85.0, -625.0, 105.0, -616.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "2b96ae79729534c4",
+          "where": "body",
+          "box": [
+            85,
+            -625,
+            105,
+            -616
+          ]
+        }
+      ],
+      "gridRc": 0,
+      "gridOk": true,
+      "gridSummary": {
+        "step": 5,
+        "checked": 180,
+        "offGrid": 0
+      }
+    },
+    {
+      "tag": "mcu__buildpy_erc",
+      "auditRc": 1,
+      "ok": false,
+      "summary": {
+        "pageUuid": "0ecaad2d39bba1ea",
+        "sheet": {
+          "width": 1170,
+          "height": 825,
+          "status": "declared",
+          "titleBlockBox": [
+            460,
+            10,
+            1160,
+            190
+          ],
+          "titleBlockChecked": true
+        },
+        "components": 9,
+        "pins": 80,
+        "nets": {
+          "BOOT0_N": [
+            "R2.1",
+            "U1.12"
+          ],
+          "GND": [
+            "C1.2",
+            "C2.2",
+            "C3.2",
+            "C4.2",
+            "C5.2",
+            "C6.2",
+            "R2.2",
+            "U1.15",
+            "U1.27",
+            "U1.31",
+            "U1.47"
+          ],
+          "NET1": [
+            "U1.1"
+          ],
+          "NET10": [
+            "U1.20"
+          ],
+          "NET11": [
+            "U1.21"
+          ],
+          "NET12": [
+            "U1.22"
+          ],
+          "NET13": [
+            "U1.23"
+          ],
+          "NET14": [
+            "U1.24"
+          ],
+          "NET15": [
+            "U1.25"
+          ],
+          "NET16": [
+            "U1.26"
+          ],
+          "NET17": [
+            "U1.28"
+          ],
+          "NET18": [
+            "U1.3"
+          ],
+          "NET19": [
+            "U1.30"
+          ],
+          "NET2": [
+            "U1.10"
+          ],
+          "NET20": [
+            "U1.33"
+          ],
+          "NET21": [
+            "U1.34"
+          ],
+          "NET22": [
+            "U1.35"
+          ],
+          "NET23": [
+            "U1.36"
+          ],
+          "NET24": [
+            "U1.37"
+          ],
+          "NET25": [
+            "U1.38"
+          ],
+          "NET26": [
+            "U1.39"
+          ],
+          "NET27": [
+            "U1.4"
+          ],
+          "NET28": [
+            "U1.40"
+          ],
+          "NET29": [
+            "U1.41"
+          ],
+          "NET3": [
+            "U1.11"
+          ],
+          "NET30": [
+            "U1.42"
+          ],
+          "NET31": [
+            "U1.43"
+          ],
+          "NET32": [
+            "U1.44"
+          ],
+          "NET33": [
+            "U1.45"
+          ],
+          "NET34": [
+            "U1.46"
+          ],
+          "NET35": [
+            "U1.49"
+          ],
+          "NET36": [
+            "U1.5"
+          ],
+          "NET37": [
+            "U1.50"
+          ],
+          "NET38": [
+            "U1.51"
+          ],
+          "NET39": [
+            "U1.52"
+          ],
+          "NET4": [
+            "U1.13"
+          ],
+          "NET40": [
+            "U1.53"
+          ],
+          "NET41": [
+            "U1.54"
+          ],
+          "NET42": [
+            "U1.55"
+          ],
+          "NET43": [
+            "U1.56"
+          ],
+          "NET44": [
+            "U1.57"
+          ],
+          "NET45": [
+            "U1.58"
+          ],
+          "NET46": [
+            "U1.59"
+          ],
+          "NET47": [
+            "U1.6"
+          ],
+          "NET48": [
+            "U1.60"
+          ],
+          "NET49": [
+            "U1.61"
+          ],
+          "NET5": [
+            "U1.14"
+          ],
+          "NET50": [
+            "U1.62"
+          ],
+          "NET51": [
+            "U1.63"
+          ],
+          "NET52": [
+            "U1.64"
+          ],
+          "NET53": [
+            "U1.8"
+          ],
+          "NET54": [
+            "U1.9"
+          ],
+          "NET6": [
+            "U1.17"
+          ],
+          "NET7": [
+            "U1.18"
+          ],
+          "NET8": [
+            "U1.19"
+          ],
+          "NET9": [
+            "U1.2"
+          ],
+          "NRST_N": [
+            "C6.1",
+            "R1.2",
+            "U1.7"
+          ],
+          "VCC_3V3": [
+            "C1.1",
+            "C2.1",
+            "C3.1",
+            "C4.1",
+            "C5.1",
+            "R1.1",
+            "U1.16",
+            "U1.29",
+            "U1.32",
+            "U1.48"
+          ]
+        },
+        "explicitNc": [],
+        "explicitNcCount": 0,
+        "expectedNc": [],
+        "expectedNcCount": 0,
+        "unmentionedPins": [
+          "U1.1",
+          "U1.10",
+          "U1.11",
+          "U1.13",
+          "U1.14",
+          "U1.17",
+          "U1.18",
+          "U1.19",
+          "U1.2",
+          "U1.20",
+          "U1.21",
+          "U1.22",
+          "U1.23",
+          "U1.24",
+          "U1.25",
+          "U1.26",
+          "U1.28",
+          "U1.3",
+          "U1.30",
+          "U1.33",
+          "U1.34",
+          "U1.35",
+          "U1.36",
+          "U1.37",
+          "U1.38",
+          "U1.39",
+          "U1.4",
+          "U1.40",
+          "U1.41",
+          "U1.42",
+          "U1.43",
+          "U1.44",
+          "U1.45",
+          "U1.46",
+          "U1.49",
+          "U1.5",
+          "U1.50",
+          "U1.51",
+          "U1.52",
+          "U1.53",
+          "U1.54",
+          "U1.55",
+          "U1.56",
+          "U1.57",
+          "U1.58",
+          "U1.59",
+          "U1.6",
+          "U1.60",
+          "U1.61",
+          "U1.62",
+          "U1.63",
+          "U1.64",
+          "U1.8",
+          "U1.9"
+        ],
+        "unmentionedCount": 54,
+        "expectedNetlistChecked": true,
+        "expectedNcChecked": true,
+        "flagName": {
+          "checked": 0,
+          "skipped": []
+        },
+        "errorCount": 64,
+        "warningCount": 0,
+        "infoCount": 0,
+        "issueCounts": {
+          "outside-sheet": 35,
+          "text-outside-sheet": 26,
+          "text-over-wire": 3
+        },
+        "notes": []
+      },
+      "issueCodeCounts": {
+        "error:outside-sheet": 35,
+        "error:text-outside-sheet": 26,
+        "error:text-over-wire": 3
+      },
+      "topKeys": [
+        "schema",
+        "ok",
+        "issues",
+        "summary"
+      ],
+      "issueSample": [
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (135.0, -460.0, 305.0, -130.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "U1",
+          "where": "body",
+          "box": [
+            135,
+            -460,
+            305,
+            -130
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (615.0, -128.0, 625.0, -112.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "C1",
+          "where": "body",
+          "box": [
+            615,
+            -128,
+            625,
+            -112
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (915.0, -128.0, 925.0, -112.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "C2",
+          "where": "body",
+          "box": [
+            915,
+            -128,
+            925,
+            -112
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (615.0, -158.0, 625.0, -142.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "C3",
+          "where": "body",
+          "box": [
+            615,
+            -158,
+            625,
+            -142
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (915.0, -158.0, 925.0, -142.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "C4",
+          "where": "body",
+          "box": [
+            915,
+            -158,
+            925,
+            -142
+          ]
+        }
+      ],
+      "gridRc": 0,
+      "gridOk": true,
+      "gridSummary": {
+        "step": 5,
+        "checked": 156,
+        "offGrid": 0
+      }
+    },
+    {
+      "tag": "opto_common__pages_erc",
+      "auditRc": 1,
+      "ok": false,
+      "summary": {
+        "pageUuid": "9552b31848700592",
+        "sheet": {
+          "width": 1170,
+          "height": 825,
+          "status": "declared",
+          "titleBlockBox": [
+            460,
+            10,
+            1160,
+            190
+          ],
+          "titleBlockChecked": true
+        },
+        "components": 5,
+        "pins": 12,
+        "nets": {
+          "AN": [
+            "R1.2",
+            "U1.1"
+          ],
+          "GND": [
+            "C1.2",
+            "R3.2",
+            "U1.2",
+            "U1.3"
+          ],
+          "NET1": [
+            "R3.1"
+          ],
+          "OPT_OUT": [
+            "C1.1",
+            "R2.2",
+            "U1.4"
+          ],
+          "SIG": [
+            "R1.1"
+          ],
+          "VCC_5V": [
+            "R2.1"
+          ]
+        },
+        "explicitNc": [],
+        "explicitNcCount": 0,
+        "expectedNc": [],
+        "expectedNcCount": 0,
+        "unmentionedPins": [],
+        "unmentionedCount": 0,
+        "expectedNetlistChecked": true,
+        "expectedNcChecked": true,
+        "flagName": {
+          "checked": 0,
+          "skipped": [
+            {
+              "objectId": "b9fd3104501a3476",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "3298882889db99d7",
+              "net": "VCC_5V",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "1bb9e2ffc721d7a3",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "aa64cacdca44ab87",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            }
+          ]
+        },
+        "errorCount": 27,
+        "warningCount": 0,
+        "infoCount": 0,
+        "issueCounts": {
+          "net-member-mismatch": 1,
+          "outside-sheet": 18,
+          "text-outside-sheet": 6,
+          "text-over-symbol": 1,
+          "text-over-wire": 1
+        },
+        "notes": []
+      },
+      "issueCodeCounts": {
+        "error:outside-sheet": 18,
+        "error:text-outside-sheet": 6,
+        "error:text-over-symbol": 1,
+        "error:text-over-wire": 1,
+        "error:net-member-mismatch": 1
+      },
+      "topKeys": [
+        "schema",
+        "ok",
+        "issues",
+        "summary"
+      ],
+      "issueSample": [
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (165.0, -727.0, 215.0, -693.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "U1",
+          "where": "body",
+          "box": [
+            165,
+            -727,
+            215,
+            -693
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (95.0, -724.0, 115.0, -716.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "R1",
+          "where": "body",
+          "box": [
+            95,
+            -724,
+            115,
+            -716
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (105.0, -690.0, 125.0, -681.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "b9fd3104501a3476",
+          "where": "body",
+          "box": [
+            105,
+            -690,
+            125,
+            -681
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (325.0, -724.0, 345.0, -716.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "R2",
+          "where": "body",
+          "box": [
+            325,
+            -724,
+            345,
+            -716
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (370.0, -730.0, 380.0, -725.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "3298882889db99d7",
+          "where": "body",
+          "box": [
+            370,
+            -730,
+            380,
+            -725
+          ]
+        }
+      ],
+      "gridRc": 0,
+      "gridOk": true,
+      "gridSummary": {
+        "step": 5,
+        "checked": 76,
+        "offGrid": 0
+      }
+    },
+    {
+      "tag": "opto_common__pages_nodrc",
+      "auditRc": 1,
+      "ok": false,
+      "summary": {
+        "pageUuid": "9552b31848700592",
+        "sheet": {
+          "width": 1170,
+          "height": 825,
+          "status": "declared",
+          "titleBlockBox": [
+            460,
+            10,
+            1160,
+            190
+          ],
+          "titleBlockChecked": true
+        },
+        "components": 5,
+        "pins": 12,
+        "nets": {
+          "AN": [
+            "R1.2",
+            "U1.1"
+          ],
+          "GND": [
+            "C1.2",
+            "R3.2",
+            "U1.2",
+            "U1.3"
+          ],
+          "NET1": [
+            "R3.1"
+          ],
+          "OPT_OUT": [
+            "C1.1",
+            "R2.2",
+            "U1.4"
+          ],
+          "SIG": [
+            "R1.1"
+          ],
+          "VCC_5V": [
+            "R2.1"
+          ]
+        },
+        "explicitNc": [],
+        "explicitNcCount": 0,
+        "expectedNc": [],
+        "expectedNcCount": 0,
+        "unmentionedPins": [],
+        "unmentionedCount": 0,
+        "expectedNetlistChecked": true,
+        "expectedNcChecked": true,
+        "flagName": {
+          "checked": 0,
+          "skipped": [
+            {
+              "objectId": "b9fd3104501a3476",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "3298882889db99d7",
+              "net": "VCC_5V",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "1bb9e2ffc721d7a3",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "aa64cacdca44ab87",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            }
+          ]
+        },
+        "errorCount": 27,
+        "warningCount": 0,
+        "infoCount": 0,
+        "issueCounts": {
+          "net-member-mismatch": 1,
+          "outside-sheet": 18,
+          "text-outside-sheet": 6,
+          "text-over-symbol": 1,
+          "text-over-wire": 1
+        },
+        "notes": []
+      },
+      "issueCodeCounts": {
+        "error:outside-sheet": 18,
+        "error:text-outside-sheet": 6,
+        "error:text-over-symbol": 1,
+        "error:text-over-wire": 1,
+        "error:net-member-mismatch": 1
+      },
+      "topKeys": [
+        "schema",
+        "ok",
+        "issues",
+        "summary"
+      ],
+      "issueSample": [
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (165.0, -727.0, 215.0, -693.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "U1",
+          "where": "body",
+          "box": [
+            165,
+            -727,
+            215,
+            -693
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (95.0, -724.0, 115.0, -716.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "R1",
+          "where": "body",
+          "box": [
+            95,
+            -724,
+            115,
+            -716
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (105.0, -690.0, 125.0, -681.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "b9fd3104501a3476",
+          "where": "body",
+          "box": [
+            105,
+            -690,
+            125,
+            -681
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (325.0, -724.0, 345.0, -716.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "R2",
+          "where": "body",
+          "box": [
+            325,
+            -724,
+            345,
+            -716
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (370.0, -730.0, 380.0, -725.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "3298882889db99d7",
+          "where": "body",
+          "box": [
+            370,
+            -730,
+            380,
+            -725
+          ]
+        }
+      ],
+      "gridRc": 0,
+      "gridOk": true,
+      "gridSummary": {
+        "step": 5,
+        "checked": 76,
+        "offGrid": 0
+      }
+    },
+    {
+      "tag": "opto_common__buildpy_erc",
+      "auditRc": 1,
+      "ok": false,
+      "summary": {
+        "pageUuid": "9552b31848700592",
+        "sheet": {
+          "width": 1170,
+          "height": 825,
+          "status": "declared",
+          "titleBlockBox": [
+            460,
+            10,
+            1160,
+            190
+          ],
+          "titleBlockChecked": true
+        },
+        "components": 5,
+        "pins": 12,
+        "nets": {
+          "AN": [
+            "R1.2",
+            "U1.1"
+          ],
+          "GND": [
+            "C1.2",
+            "R3.2",
+            "U1.2",
+            "U1.3"
+          ],
+          "OPT_OUT": [
+            "C1.1",
+            "R2.2",
+            "R3.1",
+            "U1.4"
+          ],
+          "SIG": [
+            "R1.1"
+          ],
+          "VCC_5V": [
+            "R2.1"
+          ]
+        },
+        "explicitNc": [],
+        "explicitNcCount": 0,
+        "expectedNc": [],
+        "expectedNcCount": 0,
+        "unmentionedPins": [],
+        "unmentionedCount": 0,
+        "expectedNetlistChecked": true,
+        "expectedNcChecked": true,
+        "flagName": {
+          "checked": 0,
+          "skipped": []
+        },
+        "errorCount": 29,
+        "warningCount": 0,
+        "infoCount": 0,
+        "issueCounts": {
+          "outside-sheet": 17,
+          "text-outside-sheet": 12
+        },
+        "notes": []
+      },
+      "issueCodeCounts": {
+        "error:outside-sheet": 17,
+        "error:text-outside-sheet": 12
+      },
+      "topKeys": [
+        "schema",
+        "ok",
+        "issues",
+        "summary"
+      ],
+      "issueSample": [
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (195.0, -167.0, 245.0, -133.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "U1",
+          "where": "body",
+          "box": [
+            195,
+            -167,
+            245,
+            -133
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (610.0, -124.0, 630.0, -116.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "R1",
+          "where": "body",
+          "box": [
+            610,
+            -124,
+            630,
+            -116
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (910.0, -124.0, 930.0, -116.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "R2",
+          "where": "body",
+          "box": [
+            910,
+            -124,
+            930,
+            -116
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (610.0, -154.0, 630.0, -146.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "R3",
+          "where": "body",
+          "box": [
+            610,
+            -154,
+            630,
+            -146
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (915.0, -158.0, 925.0, -142.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "C1",
+          "where": "body",
+          "box": [
+            915,
+            -158,
+            925,
+            -142
+          ]
+        }
+      ],
+      "gridRc": 0,
+      "gridOk": true,
+      "gridSummary": {
+        "step": 5,
+        "checked": 72,
+        "offGrid": 0
+      }
+    },
+    {
+      "tag": "opto_iso__pages_erc",
+      "auditRc": 1,
+      "ok": false,
+      "summary": {
+        "pageUuid": "172a53f384c98b61",
+        "sheet": {
+          "width": 1170,
+          "height": 825,
+          "status": "declared",
+          "titleBlockBox": [
+            460,
+            10,
+            1160,
+            190
+          ],
+          "titleBlockChecked": true
+        },
+        "components": 6,
+        "pins": 14,
+        "nets": {
+          "GND": [
+            "C1.2",
+            "J2.2",
+            "U1.3"
+          ],
+          "IN_SIG": [
+            "J1.2",
+            "R1.1"
+          ],
+          "LED_A": [
+            "R1.2",
+            "U1.1"
+          ],
+          "OUT_SIG": [
+            "C1.1",
+            "J2.1",
+            "R2.2",
+            "U1.4"
+          ],
+          "PGND": [
+            "J1.1",
+            "U1.2"
+          ],
+          "VCC_5V": [
+            "R2.1"
+          ]
+        },
+        "explicitNc": [],
+        "explicitNcCount": 0,
+        "expectedNc": [],
+        "expectedNcCount": 0,
+        "unmentionedPins": [],
+        "unmentionedCount": 0,
+        "expectedNetlistChecked": true,
+        "expectedNcChecked": true,
+        "flagName": {
+          "checked": 0,
+          "skipped": [
+            {
+              "objectId": "c9807c37cdaff9c3",
+              "net": "VCC_5V",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "8eb69a86c9849315",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "e0c3d574040ae729",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "f720956b375e285c",
+              "net": "PGND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "b3c95afb07e929c8",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "47c10bd96bb3d495",
+              "net": "PGND",
+              "reason": "unknown-flag-class"
+            }
+          ]
+        },
+        "errorCount": 39,
+        "warningCount": 0,
+        "infoCount": 0,
+        "issueCounts": {
+          "outside-sheet": 27,
+          "text-outside-sheet": 10,
+          "text-over-symbol": 1,
+          "text-over-wire": 1
+        },
+        "notes": []
+      },
+      "issueCodeCounts": {
+        "error:outside-sheet": 27,
+        "error:text-outside-sheet": 10,
+        "error:text-over-symbol": 1,
+        "error:text-over-wire": 1
+      },
+      "topKeys": [
+        "schema",
+        "ok",
+        "issues",
+        "summary"
+      ],
+      "issueSample": [
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (210.0, -725.0, 290.0, -715.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "J2",
+          "where": "body",
+          "box": [
+            210,
+            -725,
+            290,
+            -715
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (100.0, -724.0, 120.0, -716.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "R2",
+          "where": "body",
+          "box": [
+            100,
+            -724,
+            120,
+            -716
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (65.0, -730.0, 75.0, -725.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "c9807c37cdaff9c3",
+          "where": "body",
+          "box": [
+            65,
+            -730,
+            75,
+            -725
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (110.0, -698.0, 120.0, -682.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "C1",
+          "where": "body",
+          "box": [
+            110,
+            -698,
+            120,
+            -682
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (80.0, -680.0, 100.0, -671.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "8eb69a86c9849315",
+          "where": "body",
+          "box": [
+            80,
+            -680,
+            100,
+            -671
+          ]
+        }
+      ],
+      "gridRc": 0,
+      "gridOk": true,
+      "gridSummary": {
+        "step": 5,
+        "checked": 110,
+        "offGrid": 0
+      }
+    },
+    {
+      "tag": "opto_iso__pages_nodrc",
+      "auditRc": 1,
+      "ok": false,
+      "summary": {
+        "pageUuid": "172a53f384c98b61",
+        "sheet": {
+          "width": 1170,
+          "height": 825,
+          "status": "declared",
+          "titleBlockBox": [
+            460,
+            10,
+            1160,
+            190
+          ],
+          "titleBlockChecked": true
+        },
+        "components": 6,
+        "pins": 14,
+        "nets": {
+          "GND": [
+            "C1.2",
+            "J2.2",
+            "U1.3"
+          ],
+          "IN_SIG": [
+            "J1.2",
+            "R1.1"
+          ],
+          "LED_A": [
+            "R1.2",
+            "U1.1"
+          ],
+          "OUT_SIG": [
+            "C1.1",
+            "J2.1",
+            "R2.2",
+            "U1.4"
+          ],
+          "PGND": [
+            "J1.1",
+            "U1.2"
+          ],
+          "VCC_5V": [
+            "R2.1"
+          ]
+        },
+        "explicitNc": [],
+        "explicitNcCount": 0,
+        "expectedNc": [],
+        "expectedNcCount": 0,
+        "unmentionedPins": [],
+        "unmentionedCount": 0,
+        "expectedNetlistChecked": true,
+        "expectedNcChecked": true,
+        "flagName": {
+          "checked": 0,
+          "skipped": [
+            {
+              "objectId": "c9807c37cdaff9c3",
+              "net": "VCC_5V",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "8eb69a86c9849315",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "e0c3d574040ae729",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "f720956b375e285c",
+              "net": "PGND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "b3c95afb07e929c8",
+              "net": "GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "47c10bd96bb3d495",
+              "net": "PGND",
+              "reason": "unknown-flag-class"
+            }
+          ]
+        },
+        "errorCount": 39,
+        "warningCount": 0,
+        "infoCount": 0,
+        "issueCounts": {
+          "outside-sheet": 27,
+          "text-outside-sheet": 10,
+          "text-over-symbol": 1,
+          "text-over-wire": 1
+        },
+        "notes": []
+      },
+      "issueCodeCounts": {
+        "error:outside-sheet": 27,
+        "error:text-outside-sheet": 10,
+        "error:text-over-symbol": 1,
+        "error:text-over-wire": 1
+      },
+      "topKeys": [
+        "schema",
+        "ok",
+        "issues",
+        "summary"
+      ],
+      "issueSample": [
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (210.0, -725.0, 290.0, -715.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "J2",
+          "where": "body",
+          "box": [
+            210,
+            -725,
+            290,
+            -715
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (100.0, -724.0, 120.0, -716.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "R2",
+          "where": "body",
+          "box": [
+            100,
+            -724,
+            120,
+            -716
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (65.0, -730.0, 75.0, -725.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "c9807c37cdaff9c3",
+          "where": "body",
+          "box": [
+            65,
+            -730,
+            75,
+            -725
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (110.0, -698.0, 120.0, -682.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "C1",
+          "where": "body",
+          "box": [
+            110,
+            -698,
+            120,
+            -682
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (80.0, -680.0, 100.0, -671.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "8eb69a86c9849315",
+          "where": "body",
+          "box": [
+            80,
+            -680,
+            100,
+            -671
+          ]
+        }
+      ],
+      "gridRc": 0,
+      "gridOk": true,
+      "gridSummary": {
+        "step": 5,
+        "checked": 110,
+        "offGrid": 0
+      }
+    },
+    {
+      "tag": "opto_iso__buildpy_erc",
+      "auditRc": 1,
+      "ok": false,
+      "summary": {
+        "pageUuid": "172a53f384c98b61",
+        "sheet": {
+          "width": 1170,
+          "height": 825,
+          "status": "declared",
+          "titleBlockBox": [
+            460,
+            10,
+            1160,
+            190
+          ],
+          "titleBlockChecked": true
+        },
+        "components": 6,
+        "pins": 14,
+        "nets": {
+          "GND": [
+            "C1.2",
+            "J2.2",
+            "U1.3"
+          ],
+          "IN_SIG": [
+            "J1.2",
+            "R1.1"
+          ],
+          "LED_A": [
+            "R1.2",
+            "U1.1"
+          ],
+          "OUT_SIG": [
+            "C1.1",
+            "J2.1",
+            "R2.2",
+            "U1.4"
+          ],
+          "PGND": [
+            "J1.1",
+            "U1.2"
+          ],
+          "VCC_5V": [
+            "R2.1"
+          ]
+        },
+        "explicitNc": [],
+        "explicitNcCount": 0,
+        "expectedNc": [],
+        "expectedNcCount": 0,
+        "unmentionedPins": [],
+        "unmentionedCount": 0,
+        "expectedNetlistChecked": true,
+        "expectedNcChecked": true,
+        "flagName": {
+          "checked": 0,
+          "skipped": []
+        },
+        "errorCount": 34,
+        "warningCount": 0,
+        "infoCount": 0,
+        "issueCounts": {
+          "outside-sheet": 20,
+          "text-outside-sheet": 14
+        },
+        "notes": []
+      },
+      "issueCodeCounts": {
+        "error:outside-sheet": 20,
+        "error:text-outside-sheet": 14
+      },
+      "topKeys": [
+        "schema",
+        "ok",
+        "issues",
+        "summary"
+      ],
+      "issueSample": [
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (180.0, -145.0, 260.0, -135.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "J1",
+          "where": "body",
+          "box": [
+            180,
+            -145,
+            260,
+            -135
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (195.0, -247.0, 245.0, -213.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "U1",
+          "where": "body",
+          "box": [
+            195,
+            -247,
+            245,
+            -213
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (180.0, -325.0, 260.0, -315.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "J2",
+          "where": "body",
+          "box": [
+            180,
+            -325,
+            260,
+            -315
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (610.0, -124.0, 630.0, -116.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "R1",
+          "where": "body",
+          "box": [
+            610,
+            -124,
+            630,
+            -116
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (910.0, -124.0, 930.0, -116.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "R2",
+          "where": "body",
+          "box": [
+            910,
+            -124,
+            930,
+            -116
+          ]
+        }
+      ],
+      "gridRc": 0,
+      "gridOk": true,
+      "gridSummary": {
+        "step": 5,
+        "checked": 84,
+        "offGrid": 0
+      }
+    },
+    {
+      "tag": "flyback__pages_erc",
+      "auditRc": 1,
+      "ok": false,
+      "summary": {
+        "pageUuid": "f2f93e2843972fc1",
+        "sheet": {
+          "width": 1170,
+          "height": 825,
+          "status": "declared",
+          "titleBlockBox": [
+            460,
+            10,
+            1160,
+            190
+          ],
+          "titleBlockChecked": true
+        },
+        "components": 19,
+        "pins": 46,
+        "nets": {
+          "CLAMP": [
+            "C5.1",
+            "D1.1",
+            "R3.1"
+          ],
+          "CLAMP_B": [
+            "R15.1",
+            "R3.2"
+          ],
+          "COMP": [
+            "C10.1",
+            "U5.4"
+          ],
+          "CS_FILT": [
+            "C6.1",
+            "R4.2"
+          ],
+          "FB_SENSE": [
+            "R7.2",
+            "R8.1",
+            "U4.1"
+          ],
+          "GATE": [
+            "Q1.1"
+          ],
+          "HVDC": [
+            "C5.2",
+            "R15.2",
+            "T1.1"
+          ],
+          "LED_A": [
+            "R9.2",
+            "U5.1"
+          ],
+          "LED_K": [
+            "U4.2",
+            "U5.2"
+          ],
+          "NET1": [
+            "T1.2"
+          ],
+          "NET2": [
+            "T1.5"
+          ],
+          "PGND": [
+            "C10.2",
+            "C6.2",
+            "R10.2",
+            "R5.2",
+            "U5.3"
+          ],
+          "SEC_12V": [
+            "C11.1",
+            "C13.1",
+            "D3.1",
+            "R7.1",
+            "R9.1"
+          ],
+          "SEC_GND": [
+            "C11.2",
+            "C13.2",
+            "R8.2",
+            "T1.6",
+            "U4.3"
+          ],
+          "SEC_SW": [
+            "D3.2",
+            "T1.4"
+          ],
+          "SRC": [
+            "Q1.3",
+            "R4.1",
+            "R5.1"
+          ],
+          "SW": [
+            "D1.2",
+            "Q1.2",
+            "T1.3"
+          ],
+          "VFB_NF": [
+            "R10.1"
+          ]
+        },
+        "explicitNc": [],
+        "explicitNcCount": 0,
+        "expectedNc": [],
+        "expectedNcCount": 0,
+        "unmentionedPins": [
+          "T1.2",
+          "T1.5"
+        ],
+        "unmentionedCount": 2,
+        "expectedNetlistChecked": true,
+        "expectedNcChecked": true,
+        "flagName": {
+          "checked": 0,
+          "skipped": [
+            {
+              "objectId": "3e553710f0726dab",
+              "net": "SEC_GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "3249ff97a7ff1d4c",
+              "net": "SEC_GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "ed9cb4785cb6d377",
+              "net": "SEC_12V",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "543699217c6faf2f",
+              "net": "SEC_GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "7873e48f4c9e276f",
+              "net": "SEC_GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "46a1efd4f360da4d",
+              "net": "SEC_12V",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "5bf33f2cc1f0fd6a",
+              "net": "PGND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "9d4a6c425fd8c5cf",
+              "net": "HVDC",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "2ba462d45fcda4a5",
+              "net": "SEC_GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "0ee2348e68efd5f6",
+              "net": "PGND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "735cbd454354e309",
+              "net": "HVDC",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "157b6a834a9782f0",
+              "net": "HVDC",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "e66667df96843ba6",
+              "net": "PGND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "7e1bb09f339a58ae",
+              "net": "PGND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "e5c20ee93418b54b",
+              "net": "PGND",
+              "reason": "unknown-flag-class"
+            }
+          ]
+        },
+        "errorCount": 131,
+        "warningCount": 0,
+        "infoCount": 0,
+        "issueCounts": {
+          "outside-sheet": 82,
+          "text-outside-sheet": 36,
+          "text-over-symbol": 5,
+          "text-over-wire": 8
+        },
+        "notes": []
+      },
+      "issueCodeCounts": {
+        "error:outside-sheet": 82,
+        "error:text-outside-sheet": 36,
+        "error:text-over-symbol": 5,
+        "error:text-over-wire": 8
+      },
+      "topKeys": [
+        "schema",
+        "ok",
+        "issues",
+        "summary"
+      ],
+      "issueSample": [
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (60.0, -688.0, 80.0, -676.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "C11",
+          "where": "body",
+          "box": [
+            60,
+            -688,
+            80,
+            -676
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (152.0, -737.0, 165.0, -722.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "D3",
+          "where": "body",
+          "box": [
+            152,
+            -737,
+            165,
+            -722
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (150.0, -708.0, 170.0, -692.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "C13",
+          "where": "body",
+          "box": [
+            150,
+            -708,
+            170,
+            -692
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (180.0, -690.0, 200.0, -681.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "3e553710f0726dab",
+          "where": "body",
+          "box": [
+            180,
+            -690,
+            200,
+            -681
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (140.0, -650.0, 160.0, -641.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "3249ff97a7ff1d4c",
+          "where": "body",
+          "box": [
+            140,
+            -650,
+            160,
+            -641
+          ]
+        }
+      ],
+      "gridRc": 0,
+      "gridOk": true,
+      "gridSummary": {
+        "step": 5,
+        "checked": 326,
+        "offGrid": 0
+      }
+    },
+    {
+      "tag": "flyback__pages_nodrc",
+      "auditRc": 1,
+      "ok": false,
+      "summary": {
+        "pageUuid": "f2f93e2843972fc1",
+        "sheet": {
+          "width": 1170,
+          "height": 825,
+          "status": "declared",
+          "titleBlockBox": [
+            460,
+            10,
+            1160,
+            190
+          ],
+          "titleBlockChecked": true
+        },
+        "components": 19,
+        "pins": 46,
+        "nets": {
+          "CLAMP": [
+            "C5.1",
+            "D1.1",
+            "R3.1"
+          ],
+          "CLAMP_B": [
+            "R15.1",
+            "R3.2"
+          ],
+          "COMP": [
+            "C10.1",
+            "U5.4"
+          ],
+          "CS_FILT": [
+            "C6.1",
+            "R4.2"
+          ],
+          "FB_SENSE": [
+            "R7.2",
+            "R8.1",
+            "U4.1"
+          ],
+          "GATE": [
+            "Q1.1"
+          ],
+          "HVDC": [
+            "C5.2",
+            "R15.2",
+            "T1.1"
+          ],
+          "LED_A": [
+            "R9.2",
+            "U5.1"
+          ],
+          "LED_K": [
+            "U4.2",
+            "U5.2"
+          ],
+          "NET1": [
+            "T1.2"
+          ],
+          "NET2": [
+            "T1.5"
+          ],
+          "PGND": [
+            "C10.2",
+            "C6.2",
+            "R10.2",
+            "R5.2",
+            "U5.3"
+          ],
+          "SEC_12V": [
+            "C11.1",
+            "C13.1",
+            "D3.1",
+            "R7.1",
+            "R9.1"
+          ],
+          "SEC_GND": [
+            "C11.2",
+            "C13.2",
+            "R8.2",
+            "T1.6",
+            "U4.3"
+          ],
+          "SEC_SW": [
+            "D3.2",
+            "T1.4"
+          ],
+          "SRC": [
+            "Q1.3",
+            "R4.1",
+            "R5.1"
+          ],
+          "SW": [
+            "D1.2",
+            "Q1.2",
+            "T1.3"
+          ],
+          "VFB_NF": [
+            "R10.1"
+          ]
+        },
+        "explicitNc": [],
+        "explicitNcCount": 0,
+        "expectedNc": [],
+        "expectedNcCount": 0,
+        "unmentionedPins": [
+          "T1.2",
+          "T1.5"
+        ],
+        "unmentionedCount": 2,
+        "expectedNetlistChecked": true,
+        "expectedNcChecked": true,
+        "flagName": {
+          "checked": 0,
+          "skipped": [
+            {
+              "objectId": "3e553710f0726dab",
+              "net": "SEC_GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "3249ff97a7ff1d4c",
+              "net": "SEC_GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "ed9cb4785cb6d377",
+              "net": "SEC_12V",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "543699217c6faf2f",
+              "net": "SEC_GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "7873e48f4c9e276f",
+              "net": "SEC_GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "46a1efd4f360da4d",
+              "net": "SEC_12V",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "5bf33f2cc1f0fd6a",
+              "net": "PGND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "9d4a6c425fd8c5cf",
+              "net": "HVDC",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "2ba462d45fcda4a5",
+              "net": "SEC_GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "0ee2348e68efd5f6",
+              "net": "PGND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "735cbd454354e309",
+              "net": "HVDC",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "157b6a834a9782f0",
+              "net": "HVDC",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "e66667df96843ba6",
+              "net": "PGND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "7e1bb09f339a58ae",
+              "net": "PGND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "e5c20ee93418b54b",
+              "net": "PGND",
+              "reason": "unknown-flag-class"
+            }
+          ]
+        },
+        "errorCount": 131,
+        "warningCount": 0,
+        "infoCount": 0,
+        "issueCounts": {
+          "outside-sheet": 82,
+          "text-outside-sheet": 36,
+          "text-over-symbol": 5,
+          "text-over-wire": 8
+        },
+        "notes": []
+      },
+      "issueCodeCounts": {
+        "error:outside-sheet": 82,
+        "error:text-outside-sheet": 36,
+        "error:text-over-symbol": 5,
+        "error:text-over-wire": 8
+      },
+      "topKeys": [
+        "schema",
+        "ok",
+        "issues",
+        "summary"
+      ],
+      "issueSample": [
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (60.0, -688.0, 80.0, -676.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "C11",
+          "where": "body",
+          "box": [
+            60,
+            -688,
+            80,
+            -676
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (152.0, -737.0, 165.0, -722.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "D3",
+          "where": "body",
+          "box": [
+            152,
+            -737,
+            165,
+            -722
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (150.0, -708.0, 170.0, -692.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "C13",
+          "where": "body",
+          "box": [
+            150,
+            -708,
+            170,
+            -692
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (180.0, -690.0, 200.0, -681.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "3e553710f0726dab",
+          "where": "body",
+          "box": [
+            180,
+            -690,
+            200,
+            -681
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (140.0, -650.0, 160.0, -641.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "3249ff97a7ff1d4c",
+          "where": "body",
+          "box": [
+            140,
+            -650,
+            160,
+            -641
+          ]
+        }
+      ],
+      "gridRc": 0,
+      "gridOk": true,
+      "gridSummary": {
+        "step": 5,
+        "checked": 326,
+        "offGrid": 0
+      }
+    },
+    {
+      "tag": "flyback__buildpy_erc",
+      "auditRc": 1,
+      "ok": false,
+      "summary": {
+        "pageUuid": "f2f93e2843972fc1",
+        "sheet": {
+          "width": 1170,
+          "height": 825,
+          "status": "declared",
+          "titleBlockBox": [
+            460,
+            10,
+            1160,
+            190
+          ],
+          "titleBlockChecked": true
+        },
+        "components": 19,
+        "pins": 46,
+        "nets": {
+          "CLAMP": [
+            "C5.1",
+            "D1.1",
+            "R3.1"
+          ],
+          "CLAMP_B": [
+            "R15.1",
+            "R3.2"
+          ],
+          "COMP": [
+            "C10.1",
+            "U5.4"
+          ],
+          "CS_FILT": [
+            "C6.1",
+            "R4.2"
+          ],
+          "FB_SENSE": [
+            "R7.2",
+            "R8.1",
+            "U4.1"
+          ],
+          "GATE": [
+            "Q1.1"
+          ],
+          "HVDC": [
+            "C5.2",
+            "R15.2",
+            "T1.1"
+          ],
+          "LED_A": [
+            "R9.2",
+            "U5.1"
+          ],
+          "LED_K": [
+            "U4.2",
+            "U5.2"
+          ],
+          "NET1": [
+            "T1.2"
+          ],
+          "NET2": [
+            "T1.5"
+          ],
+          "PGND": [
+            "C10.2",
+            "C6.2",
+            "R10.2",
+            "R5.2",
+            "U5.3"
+          ],
+          "SEC_12V": [
+            "C11.1",
+            "C13.1",
+            "D3.1",
+            "R7.1",
+            "R9.1"
+          ],
+          "SEC_GND": [
+            "C11.2",
+            "C13.2",
+            "R8.2",
+            "T1.6",
+            "U4.3"
+          ],
+          "SEC_SW": [
+            "D3.2",
+            "T1.4"
+          ],
+          "SRC": [
+            "Q1.3",
+            "R4.1",
+            "R5.1"
+          ],
+          "SW": [
+            "D1.2",
+            "Q1.2",
+            "T1.3"
+          ],
+          "VFB_NF": [
+            "R10.1"
+          ]
+        },
+        "explicitNc": [],
+        "explicitNcCount": 0,
+        "expectedNc": [],
+        "expectedNcCount": 0,
+        "unmentionedPins": [
+          "T1.2",
+          "T1.5"
+        ],
+        "unmentionedCount": 2,
+        "expectedNetlistChecked": true,
+        "expectedNcChecked": true,
+        "flagName": {
+          "checked": 0,
+          "skipped": []
+        },
+        "errorCount": 117,
+        "warningCount": 0,
+        "infoCount": 0,
+        "issueCounts": {
+          "outside-sheet": 63,
+          "text-box-overlap": 2,
+          "text-outside-sheet": 44,
+          "text-over-refdes": 1,
+          "text-over-symbol": 2,
+          "text-over-wire": 5
+        },
+        "notes": []
+      },
+      "issueCodeCounts": {
+        "error:outside-sheet": 63,
+        "error:text-outside-sheet": 44,
+        "error:text-over-symbol": 2,
+        "error:text-over-wire": 5,
+        "error:text-over-refdes": 1,
+        "error:text-box-overlap": 2
+      },
+      "topKeys": [
+        "schema",
+        "ok",
+        "issues",
+        "summary"
+      ],
+      "issueSample": [
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (200.0, -170.0, 234.0, -150.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "Q1",
+          "where": "body",
+          "box": [
+            200,
+            -170,
+            234,
+            -150
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (210.0, -288.0, 230.0, -276.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "C11",
+          "where": "body",
+          "box": [
+            210,
+            -288,
+            230,
+            -276
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (175.0, -400.0, 265.0, -370.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "U4",
+          "where": "body",
+          "box": [
+            175,
+            -400,
+            265,
+            -370
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (195.0, -497.0, 245.0, -463.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "U5",
+          "where": "body",
+          "box": [
+            195,
+            -497,
+            245,
+            -463
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (600.0, -150.0, 640.0, -107.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "T1",
+          "where": "body",
+          "box": [
+            600,
+            -150,
+            640,
+            -107
+          ]
+        }
+      ],
+      "gridRc": 0,
+      "gridOk": true,
+      "gridSummary": {
+        "step": 5,
+        "checked": 264,
+        "offGrid": 0
+      }
+    },
+    {
+      "tag": "flyback__pages_1blk_erc",
+      "auditRc": 1,
+      "ok": false,
+      "summary": {
+        "pageUuid": "f2f93e2843972fc1",
+        "sheet": {
+          "width": 1170,
+          "height": 825,
+          "status": "declared",
+          "titleBlockBox": [
+            460,
+            10,
+            1160,
+            190
+          ],
+          "titleBlockChecked": true
+        },
+        "components": 19,
+        "pins": 46,
+        "nets": {
+          "CLAMP": [
+            "C5.1",
+            "D1.1",
+            "R3.1"
+          ],
+          "CLAMP_B": [
+            "R15.1",
+            "R3.2"
+          ],
+          "COMP": [
+            "C10.1",
+            "U5.4"
+          ],
+          "CS_FILT": [
+            "C6.1",
+            "R4.2"
+          ],
+          "FB_SENSE": [
+            "R7.2",
+            "R8.1",
+            "U4.1"
+          ],
+          "GATE": [
+            "Q1.1"
+          ],
+          "HVDC": [
+            "C5.2",
+            "R15.2",
+            "T1.1"
+          ],
+          "LED_A": [
+            "R9.2",
+            "U5.1"
+          ],
+          "LED_K": [
+            "U4.2",
+            "U5.2"
+          ],
+          "NET1": [
+            "T1.2"
+          ],
+          "NET2": [
+            "T1.5"
+          ],
+          "PGND": [
+            "C10.2",
+            "C6.2",
+            "R10.2",
+            "R5.2",
+            "U5.3"
+          ],
+          "SEC_12V": [
+            "C11.1",
+            "C13.1",
+            "D3.1",
+            "R7.1",
+            "R9.1"
+          ],
+          "SEC_GND": [
+            "C11.2",
+            "C13.2",
+            "R8.2",
+            "T1.6",
+            "U4.3"
+          ],
+          "SEC_SW": [
+            "D3.2",
+            "T1.4"
+          ],
+          "SRC": [
+            "Q1.3",
+            "R4.1",
+            "R5.1"
+          ],
+          "SW": [
+            "D1.2",
+            "Q1.2",
+            "T1.3"
+          ],
+          "VFB_NF": [
+            "R10.1"
+          ]
+        },
+        "explicitNc": [],
+        "explicitNcCount": 0,
+        "expectedNc": [],
+        "expectedNcCount": 0,
+        "unmentionedPins": [
+          "T1.2",
+          "T1.5"
+        ],
+        "unmentionedCount": 2,
+        "expectedNetlistChecked": true,
+        "expectedNcChecked": true,
+        "flagName": {
+          "checked": 0,
+          "skipped": [
+            {
+              "objectId": "14ed7d4e68118c0d",
+              "net": "SEC_12V",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "3249ff97a7ff1d4c",
+              "net": "PGND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "ea6dff921fb5bfb5",
+              "net": "SEC_12V",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "802a2b16dfc3b346",
+              "net": "SEC_GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "a5da3e9641676a0a",
+              "net": "SEC_GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "f683ceb7071bc927",
+              "net": "SEC_GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "b84b1e734d5893fe",
+              "net": "SEC_GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "6cccefd72f188ec0",
+              "net": "HVDC",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "9737d38a6721d6df",
+              "net": "SEC_GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "864ee27b950356dd",
+              "net": "HVDC",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "3b514777c5a4f30f",
+              "net": "HVDC",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "55432a96f45b8864",
+              "net": "PGND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "1cb65d64646e2557",
+              "net": "PGND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "32e1985c8393fd1b",
+              "net": "PGND",
+              "reason": "unknown-flag-class"
+            }
+          ]
+        },
+        "errorCount": 128,
+        "warningCount": 0,
+        "infoCount": 0,
+        "issueCounts": {
+          "outside-sheet": 80,
+          "text-outside-sheet": 35,
+          "text-over-symbol": 5,
+          "text-over-wire": 8
+        },
+        "notes": []
+      },
+      "issueCodeCounts": {
+        "error:outside-sheet": 80,
+        "error:text-outside-sheet": 35,
+        "error:text-over-symbol": 5,
+        "error:text-over-wire": 8
+      },
+      "topKeys": [
+        "schema",
+        "ok",
+        "issues",
+        "summary"
+      ],
+      "issueSample": [
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (245.0, -727.0, 295.0, -693.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "U5",
+          "where": "body",
+          "box": [
+            245,
+            -727,
+            295,
+            -693
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (135.0, -724.0, 155.0, -716.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "R9",
+          "where": "body",
+          "box": [
+            135,
+            -724,
+            155,
+            -716
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (70.0, -730.0, 80.0, -725.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "14ed7d4e68118c0d",
+          "where": "body",
+          "box": [
+            70,
+            -730,
+            80,
+            -725
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (375.0, -728.0, 385.0, -712.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "C10",
+          "where": "body",
+          "box": [
+            375,
+            -728,
+            385,
+            -712
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (395.0, -710.0, 415.0, -701.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "3249ff97a7ff1d4c",
+          "where": "body",
+          "box": [
+            395,
+            -710,
+            415,
+            -701
+          ]
+        }
+      ],
+      "gridRc": 0,
+      "gridOk": true,
+      "gridSummary": {
+        "step": 5,
+        "checked": 318,
+        "offGrid": 0
+      }
+    },
+    {
+      "tag": "flyback__pages_dq_erc",
+      "auditRc": 1,
+      "ok": false,
+      "summary": {
+        "pageUuid": "f2f93e2843972fc1",
+        "sheet": {
+          "width": 1170,
+          "height": 825,
+          "status": "declared",
+          "titleBlockBox": [
+            460,
+            10,
+            1160,
+            190
+          ],
+          "titleBlockChecked": true
+        },
+        "components": 19,
+        "pins": 46,
+        "nets": {
+          "CLAMP": [
+            "C5.1",
+            "D1.1",
+            "R3.1"
+          ],
+          "CLAMP_B": [
+            "R15.1",
+            "R3.2"
+          ],
+          "COMP": [
+            "C10.1",
+            "U5.4"
+          ],
+          "CS_FILT": [
+            "C6.1",
+            "R4.2"
+          ],
+          "FB_SENSE": [
+            "R7.2",
+            "R8.1",
+            "U4.1"
+          ],
+          "GATE": [
+            "Q1.1"
+          ],
+          "HVDC": [
+            "C5.2",
+            "R15.2",
+            "T1.1"
+          ],
+          "LED_A": [
+            "R9.2",
+            "U5.1"
+          ],
+          "LED_K": [
+            "U4.2",
+            "U5.2"
+          ],
+          "NET1": [
+            "T1.2"
+          ],
+          "NET2": [
+            "T1.5"
+          ],
+          "PGND": [
+            "C10.2",
+            "C6.2",
+            "R10.2",
+            "R5.2",
+            "U5.3"
+          ],
+          "SEC_12V": [
+            "C11.1",
+            "C13.1",
+            "D3.1",
+            "R7.1",
+            "R9.1"
+          ],
+          "SEC_GND": [
+            "C11.2",
+            "C13.2",
+            "R8.2",
+            "T1.6",
+            "U4.3"
+          ],
+          "SEC_SW": [
+            "D3.2",
+            "T1.4"
+          ],
+          "SRC": [
+            "Q1.3",
+            "R4.1",
+            "R5.1"
+          ],
+          "SW": [
+            "D1.2",
+            "Q1.2",
+            "T1.3"
+          ],
+          "VFB_NF": [
+            "R10.1"
+          ]
+        },
+        "explicitNc": [],
+        "explicitNcCount": 0,
+        "expectedNc": [],
+        "expectedNcCount": 0,
+        "unmentionedPins": [
+          "T1.2",
+          "T1.5"
+        ],
+        "unmentionedCount": 2,
+        "expectedNetlistChecked": true,
+        "expectedNcChecked": true,
+        "flagName": {
+          "checked": 0,
+          "skipped": [
+            {
+              "objectId": "489bf157a122566a",
+              "net": "SEC_GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "14ed7d4e68118c0d",
+              "net": "SEC_12V",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "3249ff97a7ff1d4c",
+              "net": "HVDC",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "602dfb427bc045d3",
+              "net": "SEC_12V",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "22cf82d4281d7cee",
+              "net": "SEC_GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "f5f4324b8b74cdd7",
+              "net": "SEC_12V",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "a8d9f3a249125a2d",
+              "net": "SEC_GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "b84b1e734d5893fe",
+              "net": "SEC_GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "6cccefd72f188ec0",
+              "net": "SEC_12V",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "77bbe873bcb724d7",
+              "net": "PGND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "0ee2348e68efd5f6",
+              "net": "PGND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "c87e3115bc16fffa",
+              "net": "SEC_12V",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "735cbd454354e309",
+              "net": "SEC_GND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "bbf6efb7eb6e6af2",
+              "net": "HVDC",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "da774b5603fabd1a",
+              "net": "HVDC",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "dd642267983fc15d",
+              "net": "PGND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "c5325e2e9e323865",
+              "net": "PGND",
+              "reason": "unknown-flag-class"
+            },
+            {
+              "objectId": "bb10bb0fc937c54d",
+              "net": "PGND",
+              "reason": "unknown-flag-class"
+            }
+          ]
+        },
+        "errorCount": 146,
+        "warningCount": 0,
+        "infoCount": 0,
+        "issueCounts": {
+          "outside-sheet": 89,
+          "text-outside-sheet": 37,
+          "text-over-symbol": 8,
+          "text-over-wire": 12
+        },
+        "notes": []
+      },
+      "issueCodeCounts": {
+        "error:outside-sheet": 89,
+        "error:text-outside-sheet": 37,
+        "error:text-over-symbol": 8,
+        "error:text-over-wire": 12
+      },
+      "topKeys": [
+        "schema",
+        "ok",
+        "issues",
+        "summary"
+      ],
+      "issueSample": [
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (60.0, -688.0, 80.0, -676.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "C11",
+          "where": "body",
+          "box": [
+            60,
+            -688,
+            80,
+            -676
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (60.0, -630.0, 80.0, -621.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "489bf157a122566a",
+          "where": "body",
+          "box": [
+            60,
+            -630,
+            80,
+            -621
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (65.0, -730.0, 75.0, -725.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "14ed7d4e68118c0d",
+          "where": "body",
+          "box": [
+            65,
+            -730,
+            75,
+            -725
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (300.0, -720.0, 340.0, -677.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "T1",
+          "where": "body",
+          "box": [
+            300,
+            -720,
+            340,
+            -677
+          ]
+        },
+        {
+          "code": "outside-sheet",
+          "severity": "error",
+          "message": "symbol body (215.0, -690.0, 225.0, -685.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+          "objectId": "3249ff97a7ff1d4c",
+          "where": "body",
+          "box": [
+            215,
+            -690,
+            225,
+            -685
+          ]
+        }
+      ],
+      "gridRc": 0,
+      "gridOk": true,
+      "gridSummary": {
+        "step": 5,
+        "checked": 338,
+        "offGrid": 0
+      }
+    }
+  ],
+  "pidComparisonValidityNote": "NOTE (lead post-03 audit): in this file lc_pids() returned empty strings, so lcPidSetUnchanged=true is a vacuous empty-string equality and must NOT be used as PID evidence. Authoritative PID evidence is metrics/official_format_validate.json (lcOriginalPidsUnchanged=true, original 5 PIDs 7204,12820,36304,37816,48884 unchanged) plus stages/03-review/critic-b/final_compliance_check.json (live process check confirms exact original 5 PIDs)."
+}

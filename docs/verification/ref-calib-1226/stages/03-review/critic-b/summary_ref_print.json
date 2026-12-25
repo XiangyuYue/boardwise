@@ -1,0 +1,427 @@
+{
+  "pagesErcIndep": {
+    "ldo__pages_erc": {
+      "partitionExactGlobal": true,
+      "exactElectricalNetCount": 3,
+      "expectedNetCount": 3,
+      "shortedNetPairsCount": 0,
+      "unmentionedPinCount": 0,
+      "unmentionedTiedToMentioned": 0,
+      "exactCopperOnlyNetCount": 1,
+      "exactCopperWiredNetCount": 1,
+      "s22": "10/10",
+      "s22Rep": "10/10",
+      "pgLbl": [
+        "GND",
+        "VCC_3V3",
+        "VCC_5V"
+      ],
+      "pgLblNoFlag": [
+        "VCC_5V"
+      ]
+    },
+    "mcu__pages_erc": {
+      "partitionExactGlobal": true,
+      "exactElectricalNetCount": 4,
+      "expectedNetCount": 4,
+      "shortedNetPairsCount": 0,
+      "unmentionedPinCount": 54,
+      "unmentionedTiedToMentioned": 0,
+      "exactCopperOnlyNetCount": 2,
+      "exactCopperWiredNetCount": 2,
+      "s22": "26/26",
+      "s22Rep": "26/26",
+      "pgLbl": [
+        "GND",
+        "VCC_3V3"
+      ],
+      "pgLblNoFlag": []
+    },
+    "opto_common__pages_erc": {
+      "partitionExactGlobal": true,
+      "exactElectricalNetCount": 5,
+      "expectedNetCount": 5,
+      "shortedNetPairsCount": 0,
+      "unmentionedPinCount": 0,
+      "unmentionedTiedToMentioned": 0,
+      "exactCopperOnlyNetCount": 4,
+      "exactCopperWiredNetCount": 4,
+      "s22": "12/12",
+      "s22Rep": "12/12",
+      "pgLbl": [
+        "GND"
+      ],
+      "pgLblNoFlag": []
+    },
+    "opto_iso__pages_erc": {
+      "partitionExactGlobal": true,
+      "exactElectricalNetCount": 6,
+      "expectedNetCount": 6,
+      "shortedNetPairsCount": 0,
+      "unmentionedPinCount": 0,
+      "unmentionedTiedToMentioned": 0,
+      "exactCopperOnlyNetCount": 2,
+      "exactCopperWiredNetCount": 2,
+      "s22": "14/14",
+      "s22Rep": "14/14",
+      "pgLbl": [],
+      "pgLblNoFlag": []
+    },
+    "flyback__pages_erc": {
+      "partitionExactGlobal": true,
+      "exactElectricalNetCount": 16,
+      "expectedNetCount": 16,
+      "shortedNetPairsCount": 0,
+      "unmentionedPinCount": 2,
+      "unmentionedTiedToMentioned": 0,
+      "exactCopperOnlyNetCount": 4,
+      "exactCopperWiredNetCount": 4,
+      "s22": "40/44",
+      "s22Rep": "40/44",
+      "pgLbl": [
+        "SEC_12V"
+      ],
+      "pgLblNoFlag": []
+    }
+  },
+  "dqS22": 44,
+  "dqNonzeroVisLabels": [
+    {
+      "net": "SRC",
+      "rot": 90,
+      "x": 630.0,
+      "y": 670.0
+    },
+    {
+      "net": "SW",
+      "rot": 90,
+      "x": 630.0,
+      "y": 730.0
+    }
+  ],
+  "flagModeDiffs": {},
+  "flagAnchorPinMismatchTotal": {},
+  "labelMaxAnchorDistAll": 0.0,
+  "labelUnmatchedTotal": 0,
+  "mismatchVsReported": [],
+  "ncIndepDropFail": [],
+  "ncIndepCutDetectedCount": 17,
+  "ncReportedAllCaught": true,
+  "ncReportedCountPerArm": {
+    "ldo__pages_erc": 3,
+    "ldo__pages_nodrc": 3,
+    "ldo__buildpy_erc": 3
+  },
+  "cl02": {
+    "ldo": {
+      "fileMapsEqual": true,
+      "fileCount": 1,
+      "p1ByteEqual": true,
+      "p1ShaEqual": true
+    },
+    "mcu": {
+      "fileMapsEqual": true,
+      "fileCount": 1,
+      "p1ByteEqual": true,
+      "p1ShaEqual": true
+    },
+    "opto_common": {
+      "fileMapsEqual": true,
+      "fileCount": 1,
+      "p1ByteEqual": true,
+      "p1ShaEqual": true
+    },
+    "opto_iso": {
+      "fileMapsEqual": true,
+      "fileCount": 1,
+      "p1ByteEqual": true,
+      "p1ShaEqual": true
+    },
+    "flyback": {
+      "fileMapsEqual": true,
+      "fileCount": 1,
+      "p1ByteEqual": true,
+      "p1ShaEqual": true
+    }
+  },
+  "cl02Metric": {
+    "ldo": {
+      "pagesErcSha256": "3b98c043e3e53da6d791cad96fce767a7c6d598d2043aa2929d55af058e87ae6",
+      "pagesNoDrcSha256": "3b98c043e3e53da6d791cad96fce767a7c6d598d2043aa2929d55af058e87ae6",
+      "byteIdenticalAcrossErcOnOff": true
+    },
+    "mcu": {
+      "pagesErcSha256": "3a27b1d43ff7e93fd4959523d95eac2808dffcfff6cc0223f2e83075e93de709",
+      "pagesNoDrcSha256": "3a27b1d43ff7e93fd4959523d95eac2808dffcfff6cc0223f2e83075e93de709",
+      "byteIdenticalAcrossErcOnOff": true
+    },
+    "opto_common": {
+      "pagesErcSha256": "48fb2c46609cbc876cd36e34de21109fe7efd4340fe8263988da6db11222b06e",
+      "pagesNoDrcSha256": "48fb2c46609cbc876cd36e34de21109fe7efd4340fe8263988da6db11222b06e",
+      "byteIdenticalAcrossErcOnOff": true
+    },
+    "opto_iso": {
+      "pagesErcSha256": "03c40358c0bbc6bcebd49afd2fd793b209fbe2812dca45d04e2b41f5efce8206",
+      "pagesNoDrcSha256": "03c40358c0bbc6bcebd49afd2fd793b209fbe2812dca45d04e2b41f5efce8206",
+      "byteIdenticalAcrossErcOnOff": true
+    },
+    "flyback": {
+      "pagesErcSha256": "40b70a8ab117a0e0077a3fef9f4220ab8b1dfd7259d73f02d36e94d66d31e673",
+      "pagesNoDrcSha256": "40b70a8ab117a0e0077a3fef9f4220ab8b1dfd7259d73f02d36e94d66d31e673",
+      "byteIdenticalAcrossErcOnOff": true
+    }
+  },
+  "cl03": {
+    "resultsLen": 17,
+    "matrixLen": 17,
+    "allMetricOk": true,
+    "allSummaryErr0Warn1": true,
+    "byCodeCounts": [
+      {
+        "COMPANION_MISSING": 1,
+        "REF_UNVERIFIABLE": 1
+      },
+      {
+        "COMPANION_MISSING": 1,
+        "REF_UNVERIFIABLE": 1
+      }
+    ],
+    "allByCodeExpected": true,
+    "metricRcValues": [
+      "None"
+    ],
+    "rawAllExist": true,
+    "rawAllMatchMetric": true,
+    "rawAllOk0E1W": true,
+    "errNonEmptyCount": 0,
+    "finalPidsInMetric": [
+      7204,
+      12820,
+      36304,
+      37816,
+      48884
+    ],
+    "lcOriginalPidsUnchangedInMetric": true
+  },
+  "cl04BuildShort": {
+    "secPins": [
+      "C11.1",
+      "C13.1",
+      "D3.1",
+      "R7.1",
+      "R9.1"
+    ],
+    "swPins": [
+      "D1.2",
+      "Q1.2",
+      "T1.3"
+    ],
+    "exactE": 14,
+    "exactCopperOnly": 3,
+    "shortPairsCount": 1,
+    "shortPhysClusters": [
+      [
+        "D3.1",
+        "T1.3"
+      ]
+    ],
+    "pathLenSegs": 2
+  },
+  "cl07Line": {
+    "l1Found": 1,
+    "l2Found": 1,
+    "l1L2": {
+      "l1Raw": [
+        165.0,
+        -575.0,
+        165.0,
+        -395.0
+      ],
+      "l2Raw": [
+        165.0,
+        -555.0,
+        135.0,
+        -555.0
+      ],
+      "sameLineGroup": true,
+      "lineGroup": "aa9044d4ec4f49bd",
+      "l2StartCanvas": [
+        165.0,
+        555.0
+      ],
+      "l2EndCanvas": [
+        135.0,
+        555.0
+      ],
+      "l2StartEqualsL1Endpoint": false,
+      "l2StartOnL1Interior": true
+    },
+    "lgSegCount": 7,
+    "lgSharedEndpointPairs": 2,
+    "lgInteriorTPairs": 4,
+    "lgInteriorTExamples": [
+      {
+        "aRaw": [
+          165.0,
+          -575.0,
+          165.0,
+          -395.0
+        ],
+        "bRaw": [
+          165.0,
+          -555.0,
+          135.0,
+          -555.0
+        ]
+      },
+      {
+        "aRaw": [
+          165.0,
+          -575.0,
+          165.0,
+          -395.0
+        ],
+        "bRaw": [
+          165.0,
+          -515.0,
+          135.0,
+          -515.0
+        ]
+      },
+      {
+        "aRaw": [
+          165.0,
+          -575.0,
+          165.0,
+          -395.0
+        ],
+        "bRaw": [
+          165.0,
+          -475.0,
+          135.0,
+          -475.0
+        ]
+      },
+      {
+        "aRaw": [
+          165.0,
+          -575.0,
+          165.0,
+          -395.0
+        ],
+        "bRaw": [
+          165.0,
+          -435.0,
+          135.0,
+          -435.0
+        ]
+      }
+    ],
+    "cPinsCanvasTips": {
+      "C1.1": [
+        135.0,
+        555.0
+      ],
+      "C2.1": [
+        135.0,
+        515.0
+      ],
+      "C3.1": [
+        135.0,
+        475.0
+      ],
+      "C4.1": [
+        135.0,
+        435.0
+      ]
+    },
+    "c1ElecGroupPins": [
+      "C1.1",
+      "C2.1",
+      "C3.1",
+      "C4.1",
+      "C5.1",
+      "R1.1",
+      "U1.16",
+      "U1.29",
+      "U1.32",
+      "U1.48"
+    ],
+    "mcuPagesExactE": 4,
+    "mcuPagesExpectedNets": 4
+  },
+  "mcuErc": {
+    "byRuleItemCount": {
+      "CHECKFLOATPIN": 2
+    },
+    "byRuleObjectCount": {
+      "CHECKFLOATPIN": 54
+    },
+    "byLevel": {
+      "warning": 2
+    }
+  },
+  "mcuBoot": [
+    [
+      "BOOT0_N"
+    ],
+    []
+  ],
+  "fbExactCDetail": {
+    "GATE": {
+      "exactE": true,
+      "exactC": true,
+      "anyWire": true,
+      "count": 1,
+      "missingE": [],
+      "extraE": [],
+      "cGroupPins": [
+        "Q1.1"
+      ]
+    },
+    "VFB_NF": {
+      "exactE": true,
+      "exactC": true,
+      "anyWire": true,
+      "count": 1,
+      "missingE": [],
+      "extraE": [],
+      "cGroupPins": [
+        "R10.1"
+      ]
+    },
+    "FB_SENSE": {
+      "exactE": true,
+      "exactC": true,
+      "anyWire": true,
+      "count": 3,
+      "missingE": [],
+      "extraE": [],
+      "cGroupPins": [
+        "R7.2",
+        "R8.1",
+        "U4.1"
+      ]
+    },
+    "LED_A": {
+      "exactE": true,
+      "exactC": true,
+      "anyWire": true,
+      "count": 2,
+      "missingE": [],
+      "extraE": [],
+      "cGroupPins": [
+        "R9.2",
+        "U5.1"
+      ]
+    }
+  },
+  "report21": {
+    "31": "",
+    "32": "| 案例 | 页/件 | 精确电气网 | 分区精确/短接 | 未提及/混入 | S-22 通过 | 藏位号 | 电源地可见网标（无旗网） | 交叉/穿体/压标题栏 | 估计文字重叠 | 官方 E/W |",
+    "33": "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    "34": "",
+    "35": "补充读数：",
+    "36": "- **确定性**：`pages_erc` 与 `pages_nodrc` `.esch2` 在 5 题上逐字节相同（5/5 = `true`，`metrics/determinism_erc_on_off_bytes.json`）；17 臂非正交线段数全 0。"
+  }
+}

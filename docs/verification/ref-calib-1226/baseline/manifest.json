@@ -1,0 +1,307 @@
+{
+  "batch": "ref-calib-1226 (bing / 丙 calibration benchmark)",
+  "createdAtEpoch": 1798219065.5549505,
+  "gitHeadAtSetup": "7dac70844319e6e887f4dd4467639ead6a243acd",
+  "referenceBinary": "D:\\dsh\\pcbclitool-re\\tool\\easyedatool\\bin\\easyedatool.exe",
+  "referenceBinarySha256": "639941244fe28529b194dbd7e31a8bf5833a0bf509c946cf9c29263c06480991",
+  "isolatedLibDir": "E:\\boardwise\\.tmp_ref_calib\\lib",
+  "isolatedWorkDir": "E:\\boardwise\\.tmp_ref_calib",
+  "symbolLcscMap": {
+    "AMS1117-3.3": "C2891839",
+    "STM32G431RBT6": "C431633",
+    "SMD-4-PC817": "C7437",
+    "R0603": "C22936",
+    "C0603": "C14858",
+    "C0805": "C15849",
+    "TERM-2P-3.96": "SELF:TERM-2P-3.96",
+    "XFMR-WE-749118105": "C17189451",
+    "NMOS-TO251": "C2681894",
+    "CAP-TH-1NF-1KV": "C9900022732",
+    "DIO-DO41-UF4007": "C212802",
+    "DIO-SMA-SS310": "C9900021858",
+    "CAP-SMD-220UF": "C9900017672",
+    "C0603W": "C14663",
+    "RES-TH-17K8": "C1370938",
+    "SOT23-3-TL431": "C2887585",
+    "R0805": "C25271"
+  },
+  "pullResults": [
+    {
+      "batch": 0,
+      "codes": [
+        "C1370938",
+        "C14663",
+        "C14858",
+        "C15849"
+      ],
+      "returncode": 0,
+      "elapsedS": 10.06,
+      "stdoutTail": "  [说明] 焊盘铜皮最小间距 0.600 mm（2–1），工艺要求 ≥ 0.1\n  [说明] 阻焊桥最小 0.500 mm（2–1，开窗按每边外扩 0.05 算），嘉立创要求 ≥ 0.1\nC15849：CL10A105KB8NNNC → 草稿 parts/_draft/CL10A105KB8NNNC（符号 CL10A105KB8NNNC，封装 C0603）\nCL10A105KB8NNNC（CL10A105KB8NNNC，草稿）：0 个错误，4 个要注意\n  [注意] part.toml 没写 description\n  [注意] part.toml 没写 category\n  [注意] 丝印离焊盘不到 0.15：1 0.13、2 0.13\n  [注意] 没有 3D 模型 E:\\boardwise\\.tmp_ref_calib\\lib\\3d\\C0603.step\n  [说明] 待核对：从立创拉的（C15849，Basic Part），符号、封装是立创库的，审过再用\n  [说明] 符号 2 脚和封装 2 个焊盘一一对上\n  [说明] 2 个脚类型没定（nc / Undefined），看引脚表的说明\n  [说明] 焊盘铜皮最小间距 0.600 mm（2–1），工艺要求 ≥ 0.1\n  [说明] 阻焊桥最小 0.500 mm（2–1，开窗按每边外扩 0.05 算），嘉立创要求 ≥ 0.1",
+      "stderrTail": ""
+    },
+    {
+      "batch": 1,
+      "codes": [
+        "C17189451",
+        "C212802",
+        "C22936",
+        "C25271"
+      ],
+      "returncode": 0,
+      "elapsedS": 10.13,
+      "stdoutTail": "），符号、封装是立创库的，审过再用\n  [说明] 符号 2 脚和封装 2 个焊盘一一对上\n  [说明] 焊盘铜皮最小间距 0.700 mm（2–1），工艺要求 ≥ 0.1\n  [说明] 阻焊桥最小 0.600 mm（2–1，开窗按每边外扩 0.05 算），嘉立创要求 ≥ 0.1\nC25271：0805W8F100KT5E → 草稿 parts/_draft/0805W8F100KT5E（符号 0805W8F100KT5E，封装 R0805）\n0805W8F100KT5E（0805W8F100KT5E，草稿）：0 个错误，4 个要注意\n  [注意] part.toml 没写 description\n  [注意] part.toml 没写 category\n  [注意] 丝印离焊盘不到 0.15：1 0.12、2 0.12\n  [注意] 没有 3D 模型 E:\\boardwise\\.tmp_ref_calib\\lib\\3d\\R0805.step\n  [说明] 待核对：从立创拉的（C25271，Basic Part），符号、封装是立创库的，审过再用\n  [说明] 符号 2 脚和封装 2 个焊盘一一对上\n  [说明] 焊盘铜皮最小间距 0.867 mm（2–1），工艺要求 ≥ 0.1\n  [说明] 阻焊桥最小 0.767 mm（2–1，开窗按每边外扩 0.05 算），嘉立创要求 ≥ 0.1",
+      "stderrTail": ""
+    },
+    {
+      "batch": 2,
+      "codes": [
+        "C2681894",
+        "C2887585",
+        "C2891839",
+        "C431633"
+      ],
+      "returncode": 0,
+      "elapsedS": 10.55,
+      "stdoutTail": "_draft/STM32G431RBT6（符号 STM32G431RBT6，封装 LQFP-64_L10.0-W10.0-P0.50-LS12.0-BL）\nSTM32G431RBT6（STM32G431RBT6，草稿）：0 个错误，5 个要注意\n  [注意] part.toml 没写 description\n  [注意] part.toml 没写 category\n  [注意] 阻焊桥最小 0.100 mm（30–31，开窗按每边外扩 0.05 算），嘉立创要求 ≥ 0.1：这里的阻焊桥会被去掉（开成通窗）\n  [注意] 丝印离焊盘不到 0.15：1 0.12、16 0.12、17 0.11、32 0.13、33 0.11、48 0.11、49 0.13、64 0.11\n  [注意] 没有 3D 模型 E:\\boardwise\\.tmp_ref_calib\\lib\\3d\\LQFP-64_L10.0-W10.0-P0.50-LS12.0-BL.step\n  [说明] 待核对：从立创拉的（C431633，Extended Part），符号、封装是立创库的，审过再用\n  [说明] 符号 64 脚和封装 64 个焊盘一一对上\n  [说明] 64 个脚类型没定（nc / Undefined），看引脚表的说明\n  [说明] 焊盘铜皮最小间距 0.200 mm（30–31），工艺要求 ≥ 0.1",
+      "stderrTail": ""
+    },
+    {
+      "batch": 3,
+      "codes": [
+        "C66690",
+        "C7437",
+        "C9900017672",
+        "C9900021858"
+      ],
+      "returncode": 0,
+      "elapsedS": 10.18,
+      "stdoutTail": "step\n  [说明] 待核对：从立创拉的（C9900017672，Extended Part），符号、封装是立创库的，审过再用\n  [说明] 符号 2 脚和封装 2 个焊盘一一对上\n  [说明] 2 个脚类型没定（nc / Undefined），看引脚表的说明\nC9900021858：SS310 → 草稿 parts/_draft/SS310（符号 SS310_C9900021858，封装 DO-214AC_L4.3-W2.4-LS4.7-RD）\nSS310（SS310，草稿）：1 个错误，4 个要注意\n  [错误] [[mpn]] 的 manufacturer、part 都要写\n  [注意] part.toml 没写 description\n  [注意] part.toml 没写 category\n  [注意] 丝印离焊盘不到 0.15：1 0.10、2 0.10\n  [注意] 没有 3D 模型 E:\\boardwise\\.tmp_ref_calib\\lib\\3d\\DO-214AC_L4.3-W2.4-LS4.7-RD.step\n  [说明] 待核对：从立创拉的（C9900021858，Extended Part），符号、封装是立创库的，审过再用\n  [说明] 符号 2 脚和封装 2 个焊盘一一对上\n  [说明] 2 个脚类型没定（nc / Undefined），看引脚表的说明",
+      "stderrTail": ""
+    },
+    {
+      "batch": 4,
+      "codes": [
+        "C9900022732"
+      ],
+      "returncode": 0,
+      "elapsedS": 1.31,
+      "stdoutTail": "C9900022732：1nF/1KV → 草稿 parts/_draft/1nF_1KV（符号 1NF_1KV，封装 CAP-TH_L6.5-W2.5-P7.50-D0.6）\n1nF_1KV（1nF/1KV，草稿）：1 个错误，4 个要注意\n  [错误] [[mpn]] 的 manufacturer、part 都要写\n  [注意] part.toml 没写 description\n  [注意] part.toml 没写 category\n  [注意] 丝印离焊盘不到 0.15：1 0.11、2 0.11\n  [注意] 没有 3D 模型 E:\\boardwise\\.tmp_ref_calib\\lib\\3d\\CAP-TH_L6.5-W2.5-P7.50-D0.6.step\n  [说明] 待核对：从立创拉的（C9900022732，Extended Part），符号、封装是立创库的，审过再用\n  [说明] 符号 2 脚和封装 2 个焊盘一一对上\n  [说明] 2 个脚类型没定（nc / Undefined），看引脚表的说明",
+      "stderrTail": ""
+    }
+  ],
+  "cases": {
+    "ldo": {
+      "sourceCircuitPath": "evidence/sch-parity-1220/modules/exact_run/inputs/ldo/circuit.json",
+      "sourceCircuitSha256": "c882f2d58be2b4eb64ae4d0afe63f9cd19a8b868ec7029de1b664f0d36ad7956",
+      "partCount": 4,
+      "partLcsc": {
+        "U1": "C2891839",
+        "C1": "C14858",
+        "C2": "C14858",
+        "R1": "C22936"
+      },
+      "powerNets": [
+        "VCC_5V",
+        "VCC_3V3"
+      ],
+      "groundNets": [
+        "GND"
+      ],
+      "explicitNc": [],
+      "notes": [
+        "C1 uses C0603 family symbol/footprint C14858 with value overridden",
+        "C2 uses C0603 family symbol/footprint C14858 with value overridden",
+        "R1 uses R0603 family symbol/footprint C22936 with value overridden"
+      ],
+      "sourceCaveat": "U1.1 ADJ(GND) on GND net is correct for fixed 3.3V SOT-223; C2891839 measured profile source"
+    },
+    "mcu": {
+      "sourceCircuitPath": "evidence/sch-parity-1220/modules/exact_run/inputs/mcu/circuit.json",
+      "sourceCircuitSha256": "30a1c88c46372f92f32230d08b0e7d25878aa5df51799d5d326e67db181c70f3",
+      "partCount": 9,
+      "partLcsc": {
+        "U1": "C431633",
+        "C1": "C14858",
+        "C2": "C14858",
+        "C3": "C14858",
+        "C4": "C14858",
+        "C5": "C15849",
+        "R1": "C22936",
+        "R2": "C22936",
+        "C6": "C14858"
+      },
+      "powerNets": [
+        "VCC_3V3"
+      ],
+      "groundNets": [
+        "GND"
+      ],
+      "explicitNc": [],
+      "notes": [
+        "C1 uses C0603 family symbol/footprint C14858 with value overridden",
+        "C2 uses C0603 family symbol/footprint C14858 with value overridden",
+        "C3 uses C0603 family symbol/footprint C14858 with value overridden",
+        "C4 uses C0603 family symbol/footprint C14858 with value overridden",
+        "R1 uses R0603 family symbol/footprint C22936 with value overridden",
+        "R2 uses R0603 family symbol/footprint C22936 with value overridden",
+        "C6 uses C0603 family symbol/footprint C14858 with value overridden",
+        "C0805 caps use cached C15849 whose footprint is C0603 (footprint substitution disclosed because LCSC returned 403 rate limit on new pull); pins 1/2 match, value overridden by source."
+      ],
+      "sourceCaveat": "Source BOOT0_N wired to U1.12(PA0) is known source pin-function conflict per D3; run unmodified and disclose"
+    },
+    "opto_common": {
+      "sourceCircuitPath": "evidence/sch-parity-1220/modules/exact_run/inputs/opto/circuit.json",
+      "sourceCircuitSha256": "7e1ff96333596fb2a27bd966eba7c1bbe0077401495b51e410abbde4b32088c9",
+      "partCount": 5,
+      "partLcsc": {
+        "U1": "C7437",
+        "R1": "C22936",
+        "R2": "C22936",
+        "R3": "C22936",
+        "C1": "C14858"
+      },
+      "powerNets": [
+        "VCC_5V"
+      ],
+      "groundNets": [
+        "GND"
+      ],
+      "explicitNc": [],
+      "notes": [
+        "R1 uses R0603 family symbol/footprint C22936 with value overridden",
+        "R2 uses R0603 family symbol/footprint C22936 with value overridden",
+        "R3 uses R0603 family symbol/footprint C22936 with value overridden",
+        "C1 uses C0603 family symbol/footprint C14858 with value overridden"
+      ],
+      "sourceCaveat": "Common GND on primary and secondary in 068D opto case - does not prove isolation"
+    },
+    "opto_iso": {
+      "sourceCircuitPath": "docs/verification/parity-isolated-opto-1223/inputs/circuit.json",
+      "sourceCircuitSha256": "2a173d7279fb783d4e2b9f2702ee4686e20ae0b6aa06a8bff5ace369f668882b",
+      "partCount": 6,
+      "partLcsc": {
+        "J1": "SELF:TERM-2P-3.96",
+        "R1": "C22936",
+        "U1": "C7437",
+        "R2": "C22936",
+        "C1": "C14858",
+        "J2": "SELF:TERM-2P-3.96"
+      },
+      "powerNets": [
+        "VCC_5V"
+      ],
+      "groundNets": [
+        "PGND",
+        "GND"
+      ],
+      "explicitNc": [],
+      "notes": [
+        "R1 uses R0603 family symbol/footprint C22936 with value overridden",
+        "R2 uses R0603 family symbol/footprint C22936 with value overridden",
+        "C1 uses C0603 family symbol/footprint C14858 with value overridden",
+        "J1/J2 use self-built 2-pin terminal symbol TERM2P_396_SELF (ic=true) + 3.96mm pitch 2-pad footprint FP_TERM2P_396_SELF from manifest.selfBuiltSymbols (no lcsc field on J1/J2 in TOML; sym+fp instead)."
+      ],
+      "sourceCaveat": "True isolated PGND vs GND across PC817; J1/J2 connector lcsc footprint substitution disclosed"
+    },
+    "flyback": {
+      "sourceCircuitPath": "evidence/sch-parity-1220/modules/exact_run/inputs/flyback/circuit.json",
+      "sourceCircuitSha256": "7ef62059d6429d8163c08556edd7395b8fd72ec735ff811f91de51d410244492",
+      "partCount": 19,
+      "partLcsc": {
+        "T1": "C17189451",
+        "Q1": "C2681894",
+        "R3": "C22936",
+        "R15": "C22936",
+        "C5": "C9900022732",
+        "D1": "C212802",
+        "R5": "C22936",
+        "R4": "C22936",
+        "C6": "C14858",
+        "D3": "C9900021858",
+        "C11": "C9900017672",
+        "C13": "C14663",
+        "R7": "C1370938",
+        "R8": "C22936",
+        "U4": "C2887585",
+        "R9": "C25271",
+        "U5": "C7437",
+        "R10": "C22936",
+        "C10": "C14858"
+      },
+      "powerNets": [
+        "HVDC",
+        "SEC_12V"
+      ],
+      "groundNets": [
+        "PGND",
+        "SEC_GND"
+      ],
+      "explicitNc": [],
+      "notes": [],
+      "sourceCaveat": "HVDC/SEC_12V must be explicit power flags; T1.2/T1.5 are unmentioned profile pins, not declared in source nets"
+    }
+  },
+  "fixes": {
+    "C0805": {
+      "lcsc": "C28233",
+      "desc": "CL21B104KCFNNNE (C0805)",
+      "reason": "previous candidate C15849 was C0603; replaced by real C0805 footprint C number"
+    },
+    "TERM-2P-3.96": {
+      "lcsc": null,
+      "desc": "",
+      "reason": "previous C66690 was 2x2P (4 pins); replaced by true 2-pin header C number; 2.54mm header substituting 3.96mm terminal disclosed"
+    }
+  },
+  "rateLimitNote": "LCSC interface returned 403 rate-limit on 6th lib pull (C28233); per SOP no immediate retry. All offline substitutions below resolved from already-cached parts or self-built 2P connector. Do NOT call lib pull again in this batch.",
+  "selfBuiltSymbols": {
+    "TERM-2P-3.96": {
+      "name": "TERM2P_396_SELF",
+      "designator": "J",
+      "ic": true,
+      "pins": [
+        [
+          "1",
+          "1",
+          -50,
+          0,
+          0
+        ],
+        [
+          "2",
+          "2",
+          50,
+          0,
+          180
+        ]
+      ],
+      "footprint": {
+        "name": "FP_TERM2P_396_SELF",
+        "designator": "J",
+        "pads": [
+          [
+            "1",
+            0,
+            0,
+            1.5,
+            1.5
+          ],
+          [
+            "2",
+            3.96,
+            0,
+            1.5,
+            1.5
+          ]
+        ],
+        "outline": [
+          -1.5,
+          -2.5,
+          7,
+          2.5
+        ]
+      },
+      "note": "Self-built 2-pin terminal symbol + real 3.96mm pitch footprint (zero network); ic=true because connector is a core; no extra floating pins."
+    }
+  }
+}

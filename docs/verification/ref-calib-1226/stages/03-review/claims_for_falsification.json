@@ -1,0 +1,102 @@
+{
+  "instruction": "每条声明用原始文件与可重算命令独立核验、主动试图推翻；在 critic-b/acceptance.json 给每条 verdict=confirmed|refuted|partially_confirmed 并附实测证据摘要",
+  "claims": [
+    {
+      "id": "CL01",
+      "text": "参考 stock pages_erc 5 题电气逐脚分区与源精确相等、0 短接、未提及脚混入源网 0（mcu 未提及 54、flyback 未提及 2）",
+      "paths": [
+        "metrics/*__pages_erc__measure.json",
+        "scripts/ref_measure.py",
+        ".tmp_ref_calib/runs/"
+      ]
+    },
+    {
+      "id": "CL02",
+      "text": "pages_erc 与 pages_nodrc 的 .esch2 在 5 题逐字节相同",
+      "paths": [
+        "metrics/determinism_erc_on_off_bytes.json",
+        ".tmp_ref_calib/runs/"
+      ]
+    },
+    {
+      "id": "CL03",
+      "text": "17/17 参考页官方 lceda-pro format validate 为 ok=true, error=0, warning=1（COMPANION_MISSING）",
+      "paths": [
+        "metrics/official_format_validate.json"
+      ]
+    },
+    {
+      "id": "CL04",
+      "text": "flyback build.py 有 SEC_12V/SW 真实短接（check conflicts=1、差异 3）而 pages_erc 无",
+      "paths": [
+        "metrics/flyback__buildpy_erc__measure.json",
+        "metrics/flyback__pages_erc__measure.json"
+      ]
+    },
+    {
+      "id": "CL05",
+      "text": "参考 stock pages 有 S-16 电源地可见网标（LDO GND/VCC_3V3/VCC_5V）与 S-22 违项（flyback stock 40/44、dq 44/44；dq 另有 2 个非零旋转 netLabel）",
+      "paths": [
+        "metrics/ldo__pages_erc__measure.json",
+        "metrics/flyback__pages_erc__measure.json",
+        "metrics/flyback__pages_dq_erc__measure.json"
+      ]
+    },
+    {
+      "id": "CL06",
+      "text": "boardwise draw compile 在 mcu 多接源未提及 U1.63→GND、U1.64→VCC_3V3，且 flyback grammar_count=15、min_text_gap=0；辅助链 S-22 LDO 3/10、MCU 10/26、opto_common 2/6、opto_iso 14/14、flyback 27/44",
+      "paths": [
+        "metrics/boardwise_aux_bare_and_overlay.json",
+        "metrics/c2_supplementary_probes.json",
+        "metrics/boardwise_layoutplan_s22.json",
+        ".tmp_ref_calib/bw_compile/"
+      ]
+    },
+    {
+      "id": "CL07",
+      "text": "boardwise audit-page 把 mcu C1.1..C4.1 拆成 NET1..4（同 lineGroup 内部 T 接漏并），LDO 16 条 outside-sheet 全为负 y body/LINE 与正 sheet_box 混比",
+      "paths": [
+        ".tmp_ref_calib/gate1_on_ref/mcu__pages_erc__bw_audit.json",
+        ".tmp_ref_calib/gate1_on_ref/ldo__pages_erc__bw_audit.json"
+      ]
+    },
+    {
+      "id": "CL08",
+      "text": "参考 --schematic-only 改值 PCB 逐字节不变、0 邻件动、原线不动；逆序 parts mcu 9/9、flyback 19/19 旧件动；前插 C99 ldo 1/4、flyback 3/19 旧件动且电气全对",
+      "paths": [
+        "metrics/c2_reference_edit_probes.json",
+        "metrics/c2_supplementary_probes.json"
+      ]
+    },
+    {
+      "id": "CL09",
+      "text": "外部改 .esch2 后 layout --save 无 [sch] 段，重 gen 警告外部修改并把 R1 位号重置",
+      "paths": [
+        "metrics/c2_supplementary_probes.json"
+      ]
+    },
+    {
+      "id": "CL10",
+      "text": "boardwise edit plan --move --layout 共 16 个合法网格移动全部 exit 5 拒绝（0/16），非 5 网格 dx=13 在 move-propose 拒绝",
+      "paths": [
+        "metrics/c2_boardwise_offline_move_probes.json",
+        "metrics/c2_supplementary_probes.json"
+      ]
+    },
+    {
+      "id": "CL11",
+      "text": "easyedatool serve 两次约 0.127s 以 os error 5 退出 exit 1、无残留进程，caption 未实测",
+      "paths": [
+        "metrics/c2_reference_edit_probes.json",
+        ".tmp_ref_calib/logs/serve_diag2.err.txt"
+      ]
+    },
+    {
+      "id": "CL12",
+      "text": "本批零 src/ 改动、docs/verification/ref-calib-1226 内无工程容器（.esch2/.eprj3/.epcb2），岳原 5 个 lceda-pro GUI PID（7204,12820,36304,37816,48884）均在位未动",
+      "paths": [
+        "metrics/official_format_validate.json"
+      ]
+    }
+  ]
+}

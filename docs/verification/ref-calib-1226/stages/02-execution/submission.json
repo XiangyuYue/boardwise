@@ -1,0 +1,13 @@
+{
+  "stage": "02-execution",
+  "status": "submitted",
+  "reportPath": "docs/verification/ref-calib-1226/REPORT.md",
+  "referenceArmsRun": 17,
+  "allReferenceGenRcZero": true,
+  "allNegativeControlsCaughtAcross17Arms": true,
+  "referenceOfficialFormatValidateAllStrictWarningZero": false,
+  "gate2HostReloadProtel2Run": false,
+  "gate3HostNativeRenderRun": false,
+  "srcEngineModified": false,
+  "hostProjectsWritten": false
+}

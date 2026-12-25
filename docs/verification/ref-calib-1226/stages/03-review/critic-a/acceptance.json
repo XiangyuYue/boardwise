@@ -1,0 +1,53 @@
+{
+  "role": "03-visual-critic",
+  "stage": "03-review",
+  "critic": "critic-a",
+  "blindOrderProven": true,
+  "blindOrderEvidence": {
+    "notesPath": "docs/verification/ref-calib-1226/stages/03-review/critic-a/visual-first-notes.md",
+    "receiptPath": "docs/verification/ref-calib-1226/stages/03-review/critic-a/blind-phase-receipt.json",
+    "receiptNotesSha256": "c8a49c74cc35974e84a7b34e81b89218eb15a8f140818130e7a3f393101d318e",
+    "recomputedNodeSha256AfterUnseal": "c8a49c74cc35974e84a7b34e81b89218eb15a8f140818130e7a3f393101d318e",
+    "recomputedPowerShellGetFileHashAfterUnseal": "c8a49c74cc35974e84a7b34e81b89218eb15a8f140818130e7a3f393101d318e",
+    "notesMtimeMs": 1798224242889.009,
+    "receiptMtimeMs": 1798224243738.3804,
+    "receiptComputedAt": "2026-12-25T18:44:03.730Z",
+    "promiseBeforeUnseal": true,
+    "notesMtimeNotAfterReceiptMtime": true,
+    "notesWrittenBeforeAnySealedReadInSession": true
+  },
+  "notesSha256Unchanged": true,
+  "notesSha256": "c8a49c74cc35974e84a7b34e81b89218eb15a8f140818130e7a3f393101d318e",
+  "blindReceiptSha256": "8c8278f7ed7843c46c477921eebc2418a640cd27f09891391790467c4a3748a4",
+  "overallVerdict": "needs_revision",
+  "overallVerdictScope": "仅指 REPORT.md 的视觉/预览连通表述需小批文字修正后再由主代理复核签收；报告本身状态为 submitted 且双方宿主三关未证。不否定其原始电气分区数据，也不代替主代理验收整个 swarm。",
+  "perCaseFindings": {
+    "S1": "S1_A=ldo pages 参考软件渲染：底层 GND fl3/lb1、VCC_3V3 fl1/lb1、VCC_5V fl0/lb1（GND 三横符号即旗，VCC_5V 真无旗网标），电气 3/3 对源但 P7.7 流向与 S-16 网标问题在。S1_B=ldo 裸预览：三裸线网成员对源，但 VCC_5V/VCC_3V3 无旗无标，U1.3/C1.1/U1.4 脚尖零直出折，GND 约 6 弯绕线，与页脚 readability Pass 并存。",
+    "S2": "S2_A=mcu pages 参考渲染：4/4 对源（BOOT0→PA0 源固有），GND fl8/lb3、VCC_3V3 fl2/lb3 混用，蓝 GND 桩离 VCC 总线 19px 易误读短接，VDD64/VSS63/VBAT1 光脚（源未列）。S2_B=mcu 裸预览：多接 U1.63/64（复算 REPORT 属实），另有 GND 支线在 y≈270/405 与 U1.10(PC2)/U1.19(PA5) 脚端符 0 白隙相贴的误接地观感，7 交叉多涉电源地互穿，竖总线压脚号，C5/R2/C4 重叠。",
+    "S3": "S3_A=opto_common 参考渲染：5/5 对源、两侧共 GND 源固有；右上 VCC_5V 蓝字底层为电源旗 fl1/lb0（更正盲读归类，系参考渲染把旗画成蓝字误导）。S3_B=opto_common 裸预览：GND 四脚与 OPT_OUT 四标签锚点对源；但 VCC_5V/SIG 蓝框离 R1.1/R2.1 锚点 28px/26px 白隙错位，SIG 框贴 AN 绿线尾 2px，图面会把标签读错脚（与 scope_match 12/12 背离）。",
+    "S4": "S4_A=opto_iso 参考渲染：6 旗 0 网标底层 S-16 过，但 GND 旗 valueVisible=False 不印名与 PGND 同形同混地风险；输入 J1/R1 摆最右输出摆最左、LED_A/OUT_SIG 岛内短网拆标签（P7.2/S-12）。S4_B=opto_iso 裸预览：旗标文字与左进右出布局好，但引脚灰方块离本体 24px 白隙无引线使 U1 左侧绿线看似悬空断线（与 REPORT S-22 14/14 及页脚 Pass 冲突）。",
+    "S5": "S5_A=flyback 裸预览：SEC_12V/SEC_GND 无旗无标（违源 SEC_12V 旗标 caveat 与 S-16），SEC_GND 巨环母线、U5.3 长地线、R9.1 端点落 LED_K 竖线而左侧 SEC_12V 线止于 x=1096 跨网歧义；C5 未短接（248,890 无点交叉），R10 未接反。S5_B=flyback stock 参考渲染：16/16 对源、15 旗 pwrNoFlag=[]（HVDC 蓝字实为旗 fl3/lb0，更正盲读）、T1.2/5 未接、PGND/SEC_GND 分开；视觉硬伤为 Q1 摆 T1 副边侧而 D3/C11 摆原边侧（P7.2 隔离错位）、8 根标签棍、C11 线穿字、Q1 SRC 叠 4N60 值（S-22 40/44、txtOvl 9）。"
+  },
+  "keyCorrectionsToReport": [
+    "§4 单标签残余只写 GATE/VFB_NF 有误：flyback__pages_erc 的 sSpecSummary.singleLabelNetNames 原文为 [\"GATE\",\"SEC_12V\",\"VFB_NF\"]（含电源网 SEC_12V），ldo__pages_erc 为 [\"GND\",\"VCC_3V3\",\"VCC_5V\"]；须按全列表引用并解释「可见网标数=1」口径。",
+    "§2.3 补披露预览引脚端点灰方块与本体间 24–26px 白隙无连续引线（S4_B/S3_B），导致绿线贴灰方块却肉眼像断线悬空；opto_iso 的 S-22 14/14 与页脚 Pass 不能作视觉连通证据，预览 PNG 不宜作第 2 关沿导线追通证据。",
+    "§2.3 补报 S3_B（opto_common 裸预览）标签框偏离锚点错位（VCC_5V/SIG 离脚蓝点 28px/26px，SIG 框离 AN 绿线尾仅 2px），使图面读网与 scope_match 12/12 背离；这不是单纯字宽模拟问题。",
+    "MCU 辅助链除 U1.63/64（已复算一致）外补充：GND 支线与 U1.10(PC2)/U1.19(PA5) 脚端符 0 白隙相贴的误接地风险、竖总线压穿脚号列、左下 C5/R2/C4 黄框与位号叠压漂移。",
+    "T11 的 S-16 格将「无旗网 pwrNoFlag」与「有旗但有网标 pwrLbl」分开写：stock flyback pwrNoFlag=[]（HVDC/PGND/SEC_GND 无可见网标，仅 SEC_12V 有 1 网标且入 singleLabelNetNames）；「仅 opto_iso/dq 干净」只对 0 网标口径成立。",
+    "补充提醒：参考自带软件渲染 PNG 把部分电源旗画成蓝字（如 HVDC fl3/lb0、VCC_5V fl1/lb0）或三横无字旗（GND valueVisible=False），肉眼在 PNG 上易把旗当网标；S-16 判定应以 .esch2 对象 measure 为准，PNG 不宜单独作旗标样式验收。同时本报告说 opto_iso S-16 全过在底层正确，但应提示 GND 不印名/PGND 印名的视觉混淆代价。",
+    "flyback stock 视觉批评补 P7.2 核心错位（Q1 在 T1 副边侧、D3/C11 在原边侧跨变压器换位）与 C11 线穿字（txtWire value=1）；补 S-20 锚位比例具体值（LDO 1/4、MCU 1/9、opto_common 1/5、opto_iso 3/6、flyback 13/19）。",
+    "§2.1 LDO「干净」限定为铜线可追/0 交叉，补 P7.7 流向问题；摘要第 1 条内联提示断线标签拼接与 S-16/S-21 未达；§2.3 说明页底 Pass 只是 readability 子检查器、crossings 软指标与 L13 预算口径不同，S-22 标出分母剔除直贴标签脚并附失败脚清单。",
+    "在 §2.3 或盲读引用处写明：进盲读对的 5 张 boardwise 预览全部为裸输入缺 PWR profile 臂，叠加改善臂未入盲读；且页脚印 boardwise/verdict Pass、参考带岛名未遮，盲读对通道非盲。"
+  ],
+  "visualGateVerdict": {
+    "referencePages": ".esch2 数据层 5/5 电气精确、0 短接、0 混入复算属实，但视觉交付规格未全过（网标拼接/纯铜低、部分电源地多网标、文字锚位与重叠、flyback stock 核心误配导致 P7.2 隔离错位与 S-22 40/44、C11 压线），参考软件渲染旗标外观误导肉眼审 S-16，官方 0W 未过，无宿主重载/原生 PNG。不可原样端给用户；只支持作为 R-B 有条件初稿通道进入适配与 Phase 1 真机三关的论据。",
+    "boardwiseAux": "本批盲读为裸输入离线预览：CLI ok=True 但 delivery.ok=False、文法未全过；视觉闸不通过（电源降级缺旗/母线环、脚尖零直出、多交叉电源地互穿、引脚灰方块断线观感、标签框离锚点错位、MCU 多接 63/64 与贴脚误接地风险、flyback 预览 SEC_12V/SEC_GND 无旗无标与 R9.1 歧义）。预览 PNG 不作连通视觉证据。叠加臂与 agent-adjusted 主链未入盲读，不代其下结论。",
+    "hostNativeGate3Verified": false
+  },
+  "residualRisks": [
+    "双方均未做宿主写入→保存→关闭磁盘重载→Protel2 逐脚→draw lint→宿主原生 PNG；参考旗标（含 valueVisible=False GND 与电源旗 Name 位置）在宿主原生渲染下外观仍未证。",
+    "预览 5×7 点阵字按 Arial 字距排版造成黄框/文字宽度模拟失真，部分文字框重叠应区分通道模拟与 LayoutPlan 自身碰撞（min_text_gap）。",
+    "S5_A R9.1 处因引脚线缺失存在像素级视觉歧义（绿止 1096、脚号 1 在 1097..1104、端绿 1105..1107 在竖线 1106 上），其 LayoutPlan 内部精确归属建议主代理查原 segments 复核，但视觉读线歧义本身成立。",
+    "本 critic 未改 REPORT.md 或任何非 writeScope 文件；overallVerdict=needs_revision 只针对报告视觉表述修订，最终批验收由主代理独立复核决定。"
+  ]
+}

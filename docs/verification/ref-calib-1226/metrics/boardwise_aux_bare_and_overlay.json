@@ -1,0 +1,807 @@
+{
+  "ruler": {
+    "page_box": [
+      0.0,
+      0.0,
+      1170.0,
+      825.0
+    ],
+    "time_budget_s": 15.0,
+    "recipe": "verify_profiles.py merge_profiles(default overwrite=False) + _deep_update(presentation_overlays.json) + drawcompiler.compile + readability.check(grammar_checker=check_grammar)"
+  },
+  "cases": {
+    "ldo": {
+      "overlayApplied": {
+        "textPlacement": "native-attr",
+        "sidePreferences": {
+          "output": "bottom"
+        }
+      },
+      "arms": {
+        "bare_orig": {
+          "compilerOk": true,
+          "candidateCount": 1,
+          "compileWallS": 5.723,
+          "rejectedCount": 7,
+          "failureCount": 0,
+          "ok": true,
+          "hard_count": 0,
+          "hard_sample": [],
+          "grammar_count": 2,
+          "grammar_sample": [
+            "[grammar-obligation-missing] circuitSpec.nets[VCC_5V]: power net 'VCC_5V' is drawn without a power flag — a rail is named by its own flag at the pin it supplies, and text alone leaves the reader chasing a name (069 sec.7)",
+            "[grammar-obligation-missing] circuitSpec.nets[VCC_3V3]: power net 'VCC_3V3' is drawn without a power flag — a rail is named by its own flag at the pin it supplies, and text alone leaves the reader chasing a name (069 sec.7)"
+          ],
+          "soft_metrics": {
+            "crossings": 1.0,
+            "bends": 7.0,
+            "wire_length": 890.0,
+            "unaligned_part_pairs": 5.0,
+            "min_text_gap": 0.0,
+            "occupied_ratio": 0.00723682186341872,
+            "whitespace_ratio": 0.9927631781365813
+          },
+          "label_count": 0,
+          "label_nets": [],
+          "flag_count": 1,
+          "flags": [
+            {
+              "net": "GND",
+              "symbol_ref": "PWR-GND",
+              "x": 330.0,
+              "y": 570.0,
+              "kind": "Ground"
+            }
+          ],
+          "flag_kind_errors": [],
+          "pin_audit": {
+            "declared": 10,
+            "placed": 10,
+            "wired": 10,
+            "exact": 10,
+            "scope_match": 10,
+            "unmentioned_count": 0
+          },
+          "geometrySha256": "2f28c4741fb94be4b9df8a0c3b90c4a4de07dadf3330656bf2a78ef2c88981d3",
+          "layoutJsonLocal": ".tmp_ref_calib\\bw_overlay_arm\\ldo\\bare_orig\\cand1.layout.json"
+        },
+        "declared_overlay": {
+          "compilerOk": true,
+          "candidateCount": 2,
+          "compileWallS": 0.548,
+          "rejectedCount": 1,
+          "failureCount": 0,
+          "ok": true,
+          "hard_count": 0,
+          "hard_sample": [],
+          "grammar_count": 0,
+          "grammar_sample": [],
+          "soft_metrics": {
+            "crossings": 0.0,
+            "bends": 9.0,
+            "wire_length": 810.0,
+            "unaligned_part_pairs": 4.0,
+            "min_text_gap": 0.0,
+            "occupied_ratio": 0.008542391489965665,
+            "whitespace_ratio": 0.9914576085100343
+          },
+          "label_count": 0,
+          "label_nets": [],
+          "flag_count": 4,
+          "flags": [
+            {
+              "net": "VCC_3V3",
+              "symbol_ref": "PWR-VCC_3V3",
+              "x": 150.0,
+              "y": 700.0,
+              "kind": "Power"
+            },
+            {
+              "net": "VCC_3V3",
+              "symbol_ref": "PWR-VCC_3V3",
+              "x": 290.0,
+              "y": 755.0,
+              "kind": "Power"
+            },
+            {
+              "net": "VCC_5V",
+              "symbol_ref": "PWR-VCC_5V",
+              "x": 150.0,
+              "y": 760.0,
+              "kind": "Power"
+            },
+            {
+              "net": "GND",
+              "symbol_ref": "PWR-GND",
+              "x": 260.0,
+              "y": 650.0,
+              "kind": "Ground"
+            }
+          ],
+          "flag_kind_errors": [],
+          "pin_audit": {
+            "declared": 10,
+            "placed": 10,
+            "wired": 10,
+            "exact": 10,
+            "scope_match": 10,
+            "unmentioned_count": 0
+          },
+          "geometrySha256": "528644bc27a4f359bf78cd5f96c3024f5bebb35a61e3fc0c89a8c854089d884e",
+          "layoutJsonLocal": ".tmp_ref_calib\\bw_overlay_arm\\ldo\\declared_overlay\\cand1.layout.json",
+          "previewPngTracked": "docs\\verification\\ref-calib-1226\\renders\\bw_overlay_ldo__cand1_offline_preview.png"
+        }
+      }
+    },
+    "mcu": {
+      "overlayApplied": {
+        "textPlacement": "native-attr"
+      },
+      "arms": {
+        "bare_orig": {
+          "compilerOk": true,
+          "candidateCount": 1,
+          "compileWallS": 13.723,
+          "rejectedCount": 7,
+          "failureCount": 0,
+          "ok": true,
+          "hard_count": 0,
+          "hard_sample": [],
+          "grammar_count": 1,
+          "grammar_sample": [
+            "[grammar-obligation-missing] circuitSpec.nets[VCC_3V3]: power net 'VCC_3V3' is drawn without a power flag — a rail is named by its own flag at the pin it supplies, and text alone leaves the reader chasing a name (069 sec.7)"
+          ],
+          "soft_metrics": {
+            "crossings": 7.0,
+            "bends": 16.0,
+            "wire_length": 3505.0,
+            "unaligned_part_pairs": 23.0,
+            "min_text_gap": 0.0,
+            "occupied_ratio": 0.06501442545561219,
+            "whitespace_ratio": 0.9349855745443878
+          },
+          "label_count": 0,
+          "label_nets": [],
+          "flag_count": 1,
+          "flags": [
+            {
+              "net": "GND",
+              "symbol_ref": "PWR-GND",
+              "x": 635.0,
+              "y": 540.0,
+              "kind": "Ground"
+            }
+          ],
+          "flag_kind_errors": [],
+          "pin_audit": {
+            "declared": 26,
+            "placed": 80,
+            "wired": 26,
+            "exact": 5,
+            "scope_match": 26,
+            "unmentioned_count": 54
+          },
+          "geometrySha256": "3705975c171c105595c8272fed6903e22eb836a5e1d349af34a46f66c03a42c7",
+          "layoutJsonLocal": ".tmp_ref_calib\\bw_overlay_arm\\mcu\\bare_orig\\cand1.layout.json"
+        },
+        "declared_overlay": {
+          "compilerOk": true,
+          "candidateCount": 1,
+          "compileWallS": 2.317,
+          "rejectedCount": 5,
+          "failureCount": 0,
+          "ok": true,
+          "hard_count": 0,
+          "hard_sample": [],
+          "grammar_count": 0,
+          "grammar_sample": [],
+          "soft_metrics": {
+            "crossings": 1.0,
+            "bends": 21.0,
+            "wire_length": 3137.5,
+            "unaligned_part_pairs": 23.0,
+            "min_text_gap": 0.0,
+            "occupied_ratio": 0.06995249141524887,
+            "whitespace_ratio": 0.9300475085847512
+          },
+          "label_count": 0,
+          "label_nets": [],
+          "flag_count": 12,
+          "flags": [
+            {
+              "net": "VCC_3V3",
+              "symbol_ref": "PWR-VCC_3V3",
+              "x": 355.0,
+              "y": 615.0,
+              "kind": "Power"
+            },
+            {
+              "net": "VCC_3V3",
+              "symbol_ref": "PWR-VCC_3V3",
+              "x": 295.0,
+              "y": 615.0,
+              "kind": "Power"
+            },
+            {
+              "net": "VCC_3V3",
+              "symbol_ref": "PWR-VCC_3V3",
+              "x": 235.0,
+              "y": 615.0,
+              "kind": "Power"
+            },
+            {
+              "net": "VCC_3V3",
+              "symbol_ref": "PWR-VCC_3V3",
+              "x": 175.0,
+              "y": 615.0,
+              "kind": "Power"
+            },
+            {
+              "net": "VCC_3V3",
+              "symbol_ref": "PWR-VCC_3V3",
+              "x": 145.0,
+              "y": 645.0,
+              "kind": "Power"
+            },
+            {
+              "net": "VCC_3V3",
+              "symbol_ref": "PWR-VCC_3V3",
+              "x": 300.0,
+              "y": 745.0,
+              "kind": "Power"
+            },
+            {
+              "net": "VCC_3V3",
+              "symbol_ref": "PWR-VCC_3V3",
+              "x": 385.0,
+              "y": 572.5,
+              "kind": "Power"
+            },
+            {
+              "net": "VCC_3V3",
+              "symbol_ref": "PWR-VCC_3V3",
+              "x": 385.0,
+              "y": 480.0,
+              "kind": "Power"
+            },
+            {
+              "net": "VCC_3V3",
+              "symbol_ref": "PWR-VCC_3V3",
+              "x": 415.0,
+              "y": 395.0,
+              "kind": "Power"
+            },
+            {
+              "net": "VCC_3V3",
+              "symbol_ref": "PWR-VCC_3V3",
+              "x": 635.0,
+              "y": 600.0,
+              "kind": "Power"
+            },
+            {
+              "net": "VCC_3V3",
+              "symbol_ref": "PWR-VCC_3V3",
+              "x": 635.0,
+              "y": 760.0,
+              "kind": "Power"
+            },
+            {
+              "net": "GND",
+              "symbol_ref": "PWR-GND",
+              "x": 635.0,
+              "y": 540.0,
+              "kind": "Ground"
+            }
+          ],
+          "flag_kind_errors": [],
+          "pin_audit": {
+            "declared": 26,
+            "placed": 80,
+            "wired": 26,
+            "exact": 5,
+            "scope_match": 26,
+            "unmentioned_count": 54
+          },
+          "geometrySha256": "a8c7951b11f0b7eee9ce69bd889c870a797f6e13c3f5456f289766394ef20733",
+          "layoutJsonLocal": ".tmp_ref_calib\\bw_overlay_arm\\mcu\\declared_overlay\\cand1.layout.json",
+          "previewPngTracked": "docs\\verification\\ref-calib-1226\\renders\\bw_overlay_mcu__cand1_offline_preview.png"
+        }
+      }
+    },
+    "opto_common": {
+      "overlayApplied": {},
+      "arms": {
+        "bare_orig": {
+          "compilerOk": true,
+          "candidateCount": 1,
+          "compileWallS": 3.189,
+          "rejectedCount": 7,
+          "failureCount": 0,
+          "ok": true,
+          "hard_count": 0,
+          "hard_sample": [],
+          "grammar_count": 1,
+          "grammar_sample": [
+            "[grammar-obligation-missing] circuitSpec.nets[VCC_5V]: power net 'VCC_5V' is drawn without a power flag — a rail is named by its own flag at the pin it supplies, and text alone leaves the reader chasing a name (069 sec.7)"
+          ],
+          "soft_metrics": {
+            "crossings": 0.0,
+            "bends": 5.0,
+            "wire_length": 515.0,
+            "unaligned_part_pairs": 7.0,
+            "min_text_gap": 0.0,
+            "occupied_ratio": 0.007121592765711443,
+            "whitespace_ratio": 0.9928784072342886
+          },
+          "label_count": 6,
+          "label_nets": [
+            "OPT_OUT",
+            "SIG",
+            "VCC_5V"
+          ],
+          "flag_count": 1,
+          "flags": [
+            {
+              "net": "GND",
+              "symbol_ref": "PWR-GND",
+              "x": 385.0,
+              "y": 675.0,
+              "kind": "Ground"
+            }
+          ],
+          "flag_kind_errors": [],
+          "pin_audit": {
+            "declared": 12,
+            "placed": 12,
+            "wired": 12,
+            "exact": 12,
+            "scope_match": 12,
+            "unmentioned_count": 0
+          },
+          "geometrySha256": "4072c941b7b03d596b67b3ae626b25d616f3622d3b620c868fc71cd9d3a9ee38",
+          "layoutJsonLocal": ".tmp_ref_calib\\bw_overlay_arm\\opto_common\\bare_orig\\cand1.layout.json"
+        },
+        "declared_overlay": {
+          "compilerOk": true,
+          "candidateCount": 1,
+          "compileWallS": 3.488,
+          "rejectedCount": 7,
+          "failureCount": 0,
+          "ok": true,
+          "hard_count": 0,
+          "hard_sample": [],
+          "grammar_count": 0,
+          "grammar_sample": [],
+          "soft_metrics": {
+            "crossings": 1.0,
+            "bends": 12.0,
+            "wire_length": 675.0,
+            "unaligned_part_pairs": 7.0,
+            "min_text_gap": 0.0,
+            "occupied_ratio": 0.007100427788874563,
+            "whitespace_ratio": 0.9928995722111255
+          },
+          "label_count": 5,
+          "label_nets": [
+            "OPT_OUT",
+            "SIG"
+          ],
+          "flag_count": 2,
+          "flags": [
+            {
+              "net": "VCC_5V",
+              "symbol_ref": "PWR-VCC_5V",
+              "x": 210.0,
+              "y": 690.0,
+              "kind": "Power"
+            },
+            {
+              "net": "GND",
+              "symbol_ref": "PWR-GND",
+              "x": 385.0,
+              "y": 675.0,
+              "kind": "Ground"
+            }
+          ],
+          "flag_kind_errors": [],
+          "pin_audit": {
+            "declared": 12,
+            "placed": 12,
+            "wired": 12,
+            "exact": 12,
+            "scope_match": 12,
+            "unmentioned_count": 0
+          },
+          "geometrySha256": "a38206c053b91c2f05a123a0db51f16cbd93994546b3b0ef47b01e7b7bc165b3",
+          "layoutJsonLocal": ".tmp_ref_calib\\bw_overlay_arm\\opto_common\\declared_overlay\\cand1.layout.json",
+          "previewPngTracked": "docs\\verification\\ref-calib-1226\\renders\\bw_overlay_opto_common__cand1_offline_preview.png"
+        }
+      }
+    },
+    "opto_iso": {
+      "overlayApplied": {},
+      "arms": {
+        "bare_orig": {
+          "compilerOk": true,
+          "candidateCount": 1,
+          "compileWallS": 0.209,
+          "rejectedCount": 5,
+          "failureCount": 0,
+          "ok": true,
+          "hard_count": 0,
+          "hard_sample": [],
+          "grammar_count": 0,
+          "grammar_sample": [],
+          "soft_metrics": {
+            "crossings": 0.0,
+            "bends": 4.0,
+            "wire_length": 480.0,
+            "unaligned_part_pairs": 10.0,
+            "min_text_gap": 5.0,
+            "occupied_ratio": 0.009013260433574569,
+            "whitespace_ratio": 0.9909867395664255
+          },
+          "label_count": 0,
+          "label_nets": [],
+          "flag_count": 6,
+          "flags": [
+            {
+              "net": "VCC_5V",
+              "symbol_ref": "PWR-VCC_5V",
+              "x": 365.0,
+              "y": 600.0,
+              "kind": "Power"
+            },
+            {
+              "net": "GND",
+              "symbol_ref": "PWR-GND",
+              "x": 400.0,
+              "y": 435.0,
+              "kind": "Ground"
+            },
+            {
+              "net": "GND",
+              "symbol_ref": "PWR-GND",
+              "x": 435.0,
+              "y": 475.0,
+              "kind": "Ground"
+            },
+            {
+              "net": "GND",
+              "symbol_ref": "PWR-GND",
+              "x": 340.0,
+              "y": 465.0,
+              "kind": "Ground"
+            },
+            {
+              "net": "PGND",
+              "symbol_ref": "PWR-PGND",
+              "x": 140.0,
+              "y": 475.0,
+              "kind": "Ground"
+            },
+            {
+              "net": "PGND",
+              "symbol_ref": "PWR-PGND",
+              "x": 210.0,
+              "y": 465.0,
+              "kind": "Ground"
+            }
+          ],
+          "flag_kind_errors": [],
+          "pin_audit": {
+            "declared": 14,
+            "placed": 14,
+            "wired": 14,
+            "exact": 14,
+            "scope_match": 14,
+            "unmentioned_count": 0
+          },
+          "geometrySha256": "fd17f9f62c14c49eb837c75f790759455cdccf0cca07f2bc7c1a8e4c2b71a2a8",
+          "layoutJsonLocal": ".tmp_ref_calib\\bw_overlay_arm\\opto_iso\\bare_orig\\cand1.layout.json"
+        },
+        "declared_overlay": {
+          "compilerOk": true,
+          "candidateCount": 1,
+          "compileWallS": 0.222,
+          "rejectedCount": 5,
+          "failureCount": 0,
+          "ok": true,
+          "hard_count": 0,
+          "hard_sample": [],
+          "grammar_count": 0,
+          "grammar_sample": [],
+          "soft_metrics": {
+            "crossings": 0.0,
+            "bends": 4.0,
+            "wire_length": 480.0,
+            "unaligned_part_pairs": 10.0,
+            "min_text_gap": 5.0,
+            "occupied_ratio": 0.009013260433574569,
+            "whitespace_ratio": 0.9909867395664255
+          },
+          "label_count": 0,
+          "label_nets": [],
+          "flag_count": 6,
+          "flags": [
+            {
+              "net": "VCC_5V",
+              "symbol_ref": "PWR-VCC_5V",
+              "x": 365.0,
+              "y": 600.0,
+              "kind": "Power"
+            },
+            {
+              "net": "GND",
+              "symbol_ref": "PWR-GND",
+              "x": 400.0,
+              "y": 435.0,
+              "kind": "Ground"
+            },
+            {
+              "net": "GND",
+              "symbol_ref": "PWR-GND",
+              "x": 435.0,
+              "y": 475.0,
+              "kind": "Ground"
+            },
+            {
+              "net": "GND",
+              "symbol_ref": "PWR-GND",
+              "x": 340.0,
+              "y": 465.0,
+              "kind": "Ground"
+            },
+            {
+              "net": "PGND",
+              "symbol_ref": "PWR-PGND",
+              "x": 140.0,
+              "y": 475.0,
+              "kind": "Ground"
+            },
+            {
+              "net": "PGND",
+              "symbol_ref": "PWR-PGND",
+              "x": 210.0,
+              "y": 465.0,
+              "kind": "Ground"
+            }
+          ],
+          "flag_kind_errors": [],
+          "pin_audit": {
+            "declared": 14,
+            "placed": 14,
+            "wired": 14,
+            "exact": 14,
+            "scope_match": 14,
+            "unmentioned_count": 0
+          },
+          "geometrySha256": "fd17f9f62c14c49eb837c75f790759455cdccf0cca07f2bc7c1a8e4c2b71a2a8",
+          "layoutJsonLocal": ".tmp_ref_calib\\bw_overlay_arm\\opto_iso\\declared_overlay\\cand1.layout.json",
+          "previewPngTracked": "docs\\verification\\ref-calib-1226\\renders\\bw_overlay_opto_iso__cand1_offline_preview.png"
+        }
+      }
+    },
+    "flyback": {
+      "overlayApplied": {},
+      "arms": {
+        "bare_orig": {
+          "compilerOk": true,
+          "candidateCount": 1,
+          "compileWallS": 4.752,
+          "rejectedCount": 1,
+          "failureCount": 0,
+          "ok": true,
+          "hard_count": 0,
+          "hard_sample": [],
+          "grammar_count": 15,
+          "grammar_sample": [
+            "[grammar-relation-broken] parts[D1] + parts[T1]: the relation near between D1 and T1 is not kept by the plan: the two points measured are (70, 210) and (515, 380); the grammar's own reason is '岳 110 裁决 b: D1 hugs the primary winding it protects — the clamp loop is the shortest one on the page, because it carries the leakage spike'",
+            "[grammar-relation-broken] parts[D1] + parts[Q1]: the relation above between D1 and Q1 is not kept by the plan: the two points measured are (90, 210) and (460, 305); the grammar's own reason is \"岳 110 裁决 b: D1 is drawn on the **rail side** of the switch it clamps — above the drain spike it catches, rather than inside the power loop; the rail side is declared as the top (sidePreferences.power='top'). The reference is the **switch** and not the transformer on purpose: the relation is measured against the pin the branch hangs off, and a transformer's switch-node pin is at the bottom of its body in every legal pose, so promising 'the rail side of the transformer' for a branch off that pin is a relation the compiler can only refuse (measured, not assumed — the refusal names the posed pin). The clamp is still tied to the winding by the `near` beside it\"",
+            "[grammar-relation-broken] parts[R15] + parts[T1]: the relation near between R15 and T1 is not kept by the plan: the two points measured are (165, 210) and (515, 340); the grammar's own reason is '岳 110 裁决 b: R15 hugs the primary winding it protects — the clamp loop is the shortest one on the page, because it carries the leakage spike'",
+            "[grammar-relation-broken] parts[R15] + parts[Q1]: the relation above between R15 and Q1 is not kept by the plan: the two points measured are (185, 210) and (460, 305); the grammar's own reason is \"岳 110 裁决 b: R15 is drawn on the **rail side** of the switch it clamps — above the drain spike it catches, rather than inside the power loop; the rail side is declared as the top (sidePreferences.power='top'). The reference is the **switch** and not the transformer on purpose: the relation is measured against the pin the branch hangs off, and a transformer's switch-node pin is at the bottom of its body in every legal pose, so promising 'the rail side of the transformer' for a branch off that pin is a relation the compiler can only refuse (measured, not assumed — the refusal names the posed pin). The clamp is still tied to the winding by the `near` beside it\""
+          ],
+          "soft_metrics": {
+            "crossings": 1.0,
+            "bends": 12.0,
+            "wire_length": 3025.0,
+            "unaligned_part_pairs": 150.0,
+            "min_text_gap": 0.0,
+            "occupied_ratio": 0.024790355788610583,
+            "whitespace_ratio": 0.9752096442113894
+          },
+          "label_count": 8,
+          "label_nets": [
+            "COMP",
+            "GATE",
+            "SRC",
+            "SW",
+            "VFB_NF"
+          ],
+          "flag_count": 5,
+          "flags": [
+            {
+              "net": "HVDC",
+              "symbol_ref": "PWR-HVDC",
+              "x": 485.0,
+              "y": 340.0,
+              "kind": "Power"
+            },
+            {
+              "net": "PGND",
+              "symbol_ref": "PWR-PGND",
+              "x": 460.0,
+              "y": 210.0,
+              "kind": "Ground"
+            },
+            {
+              "net": "HVDC",
+              "symbol_ref": "PWR-HVDC",
+              "x": 165.0,
+              "y": 240.0,
+              "kind": "Power"
+            },
+            {
+              "net": "PGND",
+              "symbol_ref": "PWR-PGND",
+              "x": 205.0,
+              "y": 725.0,
+              "kind": "Ground"
+            },
+            {
+              "net": "PGND",
+              "symbol_ref": "PWR-PGND",
+              "x": 650.0,
+              "y": 725.0,
+              "kind": "Ground"
+            }
+          ],
+          "flag_kind_errors": [],
+          "pin_audit": {
+            "declared": 44,
+            "placed": 46,
+            "wired": 44,
+            "exact": 44,
+            "scope_match": 44,
+            "unmentioned_count": 2
+          },
+          "geometrySha256": "c99907a4fefb377307e566dc7f4a1b92af3a4d9627e34409d29b9acfa8ce44c5",
+          "layoutJsonLocal": ".tmp_ref_calib\\bw_overlay_arm\\flyback\\bare_orig\\cand1.layout.json"
+        },
+        "declared_overlay": {
+          "compilerOk": true,
+          "candidateCount": 1,
+          "compileWallS": 4.494,
+          "rejectedCount": 1,
+          "failureCount": 0,
+          "ok": true,
+          "hard_count": 0,
+          "hard_sample": [],
+          "grammar_count": 15,
+          "grammar_sample": [
+            "[grammar-relation-broken] parts[D1] + parts[T1]: the relation near between D1 and T1 is not kept by the plan: the two points measured are (70, 210) and (515, 380); the grammar's own reason is '岳 110 裁决 b: D1 hugs the primary winding it protects — the clamp loop is the shortest one on the page, because it carries the leakage spike'",
+            "[grammar-relation-broken] parts[D1] + parts[Q1]: the relation above between D1 and Q1 is not kept by the plan: the two points measured are (90, 210) and (460, 305); the grammar's own reason is \"岳 110 裁决 b: D1 is drawn on the **rail side** of the switch it clamps — above the drain spike it catches, rather than inside the power loop; the rail side is declared as the top (sidePreferences.power='top'). The reference is the **switch** and not the transformer on purpose: the relation is measured against the pin the branch hangs off, and a transformer's switch-node pin is at the bottom of its body in every legal pose, so promising 'the rail side of the transformer' for a branch off that pin is a relation the compiler can only refuse (measured, not assumed — the refusal names the posed pin). The clamp is still tied to the winding by the `near` beside it\"",
+            "[grammar-relation-broken] parts[R15] + parts[T1]: the relation near between R15 and T1 is not kept by the plan: the two points measured are (165, 210) and (515, 340); the grammar's own reason is '岳 110 裁决 b: R15 hugs the primary winding it protects — the clamp loop is the shortest one on the page, because it carries the leakage spike'",
+            "[grammar-relation-broken] parts[R15] + parts[Q1]: the relation above between R15 and Q1 is not kept by the plan: the two points measured are (185, 210) and (460, 305); the grammar's own reason is \"岳 110 裁决 b: R15 is drawn on the **rail side** of the switch it clamps — above the drain spike it catches, rather than inside the power loop; the rail side is declared as the top (sidePreferences.power='top'). The reference is the **switch** and not the transformer on purpose: the relation is measured against the pin the branch hangs off, and a transformer's switch-node pin is at the bottom of its body in every legal pose, so promising 'the rail side of the transformer' for a branch off that pin is a relation the compiler can only refuse (measured, not assumed — the refusal names the posed pin). The clamp is still tied to the winding by the `near` beside it\""
+          ],
+          "soft_metrics": {
+            "crossings": 1.0,
+            "bends": 12.0,
+            "wire_length": 3025.0,
+            "unaligned_part_pairs": 150.0,
+            "min_text_gap": 0.0,
+            "occupied_ratio": 0.024790355788610583,
+            "whitespace_ratio": 0.9752096442113894
+          },
+          "label_count": 8,
+          "label_nets": [
+            "COMP",
+            "GATE",
+            "SRC",
+            "SW",
+            "VFB_NF"
+          ],
+          "flag_count": 5,
+          "flags": [
+            {
+              "net": "HVDC",
+              "symbol_ref": "PWR-HVDC",
+              "x": 485.0,
+              "y": 340.0,
+              "kind": "Power"
+            },
+            {
+              "net": "PGND",
+              "symbol_ref": "PWR-PGND",
+              "x": 460.0,
+              "y": 210.0,
+              "kind": "Ground"
+            },
+            {
+              "net": "HVDC",
+              "symbol_ref": "PWR-HVDC",
+              "x": 165.0,
+              "y": 240.0,
+              "kind": "Power"
+            },
+            {
+              "net": "PGND",
+              "symbol_ref": "PWR-PGND",
+              "x": 205.0,
+              "y": 725.0,
+              "kind": "Ground"
+            },
+            {
+              "net": "PGND",
+              "symbol_ref": "PWR-PGND",
+              "x": 650.0,
+              "y": 725.0,
+              "kind": "Ground"
+            }
+          ],
+          "flag_kind_errors": [],
+          "pin_audit": {
+            "declared": 44,
+            "placed": 46,
+            "wired": 44,
+            "exact": 44,
+            "scope_match": 44,
+            "unmentioned_count": 2
+          },
+          "geometrySha256": "c99907a4fefb377307e566dc7f4a1b92af3a4d9627e34409d29b9acfa8ce44c5",
+          "layoutJsonLocal": ".tmp_ref_calib\\bw_overlay_arm\\flyback\\declared_overlay\\cand1.layout.json",
+          "previewPngTracked": "docs\\verification\\ref-calib-1226\\renders\\bw_overlay_flyback__cand1_offline_preview.png"
+        }
+      }
+    }
+  },
+  "pinAuditNegativeControl": {
+    "cleanExact": 10,
+    "mutatedExact": 4,
+    "caught": true,
+    "cleanDecl": 10,
+    "mutatedDecl": 10
+  },
+  "cliBareCand1PinAudit": {
+    "ldo": {
+      "declared": 10,
+      "placed": 10,
+      "wired": 10,
+      "exact": 10,
+      "scope_match": 10,
+      "unmentioned_count": 0
+    },
+    "mcu": {
+      "declared": 26,
+      "placed": 80,
+      "wired": 26,
+      "exact": 5,
+      "scope_match": 26,
+      "unmentioned_count": 54
+    },
+    "opto_common": {
+      "declared": 12,
+      "placed": 12,
+      "wired": 12,
+      "exact": 12,
+      "scope_match": 12,
+      "unmentioned_count": 0
+    },
+    "opto_iso": {
+      "declared": 14,
+      "placed": 14,
+      "wired": 14,
+      "exact": 14,
+      "scope_match": 14,
+      "unmentioned_count": 0
+    },
+    "flyback": {
+      "declared": 44,
+      "placed": 46,
+      "wired": 44,
+      "exact": 44,
+      "scope_match": 44,
+      "unmentioned_count": 2
+    }
+  }
+}

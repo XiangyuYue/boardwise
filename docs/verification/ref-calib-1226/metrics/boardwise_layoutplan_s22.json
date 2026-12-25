@@ -1,0 +1,1278 @@
+{
+  "ldo": {
+    "bareCli": {
+      "mentionedPinsTotal": 10,
+      "pinsWithIncidentWireSegment": 10,
+      "pinsWithLabelAnchorAtPinTip": 0,
+      "pinsWithFlagAnchorAtPinTip": 0,
+      "pinsWithNoWireNoLabelFlagAtTip": 0,
+      "s22OverWireTouchingPins": {
+        "pass": 3,
+        "fail": 7
+      },
+      "violationsSample": [
+        {
+          "pin": "C1.1",
+          "outDir": [
+            0.0,
+            1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 90.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "VCC_5V"
+            }
+          ]
+        },
+        {
+          "pin": "C1.2",
+          "outDir": [
+            -0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 120.0,
+              "dot": 1.0,
+              "ok": true,
+              "segNet": "GND"
+            },
+            {
+              "mode": "fromOtherEnd",
+              "len": 10.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "GND"
+            }
+          ]
+        },
+        {
+          "pin": "C2.1",
+          "outDir": [
+            0.0,
+            1.0
+          ],
+          "incident": [
+            {
+              "mode": "interiorPassThrough",
+              "len": 25.0,
+              "cross": 1.0,
+              "ok": false,
+              "segNet": "VCC_3V3"
+            }
+          ]
+        },
+        {
+          "pin": "R1.1",
+          "outDir": [
+            0.0,
+            1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 85.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "VCC_3V3"
+            }
+          ]
+        },
+        {
+          "pin": "R1.2",
+          "outDir": [
+            -0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromOtherEnd",
+              "len": 210.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "GND"
+            },
+            {
+              "mode": "fromEnd",
+              "len": 25.0,
+              "dot": 1.0,
+              "ok": true,
+              "segNet": "GND"
+            }
+          ]
+        },
+        {
+          "pin": "U1.3",
+          "outDir": [
+            0.0,
+            1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromOtherEnd",
+              "len": 90.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "VCC_5V"
+            }
+          ]
+        },
+        {
+          "pin": "U1.4",
+          "outDir": [
+            -0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 25.0,
+              "dot": -0.0,
+              "ok": false,
+              "segNet": "VCC_3V3"
+            }
+          ]
+        }
+      ]
+    },
+    "declaredOverlay": {
+      "mentionedPinsTotal": 10,
+      "pinsWithIncidentWireSegment": 10,
+      "pinsWithLabelAnchorAtPinTip": 0,
+      "pinsWithFlagAnchorAtPinTip": 0,
+      "pinsWithNoWireNoLabelFlagAtTip": 0,
+      "s22OverWireTouchingPins": {
+        "pass": 4,
+        "fail": 6
+      },
+      "violationsSample": [
+        {
+          "pin": "C1.1",
+          "outDir": [
+            0.0,
+            1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 60.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "VCC_5V"
+            }
+          ]
+        },
+        {
+          "pin": "C2.2",
+          "outDir": [
+            -0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 5.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "GND"
+            },
+            {
+              "mode": "fromEnd",
+              "len": 30.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "GND"
+            }
+          ]
+        },
+        {
+          "pin": "R1.1",
+          "outDir": [
+            0.0,
+            1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 10.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "VCC_3V3"
+            }
+          ]
+        },
+        {
+          "pin": "R1.2",
+          "outDir": [
+            -0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromOtherEnd",
+              "len": 170.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "GND"
+            }
+          ]
+        },
+        {
+          "pin": "U1.1",
+          "outDir": [
+            -1.0,
+            -0.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 45.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "GND"
+            }
+          ]
+        },
+        {
+          "pin": "U1.4",
+          "outDir": [
+            1.0,
+            0.0
+          ],
+          "incident": [
+            {
+              "mode": "fromOtherEnd",
+              "len": 15.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "VCC_3V3"
+            },
+            {
+              "mode": "fromEnd",
+              "len": 30.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "VCC_3V3"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "mcu": {
+    "bareCli": {
+      "mentionedPinsTotal": 26,
+      "pinsWithIncidentWireSegment": 26,
+      "pinsWithLabelAnchorAtPinTip": 0,
+      "pinsWithFlagAnchorAtPinTip": 0,
+      "pinsWithNoWireNoLabelFlagAtTip": 0,
+      "s22OverWireTouchingPins": {
+        "pass": 10,
+        "fail": 16
+      },
+      "violationsSample": [
+        {
+          "pin": "C1.1",
+          "outDir": [
+            0.0,
+            1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 60.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "VCC_3V3"
+            },
+            {
+              "mode": "fromOtherEnd",
+              "len": 60.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "VCC_3V3"
+            }
+          ]
+        },
+        {
+          "pin": "C1.2",
+          "outDir": [
+            -0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "interiorPassThrough",
+              "len": 290.0,
+              "cross": 1.0,
+              "ok": false,
+              "segNet": "GND"
+            }
+          ]
+        },
+        {
+          "pin": "C2.1",
+          "outDir": [
+            0.0,
+            1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 60.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "VCC_3V3"
+            },
+            {
+              "mode": "fromOtherEnd",
+              "len": 60.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "VCC_3V3"
+            }
+          ]
+        },
+        {
+          "pin": "C2.2",
+          "outDir": [
+            -0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "interiorPassThrough",
+              "len": 290.0,
+              "cross": 1.0,
+              "ok": false,
+              "segNet": "GND"
+            }
+          ]
+        },
+        {
+          "pin": "C3.1",
+          "outDir": [
+            0.0,
+            1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 60.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "VCC_3V3"
+            },
+            {
+              "mode": "fromOtherEnd",
+              "len": 60.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "VCC_3V3"
+            }
+          ]
+        },
+        {
+          "pin": "C3.2",
+          "outDir": [
+            -0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "interiorPassThrough",
+              "len": 290.0,
+              "cross": 1.0,
+              "ok": false,
+              "segNet": "GND"
+            }
+          ]
+        },
+        {
+          "pin": "C4.1",
+          "outDir": [
+            0.0,
+            1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 50.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "VCC_3V3"
+            },
+            {
+              "mode": "fromOtherEnd",
+              "len": 60.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "VCC_3V3"
+            }
+          ]
+        },
+        {
+          "pin": "C4.2",
+          "outDir": [
+            -0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "interiorPassThrough",
+              "len": 290.0,
+              "cross": 1.0,
+              "ok": false,
+              "segNet": "GND"
+            }
+          ]
+        },
+        {
+          "pin": "C5.1",
+          "outDir": [
+            0.0,
+            1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 170.0,
+              "dot": 1.0,
+              "ok": true,
+              "segNet": "VCC_3V3"
+            },
+            {
+              "mode": "fromOtherEnd",
+              "len": 50.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "VCC_3V3"
+            }
+          ]
+        },
+        {
+          "pin": "C5.2",
+          "outDir": [
+            -0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 5.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "GND"
+            }
+          ]
+        }
+      ]
+    },
+    "declaredOverlay": {
+      "mentionedPinsTotal": 26,
+      "pinsWithIncidentWireSegment": 26,
+      "pinsWithLabelAnchorAtPinTip": 0,
+      "pinsWithFlagAnchorAtPinTip": 0,
+      "pinsWithNoWireNoLabelFlagAtTip": 0,
+      "s22OverWireTouchingPins": {
+        "pass": 17,
+        "fail": 9
+      },
+      "violationsSample": [
+        {
+          "pin": "C1.2",
+          "outDir": [
+            -0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 25.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "GND"
+            }
+          ]
+        },
+        {
+          "pin": "C2.2",
+          "outDir": [
+            -0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 35.0,
+              "dot": -0.0,
+              "ok": false,
+              "segNet": "GND"
+            }
+          ]
+        },
+        {
+          "pin": "C3.2",
+          "outDir": [
+            -0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 60.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "GND"
+            }
+          ]
+        },
+        {
+          "pin": "C4.2",
+          "outDir": [
+            -0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 10.0,
+              "dot": 1.0,
+              "ok": true,
+              "segNet": "GND"
+            },
+            {
+              "mode": "fromOtherEnd",
+              "len": 60.0,
+              "dot": -0.0,
+              "ok": false,
+              "segNet": "GND"
+            }
+          ]
+        },
+        {
+          "pin": "C5.2",
+          "outDir": [
+            -0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 5.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "GND"
+            },
+            {
+              "mode": "fromOtherEnd",
+              "len": 50.0,
+              "dot": -0.0,
+              "ok": false,
+              "segNet": "GND"
+            }
+          ]
+        },
+        {
+          "pin": "C6.1",
+          "outDir": [
+            0.0,
+            1.0
+          ],
+          "incident": [
+            {
+              "mode": "interiorPassThrough",
+              "len": 115.0,
+              "cross": 1.0,
+              "ok": false,
+              "segNet": "NRST_N"
+            }
+          ]
+        },
+        {
+          "pin": "C6.2",
+          "outDir": [
+            -0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 25.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "GND"
+            },
+            {
+              "mode": "fromOtherEnd",
+              "len": 25.0,
+              "dot": -0.0,
+              "ok": false,
+              "segNet": "GND"
+            }
+          ]
+        },
+        {
+          "pin": "R1.2",
+          "outDir": [
+            -0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 115.0,
+              "dot": -0.0,
+              "ok": false,
+              "segNet": "NRST_N"
+            }
+          ]
+        },
+        {
+          "pin": "U1.32",
+          "outDir": [
+            -1.0,
+            0.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 30.0,
+              "dot": -0.0,
+              "ok": false,
+              "segNet": "VCC_3V3"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "opto_common": {
+    "bareCli": {
+      "mentionedPinsTotal": 12,
+      "pinsWithIncidentWireSegment": 6,
+      "pinsWithLabelAnchorAtPinTip": 6,
+      "pinsWithFlagAnchorAtPinTip": 0,
+      "pinsWithNoWireNoLabelFlagAtTip": 0,
+      "s22OverWireTouchingPins": {
+        "pass": 2,
+        "fail": 4
+      },
+      "violationsSample": [
+        {
+          "pin": "R1.2",
+          "outDir": [
+            1.0,
+            0.0
+          ],
+          "incident": [
+            {
+              "mode": "fromOtherEnd",
+              "len": 20.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "AN"
+            }
+          ]
+        },
+        {
+          "pin": "R3.2",
+          "outDir": [
+            -0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 180.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "GND"
+            },
+            {
+              "mode": "fromEnd",
+              "len": 25.0,
+              "dot": 1.0,
+              "ok": true,
+              "segNet": "GND"
+            }
+          ]
+        },
+        {
+          "pin": "U1.2",
+          "outDir": [
+            -1.0,
+            0.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 20.0,
+              "dot": -0.0,
+              "ok": false,
+              "segNet": "GND"
+            }
+          ]
+        },
+        {
+          "pin": "U1.3",
+          "outDir": [
+            1.0,
+            0.0
+          ],
+          "incident": [
+            {
+              "mode": "fromOtherEnd",
+              "len": 20.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "GND"
+            }
+          ]
+        }
+      ]
+    },
+    "declaredOverlay": {
+      "mentionedPinsTotal": 12,
+      "pinsWithIncidentWireSegment": 7,
+      "pinsWithLabelAnchorAtPinTip": 5,
+      "pinsWithFlagAnchorAtPinTip": 0,
+      "pinsWithNoWireNoLabelFlagAtTip": 0,
+      "s22OverWireTouchingPins": {
+        "pass": 5,
+        "fail": 2
+      },
+      "violationsSample": [
+        {
+          "pin": "R1.2",
+          "outDir": [
+            1.0,
+            0.0
+          ],
+          "incident": [
+            {
+              "mode": "fromOtherEnd",
+              "len": 5.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "AN"
+            }
+          ]
+        },
+        {
+          "pin": "R3.2",
+          "outDir": [
+            -0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 155.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "GND"
+            },
+            {
+              "mode": "fromEnd",
+              "len": 25.0,
+              "dot": 1.0,
+              "ok": true,
+              "segNet": "GND"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "opto_iso": {
+    "bareCli": {
+      "mentionedPinsTotal": 14,
+      "pinsWithIncidentWireSegment": 14,
+      "pinsWithLabelAnchorAtPinTip": 0,
+      "pinsWithFlagAnchorAtPinTip": 0,
+      "pinsWithNoWireNoLabelFlagAtTip": 0,
+      "s22OverWireTouchingPins": {
+        "pass": 14,
+        "fail": 0
+      },
+      "violationsSample": []
+    },
+    "declaredOverlay": {
+      "mentionedPinsTotal": 14,
+      "pinsWithIncidentWireSegment": 14,
+      "pinsWithLabelAnchorAtPinTip": 0,
+      "pinsWithFlagAnchorAtPinTip": 0,
+      "pinsWithNoWireNoLabelFlagAtTip": 0,
+      "s22OverWireTouchingPins": {
+        "pass": 14,
+        "fail": 0
+      },
+      "violationsSample": []
+    }
+  },
+  "flyback": {
+    "bareCli": {
+      "mentionedPinsTotal": 44,
+      "pinsWithIncidentWireSegment": 44,
+      "pinsWithLabelAnchorAtPinTip": 0,
+      "pinsWithFlagAnchorAtPinTip": 0,
+      "pinsWithNoWireNoLabelFlagAtTip": 0,
+      "s22OverWireTouchingPins": {
+        "pass": 27,
+        "fail": 17
+      },
+      "violationsSample": [
+        {
+          "pin": "C11.1",
+          "outDir": [
+            0.0,
+            1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromOtherEnd",
+              "len": 40.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "SEC_12V"
+            },
+            {
+              "mode": "fromEnd",
+              "len": 85.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "SEC_12V"
+            }
+          ]
+        },
+        {
+          "pin": "C11.2",
+          "outDir": [
+            0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromOtherEnd",
+              "len": 100.0,
+              "dot": -0.0,
+              "ok": false,
+              "segNet": "SEC_GND"
+            },
+            {
+              "mode": "fromEnd",
+              "len": 85.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "SEC_GND"
+            }
+          ]
+        },
+        {
+          "pin": "C13.1",
+          "outDir": [
+            0.0,
+            1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromOtherEnd",
+              "len": 85.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "SEC_12V"
+            },
+            {
+              "mode": "fromEnd",
+              "len": 32.5,
+              "dot": 1.0,
+              "ok": true,
+              "segNet": "SEC_12V"
+            }
+          ]
+        },
+        {
+          "pin": "C13.2",
+          "outDir": [
+            -0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromOtherEnd",
+              "len": 85.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "SEC_GND"
+            },
+            {
+              "mode": "fromEnd",
+              "len": 10.0,
+              "dot": -0.0,
+              "ok": false,
+              "segNet": "SEC_GND"
+            }
+          ]
+        },
+        {
+          "pin": "Q1.2",
+          "outDir": [
+            0.0,
+            1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromOtherEnd",
+              "len": 55.0,
+              "dot": 1.0,
+              "ok": true,
+              "segNet": "SW"
+            },
+            {
+              "mode": "fromEnd",
+              "len": 30.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "SW"
+            }
+          ]
+        },
+        {
+          "pin": "R5.1",
+          "outDir": [
+            0.0,
+            1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromOtherEnd",
+              "len": 5.0,
+              "dot": 1.0,
+              "ok": true,
+              "segNet": "SRC"
+            },
+            {
+              "mode": "fromEnd",
+              "len": 30.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "SRC"
+            }
+          ]
+        },
+        {
+          "pin": "R5.2",
+          "outDir": [
+            -0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 415.0,
+              "dot": -0.0,
+              "ok": false,
+              "segNet": "PGND"
+            },
+            {
+              "mode": "fromEnd",
+              "len": 30.0,
+              "dot": 1.0,
+              "ok": true,
+              "segNet": "PGND"
+            }
+          ]
+        },
+        {
+          "pin": "R8.2",
+          "outDir": [
+            -1.0,
+            0.0
+          ],
+          "incident": [
+            {
+              "mode": "fromOtherEnd",
+              "len": 130.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "SEC_GND"
+            }
+          ]
+        },
+        {
+          "pin": "R9.1",
+          "outDir": [
+            -1.0,
+            0.0
+          ],
+          "incident": [
+            {
+              "mode": "fromOtherEnd",
+              "len": 92.5,
+              "dot": -0.0,
+              "ok": false,
+              "segNet": "SEC_12V"
+            },
+            {
+              "mode": "fromEnd",
+              "len": 85.0,
+              "dot": 1.0,
+              "ok": true,
+              "segNet": "SEC_12V"
+            }
+          ]
+        },
+        {
+          "pin": "U4.2",
+          "outDir": [
+            -0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromOtherEnd",
+              "len": 132.5,
+              "dot": -0.0,
+              "ok": false,
+              "segNet": "LED_K"
+            }
+          ]
+        }
+      ]
+    },
+    "declaredOverlay": {
+      "mentionedPinsTotal": 44,
+      "pinsWithIncidentWireSegment": 44,
+      "pinsWithLabelAnchorAtPinTip": 0,
+      "pinsWithFlagAnchorAtPinTip": 0,
+      "pinsWithNoWireNoLabelFlagAtTip": 0,
+      "s22OverWireTouchingPins": {
+        "pass": 27,
+        "fail": 17
+      },
+      "violationsSample": [
+        {
+          "pin": "C11.1",
+          "outDir": [
+            0.0,
+            1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromOtherEnd",
+              "len": 40.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "SEC_12V"
+            },
+            {
+              "mode": "fromEnd",
+              "len": 85.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "SEC_12V"
+            }
+          ]
+        },
+        {
+          "pin": "C11.2",
+          "outDir": [
+            0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromOtherEnd",
+              "len": 100.0,
+              "dot": -0.0,
+              "ok": false,
+              "segNet": "SEC_GND"
+            },
+            {
+              "mode": "fromEnd",
+              "len": 85.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "SEC_GND"
+            }
+          ]
+        },
+        {
+          "pin": "C13.1",
+          "outDir": [
+            0.0,
+            1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromOtherEnd",
+              "len": 85.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "SEC_12V"
+            },
+            {
+              "mode": "fromEnd",
+              "len": 32.5,
+              "dot": 1.0,
+              "ok": true,
+              "segNet": "SEC_12V"
+            }
+          ]
+        },
+        {
+          "pin": "C13.2",
+          "outDir": [
+            -0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromOtherEnd",
+              "len": 85.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "SEC_GND"
+            },
+            {
+              "mode": "fromEnd",
+              "len": 10.0,
+              "dot": -0.0,
+              "ok": false,
+              "segNet": "SEC_GND"
+            }
+          ]
+        },
+        {
+          "pin": "Q1.2",
+          "outDir": [
+            0.0,
+            1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromOtherEnd",
+              "len": 55.0,
+              "dot": 1.0,
+              "ok": true,
+              "segNet": "SW"
+            },
+            {
+              "mode": "fromEnd",
+              "len": 30.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "SW"
+            }
+          ]
+        },
+        {
+          "pin": "R5.1",
+          "outDir": [
+            0.0,
+            1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromOtherEnd",
+              "len": 5.0,
+              "dot": 1.0,
+              "ok": true,
+              "segNet": "SRC"
+            },
+            {
+              "mode": "fromEnd",
+              "len": 30.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "SRC"
+            }
+          ]
+        },
+        {
+          "pin": "R5.2",
+          "outDir": [
+            -0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromEnd",
+              "len": 415.0,
+              "dot": -0.0,
+              "ok": false,
+              "segNet": "PGND"
+            },
+            {
+              "mode": "fromEnd",
+              "len": 30.0,
+              "dot": 1.0,
+              "ok": true,
+              "segNet": "PGND"
+            }
+          ]
+        },
+        {
+          "pin": "R8.2",
+          "outDir": [
+            -1.0,
+            0.0
+          ],
+          "incident": [
+            {
+              "mode": "fromOtherEnd",
+              "len": 130.0,
+              "dot": 0.0,
+              "ok": false,
+              "segNet": "SEC_GND"
+            }
+          ]
+        },
+        {
+          "pin": "R9.1",
+          "outDir": [
+            -1.0,
+            0.0
+          ],
+          "incident": [
+            {
+              "mode": "fromOtherEnd",
+              "len": 92.5,
+              "dot": -0.0,
+              "ok": false,
+              "segNet": "SEC_12V"
+            },
+            {
+              "mode": "fromEnd",
+              "len": 85.0,
+              "dot": 1.0,
+              "ok": true,
+              "segNet": "SEC_12V"
+            }
+          ]
+        },
+        {
+          "pin": "U4.2",
+          "outDir": [
+            -0.0,
+            -1.0
+          ],
+          "incident": [
+            {
+              "mode": "fromOtherEnd",
+              "len": 132.5,
+              "dot": -0.0,
+              "ok": false,
+              "segNet": "LED_K"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

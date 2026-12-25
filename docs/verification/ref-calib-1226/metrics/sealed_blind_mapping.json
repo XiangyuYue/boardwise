@@ -1,0 +1,79 @@
+{
+  "note": "SEALED mapping — critic A must NOT read until blind visual-first-notes.md written, hashed and receipt recorded.",
+  "cases": {
+    "S1": {
+      "A": {
+        "originKind": "ref_pages_software_render",
+        "originalPath": "docs\\verification\\ref-calib-1226\\renders\\ldo__pages_erc__ldo__pages_erc__render.png",
+        "blindCopyPath": ".tmp_ref_calib\\blind03\\S1_A.png",
+        "sha256": "c722048a4a0d052f889715cb894fc750ae8edcd168946000e568acdeb8a2349b"
+      },
+      "B": {
+        "originKind": "bw_aux_compile_offline_preview",
+        "originalPath": "docs\\verification\\ref-calib-1226\\renders\\bw_aux_ldo__cand1_offline_preview.png",
+        "blindCopyPath": ".tmp_ref_calib\\blind03\\S1_B.png",
+        "sha256": "780aeb0f4047e00d68f04ad16bbfb4cfeefc643762f95ae79dc1969760926ca1"
+      }
+    },
+    "S2": {
+      "A": {
+        "originKind": "ref_pages_software_render",
+        "originalPath": "docs\\verification\\ref-calib-1226\\renders\\mcu__pages_erc__mcu__pages_erc__render.png",
+        "blindCopyPath": ".tmp_ref_calib\\blind03\\S2_A.png",
+        "sha256": "e770dc48046a26a451d56967cd59a1e0f600059c054f47225e4c0bc4d2e25c6c"
+      },
+      "B": {
+        "originKind": "bw_aux_compile_offline_preview",
+        "originalPath": "docs\\verification\\ref-calib-1226\\renders\\bw_aux_mcu__cand1_offline_preview.png",
+        "blindCopyPath": ".tmp_ref_calib\\blind03\\S2_B.png",
+        "sha256": "74627ea5b93249665aa118b5eac1f12c5e5e7c126e1c8c73f43d7ac1153d4ddb"
+      }
+    },
+    "S3": {
+      "A": {
+        "originKind": "ref_pages_software_render",
+        "originalPath": "docs\\verification\\ref-calib-1226\\renders\\opto_common__pages_erc__opto_common__pages_erc__render.png",
+        "blindCopyPath": ".tmp_ref_calib\\blind03\\S3_A.png",
+        "sha256": "184516d6628786c3c86df337bd11351ddd3bfa63cde0d687e9fbe0a017581a70"
+      },
+      "B": {
+        "originKind": "bw_aux_compile_offline_preview",
+        "originalPath": "docs\\verification\\ref-calib-1226\\renders\\bw_aux_opto_common__cand1_offline_preview.png",
+        "blindCopyPath": ".tmp_ref_calib\\blind03\\S3_B.png",
+        "sha256": "586521381e37c7420f1f7859522d26da3b4decc81ef4d2ce1f45876135656f5c"
+      }
+    },
+    "S4": {
+      "A": {
+        "originKind": "ref_pages_software_render",
+        "originalPath": "docs\\verification\\ref-calib-1226\\renders\\opto_iso__pages_erc__opto_iso__pages_erc__render.png",
+        "blindCopyPath": ".tmp_ref_calib\\blind03\\S4_A.png",
+        "sha256": "27b4355fcc21e4845b2afdcb23fd39dc50fa3a4f5123d0ecf561eca9f3437106"
+      },
+      "B": {
+        "originKind": "bw_aux_compile_offline_preview",
+        "originalPath": "docs\\verification\\ref-calib-1226\\renders\\bw_aux_opto_iso__cand1_offline_preview.png",
+        "blindCopyPath": ".tmp_ref_calib\\blind03\\S4_B.png",
+        "sha256": "b1d104c1d31cd06fa0cca13a97ab6b4618662e70c0b439c0697a8f26fba89ea4"
+      }
+    },
+    "S5": {
+      "A": {
+        "originKind": "bw_aux_compile_offline_preview",
+        "originalPath": "docs\\verification\\ref-calib-1226\\renders\\bw_aux_flyback__cand1_offline_preview.png",
+        "blindCopyPath": ".tmp_ref_calib\\blind03\\S5_A.png",
+        "sha256": "525acdd2327f671f22d0816593917960283b40bdef402c71b5c07f7202af540c"
+      },
+      "B": {
+        "originKind": "ref_pages_software_render",
+        "originalPath": "docs\\verification\\ref-calib-1226\\renders\\flyback__pages_erc__flyback__pages_erc__render.png",
+        "blindCopyPath": ".tmp_ref_calib\\blind03\\S5_B.png",
+        "sha256": "48c3cc5375ad9be1707a01401b432cb766d3698fbd2023c487a9997bc63ea22e"
+      }
+    }
+  },
+  "postUnblindExtra": {
+    "flyback_dq_render": "docs\\verification\\ref-calib-1226\\renders\\flyback__pages_dq_erc__flyback__pages_dq_erc__render.png",
+    "flyback_dq_role": "flyback isolated lib designator-prefix metadata control arm (not part of blind pair)"
+  }
+}

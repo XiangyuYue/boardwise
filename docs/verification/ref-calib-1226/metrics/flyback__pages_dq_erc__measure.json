@@ -1,0 +1,709 @@
+{
+  "pageCount": 1,
+  "pages": [
+    {
+      "file": "E:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\pages_dq_erc\\sch\\Schematic1\\P1.esch2",
+      "pageIdx": 0,
+      "pageBox": [
+        0.0,
+        0.0,
+        1170.0,
+        825.0
+      ],
+      "titleBlock": [
+        460.0,
+        10.0,
+        1160.0,
+        190.0
+      ],
+      "partCount": 19,
+      "flagCount": 18,
+      "lineCount": 55,
+      "wireGroupCount": 52,
+      "hiddenDesignatorCount": 0,
+      "hiddenValueCount": 0,
+      "partsWithBothTextsVisible": 19,
+      "designatorValueSameRowCount": 4,
+      "visibleNetLabelCount": 19,
+      "hiddenNetAttrCount": 33,
+      "visibleFlagInconsistencyCount": 0,
+      "blockRects": [
+        [
+          30,
+          560,
+          1070,
+          800
+        ],
+        [
+          30,
+          420,
+          610,
+          540
+        ],
+        [
+          630,
+          410,
+          930,
+          540
+        ],
+        [
+          30,
+          270,
+          320,
+          400
+        ]
+      ],
+      "blockTitles": [
+        {
+          "x": 40,
+          "y": 780,
+          "value": "bridge: power_stage",
+          "fs": 12,
+          "align": null
+        },
+        {
+          "x": 40,
+          "y": 520,
+          "value": "primary: clamp",
+          "fs": 12,
+          "align": null
+        },
+        {
+          "x": 640,
+          "y": 520,
+          "value": "control: sense",
+          "fs": 12,
+          "align": null
+        },
+        {
+          "x": 40,
+          "y": 380,
+          "value": "control: compensation",
+          "fs": 12,
+          "align": null
+        }
+      ]
+    }
+  ],
+  "partsOnPageRefs": [
+    "C10",
+    "C11",
+    "C13",
+    "C5",
+    "C6",
+    "D1",
+    "D3",
+    "Q1",
+    "R10",
+    "R15",
+    "R3",
+    "R4",
+    "R5",
+    "R7",
+    "R8",
+    "R9",
+    "T1",
+    "U4",
+    "U5"
+  ],
+  "sourceRefsMissingOnPage": [],
+  "extraRefsOnPage": [],
+  "expectedPinCount": 44,
+  "symbolPinTotalCount": 46,
+  "unmentionedPinCount": 2,
+  "missingExpectedPinsOnSymbol": [],
+  "explicitNcCount": 0,
+  "partitionExactGlobal": true,
+  "expectedNetCount": 16,
+  "exactElectricalNetCount": 16,
+  "exactCopperOnlyNetCount": 5,
+  "shortedNetPairsCount": 0,
+  "shortedNetPairs": [],
+  "mentionedPinsWithPhysicalWireOrFlagTouch": 44,
+  "unmentionedPinsWithWire": 0,
+  "unmentionedPinsTiedToMentionedNet": 0,
+  "unmentionedPinsTiedTogether": 0,
+  "perNet": {
+    "HVDC": {
+      "class": "power",
+      "expectedCount": 3,
+      "electricalGroupCountForMembers": 1,
+      "physicalClusterCountForMembers": 3,
+      "maxOwnMembersInOneCopperCluster": 1,
+      "maxTotalPinsInThatCopperCluster": 1,
+      "copperOwnTraceRatio": 0.3333333333333333,
+      "missingPinsElectrical": [],
+      "extraPinsElectrical": [],
+      "missingPinsOnPage": [],
+      "exactElectrical": true,
+      "exactCopperOnly": false,
+      "flagsPlacedOnNetPageTotal": 3,
+      "visibleLabelsOfNetPageTotal": 0,
+      "memberPinsOnPhysicalClusterWithOwnFlag": 3,
+      "memberPinsOnLabelOnlyPhysicalClusterNoOwnFlag": 0
+    },
+    "PGND": {
+      "class": "gnd",
+      "expectedCount": 5,
+      "electricalGroupCountForMembers": 1,
+      "physicalClusterCountForMembers": 5,
+      "maxOwnMembersInOneCopperCluster": 1,
+      "maxTotalPinsInThatCopperCluster": 1,
+      "copperOwnTraceRatio": 0.2,
+      "missingPinsElectrical": [],
+      "extraPinsElectrical": [],
+      "missingPinsOnPage": [],
+      "exactElectrical": true,
+      "exactCopperOnly": false,
+      "flagsPlacedOnNetPageTotal": 5,
+      "visibleLabelsOfNetPageTotal": 0,
+      "memberPinsOnPhysicalClusterWithOwnFlag": 5,
+      "memberPinsOnLabelOnlyPhysicalClusterNoOwnFlag": 0
+    },
+    "SW": {
+      "class": "signal",
+      "expectedCount": 3,
+      "electricalGroupCountForMembers": 1,
+      "physicalClusterCountForMembers": 3,
+      "maxOwnMembersInOneCopperCluster": 1,
+      "maxTotalPinsInThatCopperCluster": 1,
+      "copperOwnTraceRatio": 0.3333333333333333,
+      "missingPinsElectrical": [],
+      "extraPinsElectrical": [],
+      "missingPinsOnPage": [],
+      "exactElectrical": true,
+      "exactCopperOnly": false,
+      "flagsPlacedOnNetPageTotal": 0,
+      "visibleLabelsOfNetPageTotal": 3,
+      "memberPinsOnPhysicalClusterWithOwnFlag": 0,
+      "memberPinsOnLabelOnlyPhysicalClusterNoOwnFlag": 3
+    },
+    "CLAMP": {
+      "class": "signal",
+      "expectedCount": 3,
+      "electricalGroupCountForMembers": 1,
+      "physicalClusterCountForMembers": 3,
+      "maxOwnMembersInOneCopperCluster": 1,
+      "maxTotalPinsInThatCopperCluster": 1,
+      "copperOwnTraceRatio": 0.3333333333333333,
+      "missingPinsElectrical": [],
+      "extraPinsElectrical": [],
+      "missingPinsOnPage": [],
+      "exactElectrical": true,
+      "exactCopperOnly": false,
+      "flagsPlacedOnNetPageTotal": 0,
+      "visibleLabelsOfNetPageTotal": 3,
+      "memberPinsOnPhysicalClusterWithOwnFlag": 0,
+      "memberPinsOnLabelOnlyPhysicalClusterNoOwnFlag": 3
+    },
+    "CLAMP_B": {
+      "class": "signal",
+      "expectedCount": 2,
+      "electricalGroupCountForMembers": 1,
+      "physicalClusterCountForMembers": 2,
+      "maxOwnMembersInOneCopperCluster": 1,
+      "maxTotalPinsInThatCopperCluster": 1,
+      "copperOwnTraceRatio": 0.5,
+      "missingPinsElectrical": [],
+      "extraPinsElectrical": [],
+      "missingPinsOnPage": [],
+      "exactElectrical": true,
+      "exactCopperOnly": false,
+      "flagsPlacedOnNetPageTotal": 0,
+      "visibleLabelsOfNetPageTotal": 2,
+      "memberPinsOnPhysicalClusterWithOwnFlag": 0,
+      "memberPinsOnLabelOnlyPhysicalClusterNoOwnFlag": 2
+    },
+    "SRC": {
+      "class": "signal",
+      "expectedCount": 3,
+      "electricalGroupCountForMembers": 1,
+      "physicalClusterCountForMembers": 3,
+      "maxOwnMembersInOneCopperCluster": 1,
+      "maxTotalPinsInThatCopperCluster": 1,
+      "copperOwnTraceRatio": 0.3333333333333333,
+      "missingPinsElectrical": [],
+      "extraPinsElectrical": [],
+      "missingPinsOnPage": [],
+      "exactElectrical": true,
+      "exactCopperOnly": false,
+      "flagsPlacedOnNetPageTotal": 0,
+      "visibleLabelsOfNetPageTotal": 3,
+      "memberPinsOnPhysicalClusterWithOwnFlag": 0,
+      "memberPinsOnLabelOnlyPhysicalClusterNoOwnFlag": 3
+    },
+    "CS_FILT": {
+      "class": "signal",
+      "expectedCount": 2,
+      "electricalGroupCountForMembers": 1,
+      "physicalClusterCountForMembers": 2,
+      "maxOwnMembersInOneCopperCluster": 1,
+      "maxTotalPinsInThatCopperCluster": 1,
+      "copperOwnTraceRatio": 0.5,
+      "missingPinsElectrical": [],
+      "extraPinsElectrical": [],
+      "missingPinsOnPage": [],
+      "exactElectrical": true,
+      "exactCopperOnly": false,
+      "flagsPlacedOnNetPageTotal": 0,
+      "visibleLabelsOfNetPageTotal": 2,
+      "memberPinsOnPhysicalClusterWithOwnFlag": 0,
+      "memberPinsOnLabelOnlyPhysicalClusterNoOwnFlag": 2
+    },
+    "GATE": {
+      "class": "signal",
+      "expectedCount": 1,
+      "electricalGroupCountForMembers": 1,
+      "physicalClusterCountForMembers": 1,
+      "maxOwnMembersInOneCopperCluster": 1,
+      "maxTotalPinsInThatCopperCluster": 1,
+      "copperOwnTraceRatio": 1.0,
+      "missingPinsElectrical": [],
+      "extraPinsElectrical": [],
+      "missingPinsOnPage": [],
+      "exactElectrical": true,
+      "exactCopperOnly": true,
+      "flagsPlacedOnNetPageTotal": 0,
+      "visibleLabelsOfNetPageTotal": 1,
+      "memberPinsOnPhysicalClusterWithOwnFlag": 0,
+      "memberPinsOnLabelOnlyPhysicalClusterNoOwnFlag": 1
+    },
+    "VFB_NF": {
+      "class": "signal",
+      "expectedCount": 1,
+      "electricalGroupCountForMembers": 1,
+      "physicalClusterCountForMembers": 1,
+      "maxOwnMembersInOneCopperCluster": 1,
+      "maxTotalPinsInThatCopperCluster": 1,
+      "copperOwnTraceRatio": 1.0,
+      "missingPinsElectrical": [],
+      "extraPinsElectrical": [],
+      "missingPinsOnPage": [],
+      "exactElectrical": true,
+      "exactCopperOnly": true,
+      "flagsPlacedOnNetPageTotal": 0,
+      "visibleLabelsOfNetPageTotal": 1,
+      "memberPinsOnPhysicalClusterWithOwnFlag": 0,
+      "memberPinsOnLabelOnlyPhysicalClusterNoOwnFlag": 1
+    },
+    "COMP": {
+      "class": "signal",
+      "expectedCount": 2,
+      "electricalGroupCountForMembers": 1,
+      "physicalClusterCountForMembers": 2,
+      "maxOwnMembersInOneCopperCluster": 1,
+      "maxTotalPinsInThatCopperCluster": 1,
+      "copperOwnTraceRatio": 0.5,
+      "missingPinsElectrical": [],
+      "extraPinsElectrical": [],
+      "missingPinsOnPage": [],
+      "exactElectrical": true,
+      "exactCopperOnly": false,
+      "flagsPlacedOnNetPageTotal": 0,
+      "visibleLabelsOfNetPageTotal": 2,
+      "memberPinsOnPhysicalClusterWithOwnFlag": 0,
+      "memberPinsOnLabelOnlyPhysicalClusterNoOwnFlag": 2
+    },
+    "SEC_SW": {
+      "class": "signal",
+      "expectedCount": 2,
+      "electricalGroupCountForMembers": 1,
+      "physicalClusterCountForMembers": 1,
+      "maxOwnMembersInOneCopperCluster": 2,
+      "maxTotalPinsInThatCopperCluster": 2,
+      "copperOwnTraceRatio": 1.0,
+      "missingPinsElectrical": [],
+      "extraPinsElectrical": [],
+      "missingPinsOnPage": [],
+      "exactElectrical": true,
+      "exactCopperOnly": true,
+      "flagsPlacedOnNetPageTotal": 0,
+      "visibleLabelsOfNetPageTotal": 0,
+      "memberPinsOnPhysicalClusterWithOwnFlag": 0,
+      "memberPinsOnLabelOnlyPhysicalClusterNoOwnFlag": 0
+    },
+    "SEC_12V": {
+      "class": "power",
+      "expectedCount": 5,
+      "electricalGroupCountForMembers": 1,
+      "physicalClusterCountForMembers": 5,
+      "maxOwnMembersInOneCopperCluster": 1,
+      "maxTotalPinsInThatCopperCluster": 1,
+      "copperOwnTraceRatio": 0.2,
+      "missingPinsElectrical": [],
+      "extraPinsElectrical": [],
+      "missingPinsOnPage": [],
+      "exactElectrical": true,
+      "exactCopperOnly": false,
+      "flagsPlacedOnNetPageTotal": 5,
+      "visibleLabelsOfNetPageTotal": 0,
+      "memberPinsOnPhysicalClusterWithOwnFlag": 5,
+      "memberPinsOnLabelOnlyPhysicalClusterNoOwnFlag": 0
+    },
+    "SEC_GND": {
+      "class": "gnd",
+      "expectedCount": 5,
+      "electricalGroupCountForMembers": 1,
+      "physicalClusterCountForMembers": 5,
+      "maxOwnMembersInOneCopperCluster": 1,
+      "maxTotalPinsInThatCopperCluster": 1,
+      "copperOwnTraceRatio": 0.2,
+      "missingPinsElectrical": [],
+      "extraPinsElectrical": [],
+      "missingPinsOnPage": [],
+      "exactElectrical": true,
+      "exactCopperOnly": false,
+      "flagsPlacedOnNetPageTotal": 5,
+      "visibleLabelsOfNetPageTotal": 0,
+      "memberPinsOnPhysicalClusterWithOwnFlag": 5,
+      "memberPinsOnLabelOnlyPhysicalClusterNoOwnFlag": 0
+    },
+    "FB_SENSE": {
+      "class": "signal",
+      "expectedCount": 3,
+      "electricalGroupCountForMembers": 1,
+      "physicalClusterCountForMembers": 1,
+      "maxOwnMembersInOneCopperCluster": 3,
+      "maxTotalPinsInThatCopperCluster": 3,
+      "copperOwnTraceRatio": 1.0,
+      "missingPinsElectrical": [],
+      "extraPinsElectrical": [],
+      "missingPinsOnPage": [],
+      "exactElectrical": true,
+      "exactCopperOnly": true,
+      "flagsPlacedOnNetPageTotal": 0,
+      "visibleLabelsOfNetPageTotal": 0,
+      "memberPinsOnPhysicalClusterWithOwnFlag": 0,
+      "memberPinsOnLabelOnlyPhysicalClusterNoOwnFlag": 0
+    },
+    "LED_A": {
+      "class": "signal",
+      "expectedCount": 2,
+      "electricalGroupCountForMembers": 1,
+      "physicalClusterCountForMembers": 1,
+      "maxOwnMembersInOneCopperCluster": 2,
+      "maxTotalPinsInThatCopperCluster": 2,
+      "copperOwnTraceRatio": 1.0,
+      "missingPinsElectrical": [],
+      "extraPinsElectrical": [],
+      "missingPinsOnPage": [],
+      "exactElectrical": true,
+      "exactCopperOnly": true,
+      "flagsPlacedOnNetPageTotal": 0,
+      "visibleLabelsOfNetPageTotal": 0,
+      "memberPinsOnPhysicalClusterWithOwnFlag": 0,
+      "memberPinsOnLabelOnlyPhysicalClusterNoOwnFlag": 0
+    },
+    "LED_K": {
+      "class": "signal",
+      "expectedCount": 2,
+      "electricalGroupCountForMembers": 1,
+      "physicalClusterCountForMembers": 2,
+      "maxOwnMembersInOneCopperCluster": 1,
+      "maxTotalPinsInThatCopperCluster": 1,
+      "copperOwnTraceRatio": 0.5,
+      "missingPinsElectrical": [],
+      "extraPinsElectrical": [],
+      "missingPinsOnPage": [],
+      "exactElectrical": true,
+      "exactCopperOnly": false,
+      "flagsPlacedOnNetPageTotal": 0,
+      "visibleLabelsOfNetPageTotal": 2,
+      "memberPinsOnPhysicalClusterWithOwnFlag": 0,
+      "memberPinsOnLabelOnlyPhysicalClusterNoOwnFlag": 2
+    }
+  },
+  "s22": {
+    "mentionedWiredPinScope": 44,
+    "pass": 44,
+    "unwired": 0,
+    "failCount": 0,
+    "violationsSample": []
+  },
+  "sSpecSummary": {
+    "nonOrthogonalLineCount": 0,
+    "singleLabelNetNamesCount": 2,
+    "singleLabelNetNames": [
+      "GATE",
+      "VFB_NF"
+    ],
+    "powerOrGndNetsWithVisibleLabels": [],
+    "powerOrGndNetsWithoutAnyFlag": [],
+    "labelAndFlagCountBySourceNet": {
+      "HVDC": {
+        "class": "power",
+        "flags": 3,
+        "visibleLabels": 0
+      },
+      "PGND": {
+        "class": "gnd",
+        "flags": 5,
+        "visibleLabels": 0
+      },
+      "SW": {
+        "class": "signal",
+        "flags": 0,
+        "visibleLabels": 3
+      },
+      "CLAMP": {
+        "class": "signal",
+        "flags": 0,
+        "visibleLabels": 3
+      },
+      "CLAMP_B": {
+        "class": "signal",
+        "flags": 0,
+        "visibleLabels": 2
+      },
+      "SRC": {
+        "class": "signal",
+        "flags": 0,
+        "visibleLabels": 3
+      },
+      "CS_FILT": {
+        "class": "signal",
+        "flags": 0,
+        "visibleLabels": 2
+      },
+      "GATE": {
+        "class": "signal",
+        "flags": 0,
+        "visibleLabels": 1
+      },
+      "VFB_NF": {
+        "class": "signal",
+        "flags": 0,
+        "visibleLabels": 1
+      },
+      "COMP": {
+        "class": "signal",
+        "flags": 0,
+        "visibleLabels": 2
+      },
+      "SEC_SW": {
+        "class": "signal",
+        "flags": 0,
+        "visibleLabels": 0
+      },
+      "SEC_12V": {
+        "class": "power",
+        "flags": 5,
+        "visibleLabels": 0
+      },
+      "SEC_GND": {
+        "class": "gnd",
+        "flags": 5,
+        "visibleLabels": 0
+      },
+      "FB_SENSE": {
+        "class": "signal",
+        "flags": 0,
+        "visibleLabels": 0
+      },
+      "LED_A": {
+        "class": "signal",
+        "flags": 0,
+        "visibleLabels": 0
+      },
+      "LED_K": {
+        "class": "signal",
+        "flags": 0,
+        "visibleLabels": 2
+      }
+    },
+    "textRotationNonZeroByKind": {
+      "pinNum": 2,
+      "pinName": 2,
+      "netLabel": 2
+    },
+    "textVisibleBoxCountByKind": {
+      "designator": 19,
+      "value": 19,
+      "flagText": 18,
+      "pinNum": 16,
+      "pinName": 14,
+      "netLabel": 19,
+      "blockTitle": 4
+    },
+    "s20Anchor": {
+      "evaluated": 19,
+      "desAboveTopCount": 19,
+      "valBelowBottomCount": 15,
+      "desAboveAndValBelowBothHorizontal": 15
+    },
+    "multiPinNetsWithOnlyOneVisibleLabel": [],
+    "singlePinSourceNetNames": [
+      "GATE",
+      "VFB_NF"
+    ]
+  },
+  "geometry": {
+    "crossNetStrictCrossings": 0,
+    "sameNetStrictCrossings": 0,
+    "wireBodyInteriorIntersections": 0,
+    "wireBodyIntersectionExamples": [],
+    "disconnectedWireGroupCount": 0,
+    "totalWireGroupCount": 52,
+    "textTextEstimatedOverlapCount": 11,
+    "textTextEstimatedOverlapByKind": {
+      "pinName|value": 2,
+      "pinNum|value": 1,
+      "netLabel|value": 1,
+      "netLabel|pinNum": 3,
+      "netLabel|pinName": 1,
+      "pinName|pinName": 2,
+      "flagText|value": 1
+    },
+    "textTextOverlapExamples": [
+      {
+        "a": "value:SS310 (100V 3A schottky)",
+        "b": "pinName:K",
+        "area": 39.7
+      },
+      {
+        "a": "value:SS310 (100V 3A schottky)",
+        "b": "pinName:A",
+        "area": 32.74
+      },
+      {
+        "a": "value:4N60 (600V 4A NMOS)",
+        "b": "pinNum:3",
+        "area": 9.11
+      },
+      {
+        "a": "value:4N60 (600V 4A NMOS)",
+        "b": "netLabel:SRC",
+        "area": 54.68
+      },
+      {
+        "a": "pinNum:3",
+        "b": "netLabel:SRC",
+        "area": 44.48
+      },
+      {
+        "a": "pinName:S",
+        "b": "netLabel:SRC",
+        "area": 6.15
+      },
+      {
+        "a": "pinNum:1",
+        "b": "netLabel:GATE",
+        "area": 44.95
+      },
+      {
+        "a": "pinNum:2",
+        "b": "netLabel:LED_K",
+        "area": 44.95
+      },
+      {
+        "a": "pinName:CATHODE",
+        "b": "pinName:ANODE",
+        "area": 7.4
+      },
+      {
+        "a": "pinName:A",
+        "b": "pinName:C",
+        "area": 23.4
+      },
+      {
+        "a": "value:100pF 0603 C0G",
+        "b": "flagText:PGND",
+        "area": 0.59
+      }
+    ],
+    "textWireEstimatedIntersectionsByKind": {
+      "value": 1
+    },
+    "minBlockRectGap": 20.0,
+    "blockRectPairsUnder100": 4,
+    "blockRectPairCount": 6,
+    "blockRectsOutsidePage": 0,
+    "blockRectsOverlappingTitleBlock": 0,
+    "titleBlockKeepoutPinIntrusions": 0,
+    "titleBlockKeepoutSegmentIntrusions": 0,
+    "titleBlockKeepoutTextIntrusions": 0
+  },
+  "negativeControls": {
+    "NC1_reassign_one_expected_pin_to_other_net": {
+      "description": "expected net of C5.2 moved HVDC->PGND in memory (actual geometry unchanged)",
+      "cleanDiscrepancyScore": 0,
+      "mutatedDiscrepancyScore": 63,
+      "cleanPartitionExact": true,
+      "mutatedPartitionExact": false,
+      "caught": true
+    },
+    "NC2_drop_largest_wire_group": {
+      "description": "dropped the longest total-length LINE group from in-memory segment list",
+      "cleanMentionedWiredPhys": 44,
+      "mutatedMentionedWiredPhys": 43,
+      "cleanS22Pass": 44,
+      "mutatedS22Pass": 43,
+      "caught": true
+    },
+    "NC3_swap_two_cross_net_expected_members": {
+      "description": "swapped expected net membership of C10.1 and C10.2 in memory",
+      "cleanDiscrepancyScore": 0,
+      "mutatedDiscrepancyScore": 67,
+      "caught": true
+    }
+  },
+  "referencePcbPadsCrossCheck": {
+    "padsNonEmptyPinCount": 44,
+    "sourceMentionedPinsCompared": 44,
+    "referenceOwnNetVsSourceMatchCount": 44,
+    "referenceOwnNetVsSourceMismatchCount": 0,
+    "referenceOwnNetVsSourceMismatches": [],
+    "sourceMentionedPinsMissingNetInPadsCount": 0,
+    "sourceMentionedPinsMissingNetInPadsSample": [],
+    "ourGeometricElectricalPartitionEqualsPadsNetPartition": true
+  },
+  "checkSummary": {
+    "overlapsPcbCount": 0,
+    "outsidePcbCount": 0,
+    "schPins": 44,
+    "pcbPads": 44,
+    "schematicVsPcbPinDiffCount": 0,
+    "differencesSample": [],
+    "netConflictsCount": 0,
+    "netConflicts": [],
+    "floatingWireCount": 0,
+    "touchingCount": 0,
+    "unnamedWireCount": 0,
+    "singlePinNetCount": 2,
+    "singlePinNetsSample": [
+      [
+        "GATE",
+        "Q1.1"
+      ],
+      [
+        "VFB_NF",
+        "R10.1"
+      ]
+    ]
+  },
+  "ercSummary": {
+    "itemCount": 3,
+    "objectTotal": 4,
+    "byLevel": {
+      "warning": 3
+    },
+    "byRule": {
+      "SHOWDANDLING": 2,
+      "CHECKFLOATPIN": 1
+    },
+    "pinsChecked": false
+  },
+  "ercPinsSummary": {
+    "itemCount": 20,
+    "objectTotal": 56,
+    "byLevel": {
+      "warning": 20
+    },
+    "byRule": {
+      "SHOWDANDLING": 2,
+      "CHECKFLOATPIN": 1,
+      "PINTYPE": 17
+    },
+    "pinsChecked": true
+  }
+}

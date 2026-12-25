@@ -1,0 +1,299 @@
+{
+  "referenceSupplementary": {
+    "schematicOnlyValueChange": [
+      {
+        "case": "ldo",
+        "target": "R1",
+        "initRc": 0,
+        "genSchematicOnlyRc": 0,
+        "wallS": 0.076,
+        "pcbByteIdentical": true,
+        "otherPartsMovedCount": 0,
+        "wireSegmentsUnchanged": 13,
+        "segmentsBefore": 13,
+        "segmentsAfter": 13,
+        "stdoutLinesKey": [
+          "E:\\boardwise\\.tmp_ref_calib\\c2\\sc_only_v4_ldo\\proj：只写了原理图 1 页（器件 4，沿用板子上的 Unique ID 4 个、封装 id 0 个），PCB 没动（用时 31 ms）",
+          "原理图 1 页：出图框 0，压标题栏 0，重叠 0"
+        ],
+        "stderrTail": ""
+      },
+      {
+        "case": "flyback",
+        "target": "R3",
+        "initRc": 0,
+        "genSchematicOnlyRc": 0,
+        "wallS": 0.115,
+        "pcbByteIdentical": true,
+        "otherPartsMovedCount": 0,
+        "wireSegmentsUnchanged": 54,
+        "segmentsBefore": 54,
+        "segmentsAfter": 54,
+        "stdoutLinesKey": [
+          "E:\\boardwise\\.tmp_ref_calib\\c2\\sc_only_v4_flyback\\proj：只写了原理图 1 页（器件 19，沿用板子上的 Unique ID 19 个、封装 id 0 个），PCB 没动（用时 60 ms）",
+          "原理图 1 页：出图框 0，压标题栏 0，重叠 4"
+        ],
+        "stderrTail": ""
+      }
+    ],
+    "insertPartAtFront": [
+      {
+        "case": "ldo",
+        "insertedRef": "C99",
+        "group": "ldo",
+        "genRc": 0,
+        "genElapsedS": 0.073,
+        "oldPartsTotal": 4,
+        "oldPartsMovedCount": 1,
+        "oldPartsUnmovedCount": 3,
+        "sampleOldMoved": [
+          "C1"
+        ],
+        "segmentsUnchangedMultiset": 12,
+        "segmentsBefore": 13,
+        "segmentsAfter": 15,
+        "postInsertPartitionExactAgainstExtendedSource": null,
+        "postInsertPartitionExactWithC99Added": true,
+        "postInsertExactNets": "3/3",
+        "originalPinsStillExactCount": 3
+      },
+      {
+        "case": "flyback",
+        "insertedRef": "C99",
+        "group": "power_stage",
+        "genRc": 0,
+        "genElapsedS": 0.118,
+        "oldPartsTotal": 19,
+        "oldPartsMovedCount": 3,
+        "oldPartsUnmovedCount": 16,
+        "sampleOldMoved": [
+          "C11",
+          "D3",
+          "C13"
+        ],
+        "segmentsUnchangedMultiset": 47,
+        "segmentsBefore": 54,
+        "segmentsAfter": 56,
+        "postInsertPartitionExactAgainstExtendedSource": null,
+        "postInsertPartitionExactWithC99Added": true,
+        "postInsertExactNets": "16/16",
+        "originalPinsStillExactCount": 16
+      }
+    ],
+    "schLayoutReplaySim": {
+      "manualEditChangedRows": 1,
+      "layoutSaveRc": 0,
+      "layoutSaveStdout": "E:\\boardwise\\.tmp_ref_calib\\c2\\sch_replay_sim_v4\\design.layout.toml：器件 4、走线 0 条、过孔 0 个（从 E:\\boardwise\\.tmp_ref_calib\\c2\\sch_replay_sim_v4\\proj 记下）",
+      "layoutTomlSections": [
+        "[parts]",
+        "[copper]"
+      ],
+      "layoutTomlHasSchSection": false,
+      "genAfterManualEditNoLayout": {
+        "rc": 0,
+        "r1DesBefore": [
+          115.6,
+          -693.5
+        ],
+        "r1DesAfterGen": [
+          95.6,
+          -698.5
+        ],
+        "stdoutMentionsLayoutOrSch": [
+          "注意：上次生成以后，原理图 sch/Schematic1/P1.esch2 在外面（嘉立创里？）改过，这次照设计文件重写了；要留那些改动，从 git 里找回来对着改设计文件",
+          "E:\\boardwise\\.tmp_ref_calib\\c2\\sch_replay_sim_v4\\proj：器件 4，符号 11，封装 12，网络 3，原理图连线 8，位号藏起 0（用时 24 ms）",
+          "原理图 1 页：出图框 0，压标题栏 0，重叠 0"
+        ]
+      },
+      "genAfterManualEditWithLayoutToml": {
+        "rc": 0,
+        "r1DesBeforeGen": [
+          95.6,
+          -698.5
+        ],
+        "r1DesAfterGen": [
+          86.4,
+          -698.5
+        ],
+        "stdout": "布局文件 E:\\boardwise\\.tmp_ref_calib\\c2\\sch_replay_sim_v4\\design.layout.toml：照它摆 4 个器件\nE:\\boardwise\\.tmp_ref_calib\\c2\\sch_replay_sim_v4\\proj：器件 4，符号 11，封装 12，网络 3，原理图连线 8，位号藏起 0（用时 28 ms）\n  布局文件记下了：器件 4、走线 0 条、过孔 0 个（E:\\boardwise\\.tmp_ref_calib\\c2\\sch_replay_sim_v4\\design.layout.toml）\n原理图 1 页：出图框 0，压标题栏 0，重叠 0\n  CalLdo.eprj3\n  sch/Schematic1/Schematic1.ecfg\n  sch/Schematic1/Schematic1.evar\n  sch/Schematic1/P1.esch2\n  pcb/PCB1.epcb2\n自动 DRC（0.0 s，--no-drc 关掉；细看 easyedatool drc）：没连上 10；焊盘散热收工检查：已查 10 个焊盘，待处理 0 处，有理由保留 0 处\n  GND U1.1 没连上，飞线到 C1.2 (16.70, 65.00)\n  GND C1.2 没连上，飞线到 U1.1 (12.47, 62.70)\n  GND C2.2 没连上，飞线到 C1.2 (16.70, 65.00)\n  GND R1.2 没连上，飞线到 C2.2 (20.20, 65.00)\n  VCC_3V3 U1.2 没连上，飞线到 U1.4 (6.53, 65.00)\n  VCC_3V3 U1.4 没连上，飞线到 U1.2 (12.47, 65.00)\n  VCC_3V3 C2.1 没连上，飞线到 U1.2 (12.47, 65.00)\n  VCC_3V3 R1.1 没连上，飞线到 C2.1 (18.80, 65.00)\n  VCC_5V U1.3 没连上，飞线到 C1.1 (15.30, 65.00)\n  VCC_5V C1.1 没连上，飞线到 U1.3 (12.47, 67.30)\n自动 ERC（4 ms，--no-drc 关掉；细看 easyedatool erc）：致命错误 0、错误 0、警告 0、提示 0\n"
+      }
+    }
+  },
+  "boardwiseMoveScan": [
+    {
+      "case": "ldo",
+      "target": "C1",
+      "dx": -40,
+      "dy": 0,
+      "mpRc": 0,
+      "mpErr": "draw move-propose: 1 part(s), agent-adjusted proposal from the layout E:\\boardwise\\.tmp_ref_calib\\bw_compile\\ldo\\cand1.layout.json; live guards remain unproven",
+      "epRc": 5,
+      "epErr": "boardwise edit plan: offline layout move: junctions[1] at (240, 595) is carried both by a wire this plan redraws and by wire(s) it does not (5) — 跨到未受影响线的 T 无法在 after 唯一重证，本版拒绝迁移",
+      "epOut": "",
+      "afterFile": null
+    },
+    {
+      "case": "ldo",
+      "target": "C1",
+      "dx": 0,
+      "dy": 40,
+      "mpRc": 0,
+      "mpErr": "draw move-propose: 1 part(s), agent-adjusted proposal from the layout E:\\boardwise\\.tmp_ref_calib\\bw_compile\\ldo\\cand1.layout.json; live guards remain unproven",
+      "epRc": 5,
+      "epErr": "boardwise edit plan: offline layout move: junctions[1] at (240, 595) is carried both by a wire this plan redraws and by wire(s) it does not (5) — 跨到未受影响线的 T 无法在 after 唯一重证，本版拒绝迁移",
+      "epOut": "",
+      "afterFile": null
+    },
+    {
+      "case": "ldo",
+      "target": "R1",
+      "dx": 0,
+      "dy": -40,
+      "mpRc": 0,
+      "mpErr": "draw move-propose: 1 part(s), agent-adjusted proposal from the layout E:\\boardwise\\.tmp_ref_calib\\bw_compile\\ldo\\cand1.layout.json; live guards remain unproven",
+      "epRc": 5,
+      "epErr": "boardwise edit plan: offline layout move: the wire layout:seg:6 carries a non-group attachment on one of its reported points: netflag GND at (330, 570) on (330,570) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）",
+      "epOut": "",
+      "afterFile": null
+    },
+    {
+      "case": "ldo",
+      "target": "C2",
+      "dx": 40,
+      "dy": 0,
+      "mpRc": 0,
+      "mpErr": "draw move-propose: 1 part(s), agent-adjusted proposal from the layout E:\\boardwise\\.tmp_ref_calib\\bw_compile\\ldo\\cand1.layout.json; live guards remain unproven",
+      "epRc": 5,
+      "epErr": "boardwise edit plan: offline layout move: junctions[1] at (240, 595) is carried both by a wire this plan redraws and by wire(s) it does not (3) — 跨到未受影响线的 T 无法在 after 唯一重证，本版拒绝迁移",
+      "epOut": "",
+      "afterFile": null
+    },
+    {
+      "case": "opto_iso",
+      "target": "J1",
+      "dx": -40,
+      "dy": 0,
+      "mpRc": 0,
+      "mpErr": "draw move-propose: 1 part(s), agent-adjusted proposal from the layout E:\\boardwise\\.tmp_ref_calib\\bw_compile\\opto_iso\\cand1.layout.json; live guards remain unproven",
+      "epRc": 5,
+      "epErr": "boardwise edit plan: offline layout move: the wire layout:seg:9 carries a non-group attachment on one of its reported points: netflag PGND at (140, 475) on (140,475) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）",
+      "epOut": "",
+      "afterFile": null
+    },
+    {
+      "case": "opto_iso",
+      "target": "J2",
+      "dx": 40,
+      "dy": 0,
+      "mpRc": 0,
+      "mpErr": "draw move-propose: 1 part(s), agent-adjusted proposal from the layout E:\\boardwise\\.tmp_ref_calib\\bw_compile\\opto_iso\\cand1.layout.json; live guards remain unproven",
+      "epRc": 5,
+      "epErr": "boardwise edit plan: offline layout move: the wire layout:seg:7 carries a non-group attachment on one of its reported points: netflag GND at (435, 475) on (435,475) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）",
+      "epOut": "",
+      "afterFile": null
+    },
+    {
+      "case": "opto_iso",
+      "target": "C1",
+      "dx": 0,
+      "dy": -40,
+      "mpRc": 0,
+      "mpErr": "draw move-propose: 1 part(s), agent-adjusted proposal from the layout E:\\boardwise\\.tmp_ref_calib\\bw_compile\\opto_iso\\cand1.layout.json; live guards remain unproven",
+      "epRc": 5,
+      "epErr": "boardwise edit plan: offline layout move: the wire layout:seg:6 carries a non-group attachment on one of its reported points: netflag GND at (400, 435) on (400,435) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）",
+      "epOut": "",
+      "afterFile": null
+    },
+    {
+      "case": "opto_iso",
+      "target": "R2",
+      "dx": 0,
+      "dy": 40,
+      "mpRc": 0,
+      "mpErr": "draw move-propose: 1 part(s), agent-adjusted proposal from the layout E:\\boardwise\\.tmp_ref_calib\\bw_compile\\opto_iso\\cand1.layout.json; live guards remain unproven",
+      "epRc": 5,
+      "epErr": "boardwise edit plan: offline layout move: the wire layout:seg:0 carries a non-group attachment on one of its reported points: netflag VCC_5V at (365, 600) on (365,600) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）",
+      "epOut": "",
+      "afterFile": null
+    },
+    {
+      "case": "flyback",
+      "target": "C6",
+      "dx": -40,
+      "dy": 0,
+      "mpRc": 0,
+      "mpErr": "draw move-propose: 1 part(s), agent-adjusted proposal from the layout E:\\boardwise\\.tmp_ref_calib\\bw_compile\\flyback\\cand1.layout.json; live guards remain unproven",
+      "epRc": 5,
+      "epErr": "boardwise edit plan: offline layout move: the wire layout:seg:29 carries a non-group attachment on one of its reported points: netflag PGND at (205, 725) on (205,725) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）",
+      "epOut": "",
+      "afterFile": null
+    },
+    {
+      "case": "flyback",
+      "target": "R4",
+      "dx": -40,
+      "dy": 0,
+      "mpRc": 0,
+      "mpErr": "draw move-propose: 1 part(s), agent-adjusted proposal from the layout E:\\boardwise\\.tmp_ref_calib\\bw_compile\\flyback\\cand1.layout.json; live guards remain unproven",
+      "epRc": 5,
+      "epErr": "boardwise edit plan: offline layout move: the wire layout:seg:30 carries a non-group attachment on one of its reported points: netlabel SRC at (63, 695) on (63,695) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）",
+      "epOut": "",
+      "afterFile": null
+    },
+    {
+      "case": "flyback",
+      "target": "C10",
+      "dx": 0,
+      "dy": -40,
+      "mpRc": 0,
+      "mpErr": "draw move-propose: 1 part(s), agent-adjusted proposal from the layout E:\\boardwise\\.tmp_ref_calib\\bw_compile\\flyback\\cand1.layout.json; live guards remain unproven",
+      "epRc": 5,
+      "epErr": "boardwise edit plan: offline layout move: the wire layout:seg:33 carries a non-group attachment on one of its reported points: netlabel COMP at (553, 695) on (553,695) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）",
+      "epOut": "",
+      "afterFile": null
+    },
+    {
+      "case": "flyback",
+      "target": "R10",
+      "dx": 0,
+      "dy": -40,
+      "mpRc": 0,
+      "mpErr": "draw move-propose: 1 part(s), agent-adjusted proposal from the layout E:\\boardwise\\.tmp_ref_calib\\bw_compile\\flyback\\cand1.layout.json; live guards remain unproven",
+      "epRc": 5,
+      "epErr": "boardwise edit plan: offline layout move: the wire layout:seg:32 carries a non-group attachment on one of its reported points: netflag PGND at (650, 725) on (650,725) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）",
+      "epOut": "",
+      "afterFile": null
+    }
+  ],
+  "mcuExtraPinSegments": [
+    {
+      "extraPin": "63",
+      "tip": [
+        605,
+        725
+      ],
+      "segNet": "GND",
+      "seg": [
+        610,
+        725,
+        605,
+        725
+      ]
+    },
+    {
+      "extraPin": "64",
+      "tip": [
+        605,
+        735
+      ],
+      "segNet": "VCC_3V3",
+      "seg": [
+        715,
+        735,
+        605,
+        735
+      ]
+    }
+  ],
+  "insertPartAtFrontFieldNote": "NOTE (lead post-03 audit): postInsertPartitionExactAgainstExtendedSource was a literal null placeholder in the generator; the computed boolean is postInsertPartitionExactWithC99Added (true for both cases), independently recomputed as true by 03 critic-b."
+}

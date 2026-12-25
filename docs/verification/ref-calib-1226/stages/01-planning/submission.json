@@ -1,0 +1,11 @@
+{
+  "stage": "01-planning",
+  "status": "submitted",
+  "designIntentPath": "docs/verification/ref-calib-1226/design/design-intent.json",
+  "manifestPath": "docs/verification/ref-calib-1226/baseline/manifest.json",
+  "sourceCircuitsUnmodified": true,
+  "srcEngineModified": false,
+  "openNeedsUserDecision": [
+    "mcu BOOT0_N source pin-function conflict"
+  ]
+}

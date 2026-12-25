@@ -1,0 +1,29 @@
+{
+  "note": "Control arm only: isolated copy .tmp_ref_calib/lib_dq; stock .tmp_ref_calib/lib untouched. Only designator prefix metadata of 3 symbols changed to match intended core/passive roles.",
+  "changes": [
+    {
+      "file": "symbols/749118105.json",
+      "field": "designator",
+      "before": "T?",
+      "after": "U?",
+      "note": "T1 transformer core symbol treated as core (isolated control only)",
+      "symbolDocDesignatorAttrAlsoUpdated": true
+    },
+    {
+      "file": "symbols/4N60.json",
+      "field": "designator",
+      "before": "U?",
+      "after": "Q?",
+      "note": "Q1 NMOS library symbol designator prefix metadata corrected U?->Q?",
+      "symbolDocDesignatorAttrAlsoUpdated": true
+    },
+    {
+      "file": "symbols/220UF_25V-SMT.json",
+      "field": "designator",
+      "before": "U?",
+      "after": "C?",
+      "note": "C11 electrolytic capacitor library symbol designator prefix metadata corrected U?->C?",
+      "symbolDocDesignatorAttrAlsoUpdated": true
+    }
+  ]
+}

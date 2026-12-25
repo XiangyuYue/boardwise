@@ -1,0 +1,84 @@
+{
+  "role": "03-data-falsification-critic",
+  "overallVerdict": "confirmed_with_corrections",
+  "claimResults": [
+    {
+      "id": "CL01",
+      "verdict": "confirmed",
+      "evidence": "自写 .esch2 解析器（不 import ref_measure）按 DOCHEAD 切文档、嵌入 SYMBOL 的 PIN(x,y)+旋转/镜像算脚尖（实测脚尖到 LINE 距离 0.00，内端 base 差 10 单位），LINE 共享端点/端点落线段 T 接/共线重叠建纯铜 DSU，旗标与可见 NET 标签（valueVisible=True，锚点距线全为 0）只进电气 DSU 的同一 netname 节点。5 题 pages_erc 实测精确电气网=3/3、4/4、5/5、6/6、16/16，partitionExactGlobal 全 true，短接 0，未提及脚 0/54/0/0/2 且混入源网 0、未提及互联 0；17/17 臂 7 项核心字段与 metrics/__measure.json 对拍 0 差异。未把参考 check 当外部源网表尺：原始 check.json 的 diffCount=0 只是同工程 sch↔PCB 焊盘自比一致；外部源电路逐脚核对来自我们对 circuit.json 的独立比较（另 mcu erc CHECKFLOATPIN 54 对象=54 未提及脚，flyback CHECKFLOATPIN 2 对象=2 未提及脚）。"
+    },
+    {
+      "id": "CL02",
+      "verdict": "confirmed",
+      "evidence": "直接读原始字节计算 SHA-256：5 题 runs/<case>/pages_erc 与 pages_nodrc 下均仅 1 个 .esch2（P1.esch2），5/5 逐字节相同，SHA-256 与 determinism_erc_on_off_bytes.json 完全一致（如 ldo=3b98c043…e87ae6、mcu=3a27b1d4…b2e830、flyback=40b70a8a…3346e9）。我们在 critic-b/gen_repro 内新鲜重跑 gen --no-pour 的 ldo/mcu/flyback 基线 P1.esch2 SHA-256 也与上述哈希逐一相等。"
+    },
+    {
+      "id": "CL03",
+      "verdict": "confirmed",
+      "evidence": "official_format_validate.json results 恰 17 条，对应 reference_run_receipts.json matrix 17 页；17/17 metric ok=true、summary.error=0、warning=1、info=1、byCode={COMPANION_MISSING:1, REF_UNVERIFIABLE:1}。回到原始 .tmp_ref_calib/logs/ps_lc_<tag>.out.json 逐份解析（含 value 包装兼容）：17/17 存在、rawOk/rawSummary 与 metric 全一致、ps_lc_<tag>.err.txt 全 0 字节。两点保留说明已写入 notes：① 17 条记录的 rc 全为 null（PowerShell Start-Process 未取到 ExitCode），故 ok=true/0E1W 内容成立但进程退出码 rc=0 无回执；② 报告已如实声明 1W 导致 SOP 严格 0E/0W 未过，CL03 本身未声称 0W。"
+    },
+    {
+      "id": "CL04",
+      "verdict": "confirmed",
+      "evidence": "独立几何图在 flyback buildpy_erc 得 exactE=14/16、shortedNetPairsCount=1（SEC_12V/SW）；原始 logs/flyback__buildpy_erc__check.json 实测 conflicts 长度 1、内容 [[['SEC_12V','SW'],'C11.1']]，differences 长度 3（D1.2、Q1.2、T1.3 均 sch='SEC_12V', pcb='SW'）。pages_erc 实测短接 0、16/16 全精确。物理铜短接具体坐标已追到：LINE raw(600,-150)-(560,-150)（lid 23b997b345d902d0）与 LINE raw(580,-150)-(540,-150)（lid 888e349c6a728565）共线重叠，D3.1（SEC_12V 脚，脚尖 canvas(600,150)）与 T1.3（SW 脚，脚尖 canvas(580,150)）两脚尖同时落在同一根 LINE 上。注意 C11.1 不在该物理铜簇内（它在自己的单段短桩 (220,-300)-(220,-270) 上、挂 SEC_12V 可见网标），它是 check 冲突条目点名脚——CL04 声明成立，报告第 55 行“在 C11.1 铜线短接”措辞需修正。"
+    },
+    {
+      "id": "CL05",
+      "verdict": "confirmed",
+      "evidence": "stock pages_erc 电源/地网可见网标实测：LDO GND、VCC_3V3、VCC_5V 三网全有可见 NET 标签；VCC_5V 全页 0 旗；U1.1 所在纯铜簇仅 U1.1 一脚、可见标签 GND、旗标 0 个（证实“GND 在 U1.1 打网标不挂旗”）。S-22 独立复算 stock：LDO 10/10、MCU 26/26、opto_common 12/12、opto_iso 14/14、flyback 40/44（4 个违项脚 C11.1/C11.2/Q1.2/Q1.3 首段 dot=0 垂直折）；dq 臂 flyback S-22=44/44，可见 NET 非零旋转恰 2 个：SRC rot=90 (630,670)、SW rot=90 (630,730)。另核纯物理铜整网连通网 1/3、2/4、4/5、2/6、4/16 全中，且 exactCopperWiredNetCount 与 exactCopperOnlyNetCount 在 5 题全相等（无未接线单脚网凑数）。"
+    },
+    {
+      "id": "CL06",
+      "verdict": "confirmed",
+      "evidence": "用生产只读 posed_pin_offsets 取 LayoutPlan 脚尖坐标，自写子线段几何 DSU（绝不按 seg.net 合并）复算：U1.63 脚尖 (605,725) 接子线段 [610,725→605,725]，经线上 GND 旗/标签进 GND 电气组（11 个源 GND 脚+U1.63 共 12 脚）；U1.64 脚尖 (605,735) 接 [715,735→605,735]，纯铜路径直连 10 个源 VCC_3V3 脚（纯铜组含 U1.64 共 11 脚）。两组在多出的 2 个未提及脚上使 exact 由 26 降为 5、scope_match 仍 26/26、wired=26/26、未提及接线 2/54，与 bwa pin_audit 全等；bw_compile 与 bw_overlay_arm/bare_orig 两份 cand1.layout.json 均如此。flyback 裸/叠加 grammar_count=15、min_text_gap=0、geometrySha256 相同（c99907a4…）均属实。辅助链 S-22 独立复算恰为 3/10、10/26、2/6、14/14、27/44（分母为有导线段脚，opto_common 6 个直贴标签脚不计入分母，按全部声明脚算是 2/12，报告 76 行已披露但 T11 表未重述）。"
+    },
+    {
+      "id": "CL07",
+      "verdict": "confirmed",
+      "evidence": "原始 mcu audit JSON summary.nets 实测含 NET1:['C1.1']、NET2:['C2.1']、NET3:['C3.1']、NET4:['C4.1']，并有唯一 1 条 net-member-mismatch：'net VCC_3V3: missing [C1.1, C2.1, C3.1, C4.1], extra []'。回原始 .esch2：lineGroup aa9044d4ec4f49bd 共 7 段 LINE，L1 raw(165,-575)-(165,-395)、L2 raw(165,-555)-(135,-555) 同 lineGroup；L2 起点 (165,-555) 不等于 L1 任一端点（-575/-395）而严格落在 L1 内部，C1.1 脚尖在 (135,-555)（canvas (135,555)）。该组共享端点对仅 2 对、内部 T 接对 4 对（y=-555/-515/-475/-435 均落 L1 内部），证实端点式并查漏并 4 个 T 接；我们的 .esch2 图与参考 check（diff=0）均把 C1.1..C4.1 归入 VCC_3V3。LDO audit outside-sheet 恰 16 条，where 分布 {body:8, LINE:8}；将 body box 与 message 中 endpoint 坐标 y 取反后 16/16 全落在 sheet(0,0,1170,825) 内（误报坐实，参考 gen 自报出图框 0）。"
+    },
+    {
+      "id": "CL08",
+      "verdict": "confirmed",
+      "evidence": "在 critic-b/gen_repro 内用 subprocess.run(timeout=20) 串行重跑参考 gen（14 次调用全 rc=0），并与原盘文件双向核对：① --schematic-only 改值新鲜重跑 PCB 字节相同、且原盘 sc_only_v4 PCB SHA-256 也等于新鲜基线 PCB SHA-256；邻件动 0、邻件文字锚变 0、原线多重集保留 13/13 与 54/54、电气 3/3 与 16/16 全精确（R1 自身文字对左移 9.2：95.6→86.4）。不带 schematic-only 的改值原盘核对：0 邻件动、原线 13/13 与 54/54、PCB 字节变、电气全对。② 逆序 parts 新鲜+原盘均为 ldo 2/4、mcu 9/9（线仅 1/31 保留）、flyback 19/19（0/54 保留）旧件动且电气全精确。③ 前插 C99 新鲜+原盘均为 ldo 1/4（C1 动）、flyback 3/19（C11/D3/C13 动），原线保留 12/13、47/54；我们实际执行了实现者 JSON 里留为 null 的扩展源网表比较（加入 C99.1/C99.2 到指定网），实测 partExact=true、3/3 与 16/16、0 短接、C99 两脚各自精确落在目标网（证实“电气全对”）。"
+    },
+    {
+      "id": "CL09",
+      "verdict": "confirmed",
+      "evidence": "原盘 sch_replay_sim_v4/design.layout.toml 与 .bak1 段落均为 ['[parts]','[copper]']，无 [sch] 段（layoutTomlHasSchSection=false）。我们在 critic-b/gen_repro/replay_plain_gen 新鲜 gen 后仅改 .esch2 内 R1 Designator x+20/y+5（不跑任何 layout 命令、无 layout.toml），再跑普通 gen，stdout 原文出现“注意：上次生成以后，原理图 sch/Schematic1/P1.esch2 在外面（嘉立创里？）改过，这次照设计文件重写了；要留那些改动，从 git 里找回来对着改设计文件”，R1 位号锚由 [115.6,-693.5] 重置回 [95.6,-698.5]——三个核心事实全部独立复现，且证明触发告警/重置并不需要 --forget-sch。附注：实现者脚本里 115.6→95.6 那次 gen 之前确实跑过 --forget-sch 并移走了 layout.toml，随后的 WithLayoutToml 那次 gen 位号是 95.6→86.4（叠加 R1 改值 1k→4.7k），报告 96 行把两段压缩成一句（见 reportInconsistencies）。"
+    },
+    {
+      "id": "CL10",
+      "verdict": "confirmed",
+      "evidence": "直接解析两批 JSON：c2_boardwise_offline_move_probes.json 5 条中 4 条 moveProposeRc=0 到达 edit plan 且 editPlanRc=5；c2_supplementary_probes.json boardwiseMoveScan 12 条 mpRc=0 到达 edit plan 且 epRc=5。合计到达 edit plan 16 次、exit 5 恰 16 次（无其它退出码），对应 16 个互不相同的 (case,target,dx,dy) 网格移动，且 afterPlanFile 全为 null。非 5 网格 dx=13 那条 moveProposeRc=5（stderr 'the delta (13, 0) is not a multiple of the 5-unit grid'），对象中无 editPlanRc 键、磁盘无 ldo_R1_13_0.wo.json，确只到 move-propose。范围附注：16 个移动只覆盖 ldo/opto_iso/flyback 3 题（mcu、opto_common 未在这两批出现）且均为离线 --layout；c2_bw 目录遗留一个 flyback_C11_-20_0.changeplan.json 文件（大小 4253B），对应该条 editPlanRc=5、afterPlanFile=null，不代表多一次通过。"
+    },
+    {
+      "id": "CL11",
+      "verdict": "partially_confirmed",
+      "evidence": "已证实部分：原始 logs/c2_serve_stderr.txt 与 logs/serve_diag2.err.txt 均为 36 字节原文 'Error: 拒绝访问。 (os error 5)\\n'，serve_diag2.out.txt 为 0 字节；c2_reference_edit_probes.json 记录 exitCode=1、serveStderrTail 同为该原文、leftoverEasyedatoolServeCount='0'、httpLog=[]（caption/SchOp HTTP 未实测，报告标 [U] 一致）；我们现场只读 Get-Process easyedatool 返回 0 个进程。未证实/被推翻部分：声明与报告第 15、97 行称“两次均约 0.127s（0.127s 内 exit=1）”，但唯一留存耗时的 59577 端口记录在 c2_reference_edit_probes.json 里 totalServeLifetimeS=4.276s、readyElapsedS=2.233s、ready=false（进程在 2.233s 时仍未退出，绝非 0.127s 内退出）；第二次诊断 serve_diag.py 把 port 与 serveLifetimeS 只 print 到 stdout（'SERVE DIAG:'），未写入任何 metrics JSON 或 logs 文件，全盘搜索 logs/、metrics/、.tmp_ref_calib 顶层脚本/JSON/TXT 均找不到 60102 端口记录，0.127 仅出现在 REPORT.md、decisions/ledger.md 和 write_stages_clean.py 文案中。故“os error 5 退出、无残留、caption 未实测”成立，“两次约 0.127s”不成立/无原始回执。"
+    },
+    {
+      "id": "CL12",
+      "verdict": "partially_confirmed",
+      "evidence": "零 src/ 改动已证实：HEAD=7dac70844319e6e887f4dd4467639ead6a243acd（main），git diff --name-only HEAD 与 git diff --cached --name-only 均为空（所有已跟踪文件零修改，tests 夹具也未动），git status --porcelain 仅 3 个未跟踪项（isolated-opto-landing-1222/、ref-calib-1226/、dsh-plugin/pnpm-lock.yaml）。5 个 lceda-pro PID 已证实：现场只读 Get-Process lceda-pro 排序结果恰为 [7204,12820,36304,37816,48884]，official_format_validate.json finalPids 与 lcOriginalPidsUnchanged=true 亦吻合（注意 official_and_bw_gate1_on_reference.json 的 lcPidsBefore/lcPidsAfter 是空字符串 ''，其 lcPidSetUnchanged=true 属空值恒真，不作主证据）。容器项：除 critic-b 自己的 gen_repro 外，全 docs/verification/ref-calib-1226 容器数为 0（原始批产物确实 0 容器）；但当前目录树下共有 33 个 .eprj3/.epcb2/.esch2，全部位于本 critic 按任务书授权重跑 gen 写入的 stages/03-review/critic-b/gen_repro/ 内，且 git check-ignore 为空（未被 gitignore）、整个 ref-calib-1226/ 处于未跟踪状态。因禁删除红线未清理，当前状态“目录内无容器”已不成立，且 Integrator 若整目录 git add 会把 33 个容器带入 git（R4 风险）。"
+    }
+  ],
+  "reportInconsistencies": [
+    "【硬推翻：topology search 比例】REPORT.md 第 10 行“4/5 裸输入走 topology search”、第 74 行“LDO/MCU/opto_common/flyback 构造变体全败后走 topology search”、第 123 行“4/5 裸输入走 topology search”与原始 .tmp_ref_calib/bw_compile/*/compile_result.json 不符：仅 ldo(5.723s)、mcu(13.723s)、opto_common(3.189s) 3 题 notes 含 'so the topology search was run'（耗时区间 3.189–13.723s 即报告写的 3.2–13.7s）；flyback 裸输入 notes 明确为 '1 legal candidate(s) from 2 variant(s) built'（构造变体直接成功，无 topology search，wall=4.752s），opto_iso 为 'from 6 variant(s)' 成功（0.209s）。建议把 4/5 与 LDO/MCU/opto_common/flyback 改为 3/5 与 LDO/MCU/opto_common。另 compile_result.json 顶层 route/mode 字段均为 'automatic'，topology search 是 automatic 内部 notes 记录的兜底阶段。",
+    "【主表漏行】REPORT.md §2.1（第 32–35 行）主表只有表头与分隔行，5 行数据全部缺失（第 34 行空行后直接是第 35 行“补充读数”）。缺失行实际保存在本地 .tmp_ref_calib/report_tables.json 的 tRef 字段（5 行数字经我们复算均正确），说明拼装脚本漏把 tRef 写进正文。必须补回这 5 行，否则 §0 摘要引用的主表在文档里是空表。",
+    "【serve 0.127s 与端口 60102 回执缺失】REPORT.md 第 15 行“参考 serve 在本环境 0.127s 内即报 os error 5 退出（两个非保留端口复现）”与第 97 行“两次在不同非保留端口（59577、60102）0.127s 内 exit=1”夸大/无回执：59577 记录 totalServeLifetimeS=4.276s（2.233s 时仍未就绪未退出）；60102 与第二次 0.127s 无落盘 JSON/日志支撑（serve_diag.py 的 diag 只 print 未存盘，仅留 serve_diag2.err.txt/os error 5 与空 stdout）。建议改为“两次均以 os error 5 失败退出、无残留、未绕过；其中 59577 次记录总寿命 4.276s，第二次诊断留存 stderr 但耗时与端口 JSON 未落盘”。",
+    "【CL04 物理短接位置措辞】REPORT.md 第 55 行“flyback 在 C11.1 把 SEC_12V 与 SW 铜线短接”把 check conflicts 条目里的代表脚名 C11.1 当成了铜线短接点。实际物理铜簇把 D3.1（SEC_12V，脚尖 (600,150) canvas）与 T1.3（SW，脚尖 (580,150) canvas）接在同一根 LINE (600,-150)-(560,-150)（原始坐标）上并与 (580,-150)-(540,-150) 重叠；C11.1 自己在带 SEC_12V 网标的短桩 (220,-300)-(220,-270) 上。建议改为“物理铜线将 D3.1(SEC_12V) 与 T1.3(SW) 短接，check 冲突条目以 C11.1 标注（conflicts=1、差异 3 脚）”。",
+    "【R4 容器提交风险（03 复算副作用）】当前 docs/verification/ref-calib-1226/stages/03-review/critic-b/gen_repro/ 内有 critic-b 按任务书授权新鲜重跑 gen 生成的 33 个工程容器（.eprj3/.epcb2/.esch2），git check-ignore 显示未被忽略且整个 ref-calib-1226/ 尚未跟踪。因禁删除纪律保留未删。Integrator 提交本批文档/metrics 时严禁 git add -A 或整目录 add ref-calib-1226/，必须点名具体 .md/.json/.png 文件或用 pathspec 排除 stages/*/gen_repro/ 与所有容器扩展名。",
+    "【CL09 / 报告 96 行序列混写】REPORT.md 第 96 行“外部二进制改 .esch2 后，layout --save 只写 [parts]/[copper]…重 gen 明确警告…并把 R1 位号从 [115.6,-693.5] 重置回 [95.6,-698.5]”把两个分支压缩成单一因果链：原脚本中 115.6→95.6 重置与告警发生在 --forget-sch 且移走 layout.toml 后的 genAfterManualEditNoLayout；恢复 layout.toml 后的下一次 gen 位号是 95.6→86.4（同时改了 R1 value 1k→4.7k 且无外部修改告警）。我们独立证明普通 gen（不带 layout.toml、无 --forget-sch）也会告警并重置 115.6→95.6，故结论方向对，但建议把“layout --save 后不保留文字锚”与“无 layout 重 gen 告警覆盖”分开表述。",
+    "【S-22 分母口径在 T11 表省略】参考 S-22 分母为全部源声明脚（未接线算失败），boardwise 辅助链 S-22 分母仅“有导线段脚”（排除直贴标签脚）。opto_common 在参考为 12/12、在 boardwise 为 2/6（若按全部 12 个声明脚算是 2/12，另有 6 脚只靠标签直贴脚尖连通）。报告 76 行与 61 行表头已披露“有桩通过”，但 T11 第 127 行直接并列 stock“全满”与 opto_common“2/6”未带分母说明，建议该行括号补“opto_common 分母为 6 个有桩脚，全声明脚口径为 2/12”。",
+    "【metrics JSON 两处字段质量问题】① metrics/c2_supplementary_probes.json 的 insertPartAtFront[*].postInsertPartitionExactAgainstExtendedSource 实际值为 null，而 REPORT.md 第 91 行写“True（含 C99）”（实际写入的是 postInsertPartitionExactWithC99Added）；我们独立重算扩展源网表证实结果确为 true，但 JSON 字段与正文表述对应关系应修正。② metrics/official_and_bw_gate1_on_reference.json 的 lcPidsBefore=''、lcPidsAfter=''、lcPidSetUnchanged=true 是用空字符串比较得出的恒真值；应以 official_format_validate.json（finalPids=[7204,12820,36304,37816,48884]，lcOriginalPidsUnchanged=true）与现场 Get-Process 为准。③ official_format_validate.json 17 条 rc 全为 null，引用时不要附带声称 validate 进程 rc=0。",
+    "【check 与 erc 口径措辞提醒】参考 check 的“逐脚差异 0”比较的是同一生成工程内原理图网表与 PCB 焊盘（sch_pins vs pcb_pads）的一致性，不是外部源 circuit.json 逐脚核对；外部源一致性由独立几何尺与 circuit.json 比较支撑（报告 26 行说“交叉一致”可保留，但读者不应把 check 当外部源尺）。另 erc 的 54 是 CHECKFLOATPIN 对象数（分布在 2 个 warning item 上）；flyback/opto 的 erc 除 CHECKFLOATPIN 外还有 SHOWDANDLING 对象（如 flyback 2、opto_common 2），报告 108 行“mcu 默认 erc 只报 54 个未提及脚悬空”对 mcu 成立（byRule 仅 CHECKFLOATPIN 54 对象），不要外推到其它题。",
+    "【Gate 2/3 与 C3 边界核对通过】报告对双方宿主三关未做（Gate 2 保存/关重载/Protel2 逐脚、Gate 3 原生 PNG）与 caption/SchOp [U] 未实测的披露与原始回执一致（srv.httpLog=[]、apiInfoProbeError 超时、bwa delivery.ok=false/status=unverified）；C3 的“finding 消除”靠整页切 pages 重生成而非定点修线、且未做真机重载，报告已如实声明，无虚报为已闭环。纯铜率 1/3、2/4、4/5、2/6、4/16 经独立复算准确（且不含未接线单脚网凑数），16/16 移动数字本身准确。"
+  ],
+  "negativeControlVerification": {
+    "nc1Checked": true,
+    "nonVacuousConfirmed": true,
+    "detail": "逐条核查 17 个 __measure.json 的 negativeControls：17/17 三项 caught=true（报告 26 行 17/17 NCok=True 属实）。NC1（NC1_reassign_one_expected_pin_to_other_net）把 1 个期望脚在内存源 circuit 中从网 na 改到网 nb（几何不动），17/17 discrepancyScore 严格增加（如 LDO 0→62）且 mutatedPartitionExact 变 false；NC3 交换两个跨网期望脚同理（LDO 0→66）。必须区分：NC1/NC3 扰动的是“期望源网表”而非物理几何，它们证明的是比较器/评分非恒绿（不是恒通过尺），不能单独证明物理布线错接会被抓出。物理几何侧的非恒绿由 NC2 与我们的独立故障注入双重证实：① 实现者 NC2 在内存中删除最长 lineGroup，17/17 物理接线提及脚数下降（如 LDO 10→7、MCU 26→20），caught 全 true；② 我们自己的独立解析器（不 import ref_measure）做两类内存物理变异，在 17/17 臂全部抓到恶化——删最大线组使物理接线脚数或精确网数下降 17/17（0 失败），以及在最长 25 根 LINE 中搜索单根 LINE 删除使 exactElectricalNetCount 下降也命中 17/17（indepCutCount=17），证明复算尺对真实断线非恒绿。boardwise 侧 bwa.pinAuditNegativeControl 也核实为 cleanExact=10→mutatedExact=4、caught=true（与报告 75 行一致）。"
+  },
+  "hostGate2OrGate3VerifiedByThisBatch": false
+}

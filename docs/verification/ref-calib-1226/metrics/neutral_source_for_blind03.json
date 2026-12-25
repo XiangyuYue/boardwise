@@ -1,0 +1,575 @@
+{
+  "note": "Neutral source netlist facts for blind visual reading. Read ONLY circuit facts and docs/schematic-style-spec.md first.",
+  "cases": {
+    "S1": {
+      "parts": [
+        {
+          "id": "U1",
+          "symbolRef": "AMS1117-3.3",
+          "value": "3.3V 1A LDO"
+        },
+        {
+          "id": "C1",
+          "symbolRef": "C0603",
+          "value": "10uF/16V"
+        },
+        {
+          "id": "C2",
+          "symbolRef": "C0603",
+          "value": "22uF/6.3V"
+        },
+        {
+          "id": "R1",
+          "symbolRef": "R0603",
+          "value": "1k"
+        }
+      ],
+      "nets": [
+        {
+          "id": "VCC_5V",
+          "class": "power",
+          "members": [
+            "U1.3",
+            "C1.1"
+          ]
+        },
+        {
+          "id": "VCC_3V3",
+          "class": "power",
+          "members": [
+            "U1.2",
+            "U1.4",
+            "C2.1",
+            "R1.1"
+          ]
+        },
+        {
+          "id": "GND",
+          "class": "gnd",
+          "members": [
+            "U1.1",
+            "C1.2",
+            "C2.2",
+            "R1.2"
+          ]
+        }
+      ],
+      "sourceCaveats": "U1.1 ADJ(GND) on GND net is correct for fixed 3.3V SOT-223; C2891839 measured profile source",
+      "explicitNcDeclaredBySource": [],
+      "rules": "Images for this case are S1_A.png and S1_B.png in E:/boardwise/.tmp_ref_calib/blind03/ (and tracked copies? use blind path read_image). A/B labels do NOT correspond to fixed tool across cases."
+    },
+    "S2": {
+      "parts": [
+        {
+          "id": "U1",
+          "symbolRef": "STM32G431RBT6",
+          "value": "STM32G431RBT6"
+        },
+        {
+          "id": "C1",
+          "symbolRef": "C0603",
+          "value": "100nF"
+        },
+        {
+          "id": "C2",
+          "symbolRef": "C0603",
+          "value": "100nF"
+        },
+        {
+          "id": "C3",
+          "symbolRef": "C0603",
+          "value": "100nF"
+        },
+        {
+          "id": "C4",
+          "symbolRef": "C0603",
+          "value": "100nF"
+        },
+        {
+          "id": "C5",
+          "symbolRef": "C0805",
+          "value": "10uF/16V"
+        },
+        {
+          "id": "R1",
+          "symbolRef": "R0603",
+          "value": "10k"
+        },
+        {
+          "id": "R2",
+          "symbolRef": "R0603",
+          "value": "10k"
+        },
+        {
+          "id": "C6",
+          "symbolRef": "C0603",
+          "value": "100nF"
+        }
+      ],
+      "nets": [
+        {
+          "id": "VCC_3V3",
+          "class": "power",
+          "members": [
+            "U1.16",
+            "U1.29",
+            "U1.32",
+            "U1.48",
+            "C1.1",
+            "C2.1",
+            "C3.1",
+            "C4.1",
+            "C5.1",
+            "R1.1"
+          ]
+        },
+        {
+          "id": "GND",
+          "class": "gnd",
+          "members": [
+            "U1.15",
+            "U1.27",
+            "U1.31",
+            "U1.47",
+            "R2.2",
+            "C6.2",
+            "C1.2",
+            "C2.2",
+            "C3.2",
+            "C4.2",
+            "C5.2"
+          ]
+        },
+        {
+          "id": "NRST_N",
+          "class": "signal",
+          "members": [
+            "U1.7",
+            "R1.2",
+            "C6.1"
+          ]
+        },
+        {
+          "id": "BOOT0_N",
+          "class": "signal",
+          "members": [
+            "U1.12",
+            "R2.1"
+          ]
+        }
+      ],
+      "sourceCaveats": "Source BOOT0_N wired to U1.12(PA0) is known source pin-function conflict per D3; run unmodified and disclose",
+      "explicitNcDeclaredBySource": [],
+      "rules": "Images for this case are S2_A.png and S2_B.png in E:/boardwise/.tmp_ref_calib/blind03/ (and tracked copies? use blind path read_image). A/B labels do NOT correspond to fixed tool across cases."
+    },
+    "S3": {
+      "parts": [
+        {
+          "id": "U1",
+          "symbolRef": "SMD-4-PC817",
+          "value": "PC817"
+        },
+        {
+          "id": "R1",
+          "symbolRef": "R0603",
+          "value": "1k"
+        },
+        {
+          "id": "R2",
+          "symbolRef": "R0603",
+          "value": "4.7k"
+        },
+        {
+          "id": "R3",
+          "symbolRef": "R0603",
+          "value": "10k"
+        },
+        {
+          "id": "C1",
+          "symbolRef": "C0603",
+          "value": "1nF"
+        }
+      ],
+      "nets": [
+        {
+          "id": "SIG",
+          "class": "signal",
+          "members": [
+            "R1.1"
+          ]
+        },
+        {
+          "id": "AN",
+          "class": "signal",
+          "members": [
+            "R1.2",
+            "U1.1"
+          ]
+        },
+        {
+          "id": "GND",
+          "class": "gnd",
+          "members": [
+            "U1.2",
+            "U1.3",
+            "R3.2",
+            "C1.2"
+          ]
+        },
+        {
+          "id": "VCC_5V",
+          "class": "power",
+          "members": [
+            "R2.1"
+          ]
+        },
+        {
+          "id": "OPT_OUT",
+          "class": "signal",
+          "members": [
+            "U1.4",
+            "R2.2",
+            "R3.1",
+            "C1.1"
+          ]
+        }
+      ],
+      "sourceCaveats": "Common GND on primary and secondary in 068D opto case - does not prove isolation",
+      "explicitNcDeclaredBySource": [],
+      "rules": "Images for this case are S3_A.png and S3_B.png in E:/boardwise/.tmp_ref_calib/blind03/ (and tracked copies? use blind path read_image). A/B labels do NOT correspond to fixed tool across cases."
+    },
+    "S4": {
+      "parts": [
+        {
+          "id": "J1",
+          "symbolRef": "TERM-2P-3.96",
+          "value": "TJL1-2"
+        },
+        {
+          "id": "R1",
+          "symbolRef": "R0603",
+          "value": "1k"
+        },
+        {
+          "id": "U1",
+          "symbolRef": "SMD-4-PC817",
+          "value": "PC817"
+        },
+        {
+          "id": "R2",
+          "symbolRef": "R0603",
+          "value": "4.7k"
+        },
+        {
+          "id": "C1",
+          "symbolRef": "C0603",
+          "value": "1nF"
+        },
+        {
+          "id": "J2",
+          "symbolRef": "TERM-2P-3.96",
+          "value": "TJL1-2"
+        }
+      ],
+      "nets": [
+        {
+          "id": "IN_SIG",
+          "class": "signal",
+          "members": [
+            "J1.2",
+            "R1.1"
+          ]
+        },
+        {
+          "id": "LED_A",
+          "class": "signal",
+          "members": [
+            "R1.2",
+            "U1.1"
+          ]
+        },
+        {
+          "id": "PGND",
+          "class": "gnd",
+          "members": [
+            "J1.1",
+            "U1.2"
+          ]
+        },
+        {
+          "id": "VCC_5V",
+          "class": "power",
+          "members": [
+            "R2.1"
+          ]
+        },
+        {
+          "id": "OUT_SIG",
+          "class": "signal",
+          "members": [
+            "U1.4",
+            "R2.2",
+            "C1.1",
+            "J2.1"
+          ]
+        },
+        {
+          "id": "GND",
+          "class": "gnd",
+          "members": [
+            "U1.3",
+            "C1.2",
+            "J2.2"
+          ]
+        }
+      ],
+      "sourceCaveats": "True isolated PGND vs GND across PC817; J1/J2 connector lcsc footprint substitution disclosed",
+      "explicitNcDeclaredBySource": [],
+      "rules": "Images for this case are S4_A.png and S4_B.png in E:/boardwise/.tmp_ref_calib/blind03/ (and tracked copies? use blind path read_image). A/B labels do NOT correspond to fixed tool across cases."
+    },
+    "S5": {
+      "parts": [
+        {
+          "id": "T1",
+          "symbolRef": "XFMR-WE-749118105",
+          "value": "EE16_3+3_V02"
+        },
+        {
+          "id": "Q1",
+          "symbolRef": "NMOS-TO251",
+          "value": "4N60 (600V 4A NMOS)"
+        },
+        {
+          "id": "R3",
+          "symbolRef": "R0603",
+          "value": "75k 1% 0603"
+        },
+        {
+          "id": "R15",
+          "symbolRef": "R0603",
+          "value": "75k 1% 0603"
+        },
+        {
+          "id": "C5",
+          "symbolRef": "CAP-TH-1NF-1KV",
+          "value": "1nF/1kV"
+        },
+        {
+          "id": "D1",
+          "symbolRef": "DIO-DO41-UF4007",
+          "value": "UF4007"
+        },
+        {
+          "id": "R5",
+          "symbolRef": "R0603",
+          "value": "1R 1% 0603"
+        },
+        {
+          "id": "R4",
+          "symbolRef": "R0603",
+          "value": "10k 0603"
+        },
+        {
+          "id": "C6",
+          "symbolRef": "C0603",
+          "value": "100pF 0603 C0G"
+        },
+        {
+          "id": "D3",
+          "symbolRef": "DIO-SMA-SS310",
+          "value": "SS310 (100V 3A schottky)"
+        },
+        {
+          "id": "C11",
+          "symbolRef": "CAP-SMD-220UF",
+          "value": "220uF/25V SMD electrolytic"
+        },
+        {
+          "id": "C13",
+          "symbolRef": "C0603W",
+          "value": "100nF 0603"
+        },
+        {
+          "id": "R7",
+          "symbolRef": "RES-TH-17K8",
+          "value": "17.8k 1% TH"
+        },
+        {
+          "id": "R8",
+          "symbolRef": "R0603",
+          "value": "4.7k 1% 0603"
+        },
+        {
+          "id": "U4",
+          "symbolRef": "SOT23-3-TL431",
+          "value": "TL431 (SOT-23-3)"
+        },
+        {
+          "id": "R9",
+          "symbolRef": "R0805",
+          "value": "1k 1% 0805"
+        },
+        {
+          "id": "U5",
+          "symbolRef": "SMD-4-PC817",
+          "value": "PC817X2NIP0F"
+        },
+        {
+          "id": "R10",
+          "symbolRef": "R0603",
+          "value": "2k 1% 0603"
+        },
+        {
+          "id": "C10",
+          "symbolRef": "C0603",
+          "value": "1nF 0603"
+        }
+      ],
+      "nets": [
+        {
+          "id": "HVDC",
+          "class": "power",
+          "members": [
+            "C5.2",
+            "R15.2",
+            "T1.1"
+          ]
+        },
+        {
+          "id": "PGND",
+          "class": "gnd",
+          "members": [
+            "C10.2",
+            "C6.2",
+            "R10.2",
+            "R5.2",
+            "U5.3"
+          ]
+        },
+        {
+          "id": "SW",
+          "class": "signal",
+          "members": [
+            "D1.2",
+            "Q1.2",
+            "T1.3"
+          ]
+        },
+        {
+          "id": "CLAMP",
+          "class": "signal",
+          "members": [
+            "C5.1",
+            "D1.1",
+            "R3.1"
+          ]
+        },
+        {
+          "id": "CLAMP_B",
+          "class": "signal",
+          "members": [
+            "R15.1",
+            "R3.2"
+          ]
+        },
+        {
+          "id": "SRC",
+          "class": "signal",
+          "members": [
+            "Q1.3",
+            "R4.1",
+            "R5.1"
+          ]
+        },
+        {
+          "id": "CS_FILT",
+          "class": "signal",
+          "members": [
+            "C6.1",
+            "R4.2"
+          ]
+        },
+        {
+          "id": "GATE",
+          "class": "signal",
+          "members": [
+            "Q1.1"
+          ]
+        },
+        {
+          "id": "VFB_NF",
+          "class": "signal",
+          "members": [
+            "R10.1"
+          ]
+        },
+        {
+          "id": "COMP",
+          "class": "signal",
+          "members": [
+            "C10.1",
+            "U5.4"
+          ]
+        },
+        {
+          "id": "SEC_SW",
+          "class": "signal",
+          "members": [
+            "D3.2",
+            "T1.4"
+          ]
+        },
+        {
+          "id": "SEC_12V",
+          "class": "power",
+          "members": [
+            "C11.1",
+            "C13.1",
+            "D3.1",
+            "R7.1",
+            "R9.1"
+          ]
+        },
+        {
+          "id": "SEC_GND",
+          "class": "gnd",
+          "members": [
+            "C11.2",
+            "C13.2",
+            "R8.2",
+            "U4.3",
+            "T1.6"
+          ]
+        },
+        {
+          "id": "FB_SENSE",
+          "class": "signal",
+          "members": [
+            "R7.2",
+            "R8.1",
+            "U4.1"
+          ]
+        },
+        {
+          "id": "LED_A",
+          "class": "signal",
+          "members": [
+            "R9.2",
+            "U5.1"
+          ]
+        },
+        {
+          "id": "LED_K",
+          "class": "signal",
+          "members": [
+            "U4.2",
+            "U5.2"
+          ]
+        }
+      ],
+      "sourceCaveats": "HVDC/SEC_12V must be explicit power flags; T1.2/T1.5 are unmentioned profile pins, not declared in source nets",
+      "explicitNcDeclaredBySource": [],
+      "rules": "Images for this case are S5_A.png and S5_B.png in E:/boardwise/.tmp_ref_calib/blind03/ (and tracked copies? use blind path read_image). A/B labels do NOT correspond to fixed tool across cases."
+    }
+  }
+}

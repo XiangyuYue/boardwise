@@ -1,0 +1,5017 @@
+{
+  "cl06": {
+    "ldo": {
+      "bareCli": {
+        "lpPath": "E:\\boardwise\\.tmp_ref_calib\\bw_compile\\ldo\\cand1.layout.json",
+        "segPolylineCount": 7,
+        "subSegCount": 14,
+        "labelCount": 0,
+        "powerCount": 1,
+        "labelSample": [],
+        "powerSample": [
+          {
+            "symbolRef": "PWR-GND",
+            "symbolHash": "e524f4fdd7ad9322de6f74043c7c74b01d859684a4bebc982dc3da36d792f3af",
+            "net": "GND",
+            "x": 330.0,
+            "y": 570.0,
+            "rotation": 0.0
+          }
+        ],
+        "declaredTotal": 10,
+        "placedDeclaredCount": 10,
+        "allPlacedPinCount": 10,
+        "unmentionedPlacedCount": 0,
+        "unmentionedWithWireTouch": 0,
+        "pinAuditIndep": {
+          "exactAllPins": 10,
+          "exactMentionedOnly": 10,
+          "scopeMatchSuperset": 10,
+          "wired": 10
+        },
+        "s22Indep": {
+          "wireScope": 10,
+          "passOverWireScope": 3,
+          "passOverAllDeclared": 3,
+          "mentionedTotal": 10,
+          "violSample": [
+            {
+              "pin": "C1.1",
+              "details": [
+                {
+                  "len": 90.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C1.2",
+              "details": [
+                {
+                  "len": 120.0,
+                  "dot": 1.0,
+                  "interior": false,
+                  "ok": true
+                },
+                {
+                  "len": 10.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C2.1",
+              "details": [
+                {
+                  "len": 25.0,
+                  "dot": 0.0,
+                  "interior": true,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "R1.1",
+              "details": [
+                {
+                  "len": 85.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "R1.2",
+              "details": [
+                {
+                  "len": 210.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 25.0,
+                  "dot": 1.0,
+                  "interior": false,
+                  "ok": true
+                }
+              ]
+            },
+            {
+              "pin": "U1.3",
+              "details": [
+                {
+                  "len": 90.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            }
+          ]
+        },
+        "extraPinTraces": {}
+      },
+      "overlay_bare_orig": {
+        "lpPath": "E:\\boardwise\\.tmp_ref_calib\\bw_overlay_arm\\ldo\\bare_orig\\cand1.layout.json",
+        "segPolylineCount": 7,
+        "subSegCount": 14,
+        "labelCount": 0,
+        "powerCount": 1,
+        "labelSample": [],
+        "powerSample": [
+          {
+            "symbolRef": "PWR-GND",
+            "symbolHash": "e524f4fdd7ad9322de6f74043c7c74b01d859684a4bebc982dc3da36d792f3af",
+            "net": "GND",
+            "x": 330.0,
+            "y": 570.0,
+            "rotation": 0.0
+          }
+        ],
+        "declaredTotal": 10,
+        "placedDeclaredCount": 10,
+        "allPlacedPinCount": 10,
+        "unmentionedPlacedCount": 0,
+        "unmentionedWithWireTouch": 0,
+        "pinAuditIndep": {
+          "exactAllPins": 10,
+          "exactMentionedOnly": 10,
+          "scopeMatchSuperset": 10,
+          "wired": 10
+        },
+        "s22Indep": {
+          "wireScope": 10,
+          "passOverWireScope": 3,
+          "passOverAllDeclared": 3,
+          "mentionedTotal": 10,
+          "violSample": [
+            {
+              "pin": "C1.1",
+              "details": [
+                {
+                  "len": 90.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C1.2",
+              "details": [
+                {
+                  "len": 120.0,
+                  "dot": 1.0,
+                  "interior": false,
+                  "ok": true
+                },
+                {
+                  "len": 10.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C2.1",
+              "details": [
+                {
+                  "len": 25.0,
+                  "dot": 0.0,
+                  "interior": true,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "R1.1",
+              "details": [
+                {
+                  "len": 85.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "R1.2",
+              "details": [
+                {
+                  "len": 210.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 25.0,
+                  "dot": 1.0,
+                  "interior": false,
+                  "ok": true
+                }
+              ]
+            },
+            {
+              "pin": "U1.3",
+              "details": [
+                {
+                  "len": 90.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            }
+          ]
+        },
+        "extraPinTraces": {}
+      },
+      "overlay_declared": {
+        "lpPath": "E:\\boardwise\\.tmp_ref_calib\\bw_overlay_arm\\ldo\\declared_overlay\\cand1.layout.json",
+        "segPolylineCount": 10,
+        "subSegCount": 19,
+        "labelCount": 0,
+        "powerCount": 4,
+        "labelSample": [],
+        "powerSample": [
+          {
+            "symbolRef": "PWR-VCC_3V3",
+            "symbolHash": "964cd2bfec38a10c96573c355de26dfacac0a770e0c9df8a5026628cc5bfc34f",
+            "net": "VCC_3V3",
+            "x": 150.0,
+            "y": 700.0,
+            "rotation": 180.0
+          },
+          {
+            "symbolRef": "PWR-VCC_3V3",
+            "symbolHash": "964cd2bfec38a10c96573c355de26dfacac0a770e0c9df8a5026628cc5bfc34f",
+            "net": "VCC_3V3",
+            "x": 290.0,
+            "y": 755.0,
+            "rotation": 0.0
+          }
+        ],
+        "declaredTotal": 10,
+        "placedDeclaredCount": 10,
+        "allPlacedPinCount": 10,
+        "unmentionedPlacedCount": 0,
+        "unmentionedWithWireTouch": 0,
+        "pinAuditIndep": {
+          "exactAllPins": 10,
+          "exactMentionedOnly": 10,
+          "scopeMatchSuperset": 10,
+          "wired": 10
+        },
+        "s22Indep": {
+          "wireScope": 10,
+          "passOverWireScope": 4,
+          "passOverAllDeclared": 4,
+          "mentionedTotal": 10,
+          "violSample": [
+            {
+              "pin": "C1.1",
+              "details": [
+                {
+                  "len": 60.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C2.2",
+              "details": [
+                {
+                  "len": 5.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 30.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "R1.1",
+              "details": [
+                {
+                  "len": 10.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "R1.2",
+              "details": [
+                {
+                  "len": 170.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "U1.1",
+              "details": [
+                {
+                  "len": 45.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "U1.4",
+              "details": [
+                {
+                  "len": 15.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 30.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            }
+          ]
+        },
+        "extraPinTraces": {}
+      },
+      "bwaArmsSummary": {
+        "bare_orig": {
+          "compilerOk": true,
+          "ok": true,
+          "compileWallS": 5.723,
+          "hard_count": 0,
+          "grammar_count": 2,
+          "soft_metrics": {
+            "crossings": 1.0,
+            "bends": 7.0,
+            "wire_length": 890.0,
+            "unaligned_part_pairs": 5.0,
+            "min_text_gap": 0.0,
+            "occupied_ratio": 0.00723682186341872,
+            "whitespace_ratio": 0.9927631781365813
+          },
+          "label_count": 0,
+          "flag_count": 1,
+          "pin_audit": {
+            "declared": 10,
+            "placed": 10,
+            "wired": 10,
+            "exact": 10,
+            "scope_match": 10,
+            "unmentioned_count": 0
+          },
+          "geometrySha256": "2f28c4741fb94be4b9df8a0c3b90c4a4de07dadf3330656bf2a78ef2c88981d3",
+          "rejectedCount": 7,
+          "failureCount": 0,
+          "grammar_sample_first": [
+            "[grammar-obligation-missing] circuitSpec.nets[VCC_5V]: power net 'VCC_5V' is drawn without a power flag — a rail is named by its own flag at the pin it supplies, and text alone leaves the reader chasing a name (069 sec.7)",
+            "[grammar-obligation-missing] circuitSpec.nets[VCC_3V3]: power net 'VCC_3V3' is drawn without a power flag — a rail is named by its own flag at the pin it supplies, and text alone leaves the reader chasing a name (069 sec.7)"
+          ]
+        },
+        "declared_overlay": {
+          "compilerOk": true,
+          "ok": true,
+          "compileWallS": 0.548,
+          "hard_count": 0,
+          "grammar_count": 0,
+          "soft_metrics": {
+            "crossings": 0.0,
+            "bends": 9.0,
+            "wire_length": 810.0,
+            "unaligned_part_pairs": 4.0,
+            "min_text_gap": 0.0,
+            "occupied_ratio": 0.008542391489965665,
+            "whitespace_ratio": 0.9914576085100343
+          },
+          "label_count": 0,
+          "flag_count": 4,
+          "pin_audit": {
+            "declared": 10,
+            "placed": 10,
+            "wired": 10,
+            "exact": 10,
+            "scope_match": 10,
+            "unmentioned_count": 0
+          },
+          "geometrySha256": "528644bc27a4f359bf78cd5f96c3024f5bebb35a61e3fc0c89a8c854089d884e",
+          "rejectedCount": 1,
+          "failureCount": 0,
+          "grammar_sample_first": []
+        }
+      },
+      "bwaCasesKeys": [
+        "overlayApplied",
+        "arms"
+      ],
+      "bwaOtherCaseFields": {
+        "overlayApplied": {
+          "textPlacement": "native-attr",
+          "sidePreferences": {
+            "output": "bottom"
+          }
+        }
+      },
+      "s22JsonBare": {
+        "mentionedPinsTotal": 10,
+        "pinsWithIncidentWireSegment": 10,
+        "pinsWithLabelAnchorAtPinTip": 0,
+        "pinsWithFlagAnchorAtPinTip": 0,
+        "pinsWithNoWireNoLabelFlagAtTip": 0,
+        "s22OverWireTouchingPins": {
+          "pass": 3,
+          "fail": 7
+        },
+        "violationsSample": [
+          {
+            "pin": "C1.1",
+            "outDir": [
+              0.0,
+              1.0
+            ],
+            "incident": [
+              {
+                "mode": "fromEnd",
+                "len": 90.0,
+                "dot": 0.0,
+                "ok": false,
+                "segNet": "VCC_5V"
+              }
+            ]
+          },
+          {
+            "pin": "C1.2",
+            "outDir": [
+              -0.0,
+              -1.0
+            ],
+            "incident": [
+              {
+                "mode": "fromEnd",
+                "len": 120.0,
+                "dot": 1.0,
+                "ok": true,
+                "segNet": "GND"
+              },
+              {
+                "mode": "fromOtherEnd",
+                "len": 10.0,
+                "dot": 0.0,
+                "ok": false,
+                "segNet": "GND"
+              }
+            ]
+          },
+          {
+            "pin": "C2.1",
+            "outDir": [
+              0.0,
+              1.0
+            ],
+            "incident": [
+              {
+                "mode": "interiorPassThrough",
+                "len": 25.0,
+                "cross": 1.0,
+                "ok": false,
+                "segNet": "VCC_3V3"
+              }
+            ]
+          },
+          {
+            "pin": "R1.1",
+            "outDir": [
+              0.0,
+              1.0
+            ],
+            "incident": [
+              {
+                "mode": "fromEnd",
+                "len": 85.0,
+                "dot": 0.0,
+                "ok": false,
+                "segNet": "VCC_3V3"
+              }
+            ]
+          },
+          {
+            "pin": "R1.2",
+            "outDir": [
+              -0.0,
+              -1.0
+            ],
+            "incident": [
+              {
+                "mode": "fromOtherEnd",
+                "len": 210.0,
+                "dot": 0.0,
+                "ok": false,
+                "segNet": "GND"
+              },
+              {
+                "mode": "fromEnd",
+                "len": 25.0,
+                "dot": 1.0,
+                "ok": true,
+                "segNet": "GND"
+              }
+            ]
+          },
+          {
+            "pin": "U1.3",
+            "outDir": [
+              0.0,
+              1.0
+            ],
+            "incident": [
+              {
+                "mode": "fromOtherEnd",
+                "len": 90.0,
+                "dot": 0.0,
+                "ok": false,
+                "segNet": "VCC_5V"
+              }
+            ]
+          },
+          {
+            "pin": "U1.4",
+            "outDir": [
+              -0.0,
+              -1.0
+            ],
+            "incident": [
+              {
+                "mode": "fromEnd",
+                "len": 25.0,
+                "dot": -0.0,
+                "ok": false,
+                "segNet": "VCC_3V3"
+              }
+            ]
+          }
+        ]
+      },
+      "compileResultBare": {
+        "ok": true,
+        "route": "automatic",
+        "mode": "automatic",
+        "candidate0": {
+          "index": 0,
+          "key": "legality=0, findings=2, crossings=1, bends=7, wire_length=890, compactness=48903.2",
+          "metrics": {
+            "crossings": 1.0,
+            "bends": 7.0,
+            "wire_length": 890.0,
+            "unaligned_part_pairs": 5.0,
+            "min_text_gap": 0.0,
+            "occupied_ratio": 0.00723682186341872,
+            "whitespace_ratio": 0.9927631781365813
+          },
+          "geometrySha256": "2f28c4741fb94be4b9df8a0c3b90c4a4de07dadf3330656bf2a78ef2c88981d3",
+          "provenanceSha256": "fe8fc545242a7c3266430a747d60aa7e5fb2252f763f032a81147d8c8cb6f184",
+          "verdict": "pass"
+        },
+        "rejectedCount": 7,
+        "failureRoundsCount": 0,
+        "failureRoundsSample": [],
+        "delivery": {
+          "ok": false,
+          "status": "unverified",
+          "route": "automatic",
+          "visualReview": "required",
+          "scope": "single-module",
+          "candidate": 0,
+          "p44": {
+            "P1": {
+              "status": "unverified",
+              "reason": "host-pin groups are read from the presentation's functional branches and from the render; a body-origin → host-pin distance is a diagnostic, not a membership proof",
+              "counts": {
+                "parts": 4,
+                "segments": 7,
+                "labels": 0,
+                "powerSymbols": 1,
+                "flagsByNet": {
+                  "GND": 1
+                }
+              },
+              "countsProveNothing": "the counts say what the plan contains; they do not say that a pull-up sits beside its own host pin or that the decoupling pair is one group"
+            },
+            "P2": {
+              "status": "unverified",
+              "reason": "flag clusters are read as connected groups of member pins on the render, with no full-page bus; the plan's counts say nothing about co-membership",
+              "counts": {
+                "flagsByNet": {
+                  "GND": 1
+                },
+                "labelledPartsByNet": {}
+              },
+              "countsProveNothing": "a flag count cannot prove that the right pins share a cluster, and one page-wide bus would not show up as a count at all"
+            },
+            "P3": {
+              "status": "unverified",
+              "reason": "a detour can be the only legal way around an obstacle, so excess is a diagnostic and neither a rejection nor an acceptance; crossings and hidden connection destinations are read on the render",
+              "segments": [
+                {
+                  "index": 0,
+                  "net": "VCC_5V",
+                  "points": 2,
+                  "path": 90.0,
+                  "direct": 90.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 1,
+                  "net": "VCC_3V3",
+                  "points": 5,
+                  "path": 170.0,
+                  "direct": 110.0,
+                  "excess": 60.0
+                },
+                {
+                  "index": 2,
+                  "net": "VCC_3V3",
+                  "points": 2,
+                  "path": 85.0,
+                  "direct": 85.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 3,
+                  "net": "GND",
+                  "points": 3,
+                  "path": 330.0,
+                  "direct": 330.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 4,
+                  "net": "GND",
+                  "points": 5,
+                  "path": 180.0,
+                  "direct": 140.0,
+                  "excess": 40.0
+                },
+                {
+                  "index": 5,
+                  "net": "GND",
+                  "points": 2,
+                  "path": 10.0,
+                  "direct": 10.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 6,
+                  "net": "GND",
+                  "points": 2,
+                  "path": 25.0,
+                  "direct": 25.0,
+                  "excess": 0.0
+                }
+              ],
+              "byNet": {
+                "GND": {
+                  "segments": 4,
+                  "path": 545.0,
+                  "direct": 505.0,
+                  "excess": 40.0
+                },
+                "VCC_3V3": {
+                  "segments": 2,
+                  "path": 255.0,
+                  "direct": 195.0,
+                  "excess": 60.0
+                },
+                "VCC_5V": {
+                  "segments": 1,
+                  "path": 90.0,
+                  "direct": 90.0,
+                  "excess": 0.0
+                }
+              },
+              "maxExcess": {
+                "net": "VCC_3V3",
+                "index": 1,
+                "excess": 60.0
+              }
+            },
+            "P4": {
+              "status": "unverified",
+              "reason": "subgroup relationships and alignment are read on the render; the origin span is a diagnostic and establishes no readability",
+              "span": [
+                210.0,
+                115.0
+              ],
+              "parts": 4
+            }
+          },
+          "missing": [],
+          "boundary": "compile ok says legal candidates were produced, not that the drawing was accepted; the P44 readings below are diagnostics and the render still has to be read by a person"
+        }
+      }
+    },
+    "mcu": {
+      "bareCli": {
+        "lpPath": "E:\\boardwise\\.tmp_ref_calib\\bw_compile\\mcu\\cand1.layout.json",
+        "segPolylineCount": 20,
+        "subSegCount": 36,
+        "labelCount": 0,
+        "powerCount": 1,
+        "labelSample": [],
+        "powerSample": [
+          {
+            "symbolRef": "PWR-GND",
+            "symbolHash": "e524f4fdd7ad9322de6f74043c7c74b01d859684a4bebc982dc3da36d792f3af",
+            "net": "GND",
+            "x": 635.0,
+            "y": 540.0,
+            "rotation": 0.0
+          }
+        ],
+        "declaredTotal": 26,
+        "placedDeclaredCount": 26,
+        "allPlacedPinCount": 80,
+        "unmentionedPlacedCount": 54,
+        "unmentionedWithWireTouch": 2,
+        "pinAuditIndep": {
+          "exactAllPins": 5,
+          "exactMentionedOnly": 26,
+          "scopeMatchSuperset": 26,
+          "wired": 26
+        },
+        "s22Indep": {
+          "wireScope": 26,
+          "passOverWireScope": 10,
+          "passOverAllDeclared": 10,
+          "mentionedTotal": 26,
+          "violSample": [
+            {
+              "pin": "C1.1",
+              "details": [
+                {
+                  "len": 60.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 60.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C1.2",
+              "details": [
+                {
+                  "len": 290.0,
+                  "dot": -0.0,
+                  "interior": true,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C2.1",
+              "details": [
+                {
+                  "len": 60.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 60.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C2.2",
+              "details": [
+                {
+                  "len": 290.0,
+                  "dot": -0.0,
+                  "interior": true,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C3.1",
+              "details": [
+                {
+                  "len": 60.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 60.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C3.2",
+              "details": [
+                {
+                  "len": 290.0,
+                  "dot": -0.0,
+                  "interior": true,
+                  "ok": false
+                }
+              ]
+            }
+          ]
+        },
+        "extraPinTraces": {
+          "U1.63": {
+            "tip": [
+              605.0,
+              725.0
+            ],
+            "pureWireGroupPins": [],
+            "elecGroupPins": [
+              "C1.2",
+              "C2.2",
+              "C3.2",
+              "C4.2",
+              "C5.2",
+              "C6.2",
+              "R2.2",
+              "U1.15",
+              "U1.27",
+              "U1.31",
+              "U1.47",
+              "U1.63"
+            ],
+            "directTouchingSubs": [
+              {
+                "segIdx": 0,
+                "sub": [
+                  610.0,
+                  725.0,
+                  605.0,
+                  725.0
+                ],
+                "segNetProp": "GND"
+              }
+            ],
+            "bfsPathToMentioned": [],
+            "mentionedReached": []
+          },
+          "U1.64": {
+            "tip": [
+              605.0,
+              735.0
+            ],
+            "pureWireGroupPins": [
+              "C1.1",
+              "C2.1",
+              "C3.1",
+              "C4.1",
+              "C5.1",
+              "R1.1",
+              "U1.16",
+              "U1.29",
+              "U1.32",
+              "U1.48",
+              "U1.64"
+            ],
+            "elecGroupPins": [
+              "C1.1",
+              "C2.1",
+              "C3.1",
+              "C4.1",
+              "C5.1",
+              "R1.1",
+              "U1.16",
+              "U1.29",
+              "U1.32",
+              "U1.48",
+              "U1.64"
+            ],
+            "directTouchingSubs": [
+              {
+                "segIdx": 7,
+                "sub": [
+                  715.0,
+                  735.0,
+                  605.0,
+                  735.0
+                ],
+                "segNetProp": "VCC_3V3"
+              }
+            ],
+            "bfsPathToMentioned": [
+              {
+                "segIdx": 7,
+                "from": [
+                  715.0,
+                  735.0
+                ],
+                "to": [
+                  605.0,
+                  735.0
+                ],
+                "segNetProp": "VCC_3V3"
+              },
+              {
+                "segIdx": 7,
+                "from": [
+                  715.0,
+                  410.0
+                ],
+                "to": [
+                  715.0,
+                  735.0
+                ],
+                "segNetProp": "VCC_3V3"
+              },
+              {
+                "segIdx": 7,
+                "from": [
+                  415.0,
+                  410.0
+                ],
+                "to": [
+                  715.0,
+                  410.0
+                ],
+                "segNetProp": "VCC_3V3"
+              },
+              {
+                "segIdx": 7,
+                "from": [
+                  415.0,
+                  425.0
+                ],
+                "to": [
+                  415.0,
+                  410.0
+                ],
+                "segNetProp": "VCC_3V3"
+              }
+            ],
+            "mentionedReached": [
+              "C1.1",
+              "C2.1",
+              "C3.1",
+              "C4.1",
+              "C5.1",
+              "R1.1",
+              "U1.16",
+              "U1.29",
+              "U1.32",
+              "U1.48"
+            ]
+          }
+        }
+      },
+      "overlay_bare_orig": {
+        "lpPath": "E:\\boardwise\\.tmp_ref_calib\\bw_overlay_arm\\mcu\\bare_orig\\cand1.layout.json",
+        "segPolylineCount": 20,
+        "subSegCount": 36,
+        "labelCount": 0,
+        "powerCount": 1,
+        "labelSample": [],
+        "powerSample": [
+          {
+            "symbolRef": "PWR-GND",
+            "symbolHash": "e524f4fdd7ad9322de6f74043c7c74b01d859684a4bebc982dc3da36d792f3af",
+            "net": "GND",
+            "x": 635.0,
+            "y": 540.0,
+            "rotation": 0.0
+          }
+        ],
+        "declaredTotal": 26,
+        "placedDeclaredCount": 26,
+        "allPlacedPinCount": 80,
+        "unmentionedPlacedCount": 54,
+        "unmentionedWithWireTouch": 2,
+        "pinAuditIndep": {
+          "exactAllPins": 5,
+          "exactMentionedOnly": 26,
+          "scopeMatchSuperset": 26,
+          "wired": 26
+        },
+        "s22Indep": {
+          "wireScope": 26,
+          "passOverWireScope": 10,
+          "passOverAllDeclared": 10,
+          "mentionedTotal": 26,
+          "violSample": [
+            {
+              "pin": "C1.1",
+              "details": [
+                {
+                  "len": 60.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 60.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C1.2",
+              "details": [
+                {
+                  "len": 290.0,
+                  "dot": -0.0,
+                  "interior": true,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C2.1",
+              "details": [
+                {
+                  "len": 60.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 60.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C2.2",
+              "details": [
+                {
+                  "len": 290.0,
+                  "dot": -0.0,
+                  "interior": true,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C3.1",
+              "details": [
+                {
+                  "len": 60.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 60.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C3.2",
+              "details": [
+                {
+                  "len": 290.0,
+                  "dot": -0.0,
+                  "interior": true,
+                  "ok": false
+                }
+              ]
+            }
+          ]
+        },
+        "extraPinTraces": {
+          "U1.63": {
+            "tip": [
+              605.0,
+              725.0
+            ],
+            "pureWireGroupPins": [],
+            "elecGroupPins": [
+              "C1.2",
+              "C2.2",
+              "C3.2",
+              "C4.2",
+              "C5.2",
+              "C6.2",
+              "R2.2",
+              "U1.15",
+              "U1.27",
+              "U1.31",
+              "U1.47",
+              "U1.63"
+            ],
+            "directTouchingSubs": [
+              {
+                "segIdx": 0,
+                "sub": [
+                  610.0,
+                  725.0,
+                  605.0,
+                  725.0
+                ],
+                "segNetProp": "GND"
+              }
+            ],
+            "bfsPathToMentioned": [],
+            "mentionedReached": []
+          },
+          "U1.64": {
+            "tip": [
+              605.0,
+              735.0
+            ],
+            "pureWireGroupPins": [
+              "C1.1",
+              "C2.1",
+              "C3.1",
+              "C4.1",
+              "C5.1",
+              "R1.1",
+              "U1.16",
+              "U1.29",
+              "U1.32",
+              "U1.48",
+              "U1.64"
+            ],
+            "elecGroupPins": [
+              "C1.1",
+              "C2.1",
+              "C3.1",
+              "C4.1",
+              "C5.1",
+              "R1.1",
+              "U1.16",
+              "U1.29",
+              "U1.32",
+              "U1.48",
+              "U1.64"
+            ],
+            "directTouchingSubs": [
+              {
+                "segIdx": 7,
+                "sub": [
+                  715.0,
+                  735.0,
+                  605.0,
+                  735.0
+                ],
+                "segNetProp": "VCC_3V3"
+              }
+            ],
+            "bfsPathToMentioned": [
+              {
+                "segIdx": 7,
+                "from": [
+                  715.0,
+                  735.0
+                ],
+                "to": [
+                  605.0,
+                  735.0
+                ],
+                "segNetProp": "VCC_3V3"
+              },
+              {
+                "segIdx": 7,
+                "from": [
+                  715.0,
+                  410.0
+                ],
+                "to": [
+                  715.0,
+                  735.0
+                ],
+                "segNetProp": "VCC_3V3"
+              },
+              {
+                "segIdx": 7,
+                "from": [
+                  415.0,
+                  410.0
+                ],
+                "to": [
+                  715.0,
+                  410.0
+                ],
+                "segNetProp": "VCC_3V3"
+              },
+              {
+                "segIdx": 7,
+                "from": [
+                  415.0,
+                  425.0
+                ],
+                "to": [
+                  415.0,
+                  410.0
+                ],
+                "segNetProp": "VCC_3V3"
+              }
+            ],
+            "mentionedReached": [
+              "C1.1",
+              "C2.1",
+              "C3.1",
+              "C4.1",
+              "C5.1",
+              "R1.1",
+              "U1.16",
+              "U1.29",
+              "U1.32",
+              "U1.48"
+            ]
+          }
+        }
+      },
+      "overlay_declared": {
+        "lpPath": "E:\\boardwise\\.tmp_ref_calib\\bw_overlay_arm\\mcu\\declared_overlay\\cand1.layout.json",
+        "segPolylineCount": 25,
+        "subSegCount": 46,
+        "labelCount": 0,
+        "powerCount": 12,
+        "labelSample": [],
+        "powerSample": [
+          {
+            "symbolRef": "PWR-VCC_3V3",
+            "symbolHash": "964cd2bfec38a10c96573c355de26dfacac0a770e0c9df8a5026628cc5bfc34f",
+            "net": "VCC_3V3",
+            "x": 355.0,
+            "y": 615.0,
+            "rotation": 0.0
+          },
+          {
+            "symbolRef": "PWR-VCC_3V3",
+            "symbolHash": "964cd2bfec38a10c96573c355de26dfacac0a770e0c9df8a5026628cc5bfc34f",
+            "net": "VCC_3V3",
+            "x": 295.0,
+            "y": 615.0,
+            "rotation": 0.0
+          }
+        ],
+        "declaredTotal": 26,
+        "placedDeclaredCount": 26,
+        "allPlacedPinCount": 80,
+        "unmentionedPlacedCount": 54,
+        "unmentionedWithWireTouch": 2,
+        "pinAuditIndep": {
+          "exactAllPins": 5,
+          "exactMentionedOnly": 26,
+          "scopeMatchSuperset": 26,
+          "wired": 26
+        },
+        "s22Indep": {
+          "wireScope": 26,
+          "passOverWireScope": 17,
+          "passOverAllDeclared": 17,
+          "mentionedTotal": 26,
+          "violSample": [
+            {
+              "pin": "C1.2",
+              "details": [
+                {
+                  "len": 25.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C2.2",
+              "details": [
+                {
+                  "len": 35.0,
+                  "dot": -0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C3.2",
+              "details": [
+                {
+                  "len": 60.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C4.2",
+              "details": [
+                {
+                  "len": 10.0,
+                  "dot": 1.0,
+                  "interior": false,
+                  "ok": true
+                },
+                {
+                  "len": 60.0,
+                  "dot": -0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C5.2",
+              "details": [
+                {
+                  "len": 5.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 50.0,
+                  "dot": -0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C6.1",
+              "details": [
+                {
+                  "len": 115.0,
+                  "dot": 0.0,
+                  "interior": true,
+                  "ok": false
+                }
+              ]
+            }
+          ]
+        },
+        "extraPinTraces": {
+          "U1.63": {
+            "tip": [
+              605.0,
+              725.0
+            ],
+            "pureWireGroupPins": [],
+            "elecGroupPins": [
+              "C1.2",
+              "C2.2",
+              "C3.2",
+              "C4.2",
+              "C5.2",
+              "C6.2",
+              "R2.2",
+              "U1.15",
+              "U1.27",
+              "U1.31",
+              "U1.47",
+              "U1.63"
+            ],
+            "directTouchingSubs": [
+              {
+                "segIdx": 0,
+                "sub": [
+                  660.0,
+                  725.0,
+                  605.0,
+                  725.0
+                ],
+                "segNetProp": "GND"
+              }
+            ],
+            "bfsPathToMentioned": [],
+            "mentionedReached": []
+          },
+          "U1.64": {
+            "tip": [
+              605.0,
+              735.0
+            ],
+            "pureWireGroupPins": [],
+            "elecGroupPins": [
+              "C1.1",
+              "C2.1",
+              "C3.1",
+              "C4.1",
+              "C5.1",
+              "R1.1",
+              "U1.16",
+              "U1.29",
+              "U1.32",
+              "U1.48",
+              "U1.64"
+            ],
+            "directTouchingSubs": [
+              {
+                "segIdx": 21,
+                "sub": [
+                  605.0,
+                  735.0,
+                  635.0,
+                  735.0
+                ],
+                "segNetProp": "VCC_3V3"
+              }
+            ],
+            "bfsPathToMentioned": [],
+            "mentionedReached": []
+          }
+        }
+      },
+      "bwaArmsSummary": {
+        "bare_orig": {
+          "compilerOk": true,
+          "ok": true,
+          "compileWallS": 13.723,
+          "hard_count": 0,
+          "grammar_count": 1,
+          "soft_metrics": {
+            "crossings": 7.0,
+            "bends": 16.0,
+            "wire_length": 3505.0,
+            "unaligned_part_pairs": 23.0,
+            "min_text_gap": 0.0,
+            "occupied_ratio": 0.06501442545561219,
+            "whitespace_ratio": 0.9349855745443878
+          },
+          "label_count": 0,
+          "flag_count": 1,
+          "pin_audit": {
+            "declared": 26,
+            "placed": 80,
+            "wired": 26,
+            "exact": 5,
+            "scope_match": 26,
+            "unmentioned_count": 54
+          },
+          "geometrySha256": "3705975c171c105595c8272fed6903e22eb836a5e1d349af34a46f66c03a42c7",
+          "rejectedCount": 7,
+          "failureCount": 0,
+          "grammar_sample_first": [
+            "[grammar-obligation-missing] circuitSpec.nets[VCC_3V3]: power net 'VCC_3V3' is drawn without a power flag — a rail is named by its own flag at the pin it supplies, and text alone leaves the reader chasing a name (069 sec.7)"
+          ]
+        },
+        "declared_overlay": {
+          "compilerOk": true,
+          "ok": true,
+          "compileWallS": 2.317,
+          "hard_count": 0,
+          "grammar_count": 0,
+          "soft_metrics": {
+            "crossings": 1.0,
+            "bends": 21.0,
+            "wire_length": 3137.5,
+            "unaligned_part_pairs": 23.0,
+            "min_text_gap": 0.0,
+            "occupied_ratio": 0.06995249141524887,
+            "whitespace_ratio": 0.9300475085847512
+          },
+          "label_count": 0,
+          "flag_count": 12,
+          "pin_audit": {
+            "declared": 26,
+            "placed": 80,
+            "wired": 26,
+            "exact": 5,
+            "scope_match": 26,
+            "unmentioned_count": 54
+          },
+          "geometrySha256": "a8c7951b11f0b7eee9ce69bd889c870a797f6e13c3f5456f289766394ef20733",
+          "rejectedCount": 5,
+          "failureCount": 0,
+          "grammar_sample_first": []
+        }
+      },
+      "bwaCasesKeys": [
+        "overlayApplied",
+        "arms"
+      ],
+      "bwaOtherCaseFields": {
+        "overlayApplied": {
+          "textPlacement": "native-attr"
+        }
+      },
+      "s22JsonBare": {
+        "mentionedPinsTotal": 26,
+        "pinsWithIncidentWireSegment": 26,
+        "pinsWithLabelAnchorAtPinTip": 0,
+        "pinsWithFlagAnchorAtPinTip": 0,
+        "pinsWithNoWireNoLabelFlagAtTip": 0,
+        "s22OverWireTouchingPins": {
+          "pass": 10,
+          "fail": 16
+        },
+        "violationsSample": [
+          {
+            "pin": "C1.1",
+            "outDir": [
+              0.0,
+              1.0
+            ],
+            "incident": [
+              {
+                "mode": "fromEnd",
+                "len": 60.0,
+                "dot": 0.0,
+                "ok": false,
+                "segNet": "VCC_3V3"
+              },
+              {
+                "mode": "fromOtherEnd",
+                "len": 60.0,
+                "dot": 0.0,
+                "ok": false,
+                "segNet": "VCC_3V3"
+              }
+            ]
+          },
+          {
+            "pin": "C1.2",
+            "outDir": [
+              -0.0,
+              -1.0
+            ],
+            "incident": [
+              {
+                "mode": "interiorPassThrough",
+                "len": 290.0,
+                "cross": 1.0,
+                "ok": false,
+                "segNet": "GND"
+              }
+            ]
+          },
+          {
+            "pin": "C2.1",
+            "outDir": [
+              0.0,
+              1.0
+            ],
+            "incident": [
+              {
+                "mode": "fromEnd",
+                "len": 60.0,
+                "dot": 0.0,
+                "ok": false,
+                "segNet": "VCC_3V3"
+              },
+              {
+                "mode": "fromOtherEnd",
+                "len": 60.0,
+                "dot": 0.0,
+                "ok": false,
+                "segNet": "VCC_3V3"
+              }
+            ]
+          },
+          {
+            "pin": "C2.2",
+            "outDir": [
+              -0.0,
+              -1.0
+            ],
+            "incident": [
+              {
+                "mode": "interiorPassThrough",
+                "len": 290.0,
+                "cross": 1.0,
+                "ok": false,
+                "segNet": "GND"
+              }
+            ]
+          },
+          {
+            "pin": "C3.1",
+            "outDir": [
+              0.0,
+              1.0
+            ],
+            "incident": [
+              {
+                "mode": "fromEnd",
+                "len": 60.0,
+                "dot": 0.0,
+                "ok": false,
+                "segNet": "VCC_3V3"
+              },
+              {
+                "mode": "fromOtherEnd",
+                "len": 60.0,
+                "dot": 0.0,
+                "ok": false,
+                "segNet": "VCC_3V3"
+              }
+            ]
+          },
+          {
+            "pin": "C3.2",
+            "outDir": [
+              -0.0,
+              -1.0
+            ],
+            "incident": [
+              {
+                "mode": "interiorPassThrough",
+                "len": 290.0,
+                "cross": 1.0,
+                "ok": false,
+                "segNet": "GND"
+              }
+            ]
+          },
+          {
+            "pin": "C4.1",
+            "outDir": [
+              0.0,
+              1.0
+            ],
+            "incident": [
+              {
+                "mode": "fromEnd",
+                "len": 50.0,
+                "dot": 0.0,
+                "ok": false,
+                "segNet": "VCC_3V3"
+              },
+              {
+                "mode": "fromOtherEnd",
+                "len": 60.0,
+                "dot": 0.0,
+                "ok": false,
+                "segNet": "VCC_3V3"
+              }
+            ]
+          },
+          {
+            "pin": "C4.2",
+            "outDir": [
+              -0.0,
+              -1.0
+            ],
+            "incident": [
+              {
+                "mode": "interiorPassThrough",
+                "len": 290.0,
+                "cross": 1.0,
+                "ok": false,
+                "segNet": "GND"
+              }
+            ]
+          },
+          {
+            "pin": "C5.1",
+            "outDir": [
+              0.0,
+              1.0
+            ],
+            "incident": [
+              {
+                "mode": "fromEnd",
+                "len": 170.0,
+                "dot": 1.0,
+                "ok": true,
+                "segNet": "VCC_3V3"
+              },
+              {
+                "mode": "fromOtherEnd",
+                "len": 50.0,
+                "dot": 0.0,
+                "ok": false,
+                "segNet": "VCC_3V3"
+              }
+            ]
+          },
+          {
+            "pin": "C5.2",
+            "outDir": [
+              -0.0,
+              -1.0
+            ],
+            "incident": [
+              {
+                "mode": "fromEnd",
+                "len": 5.0,
+                "dot": 0.0,
+                "ok": false,
+                "segNet": "GND"
+              }
+            ]
+          }
+        ]
+      },
+      "compileResultBare": {
+        "ok": true,
+        "route": "automatic",
+        "mode": "automatic",
+        "candidate0": {
+          "index": 0,
+          "key": "legality=0, findings=1, crossings=7, bends=16, wire_length=3505, compactness=225975",
+          "metrics": {
+            "crossings": 7.0,
+            "bends": 16.0,
+            "wire_length": 3505.0,
+            "unaligned_part_pairs": 23.0,
+            "min_text_gap": 0.0,
+            "occupied_ratio": 0.06501442545561219,
+            "whitespace_ratio": 0.9349855745443878
+          },
+          "geometrySha256": "3705975c171c105595c8272fed6903e22eb836a5e1d349af34a46f66c03a42c7",
+          "provenanceSha256": "2cc410ba8de8725509390cd8770e356517009776516a396cd894998ed2ec6832",
+          "verdict": "pass"
+        },
+        "rejectedCount": 7,
+        "failureRoundsCount": 0,
+        "failureRoundsSample": [],
+        "delivery": {
+          "ok": false,
+          "status": "unverified",
+          "route": "automatic",
+          "visualReview": "required",
+          "scope": "single-module",
+          "candidate": 0,
+          "p44": {
+            "P1": {
+              "status": "unverified",
+              "reason": "host-pin groups are read from the presentation's functional branches and from the render; a body-origin → host-pin distance is a diagnostic, not a membership proof",
+              "counts": {
+                "parts": 9,
+                "segments": 20,
+                "labels": 0,
+                "powerSymbols": 1,
+                "flagsByNet": {
+                  "GND": 1
+                }
+              },
+              "countsProveNothing": "the counts say what the plan contains; they do not say that a pull-up sits beside its own host pin or that the decoupling pair is one group"
+            },
+            "P2": {
+              "status": "unverified",
+              "reason": "flag clusters are read as connected groups of member pins on the render, with no full-page bus; the plan's counts say nothing about co-membership",
+              "counts": {
+                "flagsByNet": {
+                  "GND": 1
+                },
+                "labelledPartsByNet": {}
+              },
+              "countsProveNothing": "a flag count cannot prove that the right pins share a cluster, and one page-wide bus would not show up as a count at all"
+            },
+            "P3": {
+              "status": "unverified",
+              "reason": "a detour can be the only legal way around an obstacle, so excess is a diagnostic and neither a rejection nor an acceptance; crossings and hidden connection destinations are read on the render",
+              "segments": [
+                {
+                  "index": 0,
+                  "net": "GND",
+                  "points": 6,
+                  "path": 550.0,
+                  "direct": 480.0,
+                  "excess": 70.0
+                },
+                {
+                  "index": 1,
+                  "net": "GND",
+                  "points": 3,
+                  "path": 320.0,
+                  "direct": 320.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 2,
+                  "net": "GND",
+                  "points": 3,
+                  "path": 15.0,
+                  "direct": 15.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 3,
+                  "net": "GND",
+                  "points": 3,
+                  "path": 165.0,
+                  "direct": 165.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 4,
+                  "net": "GND",
+                  "points": 2,
+                  "path": 55.0,
+                  "direct": 55.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 5,
+                  "net": "GND",
+                  "points": 2,
+                  "path": 5.0,
+                  "direct": 5.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 6,
+                  "net": "GND",
+                  "points": 2,
+                  "path": 5.0,
+                  "direct": 5.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 7,
+                  "net": "VCC_3V3",
+                  "points": 5,
+                  "path": 750.0,
+                  "direct": 500.0,
+                  "excess": 250.0
+                },
+                {
+                  "index": 8,
+                  "net": "VCC_3V3",
+                  "points": 4,
+                  "path": 680.0,
+                  "direct": 640.0,
+                  "excess": 40.0
+                },
+                {
+                  "index": 9,
+                  "net": "VCC_3V3",
+                  "points": 2,
+                  "path": 40.0,
+                  "direct": 40.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 10,
+                  "net": "VCC_3V3",
+                  "points": 2,
+                  "path": 50.0,
+                  "direct": 50.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 11,
+                  "net": "VCC_3V3",
+                  "points": 2,
+                  "path": 60.0,
+                  "direct": 60.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 12,
+                  "net": "VCC_3V3",
+                  "points": 2,
+                  "path": 60.0,
+                  "direct": 60.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 13,
+                  "net": "VCC_3V3",
+                  "points": 2,
+                  "path": 60.0,
+                  "direct": 60.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 14,
+                  "net": "VCC_3V3",
+                  "points": 2,
+                  "path": 60.0,
+                  "direct": 60.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 15,
+                  "net": "VCC_3V3",
+                  "points": 3,
+                  "path": 115.0,
+                  "direct": 115.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 16,
+                  "net": "VCC_3V3",
+                  "points": 4,
+                  "path": 50.0,
+                  "direct": 30.0,
+                  "excess": 20.0
+                },
+                {
+                  "index": 17,
+                  "net": "NRST_N",
+                  "points": 2,
+                  "path": 115.0,
+                  "direct": 115.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 18,
+                  "net": "BOOT0_N",
+                  "points": 2,
+                  "path": 295.0,
+                  "direct": 295.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 19,
+                  "net": "GND",
+                  "points": 3,
+                  "path": 55.0,
+                  "direct": 55.0,
+                  "excess": 0.0
+                }
+              ],
+              "byNet": {
+                "BOOT0_N": {
+                  "segments": 1,
+                  "path": 295.0,
+                  "direct": 295.0,
+                  "excess": 0.0
+                },
+                "GND": {
+                  "segments": 8,
+                  "path": 1170.0,
+                  "direct": 1100.0,
+                  "excess": 70.0
+                },
+                "NRST_N": {
+                  "segments": 1,
+                  "path": 115.0,
+                  "direct": 115.0,
+                  "excess": 0.0
+                },
+                "VCC_3V3": {
+                  "segments": 10,
+                  "path": 1925.0,
+                  "direct": 1615.0,
+                  "excess": 310.0
+                }
+              },
+              "maxExcess": {
+                "net": "VCC_3V3",
+                "index": 7,
+                "excess": 250.0
+              }
+            },
+            "P4": {
+              "status": "unverified",
+              "reason": "subgroup relationships and alignment are read on the render; the origin span is a diagnostic and establishes no readability",
+              "span": [
+                390.0,
+                130.0
+              ],
+              "parts": 9
+            }
+          },
+          "missing": [],
+          "boundary": "compile ok says legal candidates were produced, not that the drawing was accepted; the P44 readings below are diagnostics and the render still has to be read by a person"
+        }
+      }
+    },
+    "opto_common": {
+      "bareCli": {
+        "lpPath": "E:\\boardwise\\.tmp_ref_calib\\bw_compile\\opto_common\\cand1.layout.json",
+        "segPolylineCount": 5,
+        "subSegCount": 10,
+        "labelCount": 6,
+        "powerCount": 1,
+        "labelSample": [
+          {
+            "net": "VCC_5V",
+            "text": "VCC_5V",
+            "x": 240.0,
+            "y": 665.0,
+            "rotation": 0.0,
+            "bbox": [
+              93.0,
+              660.5,
+              139.0,
+              669.5
+            ],
+            "partId": "R2"
+          },
+          {
+            "net": "OPT_OUT",
+            "text": "OPT_OUT",
+            "x": 295.0,
+            "y": 740.0,
+            "rotation": 0.0,
+            "bbox": [
+              267.5,
+              748.0,
+              322.5,
+              757.0
+            ],
+            "partId": "C1"
+          }
+        ],
+        "powerSample": [
+          {
+            "symbolRef": "PWR-GND",
+            "symbolHash": "e524f4fdd7ad9322de6f74043c7c74b01d859684a4bebc982dc3da36d792f3af",
+            "net": "GND",
+            "x": 385.0,
+            "y": 675.0,
+            "rotation": 0.0
+          }
+        ],
+        "declaredTotal": 12,
+        "placedDeclaredCount": 12,
+        "allPlacedPinCount": 12,
+        "unmentionedPlacedCount": 0,
+        "unmentionedWithWireTouch": 0,
+        "pinAuditIndep": {
+          "exactAllPins": 12,
+          "exactMentionedOnly": 12,
+          "scopeMatchSuperset": 12,
+          "wired": 12
+        },
+        "s22Indep": {
+          "wireScope": 6,
+          "passOverWireScope": 2,
+          "passOverAllDeclared": 2,
+          "mentionedTotal": 12,
+          "violSample": [
+            {
+              "pin": "R1.2",
+              "details": [
+                {
+                  "len": 20.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "R3.2",
+              "details": [
+                {
+                  "len": 180.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 25.0,
+                  "dot": 1.0,
+                  "interior": false,
+                  "ok": true
+                }
+              ]
+            },
+            {
+              "pin": "U1.2",
+              "details": [
+                {
+                  "len": 20.0,
+                  "dot": -0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "U1.3",
+              "details": [
+                {
+                  "len": 20.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            }
+          ]
+        },
+        "extraPinTraces": {}
+      },
+      "overlay_bare_orig": {
+        "lpPath": "E:\\boardwise\\.tmp_ref_calib\\bw_overlay_arm\\opto_common\\bare_orig\\cand1.layout.json",
+        "segPolylineCount": 5,
+        "subSegCount": 10,
+        "labelCount": 6,
+        "powerCount": 1,
+        "labelSample": [
+          {
+            "net": "VCC_5V",
+            "text": "VCC_5V",
+            "x": 240.0,
+            "y": 665.0,
+            "rotation": 0.0,
+            "bbox": [
+              93.0,
+              660.5,
+              139.0,
+              669.5
+            ],
+            "partId": "R2"
+          },
+          {
+            "net": "OPT_OUT",
+            "text": "OPT_OUT",
+            "x": 295.0,
+            "y": 740.0,
+            "rotation": 0.0,
+            "bbox": [
+              267.5,
+              748.0,
+              322.5,
+              757.0
+            ],
+            "partId": "C1"
+          }
+        ],
+        "powerSample": [
+          {
+            "symbolRef": "PWR-GND",
+            "symbolHash": "e524f4fdd7ad9322de6f74043c7c74b01d859684a4bebc982dc3da36d792f3af",
+            "net": "GND",
+            "x": 385.0,
+            "y": 675.0,
+            "rotation": 0.0
+          }
+        ],
+        "declaredTotal": 12,
+        "placedDeclaredCount": 12,
+        "allPlacedPinCount": 12,
+        "unmentionedPlacedCount": 0,
+        "unmentionedWithWireTouch": 0,
+        "pinAuditIndep": {
+          "exactAllPins": 12,
+          "exactMentionedOnly": 12,
+          "scopeMatchSuperset": 12,
+          "wired": 12
+        },
+        "s22Indep": {
+          "wireScope": 6,
+          "passOverWireScope": 2,
+          "passOverAllDeclared": 2,
+          "mentionedTotal": 12,
+          "violSample": [
+            {
+              "pin": "R1.2",
+              "details": [
+                {
+                  "len": 20.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "R3.2",
+              "details": [
+                {
+                  "len": 180.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 25.0,
+                  "dot": 1.0,
+                  "interior": false,
+                  "ok": true
+                }
+              ]
+            },
+            {
+              "pin": "U1.2",
+              "details": [
+                {
+                  "len": 20.0,
+                  "dot": -0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "U1.3",
+              "details": [
+                {
+                  "len": 20.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            }
+          ]
+        },
+        "extraPinTraces": {}
+      },
+      "overlay_declared": {
+        "lpPath": "E:\\boardwise\\.tmp_ref_calib\\bw_overlay_arm\\opto_common\\declared_overlay\\cand1.layout.json",
+        "segPolylineCount": 6,
+        "subSegCount": 18,
+        "labelCount": 5,
+        "powerCount": 2,
+        "labelSample": [
+          {
+            "net": "OPT_OUT",
+            "text": "OPT_OUT",
+            "x": 295.0,
+            "y": 740.0,
+            "rotation": 0.0,
+            "bbox": [
+              267.5,
+              748.0,
+              322.5,
+              757.0
+            ],
+            "partId": "C1"
+          },
+          {
+            "net": "OPT_OUT",
+            "text": "OPT_OUT",
+            "x": 280.0,
+            "y": 665.0,
+            "rotation": 0.0,
+            "bbox": [
+              288.0,
+              660.5,
+              343.0,
+              669.5
+            ],
+            "partId": "R2"
+          }
+        ],
+        "powerSample": [
+          {
+            "symbolRef": "PWR-VCC_5V",
+            "symbolHash": "9135a38e067e4d8bcb6a826dd45ff0b4ee825a7be3e06dff28b147d00d676060",
+            "net": "VCC_5V",
+            "x": 210.0,
+            "y": 690.0,
+            "rotation": 0.0
+          },
+          {
+            "symbolRef": "PWR-GND",
+            "symbolHash": "e524f4fdd7ad9322de6f74043c7c74b01d859684a4bebc982dc3da36d792f3af",
+            "net": "GND",
+            "x": 385.0,
+            "y": 675.0,
+            "rotation": 0.0
+          }
+        ],
+        "declaredTotal": 12,
+        "placedDeclaredCount": 12,
+        "allPlacedPinCount": 12,
+        "unmentionedPlacedCount": 0,
+        "unmentionedWithWireTouch": 0,
+        "pinAuditIndep": {
+          "exactAllPins": 12,
+          "exactMentionedOnly": 12,
+          "scopeMatchSuperset": 12,
+          "wired": 12
+        },
+        "s22Indep": {
+          "wireScope": 7,
+          "passOverWireScope": 5,
+          "passOverAllDeclared": 5,
+          "mentionedTotal": 12,
+          "violSample": [
+            {
+              "pin": "R1.2",
+              "details": [
+                {
+                  "len": 5.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "R3.2",
+              "details": [
+                {
+                  "len": 155.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 25.0,
+                  "dot": 1.0,
+                  "interior": false,
+                  "ok": true
+                }
+              ]
+            }
+          ]
+        },
+        "extraPinTraces": {}
+      },
+      "bwaArmsSummary": {
+        "bare_orig": {
+          "compilerOk": true,
+          "ok": true,
+          "compileWallS": 3.189,
+          "hard_count": 0,
+          "grammar_count": 1,
+          "soft_metrics": {
+            "crossings": 0.0,
+            "bends": 5.0,
+            "wire_length": 515.0,
+            "unaligned_part_pairs": 7.0,
+            "min_text_gap": 0.0,
+            "occupied_ratio": 0.007121592765711443,
+            "whitespace_ratio": 0.9928784072342886
+          },
+          "label_count": 6,
+          "flag_count": 1,
+          "pin_audit": {
+            "declared": 12,
+            "placed": 12,
+            "wired": 12,
+            "exact": 12,
+            "scope_match": 12,
+            "unmentioned_count": 0
+          },
+          "geometrySha256": "4072c941b7b03d596b67b3ae626b25d616f3622d3b620c868fc71cd9d3a9ee38",
+          "rejectedCount": 7,
+          "failureCount": 0,
+          "grammar_sample_first": [
+            "[grammar-obligation-missing] circuitSpec.nets[VCC_5V]: power net 'VCC_5V' is drawn without a power flag — a rail is named by its own flag at the pin it supplies, and text alone leaves the reader chasing a name (069 sec.7)"
+          ]
+        },
+        "declared_overlay": {
+          "compilerOk": true,
+          "ok": true,
+          "compileWallS": 3.488,
+          "hard_count": 0,
+          "grammar_count": 0,
+          "soft_metrics": {
+            "crossings": 1.0,
+            "bends": 12.0,
+            "wire_length": 675.0,
+            "unaligned_part_pairs": 7.0,
+            "min_text_gap": 0.0,
+            "occupied_ratio": 0.007100427788874563,
+            "whitespace_ratio": 0.9928995722111255
+          },
+          "label_count": 5,
+          "flag_count": 2,
+          "pin_audit": {
+            "declared": 12,
+            "placed": 12,
+            "wired": 12,
+            "exact": 12,
+            "scope_match": 12,
+            "unmentioned_count": 0
+          },
+          "geometrySha256": "a38206c053b91c2f05a123a0db51f16cbd93994546b3b0ef47b01e7b7bc165b3",
+          "rejectedCount": 7,
+          "failureCount": 0,
+          "grammar_sample_first": []
+        }
+      },
+      "bwaCasesKeys": [
+        "overlayApplied",
+        "arms"
+      ],
+      "bwaOtherCaseFields": {
+        "overlayApplied": {}
+      },
+      "s22JsonBare": {
+        "mentionedPinsTotal": 12,
+        "pinsWithIncidentWireSegment": 6,
+        "pinsWithLabelAnchorAtPinTip": 6,
+        "pinsWithFlagAnchorAtPinTip": 0,
+        "pinsWithNoWireNoLabelFlagAtTip": 0,
+        "s22OverWireTouchingPins": {
+          "pass": 2,
+          "fail": 4
+        },
+        "violationsSample": [
+          {
+            "pin": "R1.2",
+            "outDir": [
+              1.0,
+              0.0
+            ],
+            "incident": [
+              {
+                "mode": "fromOtherEnd",
+                "len": 20.0,
+                "dot": 0.0,
+                "ok": false,
+                "segNet": "AN"
+              }
+            ]
+          },
+          {
+            "pin": "R3.2",
+            "outDir": [
+              -0.0,
+              -1.0
+            ],
+            "incident": [
+              {
+                "mode": "fromEnd",
+                "len": 180.0,
+                "dot": 0.0,
+                "ok": false,
+                "segNet": "GND"
+              },
+              {
+                "mode": "fromEnd",
+                "len": 25.0,
+                "dot": 1.0,
+                "ok": true,
+                "segNet": "GND"
+              }
+            ]
+          },
+          {
+            "pin": "U1.2",
+            "outDir": [
+              -1.0,
+              0.0
+            ],
+            "incident": [
+              {
+                "mode": "fromEnd",
+                "len": 20.0,
+                "dot": -0.0,
+                "ok": false,
+                "segNet": "GND"
+              }
+            ]
+          },
+          {
+            "pin": "U1.3",
+            "outDir": [
+              1.0,
+              0.0
+            ],
+            "incident": [
+              {
+                "mode": "fromOtherEnd",
+                "len": 20.0,
+                "dot": 0.0,
+                "ok": false,
+                "segNet": "GND"
+              }
+            ]
+          }
+        ]
+      },
+      "compileResultBare": {
+        "ok": true,
+        "route": "automatic",
+        "mode": "automatic",
+        "candidate0": {
+          "index": 0,
+          "key": "legality=0, findings=1, crossings=0, bends=5, wire_length=515, compactness=35145",
+          "metrics": {
+            "crossings": 0.0,
+            "bends": 5.0,
+            "wire_length": 515.0,
+            "unaligned_part_pairs": 7.0,
+            "min_text_gap": 0.0,
+            "occupied_ratio": 0.007121592765711443,
+            "whitespace_ratio": 0.9928784072342886
+          },
+          "geometrySha256": "4072c941b7b03d596b67b3ae626b25d616f3622d3b620c868fc71cd9d3a9ee38",
+          "provenanceSha256": "f7597a38fbd84d9b348db11f76718ed8f0486748f50cb152a57633ba787adb05",
+          "verdict": "pass"
+        },
+        "rejectedCount": 7,
+        "failureRoundsCount": 0,
+        "failureRoundsSample": [],
+        "delivery": {
+          "ok": false,
+          "status": "unverified",
+          "route": "automatic",
+          "visualReview": "required",
+          "scope": "single-module",
+          "candidate": 0,
+          "p44": {
+            "P1": {
+              "status": "unverified",
+              "reason": "host-pin groups are read from the presentation's functional branches and from the render; a body-origin → host-pin distance is a diagnostic, not a membership proof",
+              "counts": {
+                "parts": 5,
+                "segments": 5,
+                "labels": 6,
+                "powerSymbols": 1,
+                "flagsByNet": {
+                  "GND": 1
+                }
+              },
+              "countsProveNothing": "the counts say what the plan contains; they do not say that a pull-up sits beside its own host pin or that the decoupling pair is one group"
+            },
+            "P2": {
+              "status": "unverified",
+              "reason": "flag clusters are read as connected groups of member pins on the render, with no full-page bus; the plan's counts say nothing about co-membership",
+              "counts": {
+                "flagsByNet": {
+                  "GND": 1
+                },
+                "labelledPartsByNet": {
+                  "OPT_OUT": [
+                    "C1",
+                    "R2",
+                    "R3",
+                    "U1"
+                  ],
+                  "SIG": [
+                    "R1"
+                  ],
+                  "VCC_5V": [
+                    "R2"
+                  ]
+                }
+              },
+              "countsProveNothing": "a flag count cannot prove that the right pins share a cluster, and one page-wide bus would not show up as a count at all"
+            },
+            "P3": {
+              "status": "unverified",
+              "reason": "a detour can be the only legal way around an obstacle, so excess is a diagnostic and neither a rejection nor an acceptance; crossings and hidden connection destinations are read on the render",
+              "segments": [
+                {
+                  "index": 0,
+                  "net": "GND",
+                  "points": 4,
+                  "path": 130.0,
+                  "direct": 90.0,
+                  "excess": 40.0
+                },
+                {
+                  "index": 1,
+                  "net": "GND",
+                  "points": 2,
+                  "path": 180.0,
+                  "direct": 180.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 2,
+                  "net": "GND",
+                  "points": 2,
+                  "path": 10.0,
+                  "direct": 10.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 3,
+                  "net": "AN",
+                  "points": 5,
+                  "path": 170.0,
+                  "direct": 160.0,
+                  "excess": 10.0
+                },
+                {
+                  "index": 4,
+                  "net": "GND",
+                  "points": 2,
+                  "path": 25.0,
+                  "direct": 25.0,
+                  "excess": 0.0
+                }
+              ],
+              "byNet": {
+                "AN": {
+                  "segments": 1,
+                  "path": 170.0,
+                  "direct": 160.0,
+                  "excess": 10.0
+                },
+                "GND": {
+                  "segments": 4,
+                  "path": 345.0,
+                  "direct": 305.0,
+                  "excess": 40.0
+                }
+              },
+              "maxExcess": {
+                "net": "GND",
+                "index": 0,
+                "excess": 40.0
+              }
+            },
+            "P4": {
+              "status": "unverified",
+              "reason": "subgroup relationships and alignment are read on the render; the origin span is a diagnostic and establishes no readability",
+              "span": [
+                225.0,
+                65.0
+              ],
+              "parts": 5
+            }
+          },
+          "missing": [],
+          "boundary": "compile ok says legal candidates were produced, not that the drawing was accepted; the P44 readings below are diagnostics and the render still has to be read by a person"
+        }
+      }
+    },
+    "opto_iso": {
+      "bareCli": {
+        "lpPath": "E:\\boardwise\\.tmp_ref_calib\\bw_compile\\opto_iso\\cand1.layout.json",
+        "segPolylineCount": 11,
+        "subSegCount": 15,
+        "labelCount": 0,
+        "powerCount": 6,
+        "labelSample": [],
+        "powerSample": [
+          {
+            "symbolRef": "PWR-VCC_5V",
+            "symbolHash": "9135a38e067e4d8bcb6a826dd45ff0b4ee825a7be3e06dff28b147d00d676060",
+            "net": "VCC_5V",
+            "x": 365.0,
+            "y": 600.0,
+            "rotation": 0.0
+          },
+          {
+            "symbolRef": "PWR-GND",
+            "symbolHash": "e524f4fdd7ad9322de6f74043c7c74b01d859684a4bebc982dc3da36d792f3af",
+            "net": "GND",
+            "x": 400.0,
+            "y": 435.0,
+            "rotation": 0.0
+          }
+        ],
+        "declaredTotal": 14,
+        "placedDeclaredCount": 14,
+        "allPlacedPinCount": 14,
+        "unmentionedPlacedCount": 0,
+        "unmentionedWithWireTouch": 0,
+        "pinAuditIndep": {
+          "exactAllPins": 14,
+          "exactMentionedOnly": 14,
+          "scopeMatchSuperset": 14,
+          "wired": 14
+        },
+        "s22Indep": {
+          "wireScope": 14,
+          "passOverWireScope": 14,
+          "passOverAllDeclared": 14,
+          "mentionedTotal": 14,
+          "violSample": []
+        },
+        "extraPinTraces": {}
+      },
+      "overlay_bare_orig": {
+        "lpPath": "E:\\boardwise\\.tmp_ref_calib\\bw_overlay_arm\\opto_iso\\bare_orig\\cand1.layout.json",
+        "segPolylineCount": 11,
+        "subSegCount": 15,
+        "labelCount": 0,
+        "powerCount": 6,
+        "labelSample": [],
+        "powerSample": [
+          {
+            "symbolRef": "PWR-VCC_5V",
+            "symbolHash": "9135a38e067e4d8bcb6a826dd45ff0b4ee825a7be3e06dff28b147d00d676060",
+            "net": "VCC_5V",
+            "x": 365.0,
+            "y": 600.0,
+            "rotation": 0.0
+          },
+          {
+            "symbolRef": "PWR-GND",
+            "symbolHash": "e524f4fdd7ad9322de6f74043c7c74b01d859684a4bebc982dc3da36d792f3af",
+            "net": "GND",
+            "x": 400.0,
+            "y": 435.0,
+            "rotation": 0.0
+          }
+        ],
+        "declaredTotal": 14,
+        "placedDeclaredCount": 14,
+        "allPlacedPinCount": 14,
+        "unmentionedPlacedCount": 0,
+        "unmentionedWithWireTouch": 0,
+        "pinAuditIndep": {
+          "exactAllPins": 14,
+          "exactMentionedOnly": 14,
+          "scopeMatchSuperset": 14,
+          "wired": 14
+        },
+        "s22Indep": {
+          "wireScope": 14,
+          "passOverWireScope": 14,
+          "passOverAllDeclared": 14,
+          "mentionedTotal": 14,
+          "violSample": []
+        },
+        "extraPinTraces": {}
+      },
+      "overlay_declared": {
+        "lpPath": "E:\\boardwise\\.tmp_ref_calib\\bw_overlay_arm\\opto_iso\\declared_overlay\\cand1.layout.json",
+        "segPolylineCount": 11,
+        "subSegCount": 15,
+        "labelCount": 0,
+        "powerCount": 6,
+        "labelSample": [],
+        "powerSample": [
+          {
+            "symbolRef": "PWR-VCC_5V",
+            "symbolHash": "9135a38e067e4d8bcb6a826dd45ff0b4ee825a7be3e06dff28b147d00d676060",
+            "net": "VCC_5V",
+            "x": 365.0,
+            "y": 600.0,
+            "rotation": 0.0
+          },
+          {
+            "symbolRef": "PWR-GND",
+            "symbolHash": "e524f4fdd7ad9322de6f74043c7c74b01d859684a4bebc982dc3da36d792f3af",
+            "net": "GND",
+            "x": 400.0,
+            "y": 435.0,
+            "rotation": 0.0
+          }
+        ],
+        "declaredTotal": 14,
+        "placedDeclaredCount": 14,
+        "allPlacedPinCount": 14,
+        "unmentionedPlacedCount": 0,
+        "unmentionedWithWireTouch": 0,
+        "pinAuditIndep": {
+          "exactAllPins": 14,
+          "exactMentionedOnly": 14,
+          "scopeMatchSuperset": 14,
+          "wired": 14
+        },
+        "s22Indep": {
+          "wireScope": 14,
+          "passOverWireScope": 14,
+          "passOverAllDeclared": 14,
+          "mentionedTotal": 14,
+          "violSample": []
+        },
+        "extraPinTraces": {}
+      },
+      "bwaArmsSummary": {
+        "bare_orig": {
+          "compilerOk": true,
+          "ok": true,
+          "compileWallS": 0.209,
+          "hard_count": 0,
+          "grammar_count": 0,
+          "soft_metrics": {
+            "crossings": 0.0,
+            "bends": 4.0,
+            "wire_length": 480.0,
+            "unaligned_part_pairs": 10.0,
+            "min_text_gap": 5.0,
+            "occupied_ratio": 0.009013260433574569,
+            "whitespace_ratio": 0.9909867395664255
+          },
+          "label_count": 0,
+          "flag_count": 6,
+          "pin_audit": {
+            "declared": 14,
+            "placed": 14,
+            "wired": 14,
+            "exact": 14,
+            "scope_match": 14,
+            "unmentioned_count": 0
+          },
+          "geometrySha256": "fd17f9f62c14c49eb837c75f790759455cdccf0cca07f2bc7c1a8e4c2b71a2a8",
+          "rejectedCount": 5,
+          "failureCount": 0,
+          "grammar_sample_first": []
+        },
+        "declared_overlay": {
+          "compilerOk": true,
+          "ok": true,
+          "compileWallS": 0.222,
+          "hard_count": 0,
+          "grammar_count": 0,
+          "soft_metrics": {
+            "crossings": 0.0,
+            "bends": 4.0,
+            "wire_length": 480.0,
+            "unaligned_part_pairs": 10.0,
+            "min_text_gap": 5.0,
+            "occupied_ratio": 0.009013260433574569,
+            "whitespace_ratio": 0.9909867395664255
+          },
+          "label_count": 0,
+          "flag_count": 6,
+          "pin_audit": {
+            "declared": 14,
+            "placed": 14,
+            "wired": 14,
+            "exact": 14,
+            "scope_match": 14,
+            "unmentioned_count": 0
+          },
+          "geometrySha256": "fd17f9f62c14c49eb837c75f790759455cdccf0cca07f2bc7c1a8e4c2b71a2a8",
+          "rejectedCount": 5,
+          "failureCount": 0,
+          "grammar_sample_first": []
+        }
+      },
+      "bwaCasesKeys": [
+        "overlayApplied",
+        "arms"
+      ],
+      "bwaOtherCaseFields": {
+        "overlayApplied": {}
+      },
+      "s22JsonBare": {
+        "mentionedPinsTotal": 14,
+        "pinsWithIncidentWireSegment": 14,
+        "pinsWithLabelAnchorAtPinTip": 0,
+        "pinsWithFlagAnchorAtPinTip": 0,
+        "pinsWithNoWireNoLabelFlagAtTip": 0,
+        "s22OverWireTouchingPins": {
+          "pass": 14,
+          "fail": 0
+        },
+        "violationsSample": []
+      },
+      "compileResultBare": {
+        "ok": true,
+        "route": "automatic",
+        "mode": "automatic",
+        "candidate0": {
+          "index": 0,
+          "key": "legality=0, findings=0, crossings=0, bends=4, wire_length=480, compactness=83640",
+          "metrics": {
+            "crossings": 0.0,
+            "bends": 4.0,
+            "wire_length": 480.0,
+            "unaligned_part_pairs": 10.0,
+            "min_text_gap": 5.0,
+            "occupied_ratio": 0.009013260433574569,
+            "whitespace_ratio": 0.9909867395664255
+          },
+          "geometrySha256": "fd17f9f62c14c49eb837c75f790759455cdccf0cca07f2bc7c1a8e4c2b71a2a8",
+          "provenanceSha256": "71978f8838149c352c3e6143c07462bfc95f03f2c144a0f974ca4149dd011764",
+          "verdict": "pass"
+        },
+        "rejectedCount": 5,
+        "failureRoundsCount": 0,
+        "failureRoundsSample": [],
+        "delivery": {
+          "ok": false,
+          "status": "unverified",
+          "route": "automatic",
+          "visualReview": "required",
+          "scope": "single-module",
+          "candidate": 0,
+          "p44": {
+            "P1": {
+              "status": "unverified",
+              "reason": "host-pin groups are read from the presentation's functional branches and from the render; a body-origin → host-pin distance is a diagnostic, not a membership proof",
+              "counts": {
+                "parts": 6,
+                "segments": 11,
+                "labels": 0,
+                "powerSymbols": 6,
+                "flagsByNet": {
+                  "GND": 3,
+                  "PGND": 2,
+                  "VCC_5V": 1
+                }
+              },
+              "countsProveNothing": "the counts say what the plan contains; they do not say that a pull-up sits beside its own host pin or that the decoupling pair is one group"
+            },
+            "P2": {
+              "status": "unverified",
+              "reason": "flag clusters are read as connected groups of member pins on the render, with no full-page bus; the plan's counts say nothing about co-membership",
+              "counts": {
+                "flagsByNet": {
+                  "GND": 3,
+                  "PGND": 2,
+                  "VCC_5V": 1
+                },
+                "labelledPartsByNet": {}
+              },
+              "countsProveNothing": "a flag count cannot prove that the right pins share a cluster, and one page-wide bus would not show up as a count at all"
+            },
+            "P3": {
+              "status": "unverified",
+              "reason": "a detour can be the only legal way around an obstacle, so excess is a diagnostic and neither a rejection nor an acceptance; crossings and hidden connection destinations are read on the render",
+              "segments": [
+                {
+                  "index": 0,
+                  "net": "VCC_5V",
+                  "points": 2,
+                  "path": 30.0,
+                  "direct": 30.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 1,
+                  "net": "IN_SIG",
+                  "points": 2,
+                  "path": 45.0,
+                  "direct": 45.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 2,
+                  "net": "LED_A",
+                  "points": 2,
+                  "path": 45.0,
+                  "direct": 45.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 3,
+                  "net": "OUT_SIG",
+                  "points": 2,
+                  "path": 115.0,
+                  "direct": 115.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 4,
+                  "net": "OUT_SIG",
+                  "points": 2,
+                  "path": 20.0,
+                  "direct": 20.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 5,
+                  "net": "OUT_SIG",
+                  "points": 2,
+                  "path": 20.0,
+                  "direct": 20.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 6,
+                  "net": "GND",
+                  "points": 2,
+                  "path": 25.0,
+                  "direct": 25.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 7,
+                  "net": "GND",
+                  "points": 3,
+                  "path": 35.0,
+                  "direct": 35.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 8,
+                  "net": "GND",
+                  "points": 3,
+                  "path": 35.0,
+                  "direct": 35.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 9,
+                  "net": "PGND",
+                  "points": 3,
+                  "path": 55.0,
+                  "direct": 55.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 10,
+                  "net": "PGND",
+                  "points": 3,
+                  "path": 55.0,
+                  "direct": 55.0,
+                  "excess": 0.0
+                }
+              ],
+              "byNet": {
+                "GND": {
+                  "segments": 3,
+                  "path": 95.0,
+                  "direct": 95.0,
+                  "excess": 0.0
+                },
+                "IN_SIG": {
+                  "segments": 1,
+                  "path": 45.0,
+                  "direct": 45.0,
+                  "excess": 0.0
+                },
+                "LED_A": {
+                  "segments": 1,
+                  "path": 45.0,
+                  "direct": 45.0,
+                  "excess": 0.0
+                },
+                "OUT_SIG": {
+                  "segments": 3,
+                  "path": 155.0,
+                  "direct": 155.0,
+                  "excess": 0.0
+                },
+                "PGND": {
+                  "segments": 2,
+                  "path": 110.0,
+                  "direct": 110.0,
+                  "excess": 0.0
+                },
+                "VCC_5V": {
+                  "segments": 1,
+                  "path": 30.0,
+                  "direct": 30.0,
+                  "excess": 0.0
+                }
+              },
+              "maxExcess": {
+                "net": "VCC_5V",
+                "index": 0,
+                "excess": 0.0
+              }
+            },
+            "P4": {
+              "status": "unverified",
+              "reason": "subgroup relationships and alignment are read on the render; the origin span is a diagnostic and establishes no readability",
+              "span": [
+                375.0,
+                75.0
+              ],
+              "parts": 6
+            }
+          },
+          "missing": [],
+          "boundary": "compile ok says legal candidates were produced, not that the drawing was accepted; the P44 readings below are diagnostics and the render still has to be read by a person"
+        }
+      }
+    },
+    "flyback": {
+      "bareCli": {
+        "lpPath": "E:\\boardwise\\.tmp_ref_calib\\bw_compile\\flyback\\cand1.layout.json",
+        "segPolylineCount": 35,
+        "subSegCount": 47,
+        "labelCount": 8,
+        "powerCount": 5,
+        "labelSample": [
+          {
+            "net": "SW",
+            "text": "SW",
+            "x": 430.0,
+            "y": 325.0,
+            "rotation": 0.0,
+            "bbox": [
+              410.4840209424084,
+              320.0,
+              422.0,
+              330.0
+            ],
+            "partId": "Q1"
+          },
+          {
+            "net": "SRC",
+            "text": "SRC",
+            "x": 490.0,
+            "y": 280.0,
+            "rotation": 0.0,
+            "bbox": [
+              498.0,
+              275.0,
+              513.09015008726,
+              285.0
+            ],
+            "partId": "R5"
+          }
+        ],
+        "powerSample": [
+          {
+            "symbolRef": "PWR-HVDC",
+            "symbolHash": "949c07f723011bcfbdd6a083411a2e9f0cab2c331220b327406efd97533a68c4",
+            "net": "HVDC",
+            "x": 485.0,
+            "y": 340.0,
+            "rotation": 0.0
+          },
+          {
+            "symbolRef": "PWR-PGND",
+            "symbolHash": "cc1fd62de99b7ffaaf894b58106f628477a23bd0e2942264d6751a902550ba4c",
+            "net": "PGND",
+            "x": 460.0,
+            "y": 210.0,
+            "rotation": 0.0
+          }
+        ],
+        "declaredTotal": 44,
+        "placedDeclaredCount": 44,
+        "allPlacedPinCount": 46,
+        "unmentionedPlacedCount": 2,
+        "unmentionedWithWireTouch": 0,
+        "pinAuditIndep": {
+          "exactAllPins": 44,
+          "exactMentionedOnly": 44,
+          "scopeMatchSuperset": 44,
+          "wired": 44
+        },
+        "s22Indep": {
+          "wireScope": 44,
+          "passOverWireScope": 27,
+          "passOverAllDeclared": 27,
+          "mentionedTotal": 44,
+          "violSample": [
+            {
+              "pin": "C11.1",
+              "details": [
+                {
+                  "len": 40.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 85.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C11.2",
+              "details": [
+                {
+                  "len": 100.0,
+                  "dot": -0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 85.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C13.1",
+              "details": [
+                {
+                  "len": 85.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 32.5,
+                  "dot": 1.0,
+                  "interior": false,
+                  "ok": true
+                }
+              ]
+            },
+            {
+              "pin": "C13.2",
+              "details": [
+                {
+                  "len": 85.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 10.0,
+                  "dot": -0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C5.1",
+              "details": [
+                {
+                  "len": 22.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 10.0,
+                  "dot": 1.0,
+                  "interior": false,
+                  "ok": true
+                }
+              ]
+            },
+            {
+              "pin": "C6.2",
+              "details": [
+                {
+                  "len": 30.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            }
+          ]
+        },
+        "extraPinTraces": {}
+      },
+      "overlay_bare_orig": {
+        "lpPath": "E:\\boardwise\\.tmp_ref_calib\\bw_overlay_arm\\flyback\\bare_orig\\cand1.layout.json",
+        "segPolylineCount": 35,
+        "subSegCount": 47,
+        "labelCount": 8,
+        "powerCount": 5,
+        "labelSample": [
+          {
+            "net": "SW",
+            "text": "SW",
+            "x": 430.0,
+            "y": 325.0,
+            "rotation": 0.0,
+            "bbox": [
+              410.4840209424084,
+              320.0,
+              422.0,
+              330.0
+            ],
+            "partId": "Q1"
+          },
+          {
+            "net": "SRC",
+            "text": "SRC",
+            "x": 490.0,
+            "y": 280.0,
+            "rotation": 0.0,
+            "bbox": [
+              498.0,
+              275.0,
+              513.09015008726,
+              285.0
+            ],
+            "partId": "R5"
+          }
+        ],
+        "powerSample": [
+          {
+            "symbolRef": "PWR-HVDC",
+            "symbolHash": "949c07f723011bcfbdd6a083411a2e9f0cab2c331220b327406efd97533a68c4",
+            "net": "HVDC",
+            "x": 485.0,
+            "y": 340.0,
+            "rotation": 0.0
+          },
+          {
+            "symbolRef": "PWR-PGND",
+            "symbolHash": "cc1fd62de99b7ffaaf894b58106f628477a23bd0e2942264d6751a902550ba4c",
+            "net": "PGND",
+            "x": 460.0,
+            "y": 210.0,
+            "rotation": 0.0
+          }
+        ],
+        "declaredTotal": 44,
+        "placedDeclaredCount": 44,
+        "allPlacedPinCount": 46,
+        "unmentionedPlacedCount": 2,
+        "unmentionedWithWireTouch": 0,
+        "pinAuditIndep": {
+          "exactAllPins": 44,
+          "exactMentionedOnly": 44,
+          "scopeMatchSuperset": 44,
+          "wired": 44
+        },
+        "s22Indep": {
+          "wireScope": 44,
+          "passOverWireScope": 27,
+          "passOverAllDeclared": 27,
+          "mentionedTotal": 44,
+          "violSample": [
+            {
+              "pin": "C11.1",
+              "details": [
+                {
+                  "len": 40.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 85.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C11.2",
+              "details": [
+                {
+                  "len": 100.0,
+                  "dot": -0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 85.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C13.1",
+              "details": [
+                {
+                  "len": 85.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 32.5,
+                  "dot": 1.0,
+                  "interior": false,
+                  "ok": true
+                }
+              ]
+            },
+            {
+              "pin": "C13.2",
+              "details": [
+                {
+                  "len": 85.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 10.0,
+                  "dot": -0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C5.1",
+              "details": [
+                {
+                  "len": 22.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 10.0,
+                  "dot": 1.0,
+                  "interior": false,
+                  "ok": true
+                }
+              ]
+            },
+            {
+              "pin": "C6.2",
+              "details": [
+                {
+                  "len": 30.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            }
+          ]
+        },
+        "extraPinTraces": {}
+      },
+      "overlay_declared": {
+        "lpPath": "E:\\boardwise\\.tmp_ref_calib\\bw_overlay_arm\\flyback\\declared_overlay\\cand1.layout.json",
+        "segPolylineCount": 35,
+        "subSegCount": 47,
+        "labelCount": 8,
+        "powerCount": 5,
+        "labelSample": [
+          {
+            "net": "SW",
+            "text": "SW",
+            "x": 430.0,
+            "y": 325.0,
+            "rotation": 0.0,
+            "bbox": [
+              410.4840209424084,
+              320.0,
+              422.0,
+              330.0
+            ],
+            "partId": "Q1"
+          },
+          {
+            "net": "SRC",
+            "text": "SRC",
+            "x": 490.0,
+            "y": 280.0,
+            "rotation": 0.0,
+            "bbox": [
+              498.0,
+              275.0,
+              513.09015008726,
+              285.0
+            ],
+            "partId": "R5"
+          }
+        ],
+        "powerSample": [
+          {
+            "symbolRef": "PWR-HVDC",
+            "symbolHash": "949c07f723011bcfbdd6a083411a2e9f0cab2c331220b327406efd97533a68c4",
+            "net": "HVDC",
+            "x": 485.0,
+            "y": 340.0,
+            "rotation": 0.0
+          },
+          {
+            "symbolRef": "PWR-PGND",
+            "symbolHash": "cc1fd62de99b7ffaaf894b58106f628477a23bd0e2942264d6751a902550ba4c",
+            "net": "PGND",
+            "x": 460.0,
+            "y": 210.0,
+            "rotation": 0.0
+          }
+        ],
+        "declaredTotal": 44,
+        "placedDeclaredCount": 44,
+        "allPlacedPinCount": 46,
+        "unmentionedPlacedCount": 2,
+        "unmentionedWithWireTouch": 0,
+        "pinAuditIndep": {
+          "exactAllPins": 44,
+          "exactMentionedOnly": 44,
+          "scopeMatchSuperset": 44,
+          "wired": 44
+        },
+        "s22Indep": {
+          "wireScope": 44,
+          "passOverWireScope": 27,
+          "passOverAllDeclared": 27,
+          "mentionedTotal": 44,
+          "violSample": [
+            {
+              "pin": "C11.1",
+              "details": [
+                {
+                  "len": 40.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 85.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C11.2",
+              "details": [
+                {
+                  "len": 100.0,
+                  "dot": -0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 85.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C13.1",
+              "details": [
+                {
+                  "len": 85.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 32.5,
+                  "dot": 1.0,
+                  "interior": false,
+                  "ok": true
+                }
+              ]
+            },
+            {
+              "pin": "C13.2",
+              "details": [
+                {
+                  "len": 85.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 10.0,
+                  "dot": -0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            },
+            {
+              "pin": "C5.1",
+              "details": [
+                {
+                  "len": 22.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                },
+                {
+                  "len": 10.0,
+                  "dot": 1.0,
+                  "interior": false,
+                  "ok": true
+                }
+              ]
+            },
+            {
+              "pin": "C6.2",
+              "details": [
+                {
+                  "len": 30.0,
+                  "dot": 0.0,
+                  "interior": false,
+                  "ok": false
+                }
+              ]
+            }
+          ]
+        },
+        "extraPinTraces": {}
+      },
+      "bwaArmsSummary": {
+        "bare_orig": {
+          "compilerOk": true,
+          "ok": true,
+          "compileWallS": 4.752,
+          "hard_count": 0,
+          "grammar_count": 15,
+          "soft_metrics": {
+            "crossings": 1.0,
+            "bends": 12.0,
+            "wire_length": 3025.0,
+            "unaligned_part_pairs": 150.0,
+            "min_text_gap": 0.0,
+            "occupied_ratio": 0.024790355788610583,
+            "whitespace_ratio": 0.9752096442113894
+          },
+          "label_count": 8,
+          "flag_count": 5,
+          "pin_audit": {
+            "declared": 44,
+            "placed": 46,
+            "wired": 44,
+            "exact": 44,
+            "scope_match": 44,
+            "unmentioned_count": 2
+          },
+          "geometrySha256": "c99907a4fefb377307e566dc7f4a1b92af3a4d9627e34409d29b9acfa8ce44c5",
+          "rejectedCount": 1,
+          "failureCount": 0,
+          "grammar_sample_first": [
+            "[grammar-relation-broken] parts[D1] + parts[T1]: the relation near between D1 and T1 is not kept by the plan: the two points measured are (70, 210) and (515, 380); the grammar's own reason is '岳 110 裁决 b: D1 hugs the primary winding it protects — the clamp loop is the shortest one on the page, because it carries the leakage spike'",
+            "[grammar-relation-broken] parts[D1] + parts[Q1]: the relation above between D1 and Q1 is not kept by the plan: the two points measured are (90, 210) and (460, 305); the grammar's own reason is \"岳 110 裁决 b: D1 is drawn on the **rail side** of the switch it clamps — above the drain spike it catches, rather than inside the power loop; the rail side is declared as the top (sidePreferences.power='top'). The reference is the **switch** and not the transformer on purpose: the relation is measured against the pin the branch hangs off, and a transformer's switch-node pin is at the bottom of its body in every legal pose, so promising 'the rail side of the transformer' for a branch off that pin is a relation the compiler can only refuse (measured, not assumed — the refusal names the posed pin). The clamp is still tied to the winding by the `near` beside it\""
+          ]
+        },
+        "declared_overlay": {
+          "compilerOk": true,
+          "ok": true,
+          "compileWallS": 4.494,
+          "hard_count": 0,
+          "grammar_count": 15,
+          "soft_metrics": {
+            "crossings": 1.0,
+            "bends": 12.0,
+            "wire_length": 3025.0,
+            "unaligned_part_pairs": 150.0,
+            "min_text_gap": 0.0,
+            "occupied_ratio": 0.024790355788610583,
+            "whitespace_ratio": 0.9752096442113894
+          },
+          "label_count": 8,
+          "flag_count": 5,
+          "pin_audit": {
+            "declared": 44,
+            "placed": 46,
+            "wired": 44,
+            "exact": 44,
+            "scope_match": 44,
+            "unmentioned_count": 2
+          },
+          "geometrySha256": "c99907a4fefb377307e566dc7f4a1b92af3a4d9627e34409d29b9acfa8ce44c5",
+          "rejectedCount": 1,
+          "failureCount": 0,
+          "grammar_sample_first": [
+            "[grammar-relation-broken] parts[D1] + parts[T1]: the relation near between D1 and T1 is not kept by the plan: the two points measured are (70, 210) and (515, 380); the grammar's own reason is '岳 110 裁决 b: D1 hugs the primary winding it protects — the clamp loop is the shortest one on the page, because it carries the leakage spike'",
+            "[grammar-relation-broken] parts[D1] + parts[Q1]: the relation above between D1 and Q1 is not kept by the plan: the two points measured are (90, 210) and (460, 305); the grammar's own reason is \"岳 110 裁决 b: D1 is drawn on the **rail side** of the switch it clamps — above the drain spike it catches, rather than inside the power loop; the rail side is declared as the top (sidePreferences.power='top'). The reference is the **switch** and not the transformer on purpose: the relation is measured against the pin the branch hangs off, and a transformer's switch-node pin is at the bottom of its body in every legal pose, so promising 'the rail side of the transformer' for a branch off that pin is a relation the compiler can only refuse (measured, not assumed — the refusal names the posed pin). The clamp is still tied to the winding by the `near` beside it\""
+          ]
+        }
+      },
+      "bwaCasesKeys": [
+        "overlayApplied",
+        "arms"
+      ],
+      "bwaOtherCaseFields": {
+        "overlayApplied": {}
+      },
+      "s22JsonBare": {
+        "mentionedPinsTotal": 44,
+        "pinsWithIncidentWireSegment": 44,
+        "pinsWithLabelAnchorAtPinTip": 0,
+        "pinsWithFlagAnchorAtPinTip": 0,
+        "pinsWithNoWireNoLabelFlagAtTip": 0,
+        "s22OverWireTouchingPins": {
+          "pass": 27,
+          "fail": 17
+        },
+        "violationsSample": [
+          {
+            "pin": "C11.1",
+            "outDir": [
+              0.0,
+              1.0
+            ],
+            "incident": [
+              {
+                "mode": "fromOtherEnd",
+                "len": 40.0,
+                "dot": 0.0,
+                "ok": false,
+                "segNet": "SEC_12V"
+              },
+              {
+                "mode": "fromEnd",
+                "len": 85.0,
+                "dot": 0.0,
+                "ok": false,
+                "segNet": "SEC_12V"
+              }
+            ]
+          },
+          {
+            "pin": "C11.2",
+            "outDir": [
+              0.0,
+              -1.0
+            ],
+            "incident": [
+              {
+                "mode": "fromOtherEnd",
+                "len": 100.0,
+                "dot": -0.0,
+                "ok": false,
+                "segNet": "SEC_GND"
+              },
+              {
+                "mode": "fromEnd",
+                "len": 85.0,
+                "dot": 0.0,
+                "ok": false,
+                "segNet": "SEC_GND"
+              }
+            ]
+          },
+          {
+            "pin": "C13.1",
+            "outDir": [
+              0.0,
+              1.0
+            ],
+            "incident": [
+              {
+                "mode": "fromOtherEnd",
+                "len": 85.0,
+                "dot": 0.0,
+                "ok": false,
+                "segNet": "SEC_12V"
+              },
+              {
+                "mode": "fromEnd",
+                "len": 32.5,
+                "dot": 1.0,
+                "ok": true,
+                "segNet": "SEC_12V"
+              }
+            ]
+          },
+          {
+            "pin": "C13.2",
+            "outDir": [
+              -0.0,
+              -1.0
+            ],
+            "incident": [
+              {
+                "mode": "fromOtherEnd",
+                "len": 85.0,
+                "dot": 0.0,
+                "ok": false,
+                "segNet": "SEC_GND"
+              },
+              {
+                "mode": "fromEnd",
+                "len": 10.0,
+                "dot": -0.0,
+                "ok": false,
+                "segNet": "SEC_GND"
+              }
+            ]
+          },
+          {
+            "pin": "Q1.2",
+            "outDir": [
+              0.0,
+              1.0
+            ],
+            "incident": [
+              {
+                "mode": "fromOtherEnd",
+                "len": 55.0,
+                "dot": 1.0,
+                "ok": true,
+                "segNet": "SW"
+              },
+              {
+                "mode": "fromEnd",
+                "len": 30.0,
+                "dot": 0.0,
+                "ok": false,
+                "segNet": "SW"
+              }
+            ]
+          },
+          {
+            "pin": "R5.1",
+            "outDir": [
+              0.0,
+              1.0
+            ],
+            "incident": [
+              {
+                "mode": "fromOtherEnd",
+                "len": 5.0,
+                "dot": 1.0,
+                "ok": true,
+                "segNet": "SRC"
+              },
+              {
+                "mode": "fromEnd",
+                "len": 30.0,
+                "dot": 0.0,
+                "ok": false,
+                "segNet": "SRC"
+              }
+            ]
+          },
+          {
+            "pin": "R5.2",
+            "outDir": [
+              -0.0,
+              -1.0
+            ],
+            "incident": [
+              {
+                "mode": "fromEnd",
+                "len": 415.0,
+                "dot": -0.0,
+                "ok": false,
+                "segNet": "PGND"
+              },
+              {
+                "mode": "fromEnd",
+                "len": 30.0,
+                "dot": 1.0,
+                "ok": true,
+                "segNet": "PGND"
+              }
+            ]
+          },
+          {
+            "pin": "R8.2",
+            "outDir": [
+              -1.0,
+              0.0
+            ],
+            "incident": [
+              {
+                "mode": "fromOtherEnd",
+                "len": 130.0,
+                "dot": 0.0,
+                "ok": false,
+                "segNet": "SEC_GND"
+              }
+            ]
+          },
+          {
+            "pin": "R9.1",
+            "outDir": [
+              -1.0,
+              0.0
+            ],
+            "incident": [
+              {
+                "mode": "fromOtherEnd",
+                "len": 92.5,
+                "dot": -0.0,
+                "ok": false,
+                "segNet": "SEC_12V"
+              },
+              {
+                "mode": "fromEnd",
+                "len": 85.0,
+                "dot": 1.0,
+                "ok": true,
+                "segNet": "SEC_12V"
+              }
+            ]
+          },
+          {
+            "pin": "U4.2",
+            "outDir": [
+              -0.0,
+              -1.0
+            ],
+            "incident": [
+              {
+                "mode": "fromOtherEnd",
+                "len": 132.5,
+                "dot": -0.0,
+                "ok": false,
+                "segNet": "LED_K"
+              }
+            ]
+          }
+        ]
+      },
+      "compileResultBare": {
+        "ok": true,
+        "route": "automatic",
+        "mode": "automatic",
+        "candidate0": {
+          "index": 0,
+          "key": "legality=0, findings=15, crossings=1, bends=12, wire_length=3025, compactness=506791",
+          "metrics": {
+            "crossings": 1.0,
+            "bends": 12.0,
+            "wire_length": 3025.0,
+            "unaligned_part_pairs": 150.0,
+            "min_text_gap": 0.0,
+            "occupied_ratio": 0.024790355788610583,
+            "whitespace_ratio": 0.9752096442113894
+          },
+          "geometrySha256": "c99907a4fefb377307e566dc7f4a1b92af3a4d9627e34409d29b9acfa8ce44c5",
+          "provenanceSha256": "7126a4db16979ee595633aae8135d33dab16974b9759ccb00f7dfe80732c3fdc",
+          "verdict": "pass"
+        },
+        "rejectedCount": 1,
+        "failureRoundsCount": 0,
+        "failureRoundsSample": [],
+        "delivery": {
+          "ok": false,
+          "status": "unverified",
+          "route": "automatic",
+          "visualReview": "required",
+          "scope": "single-module",
+          "candidate": 0,
+          "p44": {
+            "P1": {
+              "status": "unverified",
+              "reason": "host-pin groups are read from the presentation's functional branches and from the render; a body-origin → host-pin distance is a diagnostic, not a membership proof",
+              "counts": {
+                "parts": 19,
+                "segments": 35,
+                "labels": 8,
+                "powerSymbols": 5,
+                "flagsByNet": {
+                  "HVDC": 2,
+                  "PGND": 3
+                }
+              },
+              "countsProveNothing": "the counts say what the plan contains; they do not say that a pull-up sits beside its own host pin or that the decoupling pair is one group"
+            },
+            "P2": {
+              "status": "unverified",
+              "reason": "flag clusters are read as connected groups of member pins on the render, with no full-page bus; the plan's counts say nothing about co-membership",
+              "counts": {
+                "flagsByNet": {
+                  "HVDC": 2,
+                  "PGND": 3
+                },
+                "labelledPartsByNet": {
+                  "COMP": [
+                    "C10",
+                    "U5"
+                  ],
+                  "GATE": [
+                    "Q1"
+                  ],
+                  "SRC": [
+                    "R4",
+                    "R5"
+                  ],
+                  "SW": [
+                    "D1",
+                    "Q1"
+                  ],
+                  "VFB_NF": [
+                    "R10"
+                  ]
+                }
+              },
+              "countsProveNothing": "a flag count cannot prove that the right pins share a cluster, and one page-wide bus would not show up as a count at all"
+            },
+            "P3": {
+              "status": "unverified",
+              "reason": "a detour can be the only legal way around an obstacle, so excess is a diagnostic and neither a rejection nor an acceptance; crossings and hidden connection destinations are read on the render",
+              "segments": [
+                {
+                  "index": 0,
+                  "net": "PGND",
+                  "points": 3,
+                  "path": 660.0,
+                  "direct": 660.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 1,
+                  "net": "SW",
+                  "points": 3,
+                  "path": 110.0,
+                  "direct": 110.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 2,
+                  "net": "SRC",
+                  "points": 2,
+                  "path": 5.0,
+                  "direct": 5.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 3,
+                  "net": "SEC_SW",
+                  "points": 2,
+                  "path": 20.0,
+                  "direct": 20.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 4,
+                  "net": "SEC_12V",
+                  "points": 2,
+                  "path": 40.0,
+                  "direct": 40.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 5,
+                  "net": "SEC_12V",
+                  "points": 2,
+                  "path": 85.0,
+                  "direct": 85.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 6,
+                  "net": "SEC_12V",
+                  "points": 4,
+                  "path": 175.0,
+                  "direct": 175.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 7,
+                  "net": "SEC_12V",
+                  "points": 2,
+                  "path": 85.0,
+                  "direct": 85.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 8,
+                  "net": "SEC_GND",
+                  "points": 2,
+                  "path": 100.0,
+                  "direct": 100.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 9,
+                  "net": "SEC_GND",
+                  "points": 2,
+                  "path": 85.0,
+                  "direct": 85.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 10,
+                  "net": "SEC_GND",
+                  "points": 4,
+                  "path": 495.0,
+                  "direct": 475.0,
+                  "excess": 20.0
+                },
+                {
+                  "index": 11,
+                  "net": "SEC_GND",
+                  "points": 3,
+                  "path": 185.0,
+                  "direct": 185.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 12,
+                  "net": "FB_SENSE",
+                  "points": 3,
+                  "path": 30.0,
+                  "direct": 30.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 13,
+                  "net": "FB_SENSE",
+                  "points": 2,
+                  "path": 20.0,
+                  "direct": 20.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 14,
+                  "net": "LED_A",
+                  "points": 2,
+                  "path": 15.0,
+                  "direct": 15.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 15,
+                  "net": "LED_K",
+                  "points": 4,
+                  "path": 220.0,
+                  "direct": 220.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 16,
+                  "net": "HVDC",
+                  "points": 2,
+                  "path": 30.0,
+                  "direct": 30.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 17,
+                  "net": "PGND",
+                  "points": 2,
+                  "path": 30.0,
+                  "direct": 30.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 18,
+                  "net": "SW",
+                  "points": 2,
+                  "path": 30.0,
+                  "direct": 30.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 19,
+                  "net": "SRC",
+                  "points": 2,
+                  "path": 30.0,
+                  "direct": 30.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 20,
+                  "net": "COMP",
+                  "points": 2,
+                  "path": 30.0,
+                  "direct": 30.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 21,
+                  "net": "GATE",
+                  "points": 2,
+                  "path": 62.0,
+                  "direct": 62.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 22,
+                  "net": "HVDC",
+                  "points": 2,
+                  "path": 5.0,
+                  "direct": 5.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 23,
+                  "net": "CLAMP",
+                  "points": 4,
+                  "path": 174.0,
+                  "direct": 130.0,
+                  "excess": 44.0
+                },
+                {
+                  "index": 24,
+                  "net": "CLAMP",
+                  "points": 2,
+                  "path": 10.0,
+                  "direct": 10.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 25,
+                  "net": "CLAMP_B",
+                  "points": 2,
+                  "path": 5.0,
+                  "direct": 5.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 26,
+                  "net": "HVDC",
+                  "points": 2,
+                  "path": 30.0,
+                  "direct": 30.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 27,
+                  "net": "SW",
+                  "points": 2,
+                  "path": 30.0,
+                  "direct": 30.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 28,
+                  "net": "CS_FILT",
+                  "points": 2,
+                  "path": 10.0,
+                  "direct": 10.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 29,
+                  "net": "PGND",
+                  "points": 2,
+                  "path": 30.0,
+                  "direct": 30.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 30,
+                  "net": "SRC",
+                  "points": 2,
+                  "path": 62.0,
+                  "direct": 62.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 31,
+                  "net": "PGND",
+                  "points": 2,
+                  "path": 5.0,
+                  "direct": 5.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 32,
+                  "net": "PGND",
+                  "points": 2,
+                  "path": 30.0,
+                  "direct": 30.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 33,
+                  "net": "COMP",
+                  "points": 2,
+                  "path": 62.0,
+                  "direct": 62.0,
+                  "excess": 0.0
+                },
+                {
+                  "index": 34,
+                  "net": "VFB_NF",
+                  "points": 2,
+                  "path": 30.0,
+                  "direct": 30.0,
+                  "excess": 0.0
+                }
+              ],
+              "byNet": {
+                "CLAMP": {
+                  "segments": 2,
+                  "path": 184.0,
+                  "direct": 140.0,
+                  "excess": 44.0
+                },
+                "CLAMP_B": {
+                  "segments": 1,
+                  "path": 5.0,
+                  "direct": 5.0,
+                  "excess": 0.0
+                },
+                "COMP": {
+                  "segments": 2,
+                  "path": 92.0,
+                  "direct": 92.0,
+                  "excess": 0.0
+                },
+                "CS_FILT": {
+                  "segments": 1,
+                  "path": 10.0,
+                  "direct": 10.0,
+                  "excess": 0.0
+                },
+                "FB_SENSE": {
+                  "segments": 2,
+                  "path": 50.0,
+                  "direct": 50.0,
+                  "excess": 0.0
+                },
+                "GATE": {
+                  "segments": 1,
+                  "path": 62.0,
+                  "direct": 62.0,
+                  "excess": 0.0
+                },
+                "HVDC": {
+                  "segments": 3,
+                  "path": 65.0,
+                  "direct": 65.0,
+                  "excess": 0.0
+                },
+                "LED_A": {
+                  "segments": 1,
+                  "path": 15.0,
+                  "direct": 15.0,
+                  "excess": 0.0
+                },
+                "LED_K": {
+                  "segments": 1,
+                  "path": 220.0,
+                  "direct": 220.0,
+                  "excess": 0.0
+                },
+                "PGND": {
+                  "segments": 5,
+                  "path": 755.0,
+                  "direct": 755.0,
+                  "excess": 0.0
+                },
+                "SEC_12V": {
+                  "segments": 4,
+                  "path": 385.0,
+                  "direct": 385.0,
+                  "excess": 0.0
+                },
+                "SEC_GND": {
+                  "segments": 4,
+                  "path": 865.0,
+                  "direct": 845.0,
+                  "excess": 20.0
+                },
+                "SEC_SW": {
+                  "segments": 1,
+                  "path": 20.0,
+                  "direct": 20.0,
+                  "excess": 0.0
+                },
+                "SRC": {
+                  "segments": 3,
+                  "path": 97.0,
+                  "direct": 97.0,
+                  "excess": 0.0
+                },
+                "SW": {
+                  "segments": 3,
+                  "path": 170.0,
+                  "direct": 170.0,
+                  "excess": 0.0
+                },
+                "VFB_NF": {
+                  "segments": 1,
+                  "path": 30.0,
+                  "direct": 30.0,
+                  "excess": 0.0
+                }
+              },
+              "maxExcess": {
+                "net": "CLAMP",
+                "index": 23,
+                "excess": 44.0
+              }
+            },
+            "P4": {
+              "status": "unverified",
+              "reason": "subgroup relationships and alignment are read on the render; the origin span is a diagnostic and establishes no readability",
+              "span": [
+                740.0,
+                485.0
+              ],
+              "parts": 19
+            }
+          },
+          "missing": [],
+          "boundary": "compile ok says legal candidates were produced, not that the drawing was accepted; the P44 readings below are diagnostics and the render still has to be read by a person"
+        }
+      }
+    }
+  },
+  "runnerPinAuditSnippets": {
+    "run_bw_compile.py": "\nimport json, importlib.util, subprocess\nfrom pathlib import Path\nROOT = Path('E:/boardwise')\nm = json.loads((ROOT / 'docs/verification/ref-calib-1226/metrics/ldo__pages_erc__measure.json').read_text(encoding='utf-8'))\nprint('ldo sSpecSummary keys:', list(m.get('sSpecSummary', {}).keys()))\ns_txt = (ROOT / 'docs/verification/ref-calib-1226/scripts/ref_measure.py').read_text(encoding='utf-8')\nprint('ref_measure has textRotationNonZeroByKind:', 'textRotationNonZeroByKind' in s_txt)\nfor mod in ('cairosvg', 'fitz', 'PIL', 'svglib', 'wand'):\n    print('module', mod, bool(importlib.util.find_spec(mod)))\nfor exe in ('magick', 'rsvg-convert', 'inkscape'):\n    r = subprocess.run(['where.exe', exe], capture_output=True, text=True)\n    print('where', exe, r.returncode, r.stdout.strip()[:100])\n\n# Run boardwise auxiliary draw compile on same 5 cases (unmodified engine on main 7dac708)\ncases = {\n    'ldo': 'evidence/sch-parity-1220/modules/exact_run/inputs/ldo',\n    'mcu': 'evidence/sch-parity-1220/modules/exact_run/inputs/mcu',\n    'opto_common': 'evidence/sch-parity-1220/modules/exact_run/inputs/opto',\n    'opto_iso': 'docs/verification/parity-isolated-opto-1223/inputs',\n    'flyback': 'evidenc",
+    "run_bw_arms.py": "are_orig', orig_pres, base_book), ('declared_overlay', ov_pres, merged_book)):\n        t0 = time.time()\n        budget = dc.CompileBudget(page_box=PAGE, time_budget_s=15.0)\n        result = dc.compile(circuit, pres, book, budget)\n        dt = round(time.time() - t0, 3)\n        adir = W / case / arm\n        adir.mkdir(parents=True, exist_ok=True)\n        info = {'compilerOk': bool(result.ok), 'candidateCount': len(result.candidates), 'compileWallS': dt,\n                'rejectedCount': len(result.rejected), 'failureCount': len(result.failures)}\n        if result.candidates:\n            plan = result.candidates[0]\n            s = vp.summarize(plan, book, circuit, pres)\n            info.update(s)\n            info.pop('hard_sample', None) if False else None\n            lp_json = adir / 'cand1.layout.json'\n            lp_json.write_bytes((json.dumps(plan.to_jsonable(), ensure_ascii=False, indent=2) + '\\n').encode('utf-8'))\n            info['layoutJsonLocal'] = str(lp_json.relative_to(ROOT))\n            if arm == 'declared_overlay':\n                from boardwise.engines import svgpreview\n                sys.path.insert(0, str(ROOT / 'docs/verification/ref-calib-1226/scripts'))\n                from svg_to_png import render_svg_to_png\n                svg_txt = svgpreview.render_svg(plan, book, page_box=PAGE, title=f'boardwise declared overlay {case} (offline preview, not native)')\n                svg_p = adir / 'cand1.svg'\n                svg_p.write_text(svg_txt, encoding='utf-8', newline='\\n')\n                png_p = ROOT / f'docs/verification/ref-calib-1226/renders/bw_overlay_{case}__cand1_offline_preview.png'\n                render_svg_to_png(svg_p, png_p, scale=1.5)\n                info['previewPngTracked'] = str(png_p.relative_to(ROOT))\n            # negative control on pin_audit (once on ldo bare)\n            if case == 'ldo' and arm == 'bare_orig':\n                netlist = rd.derive_netlist(plan, book)\n                circ_mut = copy.deepcopy(circuit)\n                if len(circ_mut.nets) >= 2 and circ_mut.nets[0].members and circ_mut.nets[1].members:\n                    # mutate expected membership of first net's first member by moving to second net in a mutable copy\n                    # CircuitSpec may be frozen dataclass; construct shallow namespace with .nets/.net() API for pin_audit\n                    class _N:\n                        def __init__(self, id_, members): self.id = id_; self.members = tuple(members)\n                    class _C:\n                        def __init__(self, nets): self.nets = nets; self._m = {n.id: n for n in nets}\n                        def net(self, id_): return self._m[id_]\n                    ns = [_N(n.id, list"
+  },
+  "bwaNcAndCli": {
+    "pinAuditNegativeControl": {
+      "cleanExact": 10,
+      "mutatedExact": 4,
+      "caught": true,
+      "cleanDecl": 10,
+      "mutatedDecl": 10
+    },
+    "cliBareCand1PinAudit": {
+      "ldo": {
+        "declared": 10,
+        "placed": 10,
+        "wired": 10,
+        "exact": 10,
+        "scope_match": 10,
+        "unmentioned_count": 0
+      },
+      "mcu": {
+        "declared": 26,
+        "placed": 80,
+        "wired": 26,
+        "exact": 5,
+        "scope_match": 26,
+        "unmentioned_count": 54
+      },
+      "opto_common": {
+        "declared": 12,
+        "placed": 12,
+        "wired": 12,
+        "exact": 12,
+        "scope_match": 12,
+        "unmentioned_count": 0
+      },
+      "opto_iso": {
+        "declared": 14,
+        "placed": 14,
+        "wired": 14,
+        "exact": 14,
+        "scope_match": 14,
+        "unmentioned_count": 0
+      },
+      "flyback": {
+        "declared": 44,
+        "placed": 46,
+        "wired": 44,
+        "exact": 44,
+        "scope_match": 44,
+        "unmentioned_count": 2
+      }
+    }
+  },
+  "c2Fresh": {
+    "base_ldo": {
+      "genRc": 0,
+      "exactE": 3,
+      "expNets": 3,
+      "partitionExact": true,
+      "partCount": 4,
+      "segCount": 13,
+      "freshP1Sha": "3b98c043e3e53da6d791cad96fce767a7c6d598d2043aa2929d55af058e87ae6",
+      "runsDirP1Sha": "3b98c043e3e53da6d791cad96fce767a7c6d598d2043aa2929d55af058e87ae6",
+      "freshEqualsRunsDirP1": true,
+      "pcbSha": "50a91fc9050c806c32dd8d39fe473088a357efb9318dfe1d2e72f5e6ec8932d4",
+      "designLayoutTomlExistsAfterGen": false,
+      "r1Des": [
+        95.6,
+        -698.5,
+        108.79999999999998,
+        -698.5
+      ]
+    },
+    "base_flyback": {
+      "genRc": 0,
+      "exactE": 16,
+      "expNets": 16,
+      "partitionExact": true,
+      "partCount": 19,
+      "segCount": 54,
+      "freshP1Sha": "40b70a8ab117a0e0077a3fef9f4220ab8b1dfd7259d73f02d36e94d66d31e673",
+      "runsDirP1Sha": "40b70a8ab117a0e0077a3fef9f4220ab8b1dfd7259d73f02d36e94d66d31e673",
+      "freshEqualsRunsDirP1": true,
+      "pcbSha": "bc46092025bff16d18ae79400953aea0e3467406b6e3defa4d8c673899a12390",
+      "designLayoutTomlExistsAfterGen": false,
+      "r1Des": null
+    },
+    "base_mcu": {
+      "genRc": 0,
+      "exactE": 4,
+      "expNets": 4,
+      "partitionExact": true,
+      "partCount": 9,
+      "segCount": 31,
+      "freshP1Sha": "3a27b1d43ff7e93fd4959523d95eac2808dffcfff6cc0223f2e83075e93de709",
+      "runsDirP1Sha": "3a27b1d43ff7e93fd4959523d95eac2808dffcfff6cc0223f2e83075e93de709",
+      "freshEqualsRunsDirP1": true,
+      "pcbSha": "4fb25ebdc6650c518da7d81a0f778ccbb34005e6fbeaea365aed12f34bbc2200",
+      "designLayoutTomlExistsAfterGen": false,
+      "r1Des": [
+        106,
+        -673.5,
+        119.19999999999999,
+        -673.5
+      ]
+    },
+    "schematicOnlyFresh": [
+      {
+        "case": "ldo",
+        "target": "R1",
+        "freshInitRc": 0,
+        "freshScOnlyRc": 0,
+        "freshPcbByteIdentical": true,
+        "freshPcbShaEqualsRunsBasePcb": true,
+        "ondiskScOnlyPcbShaEqualsFreshBasePcb": true,
+        "otherPartsMoved": [],
+        "uninvolvedTextAnchorsChanged": [],
+        "targetTextBefore": [
+          95.6,
+          -698.5,
+          108.79999999999998,
+          -698.5
+        ],
+        "targetTextAfter": [
+          86.4,
+          -698.5,
+          99.6,
+          -698.5
+        ],
+        "segsUnchangedDirectedMultiset": 13,
+        "segsUnchangedUndirMultiset": 13,
+        "segsBefore": 13,
+        "segsAfter": 13,
+        "freshElecExactE": 3,
+        "freshExpNets": 3,
+        "freshPartExact": true,
+        "ondiskElecExactE": 3,
+        "ondiskPartExact": true,
+        "stdoutKeyLines": [
+          "E:\\boardwise\\docs\\verification\\ref-calib-1226\\stages\\03-review\\critic-b\\gen_repro\\sc_only_ldo\\proj：只写了原理图 1 页（器件 4，沿用板子上的 Unique ID 4 个、封装 id 0 个），PCB 没动（用时 29 ms）",
+          "原理图 1 页：出图框 0，压标题栏 0，重叠 0"
+        ]
+      },
+      {
+        "case": "flyback",
+        "target": "R3",
+        "freshInitRc": 0,
+        "freshScOnlyRc": 0,
+        "freshPcbByteIdentical": true,
+        "freshPcbShaEqualsRunsBasePcb": true,
+        "ondiskScOnlyPcbShaEqualsFreshBasePcb": true,
+        "otherPartsMoved": [],
+        "uninvolvedTextAnchorsChanged": [],
+        "targetTextBefore": [
+          520,
+          -473,
+          520,
+          -447
+        ],
+        "targetTextAfter": [
+          520,
+          -473,
+          520,
+          -447
+        ],
+        "segsUnchangedDirectedMultiset": 54,
+        "segsUnchangedUndirMultiset": 54,
+        "segsBefore": 54,
+        "segsAfter": 54,
+        "freshElecExactE": 16,
+        "freshExpNets": 16,
+        "freshPartExact": true,
+        "ondiskElecExactE": 16,
+        "ondiskPartExact": true,
+        "stdoutKeyLines": [
+          "E:\\boardwise\\docs\\verification\\ref-calib-1226\\stages\\03-review\\critic-b\\gen_repro\\sc_only_flyback\\proj：只写了原理图 1 页（器件 19，沿用板子上的 Unique ID 19 个、封装 id 0 个），PCB 没动（用时 58 ms）",
+          "原理图 1 页：出图框 0，压标题栏 0，重叠 4"
+        ]
+      }
+    ],
+    "reverseFresh": [
+      {
+        "case": "ldo",
+        "freshGenRc": 0,
+        "oldPartsTotal": 4,
+        "freshOldPartsMoved": 2,
+        "freshSegsUnchangedDirected": 11,
+        "segsTotal": 13,
+        "freshExactE": 3,
+        "freshExpNets": 3,
+        "freshPartExact": true,
+        "ondiskMoved": 2,
+        "ondiskSegsUnchanged": 11,
+        "ondiskPartExact": true
+      },
+      {
+        "case": "mcu",
+        "freshGenRc": 0,
+        "oldPartsTotal": 9,
+        "freshOldPartsMoved": 9,
+        "freshSegsUnchangedDirected": 1,
+        "segsTotal": 31,
+        "freshExactE": 4,
+        "freshExpNets": 4,
+        "freshPartExact": true,
+        "ondiskMoved": 9,
+        "ondiskSegsUnchanged": 1,
+        "ondiskPartExact": true
+      },
+      {
+        "case": "flyback",
+        "freshGenRc": 0,
+        "oldPartsTotal": 19,
+        "freshOldPartsMoved": 19,
+        "freshSegsUnchangedDirected": 0,
+        "segsTotal": 54,
+        "freshExactE": 16,
+        "freshExpNets": 16,
+        "freshPartExact": true,
+        "ondiskMoved": 19,
+        "ondiskSegsUnchanged": 0,
+        "ondiskPartExact": true
+      }
+    ],
+    "insertFrontFresh": [
+      {
+        "case": "ldo",
+        "n1": "VCC_5V",
+        "n2": "GND",
+        "groupUsed": "ldo",
+        "freshGenRc": 0,
+        "oldPartsTotal": 4,
+        "freshOldPartsMoved": 1,
+        "freshMovedList": [
+          "C1"
+        ],
+        "freshSegsUnchanged": 12,
+        "segsBefore": 13,
+        "freshExtendedEval": {
+          "exactE": 3,
+          "expNets": 3,
+          "partExact": true,
+          "shorts": 0,
+          "unmTiedM": 0,
+          "c99GroupMentionedPins": {
+            "C99.1": [
+              "C1.1",
+              "C99.1",
+              "U1.3"
+            ],
+            "C99.2": [
+              "C1.2",
+              "C2.2",
+              "C99.2",
+              "R1.2",
+              "U1.1"
+            ]
+          }
+        },
+        "ondiskExtendedEval": {
+          "exactE": 3,
+          "expNets": 3,
+          "partExact": true,
+          "shorts": 0,
+          "unmTiedM": 0,
+          "c99GroupMentionedPins": {
+            "C99.1": [
+              "C1.1",
+              "C99.1",
+              "U1.3"
+            ],
+            "C99.2": [
+              "C1.2",
+              "C2.2",
+              "C99.2",
+              "R1.2",
+              "U1.1"
+            ]
+          }
+        },
+        "ondiskOldMoved": 1,
+        "ondiskSegsUnchanged": 12,
+        "ondiskLineCount": 15
+      },
+      {
+        "case": "flyback",
+        "n1": "SEC_12V",
+        "n2": "SEC_GND",
+        "groupUsed": "power_stage",
+        "freshGenRc": 0,
+        "oldPartsTotal": 19,
+        "freshOldPartsMoved": 3,
+        "freshMovedList": [
+          "C11",
+          "D3",
+          "C13"
+        ],
+        "freshSegsUnchanged": 47,
+        "segsBefore": 54,
+        "freshExtendedEval": {
+          "exactE": 16,
+          "expNets": 16,
+          "partExact": true,
+          "shorts": 0,
+          "unmTiedM": 0,
+          "c99GroupMentionedPins": {
+            "C99.1": [
+              "C11.1",
+              "C13.1",
+              "C99.1",
+              "D3.1",
+              "R7.1",
+              "R9.1"
+            ],
+            "C99.2": [
+              "C11.2",
+              "C13.2",
+              "C99.2",
+              "R8.2",
+              "T1.6",
+              "U4.3"
+            ]
+          }
+        },
+        "ondiskExtendedEval": {
+          "exactE": 16,
+          "expNets": 16,
+          "partExact": true,
+          "shorts": 0,
+          "unmTiedM": 0,
+          "c99GroupMentionedPins": {
+            "C99.1": [
+              "C11.1",
+              "C13.1",
+              "C99.1",
+              "D3.1",
+              "R7.1",
+              "R9.1"
+            ],
+            "C99.2": [
+              "C11.2",
+              "C13.2",
+              "C99.2",
+              "R8.2",
+              "T1.6",
+              "U4.3"
+            ]
+          }
+        },
+        "ondiskOldMoved": 3,
+        "ondiskSegsUnchanged": 47,
+        "ondiskLineCount": 56
+      }
+    ],
+    "cl09Replay": {
+      "plainGenAfterExternalEdit": {
+        "changedRows": 1,
+        "layoutTomlExistedInFreshDir": false,
+        "r1DesBefore": [
+          115.6,
+          -693.5,
+          108.79999999999998,
+          -698.5
+        ],
+        "r1DesAfter": [
+          95.6,
+          -698.5,
+          108.79999999999998,
+          -698.5
+        ],
+        "stdoutKeyLines": [
+          "注意：上次生成以后，原理图 sch/Schematic1/P1.esch2 在外面（嘉立创里？）改过，这次照设计文件重写了；要留那些改动，从 git 里找回来对着改设计文件",
+          "E:\\boardwise\\docs\\verification\\ref-calib-1226\\stages\\03-review\\critic-b\\gen_repro\\replay_plain_gen\\proj：器件 4，符号 11，封装 12，网络 3，原理图连线 8，位号藏起 0（用时 27 ms）",
+          "原理图 1 页：出图框 0，压标题栏 0，重叠 0",
+          "  pcb/PCB1.epcb2"
+        ],
+        "genRc": 0
+      },
+      "ondiskSchReplaySimV4": {
+        "layoutTomlSections": [
+          "[parts]",
+          "[copper]"
+        ],
+        "layoutTomlHasSchSection": false,
+        "layoutTomlFirstPartsLines": null,
+        "bak1Exists": true,
+        "bak1Sections": [
+          "[parts]",
+          "[copper]"
+        ],
+        "bak1EqualsLayoutToml": false,
+        "r1ValueInCurrentDesignToml": [
+          "4.7k"
+        ],
+        "r1CurrentPos": [
+          100,
+          -690,
+          180,
+          false
+        ],
+        "r1CurrentDesAnchor": [
+          86.4,
+          -698.5,
+          99.6,
+          -698.5
+        ],
+        "filesInSdir": [
+          "design.layout.toml",
+          "design.layout.toml.bak1",
+          "design.toml",
+          "proj"
+        ]
+      }
+    }
+  },
+  "c2ValOnDisk": [
+    {
+      "case": "ldo",
+      "uninvolvedPartsMoved": 0,
+      "uninvolvedTextChanged": 0,
+      "segUnchanged": 13,
+      "segTotal": 13,
+      "pcbByteIdenticalToFreshBase": false,
+      "exactE": 3,
+      "expNets": 3
+    },
+    {
+      "case": "flyback",
+      "uninvolvedPartsMoved": 0,
+      "uninvolvedTextChanged": 0,
+      "segUnchanged": 54,
+      "segTotal": 54,
+      "pcbByteIdenticalToFreshBase": false,
+      "exactE": 16,
+      "expNets": 16
+    }
+  ],
+  "cl10": {
+    "b1Total": 5,
+    "b1ReachedEditPlan": 4,
+    "b1EpRcCounts": {
+      "5": 4,
+      "None": 1
+    },
+    "b2Total": 12,
+    "b2ReachedEditPlan": 12,
+    "b2EpRcCounts": {
+      "5": 12
+    },
+    "totalReached": 16,
+    "totalExit5": 16,
+    "non5ExitAmongReached": [],
+    "distinctTuplesReached": 16,
+    "casesCoveredBy16": [
+      "flyback",
+      "ldo",
+      "opto_iso"
+    ],
+    "nonGridItem": {
+      "dx": 13,
+      "mpRc": 5,
+      "hasEditPlanRcKey": false,
+      "editPlanRcVal": null,
+      "mpStderrTail": "draw move-propose: the delta (13, 0) is not a multiple of the 5-unit grid\n"
+    },
+    "c2bwFiles": [
+      "flyback_C11_-20_0.changeplan.json",
+      "flyback_C11_-20_0.wo.json",
+      "flyback_R7_20_0.wo.json",
+      "ldo_R1_20_0.wo.json",
+      "opto_iso_R1_20_0.wo.json"
+    ],
+    "scanV4Files": [
+      "flyback_C10_0_-40.wo.json",
+      "flyback_C6_-40_0.wo.json",
+      "flyback_R10_0_-40.wo.json",
+      "flyback_R4_-40_0.wo.json",
+      "ldo_C1_-40_0.wo.json",
+      "ldo_C1_0_40.wo.json",
+      "ldo_C2_40_0.wo.json",
+      "ldo_R1_0_-40.wo.json",
+      "opto_iso_C1_0_-40.wo.json",
+      "opto_iso_J1_-40_0.wo.json",
+      "opto_iso_J2_40_0.wo.json",
+      "opto_iso_R2_0_40.wo.json"
+    ],
+    "scanV4WoCount": 12,
+    "flybackC11ChangeplanInfo": {
+      "exists": true,
+      "size": 4253,
+      "keys": [
+        "planVersion",
+        "route",
+        "source",
+        "target",
+        "change",
+        "preconditions",
+        "expectedPostcondition"
+      ],
+      "woMtime": 1798221230.369466,
+      "chMtime": 1798221231.3149798,
+      "titleOrKind": null
+    },
+    "nonGridWoFileExists": false
+  },
+  "cl11ServeObj": {
+    "port": 59577,
+    "project": "E:\\boardwise\\.tmp_ref_calib\\c2\\ref_serve\\proj",
+    "ready": false,
+    "readyElapsedS": 2.233,
+    "apiInfoProbeError": "<urlopen error timed out>",
+    "exitCode": 1,
+    "exitedCleanlyWithin5s": true,
+    "totalServeLifetimeS": 4.276,
+    "captionMoveEffectOnDisk": {
+      "involvedPartMovedCount": 0,
+      "uninvolvedPartsMovedCount": 0,
+      "uninvolvedPartsMovedDetails": [],
+      "allPartPoseDiffs": [],
+      "uninvolvedTextAnchorsChangedCount": 0,
+      "involvedTextDelta": {},
+      "segmentsTotalBefore": 13,
+      "segmentsTotalAfter": 13,
+      "segmentsUnchangedMultiset": 13,
+      "segmentsRemoved": 0,
+      "segmentsAdded": 0,
+      "esch2ByteIdentical": true,
+      "pcbByteIdentical": true
+    },
+    "httpLog": [],
+    "editsLogExists": false,
+    "serveStdoutTail": "",
+    "serveStderrTail": "Error: 拒绝访问。 (os error 5)\n",
+    "layoutSave": {
+      "rc": 0,
+      "elapsedS": 0.039,
+      "stdout": "E:\\boardwise\\.tmp_ref_calib\\c2\\ref_serve\\design.layout.toml：器件 4、走线 0 条、过孔 0 个（从 E:\\boardwise\\.tmp_ref_calib\\c2\\ref_serve\\proj 记下）\n",
+      "stderr": "",
+      "layoutTomlExists": true,
+      "sections": [
+        "[parts]",
+        "[copper]"
+      ],
+      "sizeBytes": 1654
+    },
+    "regenAfterLayoutSave": {
+      "rc": 0,
+      "elapsedS": 0.08,
+      "stdout": "布局文件 E:\\boardwise\\.tmp_ref_calib\\c2\\ref_serve\\design.layout.toml：照它摆 4 个器件\nE:\\boardwise\\.tmp_ref_calib\\c2\\ref_serve\\proj：器件 4，符号 11，封装 12，网络 3，原理图连线 8，位号藏起 0（用时 29 ms）\n  布局文件记下了：器件 4、走线 0 条、过孔 0 个（E:\\boardwise\\.tmp_ref_calib\\c2\\ref_serve\\design.layout.toml）\n原理图 1 页：出图框 0，压标题栏 0，重叠 0\n  CalLdo.eprj3\n  sch/Schematic1/Schematic1.ecfg\n  sch/Schematic1/Schematic1.evar\n  sch/Schematic1/P1.esch2\n  pcb/PCB1.epcb2\n自动 DRC（0.0 s，--no-drc 关掉；细看 easyedatool drc）：没连上 10；焊盘散热收工检查：已查 10 个焊盘，待处理 0 处，有理由保留 0 处\n  GND U1.1 没连上，飞线到 C1.2 (16.70, 65.00)\n  GND C1.2 没连上，飞线到 U1.1 (12.47, 62.70)\n  GND C2.2 没连上，飞线到 C1.2 (16.70, 65.00)\n  GND R1.2 没连上，飞线到 C2.2 (20.20, 65.00)\n  VCC_3V3 U1.2 没连上，飞线到 U1.4 (6.53, 65.00)\n  VCC_3V3 U1.4 没连上，飞线到 U1.2 (12.47, 65.00)\n  VCC_3V3 C2.1 没连上，飞线到 U1.2 (12.47, 65.00)\n  VCC_3V3 R1.1 没连上，飞线到 C2.1 (18.80, 65.00)\n  VCC_5V U1.3 没连上，飞线到 C1.1 (15.30, 65.00)\n  VCC_5V C1.1 没连上，飞线到 U1.3 (12.47, 67.30)\n自动 ERC（5 ms，--no-drc 关掉；细看 easyedatool erc）：致命错误 0、错误 0、警告 0、提示 0\n",
+      "stderr": "",
+      "r1DesAnchorBeforeCaption": [
+        95.6,
+        -698.5
+      ],
+      "r1DesAnchorAfterCaption": [
+        95.6,
+        -698.5
+      ],
+      "r1DesAnchorAfterRegen": [
+        86.4,
+        -698.5
+      ],
+      "captionTextPreservedAfterRegen": false,
+      "regenVsBeforeCaptionDiff": {
+        "involvedPartMovedCount": 0,
+        "uninvolvedPartsMovedCount": 0,
+        "uninvolvedPartsMovedDetails": [],
+        "allPartPoseDiffs": [],
+        "uninvolvedTextAnchorsChangedCount": 1,
+        "involvedTextDelta": {},
+        "segmentsTotalBefore": 13,
+        "segmentsTotalAfter": 13,
+        "segmentsUnchangedMultiset": 13,
+        "segmentsRemoved": 0,
+        "segmentsAdded": 0,
+        "esch2ByteIdentical": false,
+        "pcbByteIdentical": false
+      }
+    },
+    "regenPartitionExactGlobal": true,
+    "finalCheckRc": 0,
+    "finalCheckLines": [
+      "工程文件  没问题（换行、编码、记录格式、索引版本号）",
+      "原理图  1 页：没接到引脚的导线 0，两个网络名连在一起 0，引脚或符号贴着却没接导线 0，只接了一个引脚的网络 0（提示）",
+      "网表    原理图 10 个引脚接了网络，PCB 10 个焊盘有网络：逐脚差异 0（用时 3 ms）",
+      "全部通过"
+    ],
+    "leftoverEasyedatoolServeCount": "0"
+  },
+  "cl11ServeLogs": {
+    "c2_ref_serve_final_check.err.txt": {
+      "size": 0,
+      "textReprFirst400": "''",
+      "hasAccessDeniedOs5": false
+    },
+    "c2_ref_serve_final_check.out.txt": {
+      "size": 809,
+      "textReprFirst400": "'E:\\\\boardwise\\\\.tmp_ref_calib\\\\c2\\\\ref_serve\\\\proj\\\\pcb\\\\PCB1.epcb2\\nE:\\\\boardwise\\\\.tmp_ref_calib\\\\c2\\\\ref_serve\\\\proj\\\\sch\\\\Schematic1\\\\P1.esch2\\n工程文件  没问题（换行、编码、记录格式、索引版本号）\\n摆放    器件 4：重叠 0，伸出板外 0\\n布局    转个方向飞线短得多 1，放远了（离要连的焊盘远）1（按飞线算，提示）\\n  方向 C2 再转 180°：飞线 6.9 → 4.1 mm（交叉一次算 1 mm）\\n  放远 R1：连 C2.2 / C2.1，飞线 7.0 mm，放到 (19.5, 65.0) 附近约 0.0 mm\\n原理图  1 页：没接到引脚的导线 0，两个网络名连在一起 0，引脚或符号贴着却没接导线 0，只接了一个引脚的网络 0（提示）\\n网表    原理图 '",
+      "hasAccessDeniedOs5": false
+    },
+    "c2_ref_serve_init_gen.err.txt": {
+      "size": 0,
+      "textReprFirst400": "''",
+      "hasAccessDeniedOs5": false
+    },
+    "c2_ref_serve_init_gen.out.txt": {
+      "size": 1165,
+      "textReprFirst400": "'E:\\\\boardwise\\\\.tmp_ref_calib\\\\c2\\\\ref_serve\\\\proj：器件 4，符号 11，封装 12，网络 3，原理图连线 8，位号藏起 0（用时 23 ms）\\n原理图 1 页：出图框 0，压标题栏 0，重叠 0\\n  CalLdo.eprj3\\n  sch/Schematic1/Schematic1.ecfg\\n  sch/Schematic1/Schematic1.evar\\n  sch/Schematic1/P1.esch2\\n  pcb/PCB1.epcb2\\n自动 DRC（0.0 s，--no-drc 关掉；细看 easyedatool drc）：没连上 10；焊盘散热收工检查：已查 10 个焊盘，待处理 0 处，有理由保留 0 处\\n  GND U1.1 没连上，飞线到 C1.2 (16.70, 65.00)\\n  GND C1.2 没连上，飞线到 U1.1 (12.4'",
+      "hasAccessDeniedOs5": false
+    },
+    "c2_serve_stderr.txt": {
+      "size": 36,
+      "textReprFirst400": "'Error: 拒绝访问。 (os error 5)\\n'",
+      "hasAccessDeniedOs5": true
+    },
+    "c2_serve_stdout.txt": {
+      "size": 0,
+      "textReprFirst400": "''",
+      "hasAccessDeniedOs5": false
+    },
+    "help_serve_help.txt": {
+      "size": 867,
+      "textReprFirst400": "'预览窗口的后台（窗口自己会起它，一般不用手动跑）：在 127.0.0.1 上提供工程的绘图数据，盯着文件变化，转发命令的进度\\n\\nUsage: easyedatool.exe serve [OPTIONS] <INPUT>\\n\\nArguments:\\n  <INPUT>  工程文件夹、.eprj3 工程索引或 .epcb2 文件；PADS .asc、Altium .PcbDoc 直接读\\n\\nOptions:\\n      --no-drc           改板子的命令和嘉立创旧工程导入跑完不自动查 DRC（gen 也不查原理图 ERC 和接法）\\n      --port <PORT>      端口（0 = 挑一个空闲的） [default: 0]\\n      --exit-with-stdin  标准输入关掉就退出（窗口起它时用：窗口没了它也跟着走）\\n      --rules <RULES>'",
+      "hasAccessDeniedOs5": false
+    },
+    "serve_diag2.err.txt": {
+      "size": 36,
+      "textReprFirst400": "'Error: 拒绝访问。 (os error 5)\\n'",
+      "hasAccessDeniedOs5": true
+    },
+    "serve_diag2.out.txt": {
+      "size": 0,
+      "textReprFirst400": "''",
+      "hasAccessDeniedOs5": false
+    }
+  },
+  "genCallsCount": 14,
+  "genCallsAllRc0": true
+}

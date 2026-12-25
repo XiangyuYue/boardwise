@@ -1,0 +1,765 @@
+{
+  "fieldDiffsAcross17Arms": {
+    "ldo__pages_erc": {
+      "partitionExactGlobal": {
+        "reported": true,
+        "indep": false
+      },
+      "exactElectricalNetCount": {
+        "reported": 3,
+        "indep": 1
+      }
+    },
+    "ldo__pages_nodrc": {
+      "partitionExactGlobal": {
+        "reported": true,
+        "indep": false
+      },
+      "exactElectricalNetCount": {
+        "reported": 3,
+        "indep": 1
+      }
+    },
+    "mcu__pages_erc": {
+      "partitionExactGlobal": {
+        "reported": true,
+        "indep": false
+      },
+      "exactElectricalNetCount": {
+        "reported": 4,
+        "indep": 2
+      }
+    },
+    "mcu__pages_nodrc": {
+      "partitionExactGlobal": {
+        "reported": true,
+        "indep": false
+      },
+      "exactElectricalNetCount": {
+        "reported": 4,
+        "indep": 2
+      }
+    },
+    "opto_common__pages_erc": {
+      "partitionExactGlobal": {
+        "reported": true,
+        "indep": false
+      },
+      "exactElectricalNetCount": {
+        "reported": 5,
+        "indep": 4
+      }
+    },
+    "opto_common__pages_nodrc": {
+      "partitionExactGlobal": {
+        "reported": true,
+        "indep": false
+      },
+      "exactElectricalNetCount": {
+        "reported": 5,
+        "indep": 4
+      }
+    },
+    "flyback__pages_erc": {
+      "partitionExactGlobal": {
+        "reported": true,
+        "indep": false
+      },
+      "exactElectricalNetCount": {
+        "reported": 16,
+        "indep": 15
+      }
+    },
+    "flyback__pages_nodrc": {
+      "partitionExactGlobal": {
+        "reported": true,
+        "indep": false
+      },
+      "exactElectricalNetCount": {
+        "reported": 16,
+        "indep": 15
+      }
+    },
+    "flyback__pages_1blk_erc": {
+      "partitionExactGlobal": {
+        "reported": true,
+        "indep": false
+      },
+      "exactElectricalNetCount": {
+        "reported": 16,
+        "indep": 14
+      }
+    }
+  },
+  "pagesErcSummary": [
+    {
+      "c": "ldo",
+      "exactE": "1/3",
+      "partEx": false,
+      "shorts": 0,
+      "unment": 0,
+      "unM": 0,
+      "unU": 0,
+      "pureC": 1,
+      "pureCWired": 1,
+      "s22": "10/10",
+      "s22unwired": 0,
+      "pgLbl": [
+        "GND",
+        "VCC_3V3",
+        "VCC_5V"
+      ],
+      "pgNoFlag": [
+        "VCC_5V"
+      ],
+      "nonOrth": 0,
+      "crossAll": 0,
+      "hidDes": [
+        0
+      ],
+      "flagMode": {
+        "both": 1,
+        "anchorOnly": 1,
+        "pinOnly": 1
+      },
+      "checkDiff": 0,
+      "erc": {}
+    },
+    {
+      "c": "mcu",
+      "exactE": "2/4",
+      "partEx": false,
+      "shorts": 0,
+      "unment": 54,
+      "unM": 0,
+      "unU": 0,
+      "pureC": 2,
+      "pureCWired": 2,
+      "s22": "26/26",
+      "s22unwired": 0,
+      "pgLbl": [
+        "GND",
+        "VCC_3V3"
+      ],
+      "pgNoFlag": [],
+      "nonOrth": 0,
+      "crossAll": 0,
+      "hidDes": [
+        0
+      ],
+      "flagMode": {
+        "both": 2,
+        "anchorOnly": 2,
+        "pinOnly": 2
+      },
+      "checkDiff": 0,
+      "erc": {
+        "CHECKFLOATPIN": 54
+      }
+    },
+    {
+      "c": "opto_common",
+      "exactE": "4/5",
+      "partEx": false,
+      "shorts": 0,
+      "unment": 0,
+      "unM": 0,
+      "unU": 0,
+      "pureC": 4,
+      "pureCWired": 4,
+      "s22": "12/12",
+      "s22unwired": 0,
+      "pgLbl": [
+        "GND"
+      ],
+      "pgNoFlag": [],
+      "nonOrth": 0,
+      "crossAll": 0,
+      "hidDes": [
+        0
+      ],
+      "flagMode": {
+        "both": 4,
+        "anchorOnly": 4,
+        "pinOnly": 4
+      },
+      "checkDiff": 0,
+      "erc": {
+        "SHOWDANDLING": 2
+      }
+    },
+    {
+      "c": "opto_iso",
+      "exactE": "6/6",
+      "partEx": true,
+      "shorts": 0,
+      "unment": 0,
+      "unM": 0,
+      "unU": 0,
+      "pureC": 2,
+      "pureCWired": 2,
+      "s22": "14/14",
+      "s22unwired": 0,
+      "pgLbl": [],
+      "pgNoFlag": [],
+      "nonOrth": 0,
+      "crossAll": 0,
+      "hidDes": [
+        0
+      ],
+      "flagMode": {
+        "both": 6,
+        "anchorOnly": 6,
+        "pinOnly": 6
+      },
+      "checkDiff": 0,
+      "erc": {
+        "SHOWDANDLING": 1
+      }
+    },
+    {
+      "c": "flyback",
+      "exactE": "15/16",
+      "partEx": false,
+      "shorts": 0,
+      "unment": 2,
+      "unM": 0,
+      "unU": 0,
+      "pureC": 4,
+      "pureCWired": 4,
+      "s22": "40/44",
+      "s22unwired": 0,
+      "pgLbl": [
+        "SEC_12V"
+      ],
+      "pgNoFlag": [],
+      "nonOrth": 0,
+      "crossAll": 0,
+      "hidDes": [
+        0
+      ],
+      "flagMode": {
+        "both": 15,
+        "anchorOnly": 15,
+        "pinOnly": 15
+      },
+      "checkDiff": 0,
+      "erc": {
+        "SHOWDANDLING": 2,
+        "CHECKFLOATPIN": 2
+      }
+    }
+  ],
+  "all17ExactC": {
+    "ldo__pages_erc": "1/3",
+    "ldo__pages_nodrc": "1/3",
+    "ldo__buildpy_erc": "0/3",
+    "mcu__pages_erc": "2/4",
+    "mcu__pages_nodrc": "2/4",
+    "mcu__buildpy_erc": "0/4",
+    "opto_common__pages_erc": "4/5",
+    "opto_common__pages_nodrc": "4/5",
+    "opto_common__buildpy_erc": "2/5",
+    "opto_iso__pages_erc": "2/6",
+    "opto_iso__pages_nodrc": "2/6",
+    "opto_iso__buildpy_erc": "1/6",
+    "flyback__pages_erc": "4/16",
+    "flyback__pages_nodrc": "4/16",
+    "flyback__buildpy_erc": "3/16",
+    "flyback__pages_1blk_erc": "5/16",
+    "flyback__pages_dq_erc": "5/16"
+  },
+  "cl04Short": {
+    "sec": [
+      "C11.1",
+      "C13.1",
+      "D3.1",
+      "R7.1",
+      "R9.1"
+    ],
+    "sw": [
+      "D1.2",
+      "Q1.2",
+      "T1.3"
+    ],
+    "bothElecNetsSize": [
+      8
+    ],
+    "physClustersWithBoth": [
+      [
+        "D3.1",
+        "T1.3"
+      ]
+    ],
+    "segs": [
+      {
+        "lid": "888e349c6a728565",
+        "wid": "c31054a562ce498b",
+        "raw": [
+          580,
+          -150,
+          540,
+          -150
+        ],
+        "touchingPinTips": [
+          {
+            "pin": "T1.3",
+            "tip": [
+              580,
+              150
+            ]
+          }
+        ]
+      },
+      {
+        "lid": "23b997b345d902d0",
+        "wid": "8a94f1a376b60b97",
+        "raw": [
+          600,
+          -150,
+          560,
+          -150
+        ],
+        "touchingPinTips": [
+          {
+            "pin": "D3.1",
+            "tip": [
+              600,
+              150
+            ]
+          },
+          {
+            "pin": "T1.3",
+            "tip": [
+              580,
+              150
+            ]
+          }
+        ]
+      }
+    ],
+    "pinTips": {
+      "D3.1": [
+        600,
+        150
+      ],
+      "T1.3": [
+        580,
+        150
+      ]
+    },
+    "checkConflicts": [
+      [
+        [
+          "SEC_12V",
+          "SW"
+        ],
+        "C11.1"
+      ]
+    ],
+    "checkDiffs": [
+      {
+        "part": "D1",
+        "pin": "2",
+        "sch": "SEC_12V",
+        "pcb": "SW"
+      },
+      {
+        "part": "Q1",
+        "pin": "2",
+        "sch": "SEC_12V",
+        "pcb": "SW"
+      },
+      {
+        "part": "T1",
+        "pin": "3",
+        "sch": "SEC_12V",
+        "pcb": "SW"
+      }
+    ],
+    "checkCounts": [
+      1,
+      3
+    ]
+  },
+  "cl05dq": {
+    "s22": "44/44",
+    "nonzeroLabels": [
+      {
+        "net": "SRC",
+        "rot": 90,
+        "x": 630,
+        "y": 670
+      },
+      {
+        "net": "SW",
+        "rot": 90,
+        "x": 630,
+        "y": 730
+      }
+    ],
+    "s22FlyStockViols": [
+      {
+        "pin": "C11.1",
+        "out": [
+          0,
+          1
+        ],
+        "details": [
+          {
+            "len": 50,
+            "dot": 0,
+            "cross": 1,
+            "interior": false
+          }
+        ]
+      },
+      {
+        "pin": "C11.2",
+        "out": [
+          0,
+          -1
+        ],
+        "details": [
+          {
+            "len": 70,
+            "dot": 0,
+            "cross": 1,
+            "interior": false
+          }
+        ]
+      },
+      {
+        "pin": "Q1.2",
+        "out": [
+          0,
+          1
+        ],
+        "details": [
+          {
+            "len": 30,
+            "dot": 0,
+            "cross": 1,
+            "interior": false
+          }
+        ]
+      },
+      {
+        "pin": "Q1.3",
+        "out": [
+          0,
+          -1
+        ],
+        "details": [
+          {
+            "len": 50,
+            "dot": 0,
+            "cross": 1,
+            "interior": false
+          }
+        ]
+      }
+    ]
+  },
+  "labelAnchorCheck": {
+    "maxLabelDist": 0,
+    "unmatch": 0,
+    "flagAnchorPinMismatchArms": []
+  },
+  "cl07McuCodes": {
+    "outside-sheet": 39,
+    "text-outside-sheet": 16,
+    "text-over-wire": 5,
+    "text-over-symbol": 2,
+    "text-over-refdes": 4,
+    "net-member-mismatch": 1
+  },
+  "cl07McuNetIssues": [
+    {
+      "code": "net-member-mismatch",
+      "severity": "error",
+      "message": "net VCC_3V3: missing ['C1.1', 'C2.1', 'C3.1', 'C4.1'], extra []",
+      "objectId": "VCC_3V3",
+      "where": "expected_nets",
+      "net": "VCC_3V3",
+      "missing": [
+        "C1.1",
+        "C2.1",
+        "C3.1",
+        "C4.1"
+      ],
+      "extra": []
+    }
+  ],
+  "cl07McuNetIssuesCount": 1,
+  "cl07Ldo": {
+    "codes": {
+      "outside-sheet": 16,
+      "text-outside-sheet": 7,
+      "text-over-wire": 4,
+      "text-over-refdes": 1,
+      "text-over-symbol": 1
+    },
+    "where": {
+      "body": 8,
+      "LINE": 8
+    },
+    "total": 16,
+    "fixedAfterYNeg": 8,
+    "sample": [
+      {
+        "code": "outside-sheet",
+        "severity": "error",
+        "message": "symbol body (210.0, -710.0, 300.0, -670.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+        "objectId": "U1",
+        "where": "body",
+        "box": [
+          210,
+          -710,
+          300,
+          -670
+        ]
+      },
+      {
+        "code": "outside-sheet",
+        "severity": "error",
+        "message": "symbol body (100.0, -738.0, 110.0, -722.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+        "objectId": "C2",
+        "where": "body",
+        "box": [
+          100,
+          -738,
+          110,
+          -722
+        ]
+      },
+      {
+        "code": "outside-sheet",
+        "severity": "error",
+        "message": "symbol body (70.0, -720.0, 90.0, -711.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+        "objectId": "645aba8ff78896ec",
+        "where": "body",
+        "box": [
+          70,
+          -720,
+          90,
+          -711
+        ]
+      }
+    ]
+  },
+  "cl07Geom": {
+    "l1Found": 1,
+    "l2Found": 1,
+    "l1L2": {
+      "l1Raw": [
+        165,
+        -575,
+        165,
+        -395
+      ],
+      "l2Raw": [
+        165,
+        -555,
+        135,
+        -555
+      ],
+      "sameLineGroup": true,
+      "lineGroup": "aa9044d4ec4f49bd",
+      "l2StartCanvas": [
+        165,
+        555
+      ],
+      "l2EndCanvas": [
+        135,
+        555
+      ],
+      "l2StartEqualsL1Endpoint": false,
+      "l2StartOnL1Interior": true
+    },
+    "lgSegCount": 7,
+    "lgSharedEndpointPairs": 2,
+    "lgInteriorTPairs": 4,
+    "lgInteriorTExamples": [
+      {
+        "aRaw": [
+          165,
+          -575,
+          165,
+          -395
+        ],
+        "bRaw": [
+          165,
+          -555,
+          135,
+          -555
+        ]
+      },
+      {
+        "aRaw": [
+          165,
+          -575,
+          165,
+          -395
+        ],
+        "bRaw": [
+          165,
+          -515,
+          135,
+          -515
+        ]
+      },
+      {
+        "aRaw": [
+          165,
+          -575,
+          165,
+          -395
+        ],
+        "bRaw": [
+          165,
+          -475,
+          135,
+          -475
+        ]
+      },
+      {
+        "aRaw": [
+          165,
+          -575,
+          165,
+          -395
+        ],
+        "bRaw": [
+          165,
+          -435,
+          135,
+          -435
+        ]
+      }
+    ],
+    "cPinsCanvasTips": {
+      "C1.1": [
+        135,
+        555
+      ],
+      "C2.1": [
+        135,
+        515
+      ],
+      "C3.1": [
+        135,
+        475
+      ],
+      "C4.1": [
+        135,
+        435
+      ]
+    },
+    "c1ElecGroupPins": [
+      "C1.1",
+      "C2.1",
+      "C3.1",
+      "C4.1",
+      "C5.1",
+      "U1.16",
+      "U1.29",
+      "U1.32"
+    ],
+    "mcuPagesExactE": 2,
+    "mcuPagesExpectedNets": 4
+  },
+  "mcuErc": {
+    "byRuleItemCount": {
+      "CHECKFLOATPIN": 2
+    },
+    "byRuleObjectCount": {
+      "CHECKFLOATPIN": 54
+    },
+    "byLevel": {
+      "warning": 2
+    }
+  },
+  "mcuBoot": [
+    [
+      "BOOT0_N"
+    ],
+    []
+  ],
+  "nc": {
+    "repAllCaught": true,
+    "ncKeys": [
+      "NC1_reassign_one_expected_pin_to_other_net",
+      "NC2_drop_largest_wire_group",
+      "NC3_swap_two_cross_net_expected_members"
+    ],
+    "ncSampleLdo": {
+      "NC1_reassign_one_expected_pin_to_other_net": {
+        "caught": true,
+        "cleanScore": 0,
+        "mutScore": 62,
+        "cleanWired": null,
+        "mutWired": null,
+        "cleanS22": null,
+        "mutS22": null
+      },
+      "NC2_drop_largest_wire_group": {
+        "caught": true,
+        "cleanScore": null,
+        "mutScore": null,
+        "cleanWired": 10,
+        "mutWired": 7,
+        "cleanS22": 10,
+        "mutS22": null
+      },
+      "NC3_swap_two_cross_net_expected_members": {
+        "caught": true,
+        "cleanScore": 0,
+        "mutScore": 66,
+        "cleanWired": null,
+        "mutWired": null,
+        "cleanS22": null,
+        "mutS22": null
+      }
+    },
+    "indepDropFail": [],
+    "indepCutCount": 17
+  },
+  "report21": {
+    "31": "",
+    "32": "| 案例 | 页/件 | 精确电气网 | 分区精确/短接 | 未提及/混入 | S-22 通过 | 藏位号 | 电源地可见网标（无旗网） | 交叉/穿体/压标题栏 | 估计文字重叠 | 官方 E/W |",
+    "33": "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    "34": "",
+    "35": "补充读数：",
+    "36": "- **确定性**：`pages_erc` 与 `pages_nodrc` `.esch2` 在 5 题上逐字节相同（5/5 = `true`，`metrics/determinism_erc_on_off_bytes.json`）；17 臂非正交线段数全 0。"
+  },
+  "tRef": [
+    "| ldo | 1/4 | 3/3 | 是/0 | 0/0 | 10/10 | 0 | ['GND', 'VCC_3V3', 'VCC_5V']（无旗：['VCC_5V']） | 0/0/0 | 6 | 0/1 |",
+    "| mcu | 1/9 | 4/4 | 是/0 | 54/0 | 26/26 | 0 | ['GND', 'VCC_3V3']（无旗：无） | 0/0/0 | 12 | 0/1 |",
+    "| opto_common | 1/5 | 5/5 | 是/0 | 0/0 | 12/12 | 0 | ['GND']（无旗：无） | 0/0/0 | 0 | 0/1 |",
+    "| opto_iso | 1/6 | 6/6 | 是/0 | 0/0 | 14/14 | 0 | 无（无旗：无） | 0/0/0 | 0 | 0/1 |",
+    "| flyback | 1/19 | 16/16 | 是/0 | 2/0 | 40/44 | 0 | ['SEC_12V']（无旗：无） | 0/0/0 | 9 | 0/1 |"
+  ],
+  "pagesGenMs": [
+    [
+      "ldo",
+      0.0828
+    ],
+    [
+      "mcu",
+      0.0972
+    ],
+    [
+      "opto_common",
+      0.085
+    ],
+    [
+      "opto_iso",
+      0.1112
+    ],
+    [
+      "flyback",
+      0.1063
+    ]
+  ]
+}

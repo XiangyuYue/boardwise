@@ -1,0 +1,1893 @@
+{
+  "exe": "D:\\dsh\\pcbclitool-re\\tool\\easyedatool\\bin\\easyedatool.exe",
+  "matrix": [
+    {
+      "case": "ldo",
+      "arm": "pages_erc",
+      "desc": "pages default with ERC on",
+      "blockMode": "islands",
+      "blocks": [
+        {
+          "name": "ldo",
+          "title": "primary: ldo",
+          "parts": [
+            "U1",
+            "C1",
+            "C2",
+            "R1"
+          ]
+        }
+      ],
+      "tomlPathLocal": ".tmp_ref_calib\\toml\\ldo__pages_erc.toml",
+      "tomlSha256": "22302e86253163714d47e15bfff374393adea35cb294612068da6cc709bc517f",
+      "libDir": "E:\\boardwise\\.tmp_ref_calib\\lib",
+      "genCommand": [
+        "D:\\dsh\\pcbclitool-re\\tool\\easyedatool\\bin\\easyedatool.exe",
+        "gen",
+        "E:\\boardwise\\.tmp_ref_calib\\toml\\ldo__pages_erc.toml",
+        "--out",
+        "E:\\boardwise\\.tmp_ref_calib\\runs\\ldo\\pages_erc",
+        "--no-pour"
+      ],
+      "genReturncode": 0,
+      "genElapsedS": 0.0828,
+      "genStdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\ldo\\pages_erc：器件 4，符号 11，封装 12，网络 3，原理图连线 8，位号藏起 0（用时 30 ms）\n原理图 1 页：出图框 0，压标题栏 0，重叠 0\n  CalLdo.eprj3\n  sch/Schematic1/Schematic1.ecfg\n  sch/Schematic1/Schematic1.evar\n  sch/Schematic1/P1.esch2\n  pcb/PCB1.epcb2\n自动 DRC（0.0 s，--no-drc 关掉；细看 easyedatool drc）：没连上 10；焊盘散热收工检查：已查 10 个焊盘，待处理 0 处，有理由保留 0 处\n  GND U1.1 没连上，飞线到 C1.2 (16.70, 65.00)\n  GND C1.2 没连上，飞线到 U1.1 (12.47, 62.70)\n  GND C2.2 没连上，飞线到 C1.2 (16.70, 65.00)\n  GND R1.2 没连上，飞线到 C2.2 (20.20, 65.00)\n  VCC_3V3 U1.2 没连上，飞线到 U1.4 (6.53, 65.00)\n  VCC_3V3 U1.4 没连上，飞线到 U1.2 (12.47, 65.00)\n  VCC_3V3 C2.1 没连上，飞线到 U1.2 (12.47, 65.00)\n  VCC_3V3 R1.1 没连上，飞线到 C2.1 (18.80, 65.00)\n  VCC_5V U1.3 没连上，飞线到 C1.1 (15.30, 65.00)\n  VCC_5V C1.1 没连上，飞线到 U1.3 (12.47, 67.30)\n自动 ERC（6 ms，--no-drc 关掉；细看 easyedatool erc）：致命错误 0、错误 0、警告 0、提示 0\n",
+      "genStderr": "",
+      "subcommands": {
+        "check": {
+          "rc": 0,
+          "elapsedS": 0.0579,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\ldo\\pages_erc\\pcb\\PCB1.epcb2\nE:\\boardwise\\.tmp_ref_calib\\runs\\ldo\\pages_erc\\sch\\Schematic1\\P1.esch2\n工程文件  没问题（换行、编码、记录格式、索引版本号）\n摆放    器件 4：重叠 0，伸出板外 0\n布局    转个方向飞线短得多 1，放远了（离要连的焊盘远）1（按飞线算，提示）\n  方向 C2 再转 180°：飞线 6.9 → 4.1 mm（交叉一次算 1 mm）\n  放远 R1：连 C2.2 / C2.1，飞线 7.0 mm，放到 (19.5, 65.0) 附近约 0.0 mm\n原理图  1 页：没接到引脚的导线 0，两个网络名连在一起 0，引脚或符号贴着却没接导线 0，只接了一个引脚的网络 0（提示）\n网表    原理图 10 个引脚接了网络，PCB 10 个焊盘有网络：逐脚差异 0（用时 5 ms）\n全部通过\n",
+          "stderr": ""
+        },
+        "erc": {
+          "rc": 0,
+          "elapsedS": 0.0496,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\ldo\\pages_erc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 4，网络 3：致命错误 0、错误 0、警告 0、提示 0（照嘉立创原理图 DRC 的规则和默认级别；引脚类型冲突没查，--pins 打开；用时 4 ms）\n全部通过（提示 0 条不算）\n",
+          "stderr": ""
+        },
+        "erc_pins": {
+          "rc": 1,
+          "elapsedS": 0.0478,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\ldo\\pages_erc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 4，网络 3：致命错误 0、错误 0、警告 4、提示 0（照嘉立创原理图 DRC 的规则和默认级别，查了引脚类型冲突；用时 4 ms）\n警告  引脚类型冲突（PINTYPE）4 条，12 个对象\n  [P1] 网络 GND 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.1，IN：C2.2、R1.2、C1.2\n  [P1] 网络 VCC_5V 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.3，IN：C1.1\n  [P1] 网络 VCC_3V3 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.2、U1.4，IN：C2.1、R1.1\n  [P1] 网络 VCC_3V3 上有 Undefined 类型的引脚接在一起：U1.2、U1.4\n有 4 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "hookup": {
+          "rc": 0,
+          "elapsedS": 0.0477,
+          "stdout": "接法检查（照元件库里芯片的接法规则，规则按数据手册写）：元件库 E:\\boardwise\\.tmp_ref_calib\\lib（环境变量 EASYEDATOOL_LIB），写了规则的芯片 0 种（）；工程里对上 0 颗（用时 4 ms）\n工程里没有元件库写了规则的芯片\n",
+          "stderr": ""
+        },
+        "pads": {
+          "rc": 0,
+          "elapsedS": 0.0442,
+          "stdout": "part,num,net,x,y,w,h,rot,layer,drill\nU1,1,GND,12.470,62.700,2.500,1.100,0.0,1,\nU1,2,VCC_3V3,12.470,65.000,2.500,1.100,0.0,1,\nU1,3,VCC_5V,12.470,67.300,2.500,1.100,0.0,1,\nU1,4,VCC_3V3,6.530,65.000,2.340,3.600,0.0,1,\nC1,2,GND,16.700,65.000,0.800,0.900,0.0,1,\nC1,1,VCC_5V,15.300,65.000,0.800,0.900,0.0,1,\nC2,2,GND,20.200,65.000,0.800,0.900,0.0,1,\nC2,1,VCC_3V3,18.800,65.000,0.800,0.900,0.0,1,\nR1,2,GND,23.753,65.000,0.806,0.864,0.0,1,\nR1,1,VCC_3V3,22.247,65.000,0.806,0.864,0.0,1,\n",
+          "stderr": ""
+        },
+        "render": {
+          "rc": 0,
+          "elapsedS": 0.0865,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\logs\\ldo__pages_erc__render.png  第 1 页  2380x1690 px  40 ms\n",
+          "stderr": ""
+        }
+      },
+      "renderPngs": [
+        "docs\\verification\\ref-calib-1226\\renders\\ldo__pages_erc__ldo__pages_erc__render.png"
+      ],
+      "measureSummary": {
+        "pageCount": 1,
+        "partCountSum": 4,
+        "partitionExactGlobal": true,
+        "exactElectricalNets": "3/3",
+        "exactCopperOnlyNets": 1,
+        "shortedNetPairsCount": 0,
+        "expectedPinCount": 10,
+        "unmentionedPinCount": 0,
+        "unmentionedPinsTiedToMentionedNet": 0,
+        "s22PassOverScope": "10/10",
+        "allNegativeControlsCaught": true,
+        "hiddenDesignatorSum": 0,
+        "designatorValueSameRowSum": 3,
+        "crossNetStrictCrossings": 0,
+        "wireBodyInteriorIntersections": 0,
+        "textTextEstimatedOverlapCount": 6,
+        "minBlockRectGap": null,
+        "blockRectPairsUnder100": 0,
+        "titleBlockViolationsSum": 0,
+        "checkSchVsPcbDiffCount": 0,
+        "checkNetConflictsCount": 0,
+        "ercWarnings": 0,
+        "ercErrors": 0,
+        "ercFatals": 0
+      }
+    },
+    {
+      "case": "ldo",
+      "arm": "pages_nodrc",
+      "desc": "pages with --no-drc",
+      "blockMode": "islands",
+      "blocks": [
+        {
+          "name": "ldo",
+          "title": "primary: ldo",
+          "parts": [
+            "U1",
+            "C1",
+            "C2",
+            "R1"
+          ]
+        }
+      ],
+      "tomlPathLocal": ".tmp_ref_calib\\toml\\ldo__pages_nodrc.toml",
+      "tomlSha256": "22302e86253163714d47e15bfff374393adea35cb294612068da6cc709bc517f",
+      "libDir": "E:\\boardwise\\.tmp_ref_calib\\lib",
+      "genCommand": [
+        "D:\\dsh\\pcbclitool-re\\tool\\easyedatool\\bin\\easyedatool.exe",
+        "gen",
+        "E:\\boardwise\\.tmp_ref_calib\\toml\\ldo__pages_nodrc.toml",
+        "--out",
+        "E:\\boardwise\\.tmp_ref_calib\\runs\\ldo\\pages_nodrc",
+        "--no-pour",
+        "--no-drc"
+      ],
+      "genReturncode": 0,
+      "genElapsedS": 0.0656,
+      "genStdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\ldo\\pages_nodrc：器件 4，符号 11，封装 12，网络 3，原理图连线 8，位号藏起 0（用时 25 ms）\n原理图 1 页：出图框 0，压标题栏 0，重叠 0\n  CalLdo.eprj3\n  sch/Schematic1/Schematic1.ecfg\n  sch/Schematic1/Schematic1.evar\n  sch/Schematic1/P1.esch2\n  pcb/PCB1.epcb2\n",
+      "genStderr": "",
+      "subcommands": {
+        "check": {
+          "rc": 0,
+          "elapsedS": 0.0549,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\ldo\\pages_nodrc\\pcb\\PCB1.epcb2\nE:\\boardwise\\.tmp_ref_calib\\runs\\ldo\\pages_nodrc\\sch\\Schematic1\\P1.esch2\n工程文件  没问题（换行、编码、记录格式、索引版本号）\n摆放    器件 4：重叠 0，伸出板外 0\n布局    转个方向飞线短得多 1，放远了（离要连的焊盘远）1（按飞线算，提示）\n  方向 C2 再转 180°：飞线 6.9 → 4.1 mm（交叉一次算 1 mm）\n  放远 R1：连 C2.2 / C2.1，飞线 7.0 mm，放到 (19.5, 65.0) 附近约 0.0 mm\n原理图  1 页：没接到引脚的导线 0，两个网络名连在一起 0，引脚或符号贴着却没接导线 0，只接了一个引脚的网络 0（提示）\n网表    原理图 10 个引脚接了网络，PCB 10 个焊盘有网络：逐脚差异 0（用时 5 ms）\n全部通过\n",
+          "stderr": ""
+        },
+        "erc": {
+          "rc": 0,
+          "elapsedS": 0.0479,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\ldo\\pages_nodrc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 4，网络 3：致命错误 0、错误 0、警告 0、提示 0（照嘉立创原理图 DRC 的规则和默认级别；引脚类型冲突没查，--pins 打开；用时 4 ms）\n全部通过（提示 0 条不算）\n",
+          "stderr": ""
+        },
+        "erc_pins": {
+          "rc": 1,
+          "elapsedS": 0.0476,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\ldo\\pages_nodrc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 4，网络 3：致命错误 0、错误 0、警告 4、提示 0（照嘉立创原理图 DRC 的规则和默认级别，查了引脚类型冲突；用时 4 ms）\n警告  引脚类型冲突（PINTYPE）4 条，12 个对象\n  [P1] 网络 GND 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.1，IN：C2.2、R1.2、C1.2\n  [P1] 网络 VCC_5V 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.3，IN：C1.1\n  [P1] 网络 VCC_3V3 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.2、U1.4，IN：C2.1、R1.1\n  [P1] 网络 VCC_3V3 上有 Undefined 类型的引脚接在一起：U1.2、U1.4\n有 4 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "hookup": {
+          "rc": 0,
+          "elapsedS": 0.0475,
+          "stdout": "接法检查（照元件库里芯片的接法规则，规则按数据手册写）：元件库 E:\\boardwise\\.tmp_ref_calib\\lib（环境变量 EASYEDATOOL_LIB），写了规则的芯片 0 种（）；工程里对上 0 颗（用时 7 ms）\n工程里没有元件库写了规则的芯片\n",
+          "stderr": ""
+        },
+        "pads": {
+          "rc": 0,
+          "elapsedS": 0.0394,
+          "stdout": "part,num,net,x,y,w,h,rot,layer,drill\nU1,1,GND,12.470,62.700,2.500,1.100,0.0,1,\nU1,2,VCC_3V3,12.470,65.000,2.500,1.100,0.0,1,\nU1,3,VCC_5V,12.470,67.300,2.500,1.100,0.0,1,\nU1,4,VCC_3V3,6.530,65.000,2.340,3.600,0.0,1,\nC1,2,GND,16.700,65.000,0.800,0.900,0.0,1,\nC1,1,VCC_5V,15.300,65.000,0.800,0.900,0.0,1,\nC2,2,GND,20.200,65.000,0.800,0.900,0.0,1,\nC2,1,VCC_3V3,18.800,65.000,0.800,0.900,0.0,1,\nR1,2,GND,23.753,65.000,0.806,0.864,0.0,1,\nR1,1,VCC_3V3,22.247,65.000,0.806,0.864,0.0,1,\n",
+          "stderr": ""
+        },
+        "render": {
+          "rc": 0,
+          "elapsedS": 0.0855,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\logs\\ldo__pages_nodrc__render.png  第 1 页  2380x1690 px  39 ms\n",
+          "stderr": ""
+        }
+      },
+      "renderPngs": [
+        "docs\\verification\\ref-calib-1226\\renders\\ldo__pages_nodrc__ldo__pages_nodrc__render.png"
+      ],
+      "measureSummary": {
+        "pageCount": 1,
+        "partCountSum": 4,
+        "partitionExactGlobal": true,
+        "exactElectricalNets": "3/3",
+        "exactCopperOnlyNets": 1,
+        "shortedNetPairsCount": 0,
+        "expectedPinCount": 10,
+        "unmentionedPinCount": 0,
+        "unmentionedPinsTiedToMentionedNet": 0,
+        "s22PassOverScope": "10/10",
+        "allNegativeControlsCaught": true,
+        "hiddenDesignatorSum": 0,
+        "designatorValueSameRowSum": 3,
+        "crossNetStrictCrossings": 0,
+        "wireBodyInteriorIntersections": 0,
+        "textTextEstimatedOverlapCount": 6,
+        "minBlockRectGap": null,
+        "blockRectPairsUnder100": 0,
+        "titleBlockViolationsSum": 0,
+        "checkSchVsPcbDiffCount": 0,
+        "checkNetConflictsCount": 0,
+        "ercWarnings": 0,
+        "ercErrors": 0,
+        "ercFatals": 0
+      }
+    },
+    {
+      "case": "ldo",
+      "arm": "buildpy_erc",
+      "desc": "build.py layout with ERC on",
+      "blockMode": "islands",
+      "blocks": [
+        {
+          "name": "ldo",
+          "title": "primary: ldo",
+          "parts": [
+            "U1",
+            "C1",
+            "C2",
+            "R1"
+          ]
+        }
+      ],
+      "tomlPathLocal": ".tmp_ref_calib\\toml\\ldo__buildpy_erc.toml",
+      "tomlSha256": "22302e86253163714d47e15bfff374393adea35cb294612068da6cc709bc517f",
+      "libDir": "E:\\boardwise\\.tmp_ref_calib\\lib",
+      "genCommand": [
+        "D:\\dsh\\pcbclitool-re\\tool\\easyedatool\\bin\\easyedatool.exe",
+        "gen",
+        "E:\\boardwise\\.tmp_ref_calib\\toml\\ldo__buildpy_erc.toml",
+        "--out",
+        "E:\\boardwise\\.tmp_ref_calib\\runs\\ldo\\buildpy_erc",
+        "--no-pour",
+        "--layout",
+        "build.py"
+      ],
+      "genReturncode": 0,
+      "genElapsedS": 0.0741,
+      "genStdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\ldo\\buildpy_erc：器件 4，符号 11，封装 12，网络 3，原理图连线 10，位号藏起 0（用时 27 ms）\n原理图 1 页（build.py 排版，不做版面检查）\n  CalLdo.eprj3\n  sch/Schematic1/Schematic1.ecfg\n  sch/Schematic1/Schematic1.evar\n  sch/Schematic1/P1.esch2\n  pcb/PCB1.epcb2\n自动 DRC（0.0 s，--no-drc 关掉；细看 easyedatool drc）：没连上 10；焊盘散热收工检查：已查 10 个焊盘，待处理 0 处，有理由保留 0 处\n  GND U1.1 没连上，飞线到 C1.2 (16.70, 65.00)\n  GND C1.2 没连上，飞线到 U1.1 (12.47, 62.70)\n  GND C2.2 没连上，飞线到 C1.2 (16.70, 65.00)\n  GND R1.2 没连上，飞线到 C2.2 (20.20, 65.00)\n  VCC_3V3 U1.2 没连上，飞线到 U1.4 (6.53, 65.00)\n  VCC_3V3 U1.4 没连上，飞线到 U1.2 (12.47, 65.00)\n  VCC_3V3 C2.1 没连上，飞线到 U1.2 (12.47, 65.00)\n  VCC_3V3 R1.1 没连上，飞线到 C2.1 (18.80, 65.00)\n  VCC_5V U1.3 没连上，飞线到 C1.1 (15.30, 65.00)\n  VCC_5V C1.1 没连上，飞线到 U1.3 (12.47, 67.30)\n自动 ERC（5 ms，--no-drc 关掉；细看 easyedatool erc）：致命错误 0、错误 0、警告 0、提示 0\n",
+      "genStderr": "",
+      "subcommands": {
+        "check": {
+          "rc": 0,
+          "elapsedS": 0.053,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\ldo\\buildpy_erc\\pcb\\PCB1.epcb2\nE:\\boardwise\\.tmp_ref_calib\\runs\\ldo\\buildpy_erc\\sch\\Schematic1\\P1.esch2\n工程文件  没问题（换行、编码、记录格式、索引版本号）\n摆放    器件 4：重叠 0，伸出板外 0\n布局    转个方向飞线短得多 1，放远了（离要连的焊盘远）1（按飞线算，提示）\n  方向 C2 再转 180°：飞线 6.9 → 4.1 mm（交叉一次算 1 mm）\n  放远 R1：连 C2.2 / C2.1，飞线 7.0 mm，放到 (19.5, 65.0) 附近约 0.0 mm\n原理图  1 页：没接到引脚的导线 0，两个网络名连在一起 0，引脚或符号贴着却没接导线 0，只接了一个引脚的网络 0（提示）\n网表    原理图 10 个引脚接了网络，PCB 10 个焊盘有网络：逐脚差异 0（用时 4 ms）\n全部通过\n",
+          "stderr": ""
+        },
+        "erc": {
+          "rc": 0,
+          "elapsedS": 0.0426,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\ldo\\buildpy_erc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 4，网络 3：致命错误 0、错误 0、警告 0、提示 0（照嘉立创原理图 DRC 的规则和默认级别；引脚类型冲突没查，--pins 打开；用时 4 ms）\n全部通过（提示 0 条不算）\n",
+          "stderr": ""
+        },
+        "erc_pins": {
+          "rc": 1,
+          "elapsedS": 0.0407,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\ldo\\buildpy_erc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 4，网络 3：致命错误 0、错误 0、警告 4、提示 0（照嘉立创原理图 DRC 的规则和默认级别，查了引脚类型冲突；用时 2 ms）\n警告  引脚类型冲突（PINTYPE）4 条，12 个对象\n  [P1] 网络 GND 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.1，IN：C1.2、C2.2、R1.2\n  [P1] 网络 VCC_3V3 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.2、U1.4，IN：C2.1、R1.1\n  [P1] 网络 VCC_3V3 上有 Undefined 类型的引脚接在一起：U1.2、U1.4\n  [P1] 网络 VCC_5V 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.3，IN：C1.1\n有 4 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "hookup": {
+          "rc": 0,
+          "elapsedS": 0.0459,
+          "stdout": "接法检查（照元件库里芯片的接法规则，规则按数据手册写）：元件库 E:\\boardwise\\.tmp_ref_calib\\lib（环境变量 EASYEDATOOL_LIB），写了规则的芯片 0 种（）；工程里对上 0 颗（用时 4 ms）\n工程里没有元件库写了规则的芯片\n",
+          "stderr": ""
+        },
+        "pads": {
+          "rc": 0,
+          "elapsedS": 0.0405,
+          "stdout": "part,num,net,x,y,w,h,rot,layer,drill\nU1,1,GND,12.470,62.700,2.500,1.100,0.0,1,\nU1,2,VCC_3V3,12.470,65.000,2.500,1.100,0.0,1,\nU1,3,VCC_5V,12.470,67.300,2.500,1.100,0.0,1,\nU1,4,VCC_3V3,6.530,65.000,2.340,3.600,0.0,1,\nC1,2,GND,16.700,65.000,0.800,0.900,0.0,1,\nC1,1,VCC_5V,15.300,65.000,0.800,0.900,0.0,1,\nC2,2,GND,20.200,65.000,0.800,0.900,0.0,1,\nC2,1,VCC_3V3,18.800,65.000,0.800,0.900,0.0,1,\nR1,2,GND,23.753,65.000,0.806,0.864,0.0,1,\nR1,1,VCC_3V3,22.247,65.000,0.806,0.864,0.0,1,\n",
+          "stderr": ""
+        },
+        "render": {
+          "rc": 0,
+          "elapsedS": 0.0843,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\logs\\ldo__buildpy_erc__render.png  第 1 页  2380x1690 px  37 ms\n",
+          "stderr": ""
+        }
+      },
+      "renderPngs": [
+        "docs\\verification\\ref-calib-1226\\renders\\ldo__buildpy_erc__ldo__buildpy_erc__render.png"
+      ],
+      "measureSummary": {
+        "pageCount": 1,
+        "partCountSum": 4,
+        "partitionExactGlobal": true,
+        "exactElectricalNets": "3/3",
+        "exactCopperOnlyNets": 0,
+        "shortedNetPairsCount": 0,
+        "expectedPinCount": 10,
+        "unmentionedPinCount": 0,
+        "unmentionedPinsTiedToMentionedNet": 0,
+        "s22PassOverScope": "10/10",
+        "allNegativeControlsCaught": true,
+        "hiddenDesignatorSum": 0,
+        "designatorValueSameRowSum": 0,
+        "crossNetStrictCrossings": 0,
+        "wireBodyInteriorIntersections": 0,
+        "textTextEstimatedOverlapCount": 8,
+        "minBlockRectGap": null,
+        "blockRectPairsUnder100": 0,
+        "titleBlockViolationsSum": 24,
+        "checkSchVsPcbDiffCount": 0,
+        "checkNetConflictsCount": 0,
+        "ercWarnings": 0,
+        "ercErrors": 0,
+        "ercFatals": 0
+      }
+    },
+    {
+      "case": "mcu",
+      "arm": "pages_erc",
+      "desc": "pages default with ERC on",
+      "blockMode": "islands",
+      "blocks": [
+        {
+          "name": "mcu",
+          "title": "control: mcu",
+          "parts": [
+            "U1",
+            "C1",
+            "C2",
+            "C3",
+            "C4",
+            "C5",
+            "R1",
+            "R2",
+            "C6"
+          ]
+        }
+      ],
+      "tomlPathLocal": ".tmp_ref_calib\\toml\\mcu__pages_erc.toml",
+      "tomlSha256": "daeb55a5b16e5f20fbbb5a14417809dec8013731e3b05a2e4e8f33e7e39e8dfa",
+      "libDir": "E:\\boardwise\\.tmp_ref_calib\\lib",
+      "genCommand": [
+        "D:\\dsh\\pcbclitool-re\\tool\\easyedatool\\bin\\easyedatool.exe",
+        "gen",
+        "E:\\boardwise\\.tmp_ref_calib\\toml\\mcu__pages_erc.toml",
+        "--out",
+        "E:\\boardwise\\.tmp_ref_calib\\runs\\mcu\\pages_erc",
+        "--no-pour"
+      ],
+      "genReturncode": 0,
+      "genElapsedS": 0.0972,
+      "genStdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\mcu\\pages_erc：器件 9，符号 12，封装 12，网络 4，原理图连线 20，位号藏起 0（用时 35 ms）\n原理图 1 页：出图框 0，压标题栏 0，重叠 0\n  CalMcu.eprj3\n  sch/Schematic1/Schematic1.ecfg\n  sch/Schematic1/Schematic1.evar\n  sch/Schematic1/P1.esch2\n  pcb/PCB1.epcb2\n自动 DRC（0.0 s，--no-drc 关掉；细看 easyedatool drc）：没连上 26，飞线交叉 6 处；焊盘散热收工检查：已查 26 个焊盘，待处理 0 处，有理由保留 0 处\n  BOOT0_N U1.12 没连上，飞线到 R2.1 (44.25, 62.00)\n  BOOT0_N R2.1 没连上，飞线到 U1.12 (13.75, 56.30)\n  GND U1.15 没连上，飞线到 U1.27 (17.70, 63.25)\n  GND U1.27 没连上，飞线到 U1.15 (15.25, 56.30)\n  GND U1.31 没连上，飞线到 U1.27 (17.70, 63.25)\n  GND C1.2 没连上，飞线到 U1.27 (17.70, 63.25)\n  GND C2.2 没连上，飞线到 C1.2 (21.20, 62.00)\n  GND C3.2 没连上，飞线到 C2.2 (24.70, 62.00)\n  GND C4.2 没连上，飞线到 C3.2 (28.20, 62.00)\n  GND C6.2 没连上，飞线到 C4.2 (31.70, 62.00)\n  ……还有 16 条\n自动 ERC（11 ms，--no-drc 关掉；细看 easyedatool erc）：致命错误 0、错误 0、警告 2、提示 0（引脚悬空 2 条 54 个）\n  警告 引脚悬空：[P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：U1.1、U1.2、U1.3、U1.4、U1.5、U1.6、U1.8、U1.9、U1.10、U1.11、U1.13、U1.14、U1.17、U1.18、U1.19、U1.20、U1.21、U1.22、U1.23、U1.24、U1.25、U1.26、…\n  警告 引脚悬空：[P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：U1.39、U1.40、U1.41、U1.42、U1.43、U1.44、U1.45、U1.46、U1.49、U1.50、U1.51、U1.52、U1.53、U1.54、U1.55、U1.56、U1.57、U1.58、U1.59、U1.60、U1.6…\n",
+      "genStderr": "",
+      "subcommands": {
+        "check": {
+          "rc": 0,
+          "elapsedS": 0.0695,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\mcu\\pages_erc\\pcb\\PCB1.epcb2\nE:\\boardwise\\.tmp_ref_calib\\runs\\mcu\\pages_erc\\sch\\Schematic1\\P1.esch2\n工程文件  没问题（换行、编码、记录格式、索引版本号）\n摆放    器件 9：重叠 0，伸出板外 0\n布局    转个方向飞线短得多 0，放远了（离要连的焊盘远）3（按飞线算，提示）\n  放远 R2：连 U1.12，飞线 31.0 mm，放到 (13.8, 56.3) 附近约 1.0 mm\n  放远 R1：连 C6.1，飞线 8.5 mm，放到 (33.8, 62.0) 附近约 1.0 mm\n  放远 C6：连 R1.2，飞线 8.5 mm，放到 (42.3, 62.0) 附近约 1.0 mm\n原理图  1 页：没接到引脚的导线 0，两个网络名连在一起 0，引脚或符号贴着却没接导线 0，只接了一个引脚的网络 0（提示）\n网表    原理图 26 个引脚接了网络，PCB 26 个焊盘有网络：逐脚差异 0（用时 9 ms）\n全部通过\n",
+          "stderr": ""
+        },
+        "erc": {
+          "rc": 1,
+          "elapsedS": 0.0478,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\mcu\\pages_erc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 9，网络 4：致命错误 0、错误 0、警告 2、提示 0（照嘉立创原理图 DRC 的规则和默认级别；引脚类型冲突没查，--pins 打开；用时 8 ms）\n警告  引脚悬空（CHECKFLOATPIN）2 条，54 个对象\n  [P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：U1.1、U1.2、U1.3、U1.4、U1.5、U1.6、U1.8、U1.9、U1.10、U1.11、U1.13、U1.14、U1.17、U1.18、U1.19、U1.20、U1.21、U1.22、U1.23、U1.24、U1.25、U1.26、U1.28、U1.30、U…\n  [P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：U1.39、U1.40、U1.41、U1.42、U1.43、U1.44、U1.45、U1.46、U1.49、U1.50、U1.51、U1.52、U1.53、U1.54、U1.55、U1.56、U1.57、U1.58、U1.59、U1.60、U1.61、U1.62、U1.63…\n有 2 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "erc_pins": {
+          "rc": 1,
+          "elapsedS": 0.0488,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\mcu\\pages_erc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 9，网络 4：致命错误 0、错误 0、警告 8、提示 0（照嘉立创原理图 DRC 的规则和默认级别，查了引脚类型冲突；用时 8 ms）\n警告  引脚悬空（CHECKFLOATPIN）2 条，54 个对象\n  [P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：U1.1、U1.2、U1.3、U1.4、U1.5、U1.6、U1.8、U1.9、U1.10、U1.11、U1.13、U1.14、U1.17、U1.18、U1.19、U1.20、U1.21、U1.22、U1.23、U1.24、U1.25、U1.26、U1.28、U1.30、U…\n  [P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：U1.39、U1.40、U1.41、U1.42、U1.43、U1.44、U1.45、U1.46、U1.49、U1.50、U1.51、U1.52、U1.53、U1.54、U1.55、U1.56、U1.57、U1.58、U1.59、U1.60、U1.61、U1.62、U1.63…\n警告  引脚类型冲突（PINTYPE）6 条，36 个对象\n  [P1] 网络 GND 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.15、U1.27、U1.31、U1.47、C5.2，IN：C6.2、R2.2、C1.2、C2.2、C3.2、C4.2\n  [P1] 网络 GND 上有 Undefined 类型的引脚接在一起：U1.15、U1.27、U1.31、U1.47、C5.2\n  [P1] 网络 VCC_3V3 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.16、U1.29、U1.32、U1.48、C5.1，IN：R1.1、C1.1、C2.1、C3.1、C4.1\n  [P1] 网络 VCC_3V3 上有 Undefined 类型的引脚接在一起：U1.16、U1.29、U1.32、U1.48、C5.1\n  [P1] 网络 NRST_N 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.7，IN：R1.2、C6.1\n  [P1] 网络 BOOT0_N 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.12，IN：R2.1\n有 8 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "hookup": {
+          "rc": 0,
+          "elapsedS": 0.047,
+          "stdout": "接法检查（照元件库里芯片的接法规则，规则按数据手册写）：元件库 E:\\boardwise\\.tmp_ref_calib\\lib（环境变量 EASYEDATOOL_LIB），写了规则的芯片 0 种（）；工程里对上 0 颗（用时 8 ms）\n工程里没有元件库写了规则的芯片\n",
+          "stderr": ""
+        },
+        "pads": {
+          "rc": 0,
+          "elapsedS": 0.0469,
+          "stdout": "0,56.300,0.300,1.500,0.0,1,\nU1,9,,12.250,56.300,0.300,1.500,0.0,1,\nU1,10,,12.750,56.300,0.300,1.500,0.0,1,\nU1,11,,13.250,56.300,0.300,1.500,0.0,1,\nU1,12,BOOT0_N,13.750,56.300,0.300,1.500,0.0,1,\nU1,13,,14.250,56.300,0.300,1.500,0.0,1,\nU1,14,,14.750,56.300,0.300,1.500,0.0,1,\nU1,15,GND,15.250,56.300,0.300,1.500,0.0,1,\nU1,16,VCC_3V3,15.750,56.300,0.300,1.500,0.0,1,\nU1,17,,17.700,58.250,1.500,0.300,0.0,1,\nU1,18,,17.700,58.750,1.500,0.300,0.0,1,\nU1,19,,17.700,59.250,1.500,0.300,0.0,1,\nU1,20,,17.700,59.750,1.500,0.300,0.0,1,\nU1,21,,17.700,60.250,1.500,0.300,0.0,1,\nU1,22,,17.700,60.750,1.500,0.300,0.0,1,\nU1,23,,17.700,61.250,1.500,0.300,0.0,1,\nU1,24,,17.700,61.750,1.500,0.300,0.0,1,\nU1,25,,17.700,62.250,1.500,0.300,0.0,1,\nU1,26,,17.700,62.750,1.500,0.300,0.0,1,\nU1,27,GND,17.700,63.250,1.500,0.300,0.0,1,\nU1,28,,17.700,63.750,1.500,0.300,0.0,1,\nU1,29,VCC_3V3,17.700,64.250,1.500,0.300,0.0,1,\nU1,30,,17.700,64.750,1.500,0.300,0.0,1,\nU1,31,GND,17.700,65.250,1.500,0.300,0.0,1,\nU1,32,VCC_3V3,17.700,65.750,1.500,0.300,0.0,1,\nU1,33,,15.750,67.700,0.300,1.500,0.0,1,\nU1,34,,15.250,67.700,0.300,1.500,0.0,1,\nU1,35,,14.750,67.700,0.300,1.500,0.0,1,\nU1,36,,14.250,67.700,0.300,1.500,0.0,1,\nU1,37,,13.750,67.700,0.300,1.500,0.0,1,\nU1,38,,13.250,67.700,0.300,1.500,0.0,1,\nU1,39,,12.750,67.700,0.300,1.500,0.0,1,\nU1,40,,12.250,67.700,0.300,1.500,0.0,1,\nU1,41,,11.750,67.700,0.300,1.500,0.0,1,\nU1,42,,11.250,67.700,0.300,1.500,0.0,1,\nU1,43,,10.750,67.700,0.300,1.500,0.0,1,\nU1,44,,10.250,67.700,0.300,1.500,0.0,1,\nU1,45,,9.750,67.700,0.300,1.500,0.0,1,\nU1,46,,9.250,67.700,0.300,1.500,0.0,1,\nU1,47,GND,8.750,67.700,0.300,1.500,0.0,1,\nU1,48,VCC_3V3,8.250,67.700,0.300,1.500,0.0,1,\nU1,49,,6.300,65.750,1.500,0.300,0.0,1,\nU1,50,,6.300,65.250,1.500,0.300,0.0,1,\nU1,51,,6.300,64.750,1.500,0.300,0.0,1,\nU1,52,,6.300,64.250,1.500,0.300,0.0,1,\nU1,53,,6.300,63.750,1.500,0.300,0.0,1,\nU1,54,,6.300,63.250,1.500,0.300,0.0,1,\nU1,55,,6.300,62.750,1.500,0.300,0.0,1,\nU1,56,,6.300,62.250,1.500,0.300,0.0,1,\nU1,57,,6.300,61.750,1.500,0.300,0.0,1,\nU1,58,,6.300,61.250,1.500,0.300,0.0,1,\nU1,59,,6.300,60.750,1.500,0.300,0.0,1,\nU1,60,,6.300,60.250,1.500,0.300,0.0,1,\nU1,61,,6.300,59.750,1.500,0.300,0.0,1,\nU1,62,,6.300,59.250,1.500,0.300,0.0,1,\nU1,63,,6.300,58.750,1.500,0.300,0.0,1,\nU1,64,,6.300,58.250,1.500,0.300,0.0,1,\nC1,2,GND,21.200,62.000,0.800,0.900,0.0,1,\nC1,1,VCC_3V3,19.800,62.000,0.800,0.900,0.0,1,\nC2,2,GND,24.700,62.000,0.800,0.900,0.0,1,\nC2,1,VCC_3V3,23.300,62.000,0.800,0.900,0.0,1,\nC3,2,GND,28.200,62.000,0.800,0.900,0.0,1,\nC3,1,VCC_3V3,26.800,62.000,0.800,0.900,0.0,1,\nC4,2,GND,31.700,62.000,0.800,0.900,0.0,1,\nC4,1,VCC_3V3,30.300,62.000,0.800,0.900,0.0,1,\nC5,2,GND,38.700,62.000,0.800,0.900,0.0,1,\nC5,1,VCC_3V3,37.300,62.000,0.800,0.900,0.0,1,\nR1,2,NRST_N,42.253,62.000,0.806,0.864,0.0,1,\nR1,1,VCC_3V3,40.747,62.000,0.806,0.864,0.0,1,\nR2,2,GND,45.753,62.000,0.806,0.864,0.0,1,\nR2,1,BOOT0_N,44.247,62.000,0.806,0.864,0.0,1,\nC6,2,GND,35.200,62.000,0.800,0.900,0.0,1,\nC6,1,NRST_N,33.800,62.000,0.800,0.900,0.0,1,\n",
+          "stderr": ""
+        },
+        "render": {
+          "rc": 0,
+          "elapsedS": 0.1373,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\logs\\mcu__pages_erc__render.png  第 1 页  2380x1690 px  91 ms\n",
+          "stderr": ""
+        }
+      },
+      "renderPngs": [
+        "docs\\verification\\ref-calib-1226\\renders\\mcu__pages_erc__mcu__pages_erc__render.png"
+      ],
+      "measureSummary": {
+        "pageCount": 1,
+        "partCountSum": 9,
+        "partitionExactGlobal": true,
+        "exactElectricalNets": "4/4",
+        "exactCopperOnlyNets": 2,
+        "shortedNetPairsCount": 0,
+        "expectedPinCount": 26,
+        "unmentionedPinCount": 54,
+        "unmentionedPinsTiedToMentionedNet": 0,
+        "s22PassOverScope": "26/26",
+        "allNegativeControlsCaught": true,
+        "hiddenDesignatorSum": 0,
+        "designatorValueSameRowSum": 8,
+        "crossNetStrictCrossings": 0,
+        "wireBodyInteriorIntersections": 0,
+        "textTextEstimatedOverlapCount": 12,
+        "minBlockRectGap": null,
+        "blockRectPairsUnder100": 0,
+        "titleBlockViolationsSum": 0,
+        "checkSchVsPcbDiffCount": 0,
+        "checkNetConflictsCount": 0,
+        "ercWarnings": 2,
+        "ercErrors": 0,
+        "ercFatals": 0
+      }
+    },
+    {
+      "case": "mcu",
+      "arm": "pages_nodrc",
+      "desc": "pages with --no-drc",
+      "blockMode": "islands",
+      "blocks": [
+        {
+          "name": "mcu",
+          "title": "control: mcu",
+          "parts": [
+            "U1",
+            "C1",
+            "C2",
+            "C3",
+            "C4",
+            "C5",
+            "R1",
+            "R2",
+            "C6"
+          ]
+        }
+      ],
+      "tomlPathLocal": ".tmp_ref_calib\\toml\\mcu__pages_nodrc.toml",
+      "tomlSha256": "daeb55a5b16e5f20fbbb5a14417809dec8013731e3b05a2e4e8f33e7e39e8dfa",
+      "libDir": "E:\\boardwise\\.tmp_ref_calib\\lib",
+      "genCommand": [
+        "D:\\dsh\\pcbclitool-re\\tool\\easyedatool\\bin\\easyedatool.exe",
+        "gen",
+        "E:\\boardwise\\.tmp_ref_calib\\toml\\mcu__pages_nodrc.toml",
+        "--out",
+        "E:\\boardwise\\.tmp_ref_calib\\runs\\mcu\\pages_nodrc",
+        "--no-pour",
+        "--no-drc"
+      ],
+      "genReturncode": 0,
+      "genElapsedS": 0.0751,
+      "genStdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\mcu\\pages_nodrc：器件 9，符号 12，封装 12，网络 4，原理图连线 20，位号藏起 0（用时 38 ms）\n原理图 1 页：出图框 0，压标题栏 0，重叠 0\n  CalMcu.eprj3\n  sch/Schematic1/Schematic1.ecfg\n  sch/Schematic1/Schematic1.evar\n  sch/Schematic1/P1.esch2\n  pcb/PCB1.epcb2\n",
+      "genStderr": "",
+      "subcommands": {
+        "check": {
+          "rc": 0,
+          "elapsedS": 0.0649,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\mcu\\pages_nodrc\\pcb\\PCB1.epcb2\nE:\\boardwise\\.tmp_ref_calib\\runs\\mcu\\pages_nodrc\\sch\\Schematic1\\P1.esch2\n工程文件  没问题（换行、编码、记录格式、索引版本号）\n摆放    器件 9：重叠 0，伸出板外 0\n布局    转个方向飞线短得多 0，放远了（离要连的焊盘远）3（按飞线算，提示）\n  放远 R2：连 U1.12，飞线 31.0 mm，放到 (13.8, 56.3) 附近约 1.0 mm\n  放远 R1：连 C6.1，飞线 8.5 mm，放到 (33.8, 62.0) 附近约 1.0 mm\n  放远 C6：连 R1.2，飞线 8.5 mm，放到 (42.3, 62.0) 附近约 1.0 mm\n原理图  1 页：没接到引脚的导线 0，两个网络名连在一起 0，引脚或符号贴着却没接导线 0，只接了一个引脚的网络 0（提示）\n网表    原理图 26 个引脚接了网络，PCB 26 个焊盘有网络：逐脚差异 0（用时 7 ms）\n全部通过\n",
+          "stderr": ""
+        },
+        "erc": {
+          "rc": 1,
+          "elapsedS": 0.0493,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\mcu\\pages_nodrc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 9，网络 4：致命错误 0、错误 0、警告 2、提示 0（照嘉立创原理图 DRC 的规则和默认级别；引脚类型冲突没查，--pins 打开；用时 8 ms）\n警告  引脚悬空（CHECKFLOATPIN）2 条，54 个对象\n  [P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：U1.1、U1.2、U1.3、U1.4、U1.5、U1.6、U1.8、U1.9、U1.10、U1.11、U1.13、U1.14、U1.17、U1.18、U1.19、U1.20、U1.21、U1.22、U1.23、U1.24、U1.25、U1.26、U1.28、U1.30、U…\n  [P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：U1.39、U1.40、U1.41、U1.42、U1.43、U1.44、U1.45、U1.46、U1.49、U1.50、U1.51、U1.52、U1.53、U1.54、U1.55、U1.56、U1.57、U1.58、U1.59、U1.60、U1.61、U1.62、U1.63…\n有 2 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "erc_pins": {
+          "rc": 1,
+          "elapsedS": 0.0478,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\mcu\\pages_nodrc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 9，网络 4：致命错误 0、错误 0、警告 8、提示 0（照嘉立创原理图 DRC 的规则和默认级别，查了引脚类型冲突；用时 8 ms）\n警告  引脚悬空（CHECKFLOATPIN）2 条，54 个对象\n  [P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：U1.1、U1.2、U1.3、U1.4、U1.5、U1.6、U1.8、U1.9、U1.10、U1.11、U1.13、U1.14、U1.17、U1.18、U1.19、U1.20、U1.21、U1.22、U1.23、U1.24、U1.25、U1.26、U1.28、U1.30、U…\n  [P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：U1.39、U1.40、U1.41、U1.42、U1.43、U1.44、U1.45、U1.46、U1.49、U1.50、U1.51、U1.52、U1.53、U1.54、U1.55、U1.56、U1.57、U1.58、U1.59、U1.60、U1.61、U1.62、U1.63…\n警告  引脚类型冲突（PINTYPE）6 条，36 个对象\n  [P1] 网络 GND 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.15、U1.27、U1.31、U1.47、C5.2，IN：C6.2、R2.2、C1.2、C2.2、C3.2、C4.2\n  [P1] 网络 GND 上有 Undefined 类型的引脚接在一起：U1.15、U1.27、U1.31、U1.47、C5.2\n  [P1] 网络 VCC_3V3 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.16、U1.29、U1.32、U1.48、C5.1，IN：R1.1、C1.1、C2.1、C3.1、C4.1\n  [P1] 网络 VCC_3V3 上有 Undefined 类型的引脚接在一起：U1.16、U1.29、U1.32、U1.48、C5.1\n  [P1] 网络 NRST_N 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.7，IN：R1.2、C6.1\n  [P1] 网络 BOOT0_N 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.12，IN：R2.1\n有 8 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "hookup": {
+          "rc": 0,
+          "elapsedS": 0.0599,
+          "stdout": "接法检查（照元件库里芯片的接法规则，规则按数据手册写）：元件库 E:\\boardwise\\.tmp_ref_calib\\lib（环境变量 EASYEDATOOL_LIB），写了规则的芯片 0 种（）；工程里对上 0 颗（用时 12 ms）\n工程里没有元件库写了规则的芯片\n",
+          "stderr": ""
+        },
+        "pads": {
+          "rc": 0,
+          "elapsedS": 0.0451,
+          "stdout": "0,56.300,0.300,1.500,0.0,1,\nU1,9,,12.250,56.300,0.300,1.500,0.0,1,\nU1,10,,12.750,56.300,0.300,1.500,0.0,1,\nU1,11,,13.250,56.300,0.300,1.500,0.0,1,\nU1,12,BOOT0_N,13.750,56.300,0.300,1.500,0.0,1,\nU1,13,,14.250,56.300,0.300,1.500,0.0,1,\nU1,14,,14.750,56.300,0.300,1.500,0.0,1,\nU1,15,GND,15.250,56.300,0.300,1.500,0.0,1,\nU1,16,VCC_3V3,15.750,56.300,0.300,1.500,0.0,1,\nU1,17,,17.700,58.250,1.500,0.300,0.0,1,\nU1,18,,17.700,58.750,1.500,0.300,0.0,1,\nU1,19,,17.700,59.250,1.500,0.300,0.0,1,\nU1,20,,17.700,59.750,1.500,0.300,0.0,1,\nU1,21,,17.700,60.250,1.500,0.300,0.0,1,\nU1,22,,17.700,60.750,1.500,0.300,0.0,1,\nU1,23,,17.700,61.250,1.500,0.300,0.0,1,\nU1,24,,17.700,61.750,1.500,0.300,0.0,1,\nU1,25,,17.700,62.250,1.500,0.300,0.0,1,\nU1,26,,17.700,62.750,1.500,0.300,0.0,1,\nU1,27,GND,17.700,63.250,1.500,0.300,0.0,1,\nU1,28,,17.700,63.750,1.500,0.300,0.0,1,\nU1,29,VCC_3V3,17.700,64.250,1.500,0.300,0.0,1,\nU1,30,,17.700,64.750,1.500,0.300,0.0,1,\nU1,31,GND,17.700,65.250,1.500,0.300,0.0,1,\nU1,32,VCC_3V3,17.700,65.750,1.500,0.300,0.0,1,\nU1,33,,15.750,67.700,0.300,1.500,0.0,1,\nU1,34,,15.250,67.700,0.300,1.500,0.0,1,\nU1,35,,14.750,67.700,0.300,1.500,0.0,1,\nU1,36,,14.250,67.700,0.300,1.500,0.0,1,\nU1,37,,13.750,67.700,0.300,1.500,0.0,1,\nU1,38,,13.250,67.700,0.300,1.500,0.0,1,\nU1,39,,12.750,67.700,0.300,1.500,0.0,1,\nU1,40,,12.250,67.700,0.300,1.500,0.0,1,\nU1,41,,11.750,67.700,0.300,1.500,0.0,1,\nU1,42,,11.250,67.700,0.300,1.500,0.0,1,\nU1,43,,10.750,67.700,0.300,1.500,0.0,1,\nU1,44,,10.250,67.700,0.300,1.500,0.0,1,\nU1,45,,9.750,67.700,0.300,1.500,0.0,1,\nU1,46,,9.250,67.700,0.300,1.500,0.0,1,\nU1,47,GND,8.750,67.700,0.300,1.500,0.0,1,\nU1,48,VCC_3V3,8.250,67.700,0.300,1.500,0.0,1,\nU1,49,,6.300,65.750,1.500,0.300,0.0,1,\nU1,50,,6.300,65.250,1.500,0.300,0.0,1,\nU1,51,,6.300,64.750,1.500,0.300,0.0,1,\nU1,52,,6.300,64.250,1.500,0.300,0.0,1,\nU1,53,,6.300,63.750,1.500,0.300,0.0,1,\nU1,54,,6.300,63.250,1.500,0.300,0.0,1,\nU1,55,,6.300,62.750,1.500,0.300,0.0,1,\nU1,56,,6.300,62.250,1.500,0.300,0.0,1,\nU1,57,,6.300,61.750,1.500,0.300,0.0,1,\nU1,58,,6.300,61.250,1.500,0.300,0.0,1,\nU1,59,,6.300,60.750,1.500,0.300,0.0,1,\nU1,60,,6.300,60.250,1.500,0.300,0.0,1,\nU1,61,,6.300,59.750,1.500,0.300,0.0,1,\nU1,62,,6.300,59.250,1.500,0.300,0.0,1,\nU1,63,,6.300,58.750,1.500,0.300,0.0,1,\nU1,64,,6.300,58.250,1.500,0.300,0.0,1,\nC1,2,GND,21.200,62.000,0.800,0.900,0.0,1,\nC1,1,VCC_3V3,19.800,62.000,0.800,0.900,0.0,1,\nC2,2,GND,24.700,62.000,0.800,0.900,0.0,1,\nC2,1,VCC_3V3,23.300,62.000,0.800,0.900,0.0,1,\nC3,2,GND,28.200,62.000,0.800,0.900,0.0,1,\nC3,1,VCC_3V3,26.800,62.000,0.800,0.900,0.0,1,\nC4,2,GND,31.700,62.000,0.800,0.900,0.0,1,\nC4,1,VCC_3V3,30.300,62.000,0.800,0.900,0.0,1,\nC5,2,GND,38.700,62.000,0.800,0.900,0.0,1,\nC5,1,VCC_3V3,37.300,62.000,0.800,0.900,0.0,1,\nR1,2,NRST_N,42.253,62.000,0.806,0.864,0.0,1,\nR1,1,VCC_3V3,40.747,62.000,0.806,0.864,0.0,1,\nR2,2,GND,45.753,62.000,0.806,0.864,0.0,1,\nR2,1,BOOT0_N,44.247,62.000,0.806,0.864,0.0,1,\nC6,2,GND,35.200,62.000,0.800,0.900,0.0,1,\nC6,1,NRST_N,33.800,62.000,0.800,0.900,0.0,1,\n",
+          "stderr": ""
+        },
+        "render": {
+          "rc": 0,
+          "elapsedS": 0.1013,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\logs\\mcu__pages_nodrc__render.png  第 1 页  2380x1690 px  52 ms\n",
+          "stderr": ""
+        }
+      },
+      "renderPngs": [
+        "docs\\verification\\ref-calib-1226\\renders\\mcu__pages_nodrc__mcu__pages_nodrc__render.png"
+      ],
+      "measureSummary": {
+        "pageCount": 1,
+        "partCountSum": 9,
+        "partitionExactGlobal": true,
+        "exactElectricalNets": "4/4",
+        "exactCopperOnlyNets": 2,
+        "shortedNetPairsCount": 0,
+        "expectedPinCount": 26,
+        "unmentionedPinCount": 54,
+        "unmentionedPinsTiedToMentionedNet": 0,
+        "s22PassOverScope": "26/26",
+        "allNegativeControlsCaught": true,
+        "hiddenDesignatorSum": 0,
+        "designatorValueSameRowSum": 8,
+        "crossNetStrictCrossings": 0,
+        "wireBodyInteriorIntersections": 0,
+        "textTextEstimatedOverlapCount": 12,
+        "minBlockRectGap": null,
+        "blockRectPairsUnder100": 0,
+        "titleBlockViolationsSum": 0,
+        "checkSchVsPcbDiffCount": 0,
+        "checkNetConflictsCount": 0,
+        "ercWarnings": 2,
+        "ercErrors": 0,
+        "ercFatals": 0
+      }
+    },
+    {
+      "case": "mcu",
+      "arm": "buildpy_erc",
+      "desc": "build.py layout with ERC on",
+      "blockMode": "islands",
+      "blocks": [
+        {
+          "name": "mcu",
+          "title": "control: mcu",
+          "parts": [
+            "U1",
+            "C1",
+            "C2",
+            "C3",
+            "C4",
+            "C5",
+            "R1",
+            "R2",
+            "C6"
+          ]
+        }
+      ],
+      "tomlPathLocal": ".tmp_ref_calib\\toml\\mcu__buildpy_erc.toml",
+      "tomlSha256": "daeb55a5b16e5f20fbbb5a14417809dec8013731e3b05a2e4e8f33e7e39e8dfa",
+      "libDir": "E:\\boardwise\\.tmp_ref_calib\\lib",
+      "genCommand": [
+        "D:\\dsh\\pcbclitool-re\\tool\\easyedatool\\bin\\easyedatool.exe",
+        "gen",
+        "E:\\boardwise\\.tmp_ref_calib\\toml\\mcu__buildpy_erc.toml",
+        "--out",
+        "E:\\boardwise\\.tmp_ref_calib\\runs\\mcu\\buildpy_erc",
+        "--no-pour",
+        "--layout",
+        "build.py"
+      ],
+      "genReturncode": 0,
+      "genElapsedS": 0.0889,
+      "genStdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\mcu\\buildpy_erc：器件 9，符号 12，封装 12，网络 4，原理图连线 26，位号藏起 0（用时 33 ms）\n原理图 1 页（build.py 排版，不做版面检查）\n  CalMcu.eprj3\n  sch/Schematic1/Schematic1.ecfg\n  sch/Schematic1/Schematic1.evar\n  sch/Schematic1/P1.esch2\n  pcb/PCB1.epcb2\n自动 DRC（0.0 s，--no-drc 关掉；细看 easyedatool drc）：没连上 26，飞线交叉 6 处；焊盘散热收工检查：已查 26 个焊盘，待处理 0 处，有理由保留 0 处\n  BOOT0_N U1.12 没连上，飞线到 R2.1 (44.25, 62.00)\n  BOOT0_N R2.1 没连上，飞线到 U1.12 (13.75, 56.30)\n  GND U1.15 没连上，飞线到 U1.27 (17.70, 63.25)\n  GND U1.27 没连上，飞线到 U1.15 (15.25, 56.30)\n  GND U1.31 没连上，飞线到 U1.27 (17.70, 63.25)\n  GND C1.2 没连上，飞线到 U1.27 (17.70, 63.25)\n  GND C2.2 没连上，飞线到 C1.2 (21.20, 62.00)\n  GND C3.2 没连上，飞线到 C2.2 (24.70, 62.00)\n  GND C4.2 没连上，飞线到 C3.2 (28.20, 62.00)\n  GND C6.2 没连上，飞线到 C4.2 (31.70, 62.00)\n  ……还有 16 条\n自动 ERC（9 ms，--no-drc 关掉；细看 easyedatool erc）：致命错误 0、错误 0、警告 2、提示 0（引脚悬空 2 条 54 个）\n  警告 引脚悬空：[P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：U1.1、U1.2、U1.3、U1.4、U1.5、U1.6、U1.8、U1.9、U1.10、U1.11、U1.13、U1.14、U1.17、U1.18、U1.19、U1.20、U1.21、U1.22、U1.23、U1.24、U1.25、U1.26、…\n  警告 引脚悬空：[P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：U1.39、U1.40、U1.41、U1.42、U1.43、U1.44、U1.45、U1.46、U1.49、U1.50、U1.51、U1.52、U1.53、U1.54、U1.55、U1.56、U1.57、U1.58、U1.59、U1.60、U1.6…\n",
+      "genStderr": "",
+      "subcommands": {
+        "check": {
+          "rc": 0,
+          "elapsedS": 0.0605,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\mcu\\buildpy_erc\\pcb\\PCB1.epcb2\nE:\\boardwise\\.tmp_ref_calib\\runs\\mcu\\buildpy_erc\\sch\\Schematic1\\P1.esch2\n工程文件  没问题（换行、编码、记录格式、索引版本号）\n摆放    器件 9：重叠 0，伸出板外 0\n布局    转个方向飞线短得多 0，放远了（离要连的焊盘远）3（按飞线算，提示）\n  放远 R2：连 U1.12，飞线 31.0 mm，放到 (13.8, 56.3) 附近约 1.0 mm\n  放远 R1：连 C6.1，飞线 8.5 mm，放到 (33.8, 62.0) 附近约 1.0 mm\n  放远 C6：连 R1.2，飞线 8.5 mm，放到 (42.3, 62.0) 附近约 1.0 mm\n原理图  1 页：没接到引脚的导线 0，两个网络名连在一起 0，引脚或符号贴着却没接导线 0，只接了一个引脚的网络 0（提示）\n网表    原理图 26 个引脚接了网络，PCB 26 个焊盘有网络：逐脚差异 0（用时 7 ms）\n全部通过\n",
+          "stderr": ""
+        },
+        "erc": {
+          "rc": 1,
+          "elapsedS": 0.0445,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\mcu\\buildpy_erc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 9，网络 4：致命错误 0、错误 0、警告 2、提示 0（照嘉立创原理图 DRC 的规则和默认级别；引脚类型冲突没查，--pins 打开；用时 6 ms）\n警告  引脚悬空（CHECKFLOATPIN）2 条，54 个对象\n  [P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：U1.1、U1.2、U1.3、U1.4、U1.5、U1.6、U1.8、U1.9、U1.10、U1.11、U1.13、U1.14、U1.17、U1.18、U1.19、U1.20、U1.21、U1.22、U1.23、U1.24、U1.25、U1.26、U1.28、U1.30、U…\n  [P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：U1.39、U1.40、U1.41、U1.42、U1.43、U1.44、U1.45、U1.46、U1.49、U1.50、U1.51、U1.52、U1.53、U1.54、U1.55、U1.56、U1.57、U1.58、U1.59、U1.60、U1.61、U1.62、U1.63…\n有 2 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "erc_pins": {
+          "rc": 1,
+          "elapsedS": 0.043,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\mcu\\buildpy_erc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 9，网络 4：致命错误 0、错误 0、警告 8、提示 0（照嘉立创原理图 DRC 的规则和默认级别，查了引脚类型冲突；用时 6 ms）\n警告  引脚悬空（CHECKFLOATPIN）2 条，54 个对象\n  [P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：U1.1、U1.2、U1.3、U1.4、U1.5、U1.6、U1.8、U1.9、U1.10、U1.11、U1.13、U1.14、U1.17、U1.18、U1.19、U1.20、U1.21、U1.22、U1.23、U1.24、U1.25、U1.26、U1.28、U1.30、U…\n  [P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：U1.39、U1.40、U1.41、U1.42、U1.43、U1.44、U1.45、U1.46、U1.49、U1.50、U1.51、U1.52、U1.53、U1.54、U1.55、U1.56、U1.57、U1.58、U1.59、U1.60、U1.61、U1.62、U1.63…\n警告  引脚类型冲突（PINTYPE）6 条，36 个对象\n  [P1] 网络 GND 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.15、U1.27、U1.31、U1.47、C5.2，IN：C1.2、C2.2、C3.2、C4.2、R2.2、C6.2\n  [P1] 网络 GND 上有 Undefined 类型的引脚接在一起：U1.15、U1.27、U1.31、U1.47、C5.2\n  [P1] 网络 VCC_3V3 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.16、U1.29、U1.32、U1.48、C5.1，IN：C1.1、C2.1、C3.1、C4.1、R1.1\n  [P1] 网络 VCC_3V3 上有 Undefined 类型的引脚接在一起：U1.16、U1.29、U1.32、U1.48、C5.1\n  [P1] 网络 NRST_N 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.7，IN：R1.2、C6.1\n  [P1] 网络 BOOT0_N 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.12，IN：R2.1\n有 8 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "hookup": {
+          "rc": 0,
+          "elapsedS": 0.0467,
+          "stdout": "接法检查（照元件库里芯片的接法规则，规则按数据手册写）：元件库 E:\\boardwise\\.tmp_ref_calib\\lib（环境变量 EASYEDATOOL_LIB），写了规则的芯片 0 种（）；工程里对上 0 颗（用时 9 ms）\n工程里没有元件库写了规则的芯片\n",
+          "stderr": ""
+        },
+        "pads": {
+          "rc": 0,
+          "elapsedS": 0.0466,
+          "stdout": "0,56.300,0.300,1.500,0.0,1,\nU1,9,,12.250,56.300,0.300,1.500,0.0,1,\nU1,10,,12.750,56.300,0.300,1.500,0.0,1,\nU1,11,,13.250,56.300,0.300,1.500,0.0,1,\nU1,12,BOOT0_N,13.750,56.300,0.300,1.500,0.0,1,\nU1,13,,14.250,56.300,0.300,1.500,0.0,1,\nU1,14,,14.750,56.300,0.300,1.500,0.0,1,\nU1,15,GND,15.250,56.300,0.300,1.500,0.0,1,\nU1,16,VCC_3V3,15.750,56.300,0.300,1.500,0.0,1,\nU1,17,,17.700,58.250,1.500,0.300,0.0,1,\nU1,18,,17.700,58.750,1.500,0.300,0.0,1,\nU1,19,,17.700,59.250,1.500,0.300,0.0,1,\nU1,20,,17.700,59.750,1.500,0.300,0.0,1,\nU1,21,,17.700,60.250,1.500,0.300,0.0,1,\nU1,22,,17.700,60.750,1.500,0.300,0.0,1,\nU1,23,,17.700,61.250,1.500,0.300,0.0,1,\nU1,24,,17.700,61.750,1.500,0.300,0.0,1,\nU1,25,,17.700,62.250,1.500,0.300,0.0,1,\nU1,26,,17.700,62.750,1.500,0.300,0.0,1,\nU1,27,GND,17.700,63.250,1.500,0.300,0.0,1,\nU1,28,,17.700,63.750,1.500,0.300,0.0,1,\nU1,29,VCC_3V3,17.700,64.250,1.500,0.300,0.0,1,\nU1,30,,17.700,64.750,1.500,0.300,0.0,1,\nU1,31,GND,17.700,65.250,1.500,0.300,0.0,1,\nU1,32,VCC_3V3,17.700,65.750,1.500,0.300,0.0,1,\nU1,33,,15.750,67.700,0.300,1.500,0.0,1,\nU1,34,,15.250,67.700,0.300,1.500,0.0,1,\nU1,35,,14.750,67.700,0.300,1.500,0.0,1,\nU1,36,,14.250,67.700,0.300,1.500,0.0,1,\nU1,37,,13.750,67.700,0.300,1.500,0.0,1,\nU1,38,,13.250,67.700,0.300,1.500,0.0,1,\nU1,39,,12.750,67.700,0.300,1.500,0.0,1,\nU1,40,,12.250,67.700,0.300,1.500,0.0,1,\nU1,41,,11.750,67.700,0.300,1.500,0.0,1,\nU1,42,,11.250,67.700,0.300,1.500,0.0,1,\nU1,43,,10.750,67.700,0.300,1.500,0.0,1,\nU1,44,,10.250,67.700,0.300,1.500,0.0,1,\nU1,45,,9.750,67.700,0.300,1.500,0.0,1,\nU1,46,,9.250,67.700,0.300,1.500,0.0,1,\nU1,47,GND,8.750,67.700,0.300,1.500,0.0,1,\nU1,48,VCC_3V3,8.250,67.700,0.300,1.500,0.0,1,\nU1,49,,6.300,65.750,1.500,0.300,0.0,1,\nU1,50,,6.300,65.250,1.500,0.300,0.0,1,\nU1,51,,6.300,64.750,1.500,0.300,0.0,1,\nU1,52,,6.300,64.250,1.500,0.300,0.0,1,\nU1,53,,6.300,63.750,1.500,0.300,0.0,1,\nU1,54,,6.300,63.250,1.500,0.300,0.0,1,\nU1,55,,6.300,62.750,1.500,0.300,0.0,1,\nU1,56,,6.300,62.250,1.500,0.300,0.0,1,\nU1,57,,6.300,61.750,1.500,0.300,0.0,1,\nU1,58,,6.300,61.250,1.500,0.300,0.0,1,\nU1,59,,6.300,60.750,1.500,0.300,0.0,1,\nU1,60,,6.300,60.250,1.500,0.300,0.0,1,\nU1,61,,6.300,59.750,1.500,0.300,0.0,1,\nU1,62,,6.300,59.250,1.500,0.300,0.0,1,\nU1,63,,6.300,58.750,1.500,0.300,0.0,1,\nU1,64,,6.300,58.250,1.500,0.300,0.0,1,\nC1,2,GND,21.200,62.000,0.800,0.900,0.0,1,\nC1,1,VCC_3V3,19.800,62.000,0.800,0.900,0.0,1,\nC2,2,GND,24.700,62.000,0.800,0.900,0.0,1,\nC2,1,VCC_3V3,23.300,62.000,0.800,0.900,0.0,1,\nC3,2,GND,28.200,62.000,0.800,0.900,0.0,1,\nC3,1,VCC_3V3,26.800,62.000,0.800,0.900,0.0,1,\nC4,2,GND,31.700,62.000,0.800,0.900,0.0,1,\nC4,1,VCC_3V3,30.300,62.000,0.800,0.900,0.0,1,\nC5,2,GND,38.700,62.000,0.800,0.900,0.0,1,\nC5,1,VCC_3V3,37.300,62.000,0.800,0.900,0.0,1,\nR1,2,NRST_N,42.253,62.000,0.806,0.864,0.0,1,\nR1,1,VCC_3V3,40.747,62.000,0.806,0.864,0.0,1,\nR2,2,GND,45.753,62.000,0.806,0.864,0.0,1,\nR2,1,BOOT0_N,44.247,62.000,0.806,0.864,0.0,1,\nC6,2,GND,35.200,62.000,0.800,0.900,0.0,1,\nC6,1,NRST_N,33.800,62.000,0.800,0.900,0.0,1,\n",
+          "stderr": ""
+        },
+        "render": {
+          "rc": 0,
+          "elapsedS": 0.098,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\logs\\mcu__buildpy_erc__render.png  第 1 页  2380x1690 px  53 ms\n",
+          "stderr": ""
+        }
+      },
+      "renderPngs": [
+        "docs\\verification\\ref-calib-1226\\renders\\mcu__buildpy_erc__mcu__buildpy_erc__render.png"
+      ],
+      "measureSummary": {
+        "pageCount": 1,
+        "partCountSum": 9,
+        "partitionExactGlobal": true,
+        "exactElectricalNets": "4/4",
+        "exactCopperOnlyNets": 0,
+        "shortedNetPairsCount": 0,
+        "expectedPinCount": 26,
+        "unmentionedPinCount": 54,
+        "unmentionedPinsTiedToMentionedNet": 0,
+        "s22PassOverScope": "26/26",
+        "allNegativeControlsCaught": true,
+        "hiddenDesignatorSum": 0,
+        "designatorValueSameRowSum": 0,
+        "crossNetStrictCrossings": 0,
+        "wireBodyInteriorIntersections": 0,
+        "textTextEstimatedOverlapCount": 19,
+        "minBlockRectGap": null,
+        "blockRectPairsUnder100": 0,
+        "titleBlockViolationsSum": 48,
+        "checkSchVsPcbDiffCount": 0,
+        "checkNetConflictsCount": 0,
+        "ercWarnings": 2,
+        "ercErrors": 0,
+        "ercFatals": 0
+      }
+    },
+    {
+      "case": "opto_common",
+      "arm": "pages_erc",
+      "desc": "pages default with ERC on",
+      "blockMode": "islands",
+      "blocks": [
+        {
+          "name": "opto",
+          "title": "feedback: opto",
+          "parts": [
+            "U1",
+            "R1",
+            "R2",
+            "R3",
+            "C1"
+          ]
+        }
+      ],
+      "tomlPathLocal": ".tmp_ref_calib\\toml\\opto_common__pages_erc.toml",
+      "tomlSha256": "f2fa3850a7921ca951f572ec4e7c160e847fe3f3e991707e31e155eeb846af12",
+      "libDir": "E:\\boardwise\\.tmp_ref_calib\\lib",
+      "genCommand": [
+        "D:\\dsh\\pcbclitool-re\\tool\\easyedatool\\bin\\easyedatool.exe",
+        "gen",
+        "E:\\boardwise\\.tmp_ref_calib\\toml\\opto_common__pages_erc.toml",
+        "--out",
+        "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_common\\pages_erc",
+        "--no-pour"
+      ],
+      "genReturncode": 0,
+      "genElapsedS": 0.085,
+      "genStdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_common\\pages_erc：器件 5，符号 11，封装 12，网络 5，原理图连线 9，位号藏起 0（用时 30 ms）\n原理图 1 页：出图框 0，压标题栏 0，重叠 0\n  CalOptoCommon.eprj3\n  sch/Schematic1/Schematic1.ecfg\n  sch/Schematic1/Schematic1.evar\n  sch/Schematic1/P1.esch2\n  pcb/PCB1.epcb2\n自动 DRC（0.0 s，--no-drc 关掉；细看 easyedatool drc）：没连上 10，飞线交叉 1 处；焊盘散热收工检查：已查 12 个焊盘，待处理 0 处，有理由保留 0 处\n  AN U1.1 没连上，飞线到 R1.2 (22.75, 66.00)\n  AN R1.2 没连上，飞线到 U1.1 (6.35, 66.77)\n  GND U1.2 没连上，飞线到 U1.3 (15.65, 64.23)\n  GND U1.3 没连上，飞线到 U1.2 (6.35, 64.23)\n  GND C1.2 没连上，飞线到 U1.3 (15.65, 64.23)\n  GND R3.2 没连上，飞线到 C1.2 (19.20, 66.00)\n  OPT_OUT U1.4 没连上，飞线到 C1.1 (17.80, 66.00)\n  OPT_OUT C1.1 没连上，飞线到 U1.4 (15.65, 66.77)\n  OPT_OUT R2.2 没连上，飞线到 C1.1 (17.80, 66.00)\n  OPT_OUT R3.1 没连上，飞线到 R2.2 (26.25, 66.00)\n自动 ERC（6 ms，--no-drc 关掉；细看 easyedatool erc）：致命错误 0、错误 0、警告 2、提示 0（单引脚导线 2 条 2 个）\n  警告 单引脚导线：[P1] 导线 SIG 是单网络，仅连接了一个元件引脚\n  警告 单引脚导线：[P1] 导线 VCC_5V 是单网络，仅连接了一个元件引脚\n",
+      "genStderr": "",
+      "subcommands": {
+        "check": {
+          "rc": 0,
+          "elapsedS": 0.0495,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_common\\pages_erc\\pcb\\PCB1.epcb2\nE:\\boardwise\\.tmp_ref_calib\\runs\\opto_common\\pages_erc\\sch\\Schematic1\\P1.esch2\n工程文件  没问题（换行、编码、记录格式、索引版本号）\n摆放    器件 5：重叠 0，伸出板外 0\n布局    转个方向飞线短得多 0，放远了（离要连的焊盘远）3（按飞线算，提示）\n  放远 R1：连 U1.1，飞线 16.4 mm，放到 (6.3, 66.8) 附近约 1.0 mm\n  放远 R3：连 C1.2 / R2.2，飞线 12.5 mm，放到 (22.7, 66.0) 附近约 5.5 mm\n  放远 C1：连 U1.3 / U1.4，飞线 6.3 mm，放到 (15.6, 65.5) 附近约 1.1 mm\n原理图  1 页：没接到引脚的导线 0，两个网络名连在一起 0，引脚或符号贴着却没接导线 0，只接了一个引脚的网络 2（提示）\n  提示 SIG 只接了 R1.1\n  提示 VCC_5V 只接了 R2.1\n网表    原理图 12 个引脚接了网络，PCB 12 个焊盘有网络：逐脚差异 0（用时 4 ms）\n全部通过\n",
+          "stderr": ""
+        },
+        "erc": {
+          "rc": 1,
+          "elapsedS": 0.0408,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_common\\pages_erc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 5，网络 5：致命错误 0、错误 0、警告 2、提示 0（照嘉立创原理图 DRC 的规则和默认级别；引脚类型冲突没查，--pins 打开；用时 3 ms）\n警告  单引脚导线（SHOWDANDLING）2 条，2 个对象\n  [P1] 导线 SIG 是单网络，仅连接了一个元件引脚\n  [P1] 导线 VCC_5V 是单网络，仅连接了一个元件引脚\n有 2 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "erc_pins": {
+          "rc": 1,
+          "elapsedS": 0.0439,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_common\\pages_erc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 5，网络 5：致命错误 0、错误 0、警告 6、提示 0（照嘉立创原理图 DRC 的规则和默认级别，查了引脚类型冲突；用时 3 ms）\n警告  单引脚导线（SHOWDANDLING）2 条，2 个对象\n  [P1] 导线 SIG 是单网络，仅连接了一个元件引脚\n  [P1] 导线 VCC_5V 是单网络，仅连接了一个元件引脚\n警告  引脚类型冲突（PINTYPE）4 条，12 个对象\n  [P1] 网络 GND 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.2、U1.3，IN：R3.2、C1.2\n  [P1] 网络 GND 上有 Undefined 类型的引脚接在一起：U1.2、U1.3\n  [P1] 网络 OPT_OUT 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.4，IN：R2.2、R3.1、C1.1\n  [P1] 网络 AN 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.1，IN：R1.2\n有 6 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "hookup": {
+          "rc": 0,
+          "elapsedS": 0.0457,
+          "stdout": "接法检查（照元件库里芯片的接法规则，规则按数据手册写）：元件库 E:\\boardwise\\.tmp_ref_calib\\lib（环境变量 EASYEDATOOL_LIB），写了规则的芯片 0 种（）；工程里对上 0 颗（用时 5 ms）\n工程里没有元件库写了规则的芯片\n",
+          "stderr": ""
+        },
+        "pads": {
+          "rc": 0,
+          "elapsedS": 0.0431,
+          "stdout": "part,num,net,x,y,w,h,rot,layer,drill\nU1,1,AN,6.350,66.770,1.500,2.000,90.0,1,\nU1,2,GND,6.350,64.230,1.500,2.000,90.0,1,\nU1,3,GND,15.650,64.230,1.500,2.000,90.0,1,\nU1,4,OPT_OUT,15.650,66.770,1.500,2.000,90.0,1,\nR1,2,AN,22.753,66.000,0.806,0.864,0.0,1,\nR1,1,SIG,21.247,66.000,0.806,0.864,0.0,1,\nR2,2,OPT_OUT,26.253,66.000,0.806,0.864,0.0,1,\nR2,1,VCC_5V,24.747,66.000,0.806,0.864,0.0,1,\nR3,2,GND,29.753,66.000,0.806,0.864,0.0,1,\nR3,1,OPT_OUT,28.247,66.000,0.806,0.864,0.0,1,\nC1,2,GND,19.200,66.000,0.800,0.900,0.0,1,\nC1,1,OPT_OUT,17.800,66.000,0.800,0.900,0.0,1,\n",
+          "stderr": ""
+        },
+        "render": {
+          "rc": 0,
+          "elapsedS": 0.084,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\logs\\opto_common__pages_erc__render.png  第 1 页  2380x1690 px  39 ms\n",
+          "stderr": ""
+        }
+      },
+      "renderPngs": [
+        "docs\\verification\\ref-calib-1226\\renders\\opto_common__pages_erc__opto_common__pages_erc__render.png"
+      ],
+      "measureSummary": {
+        "pageCount": 1,
+        "partCountSum": 5,
+        "partitionExactGlobal": true,
+        "exactElectricalNets": "5/5",
+        "exactCopperOnlyNets": 4,
+        "shortedNetPairsCount": 0,
+        "expectedPinCount": 12,
+        "unmentionedPinCount": 0,
+        "unmentionedPinsTiedToMentionedNet": 0,
+        "s22PassOverScope": "12/12",
+        "allNegativeControlsCaught": true,
+        "hiddenDesignatorSum": 0,
+        "designatorValueSameRowSum": 4,
+        "crossNetStrictCrossings": 0,
+        "wireBodyInteriorIntersections": 0,
+        "textTextEstimatedOverlapCount": 0,
+        "minBlockRectGap": null,
+        "blockRectPairsUnder100": 0,
+        "titleBlockViolationsSum": 0,
+        "checkSchVsPcbDiffCount": 0,
+        "checkNetConflictsCount": 0,
+        "ercWarnings": 2,
+        "ercErrors": 0,
+        "ercFatals": 0
+      }
+    },
+    {
+      "case": "opto_common",
+      "arm": "pages_nodrc",
+      "desc": "pages with --no-drc",
+      "blockMode": "islands",
+      "blocks": [
+        {
+          "name": "opto",
+          "title": "feedback: opto",
+          "parts": [
+            "U1",
+            "R1",
+            "R2",
+            "R3",
+            "C1"
+          ]
+        }
+      ],
+      "tomlPathLocal": ".tmp_ref_calib\\toml\\opto_common__pages_nodrc.toml",
+      "tomlSha256": "f2fa3850a7921ca951f572ec4e7c160e847fe3f3e991707e31e155eeb846af12",
+      "libDir": "E:\\boardwise\\.tmp_ref_calib\\lib",
+      "genCommand": [
+        "D:\\dsh\\pcbclitool-re\\tool\\easyedatool\\bin\\easyedatool.exe",
+        "gen",
+        "E:\\boardwise\\.tmp_ref_calib\\toml\\opto_common__pages_nodrc.toml",
+        "--out",
+        "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_common\\pages_nodrc",
+        "--no-pour",
+        "--no-drc"
+      ],
+      "genReturncode": 0,
+      "genElapsedS": 0.0636,
+      "genStdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_common\\pages_nodrc：器件 5，符号 11，封装 12，网络 5，原理图连线 9，位号藏起 0（用时 20 ms）\n原理图 1 页：出图框 0，压标题栏 0，重叠 0\n  CalOptoCommon.eprj3\n  sch/Schematic1/Schematic1.ecfg\n  sch/Schematic1/Schematic1.evar\n  sch/Schematic1/P1.esch2\n  pcb/PCB1.epcb2\n",
+      "genStderr": "",
+      "subcommands": {
+        "check": {
+          "rc": 0,
+          "elapsedS": 0.0521,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_common\\pages_nodrc\\pcb\\PCB1.epcb2\nE:\\boardwise\\.tmp_ref_calib\\runs\\opto_common\\pages_nodrc\\sch\\Schematic1\\P1.esch2\n工程文件  没问题（换行、编码、记录格式、索引版本号）\n摆放    器件 5：重叠 0，伸出板外 0\n布局    转个方向飞线短得多 0，放远了（离要连的焊盘远）3（按飞线算，提示）\n  放远 R1：连 U1.1，飞线 16.4 mm，放到 (6.3, 66.8) 附近约 1.0 mm\n  放远 R3：连 C1.2 / R2.2，飞线 12.5 mm，放到 (22.7, 66.0) 附近约 5.5 mm\n  放远 C1：连 U1.3 / U1.4，飞线 6.3 mm，放到 (15.6, 65.5) 附近约 1.1 mm\n原理图  1 页：没接到引脚的导线 0，两个网络名连在一起 0，引脚或符号贴着却没接导线 0，只接了一个引脚的网络 2（提示）\n  提示 SIG 只接了 R1.1\n  提示 VCC_5V 只接了 R2.1\n网表    原理图 12 个引脚接了网络，PCB 12 个焊盘有网络：逐脚差异 0（用时 4 ms）\n全部通过\n",
+          "stderr": ""
+        },
+        "erc": {
+          "rc": 1,
+          "elapsedS": 0.0413,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_common\\pages_nodrc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 5，网络 5：致命错误 0、错误 0、警告 2、提示 0（照嘉立创原理图 DRC 的规则和默认级别；引脚类型冲突没查，--pins 打开；用时 4 ms）\n警告  单引脚导线（SHOWDANDLING）2 条，2 个对象\n  [P1] 导线 SIG 是单网络，仅连接了一个元件引脚\n  [P1] 导线 VCC_5V 是单网络，仅连接了一个元件引脚\n有 2 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "erc_pins": {
+          "rc": 1,
+          "elapsedS": 0.0416,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_common\\pages_nodrc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 5，网络 5：致命错误 0、错误 0、警告 6、提示 0（照嘉立创原理图 DRC 的规则和默认级别，查了引脚类型冲突；用时 4 ms）\n警告  单引脚导线（SHOWDANDLING）2 条，2 个对象\n  [P1] 导线 SIG 是单网络，仅连接了一个元件引脚\n  [P1] 导线 VCC_5V 是单网络，仅连接了一个元件引脚\n警告  引脚类型冲突（PINTYPE）4 条，12 个对象\n  [P1] 网络 GND 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.2、U1.3，IN：R3.2、C1.2\n  [P1] 网络 GND 上有 Undefined 类型的引脚接在一起：U1.2、U1.3\n  [P1] 网络 OPT_OUT 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.4，IN：R2.2、R3.1、C1.1\n  [P1] 网络 AN 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.1，IN：R1.2\n有 6 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "hookup": {
+          "rc": 0,
+          "elapsedS": 0.046,
+          "stdout": "接法检查（照元件库里芯片的接法规则，规则按数据手册写）：元件库 E:\\boardwise\\.tmp_ref_calib\\lib（环境变量 EASYEDATOOL_LIB），写了规则的芯片 0 种（）；工程里对上 0 颗（用时 5 ms）\n工程里没有元件库写了规则的芯片\n",
+          "stderr": ""
+        },
+        "pads": {
+          "rc": 0,
+          "elapsedS": 0.0411,
+          "stdout": "part,num,net,x,y,w,h,rot,layer,drill\nU1,1,AN,6.350,66.770,1.500,2.000,90.0,1,\nU1,2,GND,6.350,64.230,1.500,2.000,90.0,1,\nU1,3,GND,15.650,64.230,1.500,2.000,90.0,1,\nU1,4,OPT_OUT,15.650,66.770,1.500,2.000,90.0,1,\nR1,2,AN,22.753,66.000,0.806,0.864,0.0,1,\nR1,1,SIG,21.247,66.000,0.806,0.864,0.0,1,\nR2,2,OPT_OUT,26.253,66.000,0.806,0.864,0.0,1,\nR2,1,VCC_5V,24.747,66.000,0.806,0.864,0.0,1,\nR3,2,GND,29.753,66.000,0.806,0.864,0.0,1,\nR3,1,OPT_OUT,28.247,66.000,0.806,0.864,0.0,1,\nC1,2,GND,19.200,66.000,0.800,0.900,0.0,1,\nC1,1,OPT_OUT,17.800,66.000,0.800,0.900,0.0,1,\n",
+          "stderr": ""
+        },
+        "render": {
+          "rc": 0,
+          "elapsedS": 0.1259,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\logs\\opto_common__pages_nodrc__render.png  第 1 页  2380x1690 px  77 ms\n",
+          "stderr": ""
+        }
+      },
+      "renderPngs": [
+        "docs\\verification\\ref-calib-1226\\renders\\opto_common__pages_nodrc__opto_common__pages_nodrc__render.png"
+      ],
+      "measureSummary": {
+        "pageCount": 1,
+        "partCountSum": 5,
+        "partitionExactGlobal": true,
+        "exactElectricalNets": "5/5",
+        "exactCopperOnlyNets": 4,
+        "shortedNetPairsCount": 0,
+        "expectedPinCount": 12,
+        "unmentionedPinCount": 0,
+        "unmentionedPinsTiedToMentionedNet": 0,
+        "s22PassOverScope": "12/12",
+        "allNegativeControlsCaught": true,
+        "hiddenDesignatorSum": 0,
+        "designatorValueSameRowSum": 4,
+        "crossNetStrictCrossings": 0,
+        "wireBodyInteriorIntersections": 0,
+        "textTextEstimatedOverlapCount": 0,
+        "minBlockRectGap": null,
+        "blockRectPairsUnder100": 0,
+        "titleBlockViolationsSum": 0,
+        "checkSchVsPcbDiffCount": 0,
+        "checkNetConflictsCount": 0,
+        "ercWarnings": 2,
+        "ercErrors": 0,
+        "ercFatals": 0
+      }
+    },
+    {
+      "case": "opto_common",
+      "arm": "buildpy_erc",
+      "desc": "build.py layout with ERC on",
+      "blockMode": "islands",
+      "blocks": [
+        {
+          "name": "opto",
+          "title": "feedback: opto",
+          "parts": [
+            "U1",
+            "R1",
+            "R2",
+            "R3",
+            "C1"
+          ]
+        }
+      ],
+      "tomlPathLocal": ".tmp_ref_calib\\toml\\opto_common__buildpy_erc.toml",
+      "tomlSha256": "f2fa3850a7921ca951f572ec4e7c160e847fe3f3e991707e31e155eeb846af12",
+      "libDir": "E:\\boardwise\\.tmp_ref_calib\\lib",
+      "genCommand": [
+        "D:\\dsh\\pcbclitool-re\\tool\\easyedatool\\bin\\easyedatool.exe",
+        "gen",
+        "E:\\boardwise\\.tmp_ref_calib\\toml\\opto_common__buildpy_erc.toml",
+        "--out",
+        "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_common\\buildpy_erc",
+        "--no-pour",
+        "--layout",
+        "build.py"
+      ],
+      "genReturncode": 0,
+      "genElapsedS": 0.0813,
+      "genStdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_common\\buildpy_erc：器件 5，符号 11，封装 12，网络 5，原理图连线 12，位号藏起 0（用时 28 ms）\n原理图 1 页（build.py 排版，不做版面检查）\n  CalOptoCommon.eprj3\n  sch/Schematic1/Schematic1.ecfg\n  sch/Schematic1/Schematic1.evar\n  sch/Schematic1/P1.esch2\n  pcb/PCB1.epcb2\n自动 DRC（0.0 s，--no-drc 关掉；细看 easyedatool drc）：没连上 10，飞线交叉 1 处；焊盘散热收工检查：已查 12 个焊盘，待处理 0 处，有理由保留 0 处\n  AN U1.1 没连上，飞线到 R1.2 (22.75, 66.00)\n  AN R1.2 没连上，飞线到 U1.1 (6.35, 66.77)\n  GND U1.2 没连上，飞线到 U1.3 (15.65, 64.23)\n  GND U1.3 没连上，飞线到 U1.2 (6.35, 64.23)\n  GND C1.2 没连上，飞线到 U1.3 (15.65, 64.23)\n  GND R3.2 没连上，飞线到 C1.2 (19.20, 66.00)\n  OPT_OUT U1.4 没连上，飞线到 C1.1 (17.80, 66.00)\n  OPT_OUT C1.1 没连上，飞线到 U1.4 (15.65, 66.77)\n  OPT_OUT R2.2 没连上，飞线到 C1.1 (17.80, 66.00)\n  OPT_OUT R3.1 没连上，飞线到 R2.2 (26.25, 66.00)\n自动 ERC（5 ms，--no-drc 关掉；细看 easyedatool erc）：致命错误 0、错误 0、警告 2、提示 0（单引脚导线 2 条 2 个）\n  警告 单引脚导线：[P1] 导线 SIG 是单网络，仅连接了一个元件引脚\n  警告 单引脚导线：[P1] 导线 VCC_5V 是单网络，仅连接了一个元件引脚\n",
+      "genStderr": "",
+      "subcommands": {
+        "check": {
+          "rc": 0,
+          "elapsedS": 0.0546,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_common\\buildpy_erc\\pcb\\PCB1.epcb2\nE:\\boardwise\\.tmp_ref_calib\\runs\\opto_common\\buildpy_erc\\sch\\Schematic1\\P1.esch2\n工程文件  没问题（换行、编码、记录格式、索引版本号）\n摆放    器件 5：重叠 0，伸出板外 0\n布局    转个方向飞线短得多 0，放远了（离要连的焊盘远）3（按飞线算，提示）\n  放远 R1：连 U1.1，飞线 16.4 mm，放到 (6.3, 66.8) 附近约 1.0 mm\n  放远 R3：连 C1.2 / R2.2，飞线 12.5 mm，放到 (22.7, 66.0) 附近约 5.5 mm\n  放远 C1：连 U1.3 / U1.4，飞线 6.3 mm，放到 (15.6, 65.5) 附近约 1.1 mm\n原理图  1 页：没接到引脚的导线 0，两个网络名连在一起 0，引脚或符号贴着却没接导线 0，只接了一个引脚的网络 2（提示）\n  提示 SIG 只接了 R1.1\n  提示 VCC_5V 只接了 R2.1\n网表    原理图 12 个引脚接了网络，PCB 12 个焊盘有网络：逐脚差异 0（用时 5 ms）\n全部通过\n",
+          "stderr": ""
+        },
+        "erc": {
+          "rc": 1,
+          "elapsedS": 0.0447,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_common\\buildpy_erc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 5，网络 5：致命错误 0、错误 0、警告 2、提示 0（照嘉立创原理图 DRC 的规则和默认级别；引脚类型冲突没查，--pins 打开；用时 4 ms）\n警告  单引脚导线（SHOWDANDLING）2 条，2 个对象\n  [P1] 导线 SIG 是单网络，仅连接了一个元件引脚\n  [P1] 导线 VCC_5V 是单网络，仅连接了一个元件引脚\n有 2 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "erc_pins": {
+          "rc": 1,
+          "elapsedS": 0.041,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_common\\buildpy_erc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 5，网络 5：致命错误 0、错误 0、警告 6、提示 0（照嘉立创原理图 DRC 的规则和默认级别，查了引脚类型冲突；用时 3 ms）\n警告  单引脚导线（SHOWDANDLING）2 条，2 个对象\n  [P1] 导线 SIG 是单网络，仅连接了一个元件引脚\n  [P1] 导线 VCC_5V 是单网络，仅连接了一个元件引脚\n警告  引脚类型冲突（PINTYPE）4 条，12 个对象\n  [P1] 网络 AN 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.1，IN：R1.2\n  [P1] 网络 GND 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.2、U1.3，IN：R3.2、C1.2\n  [P1] 网络 GND 上有 Undefined 类型的引脚接在一起：U1.2、U1.3\n  [P1] 网络 OPT_OUT 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.4，IN：R2.2、R3.1、C1.1\n有 6 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "hookup": {
+          "rc": 0,
+          "elapsedS": 0.0475,
+          "stdout": "接法检查（照元件库里芯片的接法规则，规则按数据手册写）：元件库 E:\\boardwise\\.tmp_ref_calib\\lib（环境变量 EASYEDATOOL_LIB），写了规则的芯片 0 种（）；工程里对上 0 颗（用时 5 ms）\n工程里没有元件库写了规则的芯片\n",
+          "stderr": ""
+        },
+        "pads": {
+          "rc": 0,
+          "elapsedS": 0.0394,
+          "stdout": "part,num,net,x,y,w,h,rot,layer,drill\nU1,1,AN,6.350,66.770,1.500,2.000,90.0,1,\nU1,2,GND,6.350,64.230,1.500,2.000,90.0,1,\nU1,3,GND,15.650,64.230,1.500,2.000,90.0,1,\nU1,4,OPT_OUT,15.650,66.770,1.500,2.000,90.0,1,\nR1,2,AN,22.753,66.000,0.806,0.864,0.0,1,\nR1,1,SIG,21.247,66.000,0.806,0.864,0.0,1,\nR2,2,OPT_OUT,26.253,66.000,0.806,0.864,0.0,1,\nR2,1,VCC_5V,24.747,66.000,0.806,0.864,0.0,1,\nR3,2,GND,29.753,66.000,0.806,0.864,0.0,1,\nR3,1,OPT_OUT,28.247,66.000,0.806,0.864,0.0,1,\nC1,2,GND,19.200,66.000,0.800,0.900,0.0,1,\nC1,1,OPT_OUT,17.800,66.000,0.800,0.900,0.0,1,\n",
+          "stderr": ""
+        },
+        "render": {
+          "rc": 0,
+          "elapsedS": 0.0887,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\logs\\opto_common__buildpy_erc__render.png  第 1 页  2380x1690 px  41 ms\n",
+          "stderr": ""
+        }
+      },
+      "renderPngs": [
+        "docs\\verification\\ref-calib-1226\\renders\\opto_common__buildpy_erc__opto_common__buildpy_erc__render.png"
+      ],
+      "measureSummary": {
+        "pageCount": 1,
+        "partCountSum": 5,
+        "partitionExactGlobal": true,
+        "exactElectricalNets": "5/5",
+        "exactCopperOnlyNets": 2,
+        "shortedNetPairsCount": 0,
+        "expectedPinCount": 12,
+        "unmentionedPinCount": 0,
+        "unmentionedPinsTiedToMentionedNet": 0,
+        "s22PassOverScope": "12/12",
+        "allNegativeControlsCaught": true,
+        "hiddenDesignatorSum": 0,
+        "designatorValueSameRowSum": 0,
+        "crossNetStrictCrossings": 0,
+        "wireBodyInteriorIntersections": 0,
+        "textTextEstimatedOverlapCount": 4,
+        "minBlockRectGap": null,
+        "blockRectPairsUnder100": 0,
+        "titleBlockViolationsSum": 32,
+        "checkSchVsPcbDiffCount": 0,
+        "checkNetConflictsCount": 0,
+        "ercWarnings": 2,
+        "ercErrors": 0,
+        "ercFatals": 0
+      }
+    },
+    {
+      "case": "opto_iso",
+      "arm": "pages_erc",
+      "desc": "pages default with ERC on",
+      "blockMode": "islands",
+      "blocks": [
+        {
+          "name": "opto",
+          "title": "feedback: opto",
+          "parts": [
+            "J1",
+            "R1",
+            "U1",
+            "R2",
+            "C1",
+            "J2"
+          ]
+        }
+      ],
+      "tomlPathLocal": ".tmp_ref_calib\\toml\\opto_iso__pages_erc.toml",
+      "tomlSha256": "dbcb716195cf942b3965657371bd70f7de018643b53289eea6b16f73ba39e18f",
+      "libDir": "E:\\boardwise\\.tmp_ref_calib\\lib",
+      "genCommand": [
+        "D:\\dsh\\pcbclitool-re\\tool\\easyedatool\\bin\\easyedatool.exe",
+        "gen",
+        "E:\\boardwise\\.tmp_ref_calib\\toml\\opto_iso__pages_erc.toml",
+        "--out",
+        "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_iso\\pages_erc",
+        "--no-pour"
+      ],
+      "genReturncode": 0,
+      "genElapsedS": 0.1112,
+      "genStdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_iso\\pages_erc：器件 6，符号 12，封装 13，网络 6，原理图连线 15，位号藏起 0（用时 63 ms）\n原理图 1 页：出图框 0，压标题栏 0，重叠 0\n  CalOptoIso.eprj3\n  sch/Schematic1/Schematic1.ecfg\n  sch/Schematic1/Schematic1.evar\n  sch/Schematic1/P1.esch2\n  pcb/PCB1.epcb2\n自动 DRC（0.0 s，--no-drc 关掉；细看 easyedatool drc）：没连上 13，飞线交叉 11 处；焊盘散热收工检查：已查 14 个焊盘，待处理 0 处，有理由保留 0 处\n  GND U1.3 没连上，飞线到 J2.2 (29.96, 67.00)\n  GND J2.2 没连上，飞线到 U1.3 (15.65, 64.23)\n  GND C1.2 没连上，飞线到 J2.2 (29.96, 67.00)\n  IN_SIG J1.2 没连上，飞线到 R1.1 (36.25, 66.00)\n  IN_SIG R1.1 没连上，飞线到 J1.2 (22.46, 67.00)\n  LED_A R1.2 没连上，飞线到 U1.1 (6.35, 66.77)\n  LED_A U1.1 没连上，飞线到 R1.2 (37.75, 66.00)\n  OUT_SIG U1.4 没连上，飞线到 J2.1 (26.00, 67.00)\n  OUT_SIG J2.1 没连上，飞线到 U1.4 (15.65, 66.77)\n  OUT_SIG C1.1 没连上，飞线到 J2.1 (26.00, 67.00)\n  ……还有 3 条\n自动 ERC（5 ms，--no-drc 关掉；细看 easyedatool erc）：致命错误 0、错误 0、警告 1、提示 0（单引脚导线 1 条 1 个）\n  警告 单引脚导线：[P1] 导线 VCC_5V 是单网络，仅连接了一个元件引脚\n",
+      "genStderr": "",
+      "subcommands": {
+        "check": {
+          "rc": 0,
+          "elapsedS": 0.0548,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_iso\\pages_erc\\pcb\\PCB1.epcb2\nE:\\boardwise\\.tmp_ref_calib\\runs\\opto_iso\\pages_erc\\sch\\Schematic1\\P1.esch2\n工程文件  没问题（换行、编码、记录格式、索引版本号）\n摆放    器件 6：重叠 0，伸出板外 0\n布局    转个方向飞线短得多 2，放远了（离要连的焊盘远）4（按飞线算，提示）\n  方向 R2 再转 180°：飞线 8.5 → 6.9 mm（交叉一次算 1 mm）\n  方向 C1 再转 180°：飞线 11.2 → 10.1 mm（交叉一次算 1 mm）\n  放远 R1：连 U1.1 / J1.2，飞线 45.2 mm，放到 (14.4, 66.9) 附近约 14.6 mm\n  放远 J2：连 C1.1 / C1.2，飞线 11.2 mm，放到 (33.5, 66.0) 附近约 0.0 mm\n  放远 C1：连 J2.2 / J2.1，飞线 11.2 mm，放到 (28.0, 67.0) 附近约 2.6 mm\n  放远 R2：连 C1.1，飞线 8.5 mm，放到 (32.8, 66.0) 附近约 1.0 mm\n原理图  1 页：没接到引脚的导线 0，两个网络名连在一起 0，引脚或符号贴着却没接导线 0，只接了一个引脚的网络 1（提示）\n  提示 VCC_5V 只接了 R2.1\n网表    原理图 14 个引脚接了网络，PCB 14 个焊盘有网络：逐脚差异 0（用时 4 ms）\n全部通过\n",
+          "stderr": ""
+        },
+        "erc": {
+          "rc": 1,
+          "elapsedS": 0.0407,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_iso\\pages_erc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 6，网络 6：致命错误 0、错误 0、警告 1、提示 0（照嘉立创原理图 DRC 的规则和默认级别；引脚类型冲突没查，--pins 打开；用时 4 ms）\n警告  单引脚导线（SHOWDANDLING）1 条，1 个对象\n  [P1] 导线 VCC_5V 是单网络，仅连接了一个元件引脚\n有 1 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "erc_pins": {
+          "rc": 1,
+          "elapsedS": 0.0445,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_iso\\pages_erc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 6，网络 6：致命错误 0、错误 0、警告 8、提示 0（照嘉立创原理图 DRC 的规则和默认级别，查了引脚类型冲突；用时 5 ms）\n警告  单引脚导线（SHOWDANDLING）1 条，1 个对象\n  [P1] 导线 VCC_5V 是单网络，仅连接了一个元件引脚\n警告  引脚类型冲突（PINTYPE）7 条，17 个对象\n  [P1] 网络 LED_A 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.1，IN：R1.2\n  [P1] 网络 GND 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：J2.2、U1.3，IN：C1.2\n  [P1] 网络 GND 上有 Undefined 类型的引脚接在一起：J2.2、U1.3\n  [P1] 网络 OUT_SIG 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：J2.1、U1.4，IN：R2.2、C1.1\n  [P1] 网络 OUT_SIG 上有 Undefined 类型的引脚接在一起：J2.1、U1.4\n  [P1] 网络 PGND 上有 Undefined 类型的引脚接在一起：U1.2、J1.1\n  [P1] 网络 IN_SIG 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：J1.2，IN：R1.1\n有 8 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "hookup": {
+          "rc": 0,
+          "elapsedS": 0.0474,
+          "stdout": "接法检查（照元件库里芯片的接法规则，规则按数据手册写）：元件库 E:\\boardwise\\.tmp_ref_calib\\lib（环境变量 EASYEDATOOL_LIB），写了规则的芯片 0 种（）；工程里对上 0 颗（用时 6 ms）\n工程里没有元件库写了规则的芯片\n",
+          "stderr": ""
+        },
+        "pads": {
+          "rc": 0,
+          "elapsedS": 0.0457,
+          "stdout": "part,num,net,x,y,w,h,rot,layer,drill\nJ1,1,PGND,18.500,67.000,1.500,1.500,0.0,1,\nJ1,2,IN_SIG,22.460,67.000,1.500,1.500,0.0,1,\nR1,2,LED_A,37.753,66.000,0.806,0.864,0.0,1,\nR1,1,IN_SIG,36.247,66.000,0.806,0.864,0.0,1,\nU1,1,LED_A,6.350,66.770,1.500,2.000,90.0,1,\nU1,2,PGND,6.350,64.230,1.500,2.000,90.0,1,\nU1,3,GND,15.650,64.230,1.500,2.000,90.0,1,\nU1,4,OUT_SIG,15.650,66.770,1.500,2.000,90.0,1,\nR2,2,OUT_SIG,41.253,66.000,0.806,0.864,0.0,1,\nR2,1,VCC_5V,39.747,66.000,0.806,0.864,0.0,1,\nC1,2,GND,34.200,66.000,0.800,0.900,0.0,1,\nC1,1,OUT_SIG,32.800,66.000,0.800,0.900,0.0,1,\nJ2,1,OUT_SIG,26.000,67.000,1.500,1.500,0.0,1,\nJ2,2,GND,29.960,67.000,1.500,1.500,0.0,1,\n",
+          "stderr": ""
+        },
+        "render": {
+          "rc": 0,
+          "elapsedS": 0.0861,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\logs\\opto_iso__pages_erc__render.png  第 1 页  2380x1690 px  40 ms\n",
+          "stderr": ""
+        }
+      },
+      "renderPngs": [
+        "docs\\verification\\ref-calib-1226\\renders\\opto_iso__pages_erc__opto_iso__pages_erc__render.png"
+      ],
+      "measureSummary": {
+        "pageCount": 1,
+        "partCountSum": 6,
+        "partitionExactGlobal": true,
+        "exactElectricalNets": "6/6",
+        "exactCopperOnlyNets": 2,
+        "shortedNetPairsCount": 0,
+        "expectedPinCount": 14,
+        "unmentionedPinCount": 0,
+        "unmentionedPinsTiedToMentionedNet": 0,
+        "s22PassOverScope": "14/14",
+        "allNegativeControlsCaught": true,
+        "hiddenDesignatorSum": 0,
+        "designatorValueSameRowSum": 3,
+        "crossNetStrictCrossings": 0,
+        "wireBodyInteriorIntersections": 0,
+        "textTextEstimatedOverlapCount": 0,
+        "minBlockRectGap": null,
+        "blockRectPairsUnder100": 0,
+        "titleBlockViolationsSum": 0,
+        "checkSchVsPcbDiffCount": 0,
+        "checkNetConflictsCount": 0,
+        "ercWarnings": 1,
+        "ercErrors": 0,
+        "ercFatals": 0
+      }
+    },
+    {
+      "case": "opto_iso",
+      "arm": "pages_nodrc",
+      "desc": "pages with --no-drc",
+      "blockMode": "islands",
+      "blocks": [
+        {
+          "name": "opto",
+          "title": "feedback: opto",
+          "parts": [
+            "J1",
+            "R1",
+            "U1",
+            "R2",
+            "C1",
+            "J2"
+          ]
+        }
+      ],
+      "tomlPathLocal": ".tmp_ref_calib\\toml\\opto_iso__pages_nodrc.toml",
+      "tomlSha256": "dbcb716195cf942b3965657371bd70f7de018643b53289eea6b16f73ba39e18f",
+      "libDir": "E:\\boardwise\\.tmp_ref_calib\\lib",
+      "genCommand": [
+        "D:\\dsh\\pcbclitool-re\\tool\\easyedatool\\bin\\easyedatool.exe",
+        "gen",
+        "E:\\boardwise\\.tmp_ref_calib\\toml\\opto_iso__pages_nodrc.toml",
+        "--out",
+        "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_iso\\pages_nodrc",
+        "--no-pour",
+        "--no-drc"
+      ],
+      "genReturncode": 0,
+      "genElapsedS": 0.0658,
+      "genStdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_iso\\pages_nodrc：器件 6，符号 12，封装 13，网络 6，原理图连线 15，位号藏起 0（用时 25 ms）\n原理图 1 页：出图框 0，压标题栏 0，重叠 0\n  CalOptoIso.eprj3\n  sch/Schematic1/Schematic1.ecfg\n  sch/Schematic1/Schematic1.evar\n  sch/Schematic1/P1.esch2\n  pcb/PCB1.epcb2\n",
+      "genStderr": "",
+      "subcommands": {
+        "check": {
+          "rc": 0,
+          "elapsedS": 0.0525,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_iso\\pages_nodrc\\pcb\\PCB1.epcb2\nE:\\boardwise\\.tmp_ref_calib\\runs\\opto_iso\\pages_nodrc\\sch\\Schematic1\\P1.esch2\n工程文件  没问题（换行、编码、记录格式、索引版本号）\n摆放    器件 6：重叠 0，伸出板外 0\n布局    转个方向飞线短得多 2，放远了（离要连的焊盘远）4（按飞线算，提示）\n  方向 R2 再转 180°：飞线 8.5 → 6.9 mm（交叉一次算 1 mm）\n  方向 C1 再转 180°：飞线 11.2 → 10.1 mm（交叉一次算 1 mm）\n  放远 R1：连 U1.1 / J1.2，飞线 45.2 mm，放到 (14.4, 66.9) 附近约 14.6 mm\n  放远 J2：连 C1.1 / C1.2，飞线 11.2 mm，放到 (33.5, 66.0) 附近约 0.0 mm\n  放远 C1：连 J2.2 / J2.1，飞线 11.2 mm，放到 (28.0, 67.0) 附近约 2.6 mm\n  放远 R2：连 C1.1，飞线 8.5 mm，放到 (32.8, 66.0) 附近约 1.0 mm\n原理图  1 页：没接到引脚的导线 0，两个网络名连在一起 0，引脚或符号贴着却没接导线 0，只接了一个引脚的网络 1（提示）\n  提示 VCC_5V 只接了 R2.1\n网表    原理图 14 个引脚接了网络，PCB 14 个焊盘有网络：逐脚差异 0（用时 4 ms）\n全部通过\n",
+          "stderr": ""
+        },
+        "erc": {
+          "rc": 1,
+          "elapsedS": 0.0441,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_iso\\pages_nodrc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 6，网络 6：致命错误 0、错误 0、警告 1、提示 0（照嘉立创原理图 DRC 的规则和默认级别；引脚类型冲突没查，--pins 打开；用时 4 ms）\n警告  单引脚导线（SHOWDANDLING）1 条，1 个对象\n  [P1] 导线 VCC_5V 是单网络，仅连接了一个元件引脚\n有 1 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "erc_pins": {
+          "rc": 1,
+          "elapsedS": 0.0411,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_iso\\pages_nodrc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 6，网络 6：致命错误 0、错误 0、警告 8、提示 0（照嘉立创原理图 DRC 的规则和默认级别，查了引脚类型冲突；用时 4 ms）\n警告  单引脚导线（SHOWDANDLING）1 条，1 个对象\n  [P1] 导线 VCC_5V 是单网络，仅连接了一个元件引脚\n警告  引脚类型冲突（PINTYPE）7 条，17 个对象\n  [P1] 网络 LED_A 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.1，IN：R1.2\n  [P1] 网络 GND 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：J2.2、U1.3，IN：C1.2\n  [P1] 网络 GND 上有 Undefined 类型的引脚接在一起：J2.2、U1.3\n  [P1] 网络 OUT_SIG 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：J2.1、U1.4，IN：R2.2、C1.1\n  [P1] 网络 OUT_SIG 上有 Undefined 类型的引脚接在一起：J2.1、U1.4\n  [P1] 网络 PGND 上有 Undefined 类型的引脚接在一起：U1.2、J1.1\n  [P1] 网络 IN_SIG 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：J1.2，IN：R1.1\n有 8 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "hookup": {
+          "rc": 0,
+          "elapsedS": 0.046,
+          "stdout": "接法检查（照元件库里芯片的接法规则，规则按数据手册写）：元件库 E:\\boardwise\\.tmp_ref_calib\\lib（环境变量 EASYEDATOOL_LIB），写了规则的芯片 0 种（）；工程里对上 0 颗（用时 6 ms）\n工程里没有元件库写了规则的芯片\n",
+          "stderr": ""
+        },
+        "pads": {
+          "rc": 0,
+          "elapsedS": 0.0418,
+          "stdout": "part,num,net,x,y,w,h,rot,layer,drill\nJ1,1,PGND,18.500,67.000,1.500,1.500,0.0,1,\nJ1,2,IN_SIG,22.460,67.000,1.500,1.500,0.0,1,\nR1,2,LED_A,37.753,66.000,0.806,0.864,0.0,1,\nR1,1,IN_SIG,36.247,66.000,0.806,0.864,0.0,1,\nU1,1,LED_A,6.350,66.770,1.500,2.000,90.0,1,\nU1,2,PGND,6.350,64.230,1.500,2.000,90.0,1,\nU1,3,GND,15.650,64.230,1.500,2.000,90.0,1,\nU1,4,OUT_SIG,15.650,66.770,1.500,2.000,90.0,1,\nR2,2,OUT_SIG,41.253,66.000,0.806,0.864,0.0,1,\nR2,1,VCC_5V,39.747,66.000,0.806,0.864,0.0,1,\nC1,2,GND,34.200,66.000,0.800,0.900,0.0,1,\nC1,1,OUT_SIG,32.800,66.000,0.800,0.900,0.0,1,\nJ2,1,OUT_SIG,26.000,67.000,1.500,1.500,0.0,1,\nJ2,2,GND,29.960,67.000,1.500,1.500,0.0,1,\n",
+          "stderr": ""
+        },
+        "render": {
+          "rc": 0,
+          "elapsedS": 0.0871,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\logs\\opto_iso__pages_nodrc__render.png  第 1 页  2380x1690 px  42 ms\n",
+          "stderr": ""
+        }
+      },
+      "renderPngs": [
+        "docs\\verification\\ref-calib-1226\\renders\\opto_iso__pages_nodrc__opto_iso__pages_nodrc__render.png"
+      ],
+      "measureSummary": {
+        "pageCount": 1,
+        "partCountSum": 6,
+        "partitionExactGlobal": true,
+        "exactElectricalNets": "6/6",
+        "exactCopperOnlyNets": 2,
+        "shortedNetPairsCount": 0,
+        "expectedPinCount": 14,
+        "unmentionedPinCount": 0,
+        "unmentionedPinsTiedToMentionedNet": 0,
+        "s22PassOverScope": "14/14",
+        "allNegativeControlsCaught": true,
+        "hiddenDesignatorSum": 0,
+        "designatorValueSameRowSum": 3,
+        "crossNetStrictCrossings": 0,
+        "wireBodyInteriorIntersections": 0,
+        "textTextEstimatedOverlapCount": 0,
+        "minBlockRectGap": null,
+        "blockRectPairsUnder100": 0,
+        "titleBlockViolationsSum": 0,
+        "checkSchVsPcbDiffCount": 0,
+        "checkNetConflictsCount": 0,
+        "ercWarnings": 1,
+        "ercErrors": 0,
+        "ercFatals": 0
+      }
+    },
+    {
+      "case": "opto_iso",
+      "arm": "buildpy_erc",
+      "desc": "build.py layout with ERC on",
+      "blockMode": "islands",
+      "blocks": [
+        {
+          "name": "opto",
+          "title": "feedback: opto",
+          "parts": [
+            "J1",
+            "R1",
+            "U1",
+            "R2",
+            "C1",
+            "J2"
+          ]
+        }
+      ],
+      "tomlPathLocal": ".tmp_ref_calib\\toml\\opto_iso__buildpy_erc.toml",
+      "tomlSha256": "dbcb716195cf942b3965657371bd70f7de018643b53289eea6b16f73ba39e18f",
+      "libDir": "E:\\boardwise\\.tmp_ref_calib\\lib",
+      "genCommand": [
+        "D:\\dsh\\pcbclitool-re\\tool\\easyedatool\\bin\\easyedatool.exe",
+        "gen",
+        "E:\\boardwise\\.tmp_ref_calib\\toml\\opto_iso__buildpy_erc.toml",
+        "--out",
+        "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_iso\\buildpy_erc",
+        "--no-pour",
+        "--layout",
+        "build.py"
+      ],
+      "genReturncode": 0,
+      "genElapsedS": 0.0729,
+      "genStdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_iso\\buildpy_erc：器件 6，符号 12，封装 13，网络 6，原理图连线 14，位号藏起 0（用时 25 ms）\n原理图 1 页（build.py 排版，不做版面检查）\n  CalOptoIso.eprj3\n  sch/Schematic1/Schematic1.ecfg\n  sch/Schematic1/Schematic1.evar\n  sch/Schematic1/P1.esch2\n  pcb/PCB1.epcb2\n自动 DRC（0.0 s，--no-drc 关掉；细看 easyedatool drc）：没连上 13，飞线交叉 11 处；焊盘散热收工检查：已查 14 个焊盘，待处理 0 处，有理由保留 0 处\n  GND U1.3 没连上，飞线到 J2.2 (29.96, 67.00)\n  GND J2.2 没连上，飞线到 U1.3 (15.65, 64.23)\n  GND C1.2 没连上，飞线到 J2.2 (29.96, 67.00)\n  IN_SIG J1.2 没连上，飞线到 R1.1 (36.25, 66.00)\n  IN_SIG R1.1 没连上，飞线到 J1.2 (22.46, 67.00)\n  LED_A R1.2 没连上，飞线到 U1.1 (6.35, 66.77)\n  LED_A U1.1 没连上，飞线到 R1.2 (37.75, 66.00)\n  OUT_SIG U1.4 没连上，飞线到 J2.1 (26.00, 67.00)\n  OUT_SIG J2.1 没连上，飞线到 U1.4 (15.65, 66.77)\n  OUT_SIG C1.1 没连上，飞线到 J2.1 (26.00, 67.00)\n  ……还有 3 条\n自动 ERC（5 ms，--no-drc 关掉；细看 easyedatool erc）：致命错误 0、错误 0、警告 1、提示 0（单引脚导线 1 条 1 个）\n  警告 单引脚导线：[P1] 导线 VCC_5V 是单网络，仅连接了一个元件引脚\n",
+      "genStderr": "",
+      "subcommands": {
+        "check": {
+          "rc": 0,
+          "elapsedS": 0.0497,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_iso\\buildpy_erc\\pcb\\PCB1.epcb2\nE:\\boardwise\\.tmp_ref_calib\\runs\\opto_iso\\buildpy_erc\\sch\\Schematic1\\P1.esch2\n工程文件  没问题（换行、编码、记录格式、索引版本号）\n摆放    器件 6：重叠 0，伸出板外 0\n布局    转个方向飞线短得多 2，放远了（离要连的焊盘远）4（按飞线算，提示）\n  方向 R2 再转 180°：飞线 8.5 → 6.9 mm（交叉一次算 1 mm）\n  方向 C1 再转 180°：飞线 11.2 → 10.1 mm（交叉一次算 1 mm）\n  放远 R1：连 U1.1 / J1.2，飞线 45.2 mm，放到 (14.4, 66.9) 附近约 14.6 mm\n  放远 J2：连 C1.1 / C1.2，飞线 11.2 mm，放到 (33.5, 66.0) 附近约 0.0 mm\n  放远 C1：连 J2.2 / J2.1，飞线 11.2 mm，放到 (28.0, 67.0) 附近约 2.6 mm\n  放远 R2：连 C1.1，飞线 8.5 mm，放到 (32.8, 66.0) 附近约 1.0 mm\n原理图  1 页：没接到引脚的导线 0，两个网络名连在一起 0，引脚或符号贴着却没接导线 0，只接了一个引脚的网络 1（提示）\n  提示 VCC_5V 只接了 R2.1\n网表    原理图 14 个引脚接了网络，PCB 14 个焊盘有网络：逐脚差异 0（用时 4 ms）\n全部通过\n",
+          "stderr": ""
+        },
+        "erc": {
+          "rc": 1,
+          "elapsedS": 0.0418,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_iso\\buildpy_erc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 6，网络 6：致命错误 0、错误 0、警告 1、提示 0（照嘉立创原理图 DRC 的规则和默认级别；引脚类型冲突没查，--pins 打开；用时 4 ms）\n警告  单引脚导线（SHOWDANDLING）1 条，1 个对象\n  [P1] 导线 VCC_5V 是单网络，仅连接了一个元件引脚\n有 1 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "erc_pins": {
+          "rc": 1,
+          "elapsedS": 0.044,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\opto_iso\\buildpy_erc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 6，网络 6：致命错误 0、错误 0、警告 8、提示 0（照嘉立创原理图 DRC 的规则和默认级别，查了引脚类型冲突；用时 4 ms）\n警告  单引脚导线（SHOWDANDLING）1 条，1 个对象\n  [P1] 导线 VCC_5V 是单网络，仅连接了一个元件引脚\n警告  引脚类型冲突（PINTYPE）7 条，17 个对象\n  [P1] 网络 LED_A 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.1，IN：R1.2\n  [P1] 网络 GND 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.3、J2.2，IN：C1.2\n  [P1] 网络 GND 上有 Undefined 类型的引脚接在一起：U1.3、J2.2\n  [P1] 网络 OUT_SIG 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U1.4、J2.1，IN：R2.2、C1.1\n  [P1] 网络 OUT_SIG 上有 Undefined 类型的引脚接在一起：U1.4、J2.1\n  [P1] 网络 PGND 上有 Undefined 类型的引脚接在一起：J1.1、U1.2\n  [P1] 网络 IN_SIG 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：J1.2，IN：R1.1\n有 8 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "hookup": {
+          "rc": 0,
+          "elapsedS": 0.0416,
+          "stdout": "接法检查（照元件库里芯片的接法规则，规则按数据手册写）：元件库 E:\\boardwise\\.tmp_ref_calib\\lib（环境变量 EASYEDATOOL_LIB），写了规则的芯片 0 种（）；工程里对上 0 颗（用时 5 ms）\n工程里没有元件库写了规则的芯片\n",
+          "stderr": ""
+        },
+        "pads": {
+          "rc": 0,
+          "elapsedS": 0.0418,
+          "stdout": "part,num,net,x,y,w,h,rot,layer,drill\nJ1,1,PGND,18.500,67.000,1.500,1.500,0.0,1,\nJ1,2,IN_SIG,22.460,67.000,1.500,1.500,0.0,1,\nR1,2,LED_A,37.753,66.000,0.806,0.864,0.0,1,\nR1,1,IN_SIG,36.247,66.000,0.806,0.864,0.0,1,\nU1,1,LED_A,6.350,66.770,1.500,2.000,90.0,1,\nU1,2,PGND,6.350,64.230,1.500,2.000,90.0,1,\nU1,3,GND,15.650,64.230,1.500,2.000,90.0,1,\nU1,4,OUT_SIG,15.650,66.770,1.500,2.000,90.0,1,\nR2,2,OUT_SIG,41.253,66.000,0.806,0.864,0.0,1,\nR2,1,VCC_5V,39.747,66.000,0.806,0.864,0.0,1,\nC1,2,GND,34.200,66.000,0.800,0.900,0.0,1,\nC1,1,OUT_SIG,32.800,66.000,0.800,0.900,0.0,1,\nJ2,1,OUT_SIG,26.000,67.000,1.500,1.500,0.0,1,\nJ2,2,GND,29.960,67.000,1.500,1.500,0.0,1,\n",
+          "stderr": ""
+        },
+        "render": {
+          "rc": 0,
+          "elapsedS": 0.0883,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\logs\\opto_iso__buildpy_erc__render.png  第 1 页  2380x1690 px  42 ms\n",
+          "stderr": ""
+        }
+      },
+      "renderPngs": [
+        "docs\\verification\\ref-calib-1226\\renders\\opto_iso__buildpy_erc__opto_iso__buildpy_erc__render.png"
+      ],
+      "measureSummary": {
+        "pageCount": 1,
+        "partCountSum": 6,
+        "partitionExactGlobal": true,
+        "exactElectricalNets": "6/6",
+        "exactCopperOnlyNets": 1,
+        "shortedNetPairsCount": 0,
+        "expectedPinCount": 14,
+        "unmentionedPinCount": 0,
+        "unmentionedPinsTiedToMentionedNet": 0,
+        "s22PassOverScope": "14/14",
+        "allNegativeControlsCaught": true,
+        "hiddenDesignatorSum": 0,
+        "designatorValueSameRowSum": 0,
+        "crossNetStrictCrossings": 0,
+        "wireBodyInteriorIntersections": 0,
+        "textTextEstimatedOverlapCount": 3,
+        "minBlockRectGap": null,
+        "blockRectPairsUnder100": 0,
+        "titleBlockViolationsSum": 24,
+        "checkSchVsPcbDiffCount": 0,
+        "checkNetConflictsCount": 0,
+        "ercWarnings": 1,
+        "ercErrors": 0,
+        "ercFatals": 0
+      }
+    },
+    {
+      "case": "flyback",
+      "arm": "pages_erc",
+      "desc": "pages default with ERC on",
+      "blockMode": "islands",
+      "blocks": [
+        {
+          "name": "power_stage",
+          "title": "bridge: power_stage",
+          "parts": [
+            "T1",
+            "Q1",
+            "R5",
+            "D3",
+            "C11",
+            "C13",
+            "R7",
+            "R8",
+            "R9",
+            "U4",
+            "U5"
+          ]
+        },
+        {
+          "name": "clamp",
+          "title": "primary: clamp",
+          "parts": [
+            "C5",
+            "R3",
+            "R15",
+            "D1"
+          ]
+        },
+        {
+          "name": "sense",
+          "title": "control: sense",
+          "parts": [
+            "R4",
+            "C6"
+          ]
+        },
+        {
+          "name": "compensation",
+          "title": "control: compensation",
+          "parts": [
+            "C10",
+            "R10"
+          ]
+        }
+      ],
+      "tomlPathLocal": ".tmp_ref_calib\\toml\\flyback__pages_erc.toml",
+      "tomlSha256": "884b2125ed2777b9c933cca3ad7ef1fff86d94fbaf223304a6590f738c73ebec",
+      "libDir": "E:\\boardwise\\.tmp_ref_calib\\lib",
+      "genCommand": [
+        "D:\\dsh\\pcbclitool-re\\tool\\easyedatool\\bin\\easyedatool.exe",
+        "gen",
+        "E:\\boardwise\\.tmp_ref_calib\\toml\\flyback__pages_erc.toml",
+        "--out",
+        "E:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\pages_erc",
+        "--no-pour"
+      ],
+      "genReturncode": 0,
+      "genElapsedS": 0.1063,
+      "genStdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\pages_erc：器件 19，符号 21，封装 21，网络 16，原理图连线 48，位号藏起 0（用时 47 ms）\n原理图 1 页：出图框 0，压标题栏 0，重叠 4\n  第 1 页 Q1 的值 压到 网络标签 SRC\n  第 1 页 Q1 的值 压到 R5\n  第 1 页 导线穿过 Q1 的值\n  第 1 页 C6 的值 压到 PGND 标志\n  CalFlyback.eprj3\n  sch/Schematic1/Schematic1.ecfg\n  sch/Schematic1/Schematic1.evar\n  sch/Schematic1/P1.esch2\n  pcb/PCB1.epcb2\n自动 DRC（0.0 s，--no-drc 关掉；细看 easyedatool drc）：没连上 42，飞线交叉 29 处；焊盘散热收工检查：已查 44 个焊盘，待处理 0 处，有理由保留 0 处\n  CLAMP R3.1 没连上，飞线到 C5.1 (115.75, 67.00)\n  CLAMP C5.1 没连上，飞线到 R3.1 (125.25, 67.00)\n  CLAMP D1.1 没连上，飞线到 C5.1 (115.75, 67.00)\n  CLAMP_B R3.2 没连上，飞线到 R15.1 (128.75, 67.00)\n  CLAMP_B R15.1 没连上，飞线到 R3.2 (126.75, 67.00)\n  COMP U5.4 没连上，飞线到 C10.1 (6.30, 138.00)\n  COMP C10.1 没连上，飞线到 U5.4 (42.65, 63.27)\n  CS_FILT R4.2 没连上，飞线到 C6.1 (202.30, 68.00)\n  CS_FILT C6.1 没连上，飞线到 R4.2 (207.25, 68.00)\n  FB_SENSE R7.2 没连上，飞线到 U4.1 (70.00, 61.55)\n  ……还有 32 条\n自动 ERC（11 ms，--no-drc 关掉；细看 easyedatool erc）：致命错误 0、错误 0、警告 3、提示 0（单引脚导线 2 条 2 个，引脚悬空 1 条 2 个）\n  警告 单引脚导线：[P1] 导线 VFB_NF 是单网络，仅连接了一个元件引脚\n  警告 单引脚导线：[P1] 导线 GATE 是单网络，仅连接了一个元件引脚\n  警告 引脚悬空：[P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：T1.2、T1.5\n",
+      "genStderr": "",
+      "subcommands": {
+        "check": {
+          "rc": 0,
+          "elapsedS": 0.0608,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\pages_erc\\pcb\\PCB1.epcb2\nE:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\pages_erc\\sch\\Schematic1\\P1.esch2\n工程文件  没问题（换行、编码、记录格式、索引版本号）\n摆放    器件 19：重叠 0，伸出板外 0\n布局    转个方向飞线短得多 5，放远了（离要连的焊盘远）3（按飞线算，提示）\n  方向 C11 再转 180°：飞线 51.6 → 37.8 mm（交叉一次算 1 mm）\n  方向 U5 再转 180°：飞线 36.8 → 27.4 mm（交叉一次算 1 mm）\n  方向 D3 再转 180°：飞线 47.8 → 39.2 mm（交叉一次算 1 mm）\n  方向 U4 再转 180°：飞线 50.6 → 44.6 mm（交叉一次算 1 mm）\n  方向 R10 再转 180°：飞线 3.6 → 2.0 mm（交叉一次算 1 mm）\n  放远 R5：连 U5.3 / Q1.3，飞线 68.1 mm，放到 (46.5, 61.4) 附近约 6.2 mm\n  放远 R8：连 C13.2 / U4.1，飞线 20.3 mm，放到 (73.9, 62.0) 附近约 6.3 mm\n  放远 R15：连 C5.2 / R3.2，飞线 9.0 mm，放到 (125.0, 67.0) 附近约 2.0 mm\n原理图  1 页：没接到引脚的导线 0，两个网络名连在一起 0，引脚或符号贴着却没接导线 0，只接了一个引脚的网络 2（提示）\n  提示 GATE 只接了 Q1.1\n  提示 VFB_NF 只接了 R10.1\n网表    原理图 44 个引脚接了网络，PCB 44 个焊盘有网络：逐脚差异 0（用时 9 ms）\n全部通过\n",
+          "stderr": ""
+        },
+        "erc": {
+          "rc": 1,
+          "elapsedS": 0.0458,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\pages_erc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 19，网络 16：致命错误 0、错误 0、警告 3、提示 0（照嘉立创原理图 DRC 的规则和默认级别；引脚类型冲突没查，--pins 打开；用时 7 ms）\n警告  单引脚导线（SHOWDANDLING）2 条，2 个对象\n  [P1] 导线 VFB_NF 是单网络，仅连接了一个元件引脚\n  [P1] 导线 GATE 是单网络，仅连接了一个元件引脚\n警告  引脚悬空（CHECKFLOATPIN）1 条，2 个对象\n  [P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：T1.2、T1.5\n有 3 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "erc_pins": {
+          "rc": 1,
+          "elapsedS": 0.0476,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\pages_erc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 19，网络 16：致命错误 0、错误 0、警告 20、提示 0（照嘉立创原理图 DRC 的规则和默认级别，查了引脚类型冲突；用时 7 ms）\n警告  单引脚导线（SHOWDANDLING）2 条，2 个对象\n  [P1] 导线 VFB_NF 是单网络，仅连接了一个元件引脚\n  [P1] 导线 GATE 是单网络，仅连接了一个元件引脚\n警告  引脚悬空（CHECKFLOATPIN）1 条，2 个对象\n  [P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：T1.2、T1.5\n警告  引脚类型冲突（PINTYPE）17 条，52 个对象\n  [P1] 网络 SEC_GND 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：C11.2、C13.2、U4.3、T1.6，IN：R8.2\n  [P1] 网络 SEC_GND 上有 Undefined 类型的引脚接在一起：C11.2、C13.2、U4.3、T1.6\n  [P1] 网络 COMP 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U5.4，IN：C10.1\n  [P1] 网络 PGND 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U5.3，IN：R5.2、C6.2、R10.2、C10.2\n  [P1] 网络 LED_K 上有 Undefined 类型的引脚接在一起：U4.2、U5.2\n  [P1] 网络 CLAMP 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：C5.1、D1.1，IN：R3.1\n  [P1] 网络 CLAMP 上有 Undefined 类型的引脚接在一起：C5.1、D1.1\n  [P1] 网络 HVDC 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：T1.1、C5.2，IN：R15.2\n  [P1] 网络 HVDC 上有 Undefined 类型的引脚接在一起：T1.1、C5.2\n  [P1] 网络 SEC_12V 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：C11.1、D3.1、C13.1、R7.1，IN：R9.1\n  [P1] 网络 SEC_12V 上有 Undefined 类型的引脚接在一起：C11.1、D3.1、C13.1、R7.1\n  [P1] 网络 SEC_SW 上有 Undefined 类型的引脚接在一起：D3.2、T1.4\n  [P1] 网络 SW 上有 Undefined 类型的引脚接在一起：T1.3、Q1.2、D1.2\n  [P1] 网络 LED_A 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U5.1，IN：R9.2\n  [P1] 网络 FB_SENSE 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U4.1、R7.2，IN：R8.1\n  [P1] 网络 FB_SENSE 上有 Undefined 类型的引脚接在一起：U4.1、R7.2\n  [P1] 网络 SRC 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：Q1.3，IN：R5.1、R4.1\n有 20 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "hookup": {
+          "rc": 0,
+          "elapsedS": 0.0526,
+          "stdout": "接法检查（照元件库里芯片的接法规则，规则按数据手册写）：元件库 E:\\boardwise\\.tmp_ref_calib\\lib（环境变量 EASYEDATOOL_LIB），写了规则的芯片 0 种（）；工程里对上 0 颗（用时 12 ms）\n工程里没有元件库写了规则的芯片\n",
+          "stderr": ""
+        },
+        "pads": {
+          "rc": 0,
+          "elapsedS": 0.0468,
+          "stdout": "part,num,net,x,y,w,h,rot,layer,drill\nT1,6,SEC_GND,9.190,66.810,1.600,1.600,0.0,12,1.000x1.000\nT1,5,,13.000,66.810,1.600,1.600,0.0,12,1.000x1.000\nT1,4,SEC_SW,16.810,66.810,1.600,1.600,0.0,12,1.000x1.000\nT1,1,HVDC,9.190,59.190,1.600,1.600,0.0,12,1.000x1.000\nT1,2,,13.000,59.190,1.600,1.600,0.0,12,1.000x1.000\nT1,3,SW,16.810,59.190,1.600,1.600,0.0,12,1.000x1.000\nQ1,2,SW,48.000,62.000,1.600,2.000,0.0,12,1.200x1.200\nQ1,3,SRC,50.300,62.000,1.600,2.000,0.0,12,1.200x1.200\nQ1,1,GATE,45.700,62.000,1.600,2.000,0.0,12,1.200x1.200\nR5,2,PGND,81.253,62.500,0.806,0.864,0.0,1,\nR5,1,SRC,79.747,62.500,0.806,0.864,0.0,1,\nD3,1,SEC_12V,53.350,62.500,2.000,2.000,180.0,1,\nD3,2,SEC_SW,57.650,62.500,2.000,2.000,180.0,1,\nC11,2,SEC_GND,30.000,62.500,4.000,1.600,0.0,1,\nC11,1,SEC_12V,23.000,62.500,4.000,1.600,0.0,1,\nC13,2,SEC_GND,77.700,62.500,0.800,0.900,0.0,1,\nC13,1,SEC_12V,76.300,62.500,0.800,0.900,0.0,1,\nR7,1,SEC_12V,60.050,62.500,1.524,1.524,0.0,12,0.900x0.900\nR7,2,FB_SENSE,65.950,62.500,1.524,1.524,0.0,12,0.900x0.900\nR8,2,SEC_GND,84.753,62.500,0.806,0.864,0.0,1,\nR8,1,FB_SENSE,83.247,62.500,0.806,0.864,0.0,1,\nU4,1,FB_SENSE,70.000,61.550,1.000,0.650,0.0,1,\nU4,2,LED_K,70.000,63.450,1.000,0.650,0.0,1,\nU4,3,SEC_GND,68.000,62.500,1.000,0.650,0.0,1,\nR9,2,LED_A,74.000,62.500,1.133,1.377,0.0,1,\nR9,1,SEC_12V,72.000,62.500,1.133,1.377,0.0,1,\nU5,1,LED_A,33.350,63.270,1.500,2.000,90.0,1,\nU5,2,LED_K,33.350,60.730,1.500,2.000,90.0,1,\nU5,3,PGND,42.650,60.730,1.500,2.000,90.0,1,\nU5,4,COMP,42.650,63.270,1.500,2.000,90.0,1,\nR3,2,CLAMP_B,126.753,67.000,0.806,0.864,0.0,1,\nR3,1,CLAMP,125.247,67.000,0.806,0.864,0.0,1,\nR15,2,HVDC,130.253,67.000,0.806,0.864,0.0,1,\nR15,1,CLAMP_B,128.747,67.000,0.806,0.864,0.0,1,\nC5,2,HVDC,123.250,67.000,1.800,1.800,0.0,12,1.000x1.000\nC5,1,CLAMP,115.750,67.000,1.800,1.800,0.0,12,1.000x1.000\nD1,1,CLAMP,104.650,67.000,1.800,1.800,0.0,12,1.000x1.000\nD1,2,SW,113.350,67.000,1.800,1.800,0.0,12,1.000x1.000\nR4,2,CS_FILT,207.253,68.000,0.806,0.864,0.0,1,\nR4,1,SRC,205.747,68.000,0.806,0.864,0.0,1,\nC6,2,PGND,203.700,68.000,0.800,0.900,0.0,1,\nC6,1,CS_FILT,202.300,68.000,0.800,0.900,0.0,1,\nR10,2,PGND,11.253,138.000,0.806,0.864,0.0,1,\nR10,1,VFB_NF,9.747,138.000,0.806,0.864,0.0,1,\nC10,2,PGND,7.700,138.000,0.800,0.900,0.0,1,\nC10,1,COMP,6.300,138.000,0.800,0.900,0.0,1,\n",
+          "stderr": ""
+        },
+        "render": {
+          "rc": 0,
+          "elapsedS": 0.1083,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\logs\\flyback__pages_erc__render.png  第 1 页  2380x1690 px  62 ms\n",
+          "stderr": ""
+        }
+      },
+      "renderPngs": [
+        "docs\\verification\\ref-calib-1226\\renders\\flyback__pages_erc__flyback__pages_erc__render.png"
+      ],
+      "measureSummary": {
+        "pageCount": 1,
+        "partCountSum": 19,
+        "partitionExactGlobal": true,
+        "exactElectricalNets": "16/16",
+        "exactCopperOnlyNets": 4,
+        "shortedNetPairsCount": 0,
+        "expectedPinCount": 44,
+        "unmentionedPinCount": 2,
+        "unmentionedPinsTiedToMentionedNet": 0,
+        "s22PassOverScope": "40/44",
+        "allNegativeControlsCaught": true,
+        "hiddenDesignatorSum": 0,
+        "designatorValueSameRowSum": 6,
+        "crossNetStrictCrossings": 0,
+        "wireBodyInteriorIntersections": 0,
+        "textTextEstimatedOverlapCount": 9,
+        "minBlockRectGap": 20.0,
+        "blockRectPairsUnder100": 4,
+        "titleBlockViolationsSum": 0,
+        "checkSchVsPcbDiffCount": 0,
+        "checkNetConflictsCount": 0,
+        "ercWarnings": 3,
+        "ercErrors": 0,
+        "ercFatals": 0
+      }
+    },
+    {
+      "case": "flyback",
+      "arm": "pages_nodrc",
+      "desc": "pages with --no-drc",
+      "blockMode": "islands",
+      "blocks": [
+        {
+          "name": "power_stage",
+          "title": "bridge: power_stage",
+          "parts": [
+            "T1",
+            "Q1",
+            "R5",
+            "D3",
+            "C11",
+            "C13",
+            "R7",
+            "R8",
+            "R9",
+            "U4",
+            "U5"
+          ]
+        },
+        {
+          "name": "clamp",
+          "title": "primary: clamp",
+          "parts": [
+            "C5",
+            "R3",
+            "R15",
+            "D1"
+          ]
+        },
+        {
+          "name": "sense",
+          "title": "control: sense",
+          "parts": [
+            "R4",
+            "C6"
+          ]
+        },
+        {
+          "name": "compensation",
+          "title": "control: compensation",
+          "parts": [
+            "C10",
+            "R10"
+          ]
+        }
+      ],
+      "tomlPathLocal": ".tmp_ref_calib\\toml\\flyback__pages_nodrc.toml",
+      "tomlSha256": "884b2125ed2777b9c933cca3ad7ef1fff86d94fbaf223304a6590f738c73ebec",
+      "libDir": "E:\\boardwise\\.tmp_ref_calib\\lib",
+      "genCommand": [
+        "D:\\dsh\\pcbclitool-re\\tool\\easyedatool\\bin\\easyedatool.exe",
+        "gen",
+        "E:\\boardwise\\.tmp_ref_calib\\toml\\flyback__pages_nodrc.toml",
+        "--out",
+        "E:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\pages_nodrc",
+        "--no-pour",
+        "--no-drc"
+      ],
+      "genReturncode": 0,
+      "genElapsedS": 0.0842,
+      "genStdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\pages_nodrc：器件 19，符号 21，封装 21，网络 16，原理图连线 48，位号藏起 0（用时 45 ms）\n原理图 1 页：出图框 0，压标题栏 0，重叠 4\n  第 1 页 Q1 的值 压到 网络标签 SRC\n  第 1 页 Q1 的值 压到 R5\n  第 1 页 导线穿过 Q1 的值\n  第 1 页 C6 的值 压到 PGND 标志\n  CalFlyback.eprj3\n  sch/Schematic1/Schematic1.ecfg\n  sch/Schematic1/Schematic1.evar\n  sch/Schematic1/P1.esch2\n  pcb/PCB1.epcb2\n",
+      "genStderr": "",
+      "subcommands": {
+        "check": {
+          "rc": 0,
+          "elapsedS": 0.0662,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\pages_nodrc\\pcb\\PCB1.epcb2\nE:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\pages_nodrc\\sch\\Schematic1\\P1.esch2\n工程文件  没问题（换行、编码、记录格式、索引版本号）\n摆放    器件 19：重叠 0，伸出板外 0\n布局    转个方向飞线短得多 5，放远了（离要连的焊盘远）3（按飞线算，提示）\n  方向 C11 再转 180°：飞线 51.6 → 37.8 mm（交叉一次算 1 mm）\n  方向 U5 再转 180°：飞线 36.8 → 27.4 mm（交叉一次算 1 mm）\n  方向 D3 再转 180°：飞线 47.8 → 39.2 mm（交叉一次算 1 mm）\n  方向 U4 再转 180°：飞线 50.6 → 44.6 mm（交叉一次算 1 mm）\n  方向 R10 再转 180°：飞线 3.6 → 2.0 mm（交叉一次算 1 mm）\n  放远 R5：连 U5.3 / Q1.3，飞线 68.1 mm，放到 (46.5, 61.4) 附近约 6.2 mm\n  放远 R8：连 C13.2 / U4.1，飞线 20.3 mm，放到 (73.9, 62.0) 附近约 6.3 mm\n  放远 R15：连 C5.2 / R3.2，飞线 9.0 mm，放到 (125.0, 67.0) 附近约 2.0 mm\n原理图  1 页：没接到引脚的导线 0，两个网络名连在一起 0，引脚或符号贴着却没接导线 0，只接了一个引脚的网络 2（提示）\n  提示 GATE 只接了 Q1.1\n  提示 VFB_NF 只接了 R10.1\n网表    原理图 44 个引脚接了网络，PCB 44 个焊盘有网络：逐脚差异 0（用时 8 ms）\n全部通过\n",
+          "stderr": ""
+        },
+        "erc": {
+          "rc": 1,
+          "elapsedS": 0.0471,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\pages_nodrc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 19，网络 16：致命错误 0、错误 0、警告 3、提示 0（照嘉立创原理图 DRC 的规则和默认级别；引脚类型冲突没查，--pins 打开；用时 7 ms）\n警告  单引脚导线（SHOWDANDLING）2 条，2 个对象\n  [P1] 导线 VFB_NF 是单网络，仅连接了一个元件引脚\n  [P1] 导线 GATE 是单网络，仅连接了一个元件引脚\n警告  引脚悬空（CHECKFLOATPIN）1 条，2 个对象\n  [P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：T1.2、T1.5\n有 3 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "erc_pins": {
+          "rc": 1,
+          "elapsedS": 0.0875,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\pages_nodrc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 19，网络 16：致命错误 0、错误 0、警告 20、提示 0（照嘉立创原理图 DRC 的规则和默认级别，查了引脚类型冲突；用时 9 ms）\n警告  单引脚导线（SHOWDANDLING）2 条，2 个对象\n  [P1] 导线 VFB_NF 是单网络，仅连接了一个元件引脚\n  [P1] 导线 GATE 是单网络，仅连接了一个元件引脚\n警告  引脚悬空（CHECKFLOATPIN）1 条，2 个对象\n  [P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：T1.2、T1.5\n警告  引脚类型冲突（PINTYPE）17 条，52 个对象\n  [P1] 网络 SEC_GND 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：C11.2、C13.2、U4.3、T1.6，IN：R8.2\n  [P1] 网络 SEC_GND 上有 Undefined 类型的引脚接在一起：C11.2、C13.2、U4.3、T1.6\n  [P1] 网络 COMP 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U5.4，IN：C10.1\n  [P1] 网络 PGND 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U5.3，IN：R5.2、C6.2、R10.2、C10.2\n  [P1] 网络 LED_K 上有 Undefined 类型的引脚接在一起：U4.2、U5.2\n  [P1] 网络 CLAMP 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：C5.1、D1.1，IN：R3.1\n  [P1] 网络 CLAMP 上有 Undefined 类型的引脚接在一起：C5.1、D1.1\n  [P1] 网络 HVDC 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：T1.1、C5.2，IN：R15.2\n  [P1] 网络 HVDC 上有 Undefined 类型的引脚接在一起：T1.1、C5.2\n  [P1] 网络 SEC_12V 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：C11.1、D3.1、C13.1、R7.1，IN：R9.1\n  [P1] 网络 SEC_12V 上有 Undefined 类型的引脚接在一起：C11.1、D3.1、C13.1、R7.1\n  [P1] 网络 SEC_SW 上有 Undefined 类型的引脚接在一起：D3.2、T1.4\n  [P1] 网络 SW 上有 Undefined 类型的引脚接在一起：T1.3、Q1.2、D1.2\n  [P1] 网络 LED_A 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U5.1，IN：R9.2\n  [P1] 网络 FB_SENSE 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U4.1、R7.2，IN：R8.1\n  [P1] 网络 FB_SENSE 上有 Undefined 类型的引脚接在一起：U4.1、R7.2\n  [P1] 网络 SRC 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：Q1.3，IN：R5.1、R4.1\n有 20 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "hookup": {
+          "rc": 0,
+          "elapsedS": 0.0548,
+          "stdout": "接法检查（照元件库里芯片的接法规则，规则按数据手册写）：元件库 E:\\boardwise\\.tmp_ref_calib\\lib（环境变量 EASYEDATOOL_LIB），写了规则的芯片 0 种（）；工程里对上 0 颗（用时 12 ms）\n工程里没有元件库写了规则的芯片\n",
+          "stderr": ""
+        },
+        "pads": {
+          "rc": 0,
+          "elapsedS": 0.0504,
+          "stdout": "part,num,net,x,y,w,h,rot,layer,drill\nT1,6,SEC_GND,9.190,66.810,1.600,1.600,0.0,12,1.000x1.000\nT1,5,,13.000,66.810,1.600,1.600,0.0,12,1.000x1.000\nT1,4,SEC_SW,16.810,66.810,1.600,1.600,0.0,12,1.000x1.000\nT1,1,HVDC,9.190,59.190,1.600,1.600,0.0,12,1.000x1.000\nT1,2,,13.000,59.190,1.600,1.600,0.0,12,1.000x1.000\nT1,3,SW,16.810,59.190,1.600,1.600,0.0,12,1.000x1.000\nQ1,2,SW,48.000,62.000,1.600,2.000,0.0,12,1.200x1.200\nQ1,3,SRC,50.300,62.000,1.600,2.000,0.0,12,1.200x1.200\nQ1,1,GATE,45.700,62.000,1.600,2.000,0.0,12,1.200x1.200\nR5,2,PGND,81.253,62.500,0.806,0.864,0.0,1,\nR5,1,SRC,79.747,62.500,0.806,0.864,0.0,1,\nD3,1,SEC_12V,53.350,62.500,2.000,2.000,180.0,1,\nD3,2,SEC_SW,57.650,62.500,2.000,2.000,180.0,1,\nC11,2,SEC_GND,30.000,62.500,4.000,1.600,0.0,1,\nC11,1,SEC_12V,23.000,62.500,4.000,1.600,0.0,1,\nC13,2,SEC_GND,77.700,62.500,0.800,0.900,0.0,1,\nC13,1,SEC_12V,76.300,62.500,0.800,0.900,0.0,1,\nR7,1,SEC_12V,60.050,62.500,1.524,1.524,0.0,12,0.900x0.900\nR7,2,FB_SENSE,65.950,62.500,1.524,1.524,0.0,12,0.900x0.900\nR8,2,SEC_GND,84.753,62.500,0.806,0.864,0.0,1,\nR8,1,FB_SENSE,83.247,62.500,0.806,0.864,0.0,1,\nU4,1,FB_SENSE,70.000,61.550,1.000,0.650,0.0,1,\nU4,2,LED_K,70.000,63.450,1.000,0.650,0.0,1,\nU4,3,SEC_GND,68.000,62.500,1.000,0.650,0.0,1,\nR9,2,LED_A,74.000,62.500,1.133,1.377,0.0,1,\nR9,1,SEC_12V,72.000,62.500,1.133,1.377,0.0,1,\nU5,1,LED_A,33.350,63.270,1.500,2.000,90.0,1,\nU5,2,LED_K,33.350,60.730,1.500,2.000,90.0,1,\nU5,3,PGND,42.650,60.730,1.500,2.000,90.0,1,\nU5,4,COMP,42.650,63.270,1.500,2.000,90.0,1,\nR3,2,CLAMP_B,126.753,67.000,0.806,0.864,0.0,1,\nR3,1,CLAMP,125.247,67.000,0.806,0.864,0.0,1,\nR15,2,HVDC,130.253,67.000,0.806,0.864,0.0,1,\nR15,1,CLAMP_B,128.747,67.000,0.806,0.864,0.0,1,\nC5,2,HVDC,123.250,67.000,1.800,1.800,0.0,12,1.000x1.000\nC5,1,CLAMP,115.750,67.000,1.800,1.800,0.0,12,1.000x1.000\nD1,1,CLAMP,104.650,67.000,1.800,1.800,0.0,12,1.000x1.000\nD1,2,SW,113.350,67.000,1.800,1.800,0.0,12,1.000x1.000\nR4,2,CS_FILT,207.253,68.000,0.806,0.864,0.0,1,\nR4,1,SRC,205.747,68.000,0.806,0.864,0.0,1,\nC6,2,PGND,203.700,68.000,0.800,0.900,0.0,1,\nC6,1,CS_FILT,202.300,68.000,0.800,0.900,0.0,1,\nR10,2,PGND,11.253,138.000,0.806,0.864,0.0,1,\nR10,1,VFB_NF,9.747,138.000,0.806,0.864,0.0,1,\nC10,2,PGND,7.700,138.000,0.800,0.900,0.0,1,\nC10,1,COMP,6.300,138.000,0.800,0.900,0.0,1,\n",
+          "stderr": ""
+        },
+        "render": {
+          "rc": 0,
+          "elapsedS": 0.1063,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\logs\\flyback__pages_nodrc__render.png  第 1 页  2380x1690 px  60 ms\n",
+          "stderr": ""
+        }
+      },
+      "renderPngs": [
+        "docs\\verification\\ref-calib-1226\\renders\\flyback__pages_nodrc__flyback__pages_nodrc__render.png"
+      ],
+      "measureSummary": {
+        "pageCount": 1,
+        "partCountSum": 19,
+        "partitionExactGlobal": true,
+        "exactElectricalNets": "16/16",
+        "exactCopperOnlyNets": 4,
+        "shortedNetPairsCount": 0,
+        "expectedPinCount": 44,
+        "unmentionedPinCount": 2,
+        "unmentionedPinsTiedToMentionedNet": 0,
+        "s22PassOverScope": "40/44",
+        "allNegativeControlsCaught": true,
+        "hiddenDesignatorSum": 0,
+        "designatorValueSameRowSum": 6,
+        "crossNetStrictCrossings": 0,
+        "wireBodyInteriorIntersections": 0,
+        "textTextEstimatedOverlapCount": 9,
+        "minBlockRectGap": 20.0,
+        "blockRectPairsUnder100": 4,
+        "titleBlockViolationsSum": 0,
+        "checkSchVsPcbDiffCount": 0,
+        "checkNetConflictsCount": 0,
+        "ercWarnings": 3,
+        "ercErrors": 0,
+        "ercFatals": 0
+      }
+    },
+    {
+      "case": "flyback",
+      "arm": "buildpy_erc",
+      "desc": "build.py layout with ERC on",
+      "blockMode": "islands",
+      "blocks": [
+        {
+          "name": "power_stage",
+          "title": "bridge: power_stage",
+          "parts": [
+            "T1",
+            "Q1",
+            "R5",
+            "D3",
+            "C11",
+            "C13",
+            "R7",
+            "R8",
+            "R9",
+            "U4",
+            "U5"
+          ]
+        },
+        {
+          "name": "clamp",
+          "title": "primary: clamp",
+          "parts": [
+            "C5",
+            "R3",
+            "R15",
+            "D1"
+          ]
+        },
+        {
+          "name": "sense",
+          "title": "control: sense",
+          "parts": [
+            "R4",
+            "C6"
+          ]
+        },
+        {
+          "name": "compensation",
+          "title": "control: compensation",
+          "parts": [
+            "C10",
+            "R10"
+          ]
+        }
+      ],
+      "tomlPathLocal": ".tmp_ref_calib\\toml\\flyback__buildpy_erc.toml",
+      "tomlSha256": "884b2125ed2777b9c933cca3ad7ef1fff86d94fbaf223304a6590f738c73ebec",
+      "libDir": "E:\\boardwise\\.tmp_ref_calib\\lib",
+      "genCommand": [
+        "D:\\dsh\\pcbclitool-re\\tool\\easyedatool\\bin\\easyedatool.exe",
+        "gen",
+        "E:\\boardwise\\.tmp_ref_calib\\toml\\flyback__buildpy_erc.toml",
+        "--out",
+        "E:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\buildpy_erc",
+        "--no-pour",
+        "--layout",
+        "build.py"
+      ],
+      "genReturncode": 0,
+      "genElapsedS": 0.0942,
+      "genStdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\buildpy_erc：器件 19，符号 21，封装 21，网络 16，原理图连线 44，位号藏起 0（用时 37 ms）\n原理图 1 页（build.py 排版，不做版面检查）\n  CalFlyback.eprj3\n  sch/Schematic1/Schematic1.ecfg\n  sch/Schematic1/Schematic1.evar\n  sch/Schematic1/P1.esch2\n  pcb/PCB1.epcb2\n自动 DRC（0.0 s，--no-drc 关掉；细看 easyedatool drc）：没连上 42，飞线交叉 29 处；焊盘散热收工检查：已查 44 个焊盘，待处理 0 处，有理由保留 0 处\n  CLAMP R3.1 没连上，飞线到 C5.1 (115.75, 67.00)\n  CLAMP C5.1 没连上，飞线到 R3.1 (125.25, 67.00)\n  CLAMP D1.1 没连上，飞线到 C5.1 (115.75, 67.00)\n  CLAMP_B R3.2 没连上，飞线到 R15.1 (128.75, 67.00)\n  CLAMP_B R15.1 没连上，飞线到 R3.2 (126.75, 67.00)\n  COMP U5.4 没连上，飞线到 C10.1 (6.30, 138.00)\n  COMP C10.1 没连上，飞线到 U5.4 (42.65, 63.27)\n  CS_FILT R4.2 没连上，飞线到 C6.1 (202.30, 68.00)\n  CS_FILT C6.1 没连上，飞线到 R4.2 (207.25, 68.00)\n  FB_SENSE R7.2 没连上，飞线到 U4.1 (70.00, 61.55)\n  ……还有 32 条\n自动 ERC（11 ms，--no-drc 关掉；细看 easyedatool erc）：致命错误 0、错误 0、警告 21、提示 0（单引脚导线 2 条 2 个，超出图纸 18 条 18 个，引脚悬空 1 条 2 个）\n  警告 单引脚导线：[P1] 导线 GATE 是单网络，仅连接了一个元件引脚\n  警告 单引脚导线：[P1] 导线 VFB_NF 是单网络，仅连接了一个元件引脚\n  警告 超出图纸：[P1] 网络图元超出图纸外：R3\n  警告 超出图纸：[P1] 网络图元超出图纸外：R15\n  警告 超出图纸：[P1] 网络图元超出图纸外：C5\n  警告 超出图纸：[P1] 网络图元超出图纸外：D1\n  警告 超出图纸：[P1] 网络图元超出图纸外：R4\n  警告 超出图纸：[P1] 网络图元超出图纸外：C6\n  ……还有 13 条\n",
+      "genStderr": "",
+      "subcommands": {
+        "check": {
+          "rc": 1,
+          "elapsedS": 0.0643,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\buildpy_erc\\pcb\\PCB1.epcb2\nE:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\buildpy_erc\\sch\\Schematic1\\P1.esch2\n工程文件  没问题（换行、编码、记录格式、索引版本号）\n摆放    器件 19：重叠 0，伸出板外 0\n布局    转个方向飞线短得多 5，放远了（离要连的焊盘远）3（按飞线算，提示）\n  方向 C11 再转 180°：飞线 51.6 → 37.8 mm（交叉一次算 1 mm）\n  方向 U5 再转 180°：飞线 36.8 → 27.4 mm（交叉一次算 1 mm）\n  方向 D3 再转 180°：飞线 47.8 → 39.2 mm（交叉一次算 1 mm）\n  方向 U4 再转 180°：飞线 50.6 → 44.6 mm（交叉一次算 1 mm）\n  方向 R10 再转 180°：飞线 3.6 → 2.0 mm（交叉一次算 1 mm）\n  放远 R5：连 U5.3 / Q1.3，飞线 68.1 mm，放到 (46.5, 61.4) 附近约 6.2 mm\n  放远 R8：连 C13.2 / U4.1，飞线 20.3 mm，放到 (73.9, 62.0) 附近约 6.3 mm\n  放远 R15：连 C5.2 / R3.2，飞线 9.0 mm，放到 (125.0, 67.0) 附近约 2.0 mm\n原理图  1 页：没接到引脚的导线 0，两个网络名连在一起 1，引脚或符号贴着却没接导线 0，只接了一个引脚的网络 2（提示）\n  SEC_12V / SW 连成了一个网络（C11.1）\n  提示 GATE 只接了 Q1.1\n  提示 VFB_NF 只接了 R10.1\n网表    原理图 44 个引脚接了网络，PCB 44 个焊盘有网络：逐脚差异 3（用时 7 ms）\n  D1.2  原理图 SEC_12V  PCB SW\n  Q1.2  原理图 SEC_12V  PCB SW\n  T1.3  原理图 SEC_12V  PCB SW\n有 4 处问题\n",
+          "stderr": ""
+        },
+        "erc": {
+          "rc": 1,
+          "elapsedS": 0.0467,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\buildpy_erc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 19，网络 16：致命错误 0、错误 0、警告 21、提示 0（照嘉立创原理图 DRC 的规则和默认级别；引脚类型冲突没查，--pins 打开；用时 7 ms）\n警告  单引脚导线（SHOWDANDLING）2 条，2 个对象\n  [P1] 导线 GATE 是单网络，仅连接了一个元件引脚\n  [P1] 导线 VFB_NF 是单网络，仅连接了一个元件引脚\n警告  超出图纸（OBJECTOUTSIDESHEET）18 条，18 个对象\n  [P1] 网络图元超出图纸外：R3\n  [P1] 网络图元超出图纸外：R15\n  [P1] 网络图元超出图纸外：C5\n  [P1] 网络图元超出图纸外：D1\n  [P1] 网络图元超出图纸外：R4\n  [P1] 网络图元超出图纸外：C6\n  [P1] 网络图元超出图纸外：CS_FILT\n  [P1] 网络图元超出图纸外：CLAMP\n  [P1] 网络图元超出图纸外：CS_FILT\n  [P1] 网络图元超出图纸外：SW\n  [P1] 网络图元超出图纸外：CLAMP\n  [P1] 网络图元超出图纸外：SRC\n  [P1] 网络图元超出图纸外：PGND\n  [P1] 网络图元超出图纸外：CLAMP\n  [P1] 网络图元超出图纸外：HVDC\n  [P1] 网络图元超出图纸外：HVDC\n  [P1] 网络图元超出图纸外：CLAMP_B\n  [P1] 网络图元超出图纸外：CLAMP_B\n警告  引脚悬空（CHECKFLOATPIN）1 条，2 个对象\n  [P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：T1.2、T1.5\n有 21 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "erc_pins": {
+          "rc": 1,
+          "elapsedS": 0.0446,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\buildpy_erc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 19，网络 16：致命错误 0、错误 0、警告 38、提示 0（照嘉立创原理图 DRC 的规则和默认级别，查了引脚类型冲突；用时 6 ms）\n警告  单引脚导线（SHOWDANDLING）2 条，2 个对象\n  [P1] 导线 GATE 是单网络，仅连接了一个元件引脚\n  [P1] 导线 VFB_NF 是单网络，仅连接了一个元件引脚\n警告  超出图纸（OBJECTOUTSIDESHEET）18 条，18 个对象\n  [P1] 网络图元超出图纸外：R3\n  [P1] 网络图元超出图纸外：R15\n  [P1] 网络图元超出图纸外：C5\n  [P1] 网络图元超出图纸外：D1\n  [P1] 网络图元超出图纸外：R4\n  [P1] 网络图元超出图纸外：C6\n  [P1] 网络图元超出图纸外：CS_FILT\n  [P1] 网络图元超出图纸外：CLAMP\n  [P1] 网络图元超出图纸外：CS_FILT\n  [P1] 网络图元超出图纸外：SW\n  [P1] 网络图元超出图纸外：CLAMP\n  [P1] 网络图元超出图纸外：SRC\n  [P1] 网络图元超出图纸外：PGND\n  [P1] 网络图元超出图纸外：CLAMP\n  [P1] 网络图元超出图纸外：HVDC\n  [P1] 网络图元超出图纸外：HVDC\n  [P1] 网络图元超出图纸外：CLAMP_B\n  [P1] 网络图元超出图纸外：CLAMP_B\n警告  引脚悬空（CHECKFLOATPIN）1 条，2 个对象\n  [P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：T1.2、T1.5\n警告  引脚类型冲突（PINTYPE）17 条，52 个对象\n  [P1] 网络 COMP 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U5.4，IN：C10.1\n  [P1] 网络 SRC 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：Q1.3，IN：R5.1、R4.1\n  [P1] 网络 FB_SENSE 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U4.1、R7.2，IN：R8.1\n  [P1] 网络 FB_SENSE 上有 Undefined 类型的引脚接在一起：U4.1、R7.2\n  [P1] 网络 CLAMP 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：C5.1、D1.1，IN：R3.1\n  [P1] 网络 CLAMP 上有 Undefined 类型的引脚接在一起：C5.1、D1.1\n  [P1] 网络 LED_K 上有 Undefined 类型的引脚接在一起：U4.2、U5.2\n  [P1] 网络 SEC_12V 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：C11.1、D3.1、C13.1、R7.1，IN：R9.1\n  [P1] 网络 SEC_12V 上有 Undefined 类型的引脚接在一起：C11.1、D3.1、C13.1、R7.1\n  [P1] 网络 SW 上有 Undefined 类型的引脚接在一起：Q1.2、T1.3、D1.2\n  [P1] 网络 SEC_GND 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：C11.2、U4.3、T1.6、C13.2，IN：R8.2\n  [P1] 网络 SEC_GND 上有 Undefined 类型的引脚接在一起：C11.2、U4.3、T1.6、C13.2\n  [P1] 网络 PGND 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U5.3，IN：R5.2、C6.2、R10.2、C10.2\n  [P1] 网络 LED_A 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U5.1，IN：R9.2\n  [P1] 网络 SEC_SW 上有 Undefined 类型的引脚接在一起：T1.4、D3.2\n  [P1] 网络 HVDC 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：T1.1、C5.2，IN：R15.2\n  [P1] 网络 HVDC 上有 Undefined 类型的引脚接在一起：T1.1、C5.2\n有 38 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "hookup": {
+          "rc": 0,
+          "elapsedS": 0.0504,
+          "stdout": "接法检查（照元件库里芯片的接法规则，规则按数据手册写）：元件库 E:\\boardwise\\.tmp_ref_calib\\lib（环境变量 EASYEDATOOL_LIB），写了规则的芯片 0 种（）；工程里对上 0 颗（用时 11 ms）\n工程里没有元件库写了规则的芯片\n",
+          "stderr": ""
+        },
+        "pads": {
+          "rc": 0,
+          "elapsedS": 0.0463,
+          "stdout": "part,num,net,x,y,w,h,rot,layer,drill\nT1,6,SEC_GND,9.190,66.810,1.600,1.600,0.0,12,1.000x1.000\nT1,5,,13.000,66.810,1.600,1.600,0.0,12,1.000x1.000\nT1,4,SEC_SW,16.810,66.810,1.600,1.600,0.0,12,1.000x1.000\nT1,1,HVDC,9.190,59.190,1.600,1.600,0.0,12,1.000x1.000\nT1,2,,13.000,59.190,1.600,1.600,0.0,12,1.000x1.000\nT1,3,SW,16.810,59.190,1.600,1.600,0.0,12,1.000x1.000\nQ1,2,SW,48.000,62.000,1.600,2.000,0.0,12,1.200x1.200\nQ1,3,SRC,50.300,62.000,1.600,2.000,0.0,12,1.200x1.200\nQ1,1,GATE,45.700,62.000,1.600,2.000,0.0,12,1.200x1.200\nR5,2,PGND,81.253,62.500,0.806,0.864,0.0,1,\nR5,1,SRC,79.747,62.500,0.806,0.864,0.0,1,\nD3,1,SEC_12V,53.350,62.500,2.000,2.000,180.0,1,\nD3,2,SEC_SW,57.650,62.500,2.000,2.000,180.0,1,\nC11,2,SEC_GND,30.000,62.500,4.000,1.600,0.0,1,\nC11,1,SEC_12V,23.000,62.500,4.000,1.600,0.0,1,\nC13,2,SEC_GND,77.700,62.500,0.800,0.900,0.0,1,\nC13,1,SEC_12V,76.300,62.500,0.800,0.900,0.0,1,\nR7,1,SEC_12V,60.050,62.500,1.524,1.524,0.0,12,0.900x0.900\nR7,2,FB_SENSE,65.950,62.500,1.524,1.524,0.0,12,0.900x0.900\nR8,2,SEC_GND,84.753,62.500,0.806,0.864,0.0,1,\nR8,1,FB_SENSE,83.247,62.500,0.806,0.864,0.0,1,\nU4,1,FB_SENSE,70.000,61.550,1.000,0.650,0.0,1,\nU4,2,LED_K,70.000,63.450,1.000,0.650,0.0,1,\nU4,3,SEC_GND,68.000,62.500,1.000,0.650,0.0,1,\nR9,2,LED_A,74.000,62.500,1.133,1.377,0.0,1,\nR9,1,SEC_12V,72.000,62.500,1.133,1.377,0.0,1,\nU5,1,LED_A,33.350,63.270,1.500,2.000,90.0,1,\nU5,2,LED_K,33.350,60.730,1.500,2.000,90.0,1,\nU5,3,PGND,42.650,60.730,1.500,2.000,90.0,1,\nU5,4,COMP,42.650,63.270,1.500,2.000,90.0,1,\nR3,2,CLAMP_B,126.753,67.000,0.806,0.864,0.0,1,\nR3,1,CLAMP,125.247,67.000,0.806,0.864,0.0,1,\nR15,2,HVDC,130.253,67.000,0.806,0.864,0.0,1,\nR15,1,CLAMP_B,128.747,67.000,0.806,0.864,0.0,1,\nC5,2,HVDC,123.250,67.000,1.800,1.800,0.0,12,1.000x1.000\nC5,1,CLAMP,115.750,67.000,1.800,1.800,0.0,12,1.000x1.000\nD1,1,CLAMP,104.650,67.000,1.800,1.800,0.0,12,1.000x1.000\nD1,2,SW,113.350,67.000,1.800,1.800,0.0,12,1.000x1.000\nR4,2,CS_FILT,207.253,68.000,0.806,0.864,0.0,1,\nR4,1,SRC,205.747,68.000,0.806,0.864,0.0,1,\nC6,2,PGND,203.700,68.000,0.800,0.900,0.0,1,\nC6,1,CS_FILT,202.300,68.000,0.800,0.900,0.0,1,\nR10,2,PGND,11.253,138.000,0.806,0.864,0.0,1,\nR10,1,VFB_NF,9.747,138.000,0.806,0.864,0.0,1,\nC10,2,PGND,7.700,138.000,0.800,0.900,0.0,1,\nC10,1,COMP,6.300,138.000,0.800,0.900,0.0,1,\n",
+          "stderr": ""
+        },
+        "render": {
+          "rc": 0,
+          "elapsedS": 0.1726,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\logs\\flyback__buildpy_erc__render.png  第 1 页  6722x1772 px  123 ms\n",
+          "stderr": ""
+        }
+      },
+      "renderPngs": [
+        "docs\\verification\\ref-calib-1226\\renders\\flyback__buildpy_erc__flyback__buildpy_erc__render.png"
+      ],
+      "measureSummary": {
+        "pageCount": 1,
+        "partCountSum": 19,
+        "partitionExactGlobal": false,
+        "exactElectricalNets": "14/16",
+        "exactCopperOnlyNets": 3,
+        "shortedNetPairsCount": 1,
+        "expectedPinCount": 44,
+        "unmentionedPinCount": 2,
+        "unmentionedPinsTiedToMentionedNet": 0,
+        "s22PassOverScope": "40/44",
+        "allNegativeControlsCaught": true,
+        "hiddenDesignatorSum": 0,
+        "designatorValueSameRowSum": 0,
+        "crossNetStrictCrossings": 0,
+        "wireBodyInteriorIntersections": 2,
+        "textTextEstimatedOverlapCount": 22,
+        "minBlockRectGap": 60.0,
+        "blockRectPairsUnder100": 3,
+        "titleBlockViolationsSum": 64,
+        "checkSchVsPcbDiffCount": 3,
+        "checkNetConflictsCount": 1,
+        "ercWarnings": 21,
+        "ercErrors": 0,
+        "ercFatals": 0
+      }
+    },
+    {
+      "case": "flyback",
+      "arm": "pages_1blk_erc",
+      "desc": "pages default, blocks from modules (single flyback module)",
+      "blockMode": "modules",
+      "blocks": [
+        {
+          "name": "flyback",
+          "title": "flyback: flyback",
+          "parts": [
+            "T1",
+            "Q1",
+            "R3",
+            "R15",
+            "C5",
+            "D1",
+            "R5",
+            "R4",
+            "C6",
+            "D3",
+            "C11",
+            "C13",
+            "R7",
+            "R8",
+            "U4",
+            "R9",
+            "U5",
+            "R10",
+            "C10"
+          ]
+        }
+      ],
+      "tomlPathLocal": ".tmp_ref_calib\\toml\\flyback__pages_1blk_erc.toml",
+      "tomlSha256": "e224d841d2048d767aecb30c3b8d7c7919db67c9b0646429668258be810cb3b0",
+      "libDir": "E:\\boardwise\\.tmp_ref_calib\\lib",
+      "genCommand": [
+        "D:\\dsh\\pcbclitool-re\\tool\\easyedatool\\bin\\easyedatool.exe",
+        "gen",
+        "E:\\boardwise\\.tmp_ref_calib\\toml\\flyback__pages_1blk_erc.toml",
+        "--out",
+        "E:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\pages_1blk_erc",
+        "--no-pour"
+      ],
+      "genReturncode": 0,
+      "genElapsedS": 0.0954,
+      "genStdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\pages_1blk_erc：器件 19，符号 21，封装 21，网络 16，原理图连线 47，位号藏起 0（用时 39 ms）\n原理图 1 页：出图框 0，压标题栏 0，重叠 3\n  Q1 右 侧的附件排不下，这一侧改用网络标签\n  第 1 页 Q1 的值 压到 网络标签 SRC\n  第 1 页 导线穿过 Q1 的值\n  第 1 页 C6 的值 压到 PGND 标志\n  CalFlyback.eprj3\n  sch/Schematic1/Schematic1.ecfg\n  sch/Schematic1/Schematic1.evar\n  sch/Schematic1/P1.esch2\n  pcb/PCB1.epcb2\n自动 DRC（0.0 s，--no-drc 关掉；细看 easyedatool drc）：没连上 42，飞线交叉 36 处；焊盘散热收工检查：已查 44 个焊盘，待处理 0 处，有理由保留 0 处\n  CLAMP R3.1 没连上，飞线到 D1.1 (45.15, 62.50)\n  CLAMP D1.1 没连上，飞线到 R3.1 (16.75, 54.00)\n  CLAMP C5.1 没连上，飞线到 D1.1 (45.15, 62.50)\n  CLAMP_B R3.2 没连上，飞线到 R15.1 (20.25, 54.00)\n  CLAMP_B R15.1 没连上，飞线到 R3.2 (18.25, 54.00)\n  COMP U5.4 没连上，飞线到 C10.1 (9.80, 54.00)\n  COMP C10.1 没连上，飞线到 U5.4 (42.65, 63.27)\n  CS_FILT R4.2 没连上，飞线到 C6.1 (6.30, 54.00)\n  CS_FILT C6.1 没连上，飞线到 R4.2 (25.25, 54.00)\n  FB_SENSE R7.2 没连上，飞线到 U4.1 (91.50, 61.55)\n  ……还有 32 条\n自动 ERC（10 ms，--no-drc 关掉；细看 easyedatool erc）：致命错误 0、错误 0、警告 3、提示 0（单引脚导线 2 条 2 个，引脚悬空 1 条 2 个）\n  警告 单引脚导线：[P1] 导线 GATE 是单网络，仅连接了一个元件引脚\n  警告 单引脚导线：[P1] 导线 VFB_NF 是单网络，仅连接了一个元件引脚\n  警告 引脚悬空：[P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：T1.2、T1.5\n",
+      "genStderr": "",
+      "subcommands": {
+        "check": {
+          "rc": 0,
+          "elapsedS": 0.0662,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\pages_1blk_erc\\pcb\\PCB1.epcb2\nE:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\pages_1blk_erc\\sch\\Schematic1\\P1.esch2\n工程文件  没问题（换行、编码、记录格式、索引版本号）\n摆放    器件 19：重叠 0，伸出板外 0\n布局    转个方向飞线短得多 4，放远了（离要连的焊盘远）1（按飞线算，提示）\n  方向 U5 再转 180°：飞线 58.2 → 48.9 mm（交叉一次算 1 mm）\n  方向 D3 再转 180°：飞线 69.2 → 60.6 mm（交叉一次算 1 mm）\n  方向 R4 再转 180°：飞线 22.5 → 19.4 mm（交叉一次算 1 mm）\n  方向 R10 再转 180°：飞线 7.0 → 5.5 mm（交叉一次算 1 mm）\n  放远 R10：连 R5.2，飞线 7.0 mm，放到 (28.8, 54.0) 附近约 1.0 mm\n原理图  1 页：没接到引脚的导线 0，两个网络名连在一起 0，引脚或符号贴着却没接导线 0，只接了一个引脚的网络 2（提示）\n  提示 GATE 只接了 Q1.1\n  提示 VFB_NF 只接了 R10.1\n网表    原理图 44 个引脚接了网络，PCB 44 个焊盘有网络：逐脚差异 0（用时 9 ms）\n全部通过\n",
+          "stderr": ""
+        },
+        "erc": {
+          "rc": 1,
+          "elapsedS": 0.045,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\pages_1blk_erc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 19，网络 16：致命错误 0、错误 0、警告 3、提示 0（照嘉立创原理图 DRC 的规则和默认级别；引脚类型冲突没查，--pins 打开；用时 8 ms）\n警告  单引脚导线（SHOWDANDLING）2 条，2 个对象\n  [P1] 导线 GATE 是单网络，仅连接了一个元件引脚\n  [P1] 导线 VFB_NF 是单网络，仅连接了一个元件引脚\n警告  引脚悬空（CHECKFLOATPIN）1 条，2 个对象\n  [P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：T1.2、T1.5\n有 3 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "erc_pins": {
+          "rc": 1,
+          "elapsedS": 0.0455,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\pages_1blk_erc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 19，网络 16：致命错误 0、错误 0、警告 20、提示 0（照嘉立创原理图 DRC 的规则和默认级别，查了引脚类型冲突；用时 9 ms）\n警告  单引脚导线（SHOWDANDLING）2 条，2 个对象\n  [P1] 导线 GATE 是单网络，仅连接了一个元件引脚\n  [P1] 导线 VFB_NF 是单网络，仅连接了一个元件引脚\n警告  引脚悬空（CHECKFLOATPIN）1 条，2 个对象\n  [P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：T1.2、T1.5\n警告  引脚类型冲突（PINTYPE）17 条，52 个对象\n  [P1] 网络 LED_K 上有 Undefined 类型的引脚接在一起：U5.2、U4.2\n  [P1] 网络 PGND 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U5.3，IN：C10.2、C6.2、R10.2、R5.2\n  [P1] 网络 HVDC 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：T1.1、C5.2，IN：R15.2\n  [P1] 网络 HVDC 上有 Undefined 类型的引脚接在一起：T1.1、C5.2\n  [P1] 网络 SEC_GND 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U4.3、C11.2、C13.2、T1.6，IN：R8.2\n  [P1] 网络 SEC_GND 上有 Undefined 类型的引脚接在一起：U4.3、C11.2、C13.2、T1.6\n  [P1] 网络 SW 上有 Undefined 类型的引脚接在一起：T1.3、Q1.2、D1.2\n  [P1] 网络 SEC_SW 上有 Undefined 类型的引脚接在一起：D3.2、T1.4\n  [P1] 网络 CLAMP 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：C5.1、D1.1，IN：R3.1\n  [P1] 网络 CLAMP 上有 Undefined 类型的引脚接在一起：C5.1、D1.1\n  [P1] 网络 SEC_12V 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：R7.1、C11.1、D3.1、C13.1，IN：R9.1\n  [P1] 网络 SEC_12V 上有 Undefined 类型的引脚接在一起：R7.1、C11.1、D3.1、C13.1\n  [P1] 网络 SRC 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：Q1.3，IN：R5.1、R4.1\n  [P1] 网络 FB_SENSE 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U4.1、R7.2，IN：R8.1\n  [P1] 网络 FB_SENSE 上有 Undefined 类型的引脚接在一起：U4.1、R7.2\n  [P1] 网络 LED_A 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U5.1，IN：R9.2\n  [P1] 网络 COMP 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U5.4，IN：C10.1\n有 20 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "hookup": {
+          "rc": 0,
+          "elapsedS": 0.0506,
+          "stdout": "接法检查（照元件库里芯片的接法规则，规则按数据手册写）：元件库 E:\\boardwise\\.tmp_ref_calib\\lib（环境变量 EASYEDATOOL_LIB），写了规则的芯片 0 种（）；工程里对上 0 颗（用时 12 ms）\n工程里没有元件库写了规则的芯片\n",
+          "stderr": ""
+        },
+        "pads": {
+          "rc": 0,
+          "elapsedS": 0.0452,
+          "stdout": "part,num,net,x,y,w,h,rot,layer,drill\nT1,6,SEC_GND,9.190,66.810,1.600,1.600,0.0,12,1.000x1.000\nT1,5,,13.000,66.810,1.600,1.600,0.0,12,1.000x1.000\nT1,4,SEC_SW,16.810,66.810,1.600,1.600,0.0,12,1.000x1.000\nT1,1,HVDC,9.190,59.190,1.600,1.600,0.0,12,1.000x1.000\nT1,2,,13.000,59.190,1.600,1.600,0.0,12,1.000x1.000\nT1,3,SW,16.810,59.190,1.600,1.600,0.0,12,1.000x1.000\nQ1,2,SW,69.500,62.000,1.600,2.000,0.0,12,1.200x1.200\nQ1,3,SRC,71.800,62.000,1.600,2.000,0.0,12,1.200x1.200\nQ1,1,GATE,67.200,62.000,1.600,2.000,0.0,12,1.200x1.200\nR3,2,CLAMP_B,18.253,54.000,0.806,0.864,0.0,1,\nR3,1,CLAMP,16.747,54.000,0.806,0.864,0.0,1,\nR15,2,HVDC,21.753,54.000,0.806,0.864,0.0,1,\nR15,1,CLAMP_B,20.247,54.000,0.806,0.864,0.0,1,\nC5,2,HVDC,63.750,62.500,1.800,1.800,0.0,12,1.000x1.000\nC5,1,CLAMP,56.250,62.500,1.800,1.800,0.0,12,1.000x1.000\nD1,1,CLAMP,45.150,62.500,1.800,1.800,0.0,12,1.000x1.000\nD1,2,SW,53.850,62.500,1.800,1.800,0.0,12,1.000x1.000\nR5,2,PGND,28.753,54.000,0.806,0.864,0.0,1,\nR5,1,SRC,27.247,54.000,0.806,0.864,0.0,1,\nR4,2,CS_FILT,25.253,54.000,0.806,0.864,0.0,1,\nR4,1,SRC,23.747,54.000,0.806,0.864,0.0,1,\nC6,2,PGND,7.700,54.000,0.800,0.900,0.0,1,\nC6,1,CS_FILT,6.300,54.000,0.800,0.900,0.0,1,\nD3,1,SEC_12V,74.850,62.500,2.000,2.000,180.0,1,\nD3,2,SEC_SW,79.150,62.500,2.000,2.000,180.0,1,\nC11,2,SEC_GND,30.000,62.500,4.000,1.600,0.0,1,\nC11,1,SEC_12V,23.000,62.500,4.000,1.600,0.0,1,\nC13,2,SEC_GND,14.700,54.000,0.800,0.900,0.0,1,\nC13,1,SEC_12V,13.300,54.000,0.800,0.900,0.0,1,\nR7,1,SEC_12V,81.550,62.500,1.524,1.524,0.0,12,0.900x0.900\nR7,2,FB_SENSE,87.450,62.500,1.524,1.524,0.0,12,0.900x0.900\nR8,2,SEC_GND,32.253,54.000,0.806,0.864,0.0,1,\nR8,1,FB_SENSE,30.747,54.000,0.806,0.864,0.0,1,\nU4,1,FB_SENSE,91.500,61.550,1.000,0.650,0.0,1,\nU4,2,LED_K,91.500,63.450,1.000,0.650,0.0,1,\nU4,3,SEC_GND,89.500,62.500,1.000,0.650,0.0,1,\nR9,2,LED_A,95.500,62.500,1.133,1.377,0.0,1,\nR9,1,SEC_12V,93.500,62.500,1.133,1.377,0.0,1,\nU5,1,LED_A,33.350,63.270,1.500,2.000,90.0,1,\nU5,2,LED_K,33.350,60.730,1.500,2.000,90.0,1,\nU5,3,PGND,42.650,60.730,1.500,2.000,90.0,1,\nU5,4,COMP,42.650,63.270,1.500,2.000,90.0,1,\nR10,2,PGND,35.753,54.000,0.806,0.864,0.0,1,\nR10,1,VFB_NF,34.247,54.000,0.806,0.864,0.0,1,\nC10,2,PGND,11.200,54.000,0.800,0.900,0.0,1,\nC10,1,COMP,9.800,54.000,0.800,0.900,0.0,1,\n",
+          "stderr": ""
+        },
+        "render": {
+          "rc": 0,
+          "elapsedS": 0.101,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\logs\\flyback__pages_1blk_erc__render.png  第 1 页  2380x1690 px  56 ms\n",
+          "stderr": ""
+        }
+      },
+      "renderPngs": [
+        "docs\\verification\\ref-calib-1226\\renders\\flyback__pages_1blk_erc__flyback__pages_1blk_erc__render.png"
+      ],
+      "measureSummary": {
+        "pageCount": 1,
+        "partCountSum": 19,
+        "partitionExactGlobal": true,
+        "exactElectricalNets": "16/16",
+        "exactCopperOnlyNets": 5,
+        "shortedNetPairsCount": 0,
+        "expectedPinCount": 44,
+        "unmentionedPinCount": 2,
+        "unmentionedPinsTiedToMentionedNet": 0,
+        "s22PassOverScope": "40/44",
+        "allNegativeControlsCaught": true,
+        "hiddenDesignatorSum": 0,
+        "designatorValueSameRowSum": 6,
+        "crossNetStrictCrossings": 0,
+        "wireBodyInteriorIntersections": 0,
+        "textTextEstimatedOverlapCount": 8,
+        "minBlockRectGap": null,
+        "blockRectPairsUnder100": 0,
+        "titleBlockViolationsSum": 0,
+        "checkSchVsPcbDiffCount": 0,
+        "checkNetConflictsCount": 0,
+        "ercWarnings": 3,
+        "ercErrors": 0,
+        "ercFatals": 0
+      }
+    },
+    {
+      "case": "flyback",
+      "arm": "pages_dq_erc",
+      "desc": "pages default, isolated lib_dq designator-prefix metadata control arm",
+      "blockMode": "islands_dq",
+      "blocks": [
+        {
+          "name": "power_stage",
+          "title": "bridge: power_stage",
+          "parts": [
+            "T1",
+            "Q1",
+            "R5",
+            "D3",
+            "C11",
+            "C13",
+            "R7",
+            "R8",
+            "R9",
+            "U4",
+            "U5"
+          ]
+        },
+        {
+          "name": "clamp",
+          "title": "primary: clamp",
+          "parts": [
+            "C5",
+            "R3",
+            "R15",
+            "D1"
+          ]
+        },
+        {
+          "name": "sense",
+          "title": "control: sense",
+          "parts": [
+            "R4",
+            "C6"
+          ]
+        },
+        {
+          "name": "compensation",
+          "title": "control: compensation",
+          "parts": [
+            "C10",
+            "R10"
+          ]
+        }
+      ],
+      "tomlPathLocal": ".tmp_ref_calib\\toml\\flyback__pages_dq_erc.toml",
+      "tomlSha256": "884b2125ed2777b9c933cca3ad7ef1fff86d94fbaf223304a6590f738c73ebec",
+      "libDir": "E:\\boardwise\\.tmp_ref_calib\\lib_dq",
+      "genCommand": [
+        "D:\\dsh\\pcbclitool-re\\tool\\easyedatool\\bin\\easyedatool.exe",
+        "gen",
+        "E:\\boardwise\\.tmp_ref_calib\\toml\\flyback__pages_dq_erc.toml",
+        "--out",
+        "E:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\pages_dq_erc",
+        "--no-pour"
+      ],
+      "genReturncode": 0,
+      "genElapsedS": 0.2949,
+      "genStdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\pages_dq_erc：器件 19，符号 21，封装 21，网络 16，原理图连线 52，位号藏起 0（用时 234 ms）\n原理图 1 页：出图框 0，压标题栏 0，重叠 3\n  第 1 页 Q1 的值 压到 网络标签 SRC\n  第 1 页 导线穿过 Q1 的值\n  第 1 页 C6 的值 压到 PGND 标志\n  CalFlyback.eprj3\n  sch/Schematic1/Schematic1.ecfg\n  sch/Schematic1/Schematic1.evar\n  sch/Schematic1/P1.esch2\n  pcb/PCB1.epcb2\n自动 DRC（0.0 s，--no-drc 关掉；细看 easyedatool drc）：没连上 42，飞线交叉 29 处；焊盘散热收工检查：已查 44 个焊盘，待处理 0 处，有理由保留 0 处\n  CLAMP R3.1 没连上，飞线到 C5.1 (115.75, 67.00)\n  CLAMP C5.1 没连上，飞线到 R3.1 (125.25, 67.00)\n  CLAMP D1.1 没连上，飞线到 C5.1 (115.75, 67.00)\n  CLAMP_B R3.2 没连上，飞线到 R15.1 (128.75, 67.00)\n  CLAMP_B R15.1 没连上，飞线到 R3.2 (126.75, 67.00)\n  COMP U5.4 没连上，飞线到 C10.1 (6.30, 138.00)\n  COMP C10.1 没连上，飞线到 U5.4 (42.65, 63.27)\n  CS_FILT R4.2 没连上，飞线到 C6.1 (202.30, 68.00)\n  CS_FILT C6.1 没连上，飞线到 R4.2 (207.25, 68.00)\n  FB_SENSE R7.2 没连上，飞线到 U4.1 (70.00, 61.55)\n  ……还有 32 条\n自动 ERC（13 ms，--no-drc 关掉；细看 easyedatool erc）：致命错误 0、错误 0、警告 3、提示 0（单引脚导线 2 条 2 个，引脚悬空 1 条 2 个）\n  警告 单引脚导线：[P1] 导线 GATE 是单网络，仅连接了一个元件引脚\n  警告 单引脚导线：[P1] 导线 VFB_NF 是单网络，仅连接了一个元件引脚\n  警告 引脚悬空：[P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：T1.2、T1.5\n",
+      "genStderr": "",
+      "subcommands": {
+        "check": {
+          "rc": 0,
+          "elapsedS": 0.0634,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\pages_dq_erc\\pcb\\PCB1.epcb2\nE:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\pages_dq_erc\\sch\\Schematic1\\P1.esch2\n工程文件  没问题（换行、编码、记录格式、索引版本号）\n摆放    器件 19：重叠 0，伸出板外 0\n布局    转个方向飞线短得多 5，放远了（离要连的焊盘远）3（按飞线算，提示）\n  方向 C11 再转 180°：飞线 51.6 → 37.8 mm（交叉一次算 1 mm）\n  方向 U5 再转 180°：飞线 36.8 → 27.4 mm（交叉一次算 1 mm）\n  方向 D3 再转 180°：飞线 47.8 → 39.2 mm（交叉一次算 1 mm）\n  方向 U4 再转 180°：飞线 50.6 → 44.6 mm（交叉一次算 1 mm）\n  方向 R10 再转 180°：飞线 3.6 → 2.0 mm（交叉一次算 1 mm）\n  放远 R5：连 U5.3 / Q1.3，飞线 68.1 mm，放到 (46.5, 61.4) 附近约 6.2 mm\n  放远 R8：连 C13.2 / U4.1，飞线 20.3 mm，放到 (73.9, 62.0) 附近约 6.3 mm\n  放远 R15：连 C5.2 / R3.2，飞线 9.0 mm，放到 (125.0, 67.0) 附近约 2.0 mm\n原理图  1 页：没接到引脚的导线 0，两个网络名连在一起 0，引脚或符号贴着却没接导线 0，只接了一个引脚的网络 2（提示）\n  提示 GATE 只接了 Q1.1\n  提示 VFB_NF 只接了 R10.1\n网表    原理图 44 个引脚接了网络，PCB 44 个焊盘有网络：逐脚差异 0（用时 8 ms）\n全部通过\n",
+          "stderr": ""
+        },
+        "erc": {
+          "rc": 1,
+          "elapsedS": 0.0488,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\pages_dq_erc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 19，网络 16：致命错误 0、错误 0、警告 3、提示 0（照嘉立创原理图 DRC 的规则和默认级别；引脚类型冲突没查，--pins 打开；用时 9 ms）\n警告  单引脚导线（SHOWDANDLING）2 条，2 个对象\n  [P1] 导线 GATE 是单网络，仅连接了一个元件引脚\n  [P1] 导线 VFB_NF 是单网络，仅连接了一个元件引脚\n警告  引脚悬空（CHECKFLOATPIN）1 条，2 个对象\n  [P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：T1.2、T1.5\n有 3 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "erc_pins": {
+          "rc": 1,
+          "elapsedS": 0.0485,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\runs\\flyback\\pages_dq_erc\\sch\\Schematic1\\P1.esch2\n原理图  1 页，器件 19，网络 16：致命错误 0、错误 0、警告 20、提示 0（照嘉立创原理图 DRC 的规则和默认级别，查了引脚类型冲突；用时 9 ms）\n警告  单引脚导线（SHOWDANDLING）2 条，2 个对象\n  [P1] 导线 GATE 是单网络，仅连接了一个元件引脚\n  [P1] 导线 VFB_NF 是单网络，仅连接了一个元件引脚\n警告  引脚悬空（CHECKFLOATPIN）1 条，2 个对象\n  [P1] 发现元件引脚悬空，建议放置非连接标识在引脚上：T1.2、T1.5\n警告  引脚类型冲突（PINTYPE）17 条，52 个对象\n  [P1] 网络 PGND 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U5.3，IN：R5.2、C6.2、R10.2、C10.2\n  [P1] 网络 SEC_GND 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：C11.2、T1.6、U4.3、C13.2，IN：R8.2\n  [P1] 网络 SEC_GND 上有 Undefined 类型的引脚接在一起：C11.2、T1.6、U4.3、C13.2\n  [P1] 网络 HVDC 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：T1.1、C5.2，IN：R15.2\n  [P1] 网络 HVDC 上有 Undefined 类型的引脚接在一起：T1.1、C5.2\n  [P1] 网络 LED_A 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U5.1，IN：R9.2\n  [P1] 网络 LED_K 上有 Undefined 类型的引脚接在一起：U4.2、U5.2\n  [P1] 网络 SRC 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：Q1.3，IN：R5.1、R4.1\n  [P1] 网络 COMP 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U5.4，IN：C10.1\n  [P1] 网络 SEC_12V 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：C11.1、D3.1、R7.1、C13.1，IN：R9.1\n  [P1] 网络 SEC_12V 上有 Undefined 类型的引脚接在一起：C11.1、D3.1、R7.1、C13.1\n  [P1] 网络 SW 上有 Undefined 类型的引脚接在一起：T1.3、Q1.2、D1.2\n  [P1] 网络 FB_SENSE 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：U4.1、R7.2，IN：R8.1\n  [P1] 网络 FB_SENSE 上有 Undefined 类型的引脚接在一起：U4.1、R7.2\n  [P1] 网络 CLAMP 上 Undefined 类型的引脚接了 IN 类型的引脚。Undefined：C5.1、D1.1，IN：R3.1\n  [P1] 网络 CLAMP 上有 Undefined 类型的引脚接在一起：C5.1、D1.1\n  [P1] 网络 SEC_SW 上有 Undefined 类型的引脚接在一起：T1.4、D3.2\n有 20 条要处理（致命错误、错误、警告）\n",
+          "stderr": ""
+        },
+        "hookup": {
+          "rc": 0,
+          "elapsedS": 0.0505,
+          "stdout": "接法检查（照元件库里芯片的接法规则，规则按数据手册写）：元件库 E:\\boardwise\\.tmp_ref_calib\\lib_dq（环境变量 EASYEDATOOL_LIB），写了规则的芯片 0 种（）；工程里对上 0 颗（用时 12 ms）\n工程里没有元件库写了规则的芯片\n",
+          "stderr": ""
+        },
+        "pads": {
+          "rc": 0,
+          "elapsedS": 0.0454,
+          "stdout": "part,num,net,x,y,w,h,rot,layer,drill\nT1,6,SEC_GND,9.190,66.810,1.600,1.600,0.0,12,1.000x1.000\nT1,5,,13.000,66.810,1.600,1.600,0.0,12,1.000x1.000\nT1,4,SEC_SW,16.810,66.810,1.600,1.600,0.0,12,1.000x1.000\nT1,1,HVDC,9.190,59.190,1.600,1.600,0.0,12,1.000x1.000\nT1,2,,13.000,59.190,1.600,1.600,0.0,12,1.000x1.000\nT1,3,SW,16.810,59.190,1.600,1.600,0.0,12,1.000x1.000\nQ1,2,SW,48.000,62.000,1.600,2.000,0.0,12,1.200x1.200\nQ1,3,SRC,50.300,62.000,1.600,2.000,0.0,12,1.200x1.200\nQ1,1,GATE,45.700,62.000,1.600,2.000,0.0,12,1.200x1.200\nR5,2,PGND,81.253,62.500,0.806,0.864,0.0,1,\nR5,1,SRC,79.747,62.500,0.806,0.864,0.0,1,\nD3,1,SEC_12V,53.350,62.500,2.000,2.000,180.0,1,\nD3,2,SEC_SW,57.650,62.500,2.000,2.000,180.0,1,\nC11,2,SEC_GND,30.000,62.500,4.000,1.600,0.0,1,\nC11,1,SEC_12V,23.000,62.500,4.000,1.600,0.0,1,\nC13,2,SEC_GND,77.700,62.500,0.800,0.900,0.0,1,\nC13,1,SEC_12V,76.300,62.500,0.800,0.900,0.0,1,\nR7,1,SEC_12V,60.050,62.500,1.524,1.524,0.0,12,0.900x0.900\nR7,2,FB_SENSE,65.950,62.500,1.524,1.524,0.0,12,0.900x0.900\nR8,2,SEC_GND,84.753,62.500,0.806,0.864,0.0,1,\nR8,1,FB_SENSE,83.247,62.500,0.806,0.864,0.0,1,\nU4,1,FB_SENSE,70.000,61.550,1.000,0.650,0.0,1,\nU4,2,LED_K,70.000,63.450,1.000,0.650,0.0,1,\nU4,3,SEC_GND,68.000,62.500,1.000,0.650,0.0,1,\nR9,2,LED_A,74.000,62.500,1.133,1.377,0.0,1,\nR9,1,SEC_12V,72.000,62.500,1.133,1.377,0.0,1,\nU5,1,LED_A,33.350,63.270,1.500,2.000,90.0,1,\nU5,2,LED_K,33.350,60.730,1.500,2.000,90.0,1,\nU5,3,PGND,42.650,60.730,1.500,2.000,90.0,1,\nU5,4,COMP,42.650,63.270,1.500,2.000,90.0,1,\nR3,2,CLAMP_B,126.753,67.000,0.806,0.864,0.0,1,\nR3,1,CLAMP,125.247,67.000,0.806,0.864,0.0,1,\nR15,2,HVDC,130.253,67.000,0.806,0.864,0.0,1,\nR15,1,CLAMP_B,128.747,67.000,0.806,0.864,0.0,1,\nC5,2,HVDC,123.250,67.000,1.800,1.800,0.0,12,1.000x1.000\nC5,1,CLAMP,115.750,67.000,1.800,1.800,0.0,12,1.000x1.000\nD1,1,CLAMP,104.650,67.000,1.800,1.800,0.0,12,1.000x1.000\nD1,2,SW,113.350,67.000,1.800,1.800,0.0,12,1.000x1.000\nR4,2,CS_FILT,207.253,68.000,0.806,0.864,0.0,1,\nR4,1,SRC,205.747,68.000,0.806,0.864,0.0,1,\nC6,2,PGND,203.700,68.000,0.800,0.900,0.0,1,\nC6,1,CS_FILT,202.300,68.000,0.800,0.900,0.0,1,\nR10,2,PGND,11.253,138.000,0.806,0.864,0.0,1,\nR10,1,VFB_NF,9.747,138.000,0.806,0.864,0.0,1,\nC10,2,PGND,7.700,138.000,0.800,0.900,0.0,1,\nC10,1,COMP,6.300,138.000,0.800,0.900,0.0,1,\n",
+          "stderr": ""
+        },
+        "render": {
+          "rc": 0,
+          "elapsedS": 0.0996,
+          "stdout": "E:\\boardwise\\.tmp_ref_calib\\logs\\flyback__pages_dq_erc__render.png  第 1 页  2380x1690 px  58 ms\n",
+          "stderr": ""
+        }
+      },
+      "renderPngs": [
+        "docs\\verification\\ref-calib-1226\\renders\\flyback__pages_dq_erc__flyback__pages_dq_erc__render.png"
+      ],
+      "measureSummary": {
+        "pageCount": 1,
+        "partCountSum": 19,
+        "partitionExactGlobal": true,
+        "exactElectricalNets": "16/16",
+        "exactCopperOnlyNets": 5,
+        "shortedNetPairsCount": 0,
+        "expectedPinCount": 44,
+        "unmentionedPinCount": 2,
+        "unmentionedPinsTiedToMentionedNet": 0,
+        "s22PassOverScope": "44/44",
+        "allNegativeControlsCaught": true,
+        "hiddenDesignatorSum": 0,
+        "designatorValueSameRowSum": 4,
+        "crossNetStrictCrossings": 0,
+        "wireBodyInteriorIntersections": 0,
+        "textTextEstimatedOverlapCount": 11,
+        "minBlockRectGap": 20.0,
+        "blockRectPairsUnder100": 4,
+        "titleBlockViolationsSum": 0,
+        "checkSchVsPcbDiffCount": 0,
+        "checkNetConflictsCount": 0,
+        "ercWarnings": 3,
+        "ercErrors": 0,
+        "ercFatals": 0
+      }
+    }
+  ],
+  "startedAt": 1798219881.7141535,
+  "finishedAt": 1798219890.550451
+}

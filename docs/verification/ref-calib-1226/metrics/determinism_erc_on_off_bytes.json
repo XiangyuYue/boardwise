@@ -1,0 +1,27 @@
+{
+  "ldo": {
+    "pagesErcSha256": "3b98c043e3e53da6d791cad96fce767a7c6d598d2043aa2929d55af058e87ae6",
+    "pagesNoDrcSha256": "3b98c043e3e53da6d791cad96fce767a7c6d598d2043aa2929d55af058e87ae6",
+    "byteIdenticalAcrossErcOnOff": true
+  },
+  "mcu": {
+    "pagesErcSha256": "3a27b1d43ff7e93fd4959523d95eac2808dffcfff6cc0223f2e83075e93de709",
+    "pagesNoDrcSha256": "3a27b1d43ff7e93fd4959523d95eac2808dffcfff6cc0223f2e83075e93de709",
+    "byteIdenticalAcrossErcOnOff": true
+  },
+  "opto_common": {
+    "pagesErcSha256": "48fb2c46609cbc876cd36e34de21109fe7efd4340fe8263988da6db11222b06e",
+    "pagesNoDrcSha256": "48fb2c46609cbc876cd36e34de21109fe7efd4340fe8263988da6db11222b06e",
+    "byteIdenticalAcrossErcOnOff": true
+  },
+  "opto_iso": {
+    "pagesErcSha256": "03c40358c0bbc6bcebd49afd2fd793b209fbe2812dca45d04e2b41f5efce8206",
+    "pagesNoDrcSha256": "03c40358c0bbc6bcebd49afd2fd793b209fbe2812dca45d04e2b41f5efce8206",
+    "byteIdenticalAcrossErcOnOff": true
+  },
+  "flyback": {
+    "pagesErcSha256": "40b70a8ab117a0e0077a3fef9f4220ab8b1dfd7259d73f02d36e94d66d31e673",
+    "pagesNoDrcSha256": "40b70a8ab117a0e0077a3fef9f4220ab8b1dfd7259d73f02d36e94d66d31e673",
+    "byteIdenticalAcrossErcOnOff": true
+  }
+}

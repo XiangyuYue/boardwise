@@ -1,0 +1,244 @@
+{
+  "ldo": {
+    "rc": 0,
+    "files": [
+      "cand1.layout.json",
+      "cand1.svg",
+      "compile_result.json"
+    ],
+    "summary": {
+      "ok": true,
+      "notes": [
+        "boardwise-drawcompiler/1: lattice 5 units; spacing ladder 1x, 1.5x, 2.2x",
+        "the two-dimensional seat round also found nothing: the same 6 variant(s) were walked with one row per sibling branch and refused again (first: net 'GND' has no room for a flag lead on C1.2 at (120, 605). The symbol's value row '10uF/16V' at (115, 600)-(145.995, 610) strictly encloses the pin tip. Every lead would start inside the text box. — and the name had nowhere to go either: )",
+        "no candidate from the 6 constructive variant(s) (a relation this pass cannot name), so the topology search was run: one optimisation over the whole drawing instead of a rung of the spacing ladder (052 sec.4's constructive model cannot trade one part's position against another's, and a pin-level relation needs exactly that)",
+        "1 legal candidate(s) from 8 variant(s) built; the gate was the independent readability checker, and the ranking compares its layers without summing them"
+      ],
+      "candidates_len": 1,
+      "topKeys": [
+        "command",
+        "ok",
+        "labelFallbacks",
+        "candidates",
+        "failures",
+        "failureRounds",
+        "categories",
+        "rejected",
+        "notes",
+        "previews",
+        "route",
+        "mode",
+        "provenance",
+        "delivery"
+      ],
+      "cand0_keys": [
+        "index",
+        "key",
+        "metrics",
+        "geometrySha256",
+        "provenanceSha256",
+        "verdict"
+      ]
+    },
+    "stdoutTail": "ings=1, min_text_gap=0, occupied_ratio=0.00723682, unaligned_part_pairs=5, whitespace_ratio=0.992763, wire_length=890 | 2f28c4741fb9…\n  note: boardwise-drawcompiler/1: lattice 5 units; spacing ladder 1x, 1.5x, 2.2x\n  note: the two-dimensional seat round also found nothing: the same 6 variant(s) were walked with one row per sibling branch and refused again (first: net 'GND' has no room for a flag lead on C1.2 at (120, 605). The symbol's value row '10uF/16V' at (115, 600)-(145.995, 610) strictly encloses the pin tip. Every lead would start inside the text box. — and the name had nowhere to go either: )\n  note: no candidate from the 6 constructive variant(s) (a relation this pass cannot name), so the topology search was run: one optimisation over the whole drawing instead of a rung of the spacing ladder (052 sec.4's constructive model cannot trade one part's position against another's, and a pin-level relation needs exactly that)\n  note: 1 legal candidate(s) from 8 variant(s) built; the gate was the independent readability checker, and the ranking compares its layers without summing them\n  delivery: UNVERIFIED — route automatic, visual review required (single-module candidate 0; compile ok is not an acceptance)\n  P44-P1 unverified: host-pin groups — 4 part(s), 7 segment(s), flags GND=1; counts cannot prove a functional group\n  P44-P2 unverified: flag clusters — flags GND=1, 0 labelled net(s); counts cannot prove co-membership\n  P44-P3 unverified: 7 segment(s), path 890, direct 790, max excess 60 (VCC_3V3 segment 1); a necessary detour is not a gratuitous one\n  P44-P4 unverified: origin span [210, 115] over 4 part(s); diagnostic, not a threshold\n  wrote E:\\boardwise\\.tmp_ref_calib\\bw_compile\\ldo\\cand1.svg\n  wrote E:\\boardwise\\.tmp_ref_calib\\bw_compile\\ldo\\cand1.layout.json\n",
+    "stderrTail": ""
+  },
+  "mcu": {
+    "rc": 0,
+    "files": [
+      "cand1.layout.json",
+      "cand1.svg",
+      "compile_result.json"
+    ],
+    "summary": {
+      "ok": true,
+      "notes": [
+        "boardwise-drawcompiler/1: lattice 5 units; spacing ladder 1x, 1.5x, 2.2x",
+        "the two-dimensional seat round also found nothing: the same 6 variant(s) were walked with one row per sibling branch and refused again (first: net 'GND' has no room for a flag lead on C1.2 at (355, 555). The symbol's value row '100nF' at (350, 550)-(370.266, 560) strictly encloses the pin tip. Every lead would start inside the text box. — and the name had nowhere to go either: 1 n)",
+        "no candidate from the 6 constructive variant(s) (left-of(C6, U1)), so the topology search was run: one optimisation over the whole drawing instead of a rung of the spacing ladder (052 sec.4's constructive model cannot trade one part's position against another's, and a pin-level relation needs exactly that)",
+        "1 legal candidate(s) from 8 variant(s) built; the gate was the independent readability checker, and the ranking compares its layers without summing them"
+      ],
+      "candidates_len": 1,
+      "topKeys": [
+        "command",
+        "ok",
+        "labelFallbacks",
+        "candidates",
+        "failures",
+        "failureRounds",
+        "categories",
+        "rejected",
+        "notes",
+        "previews",
+        "route",
+        "mode",
+        "provenance",
+        "delivery"
+      ],
+      "cand0_keys": [
+        "index",
+        "key",
+        "metrics",
+        "geometrySha256",
+        "provenanceSha256",
+        "verdict"
+      ]
+    },
+    "stdoutTail": "s=16, crossings=7, min_text_gap=0, occupied_ratio=0.0650144, unaligned_part_pairs=23, whitespace_ratio=0.934986, wire_length=3505 | 3705975c171c…\n  note: boardwise-drawcompiler/1: lattice 5 units; spacing ladder 1x, 1.5x, 2.2x\n  note: the two-dimensional seat round also found nothing: the same 6 variant(s) were walked with one row per sibling branch and refused again (first: net 'GND' has no room for a flag lead on C1.2 at (355, 555). The symbol's value row '100nF' at (350, 550)-(370.266, 560) strictly encloses the pin tip. Every lead would start inside the text box. — and the name had nowhere to go either: 1 n)\n  note: no candidate from the 6 constructive variant(s) (left-of(C6, U1)), so the topology search was run: one optimisation over the whole drawing instead of a rung of the spacing ladder (052 sec.4's constructive model cannot trade one part's position against another's, and a pin-level relation needs exactly that)\n  note: 1 legal candidate(s) from 8 variant(s) built; the gate was the independent readability checker, and the ranking compares its layers without summing them\n  delivery: UNVERIFIED — route automatic, visual review required (single-module candidate 0; compile ok is not an acceptance)\n  P44-P1 unverified: host-pin groups — 9 part(s), 20 segment(s), flags GND=1; counts cannot prove a functional group\n  P44-P2 unverified: flag clusters — flags GND=1, 0 labelled net(s); counts cannot prove co-membership\n  P44-P3 unverified: 20 segment(s), path 3505, direct 3125, max excess 250 (VCC_3V3 segment 7); a necessary detour is not a gratuitous one\n  P44-P4 unverified: origin span [390, 130] over 9 part(s); diagnostic, not a threshold\n  wrote E:\\boardwise\\.tmp_ref_calib\\bw_compile\\mcu\\cand1.svg\n  wrote E:\\boardwise\\.tmp_ref_calib\\bw_compile\\mcu\\cand1.layout.json\n",
+    "stderrTail": ""
+  },
+  "opto_common": {
+    "rc": 0,
+    "files": [
+      "cand1.layout.json",
+      "cand1.svg",
+      "compile_result.json"
+    ],
+    "summary": {
+      "ok": true,
+      "notes": [
+        "boardwise-drawcompiler/1: lattice 5 units; spacing ladder 1x, 1.5x, 2.2x",
+        "the two-dimensional seat round also found nothing: the same 6 variant(s) were walked with one row per sibling branch and refused again (first: net 'GND' has no room for a flag lead on C1.2 at (265, 710). The symbol's value row '1nF' at (260, 705)-(272.317, 715) strictly encloses the pin tip. Every lead would start inside the text box. — and the name had nowhere to go either: 1 net)",
+        "no candidate from the 6 constructive variant(s) (right-of(C1, U1)), so the topology search was run: one optimisation over the whole drawing instead of a rung of the spacing ladder (052 sec.4's constructive model cannot trade one part's position against another's, and a pin-level relation needs exactly that)",
+        "1 legal candidate(s) from 8 variant(s) built; the gate was the independent readability checker, and the ranking compares its layers without summing them"
+      ],
+      "candidates_len": 1,
+      "topKeys": [
+        "command",
+        "ok",
+        "labelFallbacks",
+        "candidates",
+        "failures",
+        "failureRounds",
+        "categories",
+        "rejected",
+        "notes",
+        "previews",
+        "route",
+        "mode",
+        "provenance",
+        "delivery"
+      ],
+      "cand0_keys": [
+        "index",
+        "key",
+        "metrics",
+        "geometrySha256",
+        "provenanceSha256",
+        "verdict"
+      ]
+    },
+    "stdoutTail": "crossings=0, min_text_gap=0, occupied_ratio=0.00712159, unaligned_part_pairs=7, whitespace_ratio=0.992878, wire_length=515 | 4072c941b7b0…\n  note: boardwise-drawcompiler/1: lattice 5 units; spacing ladder 1x, 1.5x, 2.2x\n  note: the two-dimensional seat round also found nothing: the same 6 variant(s) were walked with one row per sibling branch and refused again (first: net 'GND' has no room for a flag lead on C1.2 at (265, 710). The symbol's value row '1nF' at (260, 705)-(272.317, 715) strictly encloses the pin tip. Every lead would start inside the text box. — and the name had nowhere to go either: 1 net)\n  note: no candidate from the 6 constructive variant(s) (right-of(C1, U1)), so the topology search was run: one optimisation over the whole drawing instead of a rung of the spacing ladder (052 sec.4's constructive model cannot trade one part's position against another's, and a pin-level relation needs exactly that)\n  note: 1 legal candidate(s) from 8 variant(s) built; the gate was the independent readability checker, and the ranking compares its layers without summing them\n  delivery: UNVERIFIED — route automatic, visual review required (single-module candidate 0; compile ok is not an acceptance)\n  P44-P1 unverified: host-pin groups — 5 part(s), 5 segment(s), flags GND=1; counts cannot prove a functional group\n  P44-P2 unverified: flag clusters — flags GND=1, 3 labelled net(s); counts cannot prove co-membership\n  P44-P3 unverified: 5 segment(s), path 515, direct 465, max excess 40 (GND segment 0); a necessary detour is not a gratuitous one\n  P44-P4 unverified: origin span [225, 65] over 5 part(s); diagnostic, not a threshold\n  wrote E:\\boardwise\\.tmp_ref_calib\\bw_compile\\opto_common\\cand1.svg\n  wrote E:\\boardwise\\.tmp_ref_calib\\bw_compile\\opto_common\\cand1.layout.json\n",
+    "stderrTail": ""
+  },
+  "opto_iso": {
+    "rc": 0,
+    "files": [
+      "cand1.layout.json",
+      "cand1.svg",
+      "compile_result.json"
+    ],
+    "summary": {
+      "ok": true,
+      "notes": [
+        "boardwise-drawcompiler/1: lattice 5 units; spacing ladder 1x, 1.5x, 2.2x",
+        "1 legal candidate(s) from 6 variant(s) built; the gate was the independent readability checker, and the ranking compares its layers without summing them"
+      ],
+      "candidates_len": 1,
+      "topKeys": [
+        "command",
+        "ok",
+        "labelFallbacks",
+        "candidates",
+        "failures",
+        "failureRounds",
+        "categories",
+        "rejected",
+        "notes",
+        "previews",
+        "route",
+        "mode",
+        "provenance",
+        "delivery"
+      ],
+      "cand0_keys": [
+        "index",
+        "key",
+        "metrics",
+        "geometrySha256",
+        "provenanceSha256",
+        "verdict"
+      ]
+    },
+    "stdoutTail": "boardwise draw compile: 1 candidate(s), 0 failure(s), 5 variant(s) rejected\n  ranked (best first; the layers are compared, never summed):\n  [0] legality=0, findings=0, crossings=0, bends=4, wire_length=480, compactness=83640 | bends=4, crossings=0, min_text_gap=5, occupied_ratio=0.00901326, unaligned_part_pairs=10, whitespace_ratio=0.990987, wire_length=480 | fd17f9f62c14…\n  note: boardwise-drawcompiler/1: lattice 5 units; spacing ladder 1x, 1.5x, 2.2x\n  note: 1 legal candidate(s) from 6 variant(s) built; the gate was the independent readability checker, and the ranking compares its layers without summing them\n  delivery: UNVERIFIED — route automatic, visual review required (single-module candidate 0; compile ok is not an acceptance)\n  P44-P1 unverified: host-pin groups — 6 part(s), 11 segment(s), flags GND=3, PGND=2, VCC_5V=1; counts cannot prove a functional group\n  P44-P2 unverified: flag clusters — flags GND=3, PGND=2, VCC_5V=1, 0 labelled net(s); counts cannot prove co-membership\n  P44-P3 unverified: 11 segment(s), path 480, direct 480, max excess 0 (VCC_5V segment 0); a necessary detour is not a gratuitous one\n  P44-P4 unverified: origin span [375, 75] over 6 part(s); diagnostic, not a threshold\n  wrote E:\\boardwise\\.tmp_ref_calib\\bw_compile\\opto_iso\\cand1.svg\n  wrote E:\\boardwise\\.tmp_ref_calib\\bw_compile\\opto_iso\\cand1.layout.json\n",
+    "stderrTail": ""
+  },
+  "flyback": {
+    "rc": 0,
+    "files": [
+      "cand1.layout.json",
+      "cand1.svg",
+      "compile_result.json"
+    ],
+    "summary": {
+      "ok": true,
+      "notes": [
+        "title block: this call was handed a page box and no sheet attributes, so the corner is assumed to be '3' and the inset is the measured default 10",
+        "title block: the page states no `Title Block Position`, so the measured corner '3' was assumed",
+        "S-01: reserving the sheet's title block (460.0, 10.0, 1160.0, 190.0) as a keep-out for the island page (derived from the run's sheet box by core.pageframe; the block is the sheet symbol's own table, anchored to the sheet corner)",
+        "S-01 plan keep-out: page box (0, 0, 1170, 825), title block (460, 10, 1160, 190); corner 3 (assumed / position not read at compile time), fits yes — the sheet's own table is a keep-out, so the packing was told to clear it",
+        "boardwise-drawcompiler/1: lattice 5 units; spacing ladder 1x, 1.5x, 2.2x",
+        "title block: this call was handed a page box and no sheet attributes, so the corner is assumed to be '3' and the inset is the measured default 10",
+        "title block: the page states no `Title Block Position`, so the measured corner '3' was assumed",
+        "boardwise-island-page/1: 4 island block(s) in 2 column(s); channel 40 between rows, 80 between columns; page 925.222 x 245 before margins",
+        "S-01 blank band: the sheet is 825 tall, so the drawing starts at y=123.75 — 15% of the sheet is left blank below it",
+        "S-01 keep-out: 1 keep-out box(es) share the drawing's x-range 20..925.222 — (460, 10)-(1160, 190) — so the drawing is packed up from y=190, above every one of them",
+        "island 'power_stage' (role bridge) at (710, 285) — moved whole, nothing inside recomputed",
+        "island 'clamp' (role primary) at (140, 210) — moved whole, nothing inside recomputed",
+        "island 'sense' (role control) at (145, 385) — moved whole, nothing inside recomputed",
+        "island 'compensation' (role control) at (625, 385) — moved whole, nothing inside recomputed",
+        "no wire joins two islands: the crossing nets are expressed by their own name in each island (岳: 岛内地线连，岛间名字接)",
+        "page_box (0.0, 0.0, 1170.0, 825.0): the drawing fits (drawing extent (20.5, 190.0, 924.5, 434.5))",
+        "title block: this call was handed a page box and no sheet attributes, so the corner is assumed to be '3' and the inset is the measured default 10",
+        "title block: the page states no `Title Block Position`, so the measured corner '3' was assumed",
+        "boardwise-island-page/1: 4 island block(s) in 2 column(s); channel 40 between rows, 80 between columns; page 935.151 x 554 before margins",
+        "S-01 blank band: the sheet is 825 tall, so the drawing starts at y=123.75 — 15% of the sheet is left blank below it",
+        "S-01 keep-out: 1 keep-out box(es) share the drawing's x-range 20..935.151 — (460, 10)-(1160, 190) — so the drawing is packed up from y=190, above every one of them",
+        "island 'power_stage' (role bridge) at (830, 495) — moved whole, nothing inside recomputed",
+        "island 'clamp' (role primary) at (140, 210) — moved whole, nothing inside recomputed",
+        "island 'sense' (role control) at (145, 695) — moved whole, nothing inside recomputed",
+        "island 'compensation' (role control) at (630, 695) — moved whole, nothing inside recomputed",
+        "no wire joins two islands: the crossing nets are expressed by their own name in each island (岳: 岛内地线连，岛间名字接)",
+        "page_box (0.0, 0.0, 1170.0, 825.0): the drawing fits (drawing extent (20.5, 190.0, 934.4, 744.5))",
+        "1 legal candidate(s) from 2 variant(s) built; the gate was the independent readability checker, and the ranking compares its layers without summing them"
+      ],
+      "candidates_len": 1,
+      "topKeys": [
+        "command",
+        "ok",
+        "labelFallbacks",
+        "candidates",
+        "failures",
+        "failureRounds",
+        "categories",
+        "rejected",
+        "notes",
+        "previews",
+        "route",
+        "mode",
+        "provenance",
+        "delivery"
+      ],
+      "cand0_keys": [
+        "index",
+        "key",
+        "metrics",
+        "geometrySha256",
+        "provenanceSha256",
+        "verdict"
+      ]
+    },
+    "stdoutTail": "argins\n  note: S-01 blank band: the sheet is 825 tall, so the drawing starts at y=123.75 — 15% of the sheet is left blank below it\n  note: S-01 keep-out: 1 keep-out box(es) share the drawing's x-range 20..935.151 — (460, 10)-(1160, 190) — so the drawing is packed up from y=190, above every one of them\n  note: island 'power_stage' (role bridge) at (830, 495) — moved whole, nothing inside recomputed\n  note: island 'clamp' (role primary) at (140, 210) — moved whole, nothing inside recomputed\n  note: island 'sense' (role control) at (145, 695) — moved whole, nothing inside recomputed\n  note: island 'compensation' (role control) at (630, 695) — moved whole, nothing inside recomputed\n  note: no wire joins two islands: the crossing nets are expressed by their own name in each island (岳: 岛内地线连，岛间名字接)\n  note: page_box (0.0, 0.0, 1170.0, 825.0): the drawing fits (drawing extent (20.5, 190.0, 934.4, 744.5))\n  note: 1 legal candidate(s) from 2 variant(s) built; the gate was the independent readability checker, and the ranking compares its layers without summing them\n  delivery: UNVERIFIED — route automatic, visual review required (single-module candidate 0; compile ok is not an acceptance)\n  P44-P1 unverified: host-pin groups — 19 part(s), 35 segment(s), flags HVDC=2, PGND=3; counts cannot prove a functional group\n  P44-P2 unverified: flag clusters — flags HVDC=2, PGND=3, 5 labelled net(s); counts cannot prove co-membership\n  P44-P3 unverified: 35 segment(s), path 3025, direct 2961, max excess 44 (CLAMP segment 23); a necessary detour is not a gratuitous one\n  P44-P4 unverified: origin span [740, 485] over 19 part(s); diagnostic, not a threshold\n  wrote E:\\boardwise\\.tmp_ref_calib\\bw_compile\\flyback\\cand1.svg\n  wrote E:\\boardwise\\.tmp_ref_calib\\bw_compile\\flyback\\cand1.layout.json\n",
+    "stderrTail": ""
+  }
+}

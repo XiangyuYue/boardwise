@@ -1,0 +1,65 @@
+{
+  "case_flyback_buildpy_short": {
+    "findingSource": "reference own check --json + our independent geometric .esch2 union-find",
+    "before": {
+      "checkSchematicVsPcbDiffCount": 3,
+      "checkDifferencesSample": [
+        {
+          "part": "D1",
+          "pin": "2",
+          "sch": "SEC_12V",
+          "pcb": "SW"
+        },
+        {
+          "part": "Q1",
+          "pin": "2",
+          "sch": "SEC_12V",
+          "pcb": "SW"
+        },
+        {
+          "part": "T1",
+          "pin": "3",
+          "sch": "SEC_12V",
+          "pcb": "SW"
+        }
+      ],
+      "checkNetConflictsCount": 1,
+      "checkNetConflicts": [
+        "[['SEC_12V', 'SW'], 'C11.1']"
+      ],
+      "ourGeometricPartitionExactGlobal": false,
+      "ourExactElectricalNets": [
+        14,
+        16
+      ],
+      "ercWarnings": 21,
+      "ercOutOfSheetObjects": 18
+    },
+    "modificationKind": "图面忠实度/画法缺陷（非源电路问题）——不修改源 circuit.json，改用 pages 排版重新生成原理图",
+    "modificationExecutedOfflineOnly": true,
+    "after": {
+      "checkSchematicVsPcbDiffCount": 0,
+      "checkNetConflictsCount": 0,
+      "ourGeometricPartitionExactGlobal": true,
+      "ourExactElectricalNets": [
+        16,
+        16
+      ],
+      "ercWarnings": 3,
+      "targetFindingEliminated": true,
+      "residualFindingsDisclosed": "ERC 仍有 GATE/VFB_NF 单引脚导线 2 条（源单脚信号网本身只有 1 脚）与 T1.2/T1.5 未提及悬空脚 1 条（2 脚，源未声明 NC）；gen 自报重叠 4 提示"
+    },
+    "limits": "全量重排而非局部 wire 定点修复；未在宿主真机执行 edit apply / 重载 Protel2（Gate 2 宿主重载未验收）"
+  },
+  "case_mcu_boot0_source_design_conflict": {
+    "sourceNetlistUnchanged": true,
+    "sourceFact": "BOOT0_N 接在 U1.12（MCU 符号 pin 12 名称 PA0），而 BOOT0 物理脚在库符号 pin 60（PB8-BOOT0，见参考渲染图 pin 60 PB8-BOOT0）",
+    "referenceErcCaughtIt": false,
+    "referenceErcWarningsSummary": {
+      "CHECKFLOATPIN": 2
+    },
+    "referenceHookupOutput": "工程里没有元件库写了规则的芯片",
+    "classificationPerDoctrine": "源设计本身问题（设计变更类）→ 按总纲 §3.3 C3 规则只生成修改提案（如改接 BOOT0 至正确脚号并核对复位上拉），必须经岳/设计者确认后才可执行，AI 不得擅改源网表",
+    "executedDesignChange": false
+  }
+}
