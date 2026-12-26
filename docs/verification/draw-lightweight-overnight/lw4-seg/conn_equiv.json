@@ -1,0 +1,14 @@
+{
+  "case1": {
+    "oldOk": true,
+    "newOk": true,
+    "partEq": true,
+    "anchors": 62
+  },
+  "case2": {
+    "oldOk": true,
+    "newOk": true,
+    "partEq": true,
+    "anchors": 62
+  }
+}

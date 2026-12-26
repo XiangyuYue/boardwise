@@ -1,0 +1,90 @@
+{
+  "case1": {
+    "before": {
+      "ok": true,
+      "refusal_reason": "",
+      "wallSec": 2.209,
+      "segCount": 41,
+      "subEdgeCount": 59,
+      "rawSegSum": 1525.0,
+      "maxPolyLen": 215.0,
+      "bendCount": 18,
+      "collinearOverlapPairs": 4,
+      "rowRowOverlapPairs": 1,
+      "rowRowTooClosePairs": 2,
+      "rowGlyphOverlapPairs": 3,
+      "textOnlyCrossPairs": 6,
+      "flagRowCrossPairs": 2,
+      "textCrossPairs": 8,
+      "junctionCount": 4,
+      "notesClean": []
+    },
+    "after": {
+      "ok": true,
+      "refusal_reason": "",
+      "wallSec": 3.119,
+      "segCount": 53,
+      "subEdgeCount": 53,
+      "rawSegSum": 1535.0,
+      "maxPolyLen": 130.0,
+      "bendCount": 0,
+      "collinearOverlapPairs": 0,
+      "rowRowOverlapPairs": 0,
+      "rowRowTooClosePairs": 1,
+      "rowGlyphOverlapPairs": 1,
+      "textOnlyCrossPairs": 6,
+      "flagRowCrossPairs": 0,
+      "textCrossPairs": 6,
+      "junctionCount": 0,
+      "notesClean": [
+        "segment-clean: removed 12 redundant sub-segments",
+        "segment-clean: removed 2 redundant sub-segments",
+        "text-nudge: reduced 2 text crossings"
+      ]
+    }
+  },
+  "case2": {
+    "before": {
+      "ok": true,
+      "refusal_reason": "",
+      "wallSec": 2.451,
+      "segCount": 41,
+      "subEdgeCount": 59,
+      "rawSegSum": 1525.0,
+      "maxPolyLen": 215.0,
+      "bendCount": 18,
+      "collinearOverlapPairs": 4,
+      "rowRowOverlapPairs": 1,
+      "rowRowTooClosePairs": 2,
+      "rowGlyphOverlapPairs": 3,
+      "textOnlyCrossPairs": 6,
+      "flagRowCrossPairs": 2,
+      "textCrossPairs": 8,
+      "junctionCount": 4,
+      "notesClean": []
+    },
+    "after": {
+      "ok": true,
+      "refusal_reason": "",
+      "wallSec": 3.28,
+      "segCount": 53,
+      "subEdgeCount": 53,
+      "rawSegSum": 1535.0,
+      "maxPolyLen": 130.0,
+      "bendCount": 0,
+      "collinearOverlapPairs": 0,
+      "rowRowOverlapPairs": 0,
+      "rowRowTooClosePairs": 1,
+      "rowGlyphOverlapPairs": 1,
+      "textOnlyCrossPairs": 6,
+      "flagRowCrossPairs": 0,
+      "textCrossPairs": 6,
+      "junctionCount": 0,
+      "notesClean": [
+        "segment-clean: removed 12 redundant sub-segments",
+        "segment-clean: removed 2 redundant sub-segments",
+        "text-nudge: reduced 2 text crossings"
+      ]
+    }
+  }
+}
