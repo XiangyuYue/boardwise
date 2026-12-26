@@ -1,0 +1,482 @@
+{
+  "schema": "boardwise.g02.bridgeAndOfficialActions/1",
+  "bridgeTableSource": "docs/bridge.md 动作表 + boardwise bridge --help 离线实测（exit 0）",
+  "bridgeDocAndSchActions": [
+    {
+      "line": 439,
+      "action": "sch.drc_check",
+      "owner": "connector",
+      "risk": "read",
+      "params": "connector",
+      "timeout": "30s",
+      "summaryHead": "`strict`, `userInterface`, `includeVerboseError` | `{source, checked, mode: 'counts'\\|'boolean'\\|'unexpected', entryShape?: 'aggregate'\\|'per-item', counts, entries?, total?, byType?, unparsed?, items?, passed, elapsedMs, args, page, uiRequested, notes?, raw?}"
+    },
+    {
+      "line": 447,
+      "action": "sch.readback",
+      "owner": "connector",
+      "risk": "read",
+      "params": "connector",
+      "timeout": "30s",
+      "summaryHead": "`includePrimitives`, `refs`, `offset`, `limit`, `withHash`, `uuid` | `{kind: 'sch', components, primitives, componentCount, unreadable?, reason?, problems?}` — `unreadable` is a **count** (unreadable rows + failed reads + `null` holes the host left), `reason` "
+    },
+    {
+      "line": 449,
+      "action": "export.screenshot",
+      "owner": "connector",
+      "risk": "read",
+      "params": "connector",
+      "timeout": "60s",
+      "summaryHead": "`fit` | `{format, encoding: 'base64', bytes, data}` — **diagnostic only**: cached frames"
+    },
+    {
+      "line": 450,
+      "action": "export.render",
+      "owner": "connector",
+      "risk": "read",
+      "params": "connector",
+      "timeout": "60s",
+      "summaryHead": "`format`, `scope`, `ids`, `fileName`, `pageUuid`, `timeoutMs` | `{format: 'image/png'\\|'image/svg+xml'\\|'application/pdf'\\|'zip', encoding, bytes, data, scope, channel, note}` — the document render (`scope`: page\\|selection\\|project, `channel: 'document'`, the"
+    },
+    {
+      "line": 452,
+      "action": "sch.netlist",
+      "owner": "connector",
+      "risk": "read",
+      "params": "connector",
+      "timeout": "60s",
+      "summaryHead": "`type` | `{type, source, size, text}` — the editor's own netlist"
+    },
+    {
+      "line": 453,
+      "action": "sch.geometry",
+      "owner": "connector",
+      "risk": "read",
+      "params": "connector",
+      "timeout": "60s",
+      "summaryHead": "`bboxIds` | `{components, wires, pins, netlabels, texts, buses, circles, rectangles, arcs, polygons, bboxes, meta}` — raw `getState_*` dumps + **measured** sheet bbox. The six drawing sections are the empty-page proof's other half (566-A-2): a page holding onl"
+    },
+    {
+      "line": 454,
+      "action": "sch.list_attributes",
+      "owner": "connector",
+      "risk": "read",
+      "params": "`pageUuid` (**required**), `parentPrimitiveId`",
+      "timeout": "30s",
+      "summaryHead": "`{pageUuid, parentPrimitiveId, count, attributes: [{primitiveId, parentPrimitiveId, key, value, x, y, rotation, alignMode, fillColor, keyVisible, valueVisible}], readErrors}` — every `ISCH_PrimitiveAttribute` of the page (`sch_PrimitiveAttribute.getAll()`) or "
+    },
+    {
+      "line": 455,
+      "action": "sch.move_attribute",
+      "owner": "connector",
+      "risk": "write",
+      "params": "`pageUuid`, `primitiveId`, `parentPrimitiveId`, `expectedKey`, `expectedValue` (all **required**), `x`/`y`/`rotation`/`alignMode`/`valueVisible` (≥1)",
+      "timeout": "30s",
+      "summaryHead": "`{pageUuid, primitiveId, parentPrimitiveId, key, value, before, requested, returned, after, applied, mismatched, readErrors?, modifyError?, readbackError?}` — move **one** existing attribute's text position (`sch_PrimitiveAttribute.modify`), after proving whic"
+    },
+    {
+      "line": 458,
+      "action": "sch.place_component",
+      "owner": "connector",
+      "risk": "write",
+      "params": "connector",
+      "timeout": "60s",
+      "summaryHead": "`lcsc` \\| `deviceUuid`+`libraryUuid` \\| `keyword`, `x`, `y`, `rotation`, `mirror`, `designator`, `pageUuid`, `timeoutMs` | `{uuid, device: {uuid, libraryUuid, name}, resolvedBy, elapsedMs}`; on a 30 s miss: `code: 'TIMEOUT'` with `{device, x, y, landedAnyway, "
+    },
+    {
+      "line": 459,
+      "action": "sch.place_cbb",
+      "owner": "connector",
+      "risk": "write",
+      "params": "connector",
+      "timeout": "30s",
+      "summaryHead": "`uuid`, `libraryUuid`, `expectedName`, `symbolUuid`, `projectUuid`, `pageUuid`, `x`, `y`, `rotation`, `mirror`, `allowUnverifiedSourceSymbol` | `{uuid, libraryUuid, expectedName, symbolUuid, projectUuid, pageUuid, requested, symbolVerification, beforeCount, pr"
+    },
+    {
+      "line": 460,
+      "action": "sch.place_project_cbb",
+      "owner": "connector",
+      "risk": "write",
+      "params": "connector",
+      "timeout": "60s",
+      "summaryHead": "`schematicUuid`, `expectedName`, `symbolUuid`, `projectUuid`, `pageUuid`, `x`, `y`, `rotation` (fixed 0), `mirror` (fixed false) | `{schematicUuid, expectedName, symbolUuid, projectUuid, pageUuid, graph, resolution, requested, beforeCount, primitiveId, state, "
+    },
+    {
+      "line": 461,
+      "action": "sch.place_wire",
+      "owner": "connector",
+      "risk": "write",
+      "params": "connector",
+      "timeout": "60s",
+      "summaryHead": "`points` (`[[x,y],…]`), `net`, `pageUuid` | `{uuid, net, points, landed, readback}`。顶层 `points` 回显请求，`readback.points` 保留宿主读数。支持正序、整列反向、共线分段变化和 V4 重复结点段对。若导线在请求端点向外直线延伸，必须覆盖完整路径，且请求网名与实际网名相同，才确认 `landed:true, readback.merged:true`。缺段、偏移、额外分支或明确异网返回 `CONNECTOR_"
+    },
+    {
+      "line": 462,
+      "action": "sch.place_netlabel",
+      "owner": "connector",
+      "risk": "write",
+      "params": "connector",
+      "timeout": "60s",
+      "summaryHead": "`x`, `y`, `net`, `pageUuid`, `timeoutMs` | `{uuid, outcome, elapsedMs, landedAnyway: true·false·null}` — 8 s bounded；写**前**先读一次属性表做基线，`landedAnyway: true` 只在写后出现基线里没有的**新 primitiveId** 且它确实是网标（`Key=='NET'`，或父级是真 wire 且 `Name==wire.Net`）时给出——页面上原本就有同值同坐标的 `Name"
+    },
+    {
+      "line": 463,
+      "action": "sch.place_text",
+      "owner": "connector",
+      "risk": "write",
+      "params": "connector",
+      "timeout": "30s",
+      "summaryHead": "`content`, `x`, `y`, `rotation`, `color`, `fontSize`, `pageUuid` | `{uuid, content, decorative: true, landed, maxDelta, readError?}` — `sch_PrimitiveText`、**no connectivity**；写后回读坐标"
+    },
+    {
+      "line": 464,
+      "action": "sch.place_power",
+      "owner": "connector",
+      "risk": "write",
+      "params": "connector",
+      "timeout": "60s",
+      "summaryHead": "`kind`, `net`, `x`, `y`, `rotation`, `mirror` | `{uuid, landed, readback: {net, x, y, verified}, unverified?}` — 读不到 PrimitiveId 时 `landed:null` 且明写 UNVERIFIED"
+    },
+    {
+      "line": 465,
+      "action": "sch.place_netport",
+      "owner": "connector",
+      "risk": "write",
+      "params": "connector",
+      "timeout": "60s",
+      "summaryHead": "`direction`, `net`, `x`, `y`, `rotation`, `mirror` | `{uuid, landed, readback: {net, x, y, verified}, unverified?}` — 读不到 PrimitiveId 时 `landed:null` 且明写 UNVERIFIED"
+    },
+    {
+      "line": 466,
+      "action": "sch.delete_primitives",
+      "owner": "connector",
+      "risk": "write",
+      "params": "connector",
+      "timeout": "60s",
+      "summaryHead": "`pageUuid`, `primitiveIds` | `{deleted, notFound, failed}` — per-id honest result; the id index covers component/wire/text/pin (attribute primitives cannot be addressed by id)"
+    },
+    {
+      "line": 468,
+      "action": "sch.modify_primitive",
+      "owner": "connector",
+      "risk": "write",
+      "params": "connector",
+      "timeout": "60s",
+      "summaryHead": "`pageUuid`, `primitiveId`, `x`/`y`/`rotation`/`mirror` (≥1) | `{before, after}` — pose only; a wire has no pose in the type package and is refused"
+    },
+    {
+      "line": 471,
+      "action": "sch.component_pins",
+      "owner": "connector",
+      "risk": "read",
+      "params": "`primitiveId`",
+      "timeout": "30s",
+      "summaryHead": "`{primitiveId, returned, pins, note?, readErrors?}` — the placed component's pins **with geometry** (x/y/number/name/rotation/length)"
+    },
+    {
+      "line": 472,
+      "action": "sch.set_pin_no_connected",
+      "owner": "connector",
+      "risk": "write",
+      "params": "`pageUuid`, `parentPrimitiveId`, `primitiveId`, `expectedPinNumber` (string), `noConnected` (strict bool) — all **required**; `expectedNoConnected` (strict bool, optional)",
+      "timeout": "30s",
+      "summaryHead": "`{pageUuid, parentPrimitiveId, primitiveId, pinNumber, before, requested, after, coordinatesBefore, coordinatesAfter, applied, mismatched, returned?, modifyError?, note?}` — write **one** placed pin's native NoConnected cross via `sch_PrimitivePin.modify` (044"
+    },
+    {
+      "line": 484,
+      "action": "sch.set_component_attribute",
+      "owner": "connector",
+      "risk": "write",
+      "params": "`primitiveId`, `attributes`, `key`, `value`, `pageUuid`",
+      "timeout": "30s",
+      "summaryHead": "`{primitiveId, attributes, mergedKeys, applied, wrote, otherPropertyBefore, otherPropertyAfter, mismatched?, clobberedOtherKeys?}` — **one** `modify` per call, then a read-back; `applied` means the read-back matched"
+    },
+    {
+      "line": 486,
+      "action": "doc.list",
+      "owner": "connector",
+      "risk": "read",
+      "params": "—",
+      "timeout": "30s",
+      "summaryHead": "`{documents: [{uuid, name, type, active}], projects: [{projectUuid, name, focused, opened, schematics, pcbs, documents}], active, schematicPages, pcbs, count, notes?}` — every page and PCB in the focused project plus a multi-project view (012 §五: non-focused p"
+    },
+    {
+      "line": 487,
+      "action": "doc.focus",
+      "owner": "connector",
+      "risk": "write",
+      "params": "connector",
+      "timeout": "30s",
+      "summaryHead": "`pageUuid` or `tabId` | `{activated, tabId, title, documentType}` — puts an already-open tab on top; refuses NOT_FOUND when nothing is open for that uuid"
+    },
+    {
+      "line": 488,
+      "action": "doc.delete_page",
+      "owner": "connector",
+      "risk": "create",
+      "params": "`pageUuid`, `confirm`",
+      "timeout": "30s",
+      "summaryHead": "`{deleted, pageUuid, name, confirmed, readBack: {pagePresent, remaining}}` — removes a schematic page; NOT_FOUND for a uuid the project does not list, and the host refuses a schematic's last page. **The host's `true` is not the answer** (566-D-3): the page tab"
+    },
+    {
+      "line": 492,
+      "action": "doc.open",
+      "owner": "connector",
+      "risk": "write",
+      "params": "`uuid`",
+      "timeout": "30s",
+      "summaryHead": "`{uuid, tabId, opened, activated, document}` — switches the editor's active document, confirmed by asking the editor. On failure (`openDocument` answered no tab id) the error is a **diagnosis**, not a bare refusal (018 §B1): `CONNECTOR_ERROR` whose message nam"
+    },
+    {
+      "line": 495,
+      "action": "doc.rename",
+      "owner": "connector",
+      "risk": "write",
+      "params": "`uuid`, `name`, `type`",
+      "timeout": "30s",
+      "summaryHead": "`{uuid, name, type, renamed, confirmed, notes?}` — dispatches to the per-kind `modify*Name` call and verifies against the editor's listing. `renamed` is the host's own claim and `confirmed` the editor's read, and the success shape is returned **only when the l"
+    }
+  ],
+  "bridgeHelpExtraRiskMatches": [
+    {
+      "action": "sch.drc_check",
+      "owner": "connector",
+      "risk": "read",
+      "params": "strict,userInterface,includeVerboseError READ-ONLY: the schematic DRC, via sch_Drc.check(strict, userInterface, includeV"
+    },
+    {
+      "action": "sch.readback",
+      "owner": "connector",
+      "risk": "read",
+      "params": "includePrimitives,refs,offset,limit,withHash,uuid Schematic components and a primitive subset, for a netlist view. Refus"
+    },
+    {
+      "action": "export.screenshot",
+      "owner": "connector",
+      "risk": "read",
+      "params": "fit                          Native editor image export of the current canvas, as base64 PNG."
+    },
+    {
+      "action": "export.render",
+      "owner": "connector",
+      "risk": "read",
+      "params": "format,scope,ids,fileName,pageUuid,timeoutMs Render the target document to an image file (base64). On a **schematic** pa"
+    },
+    {
+      "action": "sch.component_pins",
+      "owner": "connector",
+      "risk": "read",
+      "params": "primitiveId                  Recon (read-only): the placed pins of one component, with geometry. The seventh path to a p"
+    },
+    {
+      "action": "sch.set_pin_no_connected",
+      "owner": "connector",
+      "risk": "write",
+      "params": "pageUuid,parentPrimitiveId,primitiveId,expectedPinNumber,noConnected,expectedNoConnected Write ONE placed pin's native N"
+    },
+    {
+      "action": "sch.set_component_attribute",
+      "owner": "connector",
+      "risk": "write",
+      "params": "primitiveId,attributes,key,value,pageUuid Write schematic attributes on a placed component in ONE call, then read them b"
+    },
+    {
+      "action": "sch.netlist",
+      "owner": "connector",
+      "risk": "read",
+      "params": "type                         The editor's own netlist export (sch_ManufactureData.getNetlistFile) — the ground-truth con"
+    },
+    {
+      "action": "sch.geometry",
+      "owner": "connector",
+      "risk": "read",
+      "params": "bboxIds                      Full geometry of the open schematic page (wires with polylines, pins, net labels, component"
+    },
+    {
+      "action": "sch.list_attributes",
+      "owner": "connector",
+      "risk": "read",
+      "params": "pageUuid,parentPrimitiveId   Read-only: every ISCH_PrimitiveAttribute of a page, or of one owner primitive, field by fie"
+    },
+    {
+      "action": "sch.move_attribute",
+      "owner": "connector",
+      "risk": "write",
+      "params": "pageUuid,primitiveId,parentPrimitiveId,expectedKey,expectedValue,x,y,rotation,alignMode,valueVisible Move ONE existing a"
+    },
+    {
+      "action": "sch.place_component",
+      "owner": "connector",
+      "risk": "write",
+      "params": "lcsc,deviceUuid,libraryUuid,keyword,x,y,rotation,mirror,designator,pageUuid,timeoutMs Place a library device (resolved b"
+    },
+    {
+      "action": "sch.place_cbb",
+      "owner": "connector",
+      "risk": "write",
+      "params": "uuid,libraryUuid,expectedName,symbolUuid,projectUuid,pageUuid,x,y,rotation,mirror,allowUnverifiedSourceSymbol Place one"
+    },
+    {
+      "action": "sch.place_project_cbb",
+      "owner": "connector",
+      "risk": "write",
+      "params": "schematicUuid,expectedName,symbolUuid,projectUuid,pageUuid,x,y,rotation,mirror Place one project-*local* native CBB bloc"
+    },
+    {
+      "action": "sch.place_wire",
+      "owner": "connector",
+      "risk": "write",
+      "params": "points,net,pageUuid          Place a wire and read back its path. Collinear extensions at either end need a matching req"
+    },
+    {
+      "action": "sch.place_netlabel",
+      "owner": "connector",
+      "risk": "write",
+      "params": "x,y,net,pageUuid,timeoutMs   Place a net label. Timeout-bounded and self-reporting: the call races an 8 s deadline and,"
+    },
+    {
+      "action": "sch.place_text",
+      "owner": "connector",
+      "risk": "write",
+      "params": "x,y,content,rotation,color,fontSize,pageUuid Place a free text primitive next to a wire — the *decorative* signal-name f"
+    },
+    {
+      "action": "sch.place_power",
+      "owner": "connector",
+      "risk": "write",
+      "params": "kind,net,x,y,rotation,mirror,pageUuid Place a power / ground net flag (a real library component placed by the editor, na"
+    },
+    {
+      "action": "sch.place_netport",
+      "owner": "connector",
+      "risk": "write",
+      "params": "direction,net,x,y,rotation,mirror,pageUuid Place a net port (IN / OUT / BI) carrying a net name. The solver's LAST resor"
+    },
+    {
+      "action": "sch.delete_primitives",
+      "owner": "connector",
+      "risk": "write",
+      "params": "pageUuid,primitiveIds        Delete schematic primitives by id. The page's id index is built first (component / wire / t"
+    },
+    {
+      "action": "sch.modify_primitive",
+      "owner": "connector",
+      "risk": "write",
+      "params": "pageUuid,primitiveId,x,y,rotation,mirror Move / rotate / mirror one schematic primitive by id — pose only. The class com"
+    },
+    {
+      "action": "doc.focus",
+      "owner": "connector",
+      "risk": "write",
+      "params": "pageUuid,tabId               Put an already-open document on top: resolve a tab id from a page uuid (or take a full tabI"
+    },
+    {
+      "action": "doc.delete_page",
+      "owner": "connector",
+      "risk": "create",
+      "params": "pageUuid,confirm             Delete a schematic page by uuid — the cleanup half of the scratch-page flow. The uuid must"
+    },
+    {
+      "action": "export.fab",
+      "owner": "connector",
+      "risk": "read",
+      "params": "pcbUuid,outDir,vendor,gerber,bom,bomTemplate,timeoutMs The focused PCB's fab bundle in one call (012 §六): Gerber (zip) +"
+    },
+    {
+      "action": "doc.list",
+      "owner": "connector",
+      "risk": "read",
+      "params": "-                            READ-ONLY: every document in the open project — schematic pages and PCBs — with uuid / name"
+    },
+    {
+      "action": "doc.open",
+      "owner": "connector",
+      "risk": "write",
+      "params": "uuid                         Open a document by uuid and put the input focus in it, so subsequent actions operate on the"
+    },
+    {
+      "action": "doc.rename",
+      "owner": "connector",
+      "risk": "write",
+      "params": "uuid,name,type               Rename a schematic page, a schematic, or a PCB by uuid. The editor exposes three separate c"
+    }
+  ],
+  "bridgeRiskAndDaemonGates": {
+    "confirmation": "risk='create'/'dangerous' 动作（如 sch.doc.new、doc.delete_page、board.doc.new、sys.set_document_source）daemon 要求 params.confirm is True，否则 CONFIRMATION_REQUIRED（src/boardwise/bridge/protocol.py:225）",
+    "writeProjectAllowlist": "daemon 默认写白名单 DEFAULT_WRITE_PROJECTS 仅含 'test v4'（src/boardwise/bridge_daemon.py），其它工程须显式环境变量 BOARDWISE_WRITE_PROJECTS 放行（cli.py:24041-24080 状态展示）；R3 目标工程名逐字核对。",
+    "bridgeCallCli": "boardwise bridge call --action <NAME> --params <JSON>（bw_bridge --help 原文：Call one connector action directly (probes and diagnosis); --action NAME [--params JSON]）。",
+    "noProjectOrSchematicCreateAction": "bridge 动作目录没有 project.create / project.new / schematic.create 动作；只有 sch.doc.new（在当前已有原理图下新建空白页，connector 内部走 getCurrentSchematicInfo + createSchematicPage，见 tasks/016-review-to-local-edit.md:290）和 pcb.doc.new / board.doc.new。"
+  },
+  "officialCliBoardwiseSurface": {
+    "helpExit": 0,
+    "subcommands": [
+      "status",
+      "preflight",
+      "drc",
+      "netlist",
+      "render"
+    ],
+    "readOnlyBoundary": "src/boardwise/lceda_cli.py:1-14 明确封闭只读、不暴露任意 JS invoke、不开/切/停 session；adapter 的 _argv 固定为 [cli, 'invoke', '--session', session, '--code', source, '--timeout', ms]（lceda_cli.py:519-535），probe_cli_command 仅允许 doctor / session list / --help（_PROBE_COMMANDS，lceda_cli.py:1708）。"
+  },
+  "officialExeStaticCommandTree": {
+    "source": "D:/lceda-pro/resources/app/app.js（4.1.123.e61f456f）静态只读解析 s.command(...) 与 format validate 定义",
+    "topLevelAndGroupCommands": [
+      "open (Lh)",
+      "activate",
+      "stop",
+      "doctor (Vu)",
+      "ping (ph)",
+      "session list/close/abort/switch/query",
+      "invoke",
+      "functions",
+      "doc api/external/format",
+      "format validate"
+    ],
+    "openSchema": {
+      "summary": "Open a project and return its session id; .eprj3 folder projects stay in two-way sync with the editor ...; without --path open a bare editor (visible window; --headless for a hidden render)",
+      "input": {
+        "path": "Project file path (.eprj/.eprj2/.eprj3/.elib); omit to open a bare editor with no project",
+        "headless": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "openProjectNonexistentPathBehavior": "app.js 中 openProject() 先 if(await Bi(e))（路径存在检查）：若不存在走 else throw new Error(\"database not exists\")；若存在且为 .eprj3 则读目录内 project.eprj3 清单 JSON，缺失/损坏抛 'eprj3 格式错误: project.eprj3 丢失或无效'，清单声明文档不在磁盘抛 '该目录不是一个有效的 eprj3 工程…已拒绝打开'。",
+    "formatValidateSchema": {
+      "summary": "Validate a complete eprj3 source text file (any extension, e.g. .esch2/.epcb2/.epan2) after generating or editing it: structure, JSON, document headers, required fields, cross-atom references and grouping",
+      "properties": {
+        "file": "string（required，完整 eprj3 记录流文本文件路径）",
+        "lenient": {
+          "type": "boolean",
+          "default": false
+        },
+        "noSchema": {
+          "type": "boolean",
+          "default": false
+        },
+        "maxProblems": "number"
+      },
+      "runIn": "离线本地校验（cli-node.js 调 assets/pro-api/0.3.98.91987859/cli.js，不需打开页 session；错误码样例 COMPANION_MISSING、REF_UNVERIFIABLE）"
+    },
+    "editorApiForCreatingProjectsAndPages": {
+      "createProject": {
+        "sig": "public createProject(projectFriendlyName: string, projectName?: string, teamUuid?: string, folderUuid?: string, description?: string, collaborationMode?: EDMT_ProjectCollaborationMode, fileFormat?: EDMT_ProjectFileFormat): Promise<string | undefined>",
+        "ref": "D:/lceda-pro/resources/app/assets/pro-api/0.3.98.91987859/api-types.d.ts:2237",
+        "noteRef": "D:/lceda-pro/resources/app/assets/pro-api/0.3.98.91987859/api-types.d.ts:2212",
+        "note": "fileFormat 默认 EPRJ3 仅在客户端半离线/全离线模式生效，在线环境忽略；返回 undefined 表示失败；工程树/工作区异步需回读 getProjectInfo 确认。"
+      },
+      "createSchematic": {
+        "sig": "public createSchematic(boardName?: string): Promise<string | undefined>",
+        "ref": "D:/lceda-pro/resources/app/assets/pro-api/0.3.98.91987859/api-types.d.ts:2510",
+        "note": "不指定 boardName 时返回游离原理图 UUID，自带图页 p1（api-types.d.ts:2496）；须 waitForReady 后重读工程树。"
+      },
+      "createSchematicPage": {
+        "sig": "public createSchematicPage(schematicUuid: string): Promise<string | undefined>",
+        "ref": "D:/lceda-pro/resources/app/assets/pro-api/0.3.98.91987859/api-types.d.ts:2543",
+        "note": "@beta；工程树强制异步刷新，须 dmt_Project.waitForReady() 后核对（api-types.d.ts:2514-2517）。"
+      },
+      "reachability": "这三个 API 位于编辑器内 eda.dmt_Project / eda.dmt_Schematic，须先有运行中的编辑器 session，再经 lceda-pro invoke --session ... --code ... 执行；不是离线纯文件 API。"
+    }
+  }
+}

@@ -1,0 +1,156 @@
+{
+  "schema": "boardwise.g02.eprj3AuditT/1",
+  "auditWithoutExpectedNets": {
+    "exitCode": 1,
+    "ok": false,
+    "expectedNetlistChecked": false,
+    "issueCounts": {
+      "off-grid-5": 2
+    },
+    "note": "不传 --expected-nets 时 summary.expectedNetlistChecked=false；本例同时因 off-grid-5 得 exit 1/ok=false。"
+  },
+  "auditCleanGridWithNullFlagName": {
+    "exitCode": 1,
+    "ok": false,
+    "expectedNetlistChecked": false,
+    "issueCounts": {
+      "flag-name-attr-null": 1
+    },
+    "sampleIssue": {
+      "code": "flag-name-attr-null",
+      "severity": "error",
+      "message": "flag c-gnd (GND) Name ATTR has null coordinate x=None y=None; expected (240, 275) CENTER_MIDDLE",
+      "objectId": "c-gnd",
+      "where": "ATTR[42]",
+      "attrId": "c-gnd-name",
+      "net": "GND",
+      "flagClass": "gnd",
+      "x": null,
+      "y": null,
+      "expected": {
+        "x": 240,
+        "y": 275,
+        "align": "CENTER_MIDDLE"
+      }
+    },
+    "note": "全在 5 网格但 GND Name x/y=null 时报 flag-name-attr-null 且 ok=false；expectedNetlistChecked=false（未传 --expected-nets）。"
+  },
+  "internalTMinimalReproAtHead": {
+    "head": "cfd112e920d2ba9ddf78058951fe9c57463c98ac",
+    "construction": "同一 lineGroup 'wg' 两段 LINE：竖段 (500,400)->(500,100) 与横支线 (500,250)->(440,250)，其中 (500,250) 落在竖段内部而非端点；单脚业务件 T1.1 在 (440,250)、T2.1 在 (500,100)，期望网 VCC_3V3={T1.1,T2.1}。对照组改为两个独立 WIRE 共享端点 (500,250)。",
+    "internalTDerivedNets": {
+      "NET1": [
+        "T1.1"
+      ],
+      "NET2": [
+        "T2.1"
+      ]
+    },
+    "internalTExpectedIssues": [
+      {
+        "code": "net-member-mismatch",
+        "severity": "error",
+        "message": "net VCC_3V3: missing ['T1.1', 'T2.1'], extra []",
+        "objectId": "VCC_3V3",
+        "where": "expected_nets",
+        "net": "VCC_3V3",
+        "missing": [
+          "T1.1",
+          "T2.1"
+        ],
+        "extra": []
+      }
+    ],
+    "sharedEndpointControlDerivedNets": {
+      "NET1": [
+        "T1.1",
+        "T2.1"
+      ]
+    },
+    "sharedEndpointControlIssues": [
+      {
+        "code": "title-block-intrusion",
+        "severity": "error",
+        "message": "placement anchor (500, 100) lies inside title-block keep-out (490.0, 10.0, 1190.0, 190.0)",
+        "objectId": "T2",
+        "where": "COMPONENT"
+      },
+      {
+        "code": "title-block-intrusion",
+        "severity": "error",
+        "message": "wire wg2 segment (500.0, 250.0)->(500.0, 100.0) enters title-block keep-out (490.0, 10.0, 1190.0, 190.0)",
+        "objectId": "wire:wg2",
+        "where": "LINE"
+      },
+      {
+        "code": "net-member-mismatch",
+        "severity": "error",
+        "message": "net VCC_3V3: missing ['T1.1', 'T2.1'], extra []",
+        "objectId": "VCC_3V3",
+        "where": "expected_nets",
+        "net": "VCC_3V3",
+        "missing": [
+          "T1.1",
+          "T2.1"
+        ],
+        "extra": []
+      },
+      {
+        "code": "net-member-mismatch",
+        "severity": "error",
+        "message": "actual net NET1 is not in the expected netlist: extra ['T1.1', 'T2.1']",
+        "objectId": "NET1",
+        "where": "expected_nets",
+        "net": "NET1",
+        "missing": [],
+        "extra": [
+          "T1.1",
+          "T2.1"
+        ]
+      }
+    ],
+    "conclusion": "本 HEAD 实测复现丙校准 REPORT:136 的内部 T 漏并：同 lineGroup 内端点落在另一段内部中点时不合并并查集（拆成 NET1=[T1.1]、NET2=[T2.1]），共享端点对照组正确合并为同一 NET1。"
+  },
+  "negativeYAndTitleBlockEvidence": {
+    "negativeYSampleIssues": [
+      {
+        "code": "outside-sheet",
+        "severity": "error",
+        "message": "placement anchor (135, -555) lies outside sheet (0.0, 0.0, 1200.0, 700.0)",
+        "objectId": "T1",
+        "where": "COMPONENT"
+      },
+      {
+        "code": "outside-sheet",
+        "severity": "error",
+        "message": "placement anchor (165, -395) lies outside sheet (0.0, 0.0, 1200.0, 700.0)",
+        "objectId": "T2",
+        "where": "COMPONENT"
+      },
+      {
+        "code": "outside-sheet",
+        "severity": "error",
+        "message": "wire wg_t endpoint ((165.0, -575.0) -> (165.0, -395.0)) leaves sheet (0.0, 0.0, 1200.0, 700.0)",
+        "objectId": "wire:wg_t",
+        "where": "LINE"
+      }
+    ],
+    "titleBlockIssuesInPosCase": [
+      {
+        "code": "title-block-intrusion",
+        "severity": "error",
+        "message": "placement anchor (500, 100) lies inside title-block keep-out (490.0, 10.0, 1190.0, 190.0)",
+        "objectId": "T2",
+        "where": "COMPONENT"
+      },
+      {
+        "code": "title-block-intrusion",
+        "severity": "error",
+        "message": "wire wg segment (500.0, 400.0)->(500.0, 100.0) enters title-block keep-out (490.0, 10.0, 1190.0, 190.0)",
+        "objectId": "wire:wg",
+        "where": "LINE"
+      }
+    ],
+    "note": "record y 为负时 placement anchor 直接以负 y 与 sheet (0,0,1200,700) 比较报 outside-sheet（正 y 同形状改报标题栏禁地 title-block-intrusion），与 docs/verification/ref-calib-1226/REPORT.md:137 描述一致。"
+  }
+}

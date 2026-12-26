@@ -1,0 +1,102 @@
+{
+  "schema": "boardwise.g02.eprj3SyncGrid/1",
+  "syncFlagPositiveProbe": {
+    "inputConstruction": "复用 tests/test_eprj3gen.py 的 _flag/_resistor/_wire/_page 构造 GND 旗 c-gnd 在 record 坐标 (240,300) 且 Name ATTR x/y=null，R1 在 (200,300)，导线连接",
+    "argv": [
+      "boardwise",
+      "draw",
+      "eprj3",
+      "sync-flags",
+      "<wt>/.tmp_g02_probe/probe_flag_ok.esch2",
+      "--out",
+      "<wt>/.tmp_g02_probe/results/sync_b.esch2",
+      "--json",
+      "<wt>/.tmp_g02_probe/results/sync_b.json"
+    ],
+    "exitCode": 0,
+    "summary": {
+      "checked": 1,
+      "updated": 1,
+      "unchanged": 0,
+      "skipped": 0
+    },
+    "skipped": [],
+    "changes": [
+      {
+        "objectId": "c-gnd",
+        "attrId": "c-gnd-name",
+        "attrLine": 42,
+        "net": "GND",
+        "class": "gnd",
+        "key": "Name",
+        "before": {
+          "x": null,
+          "y": null,
+          "align": null
+        },
+        "after": {
+          "x": 240,
+          "y": 275,
+          "align": "CENTER_MIDDLE"
+        }
+      }
+    ],
+    "gndNameAttrAfter": [
+      {
+        "parentId": "c-gnd",
+        "key": "Name",
+        "value": "GND",
+        "x": 240,
+        "y": 275,
+        "rotation": 0,
+        "fontSize": null,
+        "align": "CENTER_MIDDLE",
+        "valueVisible": true
+      }
+    ]
+  },
+  "syncFlagUnrecognizedFlagContrast": {
+    "note": "对照：手写 COMPONENT c-gnd 但仅带 Designator/Symbol/Device/Global Net Name 四个 ATTR（partId='pid-gnd'，未按 _flag 带完整库标记）时，_net_markers 未把它识别为旗标，sync-flags 返回 exit 0 且 summary.checked=0/updated=0、Name ATTR 保持 x/y=null，audit-page 的 flagName.checked 也为 0。证明「旗未写入 Name 绝对坐标但命令 exit 0」在输入未被识别为旗时会发生。",
+    "probeSummary": {
+      "checked": 0,
+      "updated": 0,
+      "unchanged": 0,
+      "skipped": 0
+    },
+    "nameAttrUnchanged": [
+      {
+        "parentId": "c-gnd",
+        "key": "Name",
+        "value": "GND",
+        "x": null,
+        "y": null
+      }
+    ],
+    "auditFlagNameSummary": {
+      "checked": 0,
+      "skipped": []
+    }
+  },
+  "inPlaceRefusal": {
+    "exitCode": 2,
+    "stderr": "boardwise draw eprj3 sync-flags: --out E:\\boardwise\\.tmp_wt\\draw-gen-s1-g02\\.tmp_g02_probe\\probe_page_a.esch2 resolves to the input page itself (E:\\boardwise\\.tmp_wt\\draw-gen-s1-g02\\.tmp_g02_probe\\pro",
+    "inputUnchanged": true
+  },
+  "gridAuditAndSnap": {
+    "gridAuditExit": 1,
+    "gridSummary": {
+      "step": 5,
+      "checked": 8,
+      "offGrid": 2
+    },
+    "snapExit": 0,
+    "snapSummary": {
+      "step": 5,
+      "checked": 8,
+      "changedFields": 2,
+      "changedRecords": 1
+    },
+    "inputBytesUnchangedByGridAuditAndSnap": true,
+    "note": "grid-audit 只读 exit 1（off-grid-5）；snap-grid 写新 --out 返回 exit 0 且不改输入文件；两者 --json 顶层键实测为 schema/ok/issues/summary（不含 text 字段），sync-flags 的 --json 同样不含 text"
+  }
+}

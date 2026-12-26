@@ -1,0 +1,46 @@
+{
+  "schema": "boardwise.g02.drawLintReplay/1",
+  "replayWithSnapshotOnly": {
+    "exitCode": 0,
+    "exitCodeFieldInJson": 0,
+    "counts": {
+      "ERROR": 0,
+      "WARN": 0,
+      "INFO": 7
+    },
+    "predicates": {
+      "L6-wire-crossing": 1,
+      "L8-flag-orientation": 6
+    },
+    "skipped": [
+      "L12-two-pin-same-net",
+      "L12-ground-supply-pin-short",
+      "L12-ground-flag-absent-from-netlist",
+      "L11-part-overlap"
+    ],
+    "textReadable": false,
+    "bodies": {
+      "provided": false,
+      "count": 0,
+      "measured": 0,
+      "parts": 17
+    },
+    "netlist": {
+      "provided": false,
+      "path": null,
+      "components": 0,
+      "pins": 0,
+      "nets": 0,
+      "predicates": {
+        "L12-two-pin-same-net": 0,
+        "L12-ground-supply-pin-short": 0,
+        "L12-ground-flag-absent-from-netlist": 0
+      }
+    },
+    "note": "exit 0 且 skipped 非空（3 条 L12 电学谓词 + L11-part-overlap 共 4 条未跑），实锤 draw-development-process.md:218 为什么要求核 skipped 为空才准报 0E/0W/0I。"
+  },
+  "emptyGeometrySnapshotRefusal": {
+    "exitCode": 2,
+    "stderr": "boardwise draw lint: E:\\boardwise\\.tmp_wt\\draw-gen-s1-g02\\.tmp_g02_probe\\geom_empty.json: the snapshot has no geometry to inspect: no component, no wire point and no sheet frame — an empty model is not a page"
+  }
+}
