@@ -4528,7 +4528,7 @@ def _al_finalize_segments_graph(ctx) -> int:
 
 
 def _al_nudge_text_crossings(ctx) -> int:
-    """Bounded shift of internal bridge segments off reference/value/flag-name text boxes."""
+    """Bounded shift of internal bridge segments and anchor-fixed leads off text boxes (soft)."""
     snapshot = list(ctx.segments)
     t0 = _al_time.monotonic()
     try:
@@ -4646,14 +4646,165 @@ def _al_nudge_text_crossings(ctx) -> int:
                 break
             if not done_seg:
                 ctx.segments[idx] = orig_seg
+        # Phase 2: anchor-fixed lead nudge — one end pinned to a pin tip or flag anchor,
+        # the free end landing on remaining same-net copper; purely soft position polish.
+        t1 = _al_time.monotonic()
+        examined_lead = 0
+        lead_committed = 0
+        cross_before_leads = poly_crossings([list(s.points) for s in ctx.segments])
+        all_tips_flat = [tip for tip in ctx.all_pin_tips.values()]
+        all_flags_flat = [fa for _fn, fa, _g, _r in (getattr(ctx, "flag_info", ()) or ()) if fa is not None]
+        all_anchors_flat = list(all_tips_flat) + list(all_flags_flat)
+        for idx in range(len(ctx.segments)):
+            if examined_lead >= 20 or (_al_time.monotonic() - t1) > 0.8:
+                break
+            if _al_time.monotonic() > getattr(ctx, "deadline", float("inf")):
+                break
+            orig_seg = ctx.segments[idx]
+            net_id = orig_seg.net
+            pts = list(orig_seg.points)
+            if len(pts) != 2:
+                continue
+            a, b = pts[0], pts[1]
+            orig_len = math.hypot(b[0] - a[0], b[1] - a[1])
+            if orig_len < 15.0 - _AL_TOL:
+                continue
+            horizontal = abs(a[1] - b[1]) <= _AL_TOL
+            if horizontal == (abs(a[0] - b[0]) <= _AL_TOL):
+                continue
+            anchors = list(pin_tips_by_net.get(net_id, ())) + list(flag_anchors_by_net.get(net_id, ()))
+            a_anchor = near_pt(a, anchors)
+            b_anchor = near_pt(b, anchors)
+            if a_anchor == b_anchor:
+                continue
+            p_fix = a if a_anchor else b
+            p_free = b if a_anchor else a
+            if near_pt(p_free, all_anchors_flat):
+                continue
+            others = [s for j, s in enumerate(ctx.segments) if j != idx and s.net == net_id]
+            free_grounded = False
+            for os in others:
+                op = list(os.points)
+                if any(_al_on_seg(p_free, c, d) for c, d in zip(op, op[1:])) or any(_al_pt_eq(p_free, c) for c in op):
+                    free_grounded = True
+                    break
+            if not free_grounded:
+                continue
+            if not any(_al_clip_chord(a, b, tb) > 2.0 for tb in tboxes):
+                continue
+            examined_lead += 1
+            prot_pts = [(float(p[0]), float(p[1])) for p in anchors]
+            net_before_polys = [list(s.points) for s in ctx.segments if s.net == net_id]
+            part_before = _al_protected_partition(net_before_polys, prot_pts)
+            total_before_seg = poly_crossings([list(s.points) for s in ctx.segments])
+
+            is_pin_fix = near_pt(p_fix, pin_tips_by_net.get(net_id, ()))
+            u_out = None
+            own_flag_idx = None
+            if is_pin_fix:
+                pin_key = None
+                for key in _al_net_pin_keys(ctx, net_id):
+                    if _al_pt_eq(ctx.all_pin_tips.get(key), p_fix):
+                        pin_key = key
+                        break
+                if pin_key is None:
+                    continue
+                u_out = _al_pin_out(ctx, pin_key)
+                ux, uy = float(u_out[0]), float(u_out[1])
+                if abs(ux) <= _AL_TOL and abs(uy) <= _AL_TOL:
+                    continue
+                u_out = (ux, uy)
+            else:
+                for fi, (fnet, fa, _g, _r) in enumerate(getattr(ctx, "flag_info", ()) or ()):
+                    if fnet == net_id and fa is not None and near_pt(fa, [p_fix]):
+                        own_flag_idx = fi
+                        break
+                if own_flag_idx is None:
+                    continue
+
+            accepted_lead = False
+            for delta in (5.0, -5.0, 10.0, -10.0, 15.0, -15.0, 20.0, -20.0):
+                if (_al_time.monotonic() - t1) > 0.8 or _al_time.monotonic() > getattr(ctx, "deadline", float("inf")):
+                    break
+                pf = (p_free[0], p_free[1] + delta) if horizontal else (p_free[0] + delta, p_free[1])
+                raw_cands = []
+                manhattan = abs(pf[0] - p_fix[0]) + abs(pf[1] - p_fix[1])
+                if u_out is not None:
+                    ux, uy = u_out
+                    for l0 in (10.0, 15.0, 20.0, 22.0, 25.0):
+                        sx, sy = p_fix[0] + ux * l0, p_fix[1] + uy * l0
+                        raw_cands.append((pf, [p_fix, (sx, sy), (sx, pf[1]), pf]))
+                        raw_cands.append((pf, [p_fix, (sx, sy), (pf[0], sy), pf]))
+                        raw_cands.append((pf, [p_fix, (sx, sy), pf]))
+                        # Dogleg returning to P_free itself so the original copper junction stays on the path
+                        raw_cands.append((p_free, [p_fix, (sx, sy), (sx, pf[1]), pf, p_free]))
+                    raw_cands.append((p_free, [p_fix, (pf[0], p_fix[1]), pf, p_free]))
+                else:
+                    raw_cands.append((pf, [p_fix, (pf[0], p_fix[1]), pf]))
+                    raw_cands.append((pf, [p_fix, (p_fix[0], pf[1]), pf]))
+                    raw_cands.append((pf, [p_fix, pf]))
+                    raw_cands.append((p_free, [p_fix, (pf[0], p_fix[1]), pf, p_free]))
+                    raw_cands.append((p_free, [p_fix, (p_fix[0], pf[1]), pf, p_free]))
+                shaped = []
+                seen_keys = set()
+                for _target, rc in raw_cands:
+                    comp = _al_compress([(float(px), float(py)) for px, py in rc])
+                    if len(comp) < 2:
+                        continue
+                    if not all(
+                        (abs(p[0] - q[0]) <= _AL_TOL) != (abs(p[1] - q[1]) <= _AL_TOL)
+                        for p, q in zip(comp, comp[1:])
+                    ):
+                        continue
+                    clen = sum(math.hypot(q[0] - p[0], q[1] - p[1]) for p, q in zip(comp, comp[1:]))
+                    if clen > manhattan + 20.0 + 1e-6:
+                        continue
+                    key_c = tuple((round(p[0], 4), round(p[1], 4)) for p in comp)
+                    if key_c in seen_keys:
+                        continue
+                    seen_keys.add(key_c)
+                    shaped.append((len(comp), clen, comp))
+                shaped.sort(key=lambda item: (item[0], item[1]))
+                for _np, _clen, comp in shaped:
+                    if (_al_time.monotonic() - t1) > 0.8 or _al_time.monotonic() > getattr(ctx, "deadline", float("inf")):
+                        break
+                    cand_seg = _AlLayoutSegment(net=net_id, points=[(float(px), float(py)) for px, py in comp])
+                    ctx.segments[idx] = cand_seg
+                    try:
+                        probs = ctx.segment_problems(net_id, cand_seg.points, own_flag_index=own_flag_idx)
+                    except Exception:
+                        probs = ["segment_problems error"]
+                    if probs:
+                        ctx.segments[idx] = orig_seg
+                        continue
+                    net_after_polys = [list(s.points) for s in ctx.segments if s.net == net_id]
+                    if _al_protected_partition(net_after_polys, prot_pts) != part_before:
+                        ctx.segments[idx] = orig_seg
+                        continue
+                    total_after = poly_crossings([list(s.points) for s in ctx.segments])
+                    if total_after >= total_before_seg:
+                        ctx.segments[idx] = orig_seg
+                        continue
+                    lead_committed += 1
+                    accepted_lead = True
+                    break
+                if accepted_lead:
+                    break
+            if not accepted_lead:
+                ctx.segments[idx] = orig_seg
+        cross_after_leads = poly_crossings([list(s.points) for s in ctx.segments])
+        lead_reduced = max(0, cross_before_leads - cross_after_leads)
+
         _al_finalize_segments_graph(ctx)
         final_cross = poly_crossings([list(s.points) for s in ctx.segments])
         if final_cross > before_total:
             ctx.segments[:] = snapshot
             return 0
         reduced = before_total - final_cross
-        if reduced > 0 or committed > 0:
+        if reduced > 0 or committed > 0 or lead_committed > 0:
             ctx.detour_notes.append(f"text-nudge: reduced {reduced} text crossings")
+        if lead_reduced > 0 or lead_committed > 0:
+            ctx.detour_notes.append(f"lead-nudge: reduced {lead_reduced} text crossings")
         return reduced
     except Exception:
         ctx.segments[:] = snapshot
