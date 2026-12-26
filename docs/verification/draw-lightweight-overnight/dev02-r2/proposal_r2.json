@@ -1,0 +1,118 @@
+{
+  "schema": "boardwise.agent-adjusted-layout/1",
+  "railMode": "pin-flags",
+  "parts": [
+    {
+      "partId": "J1",
+      "x": 170,
+      "y": 480,
+      "rotation": 180,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "U1",
+      "x": 300,
+      "y": 480,
+      "rotation": 0,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "C1",
+      "x": 235,
+      "y": 565,
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "C2",
+      "x": 310,
+      "y": 565,
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "U2",
+      "x": 475,
+      "y": 495,
+      "rotation": 180,
+      "mirror": true,
+      "valueVisible": true
+    },
+    {
+      "partId": "C3",
+      "x": 405,
+      "y": 420,
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "C4",
+      "x": 480,
+      "y": 420,
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "R2",
+      "x": 550,
+      "y": 445,
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "L1",
+      "x": 635,
+      "y": 495,
+      "rotation": 180,
+      "mirror": true,
+      "valueVisible": false
+    },
+    {
+      "partId": "J2",
+      "x": 890,
+      "y": 490,
+      "rotation": 180,
+      "mirror": true,
+      "valueVisible": true
+    },
+    {
+      "partId": "R1",
+      "x": 710,
+      "y": 475,
+      "rotation": 0,
+      "mirror": false,
+      "valueVisible": false
+    },
+    {
+      "partId": "JP1",
+      "x": 760,
+      "y": 480,
+      "rotation": 180,
+      "mirror": true,
+      "valueVisible": true
+    },
+    {
+      "partId": "D1",
+      "x": 825,
+      "y": 430,
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "D2",
+      "x": 665,
+      "y": 560,
+      "rotation": 90,
+      "mirror": false,
+      "valueVisible": true
+    }
+  ]
+}

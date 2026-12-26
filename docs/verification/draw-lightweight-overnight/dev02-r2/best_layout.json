@@ -1,0 +1,1331 @@
+{
+  "kind": "boardwise-layout-plan",
+  "planVersion": 1,
+  "route": "agent-adjusted",
+  "source": {
+    "circuitSha256": "50ca3528714f38ac73acbb7f00d94cd318109f04c5896bcd36ed659c3a80df98",
+    "presentationSha256": "cfc0a2a1dc16bf69c326f180dbfe73d3a25f67340334972233517422ad7a2584"
+  },
+  "parts": [
+    {
+      "partId": "C1",
+      "reference": "C1",
+      "symbolRef": "60666a46f36f4b4a988efe4e97958138",
+      "symbolHash": "32d1f4e75fac70051bf605d53acd974b5e1249a5f6b4417351d9d07cb0dbc622",
+      "x": 235.0,
+      "y": 565.0,
+      "rotation": 270.0,
+      "mirror": false
+    },
+    {
+      "partId": "C2",
+      "reference": "C2",
+      "symbolRef": "60666a46f36f4b4a988efe4e97958138",
+      "symbolHash": "32d1f4e75fac70051bf605d53acd974b5e1249a5f6b4417351d9d07cb0dbc622",
+      "x": 310.0,
+      "y": 565.0,
+      "rotation": 270.0,
+      "mirror": false
+    },
+    {
+      "partId": "C3",
+      "reference": "C3",
+      "symbolRef": "60666a46f36f4b4a988efe4e97958138",
+      "symbolHash": "32d1f4e75fac70051bf605d53acd974b5e1249a5f6b4417351d9d07cb0dbc622",
+      "x": 405.0,
+      "y": 420.0,
+      "rotation": 270.0,
+      "mirror": false
+    },
+    {
+      "partId": "C4",
+      "reference": "C4",
+      "symbolRef": "60666a46f36f4b4a988efe4e97958138",
+      "symbolHash": "32d1f4e75fac70051bf605d53acd974b5e1249a5f6b4417351d9d07cb0dbc622",
+      "x": 480.0,
+      "y": 420.0,
+      "rotation": 270.0,
+      "mirror": false
+    },
+    {
+      "partId": "D1",
+      "reference": "D1",
+      "symbolRef": "5c5e2ea3d60242219a5e1d7ca0acbc8c",
+      "symbolHash": "697555bc21b8296c35e4f6937484546167a808ae473962f297c5eb853002c227",
+      "x": 825.0,
+      "y": 430.0,
+      "rotation": 270.0,
+      "mirror": false
+    },
+    {
+      "partId": "D2",
+      "reference": "D2",
+      "symbolRef": "5c5e2ea3d60242219a5e1d7ca0acbc8c",
+      "symbolHash": "697555bc21b8296c35e4f6937484546167a808ae473962f297c5eb853002c227",
+      "x": 665.0,
+      "y": 560.0,
+      "rotation": 90.0,
+      "mirror": false
+    },
+    {
+      "partId": "J1",
+      "reference": "J1",
+      "symbolRef": "5c98ab5d346d4589be22b644b4c51ebc",
+      "symbolHash": "d7fd26e8aa876421e2d87df88079edc975aa278f9b4ac16a2619064500a0b12d",
+      "x": 170.0,
+      "y": 480.0,
+      "rotation": 180.0,
+      "mirror": false
+    },
+    {
+      "partId": "J2",
+      "reference": "J2",
+      "symbolRef": "5c98ab5d346d4589be22b644b4c51ebc",
+      "symbolHash": "d7fd26e8aa876421e2d87df88079edc975aa278f9b4ac16a2619064500a0b12d",
+      "x": 890.0,
+      "y": 490.0,
+      "rotation": 180.0,
+      "mirror": true
+    },
+    {
+      "partId": "JP1",
+      "reference": "JP1",
+      "symbolRef": "454b86b735ef4c9eb58937fa59491299",
+      "symbolHash": "b482d014318c7840354550f08406cb7333b78ed60b1d511e74318d825ecd878a",
+      "x": 760.0,
+      "y": 480.0,
+      "rotation": 180.0,
+      "mirror": true
+    },
+    {
+      "partId": "L1",
+      "reference": "L1",
+      "symbolRef": "d80bae989c4e417a91d2b9345965736a",
+      "symbolHash": "af93d0dfaa079c2a2fcacad9c50a2083217ff0568d81321ca5e0a83875cfbe6d",
+      "x": 635.0,
+      "y": 495.0,
+      "rotation": 180.0,
+      "mirror": true,
+      "valueVisible": false
+    },
+    {
+      "partId": "R1",
+      "reference": "R1",
+      "symbolRef": "8bbf8d6c8e3d4160849c5b4638623f24",
+      "symbolHash": "3cc08a3f2b6cac519a97faa5961a847c00710d2ccd53f89ec07298b484cc94e8",
+      "x": 710.0,
+      "y": 475.0,
+      "rotation": 0.0,
+      "mirror": false,
+      "valueVisible": false
+    },
+    {
+      "partId": "R2",
+      "reference": "R2",
+      "symbolRef": "b4bb0b94f5d04a92a4e5542845335d53",
+      "symbolHash": "48a985763885788d82dd58aafb11910cf619a88cb86b343938d69b0c741bc709",
+      "x": 550.0,
+      "y": 445.0,
+      "rotation": 270.0,
+      "mirror": false
+    },
+    {
+      "partId": "U1",
+      "reference": "U1",
+      "symbolRef": "de1d5bb2cf554e47b0358ec3ba552ae1",
+      "symbolHash": "928913c206297d0c3196b4247b950158f9bbcb5146f95aa7c290a12abc1e5c80",
+      "x": 300.0,
+      "y": 480.0,
+      "rotation": 0.0,
+      "mirror": false
+    },
+    {
+      "partId": "U2",
+      "reference": "U2",
+      "symbolRef": "bc26dfd450504e58a6ed57d91be5ead9",
+      "symbolHash": "def8ad79c7395bc660260db04b8d825564be335a16ca8e8bd23eee236a58582c",
+      "x": 475.0,
+      "y": 495.0,
+      "rotation": 180.0,
+      "mirror": true
+    }
+  ],
+  "segments": [
+    {
+      "net": "5V_CAN",
+      "points": [
+        [
+          420.0,
+          500.0
+        ],
+        [
+          435.0,
+          500.0
+        ]
+      ]
+    },
+    {
+      "net": "GND1",
+      "points": [
+        [
+          190.0,
+          490.0
+        ],
+        [
+          190.0,
+          500.0
+        ]
+      ]
+    },
+    {
+      "net": "GND1",
+      "points": [
+        [
+          255.0,
+          455.0
+        ],
+        [
+          255.0,
+          465.0
+        ]
+      ]
+    },
+    {
+      "net": "GND2",
+      "points": [
+        [
+          345.0,
+          455.0
+        ],
+        [
+          345.0,
+          465.0
+        ]
+      ]
+    },
+    {
+      "net": "GND2",
+      "points": [
+        [
+          405.0,
+          490.0
+        ],
+        [
+          435.0,
+          490.0
+        ]
+      ]
+    },
+    {
+      "net": "GND2",
+      "points": [
+        [
+          870.0,
+          500.0
+        ],
+        [
+          870.0,
+          510.0
+        ]
+      ]
+    },
+    {
+      "net": "STB_S",
+      "points": [
+        [
+          515.0,
+          480.0
+        ],
+        [
+          550.0,
+          480.0
+        ]
+      ]
+    },
+    {
+      "net": "STB_S",
+      "points": [
+        [
+          550.0,
+          465.0
+        ],
+        [
+          550.0,
+          480.0
+        ]
+      ]
+    },
+    {
+      "net": "CAN_RX",
+      "points": [
+        [
+          190.0,
+          480.0
+        ],
+        [
+          240.0,
+          480.0
+        ]
+      ]
+    },
+    {
+      "net": "CAN_RX",
+      "points": [
+        [
+          240.0,
+          480.0
+        ],
+        [
+          240.0,
+          485.0
+        ]
+      ]
+    },
+    {
+      "net": "CAN_RX",
+      "points": [
+        [
+          240.0,
+          485.0
+        ],
+        [
+          255.0,
+          485.0
+        ]
+      ]
+    },
+    {
+      "net": "CAN_TX",
+      "points": [
+        [
+          190.0,
+          470.0
+        ],
+        [
+          240.0,
+          470.0
+        ]
+      ]
+    },
+    {
+      "net": "CAN_TX",
+      "points": [
+        [
+          240.0,
+          470.0
+        ],
+        [
+          240.0,
+          475.0
+        ]
+      ]
+    },
+    {
+      "net": "CAN_TX",
+      "points": [
+        [
+          240.0,
+          475.0
+        ],
+        [
+          255.0,
+          475.0
+        ]
+      ]
+    },
+    {
+      "net": "CANH_PHY",
+      "points": [
+        [
+          515.0,
+          490.0
+        ],
+        [
+          585.0,
+          490.0
+        ]
+      ]
+    },
+    {
+      "net": "CANH_PHY",
+      "points": [
+        [
+          585.0,
+          480.0
+        ],
+        [
+          585.0,
+          490.0
+        ]
+      ]
+    },
+    {
+      "net": "CANH_PHY",
+      "points": [
+        [
+          585.0,
+          480.0
+        ],
+        [
+          600.0,
+          480.0
+        ]
+      ]
+    },
+    {
+      "net": "CANL_PHY",
+      "points": [
+        [
+          515.0,
+          500.0
+        ],
+        [
+          585.0,
+          500.0
+        ]
+      ]
+    },
+    {
+      "net": "CANL_PHY",
+      "points": [
+        [
+          585.0,
+          500.0
+        ],
+        [
+          585.0,
+          510.0
+        ]
+      ]
+    },
+    {
+      "net": "CANL_PHY",
+      "points": [
+        [
+          585.0,
+          510.0
+        ],
+        [
+          600.0,
+          510.0
+        ]
+      ]
+    },
+    {
+      "net": "CAN_TX_BUS",
+      "points": [
+        [
+          345.0,
+          475.0
+        ],
+        [
+          420.0,
+          475.0
+        ]
+      ]
+    },
+    {
+      "net": "CAN_TX_BUS",
+      "points": [
+        [
+          420.0,
+          475.0
+        ],
+        [
+          420.0,
+          480.0
+        ]
+      ]
+    },
+    {
+      "net": "CAN_TX_BUS",
+      "points": [
+        [
+          420.0,
+          480.0
+        ],
+        [
+          435.0,
+          480.0
+        ]
+      ]
+    },
+    {
+      "net": "CAN_RX_BUS",
+      "points": [
+        [
+          345.0,
+          485.0
+        ],
+        [
+          360.0,
+          485.0
+        ]
+      ]
+    },
+    {
+      "net": "CAN_RX_BUS",
+      "points": [
+        [
+          360.0,
+          485.0
+        ],
+        [
+          360.0,
+          510.0
+        ]
+      ]
+    },
+    {
+      "net": "CAN_RX_BUS",
+      "points": [
+        [
+          360.0,
+          510.0
+        ],
+        [
+          435.0,
+          510.0
+        ]
+      ]
+    },
+    {
+      "net": "CANH",
+      "points": [
+        [
+          670.0,
+          480.0
+        ],
+        [
+          685.0,
+          480.0
+        ]
+      ]
+    },
+    {
+      "net": "CANH",
+      "points": [
+        [
+          675.0,
+          460.0
+        ],
+        [
+          675.0,
+          475.0
+        ]
+      ]
+    },
+    {
+      "net": "CANH",
+      "points": [
+        [
+          675.0,
+          460.0
+        ],
+        [
+          685.0,
+          460.0
+        ]
+      ]
+    },
+    {
+      "net": "CANH",
+      "points": [
+        [
+          675.0,
+          475.0
+        ],
+        [
+          690.0,
+          475.0
+        ]
+      ]
+    },
+    {
+      "net": "CANH",
+      "points": [
+        [
+          685.0,
+          460.0
+        ],
+        [
+          685.0,
+          480.0
+        ]
+      ]
+    },
+    {
+      "net": "CANH",
+      "points": [
+        [
+          685.0,
+          460.0
+        ],
+        [
+          825.0,
+          460.0
+        ]
+      ]
+    },
+    {
+      "net": "CANH",
+      "points": [
+        [
+          825.0,
+          460.0
+        ],
+        [
+          825.0,
+          475.0
+        ]
+      ]
+    },
+    {
+      "net": "CANH",
+      "points": [
+        [
+          825.0,
+          475.0
+        ],
+        [
+          855.0,
+          475.0
+        ]
+      ]
+    },
+    {
+      "net": "CANH",
+      "points": [
+        [
+          855.0,
+          475.0
+        ],
+        [
+          855.0,
+          480.0
+        ]
+      ]
+    },
+    {
+      "net": "CANH",
+      "points": [
+        [
+          855.0,
+          480.0
+        ],
+        [
+          870.0,
+          480.0
+        ]
+      ]
+    },
+    {
+      "net": "CANL",
+      "points": [
+        [
+          665.0,
+          515.0
+        ],
+        [
+          665.0,
+          530.0
+        ]
+      ]
+    },
+    {
+      "net": "CANL",
+      "points": [
+        [
+          665.0,
+          515.0
+        ],
+        [
+          670.0,
+          515.0
+        ]
+      ]
+    },
+    {
+      "net": "CANL",
+      "points": [
+        [
+          670.0,
+          510.0
+        ],
+        [
+          670.0,
+          515.0
+        ]
+      ]
+    },
+    {
+      "net": "CANL",
+      "points": [
+        [
+          670.0,
+          510.0
+        ],
+        [
+          730.0,
+          510.0
+        ]
+      ]
+    },
+    {
+      "net": "CANL",
+      "points": [
+        [
+          730.0,
+          485.0
+        ],
+        [
+          730.0,
+          505.0
+        ]
+      ]
+    },
+    {
+      "net": "CANL",
+      "points": [
+        [
+          730.0,
+          485.0
+        ],
+        [
+          745.0,
+          485.0
+        ]
+      ]
+    },
+    {
+      "net": "CANL",
+      "points": [
+        [
+          730.0,
+          505.0
+        ],
+        [
+          730.0,
+          510.0
+        ]
+      ]
+    },
+    {
+      "net": "CANL",
+      "points": [
+        [
+          730.0,
+          505.0
+        ],
+        [
+          855.0,
+          505.0
+        ]
+      ]
+    },
+    {
+      "net": "CANL",
+      "points": [
+        [
+          855.0,
+          490.0
+        ],
+        [
+          855.0,
+          505.0
+        ]
+      ]
+    },
+    {
+      "net": "CANL",
+      "points": [
+        [
+          855.0,
+          490.0
+        ],
+        [
+          870.0,
+          490.0
+        ]
+      ]
+    },
+    {
+      "net": "TERM_MID",
+      "points": [
+        [
+          730.0,
+          475.0
+        ],
+        [
+          745.0,
+          475.0
+        ]
+      ]
+    }
+  ],
+  "junctions": [],
+  "labels": [],
+  "powerSymbols": [
+    {
+      "symbolRef": "PWR-3V3",
+      "symbolHash": "8d3b781e384d2271dcf6923488b416660ad228656fa81e915b4e5672558dd818",
+      "net": "3V3",
+      "x": 255.0,
+      "y": 495.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-3V3",
+      "symbolHash": "8d3b781e384d2271dcf6923488b416660ad228656fa81e915b4e5672558dd818",
+      "net": "3V3",
+      "x": 235.0,
+      "y": 585.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-3V3",
+      "symbolHash": "8d3b781e384d2271dcf6923488b416660ad228656fa81e915b4e5672558dd818",
+      "net": "3V3",
+      "x": 310.0,
+      "y": 585.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-5V_CAN",
+      "symbolHash": "7c9aa7e585e72a1ea8d98a35a31590dcd821c703b7dd02e0c1675da361170f49",
+      "net": "5V_CAN",
+      "x": 345.0,
+      "y": 495.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-5V_CAN",
+      "symbolHash": "7c9aa7e585e72a1ea8d98a35a31590dcd821c703b7dd02e0c1675da361170f49",
+      "net": "5V_CAN",
+      "x": 420.0,
+      "y": 500.0,
+      "rotation": 90.0
+    },
+    {
+      "symbolRef": "PWR-5V_CAN",
+      "symbolHash": "7c9aa7e585e72a1ea8d98a35a31590dcd821c703b7dd02e0c1675da361170f49",
+      "net": "5V_CAN",
+      "x": 405.0,
+      "y": 440.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-5V_CAN",
+      "symbolHash": "7c9aa7e585e72a1ea8d98a35a31590dcd821c703b7dd02e0c1675da361170f49",
+      "net": "5V_CAN",
+      "x": 480.0,
+      "y": 440.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND1",
+      "symbolHash": "e19911ebaa1a03b172ada5e5f29d5eb8acfcce1f2bd3e017a8782053531000aa",
+      "net": "GND1",
+      "x": 255.0,
+      "y": 455.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND1",
+      "symbolHash": "e19911ebaa1a03b172ada5e5f29d5eb8acfcce1f2bd3e017a8782053531000aa",
+      "net": "GND1",
+      "x": 190.0,
+      "y": 500.0,
+      "rotation": 180.0
+    },
+    {
+      "symbolRef": "PWR-GND1",
+      "symbolHash": "e19911ebaa1a03b172ada5e5f29d5eb8acfcce1f2bd3e017a8782053531000aa",
+      "net": "GND1",
+      "x": 235.0,
+      "y": 545.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND1",
+      "symbolHash": "e19911ebaa1a03b172ada5e5f29d5eb8acfcce1f2bd3e017a8782053531000aa",
+      "net": "GND1",
+      "x": 310.0,
+      "y": 545.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND2",
+      "symbolHash": "b61bacdb5eeaca92b3408297691aed55a42308f1cb42549df7e037758e2d0caf",
+      "net": "GND2",
+      "x": 345.0,
+      "y": 455.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND2",
+      "symbolHash": "b61bacdb5eeaca92b3408297691aed55a42308f1cb42549df7e037758e2d0caf",
+      "net": "GND2",
+      "x": 405.0,
+      "y": 490.0,
+      "rotation": 270.0
+    },
+    {
+      "symbolRef": "PWR-GND2",
+      "symbolHash": "b61bacdb5eeaca92b3408297691aed55a42308f1cb42549df7e037758e2d0caf",
+      "net": "GND2",
+      "x": 870.0,
+      "y": 510.0,
+      "rotation": 180.0
+    },
+    {
+      "symbolRef": "PWR-GND2",
+      "symbolHash": "b61bacdb5eeaca92b3408297691aed55a42308f1cb42549df7e037758e2d0caf",
+      "net": "GND2",
+      "x": 405.0,
+      "y": 400.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND2",
+      "symbolHash": "b61bacdb5eeaca92b3408297691aed55a42308f1cb42549df7e037758e2d0caf",
+      "net": "GND2",
+      "x": 480.0,
+      "y": 400.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND2",
+      "symbolHash": "b61bacdb5eeaca92b3408297691aed55a42308f1cb42549df7e037758e2d0caf",
+      "net": "GND2",
+      "x": 550.0,
+      "y": 425.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND2",
+      "symbolHash": "b61bacdb5eeaca92b3408297691aed55a42308f1cb42549df7e037758e2d0caf",
+      "net": "GND2",
+      "x": 665.0,
+      "y": 590.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND2",
+      "symbolHash": "b61bacdb5eeaca92b3408297691aed55a42308f1cb42549df7e037758e2d0caf",
+      "net": "GND2",
+      "x": 825.0,
+      "y": 400.0,
+      "rotation": 0.0
+    }
+  ],
+  "texts": [
+    {
+      "kind": "reference",
+      "text": "C1",
+      "partId": "C1",
+      "x": 231.55502966841186,
+      "y": 580.0,
+      "rotation": 0.0,
+      "bbox": [
+        225.0,
+        575.0,
+        238.11005933682372,
+        585.0
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "100nF",
+      "partId": "C1",
+      "x": 258.1754554973822,
+      "y": 550.0,
+      "rotation": 0.0,
+      "bbox": [
+        225.0,
+        545.0,
+        291.3509109947644,
+        555.0
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "C2",
+      "partId": "C2",
+      "x": 306.55502966841186,
+      "y": 580.0,
+      "rotation": 0.0,
+      "bbox": [
+        300.0,
+        575.0,
+        313.1100593368237,
+        585.0
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "100nF",
+      "partId": "C2",
+      "x": 333.1754554973822,
+      "y": 550.0,
+      "rotation": 0.0,
+      "bbox": [
+        300.0,
+        545.0,
+        366.3509109947644,
+        555.0
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "C3",
+      "partId": "C3",
+      "x": 401.55502966841186,
+      "y": 435.0,
+      "rotation": 0.0,
+      "bbox": [
+        395.0,
+        430.0,
+        408.1100593368237,
+        440.0
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "100nF",
+      "partId": "C3",
+      "x": 428.1754554973822,
+      "y": 405.0,
+      "rotation": 0.0,
+      "bbox": [
+        395.0,
+        400.0,
+        461.3509109947644,
+        410.0
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "C4",
+      "partId": "C4",
+      "x": 476.55502966841186,
+      "y": 435.0,
+      "rotation": 0.0,
+      "bbox": [
+        470.0,
+        430.0,
+        483.1100593368237,
+        440.0
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "100nF",
+      "partId": "C4",
+      "x": 503.1754554973822,
+      "y": 405.0,
+      "rotation": 0.0,
+      "bbox": [
+        470.0,
+        400.0,
+        536.3509109947644,
+        410.0
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "D1",
+      "partId": "D1",
+      "x": 821.5550296684119,
+      "y": 445.0,
+      "rotation": 0.0,
+      "bbox": [
+        815.0,
+        440.0,
+        828.1100593368237,
+        450.0
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "SMBJ24CA",
+      "partId": "D1",
+      "x": 833.4713158813263,
+      "y": 415.0,
+      "rotation": 0.0,
+      "bbox": [
+        815.0,
+        410.0,
+        851.9426317626527,
+        420.0
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "D2",
+      "partId": "D2",
+      "x": 661.5550296684119,
+      "y": 575.0,
+      "rotation": 0.0,
+      "bbox": [
+        655.0,
+        570.0,
+        668.1100593368237,
+        580.0
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "SMBJ24CA",
+      "partId": "D2",
+      "x": 673.4713158813263,
+      "y": 545.0,
+      "rotation": 0.0,
+      "bbox": [
+        655.0,
+        540.0,
+        691.9426317626527,
+        550.0
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "J1",
+      "partId": "J1",
+      "x": 165.76156369982547,
+      "y": 505.0,
+      "rotation": 0.0,
+      "bbox": [
+        160.0,
+        500.0,
+        171.52312739965095,
+        510.0
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "3P端子",
+      "partId": "J1",
+      "x": 201.32099127399653,
+      "y": 455.0,
+      "rotation": 0.0,
+      "bbox": [
+        160.0,
+        450.0,
+        242.64198254799302,
+        460.0
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "J2",
+      "partId": "J2",
+      "x": 885.7615636998255,
+      "y": 515.0,
+      "rotation": 0.0,
+      "bbox": [
+        880.0,
+        510.0,
+        891.523127399651,
+        520.0
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "3P端子",
+      "partId": "J2",
+      "x": 921.3209912739965,
+      "y": 465.0,
+      "rotation": 0.0,
+      "bbox": [
+        880.0,
+        460.0,
+        962.641982547993,
+        470.0
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "JP1",
+      "partId": "JP1",
+      "x": 763.1455357766143,
+      "y": 500.0,
+      "rotation": 0.0,
+      "bbox": [
+        755.0,
+        495.0,
+        771.2910715532287,
+        505.0
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "L1",
+      "partId": "L1",
+      "x": 625.961717277487,
+      "y": 515.0,
+      "rotation": 0.0,
+      "bbox": [
+        620.0,
+        510.0,
+        631.9234345549738,
+        520.0
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "R1",
+      "partId": "R1",
+      "x": 706.5550296684119,
+      "y": 485.0,
+      "rotation": 0.0,
+      "bbox": [
+        700.0,
+        480.0,
+        713.1100593368237,
+        490.0
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "R2",
+      "partId": "R2",
+      "x": 546.5550296684119,
+      "y": 455.0,
+      "rotation": 0.0,
+      "bbox": [
+        540.0,
+        450.0,
+        553.1100593368237,
+        460.0
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "10kΩ",
+      "partId": "R2",
+      "x": 571.3847958115183,
+      "y": 435.0,
+      "rotation": 0.0,
+      "bbox": [
+        540.0,
+        430.0,
+        602.7695916230366,
+        440.0
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "U1",
+      "partId": "U1",
+      "x": 271.55502966841186,
+      "y": 510.0,
+      "rotation": 0.0,
+      "bbox": [
+        265.0,
+        505.0,
+        278.1100593368237,
+        515.0
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "NSI8121N1",
+      "partId": "U1",
+      "x": 283.47489005235605,
+      "y": 450.0,
+      "rotation": 0.0,
+      "bbox": [
+        265.0,
+        445.0,
+        301.94978010471203,
+        455.0
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "U2",
+      "partId": "U2",
+      "x": 451.55502966841186,
+      "y": 525.0,
+      "rotation": 0.0,
+      "bbox": [
+        445.0,
+        520.0,
+        458.1100593368237,
+        530.0
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "SIT1050T",
+      "partId": "U2",
+      "x": 460.694184991274,
+      "y": 465.0,
+      "rotation": 0.0,
+      "bbox": [
+        445.0,
+        460.0,
+        476.388369982548,
+        470.0
+      ]
+    }
+  ],
+  "target": {
+    "projectUuid": "",
+    "boardUuid": "",
+    "pageUuid": "",
+    "hostVersion": "",
+    "connectorVersion": "",
+    "snapshotSha256": ""
+  },
+  "evidence": {
+    "checker": "boardwise-readability/1",
+    "hardViolations": [],
+    "grammarFindings": [],
+    "softMetrics": {
+      "crossings": 1.0,
+      "bends": 0.0,
+      "wire_length": 1250.0,
+      "unaligned_part_pairs": 19.0,
+      "min_text_gap": 0.0,
+      "occupied_ratio": 0.029096398647204962,
+      "whitespace_ratio": 0.9709036013527951
+    },
+    "softReasons": {
+      "crossings": "segments[29] x segments[30] at (685, 475)",
+      "wire_length": "47 segment(s); longest segments[31] = 140 units | 47 segment(s); longest segments[43] = 125 units | 47 segment(s); longest segments[20] = 75 units",
+      "unaligned_part_pairs": "modules[logic_if]: parts[J1] and parts[C1] share neither x nor y (dx=-65, dy=-85, grid=5) | modules[iso]: parts[U1] and parts[C2] share neither x nor y (dx=-10, dy=-85, grid=5) | modules[iso]: parts[U1] and parts[C3] share neither x nor y (dx=-105, dy=60, grid=5) | modules[iso]: parts[C2] and parts[C3] share neither x nor y (dx=-95, dy=145, grid=5) | modules[can_phy]: parts[U2] and parts[R2] share neither x nor y (dx=-75, dy=50, grid=5) | modules[can_phy]: parts[C4] and parts[R2] share neither x nor y (dx=-70, dy=-25, grid=5) | modules[bus_if]: parts[L1] and parts[R1] share neither x nor y (dx=-75, dy=20, grid=5) | modules[bus_if]: parts[L1] and parts[JP1] share neither x nor y (dx=-125, dy=15, grid=5) | modules[bus_if]: parts[L1] and parts[D1] share neither x nor y (dx=-190, dy=65, grid=5) | modules[bus_if]: parts[L1] and parts[D2] share neither x nor y (dx=-30, dy=-65, grid=5) | modules[bus_if]: parts[R1] and parts[D1] share neither x nor y (dx=-115, dy=45, grid=5) | modules[bus_if]: parts[R1] and parts[D2] share neither x nor y (dx=45, dy=-85, grid=5) | modules[bus_if]: parts[R1] and parts[J2] share neither x nor y (dx=-180, dy=-15, grid=5) | modules[bus_if]: parts[JP1] and parts[D1] share neither x nor y (dx=-65, dy=50, grid=5) | modules[bus_if]: parts[JP1] and parts[D2] share neither x nor y (dx=95, dy=-80, grid=5) | modules[bus_if]: parts[JP1] and parts[J2] share neither x nor y (dx=-130, dy=-10, grid=5) | modules[bus_if]: parts[D1] and parts[D2] share neither x nor y (dx=160, dy=-130, grid=5) | modules[bus_if]: parts[D1] and parts[J2] share neither x nor y (dx=-65, dy=-60, grid=5) | modules[bus_if]: parts[D2] and parts[J2] share neither x nor y (dx=-225, dy=70, grid=5)",
+      "min_text_gap": "closest pair texts[0] and powerSymbols[1]: 0 units apart (canvas units, edge to edge) | 45 text box pair(s) touch edge to edge (gap 0, no shared area) — touching is not overlapping and is not a text-overlap violation | 1 text box pair(s) genuinely intersect — see this run's text-overlap violations",
+      "whitespace_ratio": "page 1170 x 825 = 965250 units^2; 115 box(es) cover 28085.3 units^2 = 2.91% | whitespace = 1 - 0.0291 = 0.9709"
+    },
+    "notes": [
+      "segment-clean: removed 10 redundant sub-segments",
+      "segment-clean: removed 3 redundant sub-segments",
+      "text-nudge: reduced 1 text crossings",
+      "agent-adjusted layout: agent declared part seats and net policies; engine placed guarded flags and copper",
+      "soft: [text-overlap] texts[10] + powerSymbols[17]: texts[10] 'D2' [655, 570, 668.11, 580] and powerSymbols[17] 'GND2' [655, 571, 675, 590] intersect — overlapping text is unreadable whichever of the two it hides",
+      "soft: [text-overlap] texts[10] + powerSymbols[17]: texts[10] 'D2' [655, 570, 668.11, 580] lands on the drawn extent of powerSymbols[17] [655, 571, 675, 590]",
+      "soft: [text-overlap] powerSymbols[3] name + parts[U1]: powerSymbols[3] name '5V_CAN' [331.096, 505, 358.904, 515] lands on the drawn extent of parts[U1] [264.5, 454.5, 335.5, 505.5]",
+      "soft: [text-overlap] powerSymbols[7] + parts[U1]: powerSymbols[7] 'GND1' [245, 436, 265, 455] lands on the drawn extent of parts[U1] [264.5, 454.5, 335.5, 505.5]",
+      "soft: [text-overlap] powerSymbols[8] + parts[J1]: powerSymbols[8] 'GND1' [180, 500, 200, 519] lands on the drawn extent of parts[J1] [159.5, 459.5, 180.5, 500.5]",
+      "soft: [text-overlap] powerSymbols[11] + parts[U1]: powerSymbols[11] 'GND2' [335, 436, 355, 455] lands on the drawn extent of parts[U1] [264.5, 454.5, 335.5, 505.5]",
+      "soft: [text-overlap] powerSymbols[13] + parts[J2]: powerSymbols[13] 'GND2' [860, 510, 880, 529] lands on the drawn extent of parts[J2] [879.5, 469.5, 900.5, 510.5]"
+    ]
+  },
+  "verdict": "pass",
+  "geometrySha256": "65516666b3668f1f16a17091c374a569a409980595e3ba438aa0b01923c16aff",
+  "notes": [
+    "segment-clean: removed 10 redundant sub-segments",
+    "segment-clean: removed 3 redundant sub-segments",
+    "text-nudge: reduced 1 text crossings",
+    "agent-adjusted layout: agent declared part seats and net policies; engine placed guarded flags and copper",
+    "soft: [text-overlap] texts[10] + powerSymbols[17]: texts[10] 'D2' [655, 570, 668.11, 580] and powerSymbols[17] 'GND2' [655, 571, 675, 590] intersect — overlapping text is unreadable whichever of the two it hides",
+    "soft: [text-overlap] texts[10] + powerSymbols[17]: texts[10] 'D2' [655, 570, 668.11, 580] lands on the drawn extent of powerSymbols[17] [655, 571, 675, 590]",
+    "soft: [text-overlap] powerSymbols[3] name + parts[U1]: powerSymbols[3] name '5V_CAN' [331.096, 505, 358.904, 515] lands on the drawn extent of parts[U1] [264.5, 454.5, 335.5, 505.5]",
+    "soft: [text-overlap] powerSymbols[7] + parts[U1]: powerSymbols[7] 'GND1' [245, 436, 265, 455] lands on the drawn extent of parts[U1] [264.5, 454.5, 335.5, 505.5]",
+    "soft: [text-overlap] powerSymbols[8] + parts[J1]: powerSymbols[8] 'GND1' [180, 500, 200, 519] lands on the drawn extent of parts[J1] [159.5, 459.5, 180.5, 500.5]",
+    "soft: [text-overlap] powerSymbols[11] + parts[U1]: powerSymbols[11] 'GND2' [335, 436, 355, 455] lands on the drawn extent of parts[U1] [264.5, 454.5, 335.5, 505.5]",
+    "soft: [text-overlap] powerSymbols[13] + parts[J2]: powerSymbols[13] 'GND2' [860, 510, 880, 529] lands on the drawn extent of parts[J2] [879.5, 469.5, 900.5, 510.5]"
+  ]
+}
