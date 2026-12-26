@@ -1,0 +1,2282 @@
+{
+  "planVersion": 1,
+  "source": {
+    "inputSha256": "a7d104bad36892aa689d45a055564142d7e265f4888db920df79be317b5b2e27",
+    "projectUuid": "",
+    "pageUuid": "922ce90683e3908e",
+    "hostVersion": "",
+    "connectorVersion": ""
+  },
+  "target": {
+    "primitiveId": "",
+    "designator": "",
+    "expectedValue": "",
+    "module": "mixed-island (14 part(s); nets 5V_OUT, CC1, CC2, EN, GND, LED_A, PG, VBUS)",
+    "pageUuid": "922ce90683e3908e"
+  },
+  "change": {
+    "kind": "draw-module",
+    "candidate": 0,
+    "layoutSha256": "66e0bc065be69dba6f8c220f7e20ad36919c94bb4dc4cfbaa376feb444b98fc4",
+    "circuitSha256": "fd3624b5eead8f7d1aceb987d0677335cd9115c17f2d8c1e54ce804b8bcf0343",
+    "presentationSha256": "16cf786e9a5441b93594e4e357e7961e06c03f2f6fdcfe6397d7721c4af026d9",
+    "profiles": [
+      {
+        "symbolRef": "PWR-5V_OUT",
+        "geometryHash": "61ef728049ba0a183fb3535514575ffb3fd026792f2b9f8394816bb99f057300"
+      },
+      {
+        "symbolRef": "PWR-GND",
+        "geometryHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77"
+      },
+      {
+        "symbolRef": "PWR-VBUS",
+        "geometryHash": "b9fc8e2d52fa1a6d0fb28b543bb43c75d6eb0bec2dea5eb11910b237cf45da38"
+      },
+      {
+        "symbolRef": "sym-lcsc:C9900024214",
+        "geometryHash": "3f7bfde094ad3abb1c7532c50120e5755c19d1f64be495721575bd799e4e5db8"
+      },
+      {
+        "symbolRef": "sym:03eaa4365ea94ce7a07017515ee35a26",
+        "geometryHash": "fa8e30e8208ba7ea00164b71a772c954e6145d59b57050678524616064eac857"
+      },
+      {
+        "symbolRef": "sym:20e2d568f4054b0399604b6d4b68176b",
+        "geometryHash": "563b861e0e1806ce3ed9e76363c88cda761934e9125ac47bc88e13142c8079b8"
+      },
+      {
+        "symbolRef": "sym:25bf754adc304483add0d0d9357319e3",
+        "geometryHash": "aac189361d71356b4eb735d525a4756b22e80ecc67e5f8ab7082f69a9441fdac"
+      },
+      {
+        "symbolRef": "sym:74c719a082584022b4b6b3b4e793cb5f",
+        "geometryHash": "9e9437ed7aadb64b7c0c923664c79fa52a6dc056bee7df88aa13af3e2843afa2"
+      },
+      {
+        "symbolRef": "sym:7a888a6a0775486385312f7a4c07885f",
+        "geometryHash": "423a50618da7ee4539d838368439d22a4186818bf859fd4773d8bbd6d24c4195"
+      },
+      {
+        "symbolRef": "sym:8de51be61d8845edaaae6c1109a76c83",
+        "geometryHash": "6d7c89c4072225e0b96209c102eab9da728b694df391db4dd62ca217119bd431"
+      },
+      {
+        "symbolRef": "sym:ab4a1b05c63347fc877e30d15b95594f",
+        "geometryHash": "cb91db5aaac4c39f26bb49919c8c3172b202ed7c41f5afd85e759cac5c609396"
+      },
+      {
+        "symbolRef": "sym:bcddfae8744546fc94f42ec3b23dc337",
+        "geometryHash": "3476c73ef4f62fffa18090c677bd08d261a6b5df516de3f32d2fe5d2e1246272"
+      },
+      {
+        "symbolRef": "sym:e23085a8f904493eb2ce369cbc1b267c",
+        "geometryHash": "6e35edfce6948971a9ad12e6558308d035338160417ceb15a8374ab6910bc05f"
+      },
+      {
+        "symbolRef": "sym:e5c8198e70f04987968abe2e8a11202b",
+        "geometryHash": "6972cd1327b901d2c97e6636aaa1fceeb0d77de226326074308f8095ec4beb89"
+      }
+    ],
+    "parts": [
+      {
+        "specId": "D1",
+        "designator": "D37",
+        "prefix": "D",
+        "lcsc": "C357965",
+        "mpn": "SMBJ5.0A",
+        "value": "SMBJ5.0A",
+        "footprint": "",
+        "symbolRef": "sym:74c719a082584022b4b6b3b4e793cb5f",
+        "symbolHash": "9e9437ed7aadb64b7c0c923664c79fa52a6dc056bee7df88aa13af3e2843afa2",
+        "x": 475.0,
+        "y": 395.0,
+        "rotation": 270.0,
+        "mirror": false,
+        "valueKey": "Value",
+        "valueVisible": false,
+        "pins": [
+          {
+            "number": "1",
+            "dx": 0.0,
+            "dy": 20.0
+          },
+          {
+            "number": "2",
+            "dx": -0.0,
+            "dy": -20.0
+          }
+        ]
+      },
+      {
+        "specId": "J1",
+        "designator": "J24",
+        "prefix": "J",
+        "lcsc": "C165948",
+        "mpn": "TYPE-C-31-M-12",
+        "value": "TYPE-C-31-M-12",
+        "footprint": "",
+        "symbolRef": "sym:8de51be61d8845edaaae6c1109a76c83",
+        "symbolHash": "6d7c89c4072225e0b96209c102eab9da728b694df391db4dd62ca217119bd431",
+        "x": 195.0,
+        "y": 500.0,
+        "rotation": 0.0,
+        "mirror": true,
+        "valueKey": "Value",
+        "valueVisible": false,
+        "pins": [
+          {
+            "number": "1",
+            "dx": -35.0,
+            "dy": -55.0
+          },
+          {
+            "number": "2",
+            "dx": -35.0,
+            "dy": -45.0
+          },
+          {
+            "number": "3",
+            "dx": -35.0,
+            "dy": -35.0
+          },
+          {
+            "number": "4",
+            "dx": -35.0,
+            "dy": -25.0
+          },
+          {
+            "number": "A1B12",
+            "dx": 35.0,
+            "dy": 55.0
+          },
+          {
+            "number": "A4B9",
+            "dx": 35.0,
+            "dy": 45.0
+          },
+          {
+            "number": "A5",
+            "dx": 35.0,
+            "dy": 25.0
+          },
+          {
+            "number": "A6",
+            "dx": 35.0,
+            "dy": 5.0
+          },
+          {
+            "number": "A7",
+            "dx": 35.0,
+            "dy": -5.0
+          },
+          {
+            "number": "A8",
+            "dx": 35.0,
+            "dy": -25.0
+          },
+          {
+            "number": "B1A12",
+            "dx": 35.0,
+            "dy": -55.0
+          },
+          {
+            "number": "B4A9",
+            "dx": 35.0,
+            "dy": -45.0
+          },
+          {
+            "number": "B5",
+            "dx": 35.0,
+            "dy": -35.0
+          },
+          {
+            "number": "B6",
+            "dx": 35.0,
+            "dy": -15.0
+          },
+          {
+            "number": "B7",
+            "dx": 35.0,
+            "dy": 15.0
+          },
+          {
+            "number": "B8",
+            "dx": 35.0,
+            "dy": 35.0
+          }
+        ]
+      },
+      {
+        "specId": "J2",
+        "designator": "J25",
+        "prefix": "J",
+        "lcsc": "C9900024214",
+        "mpn": "JVC-2.54MM-4P直针座",
+        "value": "JVC-2.54MM-4P直针座",
+        "footprint": "",
+        "symbolRef": "sym-lcsc:C9900024214",
+        "symbolHash": "3f7bfde094ad3abb1c7532c50120e5755c19d1f64be495721575bd799e4e5db8",
+        "x": 770.0,
+        "y": 475.0,
+        "rotation": 0.0,
+        "mirror": false,
+        "valueKey": "Value",
+        "valueVisible": false,
+        "pins": [
+          {
+            "number": "1",
+            "dx": -20.0,
+            "dy": 15.0
+          },
+          {
+            "number": "2",
+            "dx": -20.0,
+            "dy": 5.0
+          },
+          {
+            "number": "3",
+            "dx": -20.0,
+            "dy": -5.0
+          },
+          {
+            "number": "4",
+            "dx": -20.0,
+            "dy": -15.0
+          }
+        ]
+      },
+      {
+        "specId": "J3",
+        "designator": "J26",
+        "prefix": "J",
+        "lcsc": "C9900016950",
+        "mpn": "KF301-2P接线端子",
+        "value": "KF301-2P接线端子",
+        "footprint": "",
+        "symbolRef": "sym:20e2d568f4054b0399604b6d4b68176b",
+        "symbolHash": "563b861e0e1806ce3ed9e76363c88cda761934e9125ac47bc88e13142c8079b8",
+        "x": 875.0,
+        "y": 470.0,
+        "rotation": 0.0,
+        "mirror": false,
+        "valueKey": "Value",
+        "valueVisible": false,
+        "pins": [
+          {
+            "number": "1",
+            "dx": -20.0,
+            "dy": 5.0
+          },
+          {
+            "number": "2",
+            "dx": -20.0,
+            "dy": -5.0
+          }
+        ]
+      },
+      {
+        "specId": "LED1",
+        "designator": "LED6",
+        "prefix": "LED",
+        "lcsc": "C2286",
+        "mpn": "KT-0603R",
+        "value": "KT-0603R",
+        "footprint": "",
+        "symbolRef": "sym:bcddfae8744546fc94f42ec3b23dc337",
+        "symbolHash": "3476c73ef4f62fffa18090c677bd08d261a6b5df516de3f32d2fe5d2e1246272",
+        "x": 750.0,
+        "y": 355.0,
+        "rotation": 180.0,
+        "mirror": false,
+        "valueKey": "Value",
+        "valueVisible": false,
+        "pins": [
+          {
+            "number": "1",
+            "dx": -20.0,
+            "dy": 0.0
+          },
+          {
+            "number": "2",
+            "dx": 20.0,
+            "dy": -0.0
+          }
+        ]
+      },
+      {
+        "specId": "R1",
+        "designator": "R88",
+        "prefix": "R",
+        "lcsc": "C23186",
+        "mpn": "0603WAF5101T5E",
+        "value": "5.1kΩ",
+        "footprint": "",
+        "symbolRef": "sym:ab4a1b05c63347fc877e30d15b95594f",
+        "symbolHash": "cb91db5aaac4c39f26bb49919c8c3172b202ed7c41f5afd85e759cac5c609396",
+        "x": 270.0,
+        "y": 555.0,
+        "rotation": 90.0,
+        "mirror": false,
+        "valueKey": "Value",
+        "valueVisible": false,
+        "pins": [
+          {
+            "number": "1",
+            "dx": -0.0,
+            "dy": -20.0
+          },
+          {
+            "number": "2",
+            "dx": 0.0,
+            "dy": 20.0
+          }
+        ]
+      },
+      {
+        "specId": "R2",
+        "designator": "R89",
+        "prefix": "R",
+        "lcsc": "C23186",
+        "mpn": "0603WAF5101T5E",
+        "value": "5.1kΩ",
+        "footprint": "",
+        "symbolRef": "sym:ab4a1b05c63347fc877e30d15b95594f",
+        "symbolHash": "cb91db5aaac4c39f26bb49919c8c3172b202ed7c41f5afd85e759cac5c609396",
+        "x": 270.0,
+        "y": 425.0,
+        "rotation": 270.0,
+        "mirror": false,
+        "valueKey": "Value",
+        "valueVisible": false,
+        "pins": [
+          {
+            "number": "1",
+            "dx": 0.0,
+            "dy": 20.0
+          },
+          {
+            "number": "2",
+            "dx": -0.0,
+            "dy": -20.0
+          }
+        ]
+      },
+      {
+        "specId": "R3",
+        "designator": "R90",
+        "prefix": "R",
+        "lcsc": "C25804",
+        "mpn": "0603WAF1002T5E",
+        "value": "10kΩ",
+        "footprint": "",
+        "symbolRef": "sym:e23085a8f904493eb2ce369cbc1b267c",
+        "symbolHash": "6e35edfce6948971a9ad12e6558308d035338160417ceb15a8374ab6910bc05f",
+        "x": 500.0,
+        "y": 545.0,
+        "rotation": 0.0,
+        "mirror": false,
+        "valueKey": "Value",
+        "valueVisible": false,
+        "pins": [
+          {
+            "number": "1",
+            "dx": -20.0,
+            "dy": 0.0
+          },
+          {
+            "number": "2",
+            "dx": 20.0,
+            "dy": 0.0
+          }
+        ]
+      },
+      {
+        "specId": "R4",
+        "designator": "R91",
+        "prefix": "R",
+        "lcsc": "C25804",
+        "mpn": "0603WAF1002T5E",
+        "value": "10kΩ",
+        "footprint": "",
+        "symbolRef": "sym:e23085a8f904493eb2ce369cbc1b267c",
+        "symbolHash": "6e35edfce6948971a9ad12e6558308d035338160417ceb15a8374ab6910bc05f",
+        "x": 705.0,
+        "y": 510.0,
+        "rotation": 270.0,
+        "mirror": false,
+        "valueKey": "Value",
+        "valueVisible": false,
+        "pins": [
+          {
+            "number": "1",
+            "dx": 0.0,
+            "dy": 20.0
+          },
+          {
+            "number": "2",
+            "dx": -0.0,
+            "dy": -20.0
+          }
+        ]
+      },
+      {
+        "specId": "R5",
+        "designator": "R92",
+        "prefix": "R",
+        "lcsc": "C21190",
+        "mpn": "0603WAF1001T5E",
+        "value": "1kΩ",
+        "footprint": "",
+        "symbolRef": "sym:25bf754adc304483add0d0d9357319e3",
+        "symbolHash": "aac189361d71356b4eb735d525a4756b22e80ecc67e5f8ab7082f69a9441fdac",
+        "x": 685.0,
+        "y": 355.0,
+        "rotation": 0.0,
+        "mirror": false,
+        "valueKey": "Value",
+        "valueVisible": false,
+        "pins": [
+          {
+            "number": "1",
+            "dx": -20.0,
+            "dy": 0.0
+          },
+          {
+            "number": "2",
+            "dx": 20.0,
+            "dy": 0.0
+          }
+        ]
+      },
+      {
+        "specId": "TP1",
+        "designator": "TP4",
+        "prefix": "TP",
+        "lcsc": "C9900007423",
+        "mpn": "TP-红色测试点",
+        "value": "TP-红色测试点",
+        "footprint": "",
+        "symbolRef": "sym:03eaa4365ea94ce7a07017515ee35a26",
+        "symbolHash": "fa8e30e8208ba7ea00164b71a772c954e6145d59b57050678524616064eac857",
+        "x": 545.0,
+        "y": 385.0,
+        "rotation": 180.0,
+        "mirror": false,
+        "valueKey": "Value",
+        "valueVisible": false,
+        "pins": [
+          {
+            "number": "1",
+            "dx": 20.0,
+            "dy": -0.0
+          }
+        ]
+      },
+      {
+        "specId": "TP2",
+        "designator": "TP5",
+        "prefix": "TP",
+        "lcsc": "C9900007423",
+        "mpn": "TP-红色测试点",
+        "value": "TP-红色测试点",
+        "footprint": "",
+        "symbolRef": "sym:03eaa4365ea94ce7a07017515ee35a26",
+        "symbolHash": "fa8e30e8208ba7ea00164b71a772c954e6145d59b57050678524616064eac857",
+        "x": 880.0,
+        "y": 540.0,
+        "rotation": 90.0,
+        "mirror": false,
+        "valueKey": "Value",
+        "valueVisible": false,
+        "pins": [
+          {
+            "number": "1",
+            "dx": -0.0,
+            "dy": -20.0
+          }
+        ]
+      },
+      {
+        "specId": "U1",
+        "designator": "U50",
+        "prefix": "U",
+        "lcsc": "C2931339",
+        "mpn": "WS4612EDA-5/TR",
+        "value": "WS4612EDA-5/TR",
+        "footprint": "",
+        "symbolRef": "sym:7a888a6a0775486385312f7a4c07885f",
+        "symbolHash": "423a50618da7ee4539d838368439d22a4186818bf859fd4773d8bbd6d24c4195",
+        "x": 600.0,
+        "y": 470.0,
+        "rotation": 180.0,
+        "mirror": false,
+        "valueKey": "Value",
+        "valueVisible": false,
+        "pins": [
+          {
+            "number": "1",
+            "dx": 35.0,
+            "dy": -10.0
+          },
+          {
+            "number": "2",
+            "dx": 35.0,
+            "dy": -0.0
+          },
+          {
+            "number": "3",
+            "dx": 35.0,
+            "dy": 10.0
+          },
+          {
+            "number": "4",
+            "dx": -35.0,
+            "dy": 10.0
+          },
+          {
+            "number": "5",
+            "dx": -35.0,
+            "dy": -10.0
+          }
+        ]
+      },
+      {
+        "specId": "U2",
+        "designator": "U51",
+        "prefix": "U",
+        "lcsc": "C2687116",
+        "mpn": "USBLC6-2SC6",
+        "value": "USBLC6-2SC6",
+        "footprint": "",
+        "symbolRef": "sym:e5c8198e70f04987968abe2e8a11202b",
+        "symbolHash": "6972cd1327b901d2c97e6636aaa1fceeb0d77de226326074308f8095ec4beb89",
+        "x": 405.0,
+        "y": 495.0,
+        "rotation": 0.0,
+        "mirror": false,
+        "valueKey": "Value",
+        "valueVisible": false,
+        "pins": [
+          {
+            "number": "1",
+            "dx": -45.0,
+            "dy": 10.0
+          },
+          {
+            "number": "2",
+            "dx": -45.0,
+            "dy": 0.0
+          },
+          {
+            "number": "3",
+            "dx": -45.0,
+            "dy": -10.0
+          },
+          {
+            "number": "4",
+            "dx": 45.0,
+            "dy": -10.0
+          },
+          {
+            "number": "5",
+            "dx": 45.0,
+            "dy": 0.0
+          },
+          {
+            "number": "6",
+            "dx": 45.0,
+            "dy": 10.0
+          }
+        ]
+      }
+    ],
+    "wires": [
+      {
+        "net": "5V_OUT",
+        "points": [
+          [
+            740.0,
+            470.0
+          ],
+          [
+            750.0,
+            470.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "GND",
+        "points": [
+          [
+            130.0,
+            465.0
+          ],
+          [
+            130.0,
+            485.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "GND",
+        "points": [
+          [
+            130.0,
+            485.0
+          ],
+          [
+            155.0,
+            485.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "GND",
+        "points": [
+          [
+            155.0,
+            465.0
+          ],
+          [
+            155.0,
+            475.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "GND",
+        "points": [
+          [
+            155.0,
+            465.0
+          ],
+          [
+            160.0,
+            465.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "GND",
+        "points": [
+          [
+            155.0,
+            475.0
+          ],
+          [
+            155.0,
+            485.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "GND",
+        "points": [
+          [
+            155.0,
+            475.0
+          ],
+          [
+            160.0,
+            475.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "GND",
+        "points": [
+          [
+            345.0,
+            495.0
+          ],
+          [
+            360.0,
+            495.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "GND",
+        "points": [
+          [
+            635.0,
+            470.0
+          ],
+          [
+            650.0,
+            470.0
+          ]
+        ],
+        "fromPin": "U1.2",
+        "purpose": ""
+      },
+      {
+        "net": "GND",
+        "points": [
+          [
+            770.0,
+            345.0
+          ],
+          [
+            770.0,
+            355.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "VBUS",
+        "points": [
+          [
+            230.0,
+            455.0
+          ],
+          [
+            280.0,
+            455.0
+          ]
+        ],
+        "fromPin": "J1.B4A9",
+        "purpose": ""
+      },
+      {
+        "net": "VBUS",
+        "points": [
+          [
+            230.0,
+            545.0
+          ],
+          [
+            245.0,
+            545.0
+          ]
+        ],
+        "fromPin": "J1.A4B9",
+        "purpose": ""
+      },
+      {
+        "net": "VBUS",
+        "points": [
+          [
+            245.0,
+            545.0
+          ],
+          [
+            245.0,
+            575.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "VBUS",
+        "points": [
+          [
+            450.0,
+            495.0
+          ],
+          [
+            480.0,
+            495.0
+          ]
+        ],
+        "fromPin": "U2.5",
+        "purpose": ""
+      },
+      {
+        "net": "LED_A",
+        "points": [
+          [
+            705.0,
+            355.0
+          ],
+          [
+            730.0,
+            355.0
+          ]
+        ],
+        "fromPin": "R5.2",
+        "purpose": ""
+      },
+      {
+        "net": "PG",
+        "points": [
+          [
+            635.0,
+            480.0
+          ],
+          [
+            650.0,
+            480.0
+          ]
+        ],
+        "fromPin": "U1.3",
+        "purpose": ""
+      },
+      {
+        "net": "PG",
+        "points": [
+          [
+            650.0,
+            480.0
+          ],
+          [
+            650.0,
+            485.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "PG",
+        "points": [
+          [
+            650.0,
+            485.0
+          ],
+          [
+            705.0,
+            485.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "PG",
+        "points": [
+          [
+            705.0,
+            480.0
+          ],
+          [
+            705.0,
+            485.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "PG",
+        "points": [
+          [
+            705.0,
+            480.0
+          ],
+          [
+            750.0,
+            480.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "PG",
+        "points": [
+          [
+            705.0,
+            485.0
+          ],
+          [
+            705.0,
+            490.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "CC1",
+        "points": [
+          [
+            230.0,
+            525.0
+          ],
+          [
+            270.0,
+            525.0
+          ]
+        ],
+        "fromPin": "J1.A5",
+        "purpose": ""
+      },
+      {
+        "net": "CC1",
+        "points": [
+          [
+            270.0,
+            520.0
+          ],
+          [
+            270.0,
+            525.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "CC1",
+        "points": [
+          [
+            270.0,
+            520.0
+          ],
+          [
+            345.0,
+            520.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "CC1",
+        "points": [
+          [
+            270.0,
+            525.0
+          ],
+          [
+            270.0,
+            535.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "CC1",
+        "points": [
+          [
+            345.0,
+            505.0
+          ],
+          [
+            345.0,
+            520.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "CC1",
+        "points": [
+          [
+            345.0,
+            505.0
+          ],
+          [
+            360.0,
+            505.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "CC1",
+        "points": [
+          [
+            345.0,
+            520.0
+          ],
+          [
+            465.0,
+            520.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "CC1",
+        "points": [
+          [
+            450.0,
+            505.0
+          ],
+          [
+            465.0,
+            505.0
+          ]
+        ],
+        "fromPin": "U2.6",
+        "purpose": ""
+      },
+      {
+        "net": "CC1",
+        "points": [
+          [
+            465.0,
+            505.0
+          ],
+          [
+            465.0,
+            520.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "CC2",
+        "points": [
+          [
+            230.0,
+            465.0
+          ],
+          [
+            295.0,
+            465.0
+          ]
+        ],
+        "fromPin": "J1.B5",
+        "purpose": ""
+      },
+      {
+        "net": "CC2",
+        "points": [
+          [
+            270.0,
+            445.0
+          ],
+          [
+            295.0,
+            445.0
+          ]
+        ],
+        "fromPin": "R2.1",
+        "purpose": ""
+      },
+      {
+        "net": "CC2",
+        "points": [
+          [
+            295.0,
+            445.0
+          ],
+          [
+            295.0,
+            465.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "CC2",
+        "points": [
+          [
+            295.0,
+            465.0
+          ],
+          [
+            345.0,
+            465.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "CC2",
+        "points": [
+          [
+            345.0,
+            465.0
+          ],
+          [
+            345.0,
+            485.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "CC2",
+        "points": [
+          [
+            345.0,
+            465.0
+          ],
+          [
+            465.0,
+            465.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "CC2",
+        "points": [
+          [
+            345.0,
+            485.0
+          ],
+          [
+            360.0,
+            485.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "CC2",
+        "points": [
+          [
+            450.0,
+            485.0
+          ],
+          [
+            465.0,
+            485.0
+          ]
+        ],
+        "fromPin": "U2.4",
+        "purpose": ""
+      },
+      {
+        "net": "CC2",
+        "points": [
+          [
+            465.0,
+            465.0
+          ],
+          [
+            465.0,
+            485.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "EN",
+        "points": [
+          [
+            520.0,
+            545.0
+          ],
+          [
+            535.0,
+            545.0
+          ]
+        ],
+        "fromPin": "R3.2",
+        "purpose": ""
+      },
+      {
+        "net": "EN",
+        "points": [
+          [
+            535.0,
+            480.0
+          ],
+          [
+            535.0,
+            545.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "EN",
+        "points": [
+          [
+            535.0,
+            480.0
+          ],
+          [
+            565.0,
+            480.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "EN",
+        "points": [
+          [
+            535.0,
+            545.0
+          ],
+          [
+            535.0,
+            555.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "EN",
+        "points": [
+          [
+            535.0,
+            555.0
+          ],
+          [
+            735.0,
+            555.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "EN",
+        "points": [
+          [
+            735.0,
+            490.0
+          ],
+          [
+            735.0,
+            555.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      },
+      {
+        "net": "EN",
+        "points": [
+          [
+            735.0,
+            490.0
+          ],
+          [
+            750.0,
+            490.0
+          ]
+        ],
+        "fromPin": "",
+        "purpose": ""
+      }
+    ],
+    "flags": [
+      {
+        "net": "5V_OUT",
+        "kind": "Power",
+        "symbolRef": "PWR-5V_OUT",
+        "symbolHash": "61ef728049ba0a183fb3535514575ffb3fd026792f2b9f8394816bb99f057300",
+        "x": 740.0,
+        "y": 470.0,
+        "rotation": 90.0,
+        "onPin": ""
+      },
+      {
+        "net": "5V_OUT",
+        "kind": "Power",
+        "symbolRef": "PWR-5V_OUT",
+        "symbolHash": "61ef728049ba0a183fb3535514575ffb3fd026792f2b9f8394816bb99f057300",
+        "x": 855.0,
+        "y": 475.0,
+        "rotation": 0.0,
+        "onPin": "J3.1"
+      },
+      {
+        "net": "5V_OUT",
+        "kind": "Power",
+        "symbolRef": "PWR-5V_OUT",
+        "symbolHash": "61ef728049ba0a183fb3535514575ffb3fd026792f2b9f8394816bb99f057300",
+        "x": 665.0,
+        "y": 355.0,
+        "rotation": 0.0,
+        "onPin": "R5.1"
+      },
+      {
+        "net": "5V_OUT",
+        "kind": "Power",
+        "symbolRef": "PWR-5V_OUT",
+        "symbolHash": "61ef728049ba0a183fb3535514575ffb3fd026792f2b9f8394816bb99f057300",
+        "x": 880.0,
+        "y": 520.0,
+        "rotation": 180.0,
+        "onPin": "TP2.1"
+      },
+      {
+        "net": "5V_OUT",
+        "kind": "Power",
+        "symbolRef": "PWR-5V_OUT",
+        "symbolHash": "61ef728049ba0a183fb3535514575ffb3fd026792f2b9f8394816bb99f057300",
+        "x": 635.0,
+        "y": 460.0,
+        "rotation": 180.0,
+        "onPin": "U1.1"
+      },
+      {
+        "net": "GND",
+        "kind": "Ground",
+        "symbolRef": "PWR-GND",
+        "symbolHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77",
+        "x": 475.0,
+        "y": 375.0,
+        "rotation": 0.0,
+        "onPin": "D1.2"
+      },
+      {
+        "net": "GND",
+        "kind": "Ground",
+        "symbolRef": "PWR-GND",
+        "symbolHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77",
+        "x": 160.0,
+        "y": 445.0,
+        "rotation": 0.0,
+        "onPin": "J1.1"
+      },
+      {
+        "net": "GND",
+        "kind": "Ground",
+        "symbolRef": "PWR-GND",
+        "symbolHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77",
+        "x": 160.0,
+        "y": 455.0,
+        "rotation": 270.0,
+        "onPin": "J1.2"
+      },
+      {
+        "net": "GND",
+        "kind": "Ground",
+        "symbolRef": "PWR-GND",
+        "symbolHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77",
+        "x": 130.0,
+        "y": 465.0,
+        "rotation": 0.0,
+        "onPin": ""
+      },
+      {
+        "net": "GND",
+        "kind": "Ground",
+        "symbolRef": "PWR-GND",
+        "symbolHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77",
+        "x": 230.0,
+        "y": 555.0,
+        "rotation": 180.0,
+        "onPin": "J1.A1B12"
+      },
+      {
+        "net": "GND",
+        "kind": "Ground",
+        "symbolRef": "PWR-GND",
+        "symbolHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77",
+        "x": 230.0,
+        "y": 445.0,
+        "rotation": 0.0,
+        "onPin": "J1.B1A12"
+      },
+      {
+        "net": "GND",
+        "kind": "Ground",
+        "symbolRef": "PWR-GND",
+        "symbolHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77",
+        "x": 750.0,
+        "y": 460.0,
+        "rotation": 0.0,
+        "onPin": "J2.4"
+      },
+      {
+        "net": "GND",
+        "kind": "Ground",
+        "symbolRef": "PWR-GND",
+        "symbolHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77",
+        "x": 855.0,
+        "y": 465.0,
+        "rotation": 0.0,
+        "onPin": "J3.2"
+      },
+      {
+        "net": "GND",
+        "kind": "Ground",
+        "symbolRef": "PWR-GND",
+        "symbolHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77",
+        "x": 770.0,
+        "y": 345.0,
+        "rotation": 0.0,
+        "onPin": ""
+      },
+      {
+        "net": "GND",
+        "kind": "Ground",
+        "symbolRef": "PWR-GND",
+        "symbolHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77",
+        "x": 270.0,
+        "y": 575.0,
+        "rotation": 180.0,
+        "onPin": "R1.2"
+      },
+      {
+        "net": "GND",
+        "kind": "Ground",
+        "symbolRef": "PWR-GND",
+        "symbolHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77",
+        "x": 270.0,
+        "y": 405.0,
+        "rotation": 0.0,
+        "onPin": "R2.2"
+      },
+      {
+        "net": "GND",
+        "kind": "Ground",
+        "symbolRef": "PWR-GND",
+        "symbolHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77",
+        "x": 650.0,
+        "y": 470.0,
+        "rotation": 90.0,
+        "onPin": ""
+      },
+      {
+        "net": "GND",
+        "kind": "Ground",
+        "symbolRef": "PWR-GND",
+        "symbolHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77",
+        "x": 345.0,
+        "y": 495.0,
+        "rotation": 270.0,
+        "onPin": ""
+      },
+      {
+        "net": "VBUS",
+        "kind": "Power",
+        "symbolRef": "PWR-VBUS",
+        "symbolHash": "b9fc8e2d52fa1a6d0fb28b543bb43c75d6eb0bec2dea5eb11910b237cf45da38",
+        "x": 475.0,
+        "y": 415.0,
+        "rotation": 0.0,
+        "onPin": "D1.1"
+      },
+      {
+        "net": "VBUS",
+        "kind": "Power",
+        "symbolRef": "PWR-VBUS",
+        "symbolHash": "b9fc8e2d52fa1a6d0fb28b543bb43c75d6eb0bec2dea5eb11910b237cf45da38",
+        "x": 245.0,
+        "y": 575.0,
+        "rotation": 0.0,
+        "onPin": ""
+      },
+      {
+        "net": "VBUS",
+        "kind": "Power",
+        "symbolRef": "PWR-VBUS",
+        "symbolHash": "b9fc8e2d52fa1a6d0fb28b543bb43c75d6eb0bec2dea5eb11910b237cf45da38",
+        "x": 280.0,
+        "y": 455.0,
+        "rotation": 270.0,
+        "onPin": ""
+      },
+      {
+        "net": "VBUS",
+        "kind": "Power",
+        "symbolRef": "PWR-VBUS",
+        "symbolHash": "b9fc8e2d52fa1a6d0fb28b543bb43c75d6eb0bec2dea5eb11910b237cf45da38",
+        "x": 480.0,
+        "y": 545.0,
+        "rotation": 0.0,
+        "onPin": "R3.1"
+      },
+      {
+        "net": "VBUS",
+        "kind": "Power",
+        "symbolRef": "PWR-VBUS",
+        "symbolHash": "b9fc8e2d52fa1a6d0fb28b543bb43c75d6eb0bec2dea5eb11910b237cf45da38",
+        "x": 705.0,
+        "y": 530.0,
+        "rotation": 0.0,
+        "onPin": "R4.1"
+      },
+      {
+        "net": "VBUS",
+        "kind": "Power",
+        "symbolRef": "PWR-VBUS",
+        "symbolHash": "b9fc8e2d52fa1a6d0fb28b543bb43c75d6eb0bec2dea5eb11910b237cf45da38",
+        "x": 565.0,
+        "y": 385.0,
+        "rotation": 0.0,
+        "onPin": "TP1.1"
+      },
+      {
+        "net": "VBUS",
+        "kind": "Power",
+        "symbolRef": "PWR-VBUS",
+        "symbolHash": "b9fc8e2d52fa1a6d0fb28b543bb43c75d6eb0bec2dea5eb11910b237cf45da38",
+        "x": 565.0,
+        "y": 460.0,
+        "rotation": 180.0,
+        "onPin": "U1.5"
+      },
+      {
+        "net": "VBUS",
+        "kind": "Power",
+        "symbolRef": "PWR-VBUS",
+        "symbolHash": "b9fc8e2d52fa1a6d0fb28b543bb43c75d6eb0bec2dea5eb11910b237cf45da38",
+        "x": 480.0,
+        "y": 495.0,
+        "rotation": 270.0,
+        "onPin": ""
+      }
+    ],
+    "islands": [
+      {
+        "pin": "D37.1",
+        "mates": [
+          "D37.1",
+          "J24.A4B9",
+          "J24.B4A9",
+          "R90.1",
+          "R91.1",
+          "TP4.1",
+          "U50.5",
+          "U51.5"
+        ]
+      },
+      {
+        "pin": "J24.A4B9",
+        "mates": [
+          "D37.1",
+          "J24.A4B9",
+          "J24.B4A9",
+          "R90.1",
+          "R91.1",
+          "TP4.1",
+          "U50.5",
+          "U51.5"
+        ]
+      },
+      {
+        "pin": "J24.B4A9",
+        "mates": [
+          "D37.1",
+          "J24.A4B9",
+          "J24.B4A9",
+          "R90.1",
+          "R91.1",
+          "TP4.1",
+          "U50.5",
+          "U51.5"
+        ]
+      },
+      {
+        "pin": "R90.1",
+        "mates": [
+          "D37.1",
+          "J24.A4B9",
+          "J24.B4A9",
+          "R90.1",
+          "R91.1",
+          "TP4.1",
+          "U50.5",
+          "U51.5"
+        ]
+      },
+      {
+        "pin": "R91.1",
+        "mates": [
+          "D37.1",
+          "J24.A4B9",
+          "J24.B4A9",
+          "R90.1",
+          "R91.1",
+          "TP4.1",
+          "U50.5",
+          "U51.5"
+        ]
+      },
+      {
+        "pin": "TP4.1",
+        "mates": [
+          "D37.1",
+          "J24.A4B9",
+          "J24.B4A9",
+          "R90.1",
+          "R91.1",
+          "TP4.1",
+          "U50.5",
+          "U51.5"
+        ]
+      },
+      {
+        "pin": "U50.5",
+        "mates": [
+          "D37.1",
+          "J24.A4B9",
+          "J24.B4A9",
+          "R90.1",
+          "R91.1",
+          "TP4.1",
+          "U50.5",
+          "U51.5"
+        ]
+      },
+      {
+        "pin": "U51.5",
+        "mates": [
+          "D37.1",
+          "J24.A4B9",
+          "J24.B4A9",
+          "R90.1",
+          "R91.1",
+          "TP4.1",
+          "U50.5",
+          "U51.5"
+        ]
+      },
+      {
+        "pin": "D37.2",
+        "mates": [
+          "D37.2",
+          "J24.1",
+          "J24.2",
+          "J24.3",
+          "J24.4",
+          "J24.A1B12",
+          "J24.B1A12",
+          "J25.4",
+          "J26.2",
+          "LED6.2",
+          "R88.2",
+          "R89.2",
+          "U50.2",
+          "U51.2"
+        ]
+      },
+      {
+        "pin": "J24.1",
+        "mates": [
+          "D37.2",
+          "J24.1",
+          "J24.2",
+          "J24.3",
+          "J24.4",
+          "J24.A1B12",
+          "J24.B1A12",
+          "J25.4",
+          "J26.2",
+          "LED6.2",
+          "R88.2",
+          "R89.2",
+          "U50.2",
+          "U51.2"
+        ]
+      },
+      {
+        "pin": "J24.2",
+        "mates": [
+          "D37.2",
+          "J24.1",
+          "J24.2",
+          "J24.3",
+          "J24.4",
+          "J24.A1B12",
+          "J24.B1A12",
+          "J25.4",
+          "J26.2",
+          "LED6.2",
+          "R88.2",
+          "R89.2",
+          "U50.2",
+          "U51.2"
+        ]
+      },
+      {
+        "pin": "J24.3",
+        "mates": [
+          "D37.2",
+          "J24.1",
+          "J24.2",
+          "J24.3",
+          "J24.4",
+          "J24.A1B12",
+          "J24.B1A12",
+          "J25.4",
+          "J26.2",
+          "LED6.2",
+          "R88.2",
+          "R89.2",
+          "U50.2",
+          "U51.2"
+        ]
+      },
+      {
+        "pin": "J24.4",
+        "mates": [
+          "D37.2",
+          "J24.1",
+          "J24.2",
+          "J24.3",
+          "J24.4",
+          "J24.A1B12",
+          "J24.B1A12",
+          "J25.4",
+          "J26.2",
+          "LED6.2",
+          "R88.2",
+          "R89.2",
+          "U50.2",
+          "U51.2"
+        ]
+      },
+      {
+        "pin": "J24.A1B12",
+        "mates": [
+          "D37.2",
+          "J24.1",
+          "J24.2",
+          "J24.3",
+          "J24.4",
+          "J24.A1B12",
+          "J24.B1A12",
+          "J25.4",
+          "J26.2",
+          "LED6.2",
+          "R88.2",
+          "R89.2",
+          "U50.2",
+          "U51.2"
+        ]
+      },
+      {
+        "pin": "J24.B1A12",
+        "mates": [
+          "D37.2",
+          "J24.1",
+          "J24.2",
+          "J24.3",
+          "J24.4",
+          "J24.A1B12",
+          "J24.B1A12",
+          "J25.4",
+          "J26.2",
+          "LED6.2",
+          "R88.2",
+          "R89.2",
+          "U50.2",
+          "U51.2"
+        ]
+      },
+      {
+        "pin": "J25.4",
+        "mates": [
+          "D37.2",
+          "J24.1",
+          "J24.2",
+          "J24.3",
+          "J24.4",
+          "J24.A1B12",
+          "J24.B1A12",
+          "J25.4",
+          "J26.2",
+          "LED6.2",
+          "R88.2",
+          "R89.2",
+          "U50.2",
+          "U51.2"
+        ]
+      },
+      {
+        "pin": "J26.2",
+        "mates": [
+          "D37.2",
+          "J24.1",
+          "J24.2",
+          "J24.3",
+          "J24.4",
+          "J24.A1B12",
+          "J24.B1A12",
+          "J25.4",
+          "J26.2",
+          "LED6.2",
+          "R88.2",
+          "R89.2",
+          "U50.2",
+          "U51.2"
+        ]
+      },
+      {
+        "pin": "LED6.2",
+        "mates": [
+          "D37.2",
+          "J24.1",
+          "J24.2",
+          "J24.3",
+          "J24.4",
+          "J24.A1B12",
+          "J24.B1A12",
+          "J25.4",
+          "J26.2",
+          "LED6.2",
+          "R88.2",
+          "R89.2",
+          "U50.2",
+          "U51.2"
+        ]
+      },
+      {
+        "pin": "R88.2",
+        "mates": [
+          "D37.2",
+          "J24.1",
+          "J24.2",
+          "J24.3",
+          "J24.4",
+          "J24.A1B12",
+          "J24.B1A12",
+          "J25.4",
+          "J26.2",
+          "LED6.2",
+          "R88.2",
+          "R89.2",
+          "U50.2",
+          "U51.2"
+        ]
+      },
+      {
+        "pin": "R89.2",
+        "mates": [
+          "D37.2",
+          "J24.1",
+          "J24.2",
+          "J24.3",
+          "J24.4",
+          "J24.A1B12",
+          "J24.B1A12",
+          "J25.4",
+          "J26.2",
+          "LED6.2",
+          "R88.2",
+          "R89.2",
+          "U50.2",
+          "U51.2"
+        ]
+      },
+      {
+        "pin": "U50.2",
+        "mates": [
+          "D37.2",
+          "J24.1",
+          "J24.2",
+          "J24.3",
+          "J24.4",
+          "J24.A1B12",
+          "J24.B1A12",
+          "J25.4",
+          "J26.2",
+          "LED6.2",
+          "R88.2",
+          "R89.2",
+          "U50.2",
+          "U51.2"
+        ]
+      },
+      {
+        "pin": "U51.2",
+        "mates": [
+          "D37.2",
+          "J24.1",
+          "J24.2",
+          "J24.3",
+          "J24.4",
+          "J24.A1B12",
+          "J24.B1A12",
+          "J25.4",
+          "J26.2",
+          "LED6.2",
+          "R88.2",
+          "R89.2",
+          "U50.2",
+          "U51.2"
+        ]
+      },
+      {
+        "pin": "J25.3",
+        "mates": [
+          "J25.3",
+          "J26.1",
+          "R92.1",
+          "TP5.1",
+          "U50.1"
+        ]
+      },
+      {
+        "pin": "J26.1",
+        "mates": [
+          "J25.3",
+          "J26.1",
+          "R92.1",
+          "TP5.1",
+          "U50.1"
+        ]
+      },
+      {
+        "pin": "R92.1",
+        "mates": [
+          "J25.3",
+          "J26.1",
+          "R92.1",
+          "TP5.1",
+          "U50.1"
+        ]
+      },
+      {
+        "pin": "TP5.1",
+        "mates": [
+          "J25.3",
+          "J26.1",
+          "R92.1",
+          "TP5.1",
+          "U50.1"
+        ]
+      },
+      {
+        "pin": "U50.1",
+        "mates": [
+          "J25.3",
+          "J26.1",
+          "R92.1",
+          "TP5.1",
+          "U50.1"
+        ]
+      },
+      {
+        "pin": "J24.A5",
+        "mates": [
+          "J24.A5",
+          "R88.1",
+          "U51.1",
+          "U51.6"
+        ]
+      },
+      {
+        "pin": "R88.1",
+        "mates": [
+          "J24.A5",
+          "R88.1",
+          "U51.1",
+          "U51.6"
+        ]
+      },
+      {
+        "pin": "U51.1",
+        "mates": [
+          "J24.A5",
+          "R88.1",
+          "U51.1",
+          "U51.6"
+        ]
+      },
+      {
+        "pin": "U51.6",
+        "mates": [
+          "J24.A5",
+          "R88.1",
+          "U51.1",
+          "U51.6"
+        ]
+      },
+      {
+        "pin": "J24.B5",
+        "mates": [
+          "J24.B5",
+          "R89.1",
+          "U51.3",
+          "U51.4"
+        ]
+      },
+      {
+        "pin": "R89.1",
+        "mates": [
+          "J24.B5",
+          "R89.1",
+          "U51.3",
+          "U51.4"
+        ]
+      },
+      {
+        "pin": "U51.3",
+        "mates": [
+          "J24.B5",
+          "R89.1",
+          "U51.3",
+          "U51.4"
+        ]
+      },
+      {
+        "pin": "U51.4",
+        "mates": [
+          "J24.B5",
+          "R89.1",
+          "U51.3",
+          "U51.4"
+        ]
+      },
+      {
+        "pin": "J25.1",
+        "mates": [
+          "J25.1",
+          "R90.2",
+          "U50.4"
+        ]
+      },
+      {
+        "pin": "R90.2",
+        "mates": [
+          "J25.1",
+          "R90.2",
+          "U50.4"
+        ]
+      },
+      {
+        "pin": "U50.4",
+        "mates": [
+          "J25.1",
+          "R90.2",
+          "U50.4"
+        ]
+      },
+      {
+        "pin": "J25.2",
+        "mates": [
+          "J25.2",
+          "R91.2",
+          "U50.3"
+        ]
+      },
+      {
+        "pin": "R91.2",
+        "mates": [
+          "J25.2",
+          "R91.2",
+          "U50.3"
+        ]
+      },
+      {
+        "pin": "U50.3",
+        "mates": [
+          "J25.2",
+          "R91.2",
+          "U50.3"
+        ]
+      },
+      {
+        "pin": "LED6.1",
+        "mates": [
+          "LED6.1",
+          "R92.2"
+        ]
+      },
+      {
+        "pin": "R92.2",
+        "mates": [
+          "LED6.1",
+          "R92.2"
+        ]
+      }
+    ],
+    "baseline": {
+      "pageUuid": "922ce90683e3908e",
+      "components": [],
+      "wireCount": 0,
+      "netflagCount": 0,
+      "netlabelCount": 0,
+      "unnumberedCount": 0,
+      "pinCount": 0,
+      "digest": "5189521c9b7959a4ad1746b71b479b335af7596ce4fda36893385c65afa33ee4",
+      "findingsRead": true
+    },
+    "downgrades": [],
+    "notes": [
+      "the layout is an agent-adjusted proposal 66e0bc065be6… (route=agent-adjusted, planned by agentadjusted.plan_agent_adjusted_layout)",
+      "agent-adjusted adjustments: none",
+      "boardwise-island-page/1",
+      "S-01 plan keep-out: page box (0, 0, 1170, 825), title block (460, 10, 1160, 190); corner 3 (declared), fits yes — the sheet's own table is a keep-out, so the packing was told to clear it",
+      "detour-relaxed: net CC2 pin J1.B5 route (245.0, 465.0)->(270.0, 450.0) accepted under ratio=1.6 slack=40",
+      "detour-relaxed: net EN pin J2.1 route (735.0, 490.0)->(535.0, 490.0) accepted under ratio=1.6 slack=40",
+      "segment-clean: removed 8 redundant sub-segments",
+      "segment-clean: removed 3 redundant sub-segments",
+      "text-nudge: reduced 1 text crossings",
+      "agent-adjusted layout: agent declared part seats and net policies; engine placed guarded flags and copper",
+      "soft: [text-overlap] powerSymbols[20] + powerSymbols[20] name: powerSymbols[20] 'VBUS' [280, 449.5, 290.5, 460.5] and powerSymbols[20] name 'VBUS' [280.961, 447, 290.762, 466.078] intersect — overlapping text is unreadable whichever of the two it hides",
+      "soft: [text-overlap] powerSymbols[25] + powerSymbols[25] name: powerSymbols[25] 'VBUS' [480, 489.5, 490.5, 500.5] and powerSymbols[25] name 'VBUS' [480.961, 487, 490.762, 506.078] intersect — overlapping text is unreadable whichever of the two it hides",
+      "soft: [text-overlap] powerSymbols[6] + parts[J1]: powerSymbols[6] 'GND' [149.5, 425.5, 170.5, 435.5] lands on the drawn extent of parts[J1] [169.5, 434.5, 220.5, 565.5]",
+      "soft: [text-overlap] powerSymbols[9] + parts[J1]: powerSymbols[9] 'GND' [219.5, 564.5, 240.5, 574.5] lands on the drawn extent of parts[J1] [169.5, 434.5, 220.5, 565.5]",
+      "agent_direct_plan: direct 1:1 draw-module translation (46 unnamed internal wire(s), 26 flag(s)); no module_plan carrier/rewrite pass"
+    ],
+    "baselineFindings": [
+      "conn-duplicate-designators|ERROR|D1||",
+      "conn-duplicate-designators|ERROR|D2||",
+      "conn-duplicate-designators|ERROR|D3||",
+      "conn-duplicate-designators|ERROR|D4||",
+      "conn-duplicate-designators|ERROR|R1||",
+      "conn-duplicate-designators|ERROR|R2||",
+      "conn-duplicate-designators|ERROR|R3||",
+      "conn-duplicate-designators|ERROR|R4||",
+      "conn-duplicate-designators|ERROR|R5||",
+      "conn-duplicate-designators|ERROR|R6||",
+      "conn-duplicate-designators|ERROR|R7||",
+      "conn-duplicate-designators|ERROR|R8||",
+      "conn-duplicate-designators|ERROR|U10||",
+      "conn-duplicate-designators|ERROR|U11||",
+      "conn-duplicate-designators|ERROR|U12||",
+      "conn-duplicate-designators|ERROR|U1||",
+      "conn-duplicate-designators|ERROR|U2||",
+      "conn-duplicate-designators|ERROR|U3||",
+      "conn-duplicate-designators|ERROR|U4||",
+      "conn-duplicate-designators|ERROR|U5||",
+      "conn-duplicate-designators|ERROR|U6||",
+      "conn-duplicate-designators|ERROR|U7||",
+      "conn-duplicate-designators|ERROR|U8||",
+      "conn-duplicate-designators|ERROR|U9||",
+      "param-rc-cutoff|INFO|RC R16(4700Ω) + C8(1nF) on 'NET1': fc = 33,863 Hz (-3 dB cutoff; reported, not graded -- no requirement channel exists)",
+      "param-rc-cutoff|INFO|RC RCAMSCL501(4700Ω) + CCAM501(2.2uF) on 'CAM_2V8': fc = 15 Hz (-3 dB cutoff; reported, not graded -- no requirement channel exists)",
+      "param-rc-cutoff|INFO|RC RCAMSDA501(4700Ω) + CCAM501(2.2uF) on 'CAM_2V8': fc = 15 Hz (-3 dB cutoff; reported, not graded -- no requirement channel exists)",
+      "xtal-load-caps|WARN|Y1: no grounded capacitor found on net(s) NET385, NET386, NET387, NET388. Heuristic limits: crystals are detected by X/Y designator or a MHz/KHz value string; any C-prefixed part counts as a capacitor and its value is not checked."
+    ]
+  },
+  "preconditions": [
+    "the circuit, presentation and layout digests are unchanged (the plan carries all three)",
+    "every library symbol the drawing names still hashes to the plan's geometry table",
+    "the designators D37, J24, J25, J26, LED6, R88, R89, R90, R91, R92, TP4, TP5, U50, U51 are still free in the page *and* the project export",
+    "page 922ce90683e3908e still holds exactly the census the plan was built against (0 part(s), 0 wire(s), 0 flag(s), 0 label(s), 0 part(s) with no usable designator and 0 pin(s); digest 5189521c9b79…)",
+    "the project reports the 28 finding(s) the plan recorded, and no more"
+  ],
+  "expectedPostcondition": [
+    "D37 (SMBJ5.0A, sym:74c719a082584022b4b6b3b4e793cb5f) is on the page at (475, 395) rotation 270, its pins read back at 1=(+0, +20), 2=(-0, -20) from its origin (tolerance 2.5 units, half a lattice step)",
+    "J24 (TYPE-C-31-M-12, sym:8de51be61d8845edaaae6c1109a76c83) is on the page at (195, 500) rotation 0 mirrored, its pins read back at 1=(-35, -55), 2=(-35, -45), 3=(-35, -35), 4=(-35, -25), A1B12=(+35, +55), A4B9=(+35, +45), A5=(+35, +25), A6=(+35, +5), A7=(+35, -5), A8=(+35, -25), B1A12=(+35, -55), B4A9=(+35, -45), B5=(+35, -35), B6=(+35, -15), B7=(+35, +15), B8=(+35, +35) from its origin (tolerance 2.5 units, half a lattice step)",
+    "J25 (JVC-2.54MM-4P直针座, sym-lcsc:C9900024214) is on the page at (770, 475) rotation 0, its pins read back at 1=(-20, +15), 2=(-20, +5), 3=(-20, -5), 4=(-20, -15) from its origin (tolerance 2.5 units, half a lattice step)",
+    "J26 (KF301-2P接线端子, sym:20e2d568f4054b0399604b6d4b68176b) is on the page at (875, 470) rotation 0, its pins read back at 1=(-20, +5), 2=(-20, -5) from its origin (tolerance 2.5 units, half a lattice step)",
+    "LED6 (KT-0603R, sym:bcddfae8744546fc94f42ec3b23dc337) is on the page at (750, 355) rotation 180, its pins read back at 1=(-20, +0), 2=(+20, -0) from its origin (tolerance 2.5 units, half a lattice step)",
+    "R88 (5.1kΩ, sym:ab4a1b05c63347fc877e30d15b95594f) is on the page at (270, 555) rotation 90, its pins read back at 1=(-0, -20), 2=(+0, +20) from its origin (tolerance 2.5 units, half a lattice step)",
+    "R89 (5.1kΩ, sym:ab4a1b05c63347fc877e30d15b95594f) is on the page at (270, 425) rotation 270, its pins read back at 1=(+0, +20), 2=(-0, -20) from its origin (tolerance 2.5 units, half a lattice step)",
+    "R90 (10kΩ, sym:e23085a8f904493eb2ce369cbc1b267c) is on the page at (500, 545) rotation 0, its pins read back at 1=(-20, +0), 2=(+20, +0) from its origin (tolerance 2.5 units, half a lattice step)",
+    "R91 (10kΩ, sym:e23085a8f904493eb2ce369cbc1b267c) is on the page at (705, 510) rotation 270, its pins read back at 1=(+0, +20), 2=(-0, -20) from its origin (tolerance 2.5 units, half a lattice step)",
+    "R92 (1kΩ, sym:25bf754adc304483add0d0d9357319e3) is on the page at (685, 355) rotation 0, its pins read back at 1=(-20, +0), 2=(+20, +0) from its origin (tolerance 2.5 units, half a lattice step)",
+    "TP4 (TP-红色测试点, sym:03eaa4365ea94ce7a07017515ee35a26) is on the page at (545, 385) rotation 180, its pins read back at 1=(+20, -0) from its origin (tolerance 2.5 units, half a lattice step)",
+    "TP5 (TP-红色测试点, sym:03eaa4365ea94ce7a07017515ee35a26) is on the page at (880, 540) rotation 90, its pins read back at 1=(-0, -20) from its origin (tolerance 2.5 units, half a lattice step)",
+    "U50 (WS4612EDA-5/TR, sym:7a888a6a0775486385312f7a4c07885f) is on the page at (600, 470) rotation 180, its pins read back at 1=(+35, -10), 2=(+35, -0), 3=(+35, +10), 4=(-35, +10), 5=(-35, -10) from its origin (tolerance 2.5 units, half a lattice step)",
+    "U51 (USBLC6-2SC6, sym:e5c8198e70f04987968abe2e8a11202b) is on the page at (405, 495) rotation 0, its pins read back at 1=(-45, +10), 2=(-45, +0), 3=(-45, -10), 4=(+45, -10), 5=(+45, +0), 6=(+45, +10) from its origin (tolerance 2.5 units, half a lattice step)",
+    "D37 carries Value='SMBJ5.0A' on the page, read back through the editor's own attribute channel (sch.set_component_attribute)",
+    "J24 carries Value='TYPE-C-31-M-12' on the page, read back through the editor's own attribute channel (sch.set_component_attribute)",
+    "J25 carries Value='JVC-2.54MM-4P直针座' on the page, read back through the editor's own attribute channel (sch.set_component_attribute)",
+    "J26 carries Value='KF301-2P接线端子' on the page, read back through the editor's own attribute channel (sch.set_component_attribute)",
+    "LED6 carries Value='KT-0603R' on the page, read back through the editor's own attribute channel (sch.set_component_attribute)",
+    "R88 carries Value='5.1kΩ' on the page, read back through the editor's own attribute channel (sch.set_component_attribute)",
+    "R89 carries Value='5.1kΩ' on the page, read back through the editor's own attribute channel (sch.set_component_attribute)",
+    "R90 carries Value='10kΩ' on the page, read back through the editor's own attribute channel (sch.set_component_attribute)",
+    "R91 carries Value='10kΩ' on the page, read back through the editor's own attribute channel (sch.set_component_attribute)",
+    "R92 carries Value='1kΩ' on the page, read back through the editor's own attribute channel (sch.set_component_attribute)",
+    "TP4 carries Value='TP-红色测试点' on the page, read back through the editor's own attribute channel (sch.set_component_attribute)",
+    "TP5 carries Value='TP-红色测试点' on the page, read back through the editor's own attribute channel (sch.set_component_attribute)",
+    "U50 carries Value='WS4612EDA-5/TR' on the page, read back through the editor's own attribute channel (sch.set_component_attribute)",
+    "U51 carries Value='USBLC6-2SC6' on the page, read back through the editor's own attribute channel (sch.set_component_attribute)",
+    "a wire carrying net 5V_OUT is on the page from (740, 470) to (750, 470)",
+    "a wire carrying net GND is on the page from (130, 465) to (130, 485)",
+    "a wire carrying net GND is on the page from (130, 485) to (155, 485)",
+    "a wire carrying net GND is on the page from (155, 465) to (155, 475)",
+    "a wire carrying net GND is on the page from (155, 465) to (160, 465)",
+    "a wire carrying net GND is on the page from (155, 475) to (155, 485)",
+    "a wire carrying net GND is on the page from (155, 475) to (160, 475)",
+    "a wire carrying net GND is on the page from (345, 495) to (360, 495)",
+    "a wire carrying net GND is on the page from (635, 470) to (650, 470), starting on U50.2",
+    "a wire carrying net GND is on the page from (770, 345) to (770, 355)",
+    "a wire carrying net VBUS is on the page from (230, 455) to (280, 455), starting on J24.B4A9",
+    "a wire carrying net VBUS is on the page from (230, 545) to (245, 545), starting on J24.A4B9",
+    "a wire carrying net VBUS is on the page from (245, 545) to (245, 575)",
+    "a wire carrying net VBUS is on the page from (450, 495) to (480, 495), starting on U51.5",
+    "a wire carrying net LED_A is on the page from (705, 355) to (730, 355), starting on R92.2",
+    "a wire carrying net PG is on the page from (635, 480) to (650, 480), starting on U50.3",
+    "a wire carrying net PG is on the page from (650, 480) to (650, 485)",
+    "a wire carrying net PG is on the page from (650, 485) to (705, 485)",
+    "a wire carrying net PG is on the page from (705, 480) to (705, 485)",
+    "a wire carrying net PG is on the page from (705, 480) to (750, 480)",
+    "a wire carrying net PG is on the page from (705, 485) to (705, 490)",
+    "a wire carrying net CC1 is on the page from (230, 525) to (270, 525), starting on J24.A5",
+    "a wire carrying net CC1 is on the page from (270, 520) to (270, 525)",
+    "a wire carrying net CC1 is on the page from (270, 520) to (345, 520)",
+    "a wire carrying net CC1 is on the page from (270, 525) to (270, 535)",
+    "a wire carrying net CC1 is on the page from (345, 505) to (345, 520)",
+    "a wire carrying net CC1 is on the page from (345, 505) to (360, 505)",
+    "a wire carrying net CC1 is on the page from (345, 520) to (465, 520)",
+    "a wire carrying net CC1 is on the page from (450, 505) to (465, 505), starting on U51.6",
+    "a wire carrying net CC1 is on the page from (465, 505) to (465, 520)",
+    "a wire carrying net CC2 is on the page from (230, 465) to (295, 465), starting on J24.B5",
+    "a wire carrying net CC2 is on the page from (270, 445) to (295, 445), starting on R89.1",
+    "a wire carrying net CC2 is on the page from (295, 445) to (295, 465)",
+    "a wire carrying net CC2 is on the page from (295, 465) to (345, 465)",
+    "a wire carrying net CC2 is on the page from (345, 465) to (345, 485)",
+    "a wire carrying net CC2 is on the page from (345, 465) to (465, 465)",
+    "a wire carrying net CC2 is on the page from (345, 485) to (360, 485)",
+    "a wire carrying net CC2 is on the page from (450, 485) to (465, 485), starting on U51.4",
+    "a wire carrying net CC2 is on the page from (465, 465) to (465, 485)",
+    "a wire carrying net EN is on the page from (520, 545) to (535, 545), starting on R90.2",
+    "a wire carrying net EN is on the page from (535, 480) to (535, 545)",
+    "a wire carrying net EN is on the page from (535, 480) to (565, 480)",
+    "a wire carrying net EN is on the page from (535, 545) to (535, 555)",
+    "a wire carrying net EN is on the page from (535, 555) to (735, 555)",
+    "a wire carrying net EN is on the page from (735, 490) to (735, 555)",
+    "a wire carrying net EN is on the page from (735, 490) to (750, 490)",
+    "a Power flag named 5V_OUT is on the page at (740, 470)",
+    "a Power flag named 5V_OUT is on the page at (855, 475), on J26.1",
+    "a Power flag named 5V_OUT is on the page at (665, 355), on R92.1",
+    "a Power flag named 5V_OUT is on the page at (880, 520), on TP5.1",
+    "a Power flag named 5V_OUT is on the page at (635, 460), on U50.1",
+    "a Ground flag named GND is on the page at (475, 375), on D37.2",
+    "a Ground flag named GND is on the page at (160, 445), on J24.1",
+    "a Ground flag named GND is on the page at (160, 455), on J24.2",
+    "a Ground flag named GND is on the page at (130, 465)",
+    "a Ground flag named GND is on the page at (230, 555), on J24.A1B12",
+    "a Ground flag named GND is on the page at (230, 445), on J24.B1A12",
+    "a Ground flag named GND is on the page at (750, 460), on J25.4",
+    "a Ground flag named GND is on the page at (855, 465), on J26.2",
+    "a Ground flag named GND is on the page at (770, 345)",
+    "a Ground flag named GND is on the page at (270, 575), on R88.2",
+    "a Ground flag named GND is on the page at (270, 405), on R89.2",
+    "a Ground flag named GND is on the page at (650, 470)",
+    "a Ground flag named GND is on the page at (345, 495)",
+    "a Power flag named VBUS is on the page at (475, 415), on D37.1",
+    "a Power flag named VBUS is on the page at (245, 575)",
+    "a Power flag named VBUS is on the page at (280, 455)",
+    "a Power flag named VBUS is on the page at (480, 545), on R90.1",
+    "a Power flag named VBUS is on the page at (705, 530), on R91.1",
+    "a Power flag named VBUS is on the page at (565, 385), on TP4.1",
+    "a Power flag named VBUS is on the page at (565, 460), on U50.5",
+    "a Power flag named VBUS is on the page at (480, 495)",
+    "the editor's own netlist holds D37.1 + J24.A4B9 + J24.B4A9 + R90.1 + R91.1 + TP4.1 + U50.5 + U51.5 as one net (membership, not the name it auto-numbers)",
+    "the editor's own netlist holds D37.2 + J24.1 + J24.2 + J24.3 + J24.4 + J24.A1B12 + J24.B1A12 + J25.4 + J26.2 + LED6.2 + R88.2 + R89.2 + U50.2 + U51.2 as one net (membership, not the name it auto-numbers)",
+    "the editor's own netlist holds J24.A5 + R88.1 + U51.1 + U51.6 as one net (membership, not the name it auto-numbers)",
+    "the editor's own netlist holds J24.B5 + R89.1 + U51.3 + U51.4 as one net (membership, not the name it auto-numbers)",
+    "the editor's own netlist holds J25.1 + R90.2 + U50.4 as one net (membership, not the name it auto-numbers)",
+    "the editor's own netlist holds J25.2 + R91.2 + U50.3 as one net (membership, not the name it auto-numbers)",
+    "the editor's own netlist holds J25.3 + J26.1 + R92.1 + TP5.1 + U50.1 as one net (membership, not the name it auto-numbers)",
+    "the editor's own netlist holds LED6.1 + R92.2 as one net (membership, not the name it auto-numbers)",
+    "no finding the project reported before the run is joined by a new one (the set may shrink, never grow — 036's rule)"
+  ]
+}
