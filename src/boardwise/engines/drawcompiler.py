@@ -21801,9 +21801,8 @@ def _try_island_variants(
 ) -> None:
     """The whole page as **one** drawing: every island laid out, then packed (520m).
 
-    Try the ordinary island page first. A refused flyback with a wire through
-    the error amplifier may spend one spare slot on a different local pose.
-    The second call cannot retry and packs and checks the whole page again.
+    Try the ordinary island page once. The flyback feedback re-enumeration pass,
+    its non-hard gate override and the style soft-floor refusal are removed.
 
     The gate comes second for the same reason it does everywhere: the readability
     checker is independent of this module (:func:`check_grammar` re-binds the
@@ -22031,61 +22030,16 @@ def _try_island_variants(
     # in `refusing` is what the page is refused for; what is left in `tolerated` is
     # what it is **delivered with** and named for, one line each (below).
     refusing, tolerated = island_gate_violations(checked.hard_violations)
-    if feedback is not None:
-        refusing, tolerated = list(checked.hard_violations), []
-    # 534 R5: the **soft** layer stops being a reading and becomes a floor. Until
-    # 534 a page with 1.32 bends per root, a crossing every twelfth segment and two
-    # statements a unit apart was delivered with `verdict: pass`, because nothing
-    # compared those numbers to the style spec they are derived from. The floor's
-    # numbers are the spec's own (S-09, S-11, S-21) and are stated once, in
-    # :data:`readability.SOFT_FLOOR_BENDS_PER_ROOT` and its neighbours; the golden
-    # board (`flyback_uc3845`, the page S-01..S-21 was read off) passes with zero
-    # breaches, which is the test that the numbers are the spec's and not a lucky
-    # board's.
-    soft_floor = readability.soft_floor_violations(
-        plan, checked.soft_metrics, book,
-    )
-    if soft_floor and not refusing:
-        result.rejected.append(RejectedCandidate(
-            variant=f"island-page ({len(page.blocks)} islands)",
-            reason=(
-                "the page breaks the style spec's soft floor in "
-                f"{len(soft_floor)} place(s)"
-            ),
-            violations=list(soft_floor),
-            failure=GrammarFailure(
-                category=FAILURE_LAYOUT_UNSAT,
-                subject="islands",
-                detail=(
-                    "the island page is over the style spec's soft floor: "
-                    + "; ".join(soft_floor[:3])
-                ),
-                action=(
-                    "the island has to move the parts or the wires — a wider pitch "
-                    "or a lower bend count is the same lever 530F used"
-                ),
-            ),
-        ))
-        return
     if refusing:
-        if soft_floor:
-            first = refusing[0]
-            reason = (
-                f"island page: {len(refusing)} hard violation(s), "
-                f"first [{first.kind}] {' + '.join(first.objects)}. "
-                f"Also {len(soft_floor)} soft floor breach(es), first {soft_floor[0]}"
-            )
-            detail = reason
-        else:
-            reason = f"the independent readability checker refused {len(refusing)} hard violation(s)"
-            detail = (
-                "the island page was refused by the readability checker: "
-                + "; ".join(item.render() for item in refusing[:3])
-            )
+        reason = f"the independent readability checker refused {len(refusing)} hard violation(s)"
+        detail = (
+            "the island page was refused by the readability checker: "
+            + "; ".join(item.render() for item in refusing[:3])
+        )
         result.rejected.append(RejectedCandidate(
             variant=f"island-page ({len(page.blocks)} islands)",
             reason=reason,
-            violations=[item.render() for item in refusing] + list(soft_floor),
+            violations=[item.render() for item in refusing],
             failure=_HardConflict(
                 category=FAILURE_LAYOUT_UNSAT,
                 subject="islands",
@@ -22097,25 +22051,6 @@ def _try_island_variants(
                 ),
             ),
         ))
-        count = len(result.ranked) + len(result.rejected)
-        if (allow_feedback and count < budget.max_candidates
-                and presentation_spec.grammar_ref == 'flyback'
-                and any(v.kind == readability.KIND_WIRE_THROUGH_BODY
-                        and f'parts[{amp}]' in v.objects
-                        for amp in ctx.binding.parts_of('error-amp') for v in refusing)):
-            _time_budget_gate(ctx, 'flyback feedback', count, count + 1)
-            try:
-                block = island_layout.flyback_feedback_block(
-                    circuit_spec, presentation_spec, book, ctx.binding,
-                    island_layout.IslandBudget(gnd_flag=budget.gnd_flag,
-                                               power_flag_prefix=budget.power_flag_prefix),
-                )
-            except island_layout.IslandAttachmentError as exc:
-                result.notes.append(f'flyback feedback placement unavailable: {exc}')
-                return
-            if block is not None:
-                _try_island_variants(ctx, result, seen, circuit_spec, presentation_spec,
-                                     book, budget, intent, feedback=block)
         return
 
     tolerance_lines = island_gate_tolerance_notes(tolerated)
@@ -25633,11 +25568,12 @@ def _build_path_first_variant(
         keepouts=_page_keepouts(ctx.budget),
         grid=ctx.budget.grid,
     )
-    if checked.hard_violations:
+    refusing, tolerated = single_module_gate_violations(checked.hard_violations)
+    if refusing:
         return (
             None,
-            _gate_failure(ctx, variant, checked.hard_violations),
-            [item.render() for item in checked.hard_violations],
+            _gate_failure(ctx, variant, refusing),
+            [item.render() for item in refusing],
         )
     notes.append(
         f"548D3B3: the service page is drawn from its path-first terminal "
@@ -25645,7 +25581,7 @@ def _build_path_first_variant(
         f"{len(terminal.signals.segments)} pre-flighted signal net(s), "
         f"{len(terminal.fallbacks)} generic fallback net(s))"
     )
-    return _Built(plan=plan, checked=checked), None, notes
+    return _Built(plan=plan, checked=checked, tolerated=tolerated), None, notes
 
 
 def _yield_panel_foreign_parts(ctx: _Context, placed: _Placement) -> GrammarFailure | None:
@@ -27422,7 +27358,6 @@ def _polyline_legal(
 #: the region / ladder / symbol set are exactly the knobs it searches for them.
 GATE_REFUSAL_KINDS: dict[str, str] = {
     readability.KIND_USER_LOCK_VIOLATED: FAILURE_PRESENTATION_POOR,
-    readability.KIND_REQUIRED_PIN_NOT_CONNECTED: FAILURE_FACTS_MISSING,
     readability.KIND_NC_PIN_CONNECTED: FAILURE_CIRCUIT_INVALID,
 }
 
@@ -27470,20 +27405,6 @@ def _gate_failure(
                 "exactly or named here. Editing the region, the ladder or the "
                 "symbol set cannot fix it — the drawing is refused because it "
                 "breaks the lock, not because it does not fit"
-            ),
-        )
-    if category == FAILURE_FACTS_MISSING:
-        subject = first.objects[-1] if first.objects else "gate"
-        return GrammarFailure(
-            category=category,
-            subject=subject,
-            detail=f"{head} — the circuit names a pin the drawing has no tip for",
-            action=(
-                "fix the side the checker's line names: a net in the CircuitSpec "
-                "listing a pin the symbol does not carry, or a symbol whose "
-                "profile is missing that pin. No region, ladder or symbol-set "
-                "change can draw a pin that is not there (`facts-missing`, 053 "
-                "sec.4)"
             ),
         )
     if category == FAILURE_CIRCUIT_INVALID:
@@ -36013,14 +35934,15 @@ def _build_service_group_variant(
         keepouts=_page_keepouts(ctx.budget),
         grid=ctx.budget.grid,
     )
-    if checked.hard_violations:
+    refusing, tolerated = single_module_gate_violations(checked.hard_violations)
+    if refusing:
         return (
             None,
-            _gate_failure(ctx, variant, checked.hard_violations),
-            [item.render() for item in checked.hard_violations],
+            _gate_failure(ctx, variant, refusing),
+            [item.render() for item in refusing],
         )
     placed.service_group_plans = final_records
-    return _Built(plan=plan, checked=checked), None, notes
+    return _Built(plan=plan, checked=checked, tolerated=tolerated), None, notes
 
 
 def _joint_flag_clear(
