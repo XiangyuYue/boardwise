@@ -1,0 +1,116 @@
+{
+  "ok": true,
+  "page": "ae7ceecca1a03fa4",
+  "captureGateExit": 0,
+  "captureGateOk": true,
+  "lintCountsOfflineFull": {
+    "ERROR": 6,
+    "WARN": 0,
+    "INFO": 1
+  },
+  "lintSkippedOfflineFull": [],
+  "lintErrorFindingsCount": 6,
+  "lintErrorFindingsSample": [
+    {
+      "predicate": "L1-text-on-wire",
+      "severity": "ERROR",
+      "message": "'C57' at (450,520) is crossed by wire 3dc517ff (net unnamed) for 13 units — text printed through a conductor reads as the other net",
+      "x": 456.42468590977126,
+      "y": 524.9005772931366,
+      "objects": [
+        "C57",
+        "3dc517ffba594888"
+      ],
+      "estimate": true
+    },
+    {
+      "predicate": "L1-text-on-wire",
+      "severity": "ERROR",
+      "message": "'JP5' at (810,535) is crossed by wire f00f84b8 (net unnamed) for 12 units — text printed through a conductor reads as the other net",
+      "x": 816.0358417789181,
+      "y": 539.9005772931366,
+      "objects": [
+        "JP5",
+        "f00f84b8a56256aa"
+      ],
+      "estimate": true
+    },
+    {
+      "predicate": "L1-text-on-wire",
+      "severity": "ERROR",
+      "message": "'R74' at (615,485) is crossed by wire 81fdee2a (net unnamed) for 13 units — text printed through a conductor reads as the other net",
+      "x": 621.4246859097711,
+      "y": 489.9005772931366,
+      "objects": [
+        "R74",
+        "81fdee2a0a0c3371"
+      ],
+      "estimate": true
+    },
+    {
+      "predicate": "L1-text-on-wire",
+      "severity": "ERROR",
+      "message": "'5V_CAN' at (476,490) is crossed by wire 5de9c3ab (net unnamed) for 10 units — text printed through a conductor reads as the other net",
+      "x": 481.27351721188796,
+      "y": 503.62706008124866,
+      "objects": [
+        "5V_CAN",
+        "5de9c3ab29647815"
+      ],
+      "estimate": true
+    },
+    {
+      "predicate": "L1-text-on-wire",
+      "severity": "ERROR",
+      "message": "'5V_CAN' at (466,520) is crossed by wire 3dc517ff (net unnamed) for 27 units — text printed through a conductor reads as the other net",
+      "x": 480,
+      "y": 524.9005772931366,
+      "objects": [
+        "5V_CAN",
+        "3dc517ffba594888"
+      ],
+      "estimate": true
+    },
+    {
+      "predicate": "L2-text-on-text",
+      "severity": "ERROR",
+      "message": "'5V_CAN' and '5V_CAN' boxes overlap 9.8×7.3 units (threshold 5×5, edge gap 0.0) — stacked text hides one of the two",
+      "x": 480,
+      "y": 514.9005772931366,
+      "objects": [
+        "5V_CAN",
+        "5V_CAN"
+      ],
+      "estimate": true
+    }
+  ],
+  "liveLint": {
+    "rc": 1,
+    "jsonExists": true,
+    "stdoutTail": "L2-text-on-text] '5V_CAN' and '5V_CAN' boxes overlap 9.8×7.3 units (threshold 5×5, edge gap 0.0) — stacked text hides one of the two\r\nINFO (1):\r\n  [L8-flag-orientation] flag 320f6977 (net 5V_CAN) at (500,490) is rotated 90° — off the vertical set the flag bar reads from\r\nnot run / not fully checked:\r\n  L12-two-pin-same-net, L12-ground-supply-pin-short, L12-ground-flag-absent-from-netlist, L11-part-overlap\r\n  report: E:\\boardwise\\.tmp_a_side\\lightweight_overnight\\dev02\\lw_r1\\post\\live_lint.json\r\n",
+    "stderrTail": "",
+    "counts": {
+      "ERROR": 6,
+      "WARN": 0,
+      "INFO": 1
+    },
+    "skipped": [
+      "L12-two-pin-same-net",
+      "L12-ground-supply-pin-short",
+      "L12-ground-flag-absent-from-netlist",
+      "L11-part-overlap"
+    ]
+  },
+  "pinPartitionOk": true,
+  "pinPartitionMainPassed": true,
+  "pinPartitionNegCaught": true,
+  "pinPartitionCheckedPins": 43,
+  "pinPartitionProblemsSample": {
+    "peer": [],
+    "flagName": []
+  },
+  "changedReferenceEsch2Files": [],
+  "lcedaProcessCountAndMainAlive": "0\nFalse",
+  "nativePng": "E:\\boardwise\\.tmp_a_side\\lightweight_overnight\\dev02\\lw_r1\\post\\gate\\native.png",
+  "nativePngExists": true
+}

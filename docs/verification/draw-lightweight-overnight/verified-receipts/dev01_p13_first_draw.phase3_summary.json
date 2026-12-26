@@ -1,0 +1,56 @@
+{
+  "ok": true,
+  "page": "922ce90683e3908e",
+  "captureGateExit": 0,
+  "captureGateOk": true,
+  "lintCountsOfflineFull": {
+    "ERROR": 1,
+    "WARN": 0,
+    "INFO": 6
+  },
+  "lintSkippedOfflineFull": [],
+  "lintErrorFindingsCount": 1,
+  "lintErrorFindingsSample": [
+    {
+      "predicate": "L1-text-on-wire",
+      "severity": "ERROR",
+      "message": "'U51' at (370,515) is crossed by wire 253fa74e (net unnamed) for 13 units — text printed through a conductor reads as the other net",
+      "x": 376.42468590977126,
+      "y": 519.9005772931366,
+      "objects": [
+        "U51",
+        "253fa74ece094ca9"
+      ],
+      "estimate": true
+    }
+  ],
+  "liveLint": {
+    "rc": 1,
+    "jsonExists": true,
+    "stdoutTail": "lag bar reads from\r\n  [L8-flag-orientation] flag a563ed5a (net GND) at (650,470) is rotated 90° — off the vertical set the flag bar reads from\r\n  [L8-flag-orientation] flag 1bd82d40 (net GND) at (345,495) is rotated 270° — off the vertical set the flag bar reads from\r\nnot run / not fully checked:\r\n  L12-two-pin-same-net, L12-ground-supply-pin-short, L12-ground-flag-absent-from-netlist, L11-part-overlap\r\n  report: E:\\boardwise\\.tmp_a_side\\lightweight_overnight\\dev01\\r2\\post_final\\live_lint.json\r\n",
+    "stderrTail": "",
+    "counts": {
+      "ERROR": 1,
+      "WARN": 0,
+      "INFO": 6
+    },
+    "skipped": [
+      "L12-two-pin-same-net",
+      "L12-ground-supply-pin-short",
+      "L12-ground-flag-absent-from-netlist",
+      "L11-part-overlap"
+    ]
+  },
+  "pinPartitionOk": true,
+  "pinPartitionMainPassed": true,
+  "pinPartitionNegCaught": true,
+  "pinPartitionCheckedPins": 43,
+  "pinPartitionProblemsSample": {
+    "peer": [],
+    "flagName": []
+  },
+  "changedReferenceEsch2Files": [],
+  "lcedaProcessCountAndMainAlive": "0\nFalse",
+  "nativePng": "E:\\boardwise\\.tmp_a_side\\lightweight_overnight\\dev01\\r2\\post_final\\gate\\native.png",
+  "nativePngExists": true
+}

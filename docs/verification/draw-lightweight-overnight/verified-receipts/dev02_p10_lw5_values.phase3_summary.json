@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "page": "b676274c930e028a",
+  "captureGateExit": 0,
+  "captureGateOk": true,
+  "lintCountsOfflineFull": {
+    "ERROR": 0,
+    "WARN": 0,
+    "INFO": 2
+  },
+  "lintSkippedOfflineFull": [],
+  "lintErrorFindingsCount": 0,
+  "lintErrorFindingsSample": [],
+  "liveLint": {
+    "rc": 0,
+    "jsonExists": true,
+    "stdoutTail": "a pass\r\nINFO (2):\r\n  [L8-flag-orientation] flag 39305c57 (net 5V_CAN) at (420,495) is rotated 90° — off the vertical set the flag bar reads from\r\n  [L8-flag-orientation] flag fc413b82 (net GND2) at (405,485) is rotated 270° — off the vertical set the flag bar reads from\r\nnot run / not fully checked:\r\n  L12-two-pin-same-net, L12-ground-supply-pin-short, L12-ground-flag-absent-from-netlist, L11-part-overlap\r\n  report: E:\\boardwise\\.tmp_a_side\\lightweight_overnight\\dev02_r3\\r1\\post\\live_lint.json\r\n",
+    "stderrTail": "",
+    "counts": {
+      "ERROR": 0,
+      "WARN": 0,
+      "INFO": 2
+    },
+    "skipped": [
+      "L12-two-pin-same-net",
+      "L12-ground-supply-pin-short",
+      "L12-ground-flag-absent-from-netlist",
+      "L11-part-overlap"
+    ]
+  },
+  "pinPartitionOk": true,
+  "pinPartitionMainPassed": true,
+  "pinPartitionNegCaught": true,
+  "pinPartitionCheckedPins": 43,
+  "pinPartitionProblemsSample": {
+    "peer": [],
+    "flagName": []
+  },
+  "changedReferenceEsch2Files": [],
+  "lcedaProcessCountAndMainAlive": "0\nFalse",
+  "nativePng": "E:\\boardwise\\.tmp_a_side\\lightweight_overnight\\dev02_r3\\r1\\post\\gate\\native.png",
+  "nativePngExists": true
+}

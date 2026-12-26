@@ -1,0 +1,169 @@
+{
+  "generatedAt": "2026-12-26T22:00:45.172Z",
+  "pages": [
+    {
+      "label": "dev02_p7_before",
+      "pageUuid": "ae7ceecca1a03fa4",
+      "pngRepoPath": "docs/verification/draw-lightweight-overnight/images/dev02_p7_before.png",
+      "note": "LW1 早期 agent-direct 直译稿：重载后 Protel2 43 脚全过，但视觉有 2 个大 U 回环与 6 条穿字/叠字 lint ERROR",
+      "pinMain": {
+        "passed": true,
+        "checkedPinCount": 43,
+        "expectedNetCount": 14,
+        "peerMismatchCount": 0,
+        "peerMismatchesSample": [],
+        "multiNetPinCount": 0,
+        "multiNetPinSample": [],
+        "missingFromNetlistCount": 0,
+        "missingFromNetlistSample": [],
+        "flagNameMismatchCount": 0,
+        "flagNameMismatchSample": [],
+        "flagNetsChecked": [
+          "3V3",
+          "5V_CAN",
+          "GND1",
+          "GND2"
+        ]
+      },
+      "allNegCaught": true,
+      "lintOffCounts": {
+        "ERROR": 6,
+        "WARN": 0,
+        "INFO": 1
+      },
+      "lintOffSkipped": [],
+      "changedReferenceEsch2Files": []
+    },
+    {
+      "label": "dev02_p9_lw4",
+      "pageUuid": "c932966cc6d93627",
+      "pngRepoPath": "docs/verification/draw-lightweight-overnight/images/dev02_p9_lw4.png",
+      "note": "LW4 减重后 DEV-02（P9）：重载后 Protel2 43/14 全过、lint 0 ERROR/0 WARN、无 U 回环；L1/R1 值被隐藏、J2 顶部地旗倒置",
+      "pinMain": {
+        "passed": true,
+        "checkedPinCount": 43,
+        "expectedNetCount": 14,
+        "peerMismatchCount": 0,
+        "peerMismatchesSample": [],
+        "multiNetPinCount": 0,
+        "multiNetPinSample": [],
+        "missingFromNetlistCount": 0,
+        "missingFromNetlistSample": [],
+        "flagNameMismatchCount": 0,
+        "flagNameMismatchSample": [],
+        "flagNetsChecked": [
+          "3V3",
+          "5V_CAN",
+          "GND1",
+          "GND2"
+        ]
+      },
+      "allNegCaught": true,
+      "lintOffCounts": {
+        "ERROR": 0,
+        "WARN": 0,
+        "INFO": 2
+      },
+      "lintOffSkipped": [],
+      "changedReferenceEsch2Files": []
+    },
+    {
+      "label": "dev02_p10_lw5_values",
+      "pageUuid": "b676274c930e028a",
+      "pngRepoPath": "docs/verification/draw-lightweight-overnight/images/dev02_p10_lw5_values.png",
+      "note": "LW5 减重后 DEV-02（Schematic11 下 P10，非参考 Schematic2 的 P10）：全值可见、J2 地旗正立，但 L1 长型号串与 120Ω 偏挤",
+      "pinMain": {
+        "passed": true,
+        "checkedPinCount": 43,
+        "expectedNetCount": 14,
+        "peerMismatchCount": 0,
+        "peerMismatchesSample": [],
+        "multiNetPinCount": 0,
+        "multiNetPinSample": [],
+        "missingFromNetlistCount": 0,
+        "missingFromNetlistSample": [],
+        "flagNameMismatchCount": 0,
+        "flagNameMismatchSample": [],
+        "flagNetsChecked": [
+          "3V3",
+          "5V_CAN",
+          "GND1",
+          "GND2"
+        ]
+      },
+      "allNegCaught": true,
+      "lintOffCounts": {
+        "ERROR": 0,
+        "WARN": 0,
+        "INFO": 2
+      },
+      "lintOffSkipped": [],
+      "changedReferenceEsch2Files": []
+    },
+    {
+      "label": "dev02_p14_r4_best",
+      "pageUuid": "7f2b02953860f950",
+      "pngRepoPath": "docs/verification/draw-lightweight-overnight/images/dev02_p14_r4_best.png",
+      "note": "当前最佳 DEV-02（Schematic11 下 P14）：重载后 Protel2 43/14 全过、lint 离线全量与活页 0 ERROR/0 WARN、全值可见、TVS 与 J2 地旗正向",
+      "pinMain": {
+        "passed": true,
+        "checkedPinCount": 43,
+        "expectedNetCount": 14,
+        "peerMismatchCount": 0,
+        "peerMismatchesSample": [],
+        "multiNetPinCount": 0,
+        "multiNetPinSample": [],
+        "missingFromNetlistCount": 0,
+        "missingFromNetlistSample": [],
+        "flagNameMismatchCount": 0,
+        "flagNameMismatchSample": [],
+        "flagNetsChecked": [
+          "3V3",
+          "5V_CAN",
+          "GND1",
+          "GND2"
+        ]
+      },
+      "allNegCaught": true,
+      "lintOffCounts": {
+        "ERROR": 0,
+        "WARN": 0,
+        "INFO": 2
+      },
+      "lintOffSkipped": [],
+      "changedReferenceEsch2Files": []
+    },
+    {
+      "label": "dev01_p13_first_draw",
+      "pageUuid": "922ce90683e3908e",
+      "pngRepoPath": "docs/verification/draw-lightweight-overnight/images/dev01_p13_first_draw.png",
+      "note": "全新电路 DEV-01（USB-C 电源保护）首画 P13：重载后 Protel2 43 脚/8 网分区全过证明通用性，但 lint 剩 1 条引线穿 U51 位号 ERROR 与部分视觉瑕疵",
+      "pinMain": {
+        "passed": true,
+        "checkedPinCount": 43,
+        "expectedNetCount": 8,
+        "peerMismatchCount": 0,
+        "peerMismatchesSample": [],
+        "multiNetPinCount": 0,
+        "multiNetPinSample": [],
+        "missingFromNetlistCount": 0,
+        "missingFromNetlistSample": [],
+        "flagNameMismatchCount": 0,
+        "flagNameMismatchSample": [],
+        "flagNetsChecked": [
+          "5V_OUT",
+          "GND",
+          "VBUS"
+        ]
+      },
+      "allNegCaught": true,
+      "lintOffCounts": {
+        "ERROR": 1,
+        "WARN": 0,
+        "INFO": 6
+      },
+      "lintOffSkipped": [],
+      "changedReferenceEsch2Files": []
+    }
+  ]
+}

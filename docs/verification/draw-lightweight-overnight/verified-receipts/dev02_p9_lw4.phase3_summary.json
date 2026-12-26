@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "page": "c932966cc6d93627",
+  "captureGateExit": 0,
+  "captureGateOk": true,
+  "lintCountsOfflineFull": {
+    "ERROR": 0,
+    "WARN": 0,
+    "INFO": 2
+  },
+  "lintSkippedOfflineFull": [],
+  "lintErrorFindingsCount": 0,
+  "lintErrorFindingsSample": [],
+  "liveLint": {
+    "rc": 0,
+    "jsonExists": true,
+    "stdoutTail": "a pass\r\nINFO (2):\r\n  [L8-flag-orientation] flag fdb925a4 (net 5V_CAN) at (420,500) is rotated 90° — off the vertical set the flag bar reads from\r\n  [L8-flag-orientation] flag dc3e0d91 (net GND2) at (405,490) is rotated 270° — off the vertical set the flag bar reads from\r\nnot run / not fully checked:\r\n  L12-two-pin-same-net, L12-ground-supply-pin-short, L12-ground-flag-absent-from-netlist, L11-part-overlap\r\n  report: E:\\boardwise\\.tmp_a_side\\lightweight_overnight\\dev02_r2\\r2\\post\\live_lint.json\r\n",
+    "stderrTail": "",
+    "counts": {
+      "ERROR": 0,
+      "WARN": 0,
+      "INFO": 2
+    },
+    "skipped": [
+      "L12-two-pin-same-net",
+      "L12-ground-supply-pin-short",
+      "L12-ground-flag-absent-from-netlist",
+      "L11-part-overlap"
+    ]
+  },
+  "pinPartitionOk": true,
+  "pinPartitionMainPassed": true,
+  "pinPartitionNegCaught": true,
+  "pinPartitionCheckedPins": 43,
+  "pinPartitionProblemsSample": {
+    "peer": [],
+    "flagName": []
+  },
+  "changedReferenceEsch2Files": [],
+  "lcedaProcessCountAndMainAlive": "0\nFalse",
+  "nativePng": "E:\\boardwise\\.tmp_a_side\\lightweight_overnight\\dev02_r2\\r2\\post\\gate\\native.png",
+  "nativePngExists": true
+}
