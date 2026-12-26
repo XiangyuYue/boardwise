@@ -336,7 +336,7 @@
    - `audit_grid5` / CLI `grid-audit`（`:571`）与 `snap_to_grid5` / CLI `snap-grid`（`:599`）：审计/吸附已有页坐标到 5 网格。
    - `ensure_flag_library_blocks`（`:714`）：补齐旗标前缀库 `SYMBOL`/`DEVICE` 文档块（**块内容映射须调用方自带**，它只补缺失库块；**只有模块层 Python 函数，当前没有 `draw eprj3 ensure-lib` CLI 子命令**——`docs/handoff.md` 也明确写 `ensure-lib`/`place-labels` 留模块层）。
    - `conservative_text_box`（`:889`）与 `plan_label_placement`（`:1196`）：文字盒估算与标签位置建议。`plan_label_placement` 的请求项必须按 docstring 传 `{"id","text","kind":"stub"|"bus","tip":(x,y),"side":"left"|"right","carrier":wire_id,...}`，障碍 `wires` 传 `{"id","segments"|"points"}`、`bodies`/`refdes_boxes` 传 `{"id","box"}`；传错键（如随手传 `net`/`anchor`）会静默退化成 `empty-label-text`/`wires:0`。输出 `boardwise.eprj3LabelPlan/1` 只是建议 JSON，**不会写回 `.esch2`**，且同样只有模块层函数、无对应 CLI 子命令。
-   - `audit_esch2_page` / CLI `audit-page`（`:1813`）：离线 Gate 1 审计（已知两处 ⑦ 见 §6.2）。
+   - `audit_esch2_page` / CLI `audit-page`（离线 Gate 1 审计；2026-12-26 已修复负 y 画布框映射与同 `lineGroup`/JUNCTION 并查，剩余口径见 §6.2）。
    - **结论**：把「器件 + 坐标 + 旋转 + 导线折点」写成 `.esch2` 的 `COMPONENT`/`WIRE`/`LINE`/`ATTR` 新实例，当前没有受守卫离线生成器（GAP-12 ⑥）。**绝对不要自己写一次性 Python 脚本手拼 `<meta-json>||<payload-json>|` 行去造器件或连线**——那同时违反 `AGENTS.md` §0.3 与总纲 §2.2.3（禁自搓底层序列化/手摆全图线段坐标生成器）。需要从零出器件和线时走 P-b（`draw plan/apply` 受守卫落编译 `draw-module`），P-b 也落不了时按 §5.8 合法退出。
 
 ### 5.3 契约实测先行与落图六步顺序
@@ -509,7 +509,7 @@ boardwise edit apply <move-plan.json> --file <输入快照或任务指定文件>
 | --- | --- | --- |
 | **A. `draw compile` 返回 `ok=false` 或 `recovery.route="agent-adjusted"`** | 读原始拒因（如 V4 `private-middle` 中间网有第三脚、`seriesBranches` 姿态键非法、跨模块铜 700AN、`layout-unsat` 超页框等），回 §3/§4 核对**语义表达与契约**：三脚中点改 `mainPaths.attachments`、有铜两岛合岛、附件归属修正。核对时**不改冻结电气事实** | 若语义与规格写法核对无误后重试仍拒，且**连续两轮无新决定性证据** → **立即停止，具名报「路径 b 在本题首稿落图受阻」**。白纸不能转 `move-propose` 兜底（它要既有 `--evidence` 或 `--layout`，`moveblock` 只动已有图元）！把首轮真实拒图回执 + 最小复现交主代理，由主代理决定是否向岳申请：① 授权在单活页做受控 P-c 原子补缺/对照；② 按 AGENTS §0.3 三步单批报批 **T1 通用活页 `place-component`/`add-wire` 受守卫 `ChangePlan` op**（GAP-10）。**严禁改规格拆功能岛/换岛名/放大页框/调阈值硬凑 `ok=True`，严禁扩充 `drawcompiler`/`placement`/`router`** |
 | **B. 任务要求纯离线从零建多页 `.eprj3`**（没有合法容器与页骨架） | 核任务书是否允许在线骨架初始化（在线 `createProject` 或授权 `sch.doc.new`，G08）或是否已有现成 `.eprj3` 可后处理 | 若必须纯离线且无骨架 → 具名报「纯离线容器骨架初始化缺受守卫入口（GAP-09）与离线构件写回器（GAP-12）」。**禁止**手写 `<meta>||<body>|` 序列化造 `.esch2`，禁止拿 `eprj3gen`/`render_esch2_text` 当生成器硬塞 |
-| **C. `audit-page` 在真实页上假出界或内部 T 拆网** | 查 `--expected-nets` 是否传了（没传 `expectedNetlistChecked=false`）；查负 y 坐标混比与内部 T 两处已知 ⑦（见 §6.2 交叉核对法） | 用独立几何换算核对 + 重载后 Protel2 逐脚网表交叉复核，把 `audit-page` 的两处 ⑦ 失真如实披露给主代理（登记 GAP-15/16 待按 §0.3 修尺），**既不拿假红当图真错去乱改分岛，也不因 `audit-page` 绿了就跳过 Protel2/原生视觉** |
+| **C. `audit-page` 报告越界或 T 拆网/未过网表核对** | 先确认脚本/分支已含 2026-12-26 离线审计修复（旧版才有负 y 假出界与 JUNCTION 漏并）；查 `--expected-nets` 是否传了（没传 `expectedNetlistChecked=false`）；跨 `lineGroup` 无端点且无 JUNCTION 的内部接触按既有契约不并 | 若对审计口径有疑问，以**宿主重载后的 Protel2 / `sch.netlist` 真实电气网表**逐脚对拍为准，并亲看原生 PNG，绝不因审计提示去乱加标签或改坏线 |
 | **D. 跨岛铜或 `mainPath` 跨模块被拒（700AN）** | 回到「两岛之间有没有铜」：这段连接是不是物理功能链的一部分？ | 是 → 合岛（写明合岛三句话）；否 → 若信号改走白名单标签边界（断开实线改两端短桩标签），若电源/地改用旗标。禁止保留跨岛铜又改岛名绕检查 |
 | **E. 三脚中点塞进 `seriesBranches` 被 `circuit-invalid` 拒** | 确认中间网确实有第 3 个脚 | 改用 `mainPaths` + `attachments`（`part`/`pin`/`side`），不删第三脚、不放宽 V4 |
 | **F. 缺 `SymbolProfile` / 文字未校准 `min_text_gap=0` / 空心 body 非 native art** | 离线先 `from_parsed_symbol` 出脚尖初值定位缺的是不是只有文字锚；查 `profiles` 是否漏 `PWR-*` 旗 profile | 未在授权环境完成真机校准前**禁落图、禁端给用户**，状态写 `blocked` 或「未验收」（缺实测 profile/文字锚），列明需要哪个器件哪个姿态的 `component_pins`/`bboxIds` 实测。禁删字、禁隐藏位号值冒充通过、禁克隆别的 profile 改名冒充 |
@@ -560,9 +560,9 @@ boardwise draw eprj3 audit-page <page.esch2> --expected-nets <expected_nets.json
 
 - 参数与格式（`audit-page --help` 实测）：位置参数 `PAGE_ESCH2`；`--expected-nets` 文件内容形如 `{"<NET>": ["<REF>.<PIN>", ...]}`（由冻结 `nets` 导出）；`--expected-nc` 文件内容是脚引用数组（`["<REF>.<PIN>", ...]`）；`--sheet-attrs` 显式图幅属性 JSON（缺省解析页内声明，绝不默认 A4）；`--json` 写 `boardwise.eprj3Gate1Audit/1` 报告（**放在子命令后**）。退出码：`0` = `ok=True` / `1` = `ok=False`（ERROR 级问题）/ `2` = 坏输入或输出拒绝。
 - **必核字段**：`summary.expectedNetlistChecked` 必须为 `true`——不传 `--expected-nets` 时 `ok=True` **根本没核网表**！同时核对 `expectedNc` 相关计数与逐脚并查集差异列表。
-- **两处已知 ⑦ 实现故障及交叉核对法（G03 最小复现证实，G04 禁止改代码修它）**：
-  - **GAP-15 坐标系混比**：`eprj3gen` 公开坐标用 record 系（真实 `.esch2` 负 y），而 `sheet_box`（`:1873`）与 `title_box`（`:1909`）从 `pageframe` 拿到的是 canvas 系 `(0,0,W,H)` y-up 框，在 `:1934-1962` 直接比较。后果：真实负 y 页会报大量假的 `outside-sheet` / `text-outside-sheet`（G03 实测 93 + 44 条假红），同时标题栏禁地检查恒 0 侵入（**失明**，不是标题栏真干净）。**交叉核对**：只读解析该页业务器件/导线/文字的 record 坐标，用 `(x, y_record)` 对 **record 禁地框**（canvas `(x0,y0,x1,y1)` 换算为 record `(x0, -y1, x1, -y0)`，如 canvas `(0,0,1170,825)` → record `(0,-825,1170,0)`）独立做包围盒包含/相交核对，把结果写进 `visual-selfcheck`；同时以重载后的原生 PNG 亲看标题栏是否被压。
-  - **GAP-16 内部 T 漏并**：并查集只并共享端点，漏并「一段端点落在另一段内部」的内部 T 接触（**即使记录了显式 `JUNCTION` 也仍漏并**，G03 实测拆成两个独立网）。**交叉核对**：除 `audit-page` 的并查集结果外，用「几何接触独立核对」（线段端点落在同组其它段内部/顶点且坐标一致的集合连通关系）加上**宿主重载后的 Protel2 / `sch.netlist` 真实电气网表**逐脚对拍——宿主电气连通才是终裁，不能因 `audit-page` 把内部 T 拆成两网就去乱加标签或改线。
+- **离线 `audit-page` 当前已知口径与交叉核对（2026-12-26 GAP-15/GAP-16 窄批已修复并合入本地 main，先红+2 变异与 67 项聚焦过）**：
+  - **GAP-15 已修复（负 y 画布框映射）**：`pageframe` canvas 框现按既有坐标转换映到 record 系后再比较，且兼容既有正 y 合成页；真实负 y 参考页假 `outside-sheet` 实测从 85/19/39/17 降为 0，越界反例仍会报。仍需以重载后的原生 PNG 亲看标题栏与文字遮挡（审计不能替代视觉闸）。
+  - **GAP-16 已修复并带明确边界**：现合并**同 `lineGroup`（同 `WIRE`）内端点落在另一段跨度上**以及**显式 `JUNCTION` 点相交各段**；无端点/无 `JUNCTION` 的纯 X 交叉不并，**跨 `lineGroup` 无端点/无 JUNCTION 的内部接触按既有 12 项测试契约仍不并**。宿主合并或拆分线段后若遇跨组 T 报拆网，以**宿主重载 Protel2 / `sch.netlist` 逐脚对拍**为终裁，不乱加标签凑绿。
 
 #### (3) 活页 / 回放 `draw lint`
 
