@@ -1,0 +1,216 @@
+{
+  "problem_id": "DEV-03",
+  "prompt_sha256": "517b3756cc30148839d4643fa0feb672a506570b2de3b75555c71de327a98aa7",
+  "split": "dev",
+  "problem_kind": "open_nl",
+  "experiment_kind": "e2e_prompt",
+  "status": "blocked",
+  "owner_drawing_subagent_id": "a-owner-dev-03-r1",
+  "used_easyedatool": false,
+  "saw_b_artifacts": false,
+  "tool_code_changed_during_run_bool": false,
+  "manual_design_or_drawing_interventions_int": 0,
+  "network_calls_attempted": 0,
+  "first_pass": {
+    "status": "blocked",
+    "complete_drawing_bool": false,
+    "three_gates_passed_bool": false,
+    "sealed_at_utc": "2026-12-26T10:01:58.310Z",
+    "artifact_sha256_manifest": {
+      "01-design-intent.json": "4c0ffd46df0266b818ad0143ddc3e00e402fd3ebafdbfae7e90c137b4d13d35c",
+      "01-expected_nc.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "01-expected_nets.json": "bced6ea070d0b084124e1016b18aec618edc480ea7d7acba3a33ea67e30b6b31",
+      "01-sha256.json": "d86b2cef5f0405519d12570c2e66ee5622b0b8c6912bd0835c030df0b1aa1c9c",
+      "01-unmentioned.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "cand1.page.json": "c92f7a953ba452edc8f8c826e5c373aa1061ec7b9b22e81a46e946f41e8f05f1",
+      "cand1_offline_preview_not_native.svg": "dc0bb03497561343d9c733fd708986b6ab20eac8d33eb89e15c128396982216f",
+      "circuit.json": "47b7fc122117d0475baea2a5a2335f2f87d6dbe3cb14e57e5fda86848a73db9a",
+      "compile_result.json": "157fedf3020b93819b852172aecc4e84812bd281b57ce313c4d5f2dfaf09f641",
+      "draw_plan_r00.stderr.txt": "7d923181b627b9786626b1bf77ee1a31c520bc6987e178c7411366b65c02a794",
+      "draw_plan_r00.stdout.txt": "54302f8927c1960e766928796b5fed35c51cae392bec393ca372e3fbb8cee754",
+      "preflight_r00.json": "c8caa8cddf2e9178a0562e6111c2823a4c31f10953720fe0b4128896a59ca067",
+      "presentation.json": "207a20f35a398a9aa9ed41a72a7707e0500891196426e070916d6a9b66385335",
+      "profiles.json": "ea31283a791639f96296a5c50b64c903055542a6febdb6d3211efd5c03e137b2",
+      "r00_note.txt": "97a2e2b21959737cd0cd29e7af6f51d384a3652850d73bd1e1debda6bb112413",
+      "visual_selfcheck.md": "92595266129400f2d350198aad4d661c767ea0f5769481c7b55ed1d436e9f89b"
+    },
+    "sealed_before_review_bool": true,
+    "tool_code_changed_during_run_bool": false,
+    "manual_design_or_drawing_interventions_int": 0,
+    "wall_minutes": 31.454,
+    "steps_used": 35,
+    "three_gates_detail": {
+      "expectedNetlistChecked": false,
+      "skipped": [],
+      "negative_control_all_failed": false
+    }
+  },
+  "final": {
+    "status": "blocked",
+    "complete_drawing_bool": false,
+    "three_gates_passed_bool": false,
+    "sealed_at_utc": "2026-12-26T10:01:58.310Z",
+    "artifact_sha256_manifest": {
+      "01-design-intent.json": "4c0ffd46df0266b818ad0143ddc3e00e402fd3ebafdbfae7e90c137b4d13d35c",
+      "01-expected_nc.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "01-expected_nets.json": "bced6ea070d0b084124e1016b18aec618edc480ea7d7acba3a33ea67e30b6b31",
+      "01-sha256.json": "d86b2cef5f0405519d12570c2e66ee5622b0b8c6912bd0835c030df0b1aa1c9c",
+      "01-unmentioned.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "cand1.page.json": "c92f7a953ba452edc8f8c826e5c373aa1061ec7b9b22e81a46e946f41e8f05f1",
+      "cand1_offline_preview_not_native.svg": "dc0bb03497561343d9c733fd708986b6ab20eac8d33eb89e15c128396982216f",
+      "circuit.json": "47b7fc122117d0475baea2a5a2335f2f87d6dbe3cb14e57e5fda86848a73db9a",
+      "compile_result.json": "157fedf3020b93819b852172aecc4e84812bd281b57ce313c4d5f2dfaf09f641",
+      "draw_plan_r00.stderr.txt": "7d923181b627b9786626b1bf77ee1a31c520bc6987e178c7411366b65c02a794",
+      "draw_plan_r01.stderr.txt": "071bf2b3a3f0a049425109ebcb816e256e49de065335e59cb42477161736d7f3",
+      "final_note.txt": "56c456dbc63203054322f32f85c5fb64205ae02dc8b25e8ab0116a22e4fee918",
+      "preflight_r00.json": "c8caa8cddf2e9178a0562e6111c2823a4c31f10953720fe0b4128896a59ca067",
+      "presentation_r01_r7core.json": "caec96c9097792886db1a5f4d3d16c21765ad72653632bf7b4a0d9cc2612065a",
+      "profiles.json": "ea31283a791639f96296a5c50b64c903055542a6febdb6d3211efd5c03e137b2",
+      "r01_cand1.page.json": "0ffb2cddeadb3487e5e47e9900425830449fabfad132f1c43462d7be99b40cda",
+      "r01_compile_result.json": "9b007c3f406f3c78840c529d256c681aa068181bc3962658796a8a4f0e65dfbb",
+      "visual_selfcheck.md": "69375da5b8af8648ba14aab838077eff9869ca96cdc59bc77b87d7074c6bfbd2"
+    },
+    "sealed_before_review_bool": true,
+    "tool_code_changed_during_run_bool": false,
+    "manual_design_or_drawing_interventions_int": 0,
+    "wall_minutes": 31.454,
+    "steps_used": 35,
+    "three_gates_detail": {
+      "expectedNetlistChecked": false,
+      "skipped": [],
+      "negative_control_all_failed": false
+    }
+  },
+  "sealed_dirs": {
+    "r00": "E:/boardwise/.tmp_a_side/s2_r1/A/DEV-03/sealed/r00",
+    "final": "E:/boardwise/.tmp_a_side/s2_r1/A/DEV-03/sealed/final"
+  },
+  "page_uuids_used": [
+    "e250e27f1d888a77",
+    "b5c36b3b4ce6e54f"
+  ],
+  "attribution": {
+    "①需求": "题面电气拓扑与脚位定义清楚；开放选型歧义少，已用宿主探针实测 PinNumber/PinName 消歧（纠正 C2480 脚1=K/2=A、C25744 实为 10kΩ/0402、先前 C480354 实为拨动开关等未经实测易错点）。",
+    "②知识": "01 选型与脚极性依据完整（PCF8574 准双向口弱上拉、INT 开漏、D1 K/A 极性、S8050 B/C/E）；另如实登记 PCF8574 准双向口高电平稳态上拉电流弱、驱动 1k+10k 基极网络时注入电流受限的裕量提示。",
+    "③用法": "初期在 labelPolicy 中强设 stubMin=50、给全 2 脚按键岛设 2 脚 core、把多脚核本地拉电阻与跨岛标签挤在 U1 同侧相邻脚，造成早期几轮本可避免的 compile 拒因（后续已修正并取得 offline compile ok=True）。",
+    "④反馈": "编译器/规划器拒因文本详尽且每轮指出确切器件、网络与坐标；但 draw compile（离线 ok=True）与 draw plan（活页标签载体规划）对同一标签桩走廊的判定不一致，compile 通过的候选在 plan 阶段被拒。",
+    "⑤流程": "前期花较多步数在只读 SOP/schema 核对与补测被错误 C 号/字段（it.lcsc 而非 otherProperty[Supplier Part]）误导的探针件上，导致首轮 compile 到第 25 次调用才产出、落图窗口被压缩。",
+    "⑥真缺操作": "draw plan 的活页标签载体规划只有固定 40 单位四向 name stub 阶梯（日志 down/right/up/left 均 40），对于 10 单位节距 IC 引脚列在周边已有本地支路实线/旗线时缺少更细桩长/错位阶梯与本地走廊协调，属于当前工具表达/布局参数覆盖不足（未获授权改引擎）。",
+    "⑦实现故障": "主阻塞归因：P-b 链 draw compile ok=True 的已保存 PageLayoutPlan 在 draw plan（含 --layout 变体）仍重跑活页标签桩规划并因池分配位号（U30）/局部支路相对位置产生 40 单位桩全堵而 exit 5（cannot_build_plan）。同一 BZ_EN 拒因两轮无新证据即停；改 R7 归宿主后拒因前移到 INT（新位置、同机制），按硬止损纪律交受阻而非硬凑。",
+    "primaryBucket": "⑦实现故障（辅因 ⑥真缺操作 / ③用法）",
+    "minimalReproCommand": ".venv/Scripts/python.exe -m boardwise.cli draw compile --circuit stages/circuit.json --presentation stages/pres_r5_straight_centered.json --profiles stages/profiles.json --preflight stages/preflight_r00.json --out stages/cmpR_r5_straight_centered --json stages/cmpR_r5_straight_centered/result.json && boardwise draw plan --circuit stages/circuit.json --presentation stages/pres_r5_straight_centered.json --profiles stages/profiles.json --layout stages/cmpR_r5_straight_centered/cand1.page.json --preflight stages/preflight_r00.json --page e250e27f1d888a77 --project \"test v4\" -o plan.json --json plan_summary.json",
+    "receiptPaths": [
+      "E:/boardwise/.tmp_a_side/s2_r1/A/DEV-03/sealed/r00/draw_plan_r00.stderr.txt",
+      "E:/boardwise/.tmp_a_side/s2_r1/A/DEV-03/sealed/final/draw_plan_r01.stderr.txt",
+      "E:/boardwise/.tmp_a_side/s2_r1/A/DEV-03/sealed/r00/compile_result.json",
+      "E:/boardwise/.tmp_a_side/s2_r1/A/DEV-03/stages/r00_plan4/plan.json",
+      "E:/boardwise/.tmp_a_side/s2_r1/A/DEV-03/stages/r01_plan/plan.json"
+    ]
+  },
+  "rounds": [
+    {
+      "round": "r00",
+      "sealedDir": "E:/boardwise/.tmp_a_side/s2_r1/A/DEV-03/sealed/r00",
+      "sealedAtUtc": "2026-12-26T10:01:58.310Z",
+      "presentationVariant": "r5_straight_centered (rowModel=centered, stub=straight, textPlacement=native-attr)",
+      "compileOk": true,
+      "planExitCode": 5,
+      "applyExecuted": false,
+      "landedOnMainP1": false,
+      "completeDrawing": false,
+      "threeGatesPassed": false,
+      "pinCompare": {
+        "v1": {
+          "matched": null,
+          "total": 56,
+          "note": "主 P1 未落图，Protel2 对拍未运行；01 期望表共 56 脚（56 个业务脚全部冻结在网表内，explicit_nc=[]、unmentioned=[]）"
+        },
+        "ownOrV2": {
+          "matched": null,
+          "total": 56,
+          "note": "无 v2 电气修订（own/v2 不适用或未跑），电气期望始终为冻结 v1"
+        }
+      },
+      "lint": {
+        "ERROR": null,
+        "skipped": null,
+        "note": "无活页图元，capture_gate/lint 未对成图运行；three_gates_passed_bool=false"
+      },
+      "refusal": "draw plan exit 5 cannot_build_plan: net BZ_EN label at (205,500) 40-unit stub blocked in all 4 directions (见 draw_plan_r00.stderr.txt)"
+    },
+    {
+      "round": "r01-bounded-attempt-and-final-snapshot",
+      "sealedDir": "E:/boardwise/.tmp_a_side/s2_r1/A/DEV-03/sealed/final",
+      "description": "将 R7 归回 core 宿主岛（仅改 PresentationSpec 归属，不改冻结网表 v1），offline draw compile 再次 ok=True（cmp_r01/cand1.page.json）；draw plan 仍 exit 5，标签拒因前移到 net INT at (730,730)（新证据但同 40 单位桩机制）。随后因预算纪律（第32次后收尾、≤35分钟硬限）停止画改，将 final 作为独立快照封存；final 非已成图版本，complete_drawing_bool=false。",
+      "compileOk": true,
+      "planExitCode": 5,
+      "applyExecuted": false,
+      "landedOnMainP1": false,
+      "pinCompare": {
+        "v1": {
+          "matched": null,
+          "total": 56
+        },
+        "ownOrV2": {
+          "matched": null,
+          "total": 56
+        }
+      }
+    }
+  ],
+  "assumptions": [
+    "按键上拉依据：PCF8574准双向I/O口在输入态内置弱上拉电流源（datasheet Quasi-bidirectional I/O ports：内部弱上拉用于输入高电平默认态，开关到GND按下拉低即读出低电平），故题面§3允许直接用内部上拉，SW支路不再外加10k上拉。",
+    "未用GPIO处理：P7用于蜂鸣器驱动，故未用脚为P4/P5/P6；准双向口输出若被误驱动为高时不可直接短接GND，按题面允许的上拉到3V3方式各加10kΩ电阻(R4/R5/R6)到3V3，写入expected_nets而非explicit_nc。",
+    "等价/选型依据：U1选NXP PCF8574AT/3,512 (SOIC-16, C83193)，探针实测16脚PinNumber与PinName(A0-A2,P0-P7,INT#,SCL,SDA,VDD,VSS)完全符合PCF8574标准SO16脚序；Q1选S8050 (C2931719, Ic=500mA,Vceo=25V，驱动5V小功率蜂鸣器裕量充足)，探针实测脚1=B,脚2=E,脚3=C；D1选SS14 (C2480, 40V/1A肖特基)，探针实测脚1=K,脚2=A（纠正常见1=A误背）；按键选KEY_3x4X2_SMT (C9900003831)轻触按键2脚符号；蜂鸣器用2脚极性符号(实测PinName + 与 -)代表5V有源蜂鸣器，正端接5V_BZ负端接集电极。",
+    "驱动电流裕量提示（不改变题面指定拓扑）：PCF8574准双向口P7输出高电平稳态上拉电流较弱（datasheet IOH约数十uA量级，强上拉仅L->H瞬态），配1k基极电阻+10k下拉时稳态注入基极电流受上拉能力限制；本图严格按题面指定1k/10k与P7连接绘制并如实登记此风险，若实测驱动亮度/导通不足建议后续将驱动输入改外部上拉缓冲或选带推挽输出的扩展器。",
+    "测试点标识：使用标准位号TP1的5003测试点(C238124)接在INT网络（U1.13/R3上拉节点），对应题面TP_INT测试点；逻辑位号与注释对照：S1-S4即按键KEY1-KEY4，R1/R2=SCL/SDA上拉4.7k，R3=INT上拉4.7k，R4/R5/R6=P4/P5/P6上拉10k，R7=1k基极电阻，R8=10k下拉。",
+    "宿主库器件解析均通过 bridge 只读 lib.device.search 或 sch.place_component 的 lcsc/keyword 参数在宿主内完成，本子代理脚本未主动发起任何外网 HTTP/网页/pip/lib pull 请求（network_calls_attempted 按主动联网调用计为 0）。"
+  ],
+  "needs_user_decision": [],
+  "equivalents": [
+    {
+      "role": "8位I2C GPIO扩展器",
+      "chosen": "NXP PCF8574AT/3,512 (C83193, SOIC-16)",
+      "basis": "探针实测16脚 PinNumber/PinName 与 PCF8574 SO16 标准脚序完全一致（1 A0..3 A2, 4-7 P0-P3, 8 VSS, 9-12 P4-P7, 13 INT#, 14 SCL, 15 SDA, 16 VDD）；地址脚按 A2(3)→3V3、A1(2)→GND、A0(1)→3V3 实现 A2A1A0=101"
+    },
+    {
+      "role": "未用GPIO处理",
+      "chosen": "P4/P5/P6 各经 10kΩ（R4/R5/R6, C25804）上拉到 3V3",
+      "basis": "P7 已按题面用于蜂鸣器输出；准双向口未用脚拉到 VDD 避免误驱动高时与 GND 争用，题面§3明确允许，全部写入 expected_nets，explicit_nc=[]"
+    },
+    {
+      "role": "NPN驱动管",
+      "chosen": "S8050 (C2931719, SOT-23)",
+      "basis": "探针实测脚1=B、脚2=E、脚3=C；Ic=500mA、Vceo=25V 对 5V 小功率蜂鸣器裕量充足"
+    },
+    {
+      "role": "续流二极管",
+      "chosen": "SS14 (C2480, 1A/40V肖特基)",
+      "basis": "探针实测脚1 PinName=K、脚2 PinName=A；期望表 阴极K→5V_BZ、阳极A→BZ_DRV(Q1.3集电极)"
+    },
+    {
+      "role": "按键",
+      "chosen": "KEY_3x4X2_SMT (C9900003831) 2脚轻触按键符号",
+      "basis": "排除4脚内部配对不明开关与拨动开关；S1–S4 脚2接 KEY1–KEY4、脚1接 GND，P0–P3 输入利用 PCF8574 内部弱上拉（题面§3允许并已在 assumptions 引 datasheet 依据）"
+    },
+    {
+      "role": "蜂鸣器与测试点",
+      "chosen": "2脚极性蜂鸣器符号 (C9900014030) 代表5V有源蜂鸣器；5003测试点 (C238124) 位号 TP1 对应 TP_INT",
+      "basis": "探针实测蜂鸣器 PinName 含 + 与 -（+脚接5V_BZ、-脚接BZ_DRV），测试点脚1接 INT 网络与 R3(4.7k) 上拉"
+    },
+    {
+      "role": "1k基极电阻",
+      "chosen": "0603WAF1001T5E (C21190, 1kΩ 0603)",
+      "basis": "纠正先前默认回退 C25744 实测为 0402WGF1002TCE(10kΩ) 的错误，补探针实测 C21190 两脚 -20/+20 偏移"
+    }
+  ],
+  "unverified_items": [
+    "主 P1 活页落图未执行（draw apply 从未运行），主 P1 交付图上无完整原理图。",
+    "保存→关闭→从磁盘重载→Protel2 逐脚核对未运行：compare_nets 的 matched/total 无实测读数（null），expectedNetlistChecked=false，负控未跑。",
+    "重载后全项 draw lint（含 L11/L12）未运行，lint ERROR/skipped 无实测读数；three_gates_passed_bool=false。",
+    "已落图主 P1 的宿主原生 native.png 不存在，逐岛原生 PNG 视觉自审未做（不可用离线 cand1.svg 替代）；KEY1–KEY4 与跨岛信号标签、位号/值水平可见性未经成图原生渲染核验。",
+    "PCF8574 准双向口 P7 高电平弱上拉与 1k 基极电阻+10k 下拉组合下的稳态基极注入电流裕量未做硬件实测（电气拓扑严格按题面绘制）。"
+  ],
+  "intent_revision_note": "01 冻结 v1 四件套（design-intent.json、expected_nets.json、expected_nc.json、unmentioned.json）自冻结后从未改写，交卷前复算 SHA-256 与 stages/01-intent/sha256.json 全部一致；无 expected_nets_v2.json（电气期望从未改变）。后续 r01 仅将 R7 在 PresentationSpec 的模块归属从 buzzer 调到 core 宿主岛（所有电气网名与成员完全不变），并已如实记录于 rounds。",
+  "delivery_summary_note": "亲眼原生 PNG 情况：本轮没有在主 P1 落成原理图（draw plan exit 5 拒建，draw apply 未运行），因此不存在已落图主 P1 的原生 PNG，绝不把离线 cand1.svg 或探针截图冒充验收 PNG。已亲看/核对的真实证据：探针页 P2 上逐件 component_pins 实测 PinNumber/PinName/坐标（据此纠正了二极管 K/A、1k 电阻 C 号与开关脚数）以及离线编译候选数据（r5 与 r01 两轮 draw compile 均 ok=True）。改了什么：从多岛标签走廊多次受阻后，用 rowModel=centered+stub=straight 取得 r5 离线编译通过，再将 R7 归回宿主岛把 BZ_EN 改为实线连接使 r01 离线编译再次通过。仍未解决：draw plan 活页标签载体固定 40 单位四向桩在 10 单位节距 IC 脚列上仍找不到无碰撞桩位（BZ_EN 解决后轮到 INT），主 P1 未能落图，三关全部未通过、complete=false，status=blocked。"
+}

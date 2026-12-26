@@ -1,0 +1,95 @@
+{
+  "command": "compile",
+  "document": "page",
+  "ok": false,
+  "pages": [],
+  "failures": [
+    {
+      "category": "layout-unsat",
+      "subject": "modules[usb_in]",
+      "detail": "module 'usb_in' (grammar 'mixed-island') could not be drawn: net 'GND' is named by a flag of its own on J1.1 at (35, -55) (069 sec.1), and no lead fits anywhere around that pad: every direction the ladder tries — the pad's own escape side first, then up, down and both across — lands the flag's glyph, its name row and their clearance on a part, a text row, another net's wire or the page's edge. The flag is not drawn on the pin instead: standing there its glyph opens across the run that leaves the pin and its name row prints over whatever is beside it, which is the shape 岳 read as a short on the landed page — and the name had nowhere to go either: 1 net(s) were already downgraded from a wire to a name at each pin (GND) because the router could not join them, and this drawing was still refused on top of that, so neither the long wire nor the name has a way out on this page — 7 variant(s) were built and refused inside the budget (a finite search says 'not found inside the budget', never 'no solution') [['layout-unsat'] · 1 failure(s), 7 variant(s) refused inside the module]",
+      "action": "enlarge the region, move the neighbouring part that crowds this pad, or move the pad's own run — a pad whose flag nobody could hang is refused rather than drawn on top of the wiring"
+    }
+  ],
+  "categories": [
+    "layout-unsat"
+  ],
+  "rejected": [],
+  "moduleFailureRounds": {
+    "usb_in": [
+      {
+        "round": "base",
+        "category": "layout-unsat",
+        "detail": "net 'GND' is named by a flag of its own on J1.1 at (35, -55) (069 sec.1), and no lead fits anywhere around that pad: every direction the ladder tries — the pad's own escape side first, then up, down and both across — lands the flag's glyph, its name row and their clearance on a part, a text row, another net's wire or the page's edge. The flag is not drawn on the pin instead: standing there its glyph opens across the run that leaves the pin and its name row prints over whatever is beside it, which is the shape 岳 read as a short on the landed page — and the name had nowhere to go either: 1 net(s) were already downgraded from a wire to a name at each pin (GND) because the router could not join them, and this drawing was still refused on top of that, so neither the long wire nor the name has a way out on this page"
+      },
+      {
+        "round": "topology",
+        "category": "layout-unsat",
+        "detail": "net 'VBUS' is named by a flag of its own on D1.1 at (-10, 15) (069 sec.1), and no lead fits anywhere around that pad: every direction the ladder tries — the pad's own escape side first, then up, down and both across — lands the flag's glyph, its name row and their clearance on a part, a text row, another net's wire or the page's edge. The flag is not drawn on the pin instead: standing there its glyph opens across the run that leaves the pin and its name row prints over whatever is beside it, which is the shape 岳 read as a short on the landed page"
+      }
+    ]
+  },
+  "moduleLabelFallbacks": {
+    "usb_in": [
+      {
+        "net": "GND",
+        "members": [
+          "D1.2",
+          "J1.1",
+          "J1.2",
+          "J1.3",
+          "J1.4",
+          "J1.A1B12",
+          "J1.B1A12",
+          "R1.2",
+          "R2.2",
+          "U2.2"
+        ],
+        "promised": "wire",
+        "role": "a ground is a **rail**, not a mark per pad (201A sec.1): its pins are joined by a wire and read as one return, and the net is stated by exactly one ground symbol — 岳's own 底轨 (088b sec.1), and the answer to 「GND 标识重复该合并」. One symbol per ground net, not one per pin: connectivity is the wire's, the flag is the annotation saying where this net meets reference ground",
+        "stage": "trunk",
+        "reason": "cluster 2/5: no free run between the net's two ends (35, -55) and (35, -25): neither a one-bend route nor the lattice search found a path that crosses no body, no text box and no foreign connection inside the corridor this net was given",
+        "gaveUp": "a conductor between its pins — what a reader of this page gets is the net's **flag** at each of those pins, not a wire that shows them joined (岳's ground rule: grounds are flags, never net labels). The netlist still reads them as one node, so the drawing is electrically what the spec says; it is the picture that is weaker"
+      }
+    ]
+  },
+  "modules": {
+    "usb_in": {
+      "ok": false,
+      "categories": [
+        "layout-unsat"
+      ]
+    },
+    "load_sw": {
+      "ok": true,
+      "categories": []
+    },
+    "out_if": {
+      "ok": true,
+      "categories": []
+    }
+  },
+  "notes": [
+    "boardwise-pagecompiler/1: lattice 5 units, module gap 40 (ladder 1x, 1.6x), frame padding 20",
+    "boardwise-pagecompiler/1: 1 module compilation refusal(s) terminated this call before the page was assembled — the module compiles are the step that feeds the variant search, so no page variant was tried at all (orders x grid shapes x gap rungs x generations never ran). rejected=0 on this result therefore means untried, not 'no candidate failed': the page counters describe a search that never happened, and the refusals above are the whole reason there is no page",
+    "S-01: the sheet is the one `draw preflight` proved — Width 1170 x Height 825 = box 0,0,1170,825, page aa8a38603cd41076 (project 1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b), report E:\\boardwise\\.tmp_a_side\\s2_r0\\A\\DEV-01\\stages\\preflight_r00.json (sha256 3493c4cd27f9…)",
+    "S-01: reserving the sheet's title block (460.0, 10.0, 1160.0, 190.0) as a keep-out for the page (read off the page's own sheet attributes by core.pageframe; the block is the sheet symbol's own table, anchored to the sheet corner)",
+    "S-01 plan keep-out: page box (0, 0, 1170, 825), title block (460, 10, 1160, 190); corner 3 (declared), fits yes — the sheet's own table is a keep-out, so the packing was told to clear it"
+  ],
+  "previews": [],
+  "recovery": {
+    "scope": "page",
+    "route": "agent-adjusted",
+    "automaticCandidates": 0,
+    "reason": "the automatic page compile produced no legal candidate; check the input against the failures above, then ask the user to choose the guarded manual adjustment (agent-adjusted) — this is a decision point, not a reason to retry or to create pages",
+    "reuseEmptyPage": true,
+    "command": "boardwise edit plan --move",
+    "commandNote": "an entry only: the designators, the delta and the page come from the user after the failures are read",
+    "forbidden": [
+      "blind retry of the same input",
+      "batch-creating pages",
+      "deleting a page without the user's confirmation",
+      "running an unguarded executor"
+    ]
+  }
+}

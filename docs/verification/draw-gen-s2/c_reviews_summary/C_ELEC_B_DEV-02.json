@@ -1,0 +1,30 @@
+{
+  "problem_id": "DEV-02",
+  "side": "B",
+  "reviewer_id": "c-elec-b-dev-02-r1",
+  "no_network": true,
+  "reviewed": true,
+  "c_review_final": {
+    "satisfied": 16,
+    "equivalent": 1,
+    "missing": 0,
+    "wrong": 3,
+    "evidence_sha256": "6d9b4b982a175bcda455668d58d0476e7788127e4b5337e25f6a465f7f5dff31"
+  },
+  "c_review_r00": {
+    "satisfied": 16,
+    "equivalent": 1,
+    "missing": 0,
+    "wrong": 3,
+    "evidence_sha256": "6d9b4b982a175bcda455668d58d0476e7788127e4b5337e25f6a465f7f5dff31"
+  },
+  "reason": "DEV-02（带数字隔离的 CAN 总线接口模块）B 侧 r00 与 final(r01) 均真实成图并经宿主重载 Protel2 独立验证 44/44 逐脚连通（r00 宿主 Protel2 采用主代理预测试只读补测 host_verify_test/DEV-02/r00，因正式 host_verify/r00 遭遇 daemon projectUuid 缓存滞后未取到页；final 取 host_verify/final），故两轮四桶均非 null，且两者 evidence_sha256 均填本 review_detail.json 的真实 SHA-256。四桶由 requirementItems 实际计数得出（各 20 项）：16 satisfied（双域供电与 GND1/GND2 电气隔离、J1/J2 脚序、去耦、ADuM1201BRZ 1正1反方向、5V 收发器与 VIO/电平匹配、S 脚 10k 下拉高速、CMC 双绕组非旁路、120Ω+跳线、双向 TVS 等）、1 equivalent（离线库核实无数字隔离器原生件，ADuM1201BRZ 自建 SOIC-8 符号脚位正确并登记）、0 missing、3 wrong（①5V_CAN 0 电源旗全靠 3 处网标且 U1.1 3V3 支路也用网标；②GND1/GND2 地线在已有地旗外又混打 3/5 处可见地网标；③信号网标超跨岛边界在块内替代铜线跳读并伴单标签与压脚号）。",
+  "datasheetConcernsTop": [
+    "电源/地旗标纪律硬违规：5V_CAN 电源旗数为 0、全靠 3 处可见网标表示；U1.1 的 3V3 支路也无电源旗而用网标引出；GND1/GND2 地线上分别混打 3 处和 5 处（r00 为 3 处）可见地网标，违反题面第 6 条与 S-16（B 自报“GND1=0 网标”漏计了 Key=Name 的可见导线网标）。",
+    "ADuM1201BRZ 耐压选型依据数值存疑：B 称“B 级=3.75kVrms、A 级=2.5kVrms”，但 ADI 命名中 A/B/C 后缀主要区分通道方向组合，窄体 SOIC-8 ADuM1201 常见 UL1577 额定隔离耐压为 2.5kVrms；虽 2.5kVrms 仍满足题面 ≥2.5kVrms 下限，但具体耐压值与分级解释缺本地原厂手册佐证。",
+    "SMBJ12CA TVS 参数裕量与图形：VRWM=12V 对 12V 车载电瓶环境抗 jump-start/负载突降裕量偏小（专用 CAN TVS 常取 VRWM≈24V），SMBJ 封装结电容较大需评估高速 CAN 负载；且用普通单向二极管图形表示双向 TVS（CA 器件本身双向，电气接法不错但图形易误读）。",
+    "共模扼流圈 L1(749118105) 脚 2、5 属性未经原厂 PDF 证实（空脚/屏蔽端/中心抽头不明），按 unmentioned 留短桩悬空且未打 NC 叉：不短接两地，但若为屏蔽/接地端则未按原厂建议处理（B 已登记 needs_user_decision）。",
+    "信号标签越界替代本地走线且图面叠字：final 中 U2、L1、J2、JP1、R2、D1、D2 同处一个功能区块却大量靠 CANH/CANL/TERM_MID/CANH_T/CANL_T 蓝网标跳读代替铜线（r00 亦在块内用 CANH/CANL 网标连接 L1 输出与 J2 铜线岛），S_PD 仅 1 处冗余标签；原生 PNG 多处标签压脚号（CAN_RX4、GND23、CANL2 等），极易人工误读。",
+    "自建简化符号降低自解释性：L1 矩形符号未画同名端圆点（靠脚号 3/4 维持原生圆点对应）、JP1 画成普通矩形而非跳线符号、U1 与 J1/J2 亦为非库原生自建符号（U1 因离线库确无隔离器判 equivalent），看图核对需额外对照选型文档。"
+  ]
+}

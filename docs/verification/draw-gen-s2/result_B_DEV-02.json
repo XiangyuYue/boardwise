@@ -1,0 +1,209 @@
+{
+  "problem_id": "DEV-02",
+  "prompt_sha256": "41a2ac9cbb4d73c261427d1e7d4efdb2d93c8ca1ed2df6452dffab3da7038756",
+  "split": "dev",
+  "problem_kind": "open_nl",
+  "experiment_kind": "e2e_prompt",
+  "owner_drawing_subagent_id": "b-owner-dev-02-r0",
+  "used_boardwise_drawing_for_B": false,
+  "saw_a_artifacts": false,
+  "network_calls_attempted": 0,
+  "status": "submitted",
+  "first_pass": {
+    "status": "submitted",
+    "complete_drawing_bool": true,
+    "three_gates_passed_bool": false,
+    "sealed_at_utc": "2026-12-26T05:54:24Z",
+    "artifact_sha256_manifest": {
+      "SELF_REVIEW.md": "81c3194173b236bcee367f34c7de7a5df209f52a5e6328dd920a7e6c12e89622",
+      "checks/r00_check.json": "41233988141e78c23806b3987fe582bd5d77eda3cce41516d8e306badbf60687",
+      "checks/r00_check.log": "55f2f030d23c8bfdb1c9e29726297b412e1e840506cc036a0388df6a72bc7d6b",
+      "checks/r00_design.toml": "c86d11bbd21dec4807b83689e8b823772853cb91a4c55bd7d15f814ed43c2b14",
+      "checks/r00_erc.json": "4a79c749aa3a2ac329768b30c8de22545a9b00cbb84a93005f6a8b97a49685e7",
+      "checks/r00_erc.log": "2ebe85c13a3e0ac273700bce168426139407a771f5a2cf5729611858fd14fd95",
+      "checks/r00_erc_pins.json": "a465663812d743334a339639acf4d86c1598a23b433cc342904b3de40c66ad7f",
+      "checks/r00_erc_pins.log": "c21acdb12c6c530cab7ebbbbb9cc9b0861eca64b43f899ff804d3d97fb64b1c0",
+      "checks/r00_flags_audit.json": "0d94888d107a1ac80c4653987683b2de866f50af50e33fe232a342f7cbef55d8",
+      "checks/r00_gen.log": "2d8d676a0bceefced4e6b12c5f519ece7a39d34ba813f384128d329f40b73820",
+      "checks/r00_hookup.json": "172f8f7d34b9035d631b457e6ec9888a3d73d16d1acbe2325dc5c06aab6a8d9e",
+      "checks/r00_hookup.log": "2882083b77021507527ec6deac68f24ae7f7a0a30c22e4f6f1dfaa8371a16eaa",
+      "checks/r00_netlist.csv": "3a7efb047938b8cdad58429dca4a6349f0c9aa7301d7fbc1cb5f6a58f3e0f49f",
+      "checks/r00_netlist.log": "e57bf5be091e1693da385efc00fa4949141fbc9e54881d7b977b7f8adeab3301",
+      "checks/r00_pdf.log": "43e01eafa7fd0b445176fca91f082ba7cac49083ae4c12495fe34a75b21c2818",
+      "checks/r00_pin_compare.json": "bff3f9a090a33965f7ade5b00a9bef0b348d711048f5deffedf680be87bf3697",
+      "checks/r00_render_p1.log": "40f6a9c3a3f981c910f95bac6c28bb1857fb61a77e1827ca423fd72c8b0867aa",
+      "checks/r00_summary.json": "bc1e954470a77e897ab78904d94f1ac9c73aa139907797e6544ec40d4985db71",
+      "design/design.toml": "c86d11bbd21dec4807b83689e8b823772853cb91a4c55bd7d15f814ed43c2b14",
+      "intent/expected_pins.json": "f31902b5f4a9309f82230a14917977cb1b199ba480910969c323f396513a2b89",
+      "intent/requirements.md": "51417da58a91171f4178e8dd51755e19b5deb4a81d6a56a74b214433ad5840ae",
+      "intent/sha256.json": "c0febbb1afd4f63e555798171982de95bc2e60fa7e9e2d2f83d49c4a3c53b50e",
+      "intent/topology_and_parts.md": "2375bd0ddc5f2515a2aac7be2261df7d8f747693d0e3907c17e83e6976d2c6fa",
+      "project/.easyedatool/gen.json": "421a99da35636940a2cbebf708462696dc4641706e1e92eaf5cbbf36f9039260",
+      "project/.easyedatool/source.toml": "7fb3e1775dbb59e96a99069839896e2e51319002a5eeee13d6144a5169664456",
+      "project/BDev02IsoCan.eprj3": "94fb6d094561b3e19bdd8ff1b6da7992c39bfa1a46802a1445a2439ec085165c",
+      "project/pcb/PCB1.epcb2": "199bc4620bb3c03ecc291530031d8ce571b5fd3bbe098305de37bf4d0798c766",
+      "project/sch/Schematic1/P1.esch2": "471703ebebea11558cf136e5f0654d337ebd1deaaa18ea3cb25826e97f9634ca",
+      "project/sch/Schematic1/Schematic1.ecfg": "60d87b8faecad1a326f7e9e2932b78213dd69352f6457fb47ef45c303e762b38",
+      "project/sch/Schematic1/Schematic1.evar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "renders/r00_p1.png": "759a939af5269671b80c8f7793e1772dc54e2d50def84fbd347513d94951662c",
+      "renders/r00_sch.pdf": "5c8825d556694cb6946b7744e895d8b55acdfff4b4db0ae56388809a516f3aa4",
+      "seal_meta.json": "edbda74a518824027834ce8a94e02f4919ff7cb4c0917a3937bf2d18ac8d5448",
+      "visual_review.md": "a119f80385e14f5c786867f1332f2692d182a48fad0b858626e7377674e8df6d"
+    },
+    "sealed_before_review_bool": true,
+    "tool_code_changed_during_run_bool": false,
+    "manual_design_or_drawing_interventions_int": 0,
+    "wall_minutes": 13.03,
+    "steps_used": 21
+  },
+  "final": {
+    "status": "submitted",
+    "complete_drawing_bool": true,
+    "three_gates_passed_bool": false,
+    "sealed_at_utc": "2026-12-26T05:57:24Z",
+    "artifact_sha256_manifest": {
+      "SELF_REVIEW.md": "29014286d4202674768fa58112a900e7db45a59c292860f702472390d52165b2",
+      "checks/r01_check.json": "37c6ec5c5b09981a47db66d4b2b1aef633520b0e8e1b982a60062f91a7ceca0b",
+      "checks/r01_check.log": "83d1daeb8689792964b8311e3d787dd677c15337f3c7f197a13bab39f8b9042a",
+      "checks/r01_design.toml": "0551ee0209f15310694a147828ec0a26647fb985879deb78ccafb14152ac210a",
+      "checks/r01_erc.json": "308ed30e4ebfe8e5c6b4d88bc31350c460283d5a23930405a2e2869deb6f9a6c",
+      "checks/r01_erc.log": "0790b47d40ee82d736a6300dd7541a712a746eabfdc0b403b1ecc4069df17144",
+      "checks/r01_erc_pins.json": "fde8a0f0e6ae976e076c52fa621e91db61071e9e9e8b410e3159793e859b7740",
+      "checks/r01_erc_pins.log": "9c0a9107fdfa17770d2432bbed647ce36154107c90d1c8760c5ca7dd2ecdc474",
+      "checks/r01_flags_audit.json": "971ec89d060535bd65eb5a2d385123a4ecb63f0d4fb3e330ff2d1ad37db101ea",
+      "checks/r01_gen.log": "60a1ebd53c2d7738ad569508b1fa69b54ff527e72d63de221650c2d97a8a356c",
+      "checks/r01_hookup.json": "172f8f7d34b9035d631b457e6ec9888a3d73d16d1acbe2325dc5c06aab6a8d9e",
+      "checks/r01_hookup.log": "8b80c9c88818541adc372b85cbcea2295f2a9be59e3762c0392ec44f53f42240",
+      "checks/r01_netlist.csv": "3a7efb047938b8cdad58429dca4a6349f0c9aa7301d7fbc1cb5f6a58f3e0f49f",
+      "checks/r01_netlist.log": "02ecbcf3f389393e48e209f771777d0600e89a61b5657ea3ccd6d90016a7b2fb",
+      "checks/r01_pdf.log": "1d8ec4a4f31a85521066b7d64d5eaf8538c97089d4f03c3f07aab87784b96cf1",
+      "checks/r01_pin_compare.json": "bff3f9a090a33965f7ade5b00a9bef0b348d711048f5deffedf680be87bf3697",
+      "checks/r01_render_p1.log": "99b048ee151dcd105f3df233d5eb815050a408c2c58084e31987fa744c485223",
+      "checks/r01_summary.json": "2737d1a0813e46065b51a52ff9768af683a0357f6b5229c5991db98ba0610e45",
+      "design/design.toml": "0551ee0209f15310694a147828ec0a26647fb985879deb78ccafb14152ac210a",
+      "intent/expected_pins.json": "f31902b5f4a9309f82230a14917977cb1b199ba480910969c323f396513a2b89",
+      "intent/requirements.md": "51417da58a91171f4178e8dd51755e19b5deb4a81d6a56a74b214433ad5840ae",
+      "intent/sha256.json": "c0febbb1afd4f63e555798171982de95bc2e60fa7e9e2d2f83d49c4a3c53b50e",
+      "intent/topology_and_parts.md": "2375bd0ddc5f2515a2aac7be2261df7d8f747693d0e3907c17e83e6976d2c6fa",
+      "project/.easyedatool/gen.json": "d3e1aa8afc14fb575a78f464ffea2469c7d1eb7a1bf8cb663e58ba6048b5604d",
+      "project/.easyedatool/source.toml": "eab79184ff37605d4eb7b0fcdfea71350a2faa74e194c68142a24aeb8a50bb17",
+      "project/BDev02IsoCan.eprj3": "94fb6d094561b3e19bdd8ff1b6da7992c39bfa1a46802a1445a2439ec085165c",
+      "project/pcb/PCB1.epcb2": "623ca8f350e53b3fee4c4da9840f27acea2571eb8c1fe820f620769ae6966d6b",
+      "project/sch/Schematic1/P1.esch2": "ef469b54a5b7cd8ded81ac03499777d5aa98b1c23a6a27d461d96770b262468e",
+      "project/sch/Schematic1/Schematic1.ecfg": "60d87b8faecad1a326f7e9e2932b78213dd69352f6457fb47ef45c303e762b38",
+      "project/sch/Schematic1/Schematic1.evar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "renders/r01_p1.png": "1086b6c270763b85f7bd364d4dcba8d2263a015886e696c547ea0034ac88f011",
+      "renders/r01_sch.pdf": "44c0b4209f0136b3f75696758c0b89752e0fb8e5d2bc2ca6ea2c0d89ac0053eb",
+      "seal_meta.json": "4895ef9f09dd352284ddab0ee4ed13d9052a79773e3bfdda91251e072bcbc98b",
+      "visual_review.md": "23a8b0547f8e806f595175fa3bd2af451ef8baeecf1077e9795c50b1f79267c1"
+    },
+    "sealed_before_review_bool": true,
+    "tool_code_changed_during_run_bool": false,
+    "manual_design_or_drawing_interventions_int": 0,
+    "wall_minutes": 16.36,
+    "steps_used": 27
+  },
+  "sealed_dirs": {
+    "r00": "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-02/sealed/r00",
+    "final": "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-02/sealed/final"
+  },
+  "selected_final_round": "r01",
+  "rounds": [
+    {
+      "round": "r00",
+      "status": "submitted",
+      "complete_drawing_bool": true,
+      "netlist_pin_match_str": "44/44",
+      "unmentioned_mixed_count": 0,
+      "erc_errors": 0,
+      "erc_warnings": 1,
+      "visual_summary": "单页 A4、14 器件、位号与值全显、0 重叠 0 压标题栏；U1 两侧去耦与 GND1/GND2 旗分区清楚、U2 S 脚 10k 下拉干净。但 4 块 2×2 排布使主流向折返（Logic TL→ISO TR→Transceiver BL→Bus BR），L1 被排在 J2 右侧（上下游倒置）且 L1 到 J2 只有 CANH/CANL 网标跳读，终端 JP1/R2 与 TVS 在 J2 左侧有折线缠绕，L1 外框过高、2/5 脚挤在远角；5V_CAN 0 电源旗（3 个核心根线网标），GND2 有 2 个可见地网标。",
+      "main_fixes_next": "合并 CAN_DRV 与 BUS_IF 为单一 CAN_BUS 块使 U2→L1→J2 左到右相邻；L1 改用紧凑 left/right 三脚符号（绕组 3-1 在上、4-6 在中水平直通）；J2 去 ic 使 U2 成唯一核心；调整块顺序与 parts 声明顺序。"
+    },
+    {
+      "round": "r01",
+      "status": "submitted",
+      "complete_drawing_bool": true,
+      "netlist_pin_match_str": "44/44",
+      "unmentioned_mixed_count": 0,
+      "erc_errors": 0,
+      "erc_warnings": 1,
+      "visual_summary": "选为终稿。CAN_BUS 块内物理顺序为 U2→L1→J2/保护（上下游左进右出理顺），L1 符号紧凑、两组绕组上下水平直通；D1/D2 各自呈干净的线标→TVS→GND2 旗钳位支路；GND2 旗由 6 增至 7（J2.3 改挂真实 GND2 旗）、可见地网标由 2 降为 1；全页 0 重叠、0 折线缠绕、标签全横排无互压。残余：5V_CAN 仍 0 电源旗（3 处核心根线网标）、3V3 与 GND2 各 1 处核心根线网标（stock pages 局限）；L1 到 J2 与 JP1-R2 串联支路靠 CANH/CANL/TERM_MID 标签跳读；顶部两块与底部通宽块呈 L 形两行。",
+      "main_fixes_next": "无进一步 TOML 内改进（核心根线电源网标与非核心间全铜连接均无 TOML 开关，按 B 手册 §9.2 两轮止损）；留待主代理在获准真机窗口评估宿主原生表现，或由独立审查决定是否接受标签表达。"
+    }
+  ],
+  "intent_files": {
+    "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-02/stages/01-intent/expected_pins.json": "f31902b5f4a9309f82230a14917977cb1b199ba480910969c323f396513a2b89",
+    "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-02/stages/01-intent/requirements.md": "51417da58a91171f4178e8dd51755e19b5deb4a81d6a56a74b214433ad5840ae",
+    "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-02/stages/01-intent/sha256.json": "c0febbb1afd4f63e555798171982de95bc2e60fa7e9e2d2f83d49c4a3c53b50e",
+    "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-02/stages/01-intent/topology_and_parts.md": "2375bd0ddc5f2515a2aac7be2261df7d8f747693d0e3907c17e83e6976d2c6fa"
+  },
+  "intent_revision_note": "仅冻结 v1（expected_pins.json），全程未修改；r00→r01 只改 blocks/group/声明顺序与符号引脚排布，TOML 每个器件的 nets 字典经脚本断言与 r00 完全一致，无需 expected_pins_v2.json。",
+  "power_flags_vs_netlabels_note": "依据 .esch2 记录中 ATTR key=Global Net Name（旗组件）与 WIRE/ATTR key=NET 且 valueVisible=True（可见网标）统计，非按颜色猜测：r00 旗={\"GND1\": 4, \"3V3\": 1, \"GND2\": 6}，电源/地可见网标={3V3:1, 5V_CAN:3, GND1:0, GND2:2}；终稿 r01 旗={\"GND1\": 4, \"3V3\": 1, \"GND2\": 7}，电源/地可见网标={3V3:1, 5V_CAN:3, GND1:0, GND2:1}。事实结论：GND1 全部以 GND1 接地旗表达（4 旗、0 网标）；GND2 有 7 个接地旗，仅 U2.2 核心根线残留 1 个可见地网标；3V3 有 1 旗（C1 侧）加 U1.1 根线 1 个网标；5V_CAN 在该页为 0 个 Global Net Name 电源旗、3 个核心根线可见网标（U1.8 VDD2、U2.3 VCC、U2.5 VIO）。这是参考工具 stock pages 对 ic 核心根线的固定画法（B 手册 §5.1 明示无关闭开关），[schematic] power/ground 名单虽已写全仍出现。我们未手改 .esch2、未改库元数据，因此如实申报电源/地全旗标（S-16）未通过。GND1 与 GND2 网络名始终不同、旗标从不共用，netlist CSV 与 check（逐脚差异 0、两个网络名连在一起 0）证明二者在任何引脚上均未短接。信号网标：CAN_TX、CAN_RX、TXD_B、RXD_B、CANH_T、CANL_T 为跨块/跨器件信号标签（题面第 6 条允许跨区信号用标签）；CANH、CANL（各 4 处）与 TERM_MID（2 处）为 pages 对多附件/非核心网络的标签化连接。",
+  "r00_project_untouched_check": {
+    "checked_files": 7,
+    "all_identical": true,
+    "mismatches": [],
+    "sealed_r00_manifest_recheck_ok": true,
+    "sealed_final_manifest_recheck_ok": true
+  },
+  "assumptions": [
+    "外部已分别提供隔离的 3V3 逻辑电源与 5V_CAN 总线电源（题面给定 3V3/GND1 与 5V_CAN/GND2 轨名，本模块不含隔离 DC/DC 变换器）。",
+    "常规去耦取 100nF（C1 逻辑侧 J1 附近 3V3↔GND1，C2 隔离器 VDD1 侧 3V3↔GND1，C3 隔离器 VDD2 侧 5V_CAN↔GND2，C4 收发器 5V_CAN↔GND2）；TJA1051T/3 的 VIO(5) 接总线侧 5V_CAN，使 TXD/RXD 电平与 ADuM1201 VDD2=5V_CAN 域一致，避免 3V3 跨到总线侧。",
+    "TJA1051 S 脚（8）按 datasheet 低电平为正常高速模式、高电平为静音模式且内部带上拉，故用 R1=10kΩ 下拉至 GND2 默认进入高速正常模式（非上拉）。",
+    "SMBJ12CA 双向 TVS VRWM=12V、VC≈19.9V：高于 CAN 5V 总线正常工作电平避免漏电，钳位远低于 TJA1051 CANH/CANL 极限 -27~+40V。",
+    "披露：冻结 requirements.md 正文中手写“全部 16 个网络”为计数笔误，实际冻结 expected_pins.json 与 TOML 的网络数为 14 个（44 个声明连接脚 + 2 个未提及脚 L1.2/L1.5）；v1 文件按冻结纪律原样保留未改，逐脚核对以 expected_pins.json 为准。"
+  ],
+  "needs_user_decision": [
+    "L1（749118105）脚 2、5 在 LCSC 原生符号内部无绕组连线，离线环境无原厂 PDF 确认其为屏蔽端、中心抽头还是机械空脚。【本轮默认假设与处理】按手册 §3.2 保留为 unmentioned 物理悬空（不打 nc 叉、不接 GND2 或任何信号），因此默认 ERC 保留 1 条 CHECKFLOATPIN（L1.2/L1.5 两个对象）警告；若组织方能提供原厂 datasheet 明确其为屏蔽地，可由后续版本决定是否接 GND2。"
+  ],
+  "equivalents": [
+    {
+      "part": "U1",
+      "chosen": "ADuM1201BRZ（自建矩形符号 + SOIC-8 标准封装，离线库无数字隔离器 lcsc 件）",
+      "basis": "ADI ADuM1201 datasheet SOIC-8 脚位（与 ISO7721 兼容）：1=VDD1,2=GND1,3=VIA,4=VOB,5=GND2,6=VIB,7=VOA,8=VDD2；A 通道正向 VIA.3→VOA.7、B 通道反向 VIB.6→VOB.4（区别于 ADuM1200 双通道同向，满足题面换用方向正确型号要求）；B 级隔离耐压 3.75kVrms ≥ 2.5kVrms。",
+      "deviation": "离线缺库按 B 手册 §3.3 第 3 条自建矩形符号（非原生库图形），未绑定未核实的 LCSC C 号。"
+    },
+    {
+      "part": "U2",
+      "chosen": "TJA1051T/3/1J（库内 C38695 原生符号与封装）",
+      "basis": "私有库 symbolDoc 实读脚名 1=TXD,2=GND,3=VCC,4=RXD,5=VIO,6=CANL,7=CANH,8=S；NXP datasheet S 低电平高速正常模式。",
+      "deviation": "/3 变体第 5 脚为 VIO（非空脚），接 5V_CAN 保证 5V 电平域匹配；属性 value 简写为 TJA1051T/3 防压线。"
+    },
+    {
+      "part": "L1",
+      "chosen": "749118105（绕组脚号取自私有库 C17189451 原生符号连线追踪；自建左进右出 L1 符号 + 按原生封装逐焊盘复刻的 CMC_DIP6_749）",
+      "basis": "原生 symbolDoc POLY 证明左线圈两端接引脚 1 与 3、右线圈两端接引脚 6 与 4，极性点在脚 3 与脚 4；原生封装焊盘实测脚 1(-3.81,-3.81)、3(+3.81,-3.81) 下排两端，脚 6(-3.81,+3.81)、4(+3.81,+3.81) 上排两端，确认两组独立绕组为 1–3 与 6–4。接法 CANH_T→3→1→CANH、CANL_T→4→6→CANL，同名端 3、4 均朝收发器侧，无旁路。",
+      "deviation": "原生符号把每个绕组两端画在同一侧不便直通阅读，故自建符号调整引脚在图框上的排布位置（不改变脚号→封装焊盘映射），位号用 L1（原生库符号为 T?）；脚 2/5 保留未提及悬空。"
+    },
+    {
+      "part": "J1, J2",
+      "chosen": "KF2EDGV-3.81-3P 端子焊盘几何（取自私有库 C441333 原生封装）+ 自建 J 前缀符号",
+      "basis": "题面指定接线端子位号 J1、J2；库内 C441333 原生符号 designator 为 CN? 且非核心，自建符号 designator=J 保证位号严格为 J1/J2。封装焊盘 1/2/3 间距 3.81mm、焊盘 2.5mm、孔 1.6mm 与原库逐项一致。",
+      "deviation": "自建矩形端子符号而非库原生 CN? 图形，脚序 1/2/3 与封装焊盘一一对应（check 逐脚差异 0）。"
+    },
+    {
+      "part": "JP1",
+      "chosen": "自建 2 位跳线符号（JMP2_SYM）+ 标准 HDR-1x2-2.54 封装",
+      "basis": "题面要求串联 2 位跳线器控制 120Ω 终端接入；私有库 C66690 为 2×2 四针不符，HDR-1x2-2.54 经 footprint 命令实测脚 1/2 间距 2.54mm、孔 1.0mm。",
+      "deviation": "离线缺专用跳线 lcsc 件，按 §3.3 自建 2 脚符号。"
+    },
+    {
+      "part": "D1, D2",
+      "chosen": "SMBJ12CA（内置 DIODE 符号 + SMB 标准封装）",
+      "basis": "双向（CA）TVS，VRWM=12V，VBR=13.3~14.7V，VC=19.9V；双向无极性，1(K) 接 CANH/CANL、2(A) 接 GND2 双向等效。",
+      "deviation": "内置 DIODE 图形为普通二极管画法，不是双向 TVS 背靠背二极管专用图形；BOM/值标注为 SMBJ12CA。"
+    }
+  ],
+  "unverified_items": [
+    "立创宿主 format validate 未做（本轮严禁运行 lceda-pro.exe，宿主未运行）。",
+    "立创宿主加载工程→保存→关闭→从磁盘重新加载→宿主 Protel2 / sch.netlist 逐脚核对未做（未授权 bridge，宿主三关整体未做，three_gates_passed_bool 恒 false）。",
+    "立创宿主原生渲染 PNG 视觉闸未做：renders/ 下 PNG 与 PDF 均为参考工具自带软件 render，不是立创宿主原生渲染。",
+    "电源/地全旗标（S-16）未通过：stock pages 电源地网标未改库局限——5V_CAN 为 0 电源旗、3 处核心根线可见网标；3V3 有 1 处根线网标；GND2 有 1 处根线网标（详见 power_flags_vs_netlabels_note）。",
+    "L1 到 J2 及 JP1–R2 串联终端连接在图面上为同名信号网标跳读而非连续铜线（pages 对非核心多附件网络的固定标签策略）。",
+    "L1（749118105）脚 2/5 原厂真实功能缺 PDF 离线核实，按未提及悬空保留 1 条默认 ERC CHECKFLOATPIN 警告；--pins 附加另有 18 条 PINTYPE 警告（自建符号 Undefined 脚类型与内置 Passive 类型元数据差异）。",
+    "U1、L1、J1、J2、JP1 为自建矩形符号，非立创库原生图形符号；SMBJ12CA 借用普通二极管图形。",
+    "hookup 在隔离种子库上覆盖规则芯片 0 种、工程匹配 0 颗，exit 0 为空转，未作为电路接法正确性证据。"
+  ],
+  "steps_accounting_note": "顶层工具调用按会话累计 code_run（含 6 次早期语法/参数笔误立即失败、无外部副作用的调用）+ progress_update 计：r00 封存完成时累计 21 次（20 code_run + 1 进度更新）；交卷时累计 27 次（26 code_run + 2 次进度更新）。wall_minutes 从保守回溯的 t0（首次建目录时刻再提前 240 秒）计起，偏保守。"
+}

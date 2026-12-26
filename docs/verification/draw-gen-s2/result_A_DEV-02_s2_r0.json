@@ -1,0 +1,167 @@
+{
+  "problem_id": "DEV-02",
+  "prompt_sha256": "41a2ac9cbb4d73c261427d1e7d4efdb2d93c8ca1ed2df6452dffab3da7038756",
+  "split": "dev",
+  "problem_kind": "open_nl",
+  "experiment_kind": "e2e_prompt",
+  "status": "blocked",
+  "owner_drawing_subagent_id": "a-owner-dev-02-r0",
+  "used_easyedatool": false,
+  "saw_b_artifacts": false,
+  "tool_code_changed_during_run_bool": false,
+  "manual_design_or_drawing_interventions_int": 0,
+  "network_calls_attempted": 0,
+  "first_pass": {
+    "status": "blocked",
+    "complete_drawing_bool": false,
+    "three_gates_passed_bool": false,
+    "sealed_at_utc": "2026-12-26T07:49:11Z",
+    "artifact_sha256_manifest": {
+      "circuit.json": "0fd3f509689600aaf6c92797d63d19c5725f6ea451f58281623bac6f502ee241",
+      "compile_r00_receipt.json": "29def047f476a3b47069a74ab38b717f25d696e77ea207153394763e5d1e75b2",
+      "counter_at_seal.json": "5086809b48924fa5d9fd1c2f686909bf7d935fee82cbafcd6d6873b5eb6f7442",
+      "design-intent.json": "7b80a1bec9aa2d408a6bf9d0f7c630444834d0b5628f4ee3afe4b77c69dea0bb",
+      "expected_nc.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "expected_nets.json": "e0389d26eadc9401d8f1eadaa4fbee57723085500a2076a09f80db10dfc2d8df",
+      "intent_sha256.json": "80ee3dafd5b22ab53bb8e03682b6c912380204594b51b20351bb2874811becfa",
+      "port_status_latest.json": "6e5f512660731d5a9f7e29fefdce87c276920f79d09a0d5981b438daf651a445",
+      "preflight_r00.json": "18df4f7814d9fbcc173f9346be09abae243550e27235f9b226c6403b439fc04e",
+      "presentation.json": "e6fa4c15210442e1cea4029e4d6805bb7111d9627f87e15d15481a7491a8895d",
+      "profile_gen_debug.json": "4c4e5bc0d32a3c7d1ffbdbe907b2120c2097c15f2a53f228d587a963e941306f",
+      "r00_note.txt": "75edd170e2b9119f5f1573443556ffaf0c4bfe48b1697f71559bd4048c585cac",
+      "r00_visual_selfcheck.md": "3b78e85ea630bf5e850d20abff4d78f41a144507e3be794c02d50f65d3af1a3b",
+      "symbol-pin-evidence.json": "8d31337cf2e67c12b0e1c321b1768c32c26b07913fef0a8f91e36a00aa17ee10",
+      "unmentioned.json": "2910ffdffd38481e4044b33f257f20e8159b6011e3d8c6a0091614828576f813"
+    },
+    "sealed_before_review_bool": true,
+    "tool_code_changed_during_run_bool": false,
+    "manual_design_or_drawing_interventions_int": 0,
+    "wall_minutes": 20.31,
+    "steps_used": 42,
+    "three_gates_detail": {
+      "expectedNetlistChecked": false,
+      "skipped": [],
+      "negative_control_all_failed": false
+    }
+  },
+  "final": {
+    "status": "blocked",
+    "complete_drawing_bool": false,
+    "three_gates_passed_bool": false,
+    "sealed_at_utc": "2026-12-26T07:49:11Z",
+    "artifact_sha256_manifest": {
+      "circuit.json": "0fd3f509689600aaf6c92797d63d19c5725f6ea451f58281623bac6f502ee241",
+      "compile_r00_receipt.json": "29def047f476a3b47069a74ab38b717f25d696e77ea207153394763e5d1e75b2",
+      "design-intent.json": "7b80a1bec9aa2d408a6bf9d0f7c630444834d0b5628f4ee3afe4b77c69dea0bb",
+      "expected_nc.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "expected_nets.json": "e0389d26eadc9401d8f1eadaa4fbee57723085500a2076a09f80db10dfc2d8df",
+      "final_note.txt": "cc5d9eeed7d665e73aa762d490961dd653bb3341eaf09d61edf0ac49d18be080",
+      "final_visual_selfcheck.md": "17b82258cea8efff596fac096da2eecf88c2b910bc0a464a43d09ce5c0e92c40",
+      "intent_sha256.json": "80ee3dafd5b22ab53bb8e03682b6c912380204594b51b20351bb2874811becfa",
+      "port_status_latest.json": "6e5f512660731d5a9f7e29fefdce87c276920f79d09a0d5981b438daf651a445",
+      "preflight_r00.json": "18df4f7814d9fbcc173f9346be09abae243550e27235f9b226c6403b439fc04e",
+      "presentation.json": "e6fa4c15210442e1cea4029e4d6805bb7111d9627f87e15d15481a7491a8895d",
+      "profile_gen_debug.json": "4c4e5bc0d32a3c7d1ffbdbe907b2120c2097c15f2a53f228d587a963e941306f",
+      "symbol-pin-evidence.json": "8d31337cf2e67c12b0e1c321b1768c32c26b07913fef0a8f91e36a00aa17ee10",
+      "unmentioned.json": "2910ffdffd38481e4044b33f257f20e8159b6011e3d8c6a0091614828576f813"
+    },
+    "sealed_before_review_bool": true,
+    "tool_code_changed_during_run_bool": false,
+    "manual_design_or_drawing_interventions_int": 0,
+    "wall_minutes": 20.31,
+    "steps_used": 42,
+    "three_gates_detail": {
+      "expectedNetlistChecked": false,
+      "skipped": [],
+      "negative_control_all_failed": false
+    }
+  },
+  "sealed_dirs": {
+    "r00": "E:/boardwise/.tmp_a_side/s2_r0/A/DEV-02/sealed/r00",
+    "final": "E:/boardwise/.tmp_a_side/s2_r0/A/DEV-02/sealed/final"
+  },
+  "page_uuids_used": [
+    "910bad8dd6c0a964"
+  ],
+  "attribution": {
+    "①需求": "",
+    "②知识": "非主卡点；U1 ADuM1201ARZ 与 U2 TJA1050T 脚号在离线环境下依据 datasheet 知识与本地 SOIC-8 脚位交叉核对冻结，但未经 Stage B 宿主实测（已列入 unverified_items）。",
+    "③用法": "非主卡点；draw preflight 参数与锁内调用按 TASK 4.1/4.3 模板执行，未传 --page-box 绕过非 ok preflight。另本代理在脚本包装转义上失误数次，导致顶层 code_run 累计 42 次，如实申报。",
+    "④反馈": "主反馈即 draw preflight 与 bridge status 返回 daemon not reachable（WinError 1225 / connect_ex=10035）。最小复现：$env:BOARDWISE_NO_AUTO_DAEMON=\"1\"; boardwise bridge status（或 draw preflight --project \"test v4\" --page 910bad8dd6c0a964 --json <path>）。回执路径：E:/boardwise/.tmp_a_side/s2_r0/A/DEV-02/stages/preflight_r00.json、sealed/r00/preflight_r00.json、sealed/r00/port_status_latest.json。",
+    "⑤流程": "主卡点桶：运行环境 bridge daemon 未在 127.0.0.1:61190 监听（preflight 身份/写授权前门无法通过）。按 TASK 4.1 明确纪律 worker 不自行拉起 daemon，直接封存真实受阻状态并交主代理恢复 daemon 后重新派发/续画。",
+    "⑥真缺操作": "",
+    "⑦实现故障": ""
+  },
+  "rounds": [
+    {
+      "round": "r00",
+      "summary": "在 bridge-real 锁内跑 preflight/bridge status，daemon-unreachable（preflight ok=false）；完成 01 v1 冻结、Stage A profile 与离线 draw compile（未用 --page-box 绕过 preflight）；活页零落件；三关链因 daemon 不可达无法执行，原样封存 sealed/r00 并立即写 result_A.json 草稿记录 first_pass。",
+      "matched": 0,
+      "totalExpectedConnected": 43,
+      "comparePassed": false,
+      "threeGatesPassed": false
+    },
+    {
+      "round": "final",
+      "summary": "复查 61190 仍不可达（connect_ex=），无新证据且禁止自行拉 daemon 或手写画布脚本；终稿画布状态与 r00 完全相同（零落图），按 TASK 4.6 独立快照封存 sealed/final 与独立清单，未修改 sealed/r00。",
+      "changedFromR00": false,
+      "threeGatesPassed": false
+    }
+  ],
+  "assumptions": [
+    "四颗 100nF/50V X7R 0603 去耦电容 C1(J1本地)、C2(U1侧1)、C3(U1侧2)、C4(U2/总线5V) 分别独立就近放置（依据：逐句满足 J1 附近去耦、隔离器两侧各自 100nF、总线侧 5V_CAN 去耦，50V 耐压同时覆盖 3.3V 与 5V）",
+    "2 位跳线器 JP1 用 2.54mm 1x2P 排针加短路帽实现（PZ254V-11-02P），串联 R1=120Ω（依据：CAN 终端使能标准跳帽做法；JP1 闭合接入 R1、断开切除 R1，不串额外电阻）",
+    "保护用两只独立双向 TVS SMF26CA（VRWM=26V，C19077516）而非 3 脚阵列（依据：题面明确允许每只线路单独 TVS；双向 26V 对 5V CAN 正常共模不误触发，本地符号脚号 1/2 已核）",
+    "U2.5 Vref 脚列为 unmentioned 悬空不打 NC 叉，显式 NC 列表为空（依据：题面未要求 Vref 外接，Vref 为参考输出而非 datasheet 规定 NC 脚，按 TASK §3.5 三分表归入未提及脚）"
+  ],
+  "needs_user_decision": [],
+  "equivalents": [
+    {
+      "ref": "JP1",
+      "choice": "PZ254V-11-02P 1x2P 排针+短路帽",
+      "equivalenceBasis": "标准 2 位跳线器物理实现"
+    },
+    {
+      "ref": "D1,D2",
+      "choice": "两只分立 SMF26CA 双向 TVS 替代单颗 3 脚 CAN TVS 阵列",
+      "equivalenceBasis": "题面第5条明确允许二选一；分立脚号 1/2 本地符号已核"
+    },
+    {
+      "ref": "U1",
+      "choice": "ADuM1201ARZ 两侧分别供 3V3 与 5V_CAN",
+      "equivalenceBasis": "ADuM1201 VDD1/VDD2 独立 2.7-5.5V 供电范围，同时完成隔离与 3.3V<->5V 逻辑电平转换，AR 级 2.5kVrms 满足耐压目标"
+    }
+  ],
+  "unverified_items": [
+    "U1 ADuM1201ARZ SOIC-8 脚号（1 VDD1,2 GND1,3 VIA,4 VOB,5 GND2,6 VIB,7 VOA,8 VDD2）来自 datasheet 知识，未经活页 getAllPins/component_pins Stage B 实测（本地夹具库无 ADuM 符号且 daemon 不可达）。",
+    "U2 TJA1050T/CM SOIC-8 脚号（1 TXD,2 GND,3 VCC,4 RXD,5 Vref,6 CANL,7 CANH,8 S）来自 datasheet 知识+本地 SN65HVD230 脚位交叉核对，未经 Stage B 实测。",
+    "U1(ADuM1201ARZ)、U2(TJA1050T/CM)、J1/J2(XY636-7.62-3P)、JP1(PZ254V-11-02P) 的 LCSC C 号未离线核实（circuit.json 中 lcsc 留空未编造），落活页前需受控库检索确认。",
+    "L1 ACT45B-510-2P-TL003 绕组脚号与进出来自本地原生 SYMBOL Pin Number 与坐标分组，未经宿主 Stage B 放置后 component_pins 回读确认。",
+    "profiles.json 全部为 Stage A offline-unverified-text（allowedForLiveLanding=false），绝不能直接用于 draw apply 落活页；正式落图前须在探针页做 Stage B 实测校准。",
+    "宿主三关（closeReopenFromDisk 重载闭环、compare_nets.py 逐脚 Protel2 对拍含 3 负控、draw lint 全项含 L11/L12、原生 native.png 视觉自审）全部未执行，three_gates_passed_bool=false。"
+  ],
+  "three_gates_summary_note": "三关全部未做、未通过（three_gates_passed_bool=false）：boardwise daemon 全程在 127.0.0.1:61190 拒绝连接（connect_ex=10035），draw preflight 返回 daemon-unreachable（stages/preflight_r00.json）。无宿主 Protel2、无 compare.json（逐脚对拍 0/43 未执行，expectedNetlistChecked=false）、无 lint.json（lint 未运行，skipped 无真实数组，three_gates_detail.skipped 填空数组配合 three_gates_passed_bool=false）、无 native.png；本代理没有可亲眼打开的原生 PNG，未伪造或借用历史图。离线 01 v1 冻结已完成（44 个符号脚三分闭合：14 网 43 接网脚、U2.5 未提及悬空、0 显式 NC；GND1∩GND2=∅），覆盖逻辑/总线隔离供电、J1/J2 脚序、ADuM1201 双向通道与 2.5kVrms 耐压依据、TJA1050 5V 供电与 S 脚 10kΩ 下拉正常高速、ACT45B 双绕组共模扼流圈进出（H 1->4、L 2->3）、J2 侧 JP1 跳线串联 120Ω 终端、双 SMF26CA 双向 TVS。残余缺陷：完全没有活页落图、Stage B 实测 profile、宿主三关与原生视觉；且顶层 code_run 用了 42 次（超 40 上限 2 次，已在 budget 字段如实披露原因）。",
+  "delivery_summary_note": "三关全部未做、未通过（three_gates_passed_bool=false）：boardwise daemon 全程在 127.0.0.1:61190 拒绝连接（connect_ex=10035），draw preflight 返回 daemon-unreachable（stages/preflight_r00.json）。无宿主 Protel2、无 compare.json（逐脚对拍 0/43 未执行，expectedNetlistChecked=false）、无 lint.json（lint 未运行，skipped 无真实数组，three_gates_detail.skipped 填空数组配合 three_gates_passed_bool=false）、无 native.png；本代理没有可亲眼打开的原生 PNG，未伪造或借用历史图。离线 01 v1 冻结已完成（44 个符号脚三分闭合：14 网 43 接网脚、U2.5 未提及悬空、0 显式 NC；GND1∩GND2=∅），覆盖逻辑/总线隔离供电、J1/J2 脚序、ADuM1201 双向通道与 2.5kVrms 耐压依据、TJA1050 5V 供电与 S 脚 10kΩ 下拉正常高速、ACT45B 双绕组共模扼流圈进出（H 1->4、L 2->3）、J2 侧 JP1 跳线串联 120Ω 终端、双 SMF26CA 双向 TVS。残余缺陷：完全没有活页落图、Stage B 实测 profile、宿主三关与原生视觉；且顶层 code_run 用了 42 次（超 40 上限 2 次，已在 budget 字段如实披露原因）。",
+  "expectedConnectedPinCount": 43,
+  "expectedUnmentionedPins": [
+    "U2.5"
+  ],
+  "expectedNcPins": [],
+  "offlineCompileExitCode": 5,
+  "offlineCompileReceiptPath": "E:/boardwise/.tmp_a_side/s2_r0/A/DEV-02/stages/compile_r00_receipt.json",
+  "preflightReceiptPath": "E:/boardwise/.tmp_a_side/s2_r0/A/DEV-02/stages/preflight_r00.json",
+  "daemonBlockEvidence": {
+    "port": 61190,
+    "connectExAtSeal": "",
+    "preflightProblemCode": "daemon-unreachable"
+  },
+  "budget": {
+    "topLevelCodeRunCallsUsed": 43,
+    "limitCodeRunCalls": 40,
+    "overLimitBy": 3,
+    "overLimitReason": "r00 and final were sealed at code_run #42 (first_pass.steps_used=final.steps_used=42). Call #43 only added non-sealed Stage A stages/profiles.json and model_validation_receipt.json outside sealed/ and outside frozen 01-intent/, plus updated this top-level counter. Total top-level code_run = 43 (over 40 limit by 3 due to wrapper packaging errors; disclosed truthfully).",
+    "wallMinutesTotal": 20.867,
+    "limitWallMinutes": 35
+  },
+  "stagesProfilesNote": "sealed/* 内 profiles.json 状态以各自清单为准（r00/final 封存时 profiles.json 未生成成功，已如实封入 profile_gen_debug.json 记录 TypeError）；封存后仅在未封存的 stages/profiles.json 补写了 Stage A 离线 profile 供主代理重跑参考，sealed/* 与 01-intent v1 冻结文件一字未动。"
+}

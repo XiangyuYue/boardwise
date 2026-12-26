@@ -1,0 +1,25 @@
+{
+  "problem_id": "DEV-03",
+  "side": "B",
+  "reviewer_id": "c-elec-b-dev-03-r1",
+  "no_network": true,
+  "reviewed": true,
+  "c_review_final": {
+    "satisfied": 16,
+    "equivalent": 1,
+    "missing": 0,
+    "wrong": 1,
+    "evidence_sha256": "584cf75bc851bbfed99598762777a70b511897c0854362ebe8c57e47e1cb6c8b"
+  },
+  "c_review_r00": null,
+  "reason": "r00 首稿 TOML regions 三层嵌套数组导致 gen exit=1 解析失败，未生成任何 .eprj3 工程与图纸，c_review_r00=null。final（r03）有成图与宿主只读补采 Protel2/geometry/native.png/lint：Protel2 16 网 64 脚对 v2 独立复算 64/64 全对、无电源地真实短路；核心电路（PCA9554D 脚序与推挽 IO、地址 A2A1A0=101、4.7k I²C/INT 上拉、按键与 10k 上拉、P4–P6 处理、MMBT2222A 1B/2E/3C、SS14 K=pin1 接 5V_BZ/A=pin2 接集电极、基极 1k+10k 驱动核算）电气正确；主要判 wrong 项为违反题面第 5 条与 S-16 的电源/地网标与旗标混用（R16），测试点 ref 改 TP1（值显 TP_INT）判 equivalent（R11）。注：题面核验采用与 brief 路径外字节一致的 B 侧 shared_prompts/DEV-03.txt（SHA 517b3756…aa7），因 brief 指定 s2_r1 路径尚未创建。",
+  "datasheetConcernsTop": [
+    "【图面纪律失分·已判 wrong】电源/地网并非纯旗标：.esch2 显式 NET 网标有 3V3×2（(445,-670)/(445,-660)）、GND×2（(445,-650)/(285,-280)），geometry.json.netlabels 另有大量可见线网名使电源/地蓝字达 3V3×8、GND×9、5V_BZ×1（原生 SVG/PNG 实渲，如 5V_BZ 在 (500,-290)）；U1.1(A0) 短桩仅靠 3V3 网标接电源未挂旗标。违反题面第 5 条“禁网络标签”与 S-16“同板内两套词汇不混用”，且 B 自报“5V_BZ 网标=0”只统计了部分对象。",
+    "【系统集成隐患·非接线错】PCA9554D 上电 Configuration=0xFF 使 P7 默认为高阻输入（配合 R12 10k 下拉能保证上电蜂鸣器关闭），但要让蜂鸣器鸣响，外部 I²C 主机必须先写 Configuration 寄存器把 P7 设为推挽输出（bit7=0）再写输出寄存器置高（bit7=1）；若主机按 PCF8574 免方向配置习惯直接驱动，蜂鸣器会不动作。原理图图面无此配置提示文字。",
+    "【标签误读风险·非电气短路】宿主 lint 4 条 ERROR（2 条 L5-wire-rail-conflict、2 条 L5-duplicate-annotation）全是 estimate=true 的标注估算冲突：J1 处 GND(y=710) 与 SCL(y=700) 10 单位节距导线间标签挤压，U1 左侧 8 引脚 10 单位密排区 3V3/GND 标签上下相夹（最小估算净间隙仅 0.2 单位），人眼极易把线名归属看错；但 Protel2 16 网独立、64/64 全对、L12 电源地短路=0，证明电气上并未短接。",
+    "【可读性与自述偏差】geometry 与原生 SVG 中存在 3 个竖排可见线网名：P6(rot=90, (610,650)) 与 U1.12 的 BZ_DRV 标签挤成一团，BZ_BASE(rot=90, (160,270))、BZ_NEG(rot=90, (310,275)) 竖排压导线；B 自报“可见标签全水平”不准确（位号和值本身确全水平）。另 INT 两标签同处 Expander 岛、每个 KEYx 有 2 个标签在同一 Key 岛内把按键与上拉电阻拆成纯标签连接，不符合“信号标签只用于跨岛边界”的理想做法，交 D 视觉盲审重点复核。",
+    "【接口无保护使用风险】J1.1(3V3) 与 J2.1(5V_BZ) 在网表中严格分离（5V_BZ 仅 3 脚，无 5V 窜入 3V3），共地仅经 GND 网络（11 脚）实现，电路本身正确；但 3V3 域无过压/反接保护，若现场外部接线误将 5V 接入 J1.1(3V3) 会直接损伤 PCA9554D 及上拉电阻网络（题面规定脚序已正确实现，此项为外部供电使用注意事项）。",
+    "【自建符号与封装的读图注意】U1/Q1/BZ1/J1/J2/SW1–4/TP1 为 TOML 自建矩形符号（erc --pins 报 25 条 PINTYPE Undefined 警告），非原厂图形 art；脚号与焊盘映射虽经宿主 r03_check（64 符号脚对 64 焊盘 differences=[]）与 Protel2 核实无误，读图时须核对框旁脚号与 B/C/E、+/- 字样，不能凭传统三极管/蜂鸣器图形直觉认脚（D1 使用内置 DIODE 图形，pinInfoMap 确认 pin1=K、pin2=A 接向正确）。",
+    "【01 冻结对拍口径提示】Protel2 对最终 v2 期望为 64/64 全对，但对最初冻结 v1 为 59/71（另有 1 个未映射 token TP_INT.1），差异全部来自 B 已公开登记的 v1→v2 修订（SW1–4 从 4 脚改 2 脚 SPST、测试点 ref 从 TP_INT 改 TP1 而 value 仍为 TP_INT），v1 文件 SHA 未变、属 prompt 01 允许的新版本另存流程，非偷改期望表；汇总 A/B 对拍通过率时必须注明分母是 v1 还是 v2。若外部比较器按 v1 分母给 B 判失败，属于分母口径差异而非最终电路断线。"
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "problem_id": "DEV-01",
+  "prompt_sha256": "826e3c5bd3b286c7638afdc68704a8ac78869c22b7c62c6f54beb7c181657654",
+  "split": "dev",
+  "problem_kind": "open_nl",
+  "experiment_kind": "e2e_prompt",
+  "status": "blocked",
+  "owner_drawing_subagent_id": "a-owner-dev-01-r0",
+  "used_easyedatool": false,
+  "saw_b_artifacts": false,
+  "tool_code_changed_during_run_bool": false,
+  "manual_design_or_drawing_interventions_int": 0,
+  "network_calls_attempted": 0,
+  "first_pass": {
+    "status": "blocked",
+    "complete_drawing_bool": false,
+    "three_gates_passed_bool": false,
+    "sealed_at_utc": "2026-12-26T07:28:01Z",
+    "artifact_sha256_manifest": {
+      "01-intent-sha256.json": "58cc712d63bd997b5b5b97f6e4029616077cfe5001710859b9f0d38389e9110c",
+      "circuit.json": "108dc3cfdc3e239d02c9583081699e9285bb36f3d764c4e538bec841b7142242",
+      "compile_r00_console.txt": "d1c36062567c41ab975df4e2819bfd88fd14ab5872f18e786fb5d8234c93773a",
+      "compile_r00_result.json": "d589308ce26d32aa4f59a10cbd2b3c7521cf703edd6544b7940b580833302cdb",
+      "compile_r00_round1_result.json": "3c2b97be7e2d5e56f07fc33e0d901af93f7bc83b547ac2296a69cbf6c7d6808d",
+      "compile_rounds_summary.json": "eb9d28b50eba3a31bdde9e31e6385ad8878e070ad822a4b23b3d036a5893b5ae",
+      "design-intent.json": "4cdf297a99494ef266919332890662ddb02258bf55e42d47780f169cb973ff3e",
+      "expected_nc.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "expected_nets.json": "c2f0499db55bacdcfe1693e5fa0e831b19402125c8e9af40efd0e666acdaaeef",
+      "preflight_r00.json": "3493c4cd27f94aa5cea16eec0bf994695c6d265e41a4396c793a22ea0e279058",
+      "presentation.json": "03e0b9e9bfe90759df83c82b941dec5a2c686417626719137602b901b9447c22",
+      "profiles.json": "291668029a64edab95652fcfdb5b4edbbdfacbcd422679d588a5d68722c557eb",
+      "r00_note.txt": "2125adbb0b80a18703784998db697bc3834e6586c7d1b63962104be093112300",
+      "r00_visual_selfcheck.md": "ec19128fafc143ffd7bbe321e6995a03a053113233c58ac6eae9c5c619c91149",
+      "symbol-pin-evidence.json": "5e053aef506f8b273e7fc59dfcf41c030124c9f77315929945caa04f190c82b2",
+      "unmentioned.json": "e808a6aead58d9663689c7b0b167704032d9ec486fbe1d618b2e965fd1f8db05"
+    },
+    "sealed_before_review_bool": true,
+    "tool_code_changed_during_run_bool": false,
+    "manual_design_or_drawing_interventions_int": 0,
+    "wall_minutes": 32.576,
+    "steps_used": 30,
+    "three_gates_detail": {
+      "expectedNetlistChecked": false,
+      "skipped": [],
+      "negative_control_all_failed": false
+    }
+  },
+  "final": {
+    "status": "blocked",
+    "complete_drawing_bool": false,
+    "three_gates_passed_bool": false,
+    "sealed_at_utc": "2026-12-26T07:28:01Z",
+    "artifact_sha256_manifest": {
+      "01-intent-sha256.json": "58cc712d63bd997b5b5b97f6e4029616077cfe5001710859b9f0d38389e9110c",
+      "circuit.json": "108dc3cfdc3e239d02c9583081699e9285bb36f3d764c4e538bec841b7142242",
+      "compile_r00_console.txt": "d1c36062567c41ab975df4e2819bfd88fd14ab5872f18e786fb5d8234c93773a",
+      "compile_r00_result.json": "d589308ce26d32aa4f59a10cbd2b3c7521cf703edd6544b7940b580833302cdb",
+      "compile_r00_round1_result.json": "3c2b97be7e2d5e56f07fc33e0d901af93f7bc83b547ac2296a69cbf6c7d6808d",
+      "compile_rounds_summary.json": "eb9d28b50eba3a31bdde9e31e6385ad8878e070ad822a4b23b3d036a5893b5ae",
+      "design-intent.json": "4cdf297a99494ef266919332890662ddb02258bf55e42d47780f169cb973ff3e",
+      "expected_nc.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "expected_nets.json": "c2f0499db55bacdcfe1693e5fa0e831b19402125c8e9af40efd0e666acdaaeef",
+      "preflight_r00.json": "3493c4cd27f94aa5cea16eec0bf994695c6d265e41a4396c793a22ea0e279058",
+      "presentation.json": "03e0b9e9bfe90759df83c82b941dec5a2c686417626719137602b901b9447c22",
+      "profiles.json": "291668029a64edab95652fcfdb5b4edbbdfacbcd422679d588a5d68722c557eb",
+      "r00_note.txt": "2125adbb0b80a18703784998db697bc3834e6586c7d1b63962104be093112300",
+      "r00_visual_selfcheck.md": "ec19128fafc143ffd7bbe321e6995a03a053113233c58ac6eae9c5c619c91149",
+      "symbol-pin-evidence.json": "5e053aef506f8b273e7fc59dfcf41c030124c9f77315929945caa04f190c82b2",
+      "unmentioned.json": "e808a6aead58d9663689c7b0b167704032d9ec486fbe1d618b2e965fd1f8db05"
+    },
+    "sealed_before_review_bool": true,
+    "tool_code_changed_during_run_bool": false,
+    "manual_design_or_drawing_interventions_int": 0,
+    "wall_minutes": 32.576,
+    "steps_used": 30,
+    "three_gates_detail": {
+      "expectedNetlistChecked": false,
+      "skipped": [],
+      "negative_control_all_failed": false
+    }
+  },
+  "sealed_dirs": {
+    "r00": "E:/boardwise/.tmp_a_side/s2_r0/A/DEV-01/sealed/r00",
+    "final": "E:/boardwise/.tmp_a_side/s2_r0/A/DEV-01/sealed/final"
+  },
+  "page_uuids_used": [
+    "aa8a38603cd41076",
+    "93d2f9ebb8fe7092"
+  ],
+  "pageUsageNote": "P1（aa8a38603cd41076）仅做只读 draw preflight（ok=true, pageBox 0,0,1170,825）与只读 preflight 内部身份核对，未执行任何写画布操作，保持空白；P2（93d2f9ebb8fe7092）用于 Stage B 裸件试放与脚位/bbox/文字锚实测及电源/地旗临时试放测量（临时旗与临时测试导线已删除并保存，P2 netflag 残留实测为 0，留下的是无旗无标签的裸探针件）。未 doc.open 或读取任何非 TARGET 页。",
+  "attribution": {
+    "①需求": "",
+    "②知识": "设备脚号已用真机 component_pins 实测纠正离线猜测：TPS22918（C131941）与 TPS22919（C2149796）符号均无 PG（TPS22918 脚为 VIN/GND/ON/CT/QOD/VOUT，TPS22919 脚为 IN/GND/ON/NC/QOD/VOUT），故未选作带 PG 负载开关。",
+    "③用法": "探针期发现并实证 sch.place_component 在传 deviceUuid+libraryUuid 分支因 connector getState_LibraryUuid 读不到而报 resolved device is missing uuids；lcsc-only（CircuitSpec 仅写 lcsc、不往 params 塞 deviceUuid/libraryUuid）实测全部成功。另 SymbolProfile.texts 的 x/y 须按 symbol_rows 左下角模型给而非裸 attr 锚点（本批改用 texts=[] 交编译器文字阶梯后 text-overlap 消失）。",
+    "④反馈": "编译器对含 4 个相邻 10 单位节距 EH 壳脚（PinNumber 1..4，均接 GND）的 USB-C 16P 简化符号在 mixed-island/069 sec.1 逐脚旗义务下报 GND 旗引线无空间，gndClustering.radius 未改变该逐脚旗义务；建议后续核查 gndClustering/flagShareGroups 在该 grammar 路径的适用条件（本批未改引擎）。",
+    "⑤流程": "严格遵守两轮同一拒因无新证据硬止损、ok=false 不落画布、预算 35 分钟到点即停与一图一子代理纪律；r00 与 final 在停止交接时按同一未落图真实状态分别独立目录封存并各自写清单，未做 r01 画布修订。",
+    "⑥真缺操作": "主卡点桶：draw compile（mixed-island 模块路径）对 usb_in 中 USB-C 符号 J1 的 4 个相邻 EH GND 壳脚（J1.1 at (35,-55)）无法给出满足 069 sec.1 的逐脚 GND 旗引线或标签出路（layout-unsat，连 label downgrade 后仍拒），导致整页 compile ok=false、无法产出 draw plan/apply。最小复现命令：E:/boardwise/.venv/Scripts/python.exe -m boardwise.cli draw compile --circuit E:/boardwise/.tmp_a_side/s2_r0/A/DEV-01/stages/r00_spec/circuit.json --presentation E:/boardwise/.tmp_a_side/s2_r0/A/DEV-01/stages/r00_spec/presentation.json --profiles E:/boardwise/.tmp_a_side/s2_r0/A/DEV-01/stages/r00_spec/profiles.json --preflight E:/boardwise/.tmp_a_side/s2_r0/A/DEV-01/stages/preflight_r00.json --out E:/boardwise/.tmp_a_side/s2_r0/A/DEV-01/stages/compile_r00 --json E:/boardwise/.tmp_a_side/s2_r0/A/DEV-01/stages/compile_r00_result.json；真实回执：E:/boardwise/.tmp_a_side/s2_r0/A/DEV-01/stages/compile_r00_result.json 与 stages/compile_rounds_summary.json。",
+    "⑦实现故障": ""
+  },
+  "rounds": [
+    {
+      "round": "r00",
+      "summary": "完成 01 冻结（expected_nets v1 三态表与 sha256.json，从未改 v1）、Stage B 真机多姿态校准 profiles、4 轮离线 draw compile；第 3/4 轮 load_sw 与 out_if 模块 ok=true，usb_in 因 J1.1 GND 旗引线 layout-unsat 连续两轮拒图触发硬止损。P1 未落图原样封存 sealed/r00（含 r00_note.txt、compile 原始回执、preflight 与 01 冻结件）。",
+      "r00CompileOk": false,
+      "landedOnP1": false,
+      "complete_drawing_bool": false,
+      "three_gates_passed_bool": false
+    },
+    {
+      "round": "final",
+      "summary": "因 35 分钟墙钟预算到点（封存时约 32.576 分钟）且 P-b 已触发两轮无新证据硬止损，未做 r01 落图修订；按 TASK.md 4.6 将终态快照（与 r00 相同的真实状态）独立写入 sealed/final 并生成独立 sha256_manifest.json。",
+      "landedOnP1": false,
+      "complete_drawing_bool": false,
+      "three_gates_passed_bool": false
+    }
+  ],
+  "assumptions": [
+    "R3/R4 上拉取 10kΩ；R5 LED 限流取 1kΩ（约 3mA，KT-0603R 额定 20mA）。",
+    "J1 的 4 个 EH 外壳脚（1/2/3/4）接 GND 作屏蔽接地（写入 GND 期望成员与假设）。",
+    "岛内局部无标签铜网（CC1、CC2、LED_A）依题面只拉实线不打标签；宿主 Protel2 会给无标签内部铜网分配 $2Nx 自动网名，compare_nets 网名精确项会如实报差，peerMismatchCount 用于核对成员划分。"
+  ],
+  "needs_user_decision": [],
+  "equivalents": [
+    {
+      "part": "U1",
+      "chosen": "WS4612EDA-5/TR (C2931339)",
+      "basis": "2.5~5.5V（覆盖 5V），最大连续 2A（≥1.5A 目标），Ron 60mΩ（1.5A 功耗 0.135W），高有效 EN，3 脚 FLG# 为开漏故障状态脚（正常开路经 R4 上拉为高=PG 有效，故障拉低=PG 无效），按题面「开漏电源正常指示脚 PG 或等价状态脚」登记为等价开漏状态脚接入 PG 网。"
+    },
+    {
+      "part": "U2",
+      "chosen": "USBLC6-2SC6 (C2687116)",
+      "basis": "Vrwm 5V 多路 ESD 阵列，脚 1/6=I/O1 接 CC1，脚 3/4=I/O2 接 CC2，脚 2=GND 接地，脚 5=VBUS（符号名 VBUS）接 VBUS 轨。"
+    },
+    {
+      "part": "J1",
+      "chosen": "TYPE-C-31-M-12 (C165948)",
+      "basis": "16P 简化电源型 USB-C 母座，符号 16 脚（A1B12/B1A12=GND、A4B9/B4A9=VBUS、A5=CC1、B5=CC2、4 个 EH 壳脚、6 个未用信号脚），脚号以真机 PinNumber 为准。"
+    },
+    {
+      "part": "J2",
+      "chosen": "JVC-2.54MM-4P直针座 (C9900024214)",
+      "basis": "2.54MM-4P 直针座，4 针脚号 1–4"
+    }
+  ],
+  "unverified_items": [
+    "P1 主图未落图：保存→关闭→磁盘重载闭环未做（closeReopenFromDisk 未运行，避免在预算尾部对空页做 CUA 开关工程）。",
+    "Protel2 逐脚对拍与 compare_nets.py 未在 P1 运行（P1 无电路，expectedNetlistChecked 如实报 false）。",
+    "draw lint（含 skipped==[] 判据）未在 P1 运行（skipped 数组填真实默认空 [] 并配合 three_gates_passed_bool=false，非 lint 实测输出）。",
+    "P1 原生 PNG 未生成、未做逐岛视觉自审（r00_visual_selfcheck.md 如实声明无图未审）。",
+    "U1 选用 WS4612EDA-5/TR 的开漏 FLG#（pin 3）作为题面允许的等价开漏状态脚接 PG 网：依据真机符号 PinName=FLG# 与库描述（高电平有效 EN、2.5–5.5V、2A、60mΩ）及开漏上拉逻辑推定，未联网核对官方 PDF 原文。"
+  ],
+  "three_gates_summary_note": "P1（aa8a38603cd41076）未落任何电路图元（P-b 编译 usb_in 模块对 J1.1 EH 壳脚 GND 逐脚旗引线连续两轮 layout-unsat，load_sw/out_if 模块 ok=true；遵守 ok=false 不落画布红线与两轮无新证据硬止损纪律）。故 P1 保存关闭重载、Protel2 逐脚对拍、draw lint 与原生电路 PNG 视觉均未做（非通过，三关布尔 false）。亲见/核实的是离线 compile 回执与 Stage B 探针实测数据；原生符号 art 与脚位来自 P2 真实 component_pins/bboxIds 测量，非合成替身。",
+  "delivery_summary_note": "P1（aa8a38603cd41076）未落任何电路图元（P-b 编译 usb_in 模块对 J1.1 EH 壳脚 GND 逐脚旗引线连续两轮 layout-unsat，load_sw/out_if 模块 ok=true；遵守 ok=false 不落画布红线与两轮无新证据硬止损纪律）。故 P1 保存关闭重载、Protel2 逐脚对拍、draw lint 与原生电路 PNG 视觉均未做（非通过，三关布尔 false）。亲见/核实的是离线 compile 回执与 Stage B 探针实测数据；原生符号 art 与脚位来自 P2 真实 component_pins/bboxIds 测量，非合成替身。"
+}

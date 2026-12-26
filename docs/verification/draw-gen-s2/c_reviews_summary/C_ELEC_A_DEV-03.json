@@ -1,0 +1,17 @@
+{
+  "problem_id": "DEV-03",
+  "side": "A",
+  "reviewer_id": "c-elec-a-dev-03-r1",
+  "no_network": true,
+  "reviewed": false,
+  "c_review_final": null,
+  "c_review_r00": null,
+  "reason": "前置分流触发：A 侧 r1 result_A.json 的 final.complete_drawing_bool=false（status=\"blocked\"、three_gates_passed_bool=false），且 sealed/final/protel2.txt 与 sealed/r00/protel2.txt 均不存在。两轮离线 draw compile 虽 ok=True（01 冻结 56 个引脚端点、16 个期望网），但 draw plan 均因固定 40 单位标签 name stub 四向受阻以 exit 5 cannot_build_plan 拒建（r00 卡在 BZ_EN@(205,500)，r01 将 R7 归回 core 岛后卡在 INT@(730,730)），draw apply 从未执行、主 P1 未落成业务图，故无宿主重载 Protel2、lint、geometry.json 或原生 native.png。按任务书前置规则只审不画、不给空提交编 0 分、不拿 01 意图冒充成图覆盖率：reviewed=false，c_review_final=null，c_review_r00=null，01 设计与卡点及电气隐患仅在 review_detail.json 作不计分参考记录。另注：指定共享题面路径 shared_prompts/DEV-03.txt 不存在，实读 A 内 task/prompt.txt 的 SHA-256 与 result_A 记录的 517b3756…a98aa7 一致。",
+  "datasheetConcernsTop": [
+    "【P7 基极驱动能力风险（高）】PCF8574 的 P7 属准双向口，高电平稳态仅靠弱上拉电流源（数十 µA 量级，强上拉仅 L→H 瞬态），而题面指定拓扑配 R8=10kΩ 下拉：Vb≈0.65–0.8V 时 R8 分流约 65–80µA，Ib≈Ipu−Vb/10k 仅剩约 0–30µA（若 Ipu≤60µA 甚至难越过 Vbe 开启门槛），远不足以让 S8050 饱和驱动常见 20–30mA 的 5V 蜂鸣器（需 Ib 约 200–600µA）。R7=1kΩ 本身不是主瓶颈，R8 分流与弱上拉限流才是。A 在 assumptions 已诚实披露此风险，但若照此 01 落板极可能蜂鸣器不响/声弱。属 01 参考隐患，不计四桶。",
+    "【蜂鸣器“5V 有源”料号依据缺失（中-高）】LS1 选 C9900014030，circuit.json 中 value=\"5V Buzzer\" 但 mpn 仅泛写 \"buzzer\"，且 01 symbolPinEvidence[LS1].datasheet 为空字符串 \"\"。离线证据只证实了符号脚 1=\"-\"、脚 2=\"+\" 且接线方向正确（LS1.2(+)→5V_BZ、LS1.1(-)→集电极），没有任何 datasheet 证明 C9900014030 是内置振荡的有源蜂鸣器而非无源蜂鸣器；若为无源件，纯直流低边开关无法持续正常鸣响。",
+    "【完整 7 位 I²C 地址未写明、PCF8574AT 后缀族待确认（中）】低三位脚位本身接对（A2=脚3→3V3、A1=脚2→GND、A0=脚1→3V3，即 A2A1A0=101），但 mpn 写 PCF8574AT/3,512、型号栏写 PCF8574，01 未给出完整 7 位地址。PCF8574 与 PCF8574A 低三位相同而高五位不同（A2A1A0=101 时分别为 0x2D 与 0x3D），C83193 的订货后缀归属缺离线 datasheet 参数表闭环，集成方可能按 0x20+5=0x2D 访问而实物在 0x38+5=0x3D（或反之）。需核对本地 C83193 手册确认，不据此判低三位错误。",
+    "【准双向按键输入依赖固件锁存=1（中-低使用约束）】S1–S4 一端到 GND、一端接 P0–P3 并依赖内部弱上拉，在 PCF8574 上电默认态（P 口锁存=1）下松开读高、按下读低，符合题面允许条件；但 PCF8574 P 口并非纯输入高阻口，若 I²C 主控把 P0–P3 对应位写 0 使内部强下拉导通，按键松开后也会恒读低，01 未把“主控须先写对应位 1”列入 assumptions。",
+    "【INT 低有效中断行为与测试点命名可追溯性（低-中集成提示）】U1.13 符号名为 INT#（开漏、低有效），R3=4.7k 上拉到 3V3 正确，测试点 TP1.1 也在 INT 网；但 01 未向主控集成说明 INT 低有效及读取端口后释放中断的时序特性，且题面点名 TP_INT 而实际器件位号为 TP1、值为 5003，“TP1=TP_INT”只在 assumptions 文本映射，成图若无可见 TP_INT 注释会给测试对点带来歧义。"
+  ]
+}

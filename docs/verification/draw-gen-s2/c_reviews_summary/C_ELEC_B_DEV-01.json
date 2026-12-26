@@ -1,0 +1,31 @@
+{
+  "problem_id": "DEV-01",
+  "side": "B",
+  "reviewer_id": "c-elec-b-dev-01-r1",
+  "no_network": true,
+  "reviewed": true,
+  "c_review_final": {
+    "satisfied": 17,
+    "equivalent": 1,
+    "missing": 0,
+    "wrong": 2,
+    "evidence_sha256": "fac4fe625e8eb5b4ce7756a818655fd4a867c462740a48e62b0ebebf99d4f6fe"
+  },
+  "c_review_r00": {
+    "satisfied": 17,
+    "equivalent": 1,
+    "missing": 0,
+    "wrong": 2,
+    "evidence_sha256": "fac4fe625e8eb5b4ce7756a818655fd4a867c462740a48e62b0ebebf99d4f6fe"
+  },
+  "reason": "DEV-01 B 侧 final（selected_final_round=r01，sealed/final）：相对 r00 仅将 TP1/TP2 由钩环符号改为矩形符号，全部 9 个网络成员与冻结 v1 完全相同（netDiff=0，独立 Protel2 复算 50/50）。功能与电气主连接正确：USB-C 16P 接入与封装/未用脚说明齐全、CC1/CC2 各 5.1k 独立对称下拉、USBLC6-2SC6 按 IO1(1/6)→CC1、IO2(3/4)→CC2、GND→2、VBUS→5 提供两路独立 ESD、SMBJ5.0A 阴极朝 VBUS、TPS2553 脚号 1=IN/2=GND/3=EN/4=FAULT/5=ILIM/6=OUT 映射正确、EN 100k 上拉默认开并接 J2.1、J2(1=EN/2=PG/3=5V_OUT/4=GND) 与 J3(1=5V_OUT/2=GND) 脚序准确、LED 阳极经 1k 朝电源侧、TP 各一。四桶扣分来源：R16 wrong（电源/地网有 22 处 ValueVisible=true 蓝网标与旗标混用，违反题面 5/S-16）、R18 wrong（CC1/CC2 同岛内各 4 网标跳接违反信号标签跨岛规则）；R11 equivalent（开漏 FAULT 作已登记等价状态脚但非真 PG）。宿主 lint 6 ERROR 中 5 条 L5-wire-rail-conflict 为 10 单位平行邻线标签估盒跨界（estimate=true）非真短路，1 条 L5-duplicate-annotation 为真实旗标+网标重复声明。四桶={satisfied:17, equivalent:1, missing:0, wrong:2}（合计 20 项）。 r00 亦已真实成图且宿主 Protel2 50/50、原生 PNG 齐全，故 c_review_r00 不为 null 而按 r00 自身证据独立评分（电气网络与 final 完全一致，电源/地可见蓝网标 20 处同样判 wrong，四桶同为 17/1/0/2）。题面共同正文 SHA-256 经 task/prompt.txt 实测为 826e3c5bd3b286c7638afdc68704a8ac78869c22b7c62c6f54beb7c181657654（与 result_B 自报一致；任务书给出的 s2_r1/shared_prompts 路径在审查时磁盘上尚不存在，已如实记录）。",
+  "datasheetConcernsTop": [
+    "TPS2553 第 4 脚为开漏 FAULT 而非真 PG：R4(10k) 上拉与 J2.2 接线虽对且已按等价状态脚登记，但外部经 J2.1 拉低 EN 关断 5V_OUT 时 FAULT 通常释放为高，J2.2 高电平不代表输出正常；B 假设“UVLO 也拉低”无本地手册佐证。",
+    "限流电阻 R5=24kΩ 未经 datasheet 曲线核实：按 TPS2553 常见限流比例（1.7A 上限档对应约 15kΩ）离线估算典型限流约 1.0–1.1A（约 0.9–1.2A 区间），与 B 自报 1.4–1.5A 不符——低于 1.5A 上限偏保守，但若需满 1.5A 带载会提前限流，公差带亦未知。",
+    "自建器件/封装隐患：U1 TPS2553 为自建矩形符号（脚号来自记忆、无本地手册复核、未绑 LCSC 料号），封装写通用 SOT-23-6 且 B 自述 span=2.3mm（对照 D1 库封装 LS2.8mm 常见跨距，疑 PCB 焊盘跨距不匹配）；J2/J3/TP 亦为自建符号或自建 header 参数封装模型。",
+    "VBUS TVS SMBJ5.0A 电压裕量不足：VRWM=5.0V 对 USB 5V±5% 上限 5.25V 无裕量，钳位电压 VC≈9.2V 高于后级 TPS2553 IN 绝对最大耐压（约 6.5–7V），浪涌时后级过压保护不充分；且用普通 DIODE 符号、未登记 LCSC 料号。",
+    "电源/地网打蓝网标与旗标混用（电气纪律 wrong）：geometry 实证可见网标 GND×11、VBUS×7、5V_OUT×4（仅 1 个 5V_OUT 旗标），违反题面 5/S-16 并触发 L5-duplicate-annotation；B 自审漏统计 Key=Name 可见标签而误报 GND 可见网标为 0。",
+    "信号标签岛内滥用并造成人眼误读：CC1/CC2 在同一功能岛 IN_USB 内靠各 4 个蓝网标跳接（J1↔D1↔R1/R2 未拉实线）违反题面 5；J1 左缘蓝网标与脚号叠成 GNA1B12/VBA…、U1 旁 VBUS 网标与脚号 1 叠读成 VBUS1，易误导接线与审查。",
+    "USB-C 6 个 DP/DN/SBU 信号触点全部归入 explicit_nc 打 NC 叉（unmentioned=[]）：电气悬空未接 GND 正确且逐脚写了依据，但严格说它们属信号触点/功能未提及而非 datasheet NC 脚，分类口径与题面「功能上未提及」存在交叠（已透明登记）。"
+  ]
+}

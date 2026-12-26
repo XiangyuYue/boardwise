@@ -1,0 +1,393 @@
+{
+  "ok": true,
+  "report_kind": "dual_draw_metrics_report",
+  "schema_version": "draw-gen-s1-dual-draw/v1",
+  "generated_at_utc": "2026-12-26T10:21:58Z",
+  "provenance": {
+    "batch_file_path": "E:\\boardwise\\docs\\verification\\draw-gen-s2\\batch_r1.json",
+    "batch_file_sha256": "d118768de2c273f7c414b3a22966e79a8f0a148f286058da65f5bd7f6b868d66",
+    "script_path": "E:\\boardwise\\docs\\verification\\draw-gen-s1\\G05\\scripts\\dual_draw_ledger.py",
+    "script_sha256": "cd9e99329963a6dd48f2712ce32dcd0229f68de8407f26588a2d84bd38391300",
+    "manifest_sources": [
+      {
+        "problem_id": "DEV-02-R1",
+        "manifest_path": "E:/boardwise/.tmp_reviews/ledger_final/manifests_r1/DEV-02-R1.json",
+        "manifest_sha256": "c5576fc6174434ed2b99a96d65cd3fe91acb7d07a6ee1bb9e4c08930db6c2b98"
+      },
+      {
+        "problem_id": "DEV-03-R1",
+        "manifest_path": "E:/boardwise/.tmp_reviews/ledger_final/manifests_r1/DEV-03-R1.json",
+        "manifest_sha256": "860e741b178d73b7199d115325f9e534d3820f0f33700d62a4395ebc42e071fd"
+      }
+    ]
+  },
+  "assigned_count": 2,
+  "experiment_kind": "e2e_prompt",
+  "metrics": {
+    "schema_version": "draw-gen-s1-dual-draw/v1",
+    "experiment_kind": "e2e_prompt",
+    "assigned_count": 2,
+    "split_counts": {
+      "dev": 2,
+      "regression": 0,
+      "blind": 0
+    },
+    "sides": {
+      "A": {
+        "assigned_count": 2,
+        "first_pass_complete": {
+          "numerator": 0,
+          "denominator": 2,
+          "fraction": "0/2",
+          "percent": "0%"
+        },
+        "first_pass_complete_rate": {
+          "numerator": 0,
+          "denominator": 2,
+          "fraction": "0/2",
+          "percent": "0%"
+        },
+        "first_pass_three_gate": {
+          "numerator": 0,
+          "denominator": 2,
+          "fraction": "0/2",
+          "percent": "0%"
+        },
+        "first_pass_three_gate_rate": {
+          "numerator": 0,
+          "denominator": 2,
+          "fraction": "0/2",
+          "percent": "0%"
+        },
+        "final_complete": {
+          "numerator": 0,
+          "denominator": 2,
+          "fraction": "0/2",
+          "percent": "0%"
+        },
+        "final_complete_rate": {
+          "numerator": 0,
+          "denominator": 2,
+          "fraction": "0/2",
+          "percent": "0%"
+        },
+        "final_three_gate": {
+          "numerator": 0,
+          "denominator": 2,
+          "fraction": "0/2",
+          "percent": "0%"
+        },
+        "final_three_gate_rate": {
+          "numerator": 0,
+          "denominator": 2,
+          "fraction": "0/2",
+          "percent": "0%"
+        },
+        "avg_intervention_count": 0.0,
+        "intervention_reported_count": 2,
+        "intervention_missing_count": 0,
+        "tool_change_dependency_count": 0,
+        "tool_change_dependency_problem_ids": [],
+        "avg_wall_minutes": 30.317,
+        "wall_minutes_reported_count": 2,
+        "wall_minutes_missing_count": 0,
+        "status_counts": {
+          "completed": 0,
+          "submitted": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "blocked": 2,
+          "failed": 0,
+          "refused": 0,
+          "timeout": 0,
+          "unverified": 0,
+          "pending": 0,
+          "needs_user_decision": 0,
+          "needs_more_evidence": 0
+        },
+        "requirement_coverage": null,
+        "not_reviewed_count": 2,
+        "c_reviewed_count": 0,
+        "pin_match": null,
+        "pin_not_reviewed_count": 2,
+        "attribution_bucket_counts": {
+          "①需求": 0,
+          "②知识": 0,
+          "③用法": 0,
+          "④反馈": 0,
+          "⑤流程": 0,
+          "⑥真缺操作": 1,
+          "⑦实现故障": 1
+        },
+        "attribution_recorded_count": 2
+      },
+      "B": {
+        "assigned_count": 2,
+        "first_pass_complete": {
+          "numerator": 1,
+          "denominator": 2,
+          "fraction": "1/2",
+          "percent": "50%"
+        },
+        "first_pass_complete_rate": {
+          "numerator": 1,
+          "denominator": 2,
+          "fraction": "1/2",
+          "percent": "50%"
+        },
+        "first_pass_three_gate": {
+          "numerator": 0,
+          "denominator": 2,
+          "fraction": "0/2",
+          "percent": "0%"
+        },
+        "first_pass_three_gate_rate": {
+          "numerator": 0,
+          "denominator": 2,
+          "fraction": "0/2",
+          "percent": "0%"
+        },
+        "final_complete": {
+          "numerator": 2,
+          "denominator": 2,
+          "fraction": "2/2",
+          "percent": "100%"
+        },
+        "final_complete_rate": {
+          "numerator": 2,
+          "denominator": 2,
+          "fraction": "2/2",
+          "percent": "100%"
+        },
+        "final_three_gate": {
+          "numerator": 0,
+          "denominator": 2,
+          "fraction": "0/2",
+          "percent": "0%"
+        },
+        "final_three_gate_rate": {
+          "numerator": 0,
+          "denominator": 2,
+          "fraction": "0/2",
+          "percent": "0%"
+        },
+        "avg_intervention_count": 0.0,
+        "intervention_reported_count": 2,
+        "intervention_missing_count": 0,
+        "tool_change_dependency_count": 0,
+        "tool_change_dependency_problem_ids": [],
+        "avg_wall_minutes": 11.71,
+        "wall_minutes_reported_count": 2,
+        "wall_minutes_missing_count": 0,
+        "status_counts": {
+          "completed": 0,
+          "submitted": 1,
+          "accepted": 0,
+          "rejected": 0,
+          "blocked": 1,
+          "failed": 0,
+          "refused": 0,
+          "timeout": 0,
+          "unverified": 0,
+          "pending": 0,
+          "needs_user_decision": 0,
+          "needs_more_evidence": 0
+        },
+        "requirement_coverage": {
+          "satisfied": 32,
+          "equivalent": 2,
+          "missing": 0,
+          "wrong": 4,
+          "total_items": 38,
+          "reviewed_problem_count": 2,
+          "not_reviewed_count": 0,
+          "rates": {
+            "satisfied": {
+              "numerator": 32,
+              "denominator": 38,
+              "fraction": "32/38",
+              "percent": "84.2105%"
+            },
+            "equivalent": {
+              "numerator": 2,
+              "denominator": 38,
+              "fraction": "2/38",
+              "percent": "5.2632%"
+            },
+            "missing": {
+              "numerator": 0,
+              "denominator": 38,
+              "fraction": "0/38",
+              "percent": "0%"
+            },
+            "wrong": {
+              "numerator": 4,
+              "denominator": 38,
+              "fraction": "4/38",
+              "percent": "10.5263%"
+            }
+          }
+        },
+        "not_reviewed_count": 0,
+        "c_reviewed_count": 2,
+        "pin_match": {
+          "matched": 103,
+          "total": 116,
+          "exact_match_rate": {
+            "numerator": 103,
+            "denominator": 116,
+            "fraction": "103/116",
+            "percent": "88.7931%"
+          },
+          "reviewed_problem_count": 2,
+          "not_reviewed_count": 0,
+          "source_counts": {
+            "立创只读加载 B 封存工程 Protel2（按本页 UniqueId 过滤）对 r00 冻结 v1 期望；03-B 独立复算 44/44（14/14 网络成员全等）": 1,
+            "立创只读加载 B 封存工程 Protel2 对最初 r00 v1 冻结期望：59/72（12 处脚网不符加 1 个 TP_INT.1 改名未映射；71 个原名可映射脚中命中 59 个；若按自改 v2 期望则为 64/64）；03-B 独立复算确认": 1
+          }
+        },
+        "pin_not_reviewed_count": 0,
+        "attribution_bucket_counts": {
+          "①需求": 0,
+          "②知识": 0,
+          "③用法": 0,
+          "④反馈": 0,
+          "⑤流程": 0,
+          "⑥真缺操作": 0,
+          "⑦实现故障": 0
+        },
+        "attribution_recorded_count": 0
+      }
+    },
+    "comparison": {
+      "note": "A/B 逐项并列对照，不合成单一总分掩盖短板（总纲 §3.6 指标 7）",
+      "first_pass_complete": {
+        "A": {
+          "fraction": "0/2",
+          "percent": "0%"
+        },
+        "B": {
+          "fraction": "1/2",
+          "percent": "50%"
+        },
+        "delta_A_minus_B_percent_points": -50.0
+      },
+      "first_pass_three_gate": {
+        "A": {
+          "fraction": "0/2",
+          "percent": "0%"
+        },
+        "B": {
+          "fraction": "0/2",
+          "percent": "0%"
+        },
+        "delta_A_minus_B_percent_points": 0.0
+      },
+      "final_complete": {
+        "A": {
+          "fraction": "0/2",
+          "percent": "0%"
+        },
+        "B": {
+          "fraction": "2/2",
+          "percent": "100%"
+        },
+        "delta_A_minus_B_percent_points": -100.0
+      },
+      "final_three_gate": {
+        "A": {
+          "fraction": "0/2",
+          "percent": "0%"
+        },
+        "B": {
+          "fraction": "0/2",
+          "percent": "0%"
+        },
+        "delta_A_minus_B_percent_points": 0.0
+      },
+      "avg_intervention_count": {
+        "A": 0.0,
+        "B": 0.0,
+        "delta_A_minus_B": 0.0
+      },
+      "tool_change_dependency_count": {
+        "A": 0,
+        "B": 0,
+        "delta_A_minus_B": 0
+      },
+      "avg_wall_minutes": {
+        "A": 30.317,
+        "B": 11.71,
+        "delta_A_minus_B": 18.607
+      },
+      "requirement_coverage": {
+        "A": null,
+        "B": {
+          "satisfied": 32,
+          "equivalent": 2,
+          "missing": 0,
+          "wrong": 4,
+          "total_items": 38,
+          "reviewed_problem_count": 2,
+          "not_reviewed_count": 0,
+          "rates": {
+            "satisfied": {
+              "numerator": 32,
+              "denominator": 38,
+              "fraction": "32/38",
+              "percent": "84.2105%"
+            },
+            "equivalent": {
+              "numerator": 2,
+              "denominator": 38,
+              "fraction": "2/38",
+              "percent": "5.2632%"
+            },
+            "missing": {
+              "numerator": 0,
+              "denominator": 38,
+              "fraction": "0/38",
+              "percent": "0%"
+            },
+            "wrong": {
+              "numerator": 4,
+              "denominator": 38,
+              "fraction": "4/38",
+              "percent": "10.5263%"
+            }
+          }
+        },
+        "note": "仅已 C 审题参与四桶汇总；需结合逐条 C 证据看满足/等价/漏/错"
+      },
+      "pin_match": {
+        "A": null,
+        "B": {
+          "matched": 103,
+          "total": 116,
+          "exact_match_rate": {
+            "numerator": 103,
+            "denominator": 116,
+            "fraction": "103/116",
+            "percent": "88.7931%"
+          },
+          "reviewed_problem_count": 2,
+          "not_reviewed_count": 0,
+          "source_counts": {
+            "立创只读加载 B 封存工程 Protel2（按本页 UniqueId 过滤）对 r00 冻结 v1 期望；03-B 独立复算 44/44（14/14 网络成员全等）": 1,
+            "立创只读加载 B 封存工程 Protel2 对最初 r00 v1 冻结期望：59/72（12 处脚网不符加 1 个 TP_INT.1 改名未映射；71 个原名可映射脚中命中 59 个；若按自改 v2 期望则为 64/64）；03-B 独立复算确认": 1
+          }
+        }
+      }
+    },
+    "reviewer_overlap_notes": [],
+    "warnings": [],
+    "caveats": [
+      "分母恒等于全部派题数 assigned_count（含 failed/refused/timeout/unverified/pending；pending/unverified 不计完成分子）。",
+      "首次独立完整成图与首稿三关率排除人工干预、临题改工具、未先封存及缺封存证据的首稿；终稿率反映迭代后结果。",
+      "requirement_coverage 与 pin_match 只汇总已提供 C 审/Protel2 读数的题；完全未审时显式为 null 并报告 not_reviewed_count，绝不编数。",
+      "三关通过以真实写入→宿主保存→关闭并从磁盘重新加载→重载 Protel2 逐脚对拍 + 原生 PNG 独立视觉为前提；未闭环只能记未验收。"
+    ]
+  },
+  "warnings": [],
+  "reviewer_overlap_notes": []
+}

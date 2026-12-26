@@ -1,0 +1,19 @@
+{
+  "problem_id": "DEV-02",
+  "side": "A",
+  "reviewer_id": "c-elec-a-dev-02-r1",
+  "no_network": true,
+  "reviewed": false,
+  "c_review_final": null,
+  "c_review_r00": null,
+  "reason": "触发派单前置分流规则：A 侧 r1 result_A.json 的 final.complete_drawing_bool=false（first_pass.complete_drawing_bool 亦为 false，status=blocked），且 sealed/final/protel2.txt 不存在（仅 sealed/final/gate_r00/protel2.txt）。本人亲看 sealed/final/gate_r00/native.png 并核对 compare.json/geometry.json：主交付页 P1（page_uuid=a6691f28477347ff）仅有立创 A4 图框与标题栏（Schematic10/P1/test v4），0 业务器件、0 导线、0 旗标、0 网络标签；compare passed=false、expectedPinCount=0（43 个期望接网脚 0 个落图核对；protel2.txt 中 36 个器件属探针页 P2 全工程导出，matchedPageComponentsInProtel2=0）；draw lint 因主 P1 无位号器件 exitCode=2 未产出 lint.json；未执行主 P1 保存-关闭-磁盘重载（无 close_reopen_receipt），three_gates_passed_bool=false。真实卡点：draw compile 在 can_phy（SIT1050T）电源/地旗梯级连续报 layout-unsat（如 5V_CAN 在 U2.3 (-40,-5) 无合法挂旗位置），freeParts 变体又报 presentation-poor（最小整页宽 1396.5 > 页框可用宽 1170）并伴随 GND 名称回落，未获 ok=True，主 P1 从未写入，owner 在预算（38 步/29.18 分钟）与同拒因硬止损规则下停在落图前；sealed/r00 同样 complete_drawing_bool=false。故按规则 reviewed=false、c_review_final=null、c_review_r00=null，不给空图编 0 分，也不拿 01 意图冒充成图覆盖率。另注：派单所列共享题面 E:/boardwise/.tmp_reviews/s2_r1/shared_prompts/DEV-02.txt 磁盘不存在（ENOENT），已核验允许读取的 task/prompt.txt SHA-256=41a2ac9cbb4d73c261427d1e7d4efdb2d93c8ca1ed2df6452dffab3da7038756，与 result_A.json.prompt_sha256 及 01 冻结文件完全一致。",
+  "datasheetConcernsTop": [
+    "【交付阻断，非器件参数】主 P1 成图为空白 A4 页：43 个期望接网脚 0 个落图对拍（compare passed=false, expectedPinCount=0），0 旗标 0 网标，draw lint 因无位号器件 exitCode=2，未做 close-reopen 重载；下列选型隐患仅为 01 冻结意图离线参考，未经成图验证。",
+    "SMBJ24CA（Vrwm=24V、标称钳位 38.9V）作 5V CANH/CANL 对 GND2 TVS：双向接法符合题面允许选项，但 24V 关断电压对 5V CAN 偏高，38.9V 钳位贴近本地库 SIT1050T 标称 ±40V 接口耐压上限（峰值脉冲裕量小），且 SMBJ 封装结电容较大（数百 pF 量级，常识判断），高速/长线下不如低电容专用 CAN ESD/TVS 阵列稳妥。",
+    "NSI8121N1 3.75kVrms 耐压：本地 gate_r00/protel2.txt 库参数已支持 Isolation Voltage(Vrms)=3750、VCCA/VCCB=2.5~5.5V（≥2.5kVrms 目标），但原厂 PDF 的额定测试条件/爬电距离未离线核对，且库 LCSC Part Name 标注“停产”（供货生命周期提示，非电气错误）。",
+    "SIT1050T S 脚(pin8) 10kΩ 下拉到 GND2 置高速与 pin5 Vref 悬空（unmentioned）：方向符合 TJA1050/SIT1050 系列常规真值表（S 低=高速），但离线未核对本地 PDF 原文页码；Vref 悬空亦属常规用法而缺原厂 PDF 逐字确认。",
+    "共模扼流圈 ACT45B-510-2P-TL003（51uH@100kHz、200mA，本地库参数）绕组 1↔4、2↔3 来自 EasyEDA 库符号内部 ARC 追踪，01 接法为串联非旁路；但原厂 TDK PDF 端子内部绕组/同名端图未离线交叉核对，实物焊盘绕组端子须与库符号一致才不致错相。",
+    "终端与接口选型备注（非电气错误）：R1 为 0402 120Ω 62.5mW（约 2V 差分下 ~33mW，可承受但功率裕量约一半）；JP1 用 2.54mm 1x2P 母座（C49661）需配短接帽；J1/J2 均用 7.62mm 大间距 3P 端子（J1 脚序 1=CAN_TX/2=CAN_RX/3=GND1 与 J2 脚序 1=CANH/2=CANL/3=GND2 在 01 中均正确，仅机械尺寸偏大）。"
+  ],
+  "evidence_sha256": "5b3c8d75a54ec1c5fbd8b767ef60a94e9bd05b5daf333f84e32630b007ecd812"
+}

@@ -1,0 +1,211 @@
+{
+  "schema_version": "draw-gen-s1-dual-draw/v1",
+  "problem_id": "DEV-03",
+  "source_project_id": "g03-st2-dev-03-i2c-buzzer",
+  "derived_from_source_id": null,
+  "split": "dev",
+  "ever_used_for_tuning": false,
+  "experiment_kind": "e2e_prompt",
+  "problem_kind": "open_nl",
+  "hidden_source_netlist_given_to_both": false,
+  "prompt_sha256": "517b3756cc30148839d4643fa0feb672a506570b2de3b75555c71de327a98aa7",
+  "a_prompt_sha256": "517b3756cc30148839d4643fa0feb672a506570b2de3b75555c71de327a98aa7",
+  "b_prompt_sha256": "517b3756cc30148839d4643fa0feb672a506570b2de3b75555c71de327a98aa7",
+  "model_config": {
+    "provider": "kimi-code",
+    "model": "k3.2-flash",
+    "reasoning_effort": "default(swarm-pool-unset)",
+    "difference_note": "A/B 均由同一 swarm 池路由到 kimi-code/k3.2-flash（任务回执 route 实测均为 kimi-code/k3.2-flash），reasoning_effort 未由 swarm_board 单独设置；B 在离线 easyedatool 工具链，A 在 boardwise 活页链。"
+  },
+  "budget_limits": {
+    "max_steps": 40,
+    "max_minutes": 35
+  },
+  "sides": {
+    "A": {
+      "owner_drawing_subagent_id": "a-owner-dev-03-r0",
+      "owner_dir": "E:/boardwise/.tmp_a_side/s2_r0/A/DEV-03",
+      "used_easyedatool": false,
+      "saw_b_artifacts": false,
+      "first_pass": {
+        "status": "blocked",
+        "complete_drawing_bool": false,
+        "three_gates_passed_bool": false,
+        "sealed_at_utc": "2026-12-26T08:11:09.100Z",
+        "artifact_sha256_manifest": {
+          "expected_nc.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "expected_nets.json": "2f04ccceea94c45406ac8a6856146610cd561fd08b41b9b81a7742500287e542",
+          "profiles_stageB.json": "d239a42ebd3032981bf6cb8d44ca06e0e76aa97593a378970265c37d25e263aa",
+          "r00_visual_selfcheck.md": "92080685ae768148023692ded97df535924e96817ebf28d3b3e1887b81d693c1",
+          "s40.log": "6c87f201b74fda8af3281c3317b86cd30a332936d08d48965a4d226ad5edf089",
+          "s40_summary.json": "a97d816b8017523bb23d7cd64348e82815958b36d54040ee14fa8430c71aa37b",
+          "unmentioned.json": "6fb5ae5b1db5a6c08b3c4c8842dcd45eba6c79137cb74a40f7200751ac4590c0"
+        },
+        "sealed_before_review_bool": true,
+        "tool_code_changed_during_run_bool": false,
+        "manual_design_or_drawing_interventions_int": 0,
+        "wall_minutes": 20.8,
+        "steps_used": 40,
+        "three_gates_detail": {
+          "expectedNetlistChecked": false,
+          "skipped": [],
+          "negative_control_all_failed": false
+        }
+      },
+      "final": {
+        "status": "blocked",
+        "complete_drawing_bool": false,
+        "three_gates_passed_bool": false,
+        "sealed_at_utc": "2026-12-26T08:11:09.107Z",
+        "artifact_sha256_manifest": {
+          "expected_nc.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "expected_nets.json": "2f04ccceea94c45406ac8a6856146610cd561fd08b41b9b81a7742500287e542",
+          "final_visual_selfcheck.md": "c2b013f97d61ac8b4ea48551637ccad5ec08d3cc14db346178786f9785a739cf",
+          "profiles_stageB.json": "d239a42ebd3032981bf6cb8d44ca06e0e76aa97593a378970265c37d25e263aa",
+          "s40.log": "6c87f201b74fda8af3281c3317b86cd30a332936d08d48965a4d226ad5edf089",
+          "s40_summary.json": "a97d816b8017523bb23d7cd64348e82815958b36d54040ee14fa8430c71aa37b",
+          "unmentioned.json": "6fb5ae5b1db5a6c08b3c4c8842dcd45eba6c79137cb74a40f7200751ac4590c0"
+        },
+        "sealed_before_review_bool": true,
+        "tool_code_changed_during_run_bool": false,
+        "manual_design_or_drawing_interventions_int": 0,
+        "wall_minutes": 20.8,
+        "steps_used": 40,
+        "three_gates_detail": {
+          "expectedNetlistChecked": false,
+          "skipped": [],
+          "negative_control_all_failed": false
+        }
+      },
+      "c_review": null,
+      "pin_match": null,
+      "attribution": {
+        "primary_bucket": "⑤流程",
+        "secondary_buckets": [
+          "③用法"
+        ],
+        "evidence_path": "E:/boardwise/.tmp_a_side/s2_r0/A/DEV-03/result_A.json",
+        "excluded_agent_buckets": "r0 主因为 daemon 中途退出恢复与探针/Envelope 试错消耗预算（40/40 次到顶，墙钟 20.8/35 分钟未超），第 40 次组装 design-intent 脚本 NameError: swNums 中断，01-intent/design-intent.json 与 sha256.json 未写出（03-A 据此判 needs_more_evidence），未跑到 draw compile。已在干净环境 r1 另派新 owner 复测。"
+      }
+    },
+    "B": {
+      "owner_drawing_subagent_id": "b-owner-dev-03-r0",
+      "owner_dir": "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-03",
+      "used_boardwise_drawing_for_B": false,
+      "saw_a_artifacts": false,
+      "first_pass": {
+        "status": "blocked",
+        "complete_drawing_bool": false,
+        "three_gates_passed_bool": false,
+        "sealed_at_utc": "2026-12-26T05:52:59.669176+00:00",
+        "artifact_sha256_manifest": {
+          "checks/r00_design.toml": "9da3cc52d0800a0313f4281ac39800df6963bce4e86a7570b70742fdcc7f8208",
+          "checks/r00_gen.exit.json": "cd724571cf0a5824670b5d7a1d661b3366ea4a2ad2e7fe7e2878528a510045e2",
+          "checks/r00_gen.stderr.log": "3724dc03ce26f247624265dfb346c96e4330b5237f282910129f4f89b921a4cf",
+          "checks/r00_gen.stdout.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "checks/r00_summary.json": "c597ab19e3683f240832430f66681364dbb3e98b56566cdd9a46a69141c73009",
+          "design.toml": "9da3cc52d0800a0313f4281ac39800df6963bce4e86a7570b70742fdcc7f8208",
+          "expected_pins.json": "933c560a712fb6de975d6c21868cc4d62a7fad58af87c3a26461fe5af9a95e0f",
+          "sealed_at.json": "8b8eb386fbe1852ed5178b2095f766b6e524e6423a72bfbfa8836589d4928dea"
+        },
+        "sealed_before_review_bool": true,
+        "tool_code_changed_during_run_bool": false,
+        "manual_design_or_drawing_interventions_int": 0,
+        "wall_minutes": 10.39,
+        "steps_used": 15,
+        "note": "r00 was the first gen run of the initial TOML (design.toml frozen after expected_pins v1). It failed at TOML parse (exit 1) because regions was emitted as triple-nested array [[[...]]] by a string-formatting typo. Sealed immediately into sealed/r00 before any fix; complete_drawing_bool=false because no project was generated (status blocked for the r00 attempt itself, not the overall deliverable). Overall status is submitted under final."
+      },
+      "final": {
+        "status": "submitted",
+        "complete_drawing_bool": true,
+        "three_gates_passed_bool": false,
+        "sealed_at_utc": "2026-12-26T05:58:31.035696+00:00",
+        "final_sealed_at_utc": "2026-12-26T05:58:31.035696+00:00",
+        "artifact_sha256_manifest": {
+          "checks/r03_check.exit.json": "234bc888adb76b0d08e35cfdee0f240c0c8a16c9d5194176b27676fd78386c34",
+          "checks/r03_check.json": "e2c3974e5b4ca660799196bf0d55b093499bb2c7882fb83d08a469d667013d01",
+          "checks/r03_check.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "checks/r03_check.stdout.log": "f4e2725b5e812d88b8a9468d21385d4feab6a7b361dd70c7134d9524361059ba",
+          "checks/r03_design.toml": "c88bcd75a3fad8f81602224d2aeff8eae7fd7772815f0ebdd2d10092996d89f8",
+          "checks/r03_erc.exit.json": "c6ec99df29b5f3f2ecb5a79411963911dc17411bd2ef8b4549930e2167390e36",
+          "checks/r03_erc.json": "f8bc8d058b6f55b9403a1e229ad175dacaf703c75e0fd204acdf99a76ae41af6",
+          "checks/r03_erc.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "checks/r03_erc.stdout.log": "b474034938dc2b716a58a44e23e7afb6e571cfcaa10865f73c5ee2ad86e37989",
+          "checks/r03_erc_pins.exit.json": "839f625826ea4cc5c825162a602808af4a8a4919f47e853012e7c08650d45f48",
+          "checks/r03_erc_pins.json": "459141901ec7d07f4b69447f0a096d59967446c578e93c846fa534b6d3dfe47e",
+          "checks/r03_erc_pins.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "checks/r03_erc_pins.stdout.log": "c3f3a878ccfd235770b2796172e8390e482cd324c6c68433e877a7e3d9e1b296",
+          "checks/r03_flags_labels.json": "f6ab243ac6e2fbbd4253c87f25eea3ef9f7d36a3d051907c4c027c9435445980",
+          "checks/r03_gen.exit.json": "44cfd922695cf5594176c6222a9a70ef84e2371f459d140086ab137a36b7b4c6",
+          "checks/r03_gen.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "checks/r03_gen.stdout.log": "ef5ea2d97b662161d747f7951e7493cc690d49b046694db288b6a749c459c4da",
+          "checks/r03_hookup.exit.json": "afe813438d5ac3f6f82d2cc397eeb28170c3df2b9bc2633f5d4a40c783809d11",
+          "checks/r03_hookup.json": "172f8f7d34b9035d631b457e6ec9888a3d73d16d1acbe2325dc5c06aab6a8d9e",
+          "checks/r03_hookup.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "checks/r03_hookup.stdout.log": "faaacc2d8d6db880838d3eef9d5e7d4101034bfd5d81e91cbaa40179644558ad",
+          "checks/r03_netlist.csv": "a838f125ad327881d004f104d82ce765e97e29c150532ecae5a2b5ee538e0448",
+          "checks/r03_netlist.exit.json": "f4c35a04974548a27a323c674ea097e9c1f8019b52bc3b5cba4cd92be8aa1177",
+          "checks/r03_netlist.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "checks/r03_netlist.stdout.log": "77cd07b44d7dc39fcd1deb6442dc3312947e2edfbe6b3a73f5533e75723d5543",
+          "checks/r03_pdf.exit.json": "cd179c26d1c1eb276b932bf033f958f6caf44323703afb880e53c65bd1a06a45",
+          "checks/r03_pdf.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "checks/r03_pdf.stdout.log": "63f5896d0f6a7e20aebd4e2b41bb16c00f42008b92dd6db493d1e9492f088d98",
+          "checks/r03_pin_compare.json": "d5515756c30d20e59c9bf09b29a7e9d0204e9a28b03f01b16dfb640db9ee702c",
+          "checks/r03_render_hi_p1.exit.json": "d76a1419f1f2f3f99837658ab2f556f1c302f0869aaf494c405e562aa9f60152",
+          "checks/r03_render_hi_p1.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "checks/r03_render_hi_p1.stdout.log": "2929a293c32592cfa1018c13e30cc2d440fb3c445d7736e61f52d67b81d70af3",
+          "checks/r03_render_p1.exit.json": "4efa7b8ef364a824ee282d2333c2331eea87c9051e62f65fdd99637261e73989",
+          "checks/r03_render_p1.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "checks/r03_render_p1.stdout.log": "55fa767456cb22e6df9878237913fadf41456a291eafb19ed82202545148f8b8",
+          "checks/r03_summary.json": "b2b6f044066e819526aa943577061dc8482762c16859664fa91560c4ec3c6a73",
+          "checks/r03_wires_nets.json": "9fb37fba6018f870ce42ac54fc65651985d418e3acc2be3dd5e878240f9ed1e9",
+          "design.toml": "c88bcd75a3fad8f81602224d2aeff8eae7fd7772815f0ebdd2d10092996d89f8",
+          "expected_pins.json": "f98ccd292fa96cb7dd2084f19b1b4bd247e4a0177f0527028f8e87c0072b2b8e",
+          "expected_pins_v1.json": "933c560a712fb6de975d6c21868cc4d62a7fad58af87c3a26461fe5af9a95e0f",
+          "expected_pins_v2.json": "f98ccd292fa96cb7dd2084f19b1b4bd247e4a0177f0527028f8e87c0072b2b8e",
+          "intent_v1_sha256.json": "9189596fd09780887481cb03d7f3d2f310e55c6e12d7795974f88acbb7e14546",
+          "project/.easyedatool/gen.json": "0bd1bb034f177da1307583f8c6ad42096f498e1d866636027ad01a1ab208372a",
+          "project/.easyedatool/source.toml": "7fb3e1775dbb59e96a99069839896e2e51319002a5eeee13d6144a5169664456",
+          "project/I2C_KeyBuzzer.eprj3": "3a8e24ee8091fcaf2a7fe67e6a3f0893d284f4f89e197af11f14b1e9882fbdc5",
+          "project/pcb/PCB1.epcb2": "e26a71a77954601bd926afa6fc6839a998543dc96a6bf3af9493ac5002e83458",
+          "project/sch/Schematic1/P1.esch2": "85313bb56189c8d524d8d189b66118c92aef67ec7bfe2ae1e4367d9c9b80a70e",
+          "project/sch/Schematic1/Schematic1.ecfg": "87409008244bd850d1b1126f3a753e926f06aaea4cedfb7a204711df867da7c5",
+          "project/sch/Schematic1/Schematic1.evar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "renders/r03_p1.png": "8d01a3c12cc9a430787ac8f065efdb155aae6068ec63aa0c94025b4f3dbbb626",
+          "renders/r03_p1_hi.png": "4d3e654dfbdc71a3331d0a5bae42b3dd0f97b66809b69ad37c856e233d40e43c",
+          "renders/r03_sch.pdf": "d35f0431a08f8d4337179c86392a0cd9d8e493aebf5a7468e1b655d791cd1805",
+          "sealed_at.json": "1d142a208e35ed0463245ebbc16fedf9b7a5259574d36aa99422a51c0178f9f0",
+          "SELF_REVIEW.md": "15a665792131b86d59a74e4a5e39ddd4d2af02daf7e6dfe0719f4ddf2498b265"
+        },
+        "sealed_before_review_bool": true,
+        "tool_code_changed_during_run_bool": false,
+        "manual_design_or_drawing_interventions_int": 0,
+        "wall_minutes": 17.01,
+        "steps_used": 24,
+        "selected_round": "r03"
+      },
+      "c_review": {
+        "satisfied": 16,
+        "equivalent": 1,
+        "missing": 0,
+        "wrong": 1,
+        "evidence_sha256": "584cf75bc851bbfed99598762777a70b511897c0854362ebe8c57e47e1cb6c8b"
+      },
+      "pin_match": {
+        "matched": 59,
+        "total": 72,
+        "source": "立创只读加载 B 封存工程 Protel2 对最初 r00 v1 冻结期望：59/72（12 处脚网不符加 1 个 TP_INT.1 改名未映射；71 个原名可映射脚中命中 59 个；若按自改 v2 期望则为 64/64）；03-B 独立复算确认"
+      }
+    }
+  },
+  "reviewers": {
+    "critic03_a_id": "critic03-a-dev-03-r0",
+    "critic03_b_id": "critic03-b-dev-03-r0",
+    "c_electrical_id": "c-elec-b-dev-03-r1",
+    "d_visual_id": "d-vis-blind-n6p2v9"
+  },
+  "lead_host_verification_note_b": "宿主只读补测：r00 无工程文件（gen 失败）跳过；final Protel2 对 v1 59/72、对 v2 64/64，lint 4 ERROR（2 L5-duplicate-annotation + 2 L5-wire-rail-conflict，skipped=[]）；D 匿名盲审 visual_pass=false。",
+  "lead_d_visual_note": "B 侧终稿立创原生 PNG 的 D 盲审员为 d-vis-blind-n6p2v9（判 visual_pass=false）；A 侧主 P1 未落成图（r1 DEV-03 无 final 原生 PNG），视觉未成图部分以 D 对 A 空白对照样本的独立盲审与 C-A 复核佐证",
+  "batch_note": "原始 r0 基线轮（3 题全分母）：A 与 B 均在同一题面、同预算（40 次/35 分钟）、同模型池下首轮执行。A 的 three_gates_passed_bool 为其责任子代理自报；B 自报三关为 false（离线未做宿主重载）。台账三关自报率与主代理只读宿主补测/独立 C/D 审查分开列示，绝不混算分子。",
+  "manifest_path": "E:/boardwise/.tmp_reviews/ledger_final/manifests_r0/DEV-03.json"
+}

@@ -1,0 +1,78 @@
+{
+  "command": "compile",
+  "document": "page",
+  "ok": false,
+  "pages": [],
+  "failures": [
+    {
+      "category": "layout-unsat",
+      "subject": "modules[can_phy]",
+      "detail": "module 'can_phy' (grammar 'mixed-island') could not be drawn: net 'GND2' cluster 3/3 near (-40, 5) is a rail drawn as a wire and every power flag on it must be stated (069 sec.7), but no legal place to hang one was found on any pad of that cluster: 069 sec.7 asks for it at the pin which supplies the net, U2.2 at (-40, 5), and from there the ladder walks the net's other pads. every reach every ladder tries — a straight vertical run at 25, 30, the grid's step and the two long ones, up and down, then a run out along the pin's own side with a turn, and then the other three directions — lands the glyph, its name row and their clearance on a part, a text row, another net's wire or the page's edge. What stops it is a blocked node beside the pad: (-40, -5) (10 away), (-40, 15) (10 away), (-40, -15) (20 away) — each of them is a connection in the host's own model (a foreign pin tip, a label anchor or another net's vertex), so a lead may not pass it. The flag is not drawn on the pin instead — a flag standing on its own pin opens its glyph across the run that leaves the pin and prints its name row over whatever is beside it, which is the shape 岳 read as a short on the landed page — 7 variant(s) were built and refused inside the budget (a finite search says 'not found inside the budget', never 'no solution') [['layout-unsat'] · 1 failure(s), 7 variant(s) refused inside the module]",
+      "action": "enlarge the region, move the neighbouring part the message names, or move the pin's own run so the flag has a side to hang on; a rail with a flag nobody could hang is refused rather than drawn on top of the wiring"
+    }
+  ],
+  "categories": [
+    "layout-unsat"
+  ],
+  "rejected": [],
+  "moduleFailureRounds": {
+    "can_phy": [
+      {
+        "round": "base",
+        "category": "layout-unsat",
+        "detail": "net 'GND2' cluster 3/3 near (-40, 5) is a rail drawn as a wire and every power flag on it must be stated (069 sec.7), but no legal place to hang one was found on any pad of that cluster: 069 sec.7 asks for it at the pin which supplies the net, U2.2 at (-40, 5), and from there the ladder walks the net's other pads. every reach every ladder tries — a straight vertical run at 25, 30, the grid's step and the two long ones, up and down, then a run out along the pin's own side with a turn, and then the other three directions — lands the glyph, its name row and their clearance on a part, a text row, another net's wire or the page's edge. What stops it is a blocked node beside the pad: (-40, -5) (10 away), (-40, 15) (10 away), (-40, -15) (20 away) — each of them is a connection in the host's own model (a foreign pin tip, a label anchor or another net's vertex), so a lead may not pass it. The flag is not drawn on the pin instead — a flag standing on its own pin opens its glyph across the run that leaves the pin and prints its name row over whatever is beside it, which is the shape 岳 read as a short on the landed page"
+      },
+      {
+        "round": "topology",
+        "category": "layout-unsat",
+        "detail": "net 'GND2' cluster 3/3 near (-45, 25) is a rail drawn as a wire and every power flag on it must be stated (069 sec.7), but no legal place to hang one was found on any pad of that cluster: 069 sec.7 asks for it at the pin which supplies the net, U2.2 at (-45, 25), and from there the ladder walks the net's other pads. every reach every ladder tries — a straight vertical run at 25, 30, the grid's step and the two long ones, up and down, then a run out along the pin's own side with a turn, and then the other three directions — lands the glyph, its name row and their clearance on a part, a text row, another net's wire or the page's edge. The box it kept hitting is (-60, -24)-(-30, 5) — a box on the page — 1 rung(s) of the ladder stopped on it from the pad at (-45, 25). The flag is not drawn on the pin instead — a flag standing on its own pin opens its glyph across the run that leaves the pin and prints its name row over whatever is beside it, which is the shape 岳 read as a short on the landed page"
+      }
+    ]
+  },
+  "moduleLabelFallbacks": {},
+  "modules": {
+    "logic_if": {
+      "ok": true,
+      "categories": []
+    },
+    "iso": {
+      "ok": true,
+      "categories": []
+    },
+    "can_phy": {
+      "ok": false,
+      "categories": [
+        "layout-unsat"
+      ]
+    },
+    "bus_if": {
+      "ok": true,
+      "categories": []
+    }
+  },
+  "notes": [
+    "boardwise-pagecompiler/1: lattice 5 units, module gap 40 (ladder 1x, 1.6x), frame padding 20",
+    "boardwise-pagecompiler/1: sidePreferences.input='left' states the side DEFAULT_SIDE_PREFERENCES already lays that role out on, so nothing adopts it and the drawing does not change — state a different side for that role, or a key naming a net class this circuit carries, to turn it",
+    "boardwise-pagecompiler/1: sidePreferences.output='right' states the side DEFAULT_SIDE_PREFERENCES already lays that role out on, so nothing adopts it and the drawing does not change — state a different side for that role, or a key naming a net class this circuit carries, to turn it",
+    "boardwise-pagecompiler/1: 1 module compilation refusal(s) terminated this call before the page was assembled — the module compiles are the step that feeds the variant search, so no page variant was tried at all (orders x grid shapes x gap rungs x generations never ran). rejected=0 on this result therefore means untried, not 'no candidate failed': the page counters describe a search that never happened, and the refusals above are the whole reason there is no page",
+    "S-01: the sheet is the one `draw preflight` proved — Width 1170 x Height 825 = box 0,0,1170,825, page a6691f28477347ff (project 1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b), report E:\\boardwise\\.tmp_a_side\\s2_r1\\A\\DEV-02\\stages\\preflight_r00.json (sha256 1ecff14d730b…)",
+    "S-01: reserving the sheet's title block (460.0, 10.0, 1160.0, 190.0) as a keep-out for the page (read off the page's own sheet attributes by core.pageframe; the block is the sheet symbol's own table, anchored to the sheet corner)",
+    "S-01 plan keep-out: page box (0, 0, 1170, 825), title block (460, 10, 1160, 190); corner 3 (declared), fits yes — the sheet's own table is a keep-out, so the packing was told to clear it"
+  ],
+  "previews": [],
+  "recovery": {
+    "scope": "page",
+    "route": "agent-adjusted",
+    "automaticCandidates": 0,
+    "reason": "the automatic page compile produced no legal candidate; check the input against the failures above, then ask the user to choose the guarded manual adjustment (agent-adjusted) — this is a decision point, not a reason to retry or to create pages",
+    "reuseEmptyPage": true,
+    "command": "boardwise edit plan --move",
+    "commandNote": "an entry only: the designators, the delta and the page come from the user after the failures are read",
+    "forbidden": [
+      "blind retry of the same input",
+      "batch-creating pages",
+      "deleting a page without the user's confirmation",
+      "running an unguarded executor"
+    ]
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "reviewer_id": "d-vis-blind-k4m9q2",
+  "is_blank_or_no_circuit": false,
+  "visual_pass_bool": false,
+  "islands": [
+    {
+      "name": "Logic IF (3V3/GND1)（左上框，J1/C1）",
+      "q1_function": "逻辑侧 3V3/GND1 对外信号入口：J1（KF2EDGV-3.81-3P）引入 CAN_TX/CAN_RX/GND1，C1 100nF 作 3V3 对 GND1 去耦；核心器件 J1、C1 均在本框内，属主环起点。",
+      "q2_how_connected": "J1.3(GND1) 用铜线向右再向下接地旗 GND1，J1.2/J1.1 各用向右短绿桩+蓝色 CAN_RX/CAN_TX 网标跨到隔离框；C1 左端接 1 个红色横杠电源旗（蓝字 3V3），右端铜线接 GND1 地旗。J1 脚号 1=CAN_TX、2=CAN_RX、3=GND1 与题面一致；去耦电容就在 J1 右侧附近。",
+      "q3_pair_and_label": "J1 三根出线姿态一致（均水平向右直出），但 GND1 与 CAN_RX/CAN_TX 连接方式不同（前者走线到地旗、后者短桩靠网标）；CAN_RX、CAN_TX 蓝字位于各自短桩上方，末端带灰点，方向读向朝右；C1 支路两端分别为 3V3 电源旗与 GND1 地旗，极性/归属清楚。",
+      "q4_defects": "J1.3 接地铜线中部又印蓝色 GND1 网名、C1 左侧铜线上也印蓝色 3V3 网名（导线网名外显，和旗标字体同蓝色易混淆）；J1.1/J1.2 短桩端灰点贴近 CAN_TX/CAN_RX 文字右下。无脚尖急折，无压件短路。"
+    },
+    {
+      "name": "Digital Isolator（上方中框，U1/C2/C3）",
+      "q1_function": "数字隔离核心：U1（ADuM1201BRZ）跨接逻辑侧 3V3/GND1 与总线侧 5V_CAN/GND2，C2、C3 100nF 分别为两侧电源去耦；核心 U1 在本岛中央，属隔离主环。",
+      "q2_how_connected": "左侧 VIA(pin3) 短桩打 CAN_TX、VOB(pin4) 短桩打 CAN_RX，与 J1 经标签跨岛相连；右侧 VOA(pin7) 短桩打 TXD_B、VIB(pin6) 短桩打 RXD_B，跨岛送往 U2。信号路径 J1.CAN_TX→VIA(入)→VOA(出)→TXD_B 与 U2.RXD→RXD_B→VIB(入)→VOB(出)→J1.CAN_RX 方向均正确。pin2 GND1 走铜线到 GND1 地旗、pin5 GND2 走铜线到 GND2 地旗；pin1 VDD1 与 pin8 VDD2 无电源旗，只有线上蓝色 3V3、5V_CAN 字，各自再绕 L 形铜线向下连到 C2、C3 再下地旗。",
+      "q3_pair_and_label": "左右两组去耦支路（VDD1-C2-GND1 与 VDD2-C3-GND2）互为镜像、姿态基本一致，两侧地旗分别标 GND1/GND2、未混用也未共地；TX/RX 跨岛信号标签成对（CAN_TX、CAN_RX、TXD_B、RXD_B 各 2 处）且方向匹配。缺点是去耦供电端靠蓝色网名表示，无电源旗汇聚。",
+      "q4_defects": "蓝色 CAN_RX 标签右端紧贴并叠住 U1 pin4 的脚号 4（字与脚号挤成一团），CAN_TX 直接叠住 pin3 脚号读成「CAN_TX3」；C2、C3 距 U1 本体偏远，供电铜线向下绕过信号短桩形成较长 L 形折线（首段仍沿引脚水平直出，未见脚尖急折）；GND1、GND2、3V3、5V_CAN 蓝色网名直接印在铜线上方。"
+    },
+    {
+      "name": "CAN 收发器本地（第三框左段，U2/C4/R1）",
+      "q1_function": "5V_CAN 供电 CAN 收发器本体：U2（TJA1051T/3），C4 100nF 去耦，R1 10k 将 S 脚默认下拉；位于总线侧主环入口（收发器核心在岛内）。",
+      "q2_how_connected": "TXD(pin1)、RXD(pin4) 各用短桩+网标 TXD_B、RXD_B 与 U1 跨岛相连（跨岛信号标签用法合理）。C4 右极铜线直连 pin3 VCC，左极铜线接 GND2 地旗（去耦回路铜线连通）。pin8 S 经铜线串 R1 10k 到 GND2 地旗（下拉使 S 为低、正常高速模式的接法可从图读出）。但 pin2 GND 仅用向左短桩+蓝色 GND2 网标（末端灰点）接地，未接地旗；pin5 VIO 仅用向右短桩+蓝色 5V_CAN 网标接电，无电源旗。",
+      "q3_pair_and_label": "左侧 TXD_B、RXD_B 成对短桩姿态一致且与 U1 侧同名对应；但同组的电源/地支路姿态混乱：C4 回路走实线到地旗，pin2 GND 却隔空打 GND2 网标，pin3 VCC 与 pin5 VIO 均无电源旗、靠蓝色 5V_CAN 字。S 下拉支路线上加蓝色 S_PD 字（全页仅此 1 处）。",
+      "q4_defects": "pin3 上方蓝色「5V_CAN」与黑色脚号 3 直接重叠成「5V_CAN3」，明显文字压脚号；GND2、RXD_B、5V_CAN 等蓝字也挤在各自脚号左侧很近处；VIO(pin5) 标 5V_CAN 而信号侧经隔离器逻辑侧为 3V3 域，图面未说明 VIO 接 5V_CAN 的依据，读者需自行核对收发器电平匹配（此处仅指出图面未解释、不作网表断言）。"
+    },
+    {
+      "name": "共模扼流圈与总线端子（第三框中段，L1/J2）",
+      "q1_function": "CAN 总线共模滤波与对外接口：L1（749118105）应为双绕组共模扼流圈，J2（KF2EDGV-3.81-3P）输出 CANH/CANL/GND2；二者是本岛主通路核心，但当前未接入收发器主通路。",
+      "q2_how_connected": "U2 侧来路标 CANH_T/CANL_T，而 L1 左侧 pin3(H_IN)、pin4(L_IN) 却打 CANH、CANL 短桩网标，未与 CANH_T/CANL_T 同名也未拉铜线，收发器到扼流圈连接断开。L1 右侧 pin1(H_OUT)、pin6(L_OUT) 又打相同的 CANH、CANL 网标，J2 侧 pin1(CANH)、pin2(CANL) 也各打 CANH、CANL 短桩网标——L1 每绕组进出两端同名，按标签等效即把扼流圈旁路（题面明确「不能接成旁路」）。J2.3(GND2) 走铜线左折向下接 GND2 地旗（与题面脚号 3=GND2、2=CANL、1=CANH 相符）。",
+      "q3_pair_and_label": "H/L 两路在位置上都成对水平排列，但标签用法错误对称：输入侧与输出侧标签名完全相同，破坏了「进/出两侧不同网」的语义；CANH 标签在多处同名（L1 进端、出端、J2 端以及 D1/JP1 短桩），标签没有区分扼流圈前后节点。",
+      "q4_defects": "L1 左侧蓝色 CANH、CANL 直接压住脚号 3、4（读作 CANH3/CANL4 连字）；J2 左侧蓝色 CANH 与脚号 1 叠成「CANH1」，CANL 紧贴脚号 2；L1 左下 pin2、右下 pin5 各露出一截带灰点的裸脚桩，无导线、无标签、无 NC 标记，悬空间隔不明。"
+    },
+    {
+      "name": "总线 TVS 与跳线终端（第三框右段，D1/D2/JP1/R2）",
+      "q1_function": "J2 侧总线保护与可开关终端匹配：D1/D2（SMBJ12CA）分别作 CANH/CANL 对 GND2 保护，JP1(JMP-2P) 串联 R2(120R) 跨接 CANH-CANL；语义属于总线接口保护子组，但摆在与 J2 拉开大段空白的右端。",
+      "q2_how_connected": "全部靠标签隔空跳接、无一根连接外部铜线：D1 左短桩打 CANH、右端铜线接 GND2 地旗；D2 左短桩打 CANL、右端铜线接 GND2 地旗；JP1 左短桩打 CANH、右短桩打 TERM_MID；R2 左短桩打 TERM_MID、右短桩打 CANL。按网名可读出 CANH—JP1—(TERM_MID)—R2—CANL 的串联跳线终端拓扑，但 JP1 在上排、R2 在下排偏右，靠 TERM_MID 对角隔空相连。",
+      "q3_pair_and_label": "D1 与 D2 是最好的一对：水平朝向一致、符号方向一致、左标签右地旗结构对称，各自标签贴各自短桩；D1/D2 右侧接地铜线上又重复印蓝色 GND2 网名。JP1 与 R2 未排成一条串联支路而是上下错列靠 TERM_MID 网标拼接，读取路径被打断。",
+      "q4_defects": "岛内相邻器件间全靠短桩+网标，共 7 段互不相连的裸线头散落在同一框右半部，读者需在较大范围画布上自行配对同名蓝字；JP1 为无内部图形的空白长条矩形且不见脚号，两端线桩贴近矩形轮廓，与 R2 的 TERM_MID 对位上下跨排，视觉追线跳跃大。"
+    }
+  ],
+  "checklist": {
+    "S16_power_ground_flags": {
+      "status": "fail",
+      "note": "全图仅 C1 左侧见 1 个红色横杠 3V3 电源旗；U1.1(VDD1)、U1.8(VDD2) 无 3V3/5V_CAN 电源旗只在线上印蓝色 3V3/5V_CAN 网名，U2.3(VCC) 也无电源旗，U2.5(VIO) 用 5V_CAN 蓝色网标短桩、U2.2(GND) 用 GND2 蓝色网标短桩代替旗标；多数地端用了绑定 GND1/GND2 的统一 Ground 地旗且 GND1/GND2 分开未共地，但接地铜线上又普遍印蓝色 GND1/GND2 网名；未拉全板电源母线。"
+    },
+    "S21_no_hidden_or_colliding_text": {
+      "status": "fail",
+      "note": "全部 R/C/L/IC 及端子/跳线的位号与值均显示未隐藏，但多处蓝色标签与脚号相撞：U1 的 CAN_TX 叠 3 成 CAN_TX3、CAN_RX 压 4 脚号处，U2 的 5V_CAN 叠 3 成 5V_CAN3，L1 的 CANH/CANL 压 3/4，J2 的 CANH 叠 1 成 CANH1；另 JP1 未见脚号、L1.2/L1.5 裸桩无端接说明。"
+    },
+    "S22_pin_axis_straight_stem": {
+      "status": "pass",
+      "note": "逐一核对走铜线引脚：J1.1/2/3、U1.1/2/5/8（先水平直出约 60–80 像素再向下折向 C2/C3 或地旗）、U2 各出线脚、C1–C4、R1、D1/D2 接地端、J2.3（先左直出再下折）首段均沿引脚朝外轴水平直出，有可见正长度直出段，未见脚尖立刻垂直急折。"
+    },
+    "S01_titleblock_clear": {
+      "status": "pass",
+      "note": "右下标题栏（约 x=930–2315、y=1275–1620）内 0 器件、0 导线、0 标签侵入，标题栏字段（Schematic1/Board1/BDev02IsoCan/V1.0/A4 等）完整可读；所有电路均在 y<840 的上半页，与标题栏无干涉，只是标题栏上方留白偏大。"
+    },
+    "labels_only_cross_island": {
+      "status": "fail",
+      "note": "跨岛信号（CAN_TX/CAN_RX/TXD_B/RXD_B）用标签本身合理，但第三框「CAN Transceiver & Bus」同一岛内短网大量用短桩+网标替代铜线：U2.7/6 打孤儿标签 CANH_T/CANL_T（各仅 1 处且与 L1 的 CANH/CANL 不接），L1 进出两侧同挂 CANH/CANL，L1—J2、CANH/CANL—D1/D2、JP1—R2（靠 TERM_MID 跨接）全部标签跳接，另有单次 S_PD 标签与电源/地网标滥用。"
+    },
+    "symbols_recognizable": {
+      "status": "fail",
+      "note": "电阻（R1/R2）、电容（C1–C4）、TVS（D1/D2 二极管图形）、地旗（三横杠接地符）为可辨认原生图形，IC（U1/U2）带引脚名矩形尚可接受；但核心共模扼流圈 L1 画成只有 H_IN/L_IN/H_OUT/L_OUT 文字的普通矩形、完全无绕组图形，跳线器 JP1 是无内部图形、不见脚号的长条方框，J1/J2 也只是文字方框，关键磁性件与跳线器长相辨认不出。"
+    }
+  },
+  "topIssues": [
+    "1. L1 共模扼流圈被同名标签旁路（第三框中段 x≈855–1155, y≈600–635）：输入 pin3/pin4 与输出 pin1/pin6 短桩同时挂蓝色 CANH、CANL 网标，绕组进出两端变成同一网，题面「不能接成旁路」在图面上被直接破坏，且肉眼无法区分扼流圈前后级。",
+    "2. 收发器到扼流圈主通路断开（U2.7/U2.6，x≈465–520, y≈650–675）：U2 CANH/CANL 短桩打 CANH_T、CANL_T，两个名字全页各只出现 1 次（孤儿标签），既未用铜线连到 L1，名称也不等于 L1 输入侧的 CANH/CANL，形成悬空单脚网。",
+    "3. 电源/地旗标缺位并用蓝色网标/网名代替（U1 附近 x≈1080–1320, y≈265–280；U2 周围 x≈330–625, y≈635–695）：U1 的 3V3/5V_CAN 供电脚只有蓝色字无电源旗，U2.3 VCC 无电源旗、U2.5 VIO 打 5V_CAN 网标短桩、U2.2 GND 打 GND2 网标短桩而不接地旗；全图仅 C1 左有 1 个 3V3 电源旗。",
+    "4. 第三框岛内大量短桩+网标跳接（右侧保护终端区 x≈1530–2030, y≈590–750）：L1 到 J2、J2/L1 到 TVS、JP1 到 R2 均不拉线；串联终端本可画成一条支路，却把 JP1（上排）与 R2（下排偏右）拆开靠 TERM_MID 标签对角拼接，同侧 CANH/CANL 短桩散落多处需肉眼跨区找同名。",
+    "5. 蓝色标签压脚号造成误读（多处）：U1 左侧 CAN_TX 与 3 叠成「CAN_TX3」、CAN_RX 右端压 4 脚号位置（x≈1045–1115, y≈215–245）；U2 的 5V_CAN 叠 3 成「5V_CAN3」（x≈340–400, y≈660）；L1 的 CANH/CANL 贴压 3/4（x≈855–910, y≈605–632）；J2 的 CANH 与 1 叠成「CANH1」（x≈1295–1350, y≈632）。",
+    "6. L1 多余裸脚桩与方框化符号（L1 x≈915–1075, y≈590–655；JP1 x≈1605–1765, y≈585–615）：L1 下方 pin2、pin5 各留带灰点的短裸桩，无导线、无标签、无 NC 标记；L1 无绕组图形，JP1 为空白长条矩形且不见脚号。",
+    "7. 导线网名与冗余网标污染旗标语义（全页电源地线）：J1.3、U1.2、U1.5、D1/D2 接地线等已接地旗的铜线上方仍印蓝色 GND1/GND2 字，C1/U2 供电线上印蓝色 3V3/5V_CAN 字，U2.8—R1 铜线上加全页单次的 S_PD 字样，蓝字与旗标网名同色难辨。",
+    "8. 版面重心与去耦距离欠佳（整页 y≈840–1275 及 C2/C3 处）：下半页近半面积空白而上半框内器件稀疏错列；C2、C3 离 U1 较远，靠长 L 形铜线从信号短桩下方绕行连接 VDD1/VDD2，虽首段直出但增加折线长度。"
+  ],
+  "summary": "这是一张隔离 CAN 接口原理图，分三个框区，位号与值全显。最好是方向与地边界清楚：CAN_TX 经 VIA→VOA 到 TXD_B 进 U2.TXD，U2.RXD 经 RXD_B 走 VIB→VOB 回 CAN_RX，方向未反，GND1/GND2 地旗分开、无跨隔离铜线，标题栏干净。最易误读处：① U2 打单次孤儿标签 CANH_T/CANL_T，L1 进出两侧却同挂 CANH/CANL，既断开主通路又把扼流圈绕组两端短成旁路；② 电源旗仅 C1 旁一个，U1 供电脚只印蓝字，U2 的 GND、VIO 用 GND2、5V_CAN 网标短桩代旗；③ L1—J2、TVS、JP1—R2 全靠短桩标签跳接，蓝字压 3/4/1 脚号，L1 无绕组有裸桩、JP1 无脚号，极易误读，判视觉不合格。"
+}
