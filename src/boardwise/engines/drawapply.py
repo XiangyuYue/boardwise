@@ -6857,6 +6857,65 @@ def _page_segment_holds_end(
     return False
 
 
+def _unnamed_collinear_merge_holds_end(
+    net: str,
+    line: Sequence[tuple[float, float]],
+    spot: tuple[float, float],
+    page_segments: Sequence[tuple[str, tuple[float, float], tuple[float, float], float]],
+) -> bool:
+    """Is an unnamed wire's end held by merged collinear page copper?
+
+    Since ruling A (530D) internal wires land unnamed, so the page holds their
+    copper under ``Net == ""`` and the net-name witness of 534A/573 cannot fire.
+    When the host merges two touching collinear plan wires into one longer
+    segment (pit 32), their planned joint is interior to the merged segment. It
+    answers for `spot` only if a real non-zero page segment carries no foreign
+    net name, passes through `spot`, and is collinear (horizontal or vertical)
+    with a leg of this wire's own polyline over a positive-length overlap that
+    reaches `spot`. Crossings, point-only touches and foreign-named segments do
+    not qualify.
+    """
+    for seg_net, start, stop, length in page_segments:
+        if length <= 0.0:
+            continue
+        if seg_net and seg_net != net:
+            continue
+        if not _near_polyline(spot, (start, stop)):
+            continue
+        for first, second in list(zip(line, line[1:])):
+            if not _near_polyline(spot, (first, second)):
+                continue
+            if math.dist(first, second) <= 1e-6:
+                continue
+            if abs(first[1] - second[1]) <= 1e-6:
+                if (
+                    abs(start[1] - first[1]) > 1e-6
+                    or abs(stop[1] - first[1]) > 1e-6
+                ):
+                    continue
+                leg_a, leg_b = first[0], second[0]
+                seg_a, seg_b = start[0], stop[0]
+                spot_axis = spot[0]
+            elif abs(first[0] - second[0]) <= 1e-6:
+                if (
+                    abs(start[0] - first[0]) > 1e-6
+                    or abs(stop[0] - first[0]) > 1e-6
+                ):
+                    continue
+                leg_a, leg_b = first[1], second[1]
+                seg_a, seg_b = start[1], stop[1]
+                spot_axis = spot[1]
+            else:
+                continue
+            ov_lo = max(min(leg_a, leg_b), min(seg_a, seg_b))
+            ov_hi = min(max(leg_a, leg_b), max(seg_a, seg_b))
+            if ov_hi - ov_lo > PAGE_POINT_PRECISION and (
+                ov_lo - PAGE_POINT_PRECISION <= spot_axis <= ov_hi + PAGE_POINT_PRECISION
+            ):
+                return True
+    return False
+
+
 def _page_flag_lands(
     net: str,
     spot: tuple[float, float],
@@ -6997,7 +7056,14 @@ def _wire_problems(plan: ChangePlan, geometry: Any) -> list[str]:
             # this wire drew and passes through the end. A segment reaching
             # outside that polyline, a vertex somewhere else, or the same net name
             # alone is not this wire's landing and stays reported below.
-            if _page_segment_holds_end(wire.net, named, line, spot, page_segments):
+            held = _page_segment_holds_end(
+                wire.net, named, line, spot, page_segments
+            )
+            if not held and not named:
+                held = _unnamed_collinear_merge_holds_end(
+                    wire.net, line, spot, page_segments
+                )
+            if held:
                 # A flag's anchor end additionally needs the flag itself on the
                 # page, of the same net, at that point: the anchor point existing
                 # as copper says the wire reached it, not that the flag landed.
