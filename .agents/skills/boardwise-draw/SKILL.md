@@ -54,9 +54,7 @@ whenToUse: 提到原理图绘制、画图/落图、PresentationSpec、功能岛/
 
 ## 0-pre. 工程级 `.eprj3` 生成路线与编译链的分工（岳裁默认）
 
-- **新建整份多页原理图工程**：默认官方 CLI 新建独立 `.eprj3` + 离线生成 `.esch2` + 官方 `lceda-pro format validate`
-  （`error=0, warning=0`）+ 宿主 Protel2 逐脚回读 + 原生 PNG 独立视觉三关；具体步骤、同步行为与旗标/标签几何铁律
-  全部在 `docs/draw.md` 的 **Project-file generation route (.eprj3 + offline .esch2)** 小节（唯一操作手册，不在此复制）。
+- **新建整份多页原理图工程**：默认 `.eprj3` 独立工程路线 + 离线 `.esch2` + 官方 `format validate`（须走安全受控通道且岳确认宿主状态，**严禁裸拉 `lceda-pro.exe` 探针**）+ 宿主 Protel2 逐脚回读 + 原生 PNG 独立视觉三关。G02/G03 实测更正：官方 4.1.123 离线 CLI **无 `project create`**，`eprj3gen` 只做后处理/审计、**无离线构件与导线生成器**（禁手写 `.esch2` 记录流）。具体步骤、同步行为与旗标/标签几何铁律以 `docs/draw.md` 对应小节为准。
 - **单页/局部受控编译、回放与守卫改图**：仍走 `profile → boardwise draw preflight → draw compile → draw plan → draw apply`
   链，`boardwise draw preflight` 是前门（图幅读不到就拒、**不默认 A4**），compile/plan 带 `--preflight <报告>`。
 - **本路线最常被漏的几何铁律（摘要，完整细则看 `docs/draw.md`）**：移动旗 `COMPONENT.x/y` 必须同步把 `Name` `ATTR.x/y`
@@ -359,4 +357,5 @@ core 岛里、与反馈件共享网）；`side: "bottom"` 只把反馈岛放到�
   `docs/draw.md`；`--profiles` 必须先在真机上量过，不许拿没量过的 profile 落图。
 - 交付时必须把三关分开报：编译闸读数、逐脚连通读数、视觉自审的逐岛结论；
   缺哪关就说缺哪关，不合并成一句「通过」。
+- **一图一子代理通用作业手册与模板**：通用作业闭环、实测选路表与六节派单合同见 `docs/draw-agent-workflow.md`；5 个通用占位模板在 `docs/draw-agent-templates/`（只含字段结构不含题型答案；流程 `design-intent.json` 不是 `draw compile --intent` 的生产输入）。
 - 责任分工：每张图由唯一责任绘图子代理交提交并对整图负责；主代理统筹、审核证据与独立验收，不画整图或代改；03/C/D 只审不画。阶段一 `draw-gen-s1` 已获岳 2026-12-26 授权由主代理自主派发（G01–G05 不改引擎；引擎缺口按 §6 与 AGENTS.md §0.3 三步单批报批，真机写仍须 R1–R3 与任务书点名授权）。

@@ -131,6 +131,7 @@ boardwise CLI（`boardwise bridge call …`，短命进程）
 重建现场。证据不足只许报"异常待裁"。**假警报与误删同等对待**——都会吓停正确的工作。
 
 **R3 找不到 ≠ 已清**：目标缺失就停下来问，不许自行解释、不许自行替代。
+**R5 进程与 exe 安全（2026-12-26 立创会话退出事故后立）**：严禁子代理用自写 Python/PowerShell 脚本直接拉起 `lceda-pro.exe`（含 `--help`、`format validate`、去 `ELECTRON_RUN_AS_NODE` 直启或 `Start-Process` 重定向探针），严禁对 `lceda-pro` 进程或临时探针树执行 `taskkill /T` 强杀——2026-12-26 12:19:58 此类探针窗口内岳的立创实例（主 PID 48884 及 4 个子进程，同属一个实例）整体优雅退出（见 `docs/verification/draw-gen-s1/INCIDENT-official-exe-gui-exit.md`）。官方通道命令只走受控 `boardwise lceda`（仍须岳授权与正常宿主状态）；查官方 CLI 参数读安装包 `app.js` 静态分发或文档，绝不启动 exe 试参；宿主 GUI 未运行时按 R3 停下问，不自行拉起。
 
 **白名单与禁地**：
 - 可以写：V4 测试工程 `test v4`（`doc.list` 报 `/test v4` 或 `test v4`，比较忽略大小写与前导 `/`）且经任务书/岳点名授权；`test`/`test2` 是 V3 老工程，须显式 `BOARDWISE_WRITE_PROJECTS` 放行。
