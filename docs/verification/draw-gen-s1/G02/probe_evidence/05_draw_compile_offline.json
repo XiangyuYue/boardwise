@@ -1,0 +1,112 @@
+{
+  "schema": "boardwise.g02.drawCompileOffline/1",
+  "contractFromHelp": {
+    "argv": [
+      "draw",
+      "compile",
+      "--help"
+    ],
+    "exit": 0,
+    "required": [
+      "--circuit PATH (CircuitSpec JSON)",
+      "--presentation PATH (PresentationSpec JSON)",
+      "--profiles PATH (SymbolProfile book/list/mapping)"
+    ],
+    "exitScale": "0 at least one candidate / 5 compiler refused or input unreadable",
+    "pageBox": "--page-box 或 --preflight（preflight 只读真实图幅，不默认 A4）",
+    "neverTouchesEditor": "Nothing here touches the editor（--help 原文）"
+  },
+  "runs": [
+    {
+      "label": "mcu_synthetic",
+      "argv": [
+        "draw",
+        "compile",
+        "--circuit",
+        "tests/fixtures/mcu_synthetic/circuit.json",
+        "--presentation",
+        "tests/fixtures/mcu_synthetic/presentation.json",
+        "--profiles",
+        "tests/fixtures/mcu_synthetic/profiles.json",
+        "--out",
+        "<wt>/.tmp_g02_probe/results/compile_mcu_synthetic",
+        "--json",
+        "<wt>/.tmp_g02_probe/results/compile_mcu_synthetic/result.json"
+      ],
+      "exitCode": 0,
+      "wallMs": 17212,
+      "result": {
+        "ok": true,
+        "route": "automatic",
+        "mode": "automatic",
+        "candidateCount": 1,
+        "deliveryOk": false,
+        "deliveryStatus": "unverified",
+        "visualReview": "required",
+        "scope": "single-module",
+        "deliveryBoundary": "compile ok says legal candidates were produced, not that the drawing was accepted; the P44 readings below are diagnostics and the render still has to be read by a person",
+        "p44Statuses": {
+          "P1": "unverified",
+          "P2": "unverified",
+          "P3": "unverified",
+          "P4": "unverified"
+        },
+        "labelFallbacks": []
+      }
+    },
+    {
+      "label": "rc_replay_t0",
+      "argv": [
+        "draw",
+        "compile",
+        "--circuit",
+        "tests/fixtures/rc_replay/inputs/ascii.circuit.json",
+        "--presentation",
+        "tests/fixtures/rc_replay/inputs/t0.presentation.json",
+        "--profiles",
+        "tests/fixtures/rc_replay/inputs/profiles.json",
+        "--out",
+        "<wt>/.tmp_g02_probe/results/compile_rc_replay_t0",
+        "--json",
+        "<wt>/.tmp_g02_probe/results/compile_rc_replay_t0/result.json"
+      ],
+      "exitCode": 0,
+      "wallMs": 2791,
+      "result": {
+        "ok": true,
+        "route": "automatic",
+        "mode": "automatic",
+        "candidateCount": 1,
+        "deliveryOk": false,
+        "deliveryStatus": "unverified",
+        "visualReview": "required",
+        "scope": "single-module",
+        "deliveryBoundary": "compile ok says legal candidates were produced, not that the drawing was accepted; the P44 readings below are diagnostics and the render still has to be read by a person",
+        "p44Statuses": {
+          "P1": "unverified",
+          "P2": "unverified",
+          "P3": "unverified",
+          "P4": "unverified"
+        },
+        "labelFallbacks": []
+      }
+    }
+  ],
+  "jsonDirRefusalBoundary": {
+    "exitCode": 5,
+    "stderrVerbatim": "boardwise draw compile: --json E:\\boardwise\\.tmp_wt\\draw-gen-s1-g02\\.tmp_g02_probe\\results\\compile_mcu_synthetic\\result.json: its directory E:\\boardwise\\.tmp_wt\\draw-gen-s1-g02\\.tmp_g02_probe\\results\\compile_mcu_synthetic does not exist — draw compile does not create output directories; give a path in a directory that exists",
+    "note": "首次两例因未预建 --json 父目录在 0.1s 内 exit 5（draw compile 不自建输出目录）；预建目录后两例均 exit 0。"
+  },
+  "profileSources": {
+    "offlineExistingProfilesListedReadOnly": [
+      "tests/fixtures/mcu_synthetic/profiles.json (13650 B，合成/测试 profile，未校准)",
+      "tests/fixtures/doorlock-group-assembler/profiles.json (20252 B，合成/测试 profile，未校准)",
+      "tests/fixtures/rc_replay/inputs/profiles.json (12981 B，测试 profile，未校准)",
+      "docs/verification/d2-p07-native/inputs/profiles.json (12051 B，历史批输入，本次未核校准凭据)",
+      "docs/verification/parity-isolated-opto-1223/inputs/profiles.json (23063 B，历史批输入，本次未核校准凭据)",
+      "docs/verification/pwr-vcc-profiles-1222/pwr_vcc_measured_profiles.json (7398 B，历史测量 profile，本次未重核校准范围)"
+    ],
+    "v4FactsOutProfiles": "boardwise draw v4-facts --file <.eprj3> --profiles <已有 profile book> --out-profiles <out.json>：--help 实测原文 requires --profiles; does not re-measure text geometry，只用 V4 实例 rotation/mirror 证据增补，不能从无 profile 凭空标定文字锚/几何。",
+    "calibrationRule": ".agents/skills/boardwise-draw/SKILL.md:355 与 docs/draw-development-process.md:181 要求 --profiles 必须在真机量过（sch.component_pins/getAllPins/bboxIds）；借用/继承 profile 须标未校准替身，禁拿替身落真机。"
+  }
+}

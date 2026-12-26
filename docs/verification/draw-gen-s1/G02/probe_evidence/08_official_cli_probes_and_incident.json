@@ -1,0 +1,196 @@
+{
+  "schema": "boardwise.g02.officialCliProbesAndIncident/1",
+  "environmentFacts": {
+    "shellIntegrity": "Medium Mandatory Level（whoami /groups 实测 S-1-16-8192）",
+    "inheritedEnvProblem": "shell 环境继承 DSH 的 ELECTRON_RUN_AS_NODE=1",
+    "officialExe": "D:\\lceda-pro\\lceda-pro.exe（package version 4.1.123.e61f456f；正常 Medium 安装位置）",
+    "appJsDispatchStaticProof": "D:/lceda-pro/resources/app/app.js 静态片段：VW=[\"ELECTRON_RUN_AS_NODE\",\"LCEDA_RUN_AS_NODE\"]；function NTe(t=process.env){return VW.some(e=>!!t[e])}；function JW(t,e=process.env){return t&&!NTe(e)&&!e[CTe]}（CTe='LCEDA_CLI_NO_NODE_MODE'）。因此继承 ELECTRON_RUN_AS_NODE=1 时 lceda-pro.exe 不进入 CLI 分支。WW={ELECTRON_RUN_AS_NODE:'1',LCEDA_RUN_AS_NODE:'1'} 是官方外层 Electron 自己 spawn 内部 cli-node.js 时显式注入的环境（同时注入真实 LCEDA_CLI_CTX）。",
+    "lowIntegrityDocContext": "docs/handoff.md:36 与 MEDIUM-ACCEPTANCE.md 记录 E:\\boardwise 目录带 Low 强制标签，树内 exe 或写 Logs 被拒会导致 stdout 只剩 CRLF；本批未改任何目录 ACL 或完整性标签，未硬绕 Low 报错。"
+  },
+  "probeAttemptsVerbatim": {
+    "attempt1_inheritedEnv_PopenPipe": [
+      {
+        "name": "help",
+        "argv": [
+          "D:\\lceda-pro\\lceda-pro.exe",
+          "--help"
+        ],
+        "error": "TimeoutExpired(['D:\\\\lceda-pro\\\\lceda-pro.exe', '--help'], 20)",
+        "elapsedMs": 20372
+      },
+      {
+        "name": "format_validate_help",
+        "argv": [
+          "D:\\lceda-pro\\lceda-pro.exe",
+          "format",
+          "validate",
+          "--help"
+        ],
+        "error": "TimeoutExpired(['D:\\\\lceda-pro\\\\lceda-pro.exe', 'format', 'validate', '--help'], 20)",
+        "elapsedMs": 20062
+      },
+      {
+        "name": "format_validate_min",
+        "argv": [
+          "D:\\lceda-pro\\lceda-pro.exe",
+          "format",
+          "validate",
+          "--file",
+          "E:\\boardwise\\.tmp_wt\\draw-gen-s1-g02\\.tmp_g02_probe\\official\\min_empty.esch2"
+        ],
+        "error": "TimeoutExpired(['D:\\\\lceda-pro\\\\lceda-pro.exe', 'format', 'validate', '--file', 'E:\\\\boardwise\\\\.tmp_wt\\\\draw-gen-s1-g02\\\\.tmp_g02_probe\\\\official\\\\min_empty.esch2'], 20)",
+        "elapsedMs": 20060
+      }
+    ],
+    "attempt2_cleanEnv_PopenPipe": [
+      {
+        "name": "help_cleanenv",
+        "argv": [
+          "D:\\lceda-pro\\lceda-pro.exe",
+          "--help"
+        ],
+        "exit": 1,
+        "elapsedMs": 14358,
+        "stdoutRepr": "\"\\r\\n\"",
+        "stderrRepr": "\"\""
+      },
+      {
+        "name": "format_help_cleanenv",
+        "argv": [
+          "D:\\lceda-pro\\lceda-pro.exe",
+          "format",
+          "--help"
+        ],
+        "exit": 1,
+        "elapsedMs": 2246,
+        "stdoutRepr": "\"\\r\\n\"",
+        "stderrRepr": "\"\""
+      },
+      {
+        "name": "format_validate_help_cleanenv",
+        "argv": [
+          "D:\\lceda-pro\\lceda-pro.exe",
+          "format",
+          "validate",
+          "--help"
+        ],
+        "exit": 1,
+        "elapsedMs": 1733,
+        "stdoutRepr": "\"\\r\\n\"",
+        "stderrRepr": "\"\""
+      },
+      {
+        "name": "format_validate_min_cleanenv",
+        "argv": [
+          "D:\\lceda-pro\\lceda-pro.exe",
+          "format",
+          "validate",
+          "--file",
+          "E:\\boardwise\\.tmp_wt\\draw-gen-s1-g02\\.tmp_g02_probe\\official\\min_empty.esch2"
+        ],
+        "exit": 1,
+        "elapsedMs": 9271,
+        "stdoutRepr": "\"\\r\\n\"",
+        "stderrRepr": "\"\""
+      }
+    ],
+    "attempt3ScriptNote": "PowerShell run_sp.ps1 中 Remove-Item 掉 ELECTRON_RUN_AS_NODE/LCEDA_RUN_AS_NODE 后用 Start-Process -RedirectStandardOutput/-RedirectStandardError 跑 --help、format validate --file ... --json；三项都在 0.31–0.42s 内落入 timedOut=true 分支（rc=-999），.out/.err 均为 0 字节，疑似 Start-Process 返回对象/WaitForExit 在该 Electron 启动模式下异常或提前退出导致 $done 非 true，本批按任务书『不反复重试』纪律未再做第 4 次官方 exe 调用。"
+  },
+  "officialFormatValidateStatus": {
+    "thisBatchResult": "未完成一次成功的本批 format validate 正向回执（最佳结果为 clean-env exit 1、stdout 仅 CRLF '\\r\\n'；Start-Process 三次 0.3-0.4s 未取到输出）。格式命令确切入口、参数 schema 已从官方包静态核实，离线正向能力等级记为「有历史离线证据未重跑（本批尝试受阻）」。",
+    "historicalOfflineEvidencePath": "docs/verification/ref-calib-1226/metrics/official_format_validate.json",
+    "historicalOfflineEvidenceSummary": {
+      "count": 17,
+      "rcValues": [
+        null
+      ],
+      "okAll": true,
+      "warnings": [
+        1
+      ],
+      "errors": [
+        0
+      ],
+      "sampleFirst2": [
+        {
+          "tag": "ldo__pages_erc",
+          "rc": null,
+          "wallS": 1.042,
+          "ok": true,
+          "summary": {
+            "error": 0,
+            "warning": 1,
+            "info": 1,
+            "byCode": {
+              "COMPANION_MISSING": 1,
+              "REF_UNVERIFIABLE": 1
+            }
+          }
+        },
+        {
+          "tag": "ldo__pages_nodrc",
+          "rc": null,
+          "wallS": 1.041,
+          "ok": true,
+          "summary": {
+            "error": 0,
+            "warning": 1,
+            "info": 1,
+            "byCode": {
+              "COMPANION_MISSING": 1,
+              "REF_UNVERIFIABLE": 1
+            }
+          }
+        }
+      ],
+      "finalPidsInMetric": [
+        7204,
+        12820,
+        36304,
+        37816,
+        48884
+      ],
+      "lcOriginalPidsUnchangedInMetric": true
+    },
+    "historicalOfflineEvidenceExtra": "docs/verification/ref-calib-1226/REPORT.md:12,148 与 decisions/ledger.md:9：17/17 页官方 format validate 为 ok=true, error=0, warning=1（COMPANION_MISSING 缺 CANVAS）+ info=1（REF_UNVERIFIABLE）；严格 0E/0W 未过。ledger.md:9 原文：须用 PowerShell Start-Process 文件重定向（Python Popen 本机超时，已停用）。原样脚本 E:/boardwise/.tmp_ref_calib/run_lc_fmt.ps1 本次只读打开核对，未重跑其对真实工程页的批量循环。",
+    "badgeHistoricalGate": "docs/draw.md:70 记载该路线在 294 业务器件、3 页 A2 徽章工程验证过三关（历史真机/工程证据，本次未重跑）；docs/releases/v0.6.9-rc.2-verification.md:68 记官方 format validate 三页 error=0, warning=0、73/73 期望网成员相等、31/31 NC、294 器件。"
+  },
+  "safetyIncident": {
+    "severity": "high — 岳原 5 个立创 GUI 进程在本批官方 CLI 探针窗口内退出",
+    "originalPidsAndStartTimes": [
+      {
+        "pid": 48884,
+        "role": "main (user-data-dir cache.x64.3)",
+        "creationDate": "2026/12/22 23:06:11"
+      },
+      {
+        "pid": 12820,
+        "role": "crashpad-handler",
+        "creationDate": "2026/12/22 23:06:12"
+      },
+      {
+        "pid": 37816,
+        "role": "gpu-process",
+        "creationDate": "2026/12/22 23:06:12"
+      },
+      {
+        "pid": 7204,
+        "role": "utility network.mojom.NetworkService",
+        "creationDate": "2026/12/22 23:06:12"
+      },
+      {
+        "pid": 36304,
+        "role": "renderer",
+        "creationDate": "2026/12/22 23:06:14"
+      }
+    ],
+    "verifiedAliveAfterAttempt1": "12:17:53 attempt1 结束后运行 Get-CimInstance Win32_Process -Filter \"Name='lceda-pro.exe'\"，上述 5 个 PID 与 CreationDate 全部仍在。",
+    "exitTimeEvidence": "C:\\Users\\xiangyu\\AppData\\Local\\LCEDA-Pro\\cache.x64.3\\window-state.json、DIPS、Local Storage\\leveldb\\003568.log、Session Storage\\000143.log 与 C:\\Users\\xiangyu\\Documents\\LCEDA-Pro\\logs\\warn\\20261226.log 的 LastWriteTime 全部为 2026-12-26 12:19:58。",
+    "windowOfOurCalls": "attempt2（probe_official_cleanenv.py）执行窗口 12:19:31.6–12:19:59.3：help_cleanenv 12:19:31.6–12:19:46（exit 1），format_help_cleanenv 至 12:19:48（exit 1），format_validate_help_cleanenv 至 12:19:50（exit 1），format_validate_min_cleanenv 12:19:50–12:19:59（exit 1）。12:19:58 落在 attempt2 最后一条命令运行窗口内。",
+    "lastHostLogLineAtExit": "[2026-12-26 12:19:58] [ERROR] [APP] [X-LC-ID-0+EOouQpekI5AA==] [folder-watch] chokidar degraded, snapshot takes over E:/LC Project/test V4（表明退出前该实例正在 watch 工程 E:/LC Project/test V4）",
+    "crashCheck": "Get-WinEvent Application 最近 40 分钟无任何 lceda-pro 的 Application Error / Windows Error Reporting / 挂起事件；window-state.json 与存储同时落盘，呈优雅退出形态而非崩溃。",
+    "whatThisBatchDidNotDo": "本批从未向 7204/12820/36304/37816/48884 显式执行 Stop-Process / taskkill / kill（唯一 taskkill /T /F 分支在 attempt2 中 4 次 timedOut=false，从未执行）；attempt3 的 Stop-Process 仅针对 $p.Id，执行时（12:23:59）Get-Process lceda-pro 已为空（finalPids=[]），未命中任何原 5 进程。",
+    "rootCauseAssessment": "确切内部触发链未获直接回执证明（unknown）。已排除：显式杀进程、崩溃/WER。最可能方向：clean-env 下第二个 lceda-pro 实例进入 Electron 主进程初始化后与既有单实例/user-data 锁/本地 server endpoint 交互，触发了原宿主会话关闭；需岳/主代理核查磁盘工程恢复提示与未保存改动。",
+    "postIncidentHandling": "发现后未重启立创 GUI（避免擅自开窗口/触发工程恢复写入/改变岳桌面现场），未做任何 bridge 连接，此后所有探针严格纯离线，当前系统无任何 lceda-pro.exe 进程残留。"
+  }
+}

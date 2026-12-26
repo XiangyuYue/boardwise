@@ -1,0 +1,384 @@
+{
+  "schema": "boardwise.g02.editChangeplanLcedaapply/1",
+  "changePlanSchemaVersion": "ChangePlan 不是带独立 op 类型多态列表的结构；PlanChange.kind 是六选一封闭集合（SUPPORTED_KINDS）。",
+  "supportedKinds": {
+    "line": 142,
+    "values": [
+      "component-value",
+      "add-component",
+      "patch-pin",
+      "insert-subcircuit",
+      "move-block",
+      "draw-module"
+    ],
+    "constants": {
+      "addComponent": "src/boardwise/core/changeplan.py:118",
+      "patchPin": "src/boardwise/core/changeplan.py:121",
+      "insert": "src/boardwise/core/changeplan.py:126"
+    }
+  },
+  "dataclassShapes": {
+    "PlanSource": {
+      "file": "src/boardwise/core/changeplan.py",
+      "line": 245,
+      "fields": [
+        "input_sha256",
+        "project_uuid",
+        "page_uuid",
+        "host_version",
+        "connector_version",
+        "mode",
+        "evidence_schema",
+        "layout_sha256",
+        "coverage_complete",
+        "id_kind"
+      ]
+    },
+    "PlanTarget": {
+      "file": "src/boardwise/core/changeplan.py",
+      "line": 281,
+      "fields": [
+        "designator",
+        "primitive_id",
+        "expected_value",
+        "pin",
+        "anchor",
+        "assigned_designator",
+        "x",
+        "y",
+        "connection",
+        "connection_detail",
+        "anchor_net",
+        "module"
+      ]
+    },
+    "PlanPart": {
+      "file": "src/boardwise/core/changeplan.py",
+      "line": 338,
+      "fields": [
+        "lcsc",
+        "value",
+        "footprint",
+        "designator",
+        "role",
+        "x",
+        "y",
+        "rotation"
+      ]
+    },
+    "PlanConnection": {
+      "file": "src/boardwise/core/changeplan.py",
+      "line": 363,
+      "fields": [
+        "pin",
+        "net",
+        "kind",
+        "detail",
+        "to",
+        "designator",
+        "to_pin"
+      ]
+    },
+    "PlanMove": {
+      "file": "src/boardwise/core/changeplan.py",
+      "line": 395,
+      "fields": [
+        "designator",
+        "primitive_id",
+        "from_at",
+        "from_rotation",
+        "to_at",
+        "move_version",
+        "to_rotation"
+      ]
+    },
+    "PlanWireOp": {
+      "file": "src/boardwise/core/changeplan.py",
+      "line": 424,
+      "fields": [
+        "primitive_id",
+        "kind",
+        "net",
+        "points_before",
+        "points_after"
+      ]
+    },
+    "PlanAttachmentOp": {
+      "file": "src/boardwise/core/changeplan.py",
+      "line": 460,
+      "fields": [
+        "primitive_id",
+        "wire_id",
+        "kind",
+        "net",
+        "action",
+        "from_at",
+        "from_rotation",
+        "to_at",
+        "move_version"
+      ]
+    },
+    "PlanIsland": {
+      "file": "src/boardwise/core/changeplan.py",
+      "line": 499,
+      "fields": [
+        "pin",
+        "mates"
+      ]
+    },
+    "PlanAttachment": {
+      "file": "src/boardwise/core/changeplan.py",
+      "line": 460,
+      "fields": [
+        "primitive_id",
+        "wire_id",
+        "kind",
+        "net",
+        "action",
+        "from_at",
+        "from_rotation",
+        "to_at",
+        "move_version"
+      ]
+    },
+    "PlanDrawPin": {
+      "file": "src/boardwise/core/changeplan.py",
+      "line": 530,
+      "fields": [
+        "number",
+        "dx",
+        "dy"
+      ]
+    },
+    "PlanDrawPart": {
+      "file": "src/boardwise/core/changeplan.py",
+      "line": 548,
+      "fields": [
+        "spec_id",
+        "designator",
+        "prefix",
+        "lcsc",
+        "device_uuid",
+        "library_uuid",
+        "mpn",
+        "value",
+        "value_key",
+        "value_visible",
+        "footprint",
+        "symbol_ref",
+        "symbol_hash",
+        "x",
+        "y",
+        "rotation",
+        "mirror",
+        "pins"
+      ]
+    },
+    "PlanDrawWire": {
+      "file": "src/boardwise/core/changeplan.py",
+      "line": 615,
+      "fields": [
+        "net",
+        "points",
+        "from_pin",
+        "purpose"
+      ]
+    },
+    "PlanAttributeMove": {
+      "file": "src/boardwise/core/changeplan.py",
+      "line": 631,
+      "fields": [
+        "owner_kind",
+        "spec_id",
+        "wire_index",
+        "role",
+        "x",
+        "y",
+        "rotation",
+        "align_mode",
+        "move_version",
+        "value_visible"
+      ]
+    },
+    "PlanDrawFlag": {
+      "file": "src/boardwise/core/changeplan.py",
+      "line": 691,
+      "fields": [
+        "net",
+        "kind",
+        "symbol_ref",
+        "symbol_hash",
+        "x",
+        "y",
+        "rotation",
+        "on_pin"
+      ]
+    },
+    "PlanDrawBaseline": {
+      "file": "src/boardwise/core/changeplan.py",
+      "line": 711,
+      "fields": [
+        "page_uuid",
+        "components",
+        "wire_count",
+        "netflag_count",
+        "netlabel_count",
+        "unnumbered_count",
+        "pin_count",
+        "digest",
+        "findings_read"
+      ]
+    },
+    "PlanChange": {
+      "file": "src/boardwise/core/changeplan.py",
+      "line": 769,
+      "fields": [
+        "kind",
+        "before",
+        "after",
+        "part",
+        "connections",
+        "template",
+        "parts",
+        "baseline_findings",
+        "moves",
+        "wire_ops",
+        "attachment_ops",
+        "islands",
+        "before_net",
+        "after_net",
+        "attachment",
+        "recipe_source",
+        "candidate",
+        "layout_sha256",
+        "circuit_sha256",
+        "presentation_sha256",
+        "profile_hashes",
+        "draw_parts",
+        "draw_wires",
+        "draw_flags",
+        "draw_baseline",
+        "draw_downgrades",
+        "attribute_moves",
+        "draw_notes",
+        "draw_keep_names"
+      ]
+    },
+    "ChangePlan": {
+      "file": "src/boardwise/core/changeplan.py",
+      "line": 221,
+      "fields": []
+    }
+  },
+  "planEnums": {
+    "connectionKinds": {
+      "line": 209,
+      "values": [
+        "label",
+        "power-flag",
+        "wire"
+      ]
+    },
+    "insertConnectionKinds": {
+      "line": 2064,
+      "values": [
+        "power-flag",
+        "wire"
+      ]
+    },
+    "attachmentOpKinds": {
+      "line": 450,
+      "values": [
+        "netflag",
+        "netlabel"
+      ]
+    },
+    "attachmentOpActions": {
+      "line": 451,
+      "values": [
+        "keep",
+        "move-to",
+        "move-with-group"
+      ]
+    },
+    "drawFlagKinds": {
+      "line": 216,
+      "values": [
+        "Ground",
+        "Power"
+      ]
+    }
+  },
+  "noGenericPlaceWireOrPlaceComponentOp": {
+    "conclusion": "ChangePlan 没有 PlanPlaceComponent/PlanAddWire/PlanPlaceFlag/PlanPlaceNetlabel 这类任意新增 op；PlanWireOp 是已有导线的 redraw/delete（默认 kind='redraw'）且受 moveblock 逐脚 netlist identity 约束，PlanAttachmentOp 只动既有 netflag/netlabel 附件的 keep/move-to/move-with-group（700T 内部允许同 net/to/rotation/glyph 唯一替换旗，不是任意加旗）。",
+    "wireOpLine": 424,
+    "attachOpLine": 460
+  },
+  "editPlanWaysIn": {
+    "lines": {
+      "entry": "src/boardwise/cli.py:33023",
+      "docLines": "33028-33039",
+      "workOrderBeforeBridge": "src/boardwise/cli.py:33069",
+      "addComponentBuilder": "src/boardwise/cli.py:35167",
+      "repairableRules": "src/boardwise/cli.py:32801"
+    },
+    "summary": {
+      "componentValue": "--file <.epro2/.enet> --rule <repairable rule> --designator <ref>（唯一纯离线 --file 路径 param-value-mpn-match；只改已有器件值）",
+      "addComponent": "--report <checkup report.json> --lcsc <C号>（rule 默认 decap-required-caps，repairable kind 必须为 add-component，cli.py:35204；落点/位号池/连接全部来自 live 页，需打开编辑器）",
+      "patchPin": "--report <report.json> --pin <n>（rule conn-nc-and-must-connect；修既有位号器件某脚的网连接）",
+      "insertSubcircuit": "--insert rc-lowpass|divider（固定 R+C 或 R1/R2 模板，需显式值与 LCSC；锚点/空位/位号池/基线 findings 全来自 live 页）",
+      "move": "--move --designators ... --dx --dy 或 --move --layout <LayoutPlan> --work-order <v2工作单> --circuit/--presentation/--profiles/--page-box"
+    }
+  },
+  "editPlanOfflineProbe": {
+    "bare": {
+      "exit": 2,
+      "stderr": "boardwise edit plan: nothing to plan from — pass --file (re-run a rule over a snapshot), --report (repair a checkup finding), --insert (a template) or --move (a block delta)\n"
+    },
+    "badWorkOrderBeforeBridge": {
+      "exit": 5,
+      "stderr": "boardwise edit plan: --work-order E:\\boardwise\\.tmp_wt\\draw-gen-s1-g02\\.tmp_g02_probe\\bad_wo.json: schema is 'wrong'; expected 'boardwise.agent-adjusted-move/1' (the document `draw move-propose` writes)\n",
+      "note": "BOARDWISE_NO_AUTO_DAEMON=1 下 exit 5，bridge 未打开"
+    }
+  },
+  "editApply": {
+    "offlineGateLines": "src/boardwise/cli.py:40232-40242",
+    "openCliLine": "src/boardwise/cli.py:40303",
+    "dispatchLines": "src/boardwise/cli.py:40322-40330",
+    "dispatchSummary": "edit apply 分派 add-component / patch-pin / insert-subcircuit / move-block / 其余 _edit_apply_flow；draw-module 走 boardwise draw apply。",
+    "probeAttemptDisclosure": "本批尝试构造最小离线 ChangePlan 探针 edit apply 的 offline-layout 闸，两次在 ChangePlan.load 字段校验阶段先被拒（inputSha256 空 / target.dx None，exit 5），未走到 cli.py:40232 的 offline-layout 拒绝分支；离线拒绝分支按代码证据等级「仅代码存在」记，不冒充探针实测。"
+  },
+  "lcedaApplier": {
+    "file": "src/boardwise/engines/lcedaapply.py",
+    "classLine": 1520,
+    "executePlanLine": 1847,
+    "writeActionsLine": 98,
+    "closedWriteActions": [
+      "sch.place_component",
+      "sch.place_wire",
+      "sch.place_power",
+      "sch.place_netlabel",
+      "sch.doc.save"
+    ],
+    "executeOnlyDrawModule": {
+      "line": 2026,
+      "behavior": "kind != 'draw-module' 抛 LcedaPlanError('UNSUPPORTED_PLAN_KIND')"
+    },
+    "refusesAttributeMoves": {
+      "line": 2035,
+      "behavior": "带 attribute_moves 抛 LcedaApplyNotImplemented('NOT_IMPLEMENTED')"
+    },
+    "refusesValueWrites": {
+      "line": 2053,
+      "behavior": "part.value_key 非空或 value_visible is not True 抛 LcedaApplyNotImplemented"
+    },
+    "baselineSemantics": {
+      "line": 2075,
+      "emptyBaselineReturnsEarly": "src/boardwise/engines/lcedaapply.py:2095",
+      "behavior": "空 baseline（digest/counts 全空）在 2095-2096 直接 return 不做页面 census 比对；非空声明 baseline 读官方 geometry 并经 _project_official_sections 投影后调 drawapply.guard_problems 比对，失败抛 UNVERIFIED_BASELINE。注意 docs/draw-agent-assets.md:187 与 draw-development-process.md:94 写的「只接受空 baseline」与当前 2113-2125 行已支持投影比对非空 baseline 的代码不完全同步。"
+    },
+    "transport": "LcedaApplier.call 用 _argv 调官方 lceda-pro.exe invoke --session <session> --code <封闭JS模板> --timeout <ms>（lcedaapply.py:1572，走官方 invoke 通道，不是 boardwise bridge daemon）",
+    "publicSurface": "只有内部 Python 类/函数，无公开 CLI verb（grep LcedaApplier 仅模块自身与 tests）",
+    "placementOrder": "execute_plan（1847-1989）：parts -> pin readback (component_pins) 核对 dx/dy -> wires -> flags(place_power) -> 可选 labels(place_netlabel) -> 可选 save(save 默认 False)。要求 expected_project_uuid/expected_page_uuid/session/cli_path 显式传入，不自动选择 session/page，不替代逐脚网表与原生渲染验收。"
+  }
+}

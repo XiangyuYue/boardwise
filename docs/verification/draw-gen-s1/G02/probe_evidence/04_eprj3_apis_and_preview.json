@@ -1,0 +1,134 @@
+{
+  "schema": "boardwise.g02.eprj3ApisPreview/1",
+  "publicFunctionsSignatureSource": "src/boardwise/engines/eprj3gen.py 全模块公开函数仅 8 个（inspect 实测）：render_esch2_text, sync_flag_name_attr, audit_grid5, snap_to_grid5, ensure_flag_library_blocks, conservative_text_box, plan_label_placement, audit_esch2_page；无任何 create_project/write_component/place_wire/build_esch2 函数。",
+  "renderEsch2TextContract": {
+    "line": 264,
+    "probeResult": "TypeError: payload does not carry serialized .esch2 text (pass the page as record-stream text, not a record sequence)"
+  },
+  "ensureFlagLibraryBlocks": {
+    "line": 714,
+    "docstring": "Complete the flag SYMBOL/DEVICE documents a page references.\n\n'prefix_docs' are the existing prefix documents (record-stream strings\nor mappings carrying \"text\"/\"records\"); 'flag_blocks' maps a library\nuuid (or (docType, uuid)) to a caller-supplied real library document.\nNo uuid or document is ever invented.  Inputs are not mutated; the new\nlist is returned in \"documents\".  This function does not run the\nofficial \"format validate\"; a cross-project META reference may still\nyield its informational REF_UNVERIFIABLE there.\n",
+    "probeOnEmptyPrefixNoBlocks": {
+      "schema": "boardwise.eprj3FlagLibrary/1",
+      "ok": true,
+      "documents": [],
+      "added": [],
+      "conflicts": [],
+      "missing": [],
+      "issues": [],
+      "notes": [],
+      "summary": {
+        "flags": 0,
+        "requestedBlocks": 0,
+        "added": 0,
+        "alreadyPresent": 0,
+        "conflicts": 0,
+        "missing": 0
+      }
+    },
+    "apiMdBoundary": "ensure_flag_library_blocks(prefix_docs, page, flag_blocks) -> dict`\n\n- `prefix_docs`：已有前缀文档序列，每项为单 `DOCHEAD` 的记录流 `str`，或带 `\"text\"` / `\"records\"` 的 mapping。`flag_blocks`：调用方提供的真实可用库文档映射，键为 `uuid`（或 `\"SYMBOL:<uuid>\"` / `\"DEVICE:<uuid>\"`），值为同样两种文档形态。**模块不生成/猜测任何库 UUID 或文档内容。**\n- 从 `page` 的旗标实例读取引用：每面旗需要其 `SYMBOL` uuid 与（若记录有 `Device` 属性）其 `DEVICE` uuid；按 `(docType, uuid)` 聚合网名与旗 record id。\n- 同 `(docType, uuid)` 在前缀已存在且内容一致（规范化签名：`DOCHEAD` 只比 docType+uuid，其余记录比 type/id/规范 JSON body；忽略信封 `ticket`/`client` 与行序无关信息）→ 不重复添加，计入 `summary.alreadyPresent`。\n- 同 `uuid` 在前缀或前缀内部内容/类型冲突 → `library-block-conflict`（error，列出 uuid、既有/请求类型、网名、旗引用）；不添加冲突块。\n- 调用方未提供某引用块，或所提供文档的 `DOCHEAD` 与请求 `docType/uuid` 不符或不可读 → `missing-library-block`（error，具名列出网名 `nets`、符号/器件引用 `uuid` 与旗 `references`、`reason`）。\n- 返回 `{\"schema\":\"boardwise.eprj3FlagLibrary/1\",\"ok\":bool,\"documents\":[...新列表...],\"added\":[{\"docType\",\"uuid\",\"nets\",\"references\",\"index\"}],\"conflicts\":[issue...],\"missing\":[issue...],\"issues\":[...],\"notes\":[...],\"summary\":{\"flags\",\"requestedBlocks\",\"added\",\"alreadyPresent\",\"conflicts\",\"missing\"}}`。输入列表、字典与文档对象不被原地修改。\n- 官方 `lceda-pro format validate` 对跨工程 `META` 引用可能给 info 级 `REF_UNVERIFIABLE`；本函数只做离线前缀块补齐与冲突/缺失检查，**不冒充跑过官方 validate**，也不把 info 级提示当成本函数错误。\n\n### 4. `conservative_text_box(text, x, y, align=\"LEFT_BOTTOM\", *, rotation=0.0, font_px=None)` 与 `plan_label_placement(requests, *, wires=None, bodies=N"
+  },
+  "planLabelPlacement": {
+    "line": 1196,
+    "docstringLines": "1206-1228",
+    "requestSchemaLines": [
+      1208,
+      1210
+    ],
+    "emptyTextNegativeProbe": {
+      "schema": "boardwise.eprj3LabelPlan/1",
+      "ok": false,
+      "placements": [
+        {
+          "id": "label-0",
+          "text": "",
+          "kind": "stub",
+          "carrier": null,
+          "status": "label-unplaceable",
+          "reason": "empty-label-text",
+          "x": null,
+          "y": null,
+          "align": null,
+          "box": null,
+          "candidateIndex": null
+        }
+      ],
+      "issues": [
+        {
+          "code": "label-unplaceable",
+          "severity": "error",
+          "message": "label label-0: empty-label-text",
+          "objectId": "label-0",
+          "where": "labels[0]",
+          "reason": "empty-label-text"
+        }
+      ],
+      "summary": {
+        "requested": 1,
+        "placed": 0,
+        "unplaceable": 1,
+        "grid": 5,
+        "wires": 0,
+        "bodies": 0,
+        "refdesBoxes": 0
+      }
+    },
+    "validCallProbe": {
+      "ok": true,
+      "result": {
+        "schema": "boardwise.eprj3LabelPlan/1",
+        "ok": true,
+        "placements": [
+          {
+            "id": "label-0",
+            "text": "SIG1",
+            "kind": "stub",
+            "carrier": null,
+            "status": "placed",
+            "x": 200,
+            "y": 305,
+            "align": "RIGHT_BOTTOM",
+            "box": [
+              183.708928,
+              305,
+              200,
+              315
+            ],
+            "candidateIndex": 0,
+            "rejected": []
+          }
+        ],
+        "issues": [],
+        "summary": {
+          "requested": 1,
+          "placed": 1,
+          "unplaceable": 0,
+          "grid": 5,
+          "wires": 0,
+          "bodies": 0,
+          "refdesBoxes": 0
+        }
+      }
+    }
+  },
+  "conservativeTextBox": {
+    "line": 889
+  },
+  "renderSchematicSvg": {
+    "line": 505,
+    "symbolSvgLine": 395,
+    "probes": {
+      "firstSyntheticAttempt": {
+        "ok": false,
+        "error": "ValueError: unresolved source placement or ambiguous sheet frame"
+      },
+      "eprj3SynthFixtureAttempt": {
+        "sourceFile": "tests\\fixtures\\eprj3_synth\\sch\\Schematic1\\P1.esch2",
+        "ok": false,
+        "error": "ValueError: source sheet requires declared Width and Height"
+      },
+      "finalWidthFixtureAttempt": null
+    },
+    "boundary": "离线诊断 SVG 复现，不含标题栏表格与宿主精确样式，不布线也不验证电路（svgpreview.py:508-511），不能充当 Gate 3 原生 PNG。"
+  }
+}
