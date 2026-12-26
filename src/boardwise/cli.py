@@ -17617,6 +17617,327 @@ def _render_draw_plan(report: dict, args: argparse.Namespace) -> int:
     return code
 
 
+def _cmd_draw_plan_agent_proposal(args: argparse.Namespace) -> int:
+    """``draw plan --agent-proposal``: an agent-adjusted proposal -> ``draw-module`` plan.
+
+    Pure offline unless ``--page``/``--project``/``--instance`` binds a live page.  The
+    proposal is proven by ``agentadjusted.plan_agent_adjusted_layout`` (readability
+    gates, rail flags, net policies and S-01 title-block keep-out) and turned into
+    the same ``draw-module`` ChangePlan ``draw apply`` lands via ``drawapply.module_plan``.
+    Exit 0 planned; 5 refused (no plan or layout file is written on refusal); 3 when
+    a live-bound sheet or context cannot reach the daemon.
+    """
+    import asyncio
+    import json as _json
+
+    from .core import pageframe
+    from .core.circuitspec import CircuitSpec
+    from .core.presentationspec import PresentationSpec
+    from .engines import agentadjusted, drawapply, islandlayout
+
+    notes: list[str] = []
+
+    def refuse(
+        code: int, reason: str, message: str, *,
+        write_json: bool = False, agent_summary: dict | None = None,
+    ) -> int:
+        print(f"boardwise draw plan: {message}", file=sys.stderr)
+        if write_json and getattr(args, "json_path", None):
+            summary = {
+                "command": "plan",
+                "ok": False,
+                "outcome": "refused",
+                "reason": reason,
+                "exitCode": code,
+                "module": "",
+                "candidate": 0,
+                "plan": None,
+                "live": {},
+                "poolSource": "",
+                "notes": list(notes),
+                "final": "",
+            }
+            if agent_summary is not None:
+                summary["agentProposal"] = agent_summary
+            Path(args.json_path).write_text(
+                _json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+        return code
+
+    if not getattr(args, "agent_proposal", None):
+        return refuse(
+            5, "conflicting_arguments",
+            "--out-layout is only valid together with --agent-proposal; nothing was written",
+        )
+    if getattr(args, "layout", None):
+        return refuse(
+            5, "conflicting_arguments",
+            "--agent-proposal and --layout are mutually exclusive: --layout preflights "
+            "a saved compiled PageLayoutPlan, whereas --agent-proposal plans an "
+            "agent-adjusted proposal directly; nothing was written",
+        )
+    if getattr(args, "candidate", 0) != 0:
+        return refuse(
+            5, "conflicting_arguments",
+            f"--agent-proposal does not use compiled candidates, so --candidate must "
+            f"remain 0 (got {args.candidate}); nothing was written",
+        )
+
+    try:
+        circuit = CircuitSpec.load(args.circuit)
+        presentation = PresentationSpec.load(args.presentation)
+        profiles = drawapply.load_library(args.profiles)
+        proposal = _json.loads(Path(args.agent_proposal).read_text(encoding="utf-8"))
+        lcsc = _draw_pairs(args.lcsc, "--lcsc")
+        values = _draw_pairs(args.value, "--value")
+    except (OSError, ValueError, _DrawInputError) as exc:
+        msg = str(exc)
+        return refuse(
+            5, "invalid_input", msg, write_json=True,
+            agent_summary={
+                "ok": False, "refusalReason": "invalid_input",
+                "problems": [msg], "adjustments": [],
+            },
+        )
+    if not isinstance(proposal, dict):
+        msg = (
+            f"--agent-proposal {args.agent_proposal} must hold a JSON object, "
+            f"got {type(proposal).__name__}"
+        )
+        return refuse(
+            5, "invalid_agent_proposal", msg, write_json=True,
+            agent_summary={
+                "ok": False, "refusalReason": "invalid_agent_proposal",
+                "problems": [msg], "adjustments": [],
+            },
+        )
+
+    try:
+        page_box, sheet_attrs, evidence = _draw_sheet_evidence(args, command="draw plan")
+    except _DrawInputError as exc:
+        return refuse(5, "invalid_sheet", str(exc))
+    if evidence is not None:
+        notes.append(_draw_evidence_note(evidence))
+
+    bound_live = bool(args.page or args.project or args.instance)
+    live_context: dict | None = None
+    if bound_live:
+        seen: dict = {}
+        box, attrs, why, live_code = _draw_live_page_box(args, seen=seen)
+        if box is None:
+            return refuse(
+                live_code or 5, "live_sheet_unreadable",
+                "the bound live page's sheet could not be read: " + str(why),
+            )
+        if (
+            evidence is not None and seen.get("pageUuid")
+            and str(seen["pageUuid"]) != evidence["pageUuid"]
+        ):
+            return refuse(
+                5, "page-size-mismatch",
+                f"--preflight {evidence['path']} proves the sheet of page "
+                f"{evidence['pageUuid']}, but this run is bound to page {seen['pageUuid']}",
+            )
+        if page_box is not None and not _draw_same_box(page_box, box):
+            return refuse(
+                5, "page-size-mismatch",
+                f"the stated sheet ({','.join(f'{v:g}' for v in page_box)}) is not the "
+                f"bound page's live sheet ({','.join(f'{v:g}' for v in box)}); "
+                "refusing (page-size-mismatch) before planning",
+            )
+        page_box = box
+        sheet_attrs = attrs
+        notes.append(
+            "S-01: the sheet was read off the live page — "
+            f"box {','.join(f'{v:g}' for v in box)}, "
+            f"Title Block {attrs.get('Title Block') or 'unstated'}"
+        )
+
+    # S-01: the reservation the planner clears is the same rectangle `draw apply`
+    # reads back off the plan notes (`pageframe.keep_out_note` +
+    # `islandlayout.ISLAND_PAGE_KIND`), in the exact spelling of the page path.
+    keepouts: tuple = ()
+    plan_s01_notes: list[str] = []
+    if page_box is not None:
+        block_notes: list[str] = []
+        title_keepouts = tuple(_draw_title_block_keepout(page_box, sheet_attrs, block_notes))
+        notes.extend(block_notes)
+        has_no_block = bool(sheet_attrs) and str(
+            sheet_attrs.get("Title Block", "") or ""
+        ).strip() == pageframe.NO_TITLE_BLOCK
+        if title_keepouts or has_no_block:
+            keepouts = title_keepouts
+            plan_s01_notes.append(islandlayout.ISLAND_PAGE_KIND)
+            if title_keepouts:
+                plan_s01_notes.append(pageframe.keep_out_note(
+                    page_box, title_keepouts,
+                    **(dict(zip(("position", "assumed"),
+                                pageframe.corner_from_sheet_attrs(sheet_attrs)))
+                       if sheet_attrs else {}),
+                ))
+            else:
+                plan_s01_notes.append(pageframe.keep_out_note(page_box, None))
+        else:
+            notes.append(
+                "S-01: no title-block keep-out rectangle could be derived for "
+                f"page_box {tuple(page_box)}"
+            )
+    else:
+        notes.append(
+            "S-01: pure offline agent-adjusted plan with no --page-box / preflight "
+            "sheet and no live page, so no sheet title block exists to reserve"
+        )
+
+    if bound_live:
+        BridgeClient, BridgeError, port, token = _open_cli(args)
+
+        async def live_run():
+            try:
+                client = await BridgeClient.open(
+                    _bridge_uri(port), token, "cli", client="boardwise-cli"
+                )
+            except (OSError, BridgeError) as exc:
+                print(
+                    f"boardwise draw plan: daemon not reachable on 127.0.0.1:{port} ({exc})",
+                    file=sys.stderr,
+                )
+                return None
+            try:
+                async def call(action, params, purpose):
+                    try:
+                        return await client.call(action, params, **_edit_target_kwargs(args))
+                    except BridgeError as exc:
+                        notes.append(f"{action} failed ([{getattr(exc, 'code', '')}] {exc})")
+                        return None
+
+                return await _draw_live_context(client, args, call, notes)
+            finally:
+                await client.close()
+
+        live_context = asyncio.run(live_run())
+        if live_context is None:
+            return 3
+
+    try:
+        result = agentadjusted.plan_agent_adjusted_layout(
+            proposal, circuit, presentation, profiles,
+            page_box=page_box,
+            keepouts=keepouts,
+            baseline_geometry=live_context.get("geometry") if live_context else None,
+            search_radius=80.0,
+        )
+    except agentadjusted.AgentAdjustedLayoutError as exc:
+        msg = str(exc)
+        return refuse(
+            5, "invalid_agent_proposal", msg, write_json=True,
+            agent_summary={
+                "ok": False, "refusalReason": "invalid_agent_proposal",
+                "problems": [msg], "adjustments": [],
+            },
+        )
+
+    if not result.ok:
+        reason = result.refusal_reason or "agent_adjusted_refused"
+        agent_summary = {
+            "ok": False,
+            "refusalReason": reason,
+            "problems": list(result.problems[:20]),
+            "adjustments": list(result.adjustments),
+        }
+        detail = "; ".join(str(p) for p in result.problems[:5]) or "no detail"
+        return refuse(
+            5, reason,
+            f"agent-adjusted planner refused the proposal ({reason}): {detail}; "
+            "nothing was written",
+            write_json=True, agent_summary=agent_summary,
+        )
+
+    pool = list(live_context.get("pool") or []) if live_context else []
+    baseline = live_context.get("census") if live_context else None
+    baseline_findings = list(live_context.get("findings") or []) if live_context else []
+
+    plan_notes: list[str] = [
+        f"the layout is an agent-adjusted proposal {result.layout.geometry_sha256()[:12]}… "
+        "(route=agent-adjusted, planned by agentadjusted.plan_agent_adjusted_layout)",
+        "agent-adjusted adjustments: "
+        + ("; ".join(str(a) for a in result.adjustments) if result.adjustments else "none"),
+        *plan_s01_notes,
+    ]
+    if evidence is not None:
+        plan_notes.append(_draw_evidence_note(evidence))
+    plan_notes.extend(str(n) for n in result.notes[:10])
+
+    try:
+        plan = drawapply.module_plan(
+            result.layout, circuit, presentation, profiles,
+            candidate_index=0,
+            lcsc_by_part=lcsc,
+            values_by_part=values,
+            pool=pool,
+            baseline=baseline,
+            baseline_findings=baseline_findings,
+            notes=plan_notes,
+            label_stubs=True,
+            page_box=page_box,
+            keep_names=bool(getattr(args, "keep_names", False)),
+        )
+    except drawapply.DrawPlanError as exc:
+        return refuse(
+            5, "cannot_build_plan", str(exc), write_json=True,
+            agent_summary={
+                "ok": True, "route": "agent-adjusted",
+                "layoutSha256": result.layout.geometry_sha256(),
+                "adjustments": list(result.adjustments),
+                "notes": list(result.notes[:10]),
+            },
+        )
+
+    try:
+        if args.out_path:
+            plan.dump(args.out_path)
+        if args.out_layout:
+            result.layout.dump(args.out_layout)
+    except (OSError, ValueError) as exc:
+        return refuse(5, "cannot_write_output", f"cannot write output file: {exc}")
+
+    report: dict = {
+        "command": "plan",
+        "ok": True,
+        "outcome": "planned",
+        "reason": "",
+        "exitCode": 0,
+        "module": plan.target.module,
+        "candidate": 0,
+        "plan": plan.to_jsonable(),
+        "live": (
+            {
+                "pageUuid": live_context.get("pageUuid"),
+                "pageSource": live_context.get("pageSource"),
+                "projectUuid": live_context.get("projectUuid"),
+                "poolSize": len(live_context.get("pool") or []),
+                "findings": len(live_context.get("findings") or []),
+            }
+            if live_context else {}
+        ),
+        "poolSource": (live_context.get("poolSource") or "") if live_context else "",
+        "notes": notes,
+        "final": (
+            f"{len(plan.change.draw_parts)} part(s), {len(plan.change.draw_wires)} "
+            f"wire(s), {len(plan.change.draw_flags)} flag(s); route=agent-adjusted; "
+            "land with draw apply"
+        ),
+        "agentProposal": {
+            "ok": True,
+            "route": "agent-adjusted",
+            "layoutSha256": result.layout.geometry_sha256(),
+            "adjustments": list(result.adjustments),
+            "notes": list(result.notes[:10]),
+        },
+    }
+    if not args.out_path:
+        print(_json.dumps(plan.to_jsonable(), ensure_ascii=False, indent=2))
+    return _render_draw_plan(report, args)
+
 def _cmd_draw_plan(args: argparse.Namespace) -> int:
     """``draw plan``: one compiled candidate -> the ChangePlan a human authorises.
 
@@ -17646,6 +17967,8 @@ def _cmd_draw_plan(args: argparse.Namespace) -> int:
     except _DrawInputError as exc:
         print(f"boardwise draw plan: {exc}", file=sys.stderr)
         return 5
+    if getattr(args, "agent_proposal", None) or getattr(args, "out_layout", None):
+        return _cmd_draw_plan_agent_proposal(args)
     if getattr(args, "layout", None) or _draw_is_page(args):
         _warn_page_intent(args, "draw plan")
         return _cmd_draw_plan_page(args)
@@ -35808,6 +36131,15 @@ def _cmd_edit_preview(args: argparse.Namespace) -> int:
     except ChangePlanError as exc:
         print(f"boardwise edit preview: {exc}", file=sys.stderr)
         return 5
+    from .core.changeplan import DRAW_MODULE_KIND
+    if plan.change.kind == DRAW_MODULE_KIND:
+        print(
+            "boardwise edit preview: draw-module plans are landed with "
+            "'boardwise draw apply <plan> --page <uuid>', not edit preview; "
+            "nothing was opened, previewed or written",
+            file=sys.stderr,
+        )
+        return 5
     insert = plan.change.kind == INSERT_SUBCIRCUIT_KIND
     if plan.change.kind == MOVE_BLOCK_KIND and not args.file:
         return _preview_move(plan, None, None, "", args)
@@ -40220,6 +40552,15 @@ def _cmd_edit_apply(args: argparse.Namespace) -> int:
         plan = ChangePlan.load(args.plan)
     except ChangePlanError as exc:
         print(f"boardwise edit apply: {exc}", file=sys.stderr)
+        return 5
+    from .core.changeplan import DRAW_MODULE_KIND
+    if plan.change.kind == DRAW_MODULE_KIND:
+        print(
+            "boardwise edit apply: draw-module plans are landed with "
+            "'boardwise draw apply <plan> --page <uuid>', not edit apply; "
+            "nothing was opened, read from the editor or written",
+            file=sys.stderr,
+        )
         return 5
 
     # The offline gate, before any proof reader and before `_open_cli`: a plan
