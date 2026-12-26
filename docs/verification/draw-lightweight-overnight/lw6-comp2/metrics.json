@@ -1,0 +1,358 @@
+{
+  "task": "LW6-COMP2",
+  "base_sha": "9aed12e4d5bac27a0da99cf8cc9a1c085173855a",
+  "drawcompiler_numstat": {
+    "insertions": 18,
+    "deletions": 96,
+    "net_deleted": 78
+  },
+  "docs_draw_md_numstat": "4\t0\tdocs/draw.md",
+  "cli_cases": {
+    "ascii_t0": {
+      "before": {
+        "rc": 0,
+        "timed_out": false,
+        "ok": true,
+        "n_candidates": 3,
+        "seconds": 5.227,
+        "reasons": [],
+        "json_keys": [
+          "candidates",
+          "categories",
+          "command",
+          "delivery",
+          "failureRounds",
+          "failures",
+          "labelFallbacks",
+          "mode",
+          "notes",
+          "ok",
+          "previews",
+          "provenance",
+          "rejected",
+          "route"
+        ],
+        "stdout_tail": "ment(s), flags GND=4, VIN=2; counts cannot prove a functional group\n  P44-P2 unverified: flag clusters — flags GND=4, VIN=2, 1 labelled net(s); counts cannot prove co-membership\n  P44-P3 unverified: 9 segment(s), path 470, direct 470, max excess 0 (VIN segment 0); a necessary detour is not a gratuitous one\n  P44-P4 unverified: origin span [255, 110] over 5 part(s); diagnostic, not a threshold\n  wrote E:\\boardwise\\.tmp_wt\\lw6_comp2\\.tmp_lw6c\\runs\\before\\ascii_t0\\cand1.svg\n  wrote E:\\boardwise\\.tmp_wt\\lw6_comp2\\.tmp_lw6c\\runs\\before\\ascii_t0\\cand1.layout.json\n  wrote E:\\boardwise\\.tmp_wt\\lw6_comp2\\.tmp_lw6c\\runs\\before\\ascii_t0\\cand2.svg\n  wrote E:\\boardwise\\.tmp_wt\\lw6_comp2\\.tmp_lw6c\\runs\\before\\ascii_t0\\cand2.layout.json\n  wrote E:\\boardwise\\.tmp_wt\\lw6_comp2\\.tmp_lw6c\\runs\\before\\ascii_t0\\cand3.svg\n  wrote E:\\boardwise\\.tmp_wt\\lw6_comp2\\.tmp_lw6c\\runs\\before\\ascii_t0\\cand3.layout.json\n",
+        "stderr_tail": ""
+      },
+      "after": {
+        "rc": 0,
+        "timed_out": false,
+        "ok": true,
+        "n_candidates": 3,
+        "seconds": 3.107,
+        "reasons": [],
+        "json_keys": [
+          "candidates",
+          "categories",
+          "command",
+          "delivery",
+          "failureRounds",
+          "failures",
+          "labelFallbacks",
+          "mode",
+          "notes",
+          "ok",
+          "previews",
+          "provenance",
+          "rejected",
+          "route"
+        ],
+        "stdout_tail": " 9 segment(s), flags GND=4, VIN=2; counts cannot prove a functional group\n  P44-P2 unverified: flag clusters — flags GND=4, VIN=2, 1 labelled net(s); counts cannot prove co-membership\n  P44-P3 unverified: 9 segment(s), path 470, direct 470, max excess 0 (VIN segment 0); a necessary detour is not a gratuitous one\n  P44-P4 unverified: origin span [255, 110] over 5 part(s); diagnostic, not a threshold\n  wrote E:\\boardwise\\.tmp_wt\\lw6_comp2\\.tmp_lw6c\\runs\\after\\ascii_t0\\cand1.svg\n  wrote E:\\boardwise\\.tmp_wt\\lw6_comp2\\.tmp_lw6c\\runs\\after\\ascii_t0\\cand1.layout.json\n  wrote E:\\boardwise\\.tmp_wt\\lw6_comp2\\.tmp_lw6c\\runs\\after\\ascii_t0\\cand2.svg\n  wrote E:\\boardwise\\.tmp_wt\\lw6_comp2\\.tmp_lw6c\\runs\\after\\ascii_t0\\cand2.layout.json\n  wrote E:\\boardwise\\.tmp_wt\\lw6_comp2\\.tmp_lw6c\\runs\\after\\ascii_t0\\cand3.svg\n  wrote E:\\boardwise\\.tmp_wt\\lw6_comp2\\.tmp_lw6c\\runs\\after\\ascii_t0\\cand3.layout.json\n",
+        "stderr_tail": ""
+      }
+    },
+    "out_t3": {
+      "before": {
+        "rc": 0,
+        "timed_out": false,
+        "ok": true,
+        "n_candidates": 2,
+        "seconds": 5.731,
+        "reasons": [],
+        "json_keys": [
+          "candidates",
+          "categories",
+          "command",
+          "delivery",
+          "failureRounds",
+          "failures",
+          "labelFallbacks",
+          "mode",
+          "notes",
+          "ok",
+          "previews",
+          "provenance",
+          "rejected",
+          "route"
+        ],
+        "stdout_tail": "very: UNVERIFIED — route automatic, visual review required (single-module candidate 0; compile ok is not an acceptance)\n  P44-P1 unverified: host-pin groups — 5 part(s), 10 segment(s), flags GND=4, VIN=2; counts cannot prove a functional group\n  P44-P2 unverified: flag clusters — flags GND=4, VIN=2, 2 labelled net(s); counts cannot prove co-membership\n  P44-P3 unverified: 10 segment(s), path 230, direct 230, max excess 0 (VIN segment 0); a necessary detour is not a gratuitous one\n  P44-P4 unverified: origin span [255, 90] over 5 part(s); diagnostic, not a threshold\n  wrote E:\\boardwise\\.tmp_wt\\lw6_comp2\\.tmp_lw6c\\runs\\before\\out_t3\\cand1.svg\n  wrote E:\\boardwise\\.tmp_wt\\lw6_comp2\\.tmp_lw6c\\runs\\before\\out_t3\\cand1.layout.json\n  wrote E:\\boardwise\\.tmp_wt\\lw6_comp2\\.tmp_lw6c\\runs\\before\\out_t3\\cand2.svg\n  wrote E:\\boardwise\\.tmp_wt\\lw6_comp2\\.tmp_lw6c\\runs\\before\\out_t3\\cand2.layout.json\n",
+        "stderr_tail": ""
+      },
+      "after": {
+        "rc": 0,
+        "timed_out": false,
+        "ok": true,
+        "n_candidates": 2,
+        "seconds": 2.414,
+        "reasons": [],
+        "json_keys": [
+          "candidates",
+          "categories",
+          "command",
+          "delivery",
+          "failureRounds",
+          "failures",
+          "labelFallbacks",
+          "mode",
+          "notes",
+          "ok",
+          "previews",
+          "provenance",
+          "rejected",
+          "route"
+        ],
+        "stdout_tail": "delivery: UNVERIFIED — route automatic, visual review required (single-module candidate 0; compile ok is not an acceptance)\n  P44-P1 unverified: host-pin groups — 5 part(s), 10 segment(s), flags GND=4, VIN=2; counts cannot prove a functional group\n  P44-P2 unverified: flag clusters — flags GND=4, VIN=2, 2 labelled net(s); counts cannot prove co-membership\n  P44-P3 unverified: 10 segment(s), path 230, direct 230, max excess 0 (VIN segment 0); a necessary detour is not a gratuitous one\n  P44-P4 unverified: origin span [255, 90] over 5 part(s); diagnostic, not a threshold\n  wrote E:\\boardwise\\.tmp_wt\\lw6_comp2\\.tmp_lw6c\\runs\\after\\out_t3\\cand1.svg\n  wrote E:\\boardwise\\.tmp_wt\\lw6_comp2\\.tmp_lw6c\\runs\\after\\out_t3\\cand1.layout.json\n  wrote E:\\boardwise\\.tmp_wt\\lw6_comp2\\.tmp_lw6c\\runs\\after\\out_t3\\cand2.svg\n  wrote E:\\boardwise\\.tmp_wt\\lw6_comp2\\.tmp_lw6c\\runs\\after\\out_t3\\cand2.layout.json\n",
+        "stderr_tail": ""
+      }
+    },
+    "ascii_t2a": {
+      "before": {
+        "rc": 0,
+        "timed_out": false,
+        "ok": true,
+        "n_candidates": 1,
+        "seconds": 4.853,
+        "reasons": [],
+        "json_keys": [
+          "candidates",
+          "categories",
+          "command",
+          "delivery",
+          "failureRounds",
+          "failures",
+          "labelFallbacks",
+          "mode",
+          "notes",
+          "ok",
+          "previews",
+          "provenance",
+          "rejected",
+          "route"
+        ],
+        "stdout_tail": "legal candidate(s) from 6 variant(s) built; the gate was the independent readability checker, and the ranking compares its layers without summing them\n  delivery: UNVERIFIED — route automatic, visual review required (single-module candidate 0; compile ok is not an acceptance)\n  P44-P1 unverified: host-pin groups — 5 part(s), 10 segment(s), flags GND=4, VIN=2; counts cannot prove a functional group\n  P44-P2 unverified: flag clusters — flags GND=4, VIN=2, 2 labelled net(s); counts cannot prove co-membership\n  P44-P3 unverified: 10 segment(s), path 285, direct 285, max excess 0 (VIN segment 0); a necessary detour is not a gratuitous one\n  P44-P4 unverified: origin span [255, 140] over 5 part(s); diagnostic, not a threshold\n  wrote E:\\boardwise\\.tmp_wt\\lw6_comp2\\.tmp_lw6c\\runs\\before\\ascii_t2a\\cand1.svg\n  wrote E:\\boardwise\\.tmp_wt\\lw6_comp2\\.tmp_lw6c\\runs\\before\\ascii_t2a\\cand1.layout.json\n",
+        "stderr_tail": ""
+      },
+      "after": {
+        "rc": 0,
+        "timed_out": false,
+        "ok": true,
+        "n_candidates": 1,
+        "seconds": 2.496,
+        "reasons": [],
+        "json_keys": [
+          "candidates",
+          "categories",
+          "command",
+          "delivery",
+          "failureRounds",
+          "failures",
+          "labelFallbacks",
+          "mode",
+          "notes",
+          "ok",
+          "previews",
+          "provenance",
+          "rejected",
+          "route"
+        ],
+        "stdout_tail": "1 legal candidate(s) from 6 variant(s) built; the gate was the independent readability checker, and the ranking compares its layers without summing them\n  delivery: UNVERIFIED — route automatic, visual review required (single-module candidate 0; compile ok is not an acceptance)\n  P44-P1 unverified: host-pin groups — 5 part(s), 10 segment(s), flags GND=4, VIN=2; counts cannot prove a functional group\n  P44-P2 unverified: flag clusters — flags GND=4, VIN=2, 2 labelled net(s); counts cannot prove co-membership\n  P44-P3 unverified: 10 segment(s), path 285, direct 285, max excess 0 (VIN segment 0); a necessary detour is not a gratuitous one\n  P44-P4 unverified: origin span [255, 140] over 5 part(s); diagnostic, not a threshold\n  wrote E:\\boardwise\\.tmp_wt\\lw6_comp2\\.tmp_lw6c\\runs\\after\\ascii_t2a\\cand1.svg\n  wrote E:\\boardwise\\.tmp_wt\\lw6_comp2\\.tmp_lw6c\\runs\\after\\ascii_t2a\\cand1.layout.json\n",
+        "stderr_tail": ""
+      }
+    },
+    "neg_ascii_t3": {
+      "before": {
+        "rc": 5,
+        "timed_out": false,
+        "ok": false,
+        "n_candidates": 0,
+        "seconds": 3.197,
+        "reasons": [
+          "facts-missing:None:PresentationSpec.localLabelObligations names 'OUT', which the circuit does not declare"
+        ],
+        "json_keys": [
+          "candidates",
+          "categories",
+          "command",
+          "failureRounds",
+          "failures",
+          "labelFallbacks",
+          "notes",
+          "ok",
+          "previews",
+          "recovery",
+          "rejected"
+        ],
+        "stdout_tail": "boardwise draw compile: 0 candidate(s), 1 failure(s), 0 variant(s) rejected\n  failures (053 §四's four categories):\n    [facts-missing] PresentationSpec.localLabelObligations names 'OUT', which the circuit does not declare — try: fix the net id — the exception names a net the drawing has, and a name for nothing excepts nothing\n  note: boardwise-drawcompiler/1: lattice 5 units; spacing ladder 1x, 1.5x, 2.2x\nnext: no automatic candidate — check the input against the failures above, then let the user choose the guarded manual adjustment (agent-adjusted: boardwise edit plan --move); reuse an existing empty page; never retry blindly, batch-create pages, delete a page unconfirmed or run an unguarded executor\n",
+        "stderr_tail": "boardwise draw compile: nothing legal came out — the categories above say why, and 053 §五's refusal cases are refusals on purpose\n"
+      },
+      "after": {
+        "rc": 5,
+        "timed_out": false,
+        "ok": false,
+        "n_candidates": 0,
+        "seconds": 1.167,
+        "reasons": [
+          "facts-missing:None:PresentationSpec.localLabelObligations names 'OUT', which the circuit does not declare"
+        ],
+        "json_keys": [
+          "candidates",
+          "categories",
+          "command",
+          "failureRounds",
+          "failures",
+          "labelFallbacks",
+          "notes",
+          "ok",
+          "previews",
+          "recovery",
+          "rejected"
+        ],
+        "stdout_tail": "boardwise draw compile: 0 candidate(s), 1 failure(s), 0 variant(s) rejected\n  failures (053 §四's four categories):\n    [facts-missing] PresentationSpec.localLabelObligations names 'OUT', which the circuit does not declare — try: fix the net id — the exception names a net the drawing has, and a name for nothing excepts nothing\n  note: boardwise-drawcompiler/1: lattice 5 units; spacing ladder 1x, 1.5x, 2.2x\nnext: no automatic candidate — check the input against the failures above, then let the user choose the guarded manual adjustment (agent-adjusted: boardwise edit plan --move); reuse an existing empty page; never retry blindly, batch-create pages, delete a page unconfirmed or run an unguarded executor\n",
+        "stderr_tail": "boardwise draw compile: nothing legal came out — the categories above say why, and 053 §五's refusal cases are refusals on purpose\n"
+      }
+    },
+    "dev02_p3": {
+      "before": {
+        "rc": 5,
+        "timed_out": false,
+        "ok": false,
+        "n_candidates": 0,
+        "seconds": 5.562,
+        "reasons": [
+          "layout-unsat:modules[can_phy]:module 'can_phy' (grammar 'mixed-island') could not be drawn: net 'GND2' cluster 3/3 near (-40, 5) is a rail drawn as a wire and every power flag on it must be stated (069 sec.7), "
+        ],
+        "json_keys": [
+          "categories",
+          "command",
+          "document",
+          "failures",
+          "moduleFailureRounds",
+          "moduleLabelFallbacks",
+          "modules",
+          "notes",
+          "ok",
+          "pages",
+          "previews",
+          "recovery",
+          "rejected"
+        ],
+        "stdout_tail": " inset is the measured default 10\n  note: title block: the page states no `Title Block Position`, so the measured corner '3' was assumed\n  note: S-01: reserving the sheet's title block (460.0, 10.0, 1160.0, 190.0) as a keep-out for the page (derived from the stated sheet box by core.pageframe; the block is the sheet symbol's own table, anchored to the sheet corner)\n  note: S-01 plan keep-out: page box (0, 0, 1170, 825), title block (460, 10, 1160, 190); corner 3 (assumed / position not read at compile time), fits yes — the sheet's own table is a keep-out, so the packing was told to clear it\nnext: no automatic candidate — check the input against the failures above, then let the user choose the guarded manual adjustment (agent-adjusted: boardwise edit plan --move); reuse an existing empty page; never retry blindly, batch-create pages, delete a page unconfirmed or run an unguarded executor\n",
+        "stderr_tail": "boardwise draw compile: no legal page came out — the categories above say why, each naming the module, the lock or the keep-out it is about\n"
+      },
+      "after": {
+        "rc": 5,
+        "timed_out": false,
+        "ok": false,
+        "n_candidates": 0,
+        "seconds": 3.708,
+        "reasons": [
+          "layout-unsat:modules[can_phy]:module 'can_phy' (grammar 'mixed-island') could not be drawn: net 'GND2' cluster 3/3 near (-40, 5) is a rail drawn as a wire and every power flag on it must be stated (069 sec.7), "
+        ],
+        "json_keys": [
+          "categories",
+          "command",
+          "document",
+          "failures",
+          "moduleFailureRounds",
+          "moduleLabelFallbacks",
+          "modules",
+          "notes",
+          "ok",
+          "pages",
+          "previews",
+          "recovery",
+          "rejected"
+        ],
+        "stdout_tail": " inset is the measured default 10\n  note: title block: the page states no `Title Block Position`, so the measured corner '3' was assumed\n  note: S-01: reserving the sheet's title block (460.0, 10.0, 1160.0, 190.0) as a keep-out for the page (derived from the stated sheet box by core.pageframe; the block is the sheet symbol's own table, anchored to the sheet corner)\n  note: S-01 plan keep-out: page box (0, 0, 1170, 825), title block (460, 10, 1160, 190); corner 3 (assumed / position not read at compile time), fits yes — the sheet's own table is a keep-out, so the packing was told to clear it\nnext: no automatic candidate — check the input against the failures above, then let the user choose the guarded manual adjustment (agent-adjusted: boardwise edit plan --move); reuse an existing empty page; never retry blindly, batch-create pages, delete a page unconfirmed or run an unguarded executor\n",
+        "stderr_tail": "boardwise draw compile: no legal page came out — the categories above say why, each naming the module, the lock or the keep-out it is about\n"
+      }
+    }
+  },
+  "multi_island_compile": {
+    "flyback_uc3845": {
+      "after": {
+        "label": "after",
+        "stem": "flyback_uc3845",
+        "effective_islands": 5,
+        "seconds": 0.678,
+        "soft_floor_calls": 0,
+        "error": null,
+        "ok": true,
+        "ranked": 1,
+        "rejected": 0,
+        "soft_floor_rejections": 0,
+        "top_reasons": []
+      },
+      "before": {
+        "label": "before",
+        "stem": "flyback_uc3845",
+        "effective_islands": 5,
+        "seconds": 1.749,
+        "soft_floor_calls": 1,
+        "error": null,
+        "ok": true,
+        "ranked": 1,
+        "rejected": 0,
+        "soft_floor_rejections": 0,
+        "top_reasons": []
+      }
+    },
+    "ch340_serial": {
+      "after": {
+        "label": "after",
+        "stem": "ch340_serial",
+        "effective_islands": 1,
+        "seconds": 0.869,
+        "soft_floor_calls": 0,
+        "error": null,
+        "ok": true,
+        "ranked": 1,
+        "rejected": 5,
+        "soft_floor_rejections": 0,
+        "top_reasons": [
+          "the relation left-of(C1, U1) is not honoured by the shape of U1's own symbol — the pin the branch hangs off, U1.1 on net GND, sits at (40, 35), which is not to ",
+          "the relation near(C1, U1) is not honoured by the placement this variant chose (no lock is involved) — U1 and C1 are not where the relation asks: measured (-400,",
+          "the relation near(C1, U1) is not honoured by the placement this variant chose (no lock is involved) — U1 and C1 are not where the relation asks: measured (400, "
+        ]
+      },
+      "before": {
+        "label": "before",
+        "stem": "ch340_serial",
+        "effective_islands": 1,
+        "seconds": 0.726,
+        "soft_floor_calls": 0,
+        "error": null,
+        "ok": true,
+        "ranked": 1,
+        "rejected": 5,
+        "soft_floor_rejections": 0,
+        "top_reasons": [
+          "the relation left-of(C1, U1) is not honoured by the shape of U1's own symbol — the pin the branch hangs off, U1.1 on net GND, sits at (40, 35), which is not to ",
+          "the relation near(C1, U1) is not honoured by the placement this variant chose (no lock is involved) — U1 and C1 are not where the relation asks: measured (-400,",
+          "the relation near(C1, U1) is not honoured by the placement this variant chose (no lock is involved) — U1 and C1 are not where the relation asks: measured (400, "
+        ]
+      }
+    }
+  },
+  "test_doc_claims": {
+    "exit_code": 0,
+    "tail_lines": [
+      "[quick-091c7a7cef] pytest  E:\\boardwise\\.venv\\Scripts\\python.exe -m pytest -p tools.release_check -q -n 0 --rootdir=E:\\boardwise\\.tmp_wt\\lw6_comp2 --confcutdir=E:\\boardwise\\.tmp_wt\\lw6_comp2 --basetemp=.tmp_pt_release_14e5bbe4a50a tests/test_doc_claims.py",
+      ".....................................................................ss. [ 58%]",
+      "...................................................                      [100%]",
+      "121 passed, 2 skipped in 4.77s",
+      "L0 quick passed  5.8s  E:\\boardwise\\.tmp_wt\\lw6_comp2\\.tmp_release_checks\\v0.6.9-rc.3\\quick-091c7a7cef\\result.json"
+    ]
+  }
+}
