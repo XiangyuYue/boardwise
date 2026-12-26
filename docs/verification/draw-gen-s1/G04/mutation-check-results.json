@@ -1,0 +1,36 @@
+{
+  "schema": "boardwise.g04MutationCheck/1",
+  "method": "shutil.copy2/cp-equivalent backup to main-repo gitignored .tmp_draw-gen-s1-g04/backup/, restore via byte copy + SHA-256 verification (no git checkout)",
+  "originalSha256": {
+    "docs\\draw-agent-templates\\design-intent.template.json": "4a0eb1409143073cba242e072b492a58cf7f832afeb251a0914cd316ef90a699",
+    "docs\\draw-agent-workflow.md": "1db0e9460d769f7fda9df86fafbc3bcf47a3d1561340d41476090b97850d78d3"
+  },
+  "restoredSha256ExactMatch": {
+    "design-intent.template.json": true,
+    "draw-agent-workflow.md": true
+  },
+  "mutations": [
+    {
+      "id": "M1-remove-explicit_nc",
+      "expectedRed": true,
+      "observedExitCode": 1,
+      "failedCheckNames": [
+        "design-intent-required-keys"
+      ],
+      "stdoutHead": "{\n  \"ok\": false,\n  \"failed\": [\n    {\n      \"name\": \"design-intent-required-keys\",\n      \"ok\": false,\n      \"detail\": {\n        \"missing\": [\n          \"explicit_nc\"\n        ]\n      }\n    }\n  ],\n  \"totalChecks\": 21,\n  \"lockRunSnippet\": \"def cmd_lock_run(args: argparse.Namespace) -> int:\\n    repo = Path(args.repo).resolve()\\n    if not _LOCK_NAME_RE.match(args.name):\\n        print(json.dumps({\\\"ok\\\": False, \\\"error\\\": f\\\"锁名非法：{args.name!r}\\\"}, ensure_ascii=False))\\n        return 2\\n    cmd = list(args.command)\\n    if cmd and cmd[0] == \\\"--\\\":\\n        cmd = cmd[1:]\\n    if not cmd:\\n        print(json.dumps({\\\"ok\\\": False, \\\"error\\\": \\\"lock-run 需要在 -- 后给出要执行的命令\\\"}, ensure_ascii=False))\\n        return 2\\n    try:\\n        _authorize_named_lock(repo, \"\n}",
+      "stderrHead": ""
+    },
+    {
+      "id": "M2-inject-unknown-cli-flag",
+      "expectedRed": true,
+      "observedExitCode": 1,
+      "failedCheckNames": [
+        "sop-command-lines-flags-verified"
+      ],
+      "stdoutHead": "{\n  \"ok\": false,\n  \"failed\": [\n    {\n      \"name\": \"sop-command-lines-flags-verified\",\n      \"ok\": false,\n      \"detail\": {\n        \"checkedCommands\": 55,\n        \"failures\": [\n          {\n            \"line\": 383,\n            \"cmd\": \"boardwise draw compile --circuit <circuit.json> --presentation <presentation.json> --profiles <profiles.json> --prefligh\",\n            \"matchedHelp\": \"boardwise draw compile\",\n            \"unknownFlags\": [\n              \"--definitely-bogus-flag-g04\"\n            ]\n          }\n        ]\n      }\n    }\n  ],\n  \"totalChecks\": 21,\n  \"lockRunSnippet\": \"def cmd_lock_run(args: argparse.Namespace) -> int:\\n    repo = Path(args.repo).resolve()\\n    if not _LOCK_NAME_RE.match(args.name):\\n        print(json.dumps({\\\"ok\\\": False, \\\"error\\\": f\\\"锁名非法：{args.name!r}\\\"}, ensure_ascii=False))\\n        return 2\\n    cmd = list(args.command)\\n    if cmd and cmd[0] == \\\"--\\\":\\n        cmd = cmd[1:]\\n    if not cmd:\\n        print(json.dumps({\\\"ok\\\": False, \\\"error\\\": \\\"lock-run 需要在 -- 后给出要执行的命令\\\"}, ensure_ascii=False))\\n        return 2\\n    try:\\n        _authorize_named_lock(repo, \"\n}",
+      "stderrHead": ""
+    }
+  ],
+  "afterRestoreSelfCheckExitCode": 0,
+  "afterRestoreFailedChecks": []
+}

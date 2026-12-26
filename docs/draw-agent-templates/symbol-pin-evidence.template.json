@@ -1,0 +1,128 @@
+{
+  "schema": "boardwise.symbolPinEvidence/1",
+  "_templateGuide": {
+    "purpose": "01 阶段器件选型、库符号绑定、封装与逐脚极性/脚序资料证据表。与 design-intent.json 配套冻结，两者文件 SHA-256 均记入 01 submission。",
+    "coreRule": "库符号 designator（如 U?/T?）或库 ic 标志只反映符号命名习惯，不能作为核心件判据；isCoreByFunction 由电路功能主链决定。",
+    "polarityRule": "所有脚功能、极性、脚序必须引用 datasheet 页码/表号或官方符号 PIN 记录，禁止背通用脚号公式（例如不同二端符号的脚 1 可能是 A 也可能是 K）。",
+    "networkRule": "默认禁联网、禁 lib pull/web；只用本地官方库缓存、已有 datasheet 与任务书明确允许的资料。"
+  },
+  "designIntentFile": "design-intent.json",
+  "sources": {
+    "networkAllowedByTaskbook": false,
+    "networkAuthorizationEvidence": "<若任务书明确授权联网拉库，在此写授权原文与范围；否则保持 false，禁 lib pull>",
+    "datasheets": [
+      {
+        "id": "DS-001",
+        "mpn": "<MPN>",
+        "pathOrOfficialId": "<datasheet 本地路径或官方文档编号>",
+        "sha256": "<本地文件 SHA-256 或 null>",
+        "revisionOrDate": "<版本或日期>",
+        "pagesUsed": [
+          "<页码>"
+        ]
+      }
+    ],
+    "librarySnapshots": [
+      {
+        "kind": "official-local-cache|elibz|host-library-search",
+        "pathOrSource": "<本地库路径或离线查询来源>",
+        "sha256OrVersion": "<哈希或版本>",
+        "queriedOffline": true
+      }
+    ]
+  },
+  "parts": [
+    {
+      "ref": "<REF>",
+      "value": "<标称值/规格>",
+      "mpn": "<MPN>",
+      "lcsc": "<LCSC C 号或 null>",
+      "deviceUuid": "<官方库 deviceUuid 或 null>",
+      "libraryUuid": "<libraryUuid 或 null>",
+      "symbolRef": "<symbolRef>",
+      "symbolPinSourceMethod": "<官方库符号 PIN 记录 / 本地缓存 .elibz 解析 / 宿主放置后 sch.component_pins 回读>",
+      "package": "<封装名>",
+      "footprint": "<footprint 名>",
+      "packageVariantChecked": false,
+      "packageVariantNote": "<核对同 MPN 不同封装脚位变体；焊盘尺寸/land pattern 核对出处>",
+      "libraryDesignatorPrefixObserved": "<如 U?、T?，仅观察记录>",
+      "libraryIcFlagObserved": null,
+      "isCoreByFunction": false,
+      "coreDecisionReason": "<按主功率/信号链与能量/信号处理功能说明为何是或不是核心，不引用位号首字母>",
+      "datasheetEvidence": {
+        "documentId": "DS-001",
+        "pinTablePages": [
+          "<页码>"
+        ],
+        "pinoutFigureOrTable": "<封装脚位图/引脚功能表编号>",
+        "typicalApplicationPage": "<典型应用/参考电路页码（仅作功能参考，开放题允许等价设计）>"
+      },
+      "pins": [
+        {
+          "pinNumber": "<脚号字符串，按符号原样>",
+          "symbolPinName": "<符号 PIN 名称>",
+          "symbolPinIdOrUuid": "<符号内 PIN 标识>",
+          "datasheetPinFunction": "<datasheet 引脚功能描述>",
+          "polarityOrRole": "<极性/方向/域归属：如 K/A、阳极/阴极、G/D/S 与体二极管、光耦输入侧或输出侧、绕组号与同名端、运放正负电源/失调/补偿/输出、连接器脚序>",
+          "pinStateClass": "in-net",
+          "pinStateClassEnum": [
+            "in-net",
+            "explicit-nc",
+            "unmentioned",
+            "known-slice-outside"
+          ],
+          "intendedNet": "<pinStateClass=in-net 时填目标网名，否则 null>",
+          "explicitNcBasis": "<pinStateClass=explicit-nc 时必填 datasheet NC 或允许悬空依据及页码；其余情况为 null>",
+          "unmentionedDisclosure": "<pinStateClass=unmentioned 时说明为何题面/源未规定且保持悬空；其余为 null>",
+          "symbolRawRotationYUp": null,
+          "symbolRawOffset": null,
+          "evidencePageOrPinRecord": "<datasheet 页码 + 符号 PIN 记录出处>"
+        }
+      ],
+      "categoryChecks": {
+        "diodeOrLedKA": "<二极管/LED/桥堆：K/A 或阳极/阴极与符号脚号对应依据；不适用填 N/A>",
+        "mosGdsAndBodyDiode": "<MOS：G/D/S 脚号、沟道类型、体二极管方向与衬底/散热脚；不适用填 N/A>",
+        "optoInputVsOutputSide": "<光耦：输入侧脚与输出侧脚分组、隔离域归属，严禁两侧混地；不适用填 N/A>",
+        "transformerWindingsAndDots": "<变压器/耦合电感：绕组编号、各绕组脚号、同名端标记与极性、隔离域；不适用填 N/A>",
+        "opampSupplyOffsetCompPins": "<运放/比较器/IC：正负供电脚、失调/补偿/使能/裸焊盘 EP 等附加脚处理依据；不适用填 N/A>",
+        "connectorPinOrder": "<连接器：1 脚位置、脚序递增方向、防呆/屏蔽壳脚处理；不适用填 N/A>"
+      },
+      "multiUnit": {
+        "unitCount": 1,
+        "thisUnitNumber": 1,
+        "powerAndGroundUnitAssignment": "<多单元符号公共电源脚归属哪个单元/公共单元，依据 datasheet 与库符号；单单元填 single-unit>"
+      },
+      "profileBinding": {
+        "profileFile": "<profiles.json 路径或 null>",
+        "calibrationStatus": "offline-unverified-text",
+        "posesNeededForDrawing": [
+          {
+            "rotation": 0,
+            "mirror": false
+          }
+        ],
+        "offlineDraftMethod": "<from_parsed_symbol|unit_profiles_from_parsed_symbol|elibz symbol_profile|null>",
+        "offlineDraftKnownLimits": "from_parsed_symbol 离线推导 texts 为空、不暴露宿主文字锚；rot90/270 宿主会重锚文字，落真机前必须实测",
+        "hostCalibrationPlan": "<计划用 sch.component_pins/getAllPins + sch.geometry bboxIds 在授权活页量哪些姿态的脚尖与 Designator/Value 锚>",
+        "hostMeasuredEvidencePath": "<真机校准回执路径；未测填 null>",
+        "allowedForLiveLanding": false
+      },
+      "unverifiedOrOpenIssues": [
+        "<未核实项；有未核实项不得进入落图，非关键已按工程惯例处理的转 assumptions，关键的转 needs_user_decision>"
+      ]
+    }
+  ],
+  "pinConflictScan": {
+    "method": "<如何扫描源网表/期望脚表与符号脚功能冲突（如 NC 脚被强接、供电脚短接到地、跨域脚互连）>",
+    "conflictsFound": [
+      {
+        "ref": "<REF>",
+        "pin": "<PIN>",
+        "description": "<冲突描述>",
+        "disposition": "needs_user_decision",
+        "linkedQuestionId": "Q-001"
+      }
+    ],
+    "ruleNote": "指定复现题发现源设计疑点只登记 needs_user_decision，不擅改源网表；开放设计在冻结前修正自己的拓扑草稿并写明依据。"
+  }
+}

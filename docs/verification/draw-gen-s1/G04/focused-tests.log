@@ -1,0 +1,14 @@
+G04 focused tests raw log
+startedAt: 2026-12-26T13:10:48.234759
+endedAt: 2026-12-26T13:11:31.482984
+command: E:/boardwise/.venv/Scripts/python.exe tools/swarm_task.py run-tests --repo E:\boardwise\.tmp_wt\draw-gen-s1-g04 --mode focused --timeout-seconds 600 tests/test_doc_claims.py tests/test_agent_governance.py tests/test_repo_hygiene.py
+exitCode: 0
+=== STDOUT ===
+[focused-43baa1c39e] pytest  E:\boardwise\.venv\Scripts\python.exe -m pytest -p tools.release_check -q -n 0 --rootdir=E:\boardwise\.tmp_wt\draw-gen-s1-g04 --confcutdir=E:\boardwise\.tmp_wt\draw-gen-s1-g04 --basetemp=.tmp_pt_release_2a723c6cf081 tests/test_doc_claims.py
+.....................................................................ss. [ 48%]
+........................................................................ [ 96%]
+......                                                                   [100%]
+148 passed, 2 skipped in 40.93s
+L1 focused passed  42.25s  E:\boardwise\.tmp_wt\draw-gen-s1-g04\.tmp_release_checks\v0.6.9-rc.3\focused-43baa1c39e\result.json
+
+=== STDERR ===
