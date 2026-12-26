@@ -6928,6 +6928,47 @@ def _page_flag_lands(
     return False
 
 
+def _collinear_union_length(polylines: list[list[tuple[float, float]]]) -> float:
+    """Union length of orthogonal legs across planned polylines.
+
+    The host merges touching and collinearly overlapping unnamed wires into one
+    union of copper (pit 32).  Summing polyline legs double-counts the overlap;
+    merging intervals per horizontal/vertical line matches the host's copper.
+    """
+    h_map: dict[float, list[tuple[float, float]]] = {}
+    v_map: dict[float, list[tuple[float, float]]] = {}
+    extra = 0.0
+    for pts in polylines:
+        for a, b in zip(pts, pts[1:]):
+            ax, ay = float(a[0]), float(a[1])
+            bx, by = float(b[0]), float(b[1])
+            if abs(ax - bx) + abs(ay - by) <= 1e-9:
+                continue
+            if abs(ay - by) <= PAGE_POINT_PRECISION:
+                h_map.setdefault(round((ay + by) / 2.0, 2), []).append(
+                    (min(ax, bx), max(ax, bx))
+                )
+            elif abs(ax - bx) <= PAGE_POINT_PRECISION:
+                v_map.setdefault(round((ax + bx) / 2.0, 2), []).append(
+                    (min(ay, by), max(ay, by))
+                )
+            else:
+                extra += abs(ax - bx) + abs(ay - by)
+    total = 0.0
+    for coord_map in (h_map, v_map):
+        for intervals in coord_map.values():
+            intervals.sort(key=lambda item: item[0])
+            cur_lo, cur_hi = intervals[0]
+            for lo, hi in intervals[1:]:
+                if lo <= cur_hi + PAGE_POINT_PRECISION:
+                    cur_hi = max(cur_hi, hi)
+                else:
+                    total += cur_hi - cur_lo
+                    cur_lo, cur_hi = lo, hi
+            total += cur_hi - cur_lo
+    return total + extra
+
+
 def _wire_problems(plan: ChangePlan, geometry: Any) -> list[str]:
     """Each planned wire's own endpoints, under the net it belongs to.
 
@@ -7095,7 +7136,6 @@ def _wire_problems(plan: ChangePlan, geometry: Any) -> list[str]:
         if named:
             planned_length[wire.net] = planned_length.get(wire.net, 0.0) + length
         else:
-            unnamed_length += length
             if wire.net:
                 unnamed_nets.add(wire.net)
             unnamed_wires.append(
@@ -7144,6 +7184,7 @@ def _wire_problems(plan: ChangePlan, geometry: Any) -> list[str]:
             and all(_near_polyline(point, (start, end)) for point in line)
         )
         page_unnamed_length += min(max(inside, covering), planned)
+    unnamed_length = _collinear_union_length([row[0] for row in unnamed_wires])
     if unnamed_length and page_unnamed_length + HALF_GRID < unnamed_length:
         problems.append(
             f"the plan draws {unnamed_length:g} units of unnamed wire (nets "

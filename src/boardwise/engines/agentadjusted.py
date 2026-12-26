@@ -2921,9 +2921,11 @@ class _AlContext:
 
     def text_boxes(self, extra_texts=(), extra_labels=(), extra_symbols=(), extra_info=(), extra_segments=()):
         cache_key = (
-            len(self.texts), len(self.labels), len(self.power_symbols), len(self.segments), len(self.flag_info),
-            sum(len(s.points) for s in self.segments),
-            tuple(float(l.x) for l in self.labels), tuple(float(l.y) for l in self.labels),
+            tuple((t.part_id, tuple(t.bbox), t.text) for t in self.texts),
+            tuple((l.net, float(l.x), float(l.y), tuple(l.bbox) if getattr(l, "bbox", None) is not None else None) for l in self.labels),
+            tuple((s.net, float(s.x), float(s.y), float(s.rotation)) for s in self.power_symbols),
+            tuple((s.net, tuple(tuple(pt) for pt in s.points)) for s in self.segments),
+            tuple((i[0], tuple(i[2]) if i[2] is not None else None, tuple(i[3]) if i[3] is not None else None) for i in self.flag_info),
         )
         if not (extra_texts or extra_labels or extra_symbols or extra_info or extra_segments):
             hit = getattr(self, "_tbox_cache", None)
@@ -3010,7 +3012,10 @@ class _AlContext:
                 if _al_one_statement(na, ta, nb, tb):
                     continue
                 if oa and oa == ob and (".pin[" in na or ".pin[" in nb):
-                    problems.append(f"pin text {na} overlaps {nb} of {oa}")
+                    # Same-part pin text and own rows are host-printed at fixed symbol
+                    # offsets; defer to the terminal gate's 532 pin-text-press policy
+                    # rather than poisoning incremental commits globally.
+                    continue
                 else:
                     problems.append(f"text {na} {ba} overlaps {nb} {bb}")
         extents = self.extents(extra_symbols, extra_info)
@@ -3032,10 +3037,14 @@ class _AlContext:
                 if sb[0] > box[2] or sb[2] < box[0] or sb[1] > box[3] or sb[3] < box[1]:
                     continue
                 hit = max(
-                    [_al_clip_chord(seg.points[k], seg.points[k + 1], box, inset=_AL_TOL) for k in range(len(seg.points) - 1)],
+                    [
+                        _al_clip_chord(seg.points[k], seg.points[k + 1], box, inset=0.0)
+                        for k in range(len(seg.points) - 1)
+                        if _al_clip_chord(seg.points[k], seg.points[k + 1], box, inset=_AL_TOL) > _AL_TOL
+                    ],
                     default=0.0,
                 )
-                if hit >= 10.0 - _AL_TOL:
+                if hit >= textmetrics.TEXT_WIRE_PENETRATION - 1e-9:
                     problems.append(f"wire {sidx} (net {seg.net}) crosses text {name} {box} for {hit:.1f}")
         all_symbols = list(self.power_symbols) + list(extra_symbols)
         all_info = list(self.flag_info) + list(extra_info)
@@ -4244,6 +4253,27 @@ def _al_sanitize_evidence(chk, hard_texts, note_texts):
     )
 
 
+def _al_gate_violations_split(chk) -> tuple[list, list]:
+    """532 single-module gate policy: tolerate only capped host pin-text-press."""
+    if chk is None:
+        return [], []
+    from .drawcompiler import ISLAND_GATE_TOLERATED_LIMITS
+
+    violations = list(chk.hard_violations)
+    cap = int(dict(ISLAND_GATE_TOLERATED_LIMITS)[_al_rd.KIND_PIN_TEXT_PRESSED])
+    refusing, tolerated = [], []
+    for item in violations:
+        if item.kind == _al_rd.KIND_PIN_TEXT_PRESSED and any(
+            _al_rd.is_host_printed_row(str(name)) for name in (item.objects or ())
+        ):
+            tolerated.append(item)
+        else:
+            refusing.append(item)
+    if len(tolerated) > cap:
+        return list(violations), []
+    return refusing, tolerated
+
+
 def _al_build_layout(ctx, circuit, presentation, profiles, notes, page_box, keepouts):
     parts = []
     for g in sorted(ctx.part_geoms, key=lambda item: item["part_id"]):
@@ -4266,7 +4296,12 @@ def _al_build_layout(ctx, circuit, presentation, profiles, notes, page_box, keep
     chk = None
     try:
         chk = _al_rd.check(layout, circuit, presentation, dict(profiles), page_box=page_box, keepouts=keepouts)
-        hard = [v.render() for v in chk.hard_violations]
+        refusing, tolerated = _al_gate_violations_split(chk)
+        hard = [v.render() for v in refusing]
+        if tolerated:
+            tolerated_notes = [f"tolerated: {v.render()}" for v in tolerated]
+            layout.notes = list(layout.notes) + tolerated_notes
+            all_notes = list(all_notes) + tolerated_notes
     except Exception as exc:
         hard = [f"readability.check raised {type(exc).__name__}: {exc}"]
     layout.evidence = _al_sanitize_evidence(chk, hard, all_notes)
@@ -4419,7 +4454,7 @@ def plan_agent_adjusted_layout(
             leaked = sorted(rail_nets & set(_al_label_wire_nets(plan)))
             if leaked:
                 rail_label_leak = f"rail net(s) {leaked} appeared on label wires (S-16)"
-        hard_list = [v.render() for v in chk.hard_violations] if chk is not None else list(layout.evidence.hard_violations)
+        hard_list = [v.render() for v in _al_gate_violations_split(chk)[0]] if chk is not None else list(layout.evidence.hard_violations)
         if chk is not None and not hard_list and not np_probs and plan is not None and not mp_err and not rail_label_leak:
             return AgentAdjustedLayoutResult(
                 ok=True, layout=layout, problems=[], adjustments=adjustments,

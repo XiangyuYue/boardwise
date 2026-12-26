@@ -260,3 +260,160 @@ def test_wire_problems_host_segment_pairs_do_not_bridge_air_gap():
     l_plan = _wire_plan(l_wire)
     odd_path = _wire_geometry([0, 0, 30, 0, 30, 30])
     assert drawapply._wire_problems(l_plan, odd_path) == []
+
+
+def test_wire_problems_planned_collinear_overlap_uses_union_not_double_count():
+    w1 = PlanDrawWire(net="SIG", points=[(0, 0), (20, 0)], purpose="")
+    w2 = PlanDrawWire(net="SIG", points=[(10, 0), (30, 0)], purpose="")
+    plan = _wire_plan(w1, w2)
+
+    # Host merges the two overlapping planned wires (union 30, raw sum 40) into 30 units.
+    merged_copper = _wire_geometry([0, 0, 30, 0])
+    assert drawapply._wire_problems(plan, merged_copper) == []
+
+    # Negative control: page only holds 20 units (10 units of copper genuinely missing).
+    short_copper = _wire_geometry([0, 0, 20, 0])
+    problems = drawapply._wire_problems(plan, short_copper)
+    assert problems
+    assert any("a segment did not land" in p for p in problems), problems
+
+
+def test_gate_violations_split_only_tolerates_capped_host_pin_text_press():
+    hv_cls = readability.HardViolation
+
+    def pin_press(i):
+        return hv_cls(
+            kind=readability.KIND_PIN_TEXT_PRESSED,
+            objects=(f"parts[L1].pinNumber[{i}]", "texts[0]"),
+            evidence="host pin row pressed",
+        )
+
+    # (a) One host-printed pin-text-press is tolerated.
+    one = pin_press(4)
+    refusing, tolerated = agentadjusted._al_gate_violations_split(
+        types.SimpleNamespace(hard_violations=[one])
+    )
+    assert refusing == []
+    assert tolerated == [one]
+
+    # (b) Cap is 3: four host pin-text-press items all refuse together.
+    four = [pin_press(i) for i in range(4)]
+    refusing, tolerated = agentadjusted._al_gate_violations_split(
+        types.SimpleNamespace(hard_violations=four)
+    )
+    assert len(refusing) == 4
+    assert tolerated == []
+
+    # (c) pin-text-press without a host-printed row name is refused.
+    non_host = hv_cls(
+        kind=readability.KIND_PIN_TEXT_PRESSED,
+        objects=("labels[0]", "labels[1]"),
+        evidence="no host row",
+    )
+    refusing, tolerated = agentadjusted._al_gate_violations_split(
+        types.SimpleNamespace(hard_violations=[non_host])
+    )
+    assert refusing == [non_host]
+    assert tolerated == []
+
+    # (d) text-on-wire and text-overlap stay hard-refused even with host row names.
+    tow = hv_cls(
+        kind=readability.KIND_TEXT_ON_WIRE,
+        objects=("texts[0]", "segments[0]"),
+        evidence="wire through text",
+    )
+    tov = hv_cls(
+        kind=readability.KIND_TEXT_OVERLAP,
+        objects=("texts[0]", "powerSymbols[0] name"),
+        evidence="text overlap",
+    )
+    refusing, tolerated = agentadjusted._al_gate_violations_split(
+        types.SimpleNamespace(hard_violations=[pin_press(1), tow, tov])
+    )
+    assert refusing == [tow, tov]
+    assert tolerated == [pin_press(1)]
+
+
+def test_text_consistency_ignores_own_part_pin_overlap_but_flags_foreign_pin_overlap():
+    own_boxes = [
+        ("texts[0]", (0.0, 0.0, 30.0, 10.0), "L1", "51uH"),
+        ("parts[L1].pin[4]", (20.0, 8.0, 24.0, 18.0), "L1", "4"),
+    ]
+    ctx = types.SimpleNamespace(
+        text_boxes=lambda *args, **kwargs: (own_boxes, []),
+        extents=lambda *args, **kwargs: [],
+        power_symbols=[],
+        flag_info=[],
+        presentation=types.SimpleNamespace(text_placement=""),
+    )
+    assert agentadjusted._AlContext.text_consistency_problems(ctx) == []
+
+    foreign_boxes = [
+        own_boxes[0],
+        ("parts[L1].pin[4]", (20.0, 8.0, 24.0, 18.0), "OTHER_PART", "4"),
+    ]
+    ctx_foreign = types.SimpleNamespace(
+        text_boxes=lambda *args, **kwargs: (foreign_boxes, []),
+        extents=lambda *args, **kwargs: [],
+        power_symbols=[],
+        flag_info=[],
+        presentation=types.SimpleNamespace(text_placement=""),
+    )
+    foreign_problems = agentadjusted._AlContext.text_consistency_problems(ctx_foreign)
+    assert foreign_problems, "foreign text overlapping L1 pin text must still be refused"
+
+
+def test_text_boxes_cache_invalidates_on_position_change():
+    calls = []
+    moved = {"x": 0.0}
+
+    def fake_compute(*args):
+        calls.append(1)
+        x = moved["x"]
+        return [("powerSymbols[0]", (x, 0.0, x + 10.0, 10.0), "powerSymbols[0]", "3V3")], []
+
+    ctx = types.SimpleNamespace(
+        texts=[],
+        labels=[],
+        power_symbols=[types.SimpleNamespace(net="3V3", x=0.0, y=0.0, rotation=0.0)],
+        segments=[types.SimpleNamespace(net="3V3", points=[(0.0, 0.0), (10.0, 0.0)])],
+        flag_info=[("3V3", (0.0, 0.0), (0.0, 0.0, 10.0, 10.0), None)],
+        _compute_text_boxes=fake_compute,
+    )
+    b1, _ = agentadjusted._AlContext.text_boxes(ctx)
+    b2, _ = agentadjusted._AlContext.text_boxes(ctx)
+    assert b2 == b1 and len(calls) == 1
+
+    # Same list lengths and point counts, different coordinates: must not hit stale cache.
+    ctx.power_symbols[0] = types.SimpleNamespace(net="3V3", x=20.0, y=0.0, rotation=0.0)
+    moved["x"] = 20.0
+    b3, _ = agentadjusted._AlContext.text_boxes(ctx)
+    assert len(calls) == 2
+    assert b3[0][1][0] == 20.0
+
+
+def test_text_consistency_wire_crossing_ten_unit_box_matches_readability_threshold():
+    seg_through = types.SimpleNamespace(net="GND1", points=[(25.0, 20.0), (25.0, 0.0)])
+    ctx = types.SimpleNamespace(
+        text_boxes=lambda *args: ([("texts[0]", (0.0, 0.0, 50.0, 10.0), "C1", "100nF")], [seg_through]),
+        extents=lambda *args: [],
+        power_symbols=[],
+        flag_info=[],
+        presentation=types.SimpleNamespace(text_placement=""),
+    )
+    problems = agentadjusted._AlContext.text_consistency_problems(ctx)
+    assert any("crosses text" in p for p in problems), problems
+
+    # Flush along the border or grazing less than TEXT_WIRE_PENETRATION is not a crossing.
+    seg_flush = types.SimpleNamespace(net="GND1", points=[(0.0, 10.0), (50.0, 10.0)])
+    seg_graze = types.SimpleNamespace(net="GND1", points=[(25.0, 20.0), (25.0, 6.0)])
+    for seg in (seg_flush, seg_graze):
+        ctx_ok = types.SimpleNamespace(
+            text_boxes=lambda *args, s=seg: ([("texts[0]", (0.0, 0.0, 50.0, 10.0), "C1", "100nF")], [s]),
+            extents=lambda *args: [],
+            power_symbols=[],
+            flag_info=[],
+            presentation=types.SimpleNamespace(text_placement=""),
+        )
+        assert agentadjusted._AlContext.text_consistency_problems(ctx_ok) == []
+
