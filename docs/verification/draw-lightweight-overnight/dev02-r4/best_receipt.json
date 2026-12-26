@@ -1,0 +1,186 @@
+{
+  "schema": "aa-host-phase1/1",
+  "case": "r2",
+  "startedAtUtc": "2026-12-26T20:38:56Z",
+  "ok": true,
+  "steps": {
+    "r1": {
+      "docListRc": 0,
+      "projName": "/test v4",
+      "focused": true
+    },
+    "p10ShaMatchesKnown": true,
+    "newPage": {
+      "rc": 0,
+      "pageUuid": "7f2b02953860f950",
+      "respKeys": [
+        "schematicUuid",
+        "pageUuid",
+        "focused"
+      ],
+      "diffCount": 1,
+      "err": ""
+    },
+    "emptyCheck": {
+      "activeUuid": "7f2b02953860f950",
+      "nonSheetComponents": 0,
+      "wireSections": 0
+    },
+    "drawPlan": {
+      "rc": 0,
+      "sec": 25.5,
+      "ok": true,
+      "outcome": "planned",
+      "reason": "",
+      "stderrTail": "",
+      "agentProposal": {
+        "ok": true,
+        "route": "agent-adjusted",
+        "layoutSha256": "ee1060659faa084aa056d9472adbe6ba8573c560d76b903fbdef18af3180c005",
+        "adjustments": [],
+        "notes": [
+          "detour-relaxed: net CANL pin J2.2 route (805.0, 495.0)->(745.0, 495.0) accepted under ratio=1.6 slack=40",
+          "segment-clean: removed 11 redundant sub-segments",
+          "segment-clean: removed 3 redundant sub-segments",
+          "text-nudge: reduced 1 text crossings",
+          "agent-adjusted layout: agent declared part seats and net policies; engine placed guarded flags and copper",
+          "soft: [text-overlap] powerSymbols[3] name + parts[U1]: powerSymbols[3] name '5V_CAN' [331.096, 505, 358.904, 515] lands on the drawn extent of parts[U1] [264.5, 454.5, 335.5, 505.5]",
+          "soft: [text-overlap] powerSymbols[7] + parts[U1]: powerSymbols[7] 'GND1' [245, 436, 265, 455] lands on the drawn extent of parts[U1] [264.5, 454.5, 335.5, 505.5]",
+          "soft: [text-overlap] powerSymbols[8] + parts[J1]: powerSymbols[8] 'GND1' [180, 500, 200, 519] lands on the drawn extent of parts[J1] [159.5, 459.5, 180.5, 500.5]",
+          "soft: [text-overlap] powerSymbols[11] + parts[U1]: powerSymbols[11] 'GND2' [335, 436, 355, 455] lands on the drawn extent of parts[U1] [264.5, 454.5, 335.5, 505.5]",
+          "soft: [text-overlap] powerSymbols[13] + parts[J2]: powerSymbols[13] 'GND2' [805, 456, 825, 475] lands on the drawn extent of parts[J2] [824.5, 474.5, 845.5, 515.5]"
+        ]
+      }
+    },
+    "drawApply": {
+      "rc": 0,
+      "sec": 199.9,
+      "ok": true,
+      "outcome": "applied",
+      "reason": "",
+      "guardsProblems": [],
+      "persistence": "saved_unverified",
+      "reportKeys": [
+        "command",
+        "ok",
+        "kind",
+        "module",
+        "outcome",
+        "reason",
+        "exitCode",
+        "planPath",
+        "plan",
+        "parts",
+        "identity",
+        "page",
+        "guards",
+        "idempotence",
+        "write",
+        "verification",
+        "range",
+        "findings",
+        "save",
+        "render",
+        "persistence",
+        "steps",
+        "notes",
+        "final",
+        "durationMs",
+        "titleBlock"
+      ],
+      "stderrTail": ""
+    }
+  },
+  "pageUuid": "7f2b02953860f950",
+  "liveAgentAdjustedRefine": {
+    "ok": false,
+    "attempts": [
+      {
+        "designator": "D38",
+        "dx": 20,
+        "dy": 0,
+        "planRc": 5,
+        "planStderrTail": "boardwise edit plan: the wire 4bd0ede09b2a7a6a carries a non-group attachment on one of its reported points: netflag GND2 at (795, 400) on (795,400) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）\r\n"
+      },
+      {
+        "designator": "D38",
+        "dx": -20,
+        "dy": 0,
+        "planRc": 5,
+        "planStderrTail": "boardwise edit plan: the wire 4bd0ede09b2a7a6a carries a non-group attachment on one of its reported points: netflag GND2 at (795, 400) on (795,400) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）\r\n"
+      },
+      {
+        "designator": "D38",
+        "dx": 0,
+        "dy": 20,
+        "planRc": 5,
+        "planStderrTail": "boardwise edit plan: the wire 4bd0ede09b2a7a6a carries a non-group attachment on one of its reported points: netflag GND2 at (795, 400) on (795,400) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）\r\n"
+      },
+      {
+        "designator": "D38",
+        "dx": 0,
+        "dy": -20,
+        "planRc": 5,
+        "planStderrTail": "boardwise edit plan: the wire 4bd0ede09b2a7a6a carries a non-group attachment on one of its reported points: netflag GND2 at (795, 400) on (795,400) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）\r\n"
+      },
+      {
+        "designator": "D38",
+        "dx": 40,
+        "dy": 0,
+        "planRc": 5,
+        "planStderrTail": "boardwise edit plan: the wire 4bd0ede09b2a7a6a carries a non-group attachment on one of its reported points: netflag GND2 at (795, 400) on (795,400) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）\r\n"
+      },
+      {
+        "designator": "D38",
+        "dx": 0,
+        "dy": 40,
+        "planRc": 5,
+        "planStderrTail": "boardwise edit plan: the wire 4bd0ede09b2a7a6a carries a non-group attachment on one of its reported points: netflag GND2 at (795, 400) on (795,400) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）\r\n"
+      },
+      {
+        "designator": "D39",
+        "dx": 20,
+        "dy": 0,
+        "planRc": 5,
+        "planStderrTail": "boardwise edit plan: the wire bb6d88612fa195ab carries a non-group attachment on one of its reported points: netflag GND2 at (670, 560) on (670,560) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）\r\n"
+      },
+      {
+        "designator": "D39",
+        "dx": -20,
+        "dy": 0,
+        "planRc": 5,
+        "planStderrTail": "boardwise edit plan: the wire bb6d88612fa195ab carries a non-group attachment on one of its reported points: netflag GND2 at (670, 560) on (670,560) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）\r\n"
+      },
+      {
+        "designator": "D39",
+        "dx": 0,
+        "dy": 20,
+        "planRc": 5,
+        "planStderrTail": "boardwise edit plan: the wire bb6d88612fa195ab carries a non-group attachment on one of its reported points: netflag GND2 at (670, 560) on (670,560) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）\r\n"
+      },
+      {
+        "designator": "D39",
+        "dx": 0,
+        "dy": -20,
+        "planRc": 5,
+        "planStderrTail": "boardwise edit plan: the wire bb6d88612fa195ab carries a non-group attachment on one of its reported points: netflag GND2 at (670, 560) on (670,560) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）\r\n"
+      },
+      {
+        "designator": "D39",
+        "dx": 40,
+        "dy": 0,
+        "planRc": 5,
+        "planStderrTail": "boardwise edit plan: the wire bb6d88612fa195ab carries a non-group attachment on one of its reported points: netflag GND2 at (670, 560) on (670,560) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）\r\n"
+      },
+      {
+        "designator": "D39",
+        "dx": 0,
+        "dy": 40,
+        "planRc": 5,
+        "planStderrTail": "boardwise edit plan: the wire bb6d88612fa195ab carries a non-group attachment on one of its reported points: netflag GND2 at (670, 560) on (670,560) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）\r\n"
+      }
+    ],
+    "attemptCount": 36
+  },
+  "finishedAtUtc": "2026-12-26T20:47:31Z"
+}
