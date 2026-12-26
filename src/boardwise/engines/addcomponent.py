@@ -415,7 +415,8 @@ def avoid_from_geometry(geometry: Any, net: str) -> ObstacleField:
     * every wire's vertices, split by net: another net's are walls, this net's
       are its own legal geometry;
     * every wire's runs, split the same way — another net's are edges the wire
-      may cross but not run along.
+      may cross but not run along (flat ``Line`` pairs endpoints pairwise when
+      even and reads as a path when odd; nested point lists read as paths).
 
     What it does **not** carry is a per-part body box, so ``boxes`` comes back
     empty. That is not a gap to paper over: a box invented from a designator
@@ -452,7 +453,13 @@ def avoid_from_geometry(geometry: Any, net: str) -> ObstacleField:
         mine = bool(net) and net_name == net
         for point in points:
             (field_own_vertices if mine else field_blocked).append(point)
-        for start, end in zip(points, points[1:]):
+        if isinstance(line, (list, tuple)) and line and isinstance(line[0], (list, tuple)):
+            segs = list(zip(points, points[1:]))
+        elif len(points) % 2 == 1:
+            segs = list(zip(points, points[1:]))
+        else:
+            segs = [(points[k], points[k + 1]) for k in range(0, len(points) - 1, 2)]
+        for start, end in segs:
             if start == end:
                 continue
             (field_own_edges if mine else field_edges).append(
