@@ -1,0 +1,33 @@
+{
+  "schema": "boardwise.g04JsonToolResults/1",
+  "allExitZero": true,
+  "results": [
+    {
+      "file": "docs/draw-agent-templates/design-intent.template.json",
+      "command": "E:/boardwise/.venv/Scripts/python.exe -m json.tool E:\\boardwise\\.tmp_wt\\draw-gen-s1-g04\\docs\\draw-agent-templates\\design-intent.template.json",
+      "exitCode": 0,
+      "stdoutLineCount": 341,
+      "stdoutFirstLine": "{",
+      "sha256": "4a0eb1409143073cba242e072b492a58cf7f832afeb251a0914cd316ef90a699",
+      "sizeBytes": 13999
+    },
+    {
+      "file": "docs/draw-agent-templates/symbol-pin-evidence.template.json",
+      "command": "E:/boardwise/.venv/Scripts/python.exe -m json.tool E:\\boardwise\\.tmp_wt\\draw-gen-s1-g04\\docs\\draw-agent-templates\\symbol-pin-evidence.template.json",
+      "exitCode": 0,
+      "stdoutLineCount": 128,
+      "stdoutFirstLine": "{",
+      "sha256": "f2ce272e0b0b0dd1ca9fda3957c11eacb991151914cc4a63a220996b58185a83",
+      "sizeBytes": 6813
+    },
+    {
+      "file": "docs/draw-agent-templates/drawing-submission.template.json",
+      "command": "E:/boardwise/.venv/Scripts/python.exe -m json.tool E:\\boardwise\\.tmp_wt\\draw-gen-s1-g04\\docs\\draw-agent-templates\\drawing-submission.template.json",
+      "exitCode": 0,
+      "stdoutLineCount": 468,
+      "stdoutFirstLine": "{",
+      "sha256": "11139387442893342dfafc0b67b1aef45e2da7036cd024ff59a46f3c73dba5b9",
+      "sizeBytes": 18827
+    }
+  ]
+}

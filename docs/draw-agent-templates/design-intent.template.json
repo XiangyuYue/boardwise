@@ -1,0 +1,341 @@
+{
+  "schema": "boardwise.drawingAgentDesignIntent/1",
+  "_templateGuide": {
+    "purpose": "通用一图一子代理 01 阶段冻结意图模板（总纲 §4.2 第 1–7 项为 C1 必填；第 8 项 reviewBaseline 仅 C3 任务必填，C1 填 null）。只含通用字段，无电路答案。",
+    "notProductionCliInput": "本文件是人与审查者交接的流程记录，不是 draw compile --intent / draw propose --intent 的输入 schema。生产电气输入另写 circuit.json（CircuitSpec），生产语义输入另写 presentation.json（PresentationSpec）。",
+    "placeholderRule": "尖括号 <...> 与示例占位字符串在填写时替换为真实值；无对应项的数组填空数组 []，可空对象填 null，禁止保留编造值。",
+    "sha256SelfReferenceRule": "本文件冻结后的文件 SHA-256 记入 stages/01-planning/submission.json 与 drawing-submission.json，不写回本文件，避免自引用改变哈希。",
+    "expectedNetsExportRule": "导出 audit-page --expected-nets 的 JSON 形如 {\"<NET>\": [\"<REF>.<PIN>\", ...]}，由本文件 nets[k].members 导出；--expected-nc 的 JSON 是脚引用字符串数组（如 [\"U1.3\"]），由 explicit_nc[].pin 导出。"
+  },
+  "intentStatus": "draft",
+  "intentVersion": 1,
+  "round": "r00",
+  "source": {
+    "kind": "natural-language",
+    "kindEnum": [
+      "natural-language",
+      "schematic-image",
+      "schematic-pdf",
+      "source-netlist",
+      "existing-project",
+      "c3-review"
+    ],
+    "promptOrSourcePath": "<题面文本文件路径或题面标识；图片/PDF/工程填只读源路径>",
+    "promptOrSourceSha256": "<64 位十六进制 SHA-256>",
+    "benchmarkBasis": "<开放题写：以本条冻结期望电气表为对拍基准；指定复现写：源网表/源工程路径及其 SHA-256>",
+    "externalOriginalSealedBy": "<岳/评测侧封存标识；开放题无外部原件填 N/A>"
+  },
+  "identity": {
+    "projectUuid": null,
+    "boardUuid": null,
+    "schematicUuid": null,
+    "sheetUuid": null,
+    "pageUuid": null,
+    "pageTitle": null,
+    "liveIdentitySource": "<活页填 doc.list / sys.identity / draw preflight 的读数来源；纯离线未落图填 offline-not-live>",
+    "pageSize": {
+      "width": null,
+      "height": null,
+      "unitNote": "立创图纸 1 单位 = 10 mil = 0.254 mm",
+      "measuredFrom": "<preflight pageBox 或 core/pageframe sheet attrs 实测来源；禁止默认 A4>"
+    }
+  },
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "category": "<供电|电源轨|主链|接口|保护|隔离|机械图幅>",
+      "text": "<题面显式要求要点（不改写原意）>",
+      "criticality": "must",
+      "criticalityEnum": [
+        "must",
+        "should"
+      ],
+      "mappedModules": [
+        "<MODULE_ID>"
+      ],
+      "relatedNets": [
+        "<NET_NAME>"
+      ],
+      "acceptanceCheck": "<满足/等价满足/漏项/做错的可复算判据>",
+      "sourceEvidence": "<题面段落编号或图纸区域描述>"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "ASM-001",
+      "statement": "<非关键常规工程假设（如常规档位去耦容量档位）>",
+      "engineeringBasis": "<工程惯例或通用设计规则依据>",
+      "impact": "<对电气、应力、封装或成本的影响>",
+      "disclosed": true
+    }
+  ],
+  "needs_user_decision": {
+    "triggered": false,
+    "triggerRule": "供电电压/功率等级不明、隔离耐压与安规边界不清、关键接口协议/极性冲突、题面自相矛盾、指定复现源设计疑点（如脚功能冲突）时必须置 true 并暂停落图；状态置 needs_user_decision",
+    "questions": [
+      {
+        "id": "Q-001",
+        "question": "<必须岳/设计者拍板的关键问题；questions 总数控制在 3–5 个以内（硬上限 5，不凑数）>",
+        "category": "<电压功率|隔离安规|协议极性|题面矛盾|源设计疑点>",
+        "options": [
+          "<可选方案 A 及代价>",
+          "<可选方案 B 及代价>"
+        ],
+        "recommendationAndBasis": "<可给推荐项与资料依据，但明确由人拍板>",
+        "riskIfGuessed": "<若擅自编造的风险>"
+      }
+    ]
+  },
+  "parts": [
+    {
+      "ref": "<REF 或逻辑位号>",
+      "value": "<值或型号参数>",
+      "mpn": "<制造商料号 MPN>",
+      "lcsc": "<LCSC C 号或 null>",
+      "deviceUuid": "<官方库 deviceUuid 或 null>",
+      "libraryUuid": "<libraryUuid 或 null>",
+      "symbolRef": "<symbolRef>",
+      "package": "<封装型号>",
+      "footprint": "<footprint 名称或核对说明>",
+      "unit": 1,
+      "moduleId": "<所属 MODULE_ID>",
+      "functionalCore": false,
+      "symbolEvidenceRef": "<symbol-pin-evidence.json 中本 ref 的条目>",
+      "equivalenceBasis": "<等价选型时填 datasheet 参数/脚位依据；非替代填 null>"
+    }
+  ],
+  "symbolProfiles": [
+    {
+      "ref": "<REF 或 PWR-旗标识>",
+      "symbolRef": "<symbolRef>",
+      "profileFile": "<profiles.json 路径>",
+      "profileSha256": "<对应 profile 记录或文件 SHA-256>",
+      "calibrationStatus": "offline-unverified-text",
+      "calibrationStatusEnum": [
+        "host-measured",
+        "offline-unverified-text",
+        "borrowed-unverified-proxy"
+      ],
+      "sourceMethod": "<from_parsed_symbol|elibz symbol_profile|sch.component_pins|getAllPins|sch.geometry bboxIds>",
+      "measuredOnPageUuid": null,
+      "probeId": null,
+      "pose": {
+        "rotation": 0,
+        "mirror": false
+      },
+      "textsCalibrated": false,
+      "nativeSymbolArtVerified": false,
+      "allowedForLiveLanding": false,
+      "liveLandingRule": "只有 calibrationStatus=host-measured 且当前使用姿态已实测脚尖与文字锚、nativeSymbolArtVerified 核实后才可置 allowedForLiveLanding=true；替身/离线文字未校准 profile 禁落真机"
+    }
+  ],
+  "nets": {
+    "<NET_NAME>": {
+      "cls": "signal",
+      "clsEnum": [
+        "power",
+        "gnd",
+        "signal"
+      ],
+      "members": [
+        "<REF>.<PIN>"
+      ],
+      "provenance": "<需求条目/冻结设计/datasheet 页码出处>"
+    }
+  },
+  "explicit_nc": [
+    {
+      "pin": "<REF>.<PIN>",
+      "reason": "<datasheet 明确要求 NC 或电气上允许悬空的依据类型>",
+      "evidenceRef": "<symbol-pin-evidence.json 中页码/表号引用>"
+    }
+  ],
+  "unmentioned_pins": [
+    "<REF>.<PIN>（题面/源未说明的脚：物理悬空，不打 NC 叉、不乱接电源地、不为刷 ERC 改状态）"
+  ],
+  "knownSliceOutsidePins": [
+    "<已知切片外脚引用；无则空数组 []>"
+  ],
+  "pinStateRule": "每个业务器件的每个脚必须且只能落入 nets.members、explicit_nc[].pin、unmentioned_pins、knownSliceOutsidePins 四类之一；explicit_nc 落图后对应宿主 NO_CONNECT 标记，unmentioned 绝不打 NC",
+  "power": [
+    "<电源旗网络名，含自定义高压轨等——不靠名字猜，显式列出>"
+  ],
+  "ground": [
+    "<地旗网络名，不同隔离域地网分列>"
+  ],
+  "signalLabelAllowlist": [
+    "<允许跨岛打信号标签的网络名，只放跨岛信号边界>"
+  ],
+  "forbiddenLabelNets": [
+    "<禁打网络标签的网：默认包含全部 power 与 ground 网、岛内短网、其余按电路禁止标签的网>"
+  ],
+  "isolationDomains": [
+    {
+      "id": "<隔离域 ID>",
+      "sideLabel": "<如一次侧/二次侧或功能侧 A/B，按实际电路命名>",
+      "powerNets": [
+        "<本侧电源网>"
+      ],
+      "groundNets": [
+        "<本侧地网>"
+      ],
+      "forbiddenOtherDomainNets": [
+        "<严禁与本侧共地/短接的对方域网络>"
+      ],
+      "keepoutAndCreepageNote": "<隔离带位置、两侧走线与旗标不得跨域穿插的约束>"
+    }
+  ],
+  "topology": {
+    "readingDirection": "<主功率/信号链读向（如左进右出、自上而下）及电路依据>",
+    "modules": [
+      {
+        "id": "<MODULE_ID>",
+        "functionSummary": "<一句话说清本模块电路功能>",
+        "core": "<核心器件 ref（按功能主链指定，不靠位号字母）>",
+        "parts": [
+          "<REF>"
+        ],
+        "islands": [
+          {
+            "id": "<ISLAND_ID>",
+            "kind": "core",
+            "kindEnum": [
+              "core",
+              "functional",
+              "decoupling",
+              "bulk"
+            ],
+            "role": "primary",
+            "roleEnum": [
+              "primary",
+              "secondary",
+              "feedback",
+              "control"
+            ],
+            "owner": "<归属核心或宿主 REF>",
+            "ownerSharedNet": "<非 core 岛与 owner 共享的网名；core 岛可 null>",
+            "parts": [
+              "<REF>"
+            ],
+            "side": null,
+            "sideNote": "islands[].side 只动页级槽位（left/right/top/bottom 或按合同允许值），不改功能归属"
+          }
+        ]
+      }
+    ],
+    "mainPaths": [
+      {
+        "id": "<MAIN_PATH_ID>",
+        "chain": [
+          "part:<REF>",
+          "net:<NET_NAME>"
+        ],
+        "attachments": [
+          {
+            "part": "<REF>",
+            "pin": "<PIN>",
+            "side": "left"
+          }
+        ]
+      }
+    ],
+    "seriesBranchPolicy": "seriesBranches 仅用于两件 private-middle 链（五键封闭 id/from/to/parts/middleNet）；中点有第 3 脚（取样）时必须改用 mainPaths[].attachments，不得塞 seriesBranches 或删臂改网表",
+    "attachmentsRule": "attachments 每项恰好 part/pin/side 三键，side 是宿主本体所在侧（left/right/top/bottom）；禁写坐标、offset、gap、rotation、mirror",
+    "crossIslandBoundaries": [
+      {
+        "net": "<NET_NAME>",
+        "islandA": "<ISLAND_A>",
+        "islandB": "<ISLAND_B>",
+        "hasDirectCopper": false,
+        "expression": "signal-label",
+        "expressionEnum": [
+          "same-island-copper",
+          "signal-label",
+          "power-or-ground-flag"
+        ],
+        "decisionReason": "<先问有没有铜：有铜功能链必须合岛（跨岛铜 700AN 硬拒）；无铜信号走白名单标签，电源地走旗>"
+      }
+    ],
+    "islandDecisions": [
+      {
+        "islandId": "<ISLAND_ID>",
+        "action": "keep",
+        "actionEnum": [
+          "keep",
+          "split",
+          "merge"
+        ],
+        "functionalReason": "<功能理由：这组器件是什么功能、为何同属一组>",
+        "spatialSignalRelation": "<空间/信号关系：与宿主岛位置关系、跨岛信号边界、两岛之间有没有铜>",
+        "expectedVisualResult": "<预期图形结果：读者看到什么（成对并列、同一行、旗标分布、桩长节距）；禁写这样编译能过/排得下>"
+      }
+    ]
+  },
+  "pairedBranches": [
+    {
+      "groupId": "<成对支路组标识>",
+      "parts": [
+        "<REF_A>",
+        "<REF_B>"
+      ],
+      "hostPins": [
+        "<REF_HOST>.<PIN_A>",
+        "<REF_HOST>.<PIN_B>"
+      ],
+      "rule": "<同向、对齐、等节距/等桩长、标签方向一致贴自己脚、GND/电源同侧同型；信号二端支路默认横向且 shared pin 朝宿主；对称脚对内等桩长>",
+      "asymmetryReason": null
+    }
+  ],
+  "flagAndLabelContract": {
+    "powerAndGroundFlagsOnly": true,
+    "powerAndGroundNeverNetLabel": true,
+    "noFullBoardPowerBus": true,
+    "flagClusterRule": "一个旗可汇聚就近引脚但不拉全板母线；聚簇距离按导线终点间最短合法正交绕行距离（非欧氏距离），独立成对支路默认各自本地旗；不同隔离域地网禁共旗共地",
+    "labelOnOwnStubEndpoint": true,
+    "signalLabelMinOccurrences": 2,
+    "pinAxisStraightStubFirst": true,
+    "gridMultiple": 5,
+    "flagNameAttrMustBeNonNullAbsolute": true
+  },
+  "styleAndPage": {
+    "sheetAttrsPath": "<sheet attrs JSON 或 preflight JSON 路径>",
+    "titleBlockKeepout": null,
+    "titleBlockKeepoutNote": "由 core/pageframe 从 sheet attrs 实测（700×180 TABLE 尺寸体系矩形），并注明 record y 与 canvas y 坐标系；禁套老 320×100",
+    "bottomWhitespaceRatioTarget": 0.15,
+    "islandGapTargetMin": 100,
+    "intraIslandGapTargetRange": [
+      15,
+      30
+    ],
+    "textPlacement": "<按 docs/draw.md 现行合法值填写>",
+    "partTexts": {},
+    "textVisibilityPolicy": "任何器件位号永不隐藏；R/C/L/IC 位号与值永不隐藏；其余文字默认全可见，拥挤时加距或合法挪位，不靠删字/藏字过闸",
+    "textHorizontalPreferred": true,
+    "userLocks": [
+      {
+        "ref": "<REF>",
+        "lockKind": "pose|grid",
+        "note": "<锁定姿态还是锁定网格>"
+      }
+    ]
+  },
+  "reviewBaseline": null,
+  "reviewBaselineGuide": "C3 审查后修改任务必填：{\"findings\": [{\"ruleId\":\"...\",\"designator\":\"...\",\"pin\":\"...\",\"net\":\"...\",\"severity\":\"...\",\"evidenceSha256\":\"...\"}], \"hostDrcErcCounts\": {\"error\":0,\"warning\":0,\"source\":\"...\"}}；C1 初稿填 null",
+  "selfReview": {
+    "circuitSpecPath": "<circuit.json 路径>",
+    "circuitSpecSha256": "<生成后填 64hex>",
+    "presentationSpecPath": "<presentation.json 路径（02-A 后回填）>",
+    "offlineExplainChecks": [
+      {
+        "command": "<boardwise draw explain <源文件> --summary 或 --net/--part/--from --to 的可复算命令>",
+        "exitCode": null,
+        "outputPath": null,
+        "outputSha256": null
+      }
+    ],
+    "offlineReviewReportPath": "<boardwise review 或 checkup --file 离线报告路径，未跑填 null>",
+    "pinConflictScanSummary": "<源网表脚冲突/NC/电源地扫描结论；源设计疑点转 needs_user_decision 而非擅改源网表>",
+    "equivalenceDesignNote": "<开放题等价选型/等价拓扑说明；不拿参考 BOM 硬套>",
+    "designReasonablenessConclusion": "<自审结论：可冻结 / 需 needs_user_decision / 资料不足 needs_more_evidence>"
+  }
+}

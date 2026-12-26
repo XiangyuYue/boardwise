@@ -1,0 +1,45 @@
+release_check focused help
+startedAt: 2026-12-26T13:12:05.599978
+endedAt: 2026-12-26T13:12:05.704807
+command: E:/boardwise/.venv/Scripts/python.exe tools/release_check.py focused --help
+exitCode: 0
+=== STDOUT ===
+usage: release_check.py focused [-h] [--component {connector,dsh,rust}]
+                                [targets ...]
+
+positional arguments:
+  targets               tests 下的 .py 或 nodeid
+
+options:
+  -h, --help            show this help message and exit
+  --component {connector,dsh,rust}
+
+=== STDERR ===
+
+
+run-tests focused test_agent_governance.py
+startedAt: 2026-12-26T13:12:05.704868
+endedAt: 2026-12-26T13:12:38.779248
+command: E:/boardwise/.venv/Scripts/python.exe tools/swarm_task.py run-tests --repo E:\boardwise\.tmp_wt\draw-gen-s1-g04 --mode focused --timeout-seconds 600 tests/test_agent_governance.py
+exitCode: 0
+=== STDOUT ===
+[focused-1d7d6e0ea2] pytest  E:\boardwise\.venv\Scripts\python.exe -m pytest -p tools.release_check -q -n 0 --rootdir=E:\boardwise\.tmp_wt\draw-gen-s1-g04 --confcutdir=E:\boardwise\.tmp_wt\draw-gen-s1-g04 --basetemp=.tmp_pt_release_60fbe890d1a1 tests/test_agent_governance.py
+.......................                                                  [100%]
+23 passed in 31.73s
+L1 focused passed  32.31s  E:\boardwise\.tmp_wt\draw-gen-s1-g04\.tmp_release_checks\v0.6.9-rc.3\focused-1d7d6e0ea2\result.json
+
+=== STDERR ===
+
+
+run-tests focused test_repo_hygiene.py
+startedAt: 2026-12-26T13:12:38.779293
+endedAt: 2026-12-26T13:12:40.402505
+command: E:/boardwise/.venv/Scripts/python.exe tools/swarm_task.py run-tests --repo E:\boardwise\.tmp_wt\draw-gen-s1-g04 --mode focused --timeout-seconds 600 tests/test_repo_hygiene.py
+exitCode: 0
+=== STDOUT ===
+[focused-c076003b02] pytest  E:\boardwise\.venv\Scripts\python.exe -m pytest -p tools.release_check -q -n 0 --rootdir=E:\boardwise\.tmp_wt\draw-gen-s1-g04 --confcutdir=E:\boardwise\.tmp_wt\draw-gen-s1-g04 --basetemp=.tmp_pt_release_ae6c4aab1483 tests/test_repo_hygiene.py
+....                                                                     [100%]
+4 passed in 0.22s
+L1 focused passed  0.78s  E:\boardwise\.tmp_wt\draw-gen-s1-g04\.tmp_release_checks\v0.6.9-rc.3\focused-c076003b02\result.json
+
+=== STDERR ===

@@ -1,0 +1,468 @@
+{
+  "schema": "boardwise.drawingSubmission/1",
+  "_templateGuide": {
+    "purpose": "唯一责任绘图子代理交卷清单（对齐总纲 §4.1、§4.4、§5B 与 G03/STAGE2 指标字段）。执行者只能声明 submitted/blocked/rejected/needs_user_decision/needs_more_evidence，绝不自签 accepted。",
+    "roundsRule": "首稿 r00 及过程中的失败/拒答/超时件先整体快照并写 SHA-256 清单封存后才送审；退回修订写到 r01、r02 新轮次目录，不覆盖 r00。",
+    "metricFieldsNote": "ledgerMetricsSnapshot 内字段名对齐 STAGE2_PLAN §4 给 G05 台账的建议键；未真机/未测量项填 null 并在 unverifiedItemsAndRisks 说明，绝不填 0 冒充通过。"
+  },
+  "taskId": "<批次或任务 ID>",
+  "batchId": "<批次号>",
+  "drawingId": "<本图唯一标识>",
+  "side": "A",
+  "status": "submitted",
+  "statusEnumAllowedForExecutor": [
+    "submitted",
+    "blocked",
+    "rejected",
+    "needs_user_decision",
+    "needs_more_evidence"
+  ],
+  "statusReason": "<为什么处于该状态；submitted 也要写清三关实际通过到哪一层>",
+  "agentSessionId": "<本图唯一责任绘图子代理会话 ID>",
+  "responsibleAgentAttestation": {
+    "singleResponsibleAgentForWholeDrawing": true,
+    "granularityNote": "粒度为一份完整交付原理图（多页工程也算一张图），未按电源/MCU/接口等功能岛拆给多人",
+    "spawnedDrawingSubAgents": [],
+    "leadAgentDrewOrModifiedDrawing": false,
+    "bSideOrEasyedatoolInvoked": false,
+    "forbiddenReferencePathsRead": false,
+    "forbiddenPathsReadChecklist": [
+      "D:/dsh/pcbclitool-re/**",
+      "easyedatool 可执行文件与输出",
+      ".tmp_ref_calib/**",
+      "docs/verification/ref-calib-1226/**",
+      "docs/verification/draw-gen-s1/G01/**",
+      "docs/verification/draw-gen-s1/G03/**",
+      "evidence/**/reference/**",
+      "B 侧工作目录与封存原件"
+    ],
+    "sameResponsibleRevisionThread": true,
+    "continuationNote": "<如发生同责会话续接，写明续接关系与上下文交接哈希>"
+  },
+  "revision": {
+    "round": "r00",
+    "revisionOf": null,
+    "previousRoundSubmissionSha256": null,
+    "triggerSource": "first-draft",
+    "triggerSourceEnum": [
+      "first-draft",
+      "self-visual-check",
+      "03-review",
+      "C-review",
+      "D-review",
+      "lead-verification"
+    ],
+    "reviewFindingRefs": [
+      "<触发本轮修订的审查判读/拒因条目编号，首稿为空数组>"
+    ],
+    "changeSummary": "<本轮改了什么（相对上一轮或首稿）；源或意图变须注明已按规则从 01 重来并保留旧版>"
+  },
+  "modelAndBudget": {
+    "model": "<模型型号>",
+    "reasoningEffort": "<推理档位或 null>",
+    "budgetLimits": {
+      "maxSteps": null,
+      "maxWallSeconds": null,
+      "otherBudgetNote": "<任务书预算口径>"
+    },
+    "actualUsage": {
+      "steps": null,
+      "wallSeconds": null,
+      "toolCalls": null,
+      "tokens": {
+        "input": null,
+        "output": null,
+        "cacheRead": null,
+        "cacheWrite": null
+      },
+      "stageWallSeconds": {
+        "01": null,
+        "02": null,
+        "visualIteration": null,
+        "submission": null
+      }
+    }
+  },
+  "frozenInputs": {
+    "designIntentPath": "<design-intent.json 路径>",
+    "designIntentSha256": "<64hex>",
+    "designIntentFrozenAt": "<ISO-8601 冻结时间>",
+    "symbolPinEvidencePath": "<symbol-pin-evidence.json 路径>",
+    "symbolPinEvidenceSha256": "<64hex>",
+    "drawingPlanPath": "<drawing-plan.md 路径>",
+    "drawingPlanSha256": "<64hex>",
+    "circuitSpecPath": "<circuit.json 路径或 null>",
+    "circuitSpecSha256": null,
+    "presentationSpecPath": "<presentation.json 路径或 null>",
+    "presentationSpecSha256": null,
+    "frozenExpectedNetsJsonPath": "<导出的期望网表 JSON（{net:[pins]} 格式）路径>",
+    "frozenExpectedNetsJsonSha256": "<64hex>",
+    "frozenExpectedNcJsonPath": "<导出的期望 NC 脚数组 JSON 路径>",
+    "frozenExpectedNcJsonSha256": null,
+    "expectedBenchmarkKind": "frozen-intent",
+    "expectedBenchmarkKindEnum": [
+      "frozen-intent",
+      "source-netlist"
+    ],
+    "frozenTableUnchangedAfterDrawing": true,
+    "postFreezeIntentChangesNote": "<若冻结后源/意图确需变更，填 null 并把本件按旧版归档、从 01 新建修订；禁止暗改期望表迁就图>"
+  },
+  "targetAndIdentity": {
+    "projectNameExact": null,
+    "projectUuid": null,
+    "boardUuid": null,
+    "schematicUuid": null,
+    "pageUuid": null,
+    "identityEvidencePath": "<doc.list / sys.identity / preflight / 重载后身份回执路径>",
+    "pageBoxMeasured": null,
+    "preflightReportPath": null,
+    "preflightReportSha256": null,
+    "authorization": {
+      "taskbookNamedTargetVerbatim": false,
+      "allowBridgeInManifest": false,
+      "bridgeRealLockUsed": false,
+      "daemonWriteWhitelistConfirmed": false,
+      "daemonBoardwiseWriteProjectsSource": "<daemon 启动环境确认来源>",
+      "r1DocListVerbatimMatch": false,
+      "r2EvidenceReconstructedBeforeDamageClaim": "not-applicable",
+      "r3TargetMissingStoppedAndAsked": "not-triggered",
+      "writeActionsCarriedPageUuid": false,
+      "forbiddenProjectsUntouched": true,
+      "humanGuiInterferenceAvoided": true,
+      "offlineOnlyNoLiveContact": true
+    }
+  },
+  "routeAndTooling": {
+    "primaryRoute": "P-b-assisted-compile-plus-agent-adjusted",
+    "primaryRouteEnum": [
+      "P-b-assisted-compile-plus-agent-adjusted",
+      "agent-adjusted-on-existing-draft",
+      "P-a-existing-eprj3-postprocess-only",
+      "P-c-authorized-atomic-patch-supplement",
+      "offline-candidate-only"
+    ],
+    "routeDecisionReason": "<按输入条件、单页/多页、是否已有合法底稿、profile 校准状态、compile 是否接受等事实说明选路依据>",
+    "symbolProfilesSummary": {
+      "allLiveLandedProfilesHostMeasured": null,
+      "textAnchorsCalibratedForUsedPoses": null,
+      "nativeSymbolArtConfirmed": null,
+      "uncalibratedProxyUsedOnLive": false,
+      "evidencePaths": []
+    },
+    "automaticDraftAttempts": [
+      {
+        "command": "<完整可复算 draw compile 命令>",
+        "exitCode": null,
+        "ok": null,
+        "deliveryStatus": null,
+        "deliveryOk": null,
+        "recoveryRoute": null,
+        "receiptPath": "<回执 JSON 路径>"
+      }
+    ],
+    "localRefinements": [
+      {
+        "routeKind": "agent-adjusted",
+        "routeKindEnum": [
+          "agent-adjusted",
+          "bridge-atomic-patch"
+        ],
+        "commandOrBridgeAction": "<如 draw move-propose / edit plan --move --work-order ...，或 sch.set_pin_no_connected 等>",
+        "semanticReason": "<为什么改（对应视觉拒因或意图偏差）>",
+        "workOrderOrPlanPath": null,
+        "afterProofChecked": null,
+        "netlistIdentityPreserved": null,
+        "beforeEvidencePath": null,
+        "afterEvidencePath": null,
+        "ledgerAccountingNote": "<说明记 agent-adjusted 还是 bridge 原子补缺；不混 automatic 账>"
+      }
+    ],
+    "contractMeasuredBeforeBatch": {
+      "minimalSamplePlacedFirst": null,
+      "pinsReadbackMethod": "<getAllPins / sch.component_pins / bboxIds>",
+      "pinsReadbackEvidencePath": null,
+      "rotationMirrorAndYAxisChecked": null
+    }
+  },
+  "firstDraftSeal": {
+    "round": "r00",
+    "sealedAt": "<ISO-8601 时间>",
+    "sealDirectoryLocalPath": "<首稿封存目录本地路径（行内代码引用，不入 git 容器）>",
+    "manifestFilePath": "<sha256-manifest.json 路径>",
+    "manifestFileSha256": "<清单文件自身 SHA-256>",
+    "sealedBeforeIndependentReview": true,
+    "includesFailureAndTimeoutArtifacts": true,
+    "failedCandidatesSummary": [
+      {
+        "stage": "<失败发生阶段>",
+        "receiptPath": "<拒答/编译拒/超时回执路径>",
+        "sha256": "<回执 SHA-256>"
+      }
+    ],
+    "files": [
+      {
+        "relativePath": "<相对封存目录路径>",
+        "sha256": "<64hex>",
+        "category": "intent|spec|profile|work-order|plan|apply-receipt|protel2|lint|format-validate|native-png|offline-preview|failure-receipt|submission"
+      }
+    ]
+  },
+  "fourLayerVerification": {
+    "layerA_electricalIntentSelfCheck": {
+      "expectedSource": "frozen-intent 或 source-netlist",
+      "method": "<离线连接解析 / 宿主 sch.netlist 或 Protel2 解析方法>",
+      "netlistArtifactPath": null,
+      "pinExactMatch": null,
+      "pinDeclaredTotal": null,
+      "wrongNetPins": null,
+      "multiNetPins": null,
+      "explicitNcViolations": null,
+      "unmentionedMixedCount": null,
+      "unexpectedBusinessDesignators": null,
+      "missingBusinessDesignators": null,
+      "physicalCopperTraceabilityNote": "<关键功能链哪些沿连续铜线可追、哪些靠同名标签/旗跳读；禁止只补同名标签糊弄成员数>"
+    },
+    "layerB_formatAndMachineGates": {
+      "officialFormatValidate": {
+        "authorizedAndExecuted": false,
+        "command": "lceda-pro.exe format validate --file <abs_page.esch2> --json（父进程已清 ELECTRON_RUN_AS_NODE/LCEDA_RUN_AS_NODE，Medium 完整性，Start-Process 文件重定向；仅在主代理锁内放行时执行）",
+        "ok": null,
+        "errorCount": null,
+        "warningCount": null,
+        "companionMissingWarningPresent": null,
+        "canvasFieldPresentOrExplained": null,
+        "refUnverifiableInfoListedSeparately": null,
+        "stdoutRedirectJsonPath": null,
+        "rawReceiptNote": "<G02 传输受阻与本阶段未重跑等事实如实写>"
+      },
+      "eprj3AuditPage": {
+        "executed": false,
+        "command": "boardwise draw eprj3 audit-page <page.esch2> --expected-nets <nets.json> --expected-nc <nc.json> --sheet-attrs <attrs.json> --json <out.json>",
+        "ok": null,
+        "expectedNetlistChecked": null,
+        "knownDefect15NegativeYBoxCrossCheck": "<若用 audit-page：负 y record 与 canvas (0,0,W,H) 混比导致 outside-sheet 假红、标题栏禁地失明的交叉核对方法与结论>",
+        "knownDefect16InternalTCrossCheck": "<内部 T（端点落在另一段内部含 JUNCTION）漏并的独立几何接触/重载 Protel2 交叉核对结论>"
+      },
+      "compileOrPreflightGates": {
+        "compileOk": null,
+        "deliveryOk": null,
+        "deliveryStatus": null,
+        "readabilityHardCount": null,
+        "grammarUnexplainedViolations": null,
+        "s22AxisStemCheckResult": null
+      },
+      "drawLint": {
+        "command": "boardwise draw lint --page <pageUuid> --netlist <netlist.json> --render <same_page.svg> --bodies <bodies.json> --json <lint.json>（离线回放用 --snapshot 配 sidecar）",
+        "errorCount": null,
+        "warnCount": null,
+        "infoCount": null,
+        "skipped": [],
+        "skippedMustBeEmptyToClaimClean": true,
+        "reportPath": null
+      },
+      "nativeDrc": {
+        "channel": "<lceda drc schematic 或宿主 DRC>",
+        "errorCount": null,
+        "warningCount": null,
+        "hintCount": null,
+        "note": "lceda/drc exit 0 不等于 clean，必须读实际数组计数"
+      },
+      "p44FunctionalFourItems": {
+        "P1_hostPinGroupsAndBranchMembership": "<读数/判读>",
+        "P2_localFlagClustersOwnership": "<读数/判读>",
+        "P3_noGratuitousDetoursAndVisibleConnections": "<读数/判读>",
+        "P4_subgroupRelationshipsAndAlignment": "<读数/判读>",
+        "diagnosticDistancesAndSpansOnly": "<距离与跨度诊断读数（不设新阈值）>"
+      }
+    },
+    "layerC_persistenceAndProtel2Reload": {
+      "saveAction": "<sch.doc.save 等>",
+      "saveReturnedSavedTrue": null,
+      "closedProjectNotJustTabSwitch": null,
+      "diskFileMtimeBeforeAndAfter": null,
+      "preOverwriteTimestampedBackupPath": null,
+      "preReloadDiskBackupSha256ManifestPath": null,
+      "reopenedFromDisk": null,
+      "projectUuidMatchesAfterReload": null,
+      "pageUuidMatchesAfterReload": null,
+      "activatedPageAndPolledIdentity": null,
+      "waitedAtLeast1_2SecondsAfterActivation": null,
+      "protel2ExportMethod": "<eda.sch_ManufactureData.getNetlistFile(..., 'Protel2') 切片读 .text() / sch.netlist / boardwise lceda netlist schematic>",
+      "protel2ExportPath": null,
+      "protel2ExportSha256": null,
+      "filteredByThisPageUniqueId": null,
+      "designatorRemapMethod": "<坐标+rotation+mirror 建映射并用组件 UniqueId 与 Protel2 组件段交叉确认一一对应>",
+      "designatorRemapFilePath": null,
+      "pinExactMatchAfterReload": null,
+      "pinDeclaredTotalAfterReload": null,
+      "expectedMembers100PercentEqual": null,
+      "explicitNcNotInMultiPinNet": null,
+      "unmentionedPinsHandledPerContract": null,
+      "zeroCrossMultiNetPins": null,
+      "negativeControls": [
+        {
+          "id": "NC-1",
+          "mutation": "把冻结期望表某网一个期望成员改到另一网",
+          "comparatorVerdictBeforeRestore": "must-be-FAIL（填实测 FAIL）",
+          "receiptPath": null,
+          "restoredVerdict": "must-be-PASS（填实测 PASS）"
+        },
+        {
+          "id": "NC-2",
+          "mutation": "从冻结期望表删去一个期望脚成员",
+          "comparatorVerdictBeforeRestore": "must-be-FAIL（填实测 FAIL）",
+          "receiptPath": null,
+          "restoredVerdict": "must-be-PASS（填实测 PASS）"
+        }
+      ],
+      "persistenceStatus": "saved_unverified"
+    },
+    "layerD_nativeVisualSelfCheck": {
+      "visualSelfCheckPath": "<visual-selfcheck.md 路径>",
+      "visualSelfCheckSha256": null,
+      "nativeRenderChannel": "<bridge export.render (getExportDocumentFile) 或 lceda render schematic / getExportDocumentFile>",
+      "fullPageNativePngPath": null,
+      "fullPageNativePngSha256": null,
+      "zoomedNativePngPaths": [],
+      "forbiddenPreviewSubstitutesUsed": false,
+      "everyIslandFourQuestionsAnswered": null,
+      "remainingVisualRejections": [
+        "<仍未解决的视觉拒因；无则空数组，有则不得写三关全过>"
+      ]
+    }
+  },
+  "gateSummary": {
+    "gate1SelfAuditAndMachineGates": {
+      "status": "unverified",
+      "statusEnum": [
+        "pass",
+        "fail",
+        "not-run-unauthorized",
+        "unverified"
+      ],
+      "evidencePaths": []
+    },
+    "gate2PinConnectivityAndPersistence": {
+      "status": "unverified",
+      "statusEnum": [
+        "pass",
+        "fail",
+        "not-run-unauthorized",
+        "unverified"
+      ],
+      "evidencePaths": []
+    },
+    "gate3NativeVisual": {
+      "status": "unverified",
+      "statusEnum": [
+        "pass",
+        "fail",
+        "not-run-unauthorized",
+        "unverified"
+      ],
+      "evidencePaths": []
+    },
+    "threeGatesAllPassClaimedBySubmitter": false,
+    "ruleNote": "只有三栏全 pass 且已完成真实写入→保存→关闭从磁盘重载→重载 Protel2 逐脚过→原生 PNG 亲看时才可把 gate3/汇总如实标 pass；即便标 true 也只表示 submitted 自报，最终 accepted 只能由独立验收者给"
+  },
+  "ledgerMetricsSnapshot": {
+    "firstDraftComplete": null,
+    "threeGatesAllPass": null,
+    "humanAuthoredFirstDraft": false,
+    "requirementsCoverage": {
+      "satisfied": null,
+      "equivalent": null,
+      "missing": null,
+      "wrong": null,
+      "note": "初稿自评仅作对照，正式需求覆盖以 C 独立审查为准"
+    },
+    "pinExactMatch": null,
+    "pinDeclaredTotal": null,
+    "wrongNetPins": null,
+    "multiNetPins": null,
+    "explicitNcViolations": null,
+    "unmentionedMixedCount": null,
+    "pinBenchmark": "frozen-intent",
+    "interventions": {
+      "count": 0,
+      "items": [
+        {
+          "time": "<ISO 时间>",
+          "type": "<题面外人工提示/人工代选器件/人工代写规格/统一 FAQ>",
+          "summary": "<摘要>",
+          "excludedFromFirstDraftNumerator": true
+        }
+      ]
+    },
+    "agentVisualIterations": 0,
+    "toolChangesDuringRun": [
+      {
+        "commitSha": "<若评测期改过工具填 commit SHA，纯现有工具保持 []>",
+        "files": [
+          "<文件>"
+        ]
+      }
+    ],
+    "derivedFrom": null,
+    "datasetSplit": null
+  },
+  "sevenBucketAttribution": [
+    {
+      "issueId": "<ISSUE-001>",
+      "summary": "<问题或失败一句话>",
+      "primaryBucket": "<①需求|②知识|③用法|④反馈|⑤流程|⑥真缺操作|⑦实现故障>",
+      "secondaryBuckets": [],
+      "evidencePath": "<证据路径>",
+      "excludedAgentBuckets": [],
+      "minimalReproCommand": null,
+      "receiptPath": null,
+      "canBypassFirstDualDraw": null,
+      "sixSevenRule": "判 ⑥/⑦ 前必须先排除①–⑤并填写 excludedAgentBuckets、minimalReproCommand、receiptPath 与 canBypassFirstDualDraw；未获 §0.3 三步批准不改 src/"
+    }
+  ],
+  "unverifiedItemsAndRisks": [
+    {
+      "item": "<未做或未验收项>",
+      "reason": "<未获真机授权/缺实测 profile/工具缺口/两轮硬止损等>",
+      "impactOnGateOrMetric": "<影响哪一关或哪项指标>"
+    }
+  ],
+  "stopLossHandoff": {
+    "stoppedEarly": false,
+    "stopReason": "<两轮无新证据硬止损 / 预算到线 / 关键决策未拍板 / 未授权，无则填 null>",
+    "consecutiveFailedRoundsWithoutNewEvidence": 0,
+    "lastRawRefusalText": "<原始拒因/回执原文>",
+    "verifiedReadingsSoFar": [
+      "<已验证读数：实测坐标/profile/lint/逐脚计数等>"
+    ],
+    "nextMinimalActionSuggested": "<建议主代理下一步最小动作（如补契约校准、换路径申请专项授权、按 §2.3 提 T1 最小复现报批），禁止写再试最后一个参数>"
+  },
+  "reviewHandoff03CD": {
+    "blindReadBeforeReadingThisFile": true,
+    "neutralSourceInputs": [
+      "<中立共同题面或冻结期望电气表路径>",
+      "<源网表路径（仅指定复现题）>"
+    ],
+    "sealedArtifactInputs": [
+      "<r00 封存目录清单路径>",
+      "<重载后 Protel2 路径>",
+      "<原生 PNG 整页与局部路径>"
+    ],
+    "ruleSpecPaths": [
+      "docs/schematic-style-spec.md",
+      ".agents/skills/boardwise-draw/SKILL.md"
+    ],
+    "falsifiableCommandsToRecompute": [
+      "<03 可独立重跑的对拍命令（含参数）>",
+      "<03 可独立重跑的负控命令>",
+      "<03 可独立重跑的机器闸命令>"
+    ],
+    "separationNote": "本字段只给中立输入、产物路径与可复算命令；03/C/D 先看产物与图写判读并记 SHA，再打开本文件与实现者说明对账。"
+  },
+  "attestation": {
+    "submittedByResponsibleAgentOnly": true,
+    "noSelfAcceptedSignature": true,
+    "allNumbersTraceToReceiptFiles": true,
+    "failedAndUnverifiedNotReportedAsPass": true
+  }
+}

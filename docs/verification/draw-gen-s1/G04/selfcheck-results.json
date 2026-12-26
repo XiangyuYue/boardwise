@@ -1,0 +1,166 @@
+{
+  "schema": "boardwise.g04TemplateSelfCheck/1",
+  "checks": [
+    {
+      "name": "json-parse:design-intent.template.json",
+      "ok": true,
+      "detail": "keys=29, lines=341"
+    },
+    {
+      "name": "json-parse:symbol-pin-evidence.template.json",
+      "ok": true,
+      "detail": "keys=6, lines=128"
+    },
+    {
+      "name": "json-parse:drawing-submission.template.json",
+      "ok": true,
+      "detail": "keys=25, lines=468"
+    },
+    {
+      "name": "design-intent-required-keys",
+      "ok": true,
+      "detail": {
+        "missing": []
+      }
+    },
+    {
+      "name": "design-intent-placeholder-purity",
+      "ok": true,
+      "detail": {
+        "partRefs": [
+          "<REF 或逻辑位号>"
+        ],
+        "netKeys": [
+          "<NET_NAME>"
+        ]
+      }
+    },
+    {
+      "name": "design-intent-topology-three-sentences",
+      "ok": true,
+      "detail": [
+        "islandId",
+        "action",
+        "actionEnum",
+        "functionalReason",
+        "spatialSignalRelation",
+        "expectedVisualResult"
+      ]
+    },
+    {
+      "name": "design-intent-attachments-three-keys",
+      "ok": true,
+      "detail": [
+        "part",
+        "pin",
+        "side"
+      ]
+    },
+    {
+      "name": "symbol-evidence-categories",
+      "ok": true,
+      "detail": [
+        "diodeOrLedKA",
+        "mosGdsAndBodyDiode",
+        "optoInputVsOutputSide",
+        "transformerWindingsAndDots",
+        "opampSupplyOffsetCompPins",
+        "connectorPinOrder"
+      ]
+    },
+    {
+      "name": "submission-no-self-accepted",
+      "ok": true,
+      "detail": [
+        "submitted",
+        "blocked",
+        "rejected",
+        "needs_user_decision",
+        "needs_more_evidence"
+      ]
+    },
+    {
+      "name": "submission-two-negative-controls",
+      "ok": true,
+      "detail": 2
+    },
+    {
+      "name": "drawing-plan-tokens",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "visual-selfcheck-tokens",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "help-receipts-count",
+      "ok": true,
+      "detail": 33
+    },
+    {
+      "name": "sop-command-lines-flags-verified",
+      "ok": true,
+      "detail": {
+        "checkedCommands": 55,
+        "failures": []
+      }
+    },
+    {
+      "name": "sop-appendixA-flags-verified",
+      "ok": true,
+      "detail": {
+        "checkedRows": 17,
+        "failures": []
+      }
+    },
+    {
+      "name": "no-bside-format-or-command-teaching",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "zero-markdown-links-in-g04-long-docs",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "blacklist-paths-only-inline-code",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "circuitspec-top-level-keys-match",
+      "ok": true,
+      "detail": [
+        "draft",
+        "kind",
+        "nc",
+        "nets",
+        "openInterfaces",
+        "operatingConditions",
+        "parts",
+        "specVersion"
+      ]
+    },
+    {
+      "name": "series-branch-five-keys-match",
+      "ok": true,
+      "detail": [
+        "id",
+        "from",
+        "to",
+        "parts",
+        "middleNet"
+      ]
+    },
+    {
+      "name": "presentationspec-cited-fields-exist-in-source",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "ok": true,
+  "lockRunSourceSnippet": "def cmd_lock_run(args: argparse.Namespace) -> int:\n    repo = Path(args.repo).resolve()\n    if not _LOCK_NAME_RE.match(args.name):\n        print(json.dumps({\"ok\": False, \"error\": f\"锁名非法：{args.name!r}\"}, ensure_ascii=False))\n        return 2\n    cmd = list(args.command)\n    if cmd and cmd[0] == \"--\":\n        cmd = cmd[1:]\n    if not cmd:\n        print(json.dumps({\"ok\": False, \"error\": \"lock-run 需要在 -- 后给出要执行的命令\"}, ensure_ascii=False))\n        return 2\n    try:\n        _authorize_named_lock(repo, args.name)\n    except SwarmError as exc:\n        print(str(exc), file=sys.stderr)\n        return 2\n\n    lock_path = swarm_home(repo) / \"locks\" / f\"{args.name}.lock\"\n    try:\n        with file_lock(lock_path, timeout=float(args.timeout_seconds)):\n            print(f\"[swarm lock] 已持有 {args.name} 锁（pid={os.getpid()}）：{' '.join(cmd[:4])}\", flush=True)\n            r = subprocess.run(cmd, cwd=str(repo),"
+}
