@@ -1,0 +1,580 @@
+{
+  "schema": "boardwise.g03G02Recheck/1",
+  "head": "cfd112e920d2ba9ddf78058951fe9c57463c98ac",
+  "env": {
+    "ELECTRON_RUN_AS_NODE_present": true,
+    "BOARDWISE_NO_AUTO_DAEMON": "1"
+  },
+  "checks": [
+    {
+      "id": "V1_eprj3gen_postprocess_only",
+      "g02Ref": "tool_matrix d1_eprj3gen_create_capability / TopUsable#1",
+      "helpExit": 0,
+      "helpSubcommandsLine": [
+        "                            {audit-page,sync-flags,grid-audit,snap-grid} ...",
+        "  {audit-page,sync-flags,grid-audit,snap-grid}",
+        "    audit-page          Offline Gate-1 audit of one .esch2 page (exit 0 ok / 1"
+      ],
+      "publicFunctions": [
+        "advance",
+        "audit_esch2_page",
+        "audit_grid5",
+        "conservative_text_box",
+        "dataclass",
+        "ensure_flag_library_blocks",
+        "field",
+        "iter_epru_records",
+        "page_box_from_sheet_attrs",
+        "plan_label_placement",
+        "render_esch2_text",
+        "render_width",
+        "resolve_records",
+        "snap_to_grid5",
+        "sync_flag_name_attr",
+        "title_block_from_sheet_attrs",
+        "transform_point"
+      ],
+      "publicFunctionCount": 17,
+      "render_esch2_text_records_input": "TypeError: payload does not carry serialized .esch2 text (pass the page as record-stream text, not a record sequence)",
+      "srcDocstring1_7": "1: \"\"\"Offline post-processing and Gate-1 self-audit for the .eprj3 generation route.\n2: \n3: This module is the controlled, pure-function home of the page-level rules that\n4: docs/draw.md (Project-file generation route) states for hand-generated\n5: '.esch2' pages.  It deliberately does not replace 'draw compile' (layout),\n6: the host readback / Protel2 Gate 2, the official 'format validate' command or\n7: the native PNG visual Gate 3.",
+      "dunderAll": [
+        "GATE1_SCHEMA",
+        "GRID_SCHEMA",
+        "LABEL_PLAN_SCHEMA",
+        "FLAG_SYNC_SCHEMA",
+        "FLAG_LIBRARY_SCHEMA",
+        "GRID_STEP",
+        "audit_esch2_page",
+        "audit_grid5",
+        "conservative_text_box",
+        "ensure_flag_library_blocks",
+        "plan_label_placement",
+        "render_esch2_text",
+        "snap_to_grid5",
+        "sync_flag_name_attr"
+      ],
+      "note": "inspect 全部非下划线函数为 17（含模块内 import 重导出的 dataclass/field/page_box_from_sheet_attrs 等）；eprj3gen 本模块自定义公开函数恰 8 个（G02 的 8 个指本模块定义函数），无 COMPONENT/WIRE/ATTR 构造器。",
+      "ownDefinedPublicFunctions": [
+        "audit_esch2_page",
+        "audit_grid5",
+        "conservative_text_box",
+        "ensure_flag_library_blocks",
+        "plan_label_placement",
+        "render_esch2_text",
+        "snap_to_grid5",
+        "sync_flag_name_attr"
+      ],
+      "ownDefinedPublicFunctionCount": 8
+    },
+    {
+      "id": "V2_changeplan_kinds_closed",
+      "g02Ref": "tool_matrix d3_edit_changeplan_kinds / c-3",
+      "supportedKinds": [
+        "component-value",
+        "add-component",
+        "patch-pin",
+        "insert-subcircuit",
+        "move-block",
+        "draw-module"
+      ],
+      "loaderMethod": "from_jsonable",
+      "kindRefusalTests": {
+        "place-component": "ChangePlanError at changeplan.py:1633: change.kind is 'place-component'; this build executes component-value, add-component, patch-pin, insert-subcircuit, move-block, draw-module only",
+        "add-wire": "ChangePlanError at changeplan.py:1633: change.kind is 'add-wire'; this build executes component-value, add-component, patch-pin, insert-subcircuit, move-block, draw-module only",
+        "add-component-with-xy": "ChangePlanError at changeplan.py:1684: target.designator must name the component, got None"
+      },
+      "src_SUPPORTED_KINDS": "142: SUPPORTED_KINDS: tuple[str, ...] = (\n143:     COMPONENT_VALUE_KIND,\n144:     ADD_COMPONENT_KIND,\n145:     PATCH_PIN_KIND,\n146:     INSERT_SUBCIRCUIT_KIND,\n147:     MOVE_BLOCK_KIND,\n148:     DRAW_MODULE_KIND,\n149: )",
+      "src_CHANGE_KEYS": "940: _CHANGE_KEYS: dict[str, tuple[str, ...]] = {\n941:     COMPONENT_VALUE_KIND: (\"kind\", \"before\", \"after\"),\n942:     PATCH_PIN_KIND: (\"kind\", \"beforeNet\", \"afterNet\", \"connections\", \"attachment\"),\n943:     ADD_COMPONENT_KIND: (\"kind\", \"part\", \"connections\", \"recipeSource\"),\n944:     INSERT_SUBCIRCUIT_KIND: (\n945:         \"kind\", \"template\", \"parts\", \"connections\", \"beforeNet\", \"attachment\",\n946:         \"baselineFindings\",\n947:     ),\n948:     MOVE_BLOCK_KIND: (\n949:         \"kind\", \"moves\", \"wireOps\", \"attachmentOps\", \"islands\",\n950:         \"baselineFindings\",\n951:     ),\n952:     DRAW_MODULE_KIND: (\n953:         \"kind\", \"candidate\", \"layoutSha256\", \"circuitSha256\", \"presentationSha256\",\n954:         \"profiles\", \"parts\", \"wires\", \"flags\", \"islands\", \"attributeMoves\",\n955:         \"baseline\", \"downgrades\", \"notes\", \"baselineFindings\", \"keepNames\",\n956:     ),\n957: }",
+      "src_REPAIRABLE_RULES": "32793: #: silence would read as \"there is nothing to fix here\".\n32794: REPAIRABLE_RULES: dict[str, str] = {\n32795:     \"param-value-mpn-match\": COMPONENT_VALUE_KIND,\n32796:     # 029-a: the same rule machinery, a different shape of repair. `decap`\n32797:     # findings carry a target naming the IC, the supply pin, the net and the\n32798:     # recipe value (029 §二.1), which is what an add-component plan is built\n32799:     # from; the rule is offline (`edit plan --report`) and the live probe reuses\n32800:     # its own decision function (§二.5).\n32801:     \"decap-required-caps\": ADD_COMPONENT_KIND,\n32802:     # 035: one pin's connection. `conn-nc-and-must-connect` is the one rule whose\n32803:     # findings are about a *pin* — a declared-NC pin sitting on a net, or a\n32804:     # must_connect pin that reaches the wrong one (or none) — and its target\n32805:     # carries exactly what a patch-pin plan is built from (035 §1).\n32806:     \"conn-nc-and-must-connect\": PATCH_PIN_KIND,\n32807: }",
+      "editPlanHelpExit": 0,
+      "editPlanHelpSnippet": "                       when this flag is absent.\n  --circuit PATH        For `--layout`: the CircuitSpec the layout was drawn\n                        from (hash-bound).\n  --presentation PATH   For `--layout`: the PresentationSpec the layout was\n                        drawn from (hash-bound).\n  --profiles PATH       For `--layout`: the measured symbol profile book\n                        (hash-bound).\n  --page-box X0,Y0,X1,Y1\n                        For `--layout`: the page box, four numbers. A\n                        LayoutPlan stores none, so the after input is refused\n                        without it; the order hashes the canonical text.\n  --r VALUE             For `--insert rc-lowpass`: the series resistor's value\n                        (e.g. 1k).\n  --r-lcsc VALUE        For `--insert rc-lowpass`: the series resistor's LCSC\n                        number.\n  --c VALUE             For `--insert rc-lowpass`: the shunt capacitor's value\n                        (e.g. 1n).\n  --c-lcsc VALUE        For `--insert rc-lowpass`: the shunt capacitor's LCSC\n                        number.\n  --r1 VALUE            For `--insert divider`: the upper resistor's value.\n  --r1-lcsc VALUE       For `--insert divider`: the upper resistor's LCSC\n                        number.\n  --r2 VALUE            For `--insert divider`: the lower resistor's value.\n  --r2-lcsc VALUE       For `--insert divider`: the lower resistor's LCSC\n                        number.\n  --project NAME_OR_UUID\n            ",
+      "schemaUsed": null
+    },
+    {
+      "id": "V3_draw_compile_draft_boundary",
+      "g02Ref": "tool_matrix d2_draw_compile / TopUsable#2",
+      "runExit": 0,
+      "wallSec": 2.302,
+      "resultSummary": {
+        "ok": true,
+        "route": "automatic",
+        "mode": "automatic",
+        "candidateCount": 1,
+        "topKeys": [
+          "command",
+          "ok",
+          "labelFallbacks",
+          "candidates",
+          "failures",
+          "failureRounds",
+          "categories",
+          "rejected",
+          "notes",
+          "previews",
+          "route",
+          "mode",
+          "provenance",
+          "delivery"
+        ],
+        "delivery": {
+          "ok": false,
+          "status": "unverified",
+          "visualReview": "required",
+          "boundary": "compile ok says legal candidates were produced, not that the drawing was accepted; the P44 readings below are diagnostics and the render still has to be read by a person"
+        },
+        "deliveryRawSnippet": "{\"ok\": false, \"status\": \"unverified\", \"route\": \"automatic\", \"visualReview\": \"required\", \"scope\": \"single-module\", \"candidate\": 0, \"p44\": {\"P1\": {\"status\": \"unverified\", \"reason\": \"host-pin groups are read from the presentation's functional branches and from the render; a body-origin → host-pin distance is a diagnostic, not a membership proof\", \"counts\": {\"parts\": 5, \"segments\": 9, \"labels\": 1, \"powerSymbols\": 6, \"flagsByNet\": {\"GND\": 4, \"VIN\": 2}}, \"countsProveNothing\": \"the counts say what the "
+      },
+      "missingDirExit": 5,
+      "missingDirStderr": "boardwise draw compile: --json E:\\boardwise\\.tmp_draw-gen-s1-g03\\no_such_dir_zzz\\r.json: its directory E:\\boardwise\\.tmp_draw-gen-s1-g03\\no_such_dir_zzz does not exist — draw compile does not create output directories; give a path in a directory that exists\n"
+    },
+    {
+      "id": "V4_draw_lint_skipped_exit0",
+      "g02Ref": "tool_matrix d4_draw_lint",
+      "exitCode": 0,
+      "topKeys": [
+        "page",
+        "source",
+        "findings",
+        "counts",
+        "predicates",
+        "netlist",
+        "skipped",
+        "bodies",
+        "exitCode",
+        "textReadable",
+        "notes",
+        "thresholds"
+      ],
+      "ok": null,
+      "skipped": [
+        "L12-two-pin-same-net",
+        "L12-ground-supply-pin-short",
+        "L12-ground-flag-absent-from-netlist",
+        "L11-part-overlap"
+      ],
+      "summary": null,
+      "skippedCount": 4
+    },
+    {
+      "id": "V5_audit_internal_T_and_synth_fixture",
+      "g02Ref": "tool_matrix d4_audit_page / separateToolBugCandidates7",
+      "internalT": {
+        "ok": false,
+        "expectedNetlistChecked": true,
+        "derivedNets": {
+          "NET1": [
+            "R1.1"
+          ],
+          "NET2": [
+            "R1.2"
+          ],
+          "NET3": [
+            "R2.1"
+          ],
+          "NET4": [
+            "R2.2"
+          ]
+        },
+        "summaryKeys": [
+          "pageUuid",
+          "sheet",
+          "components",
+          "pins",
+          "nets",
+          "explicitNc",
+          "explicitNcCount",
+          "expectedNc",
+          "expectedNcCount",
+          "unmentionedPins",
+          "unmentionedCount",
+          "expectedNetlistChecked",
+          "expectedNcChecked",
+          "flagName",
+          "errorCount",
+          "warningCount",
+          "infoCount",
+          "issueCounts",
+          "notes"
+        ],
+        "issueCodes": [
+          "net-member-mismatch"
+        ],
+        "netIssues": [
+          {
+            "code": "net-member-mismatch",
+            "severity": "error",
+            "message": "net VCC_3V3: missing ['R1.1', 'R2.1'], extra []",
+            "objectId": "VCC_3V3",
+            "where": "expected_nets",
+            "net": "VCC_3V3",
+            "missing": [
+              "R1.1",
+              "R2.1"
+            ],
+            "extra": []
+          }
+        ],
+        "outsideIssues": []
+      },
+      "sharedEndpointControl": {
+        "ok": false,
+        "expectedNetlistChecked": true,
+        "derivedNets": {
+          "NET1": [
+            "R1.1",
+            "R2.1"
+          ],
+          "NET2": [
+            "R1.2"
+          ],
+          "NET3": [
+            "R2.2"
+          ]
+        },
+        "summaryKeys": [
+          "pageUuid",
+          "sheet",
+          "components",
+          "pins",
+          "nets",
+          "explicitNc",
+          "explicitNcCount",
+          "expectedNc",
+          "expectedNcCount",
+          "unmentionedPins",
+          "unmentionedCount",
+          "expectedNetlistChecked",
+          "expectedNcChecked",
+          "flagName",
+          "errorCount",
+          "warningCount",
+          "infoCount",
+          "issueCounts",
+          "notes"
+        ],
+        "issueCodes": [
+          "net-member-mismatch"
+        ],
+        "netIssues": [
+          {
+            "code": "net-member-mismatch",
+            "severity": "error",
+            "message": "net VCC_3V3: missing ['R1.1', 'R2.1'], extra []",
+            "objectId": "VCC_3V3",
+            "where": "expected_nets",
+            "net": "VCC_3V3",
+            "missing": [
+              "R1.1",
+              "R2.1"
+            ],
+            "extra": []
+          },
+          {
+            "code": "net-member-mismatch",
+            "severity": "error",
+            "message": "actual net NET1 is not in the expected netlist: extra ['R1.1', 'R2.1']",
+            "objectId": "NET1",
+            "where": "expected_nets",
+            "net": "NET1",
+            "missing": [],
+            "extra": [
+              "R1.1",
+              "R2.1"
+            ]
+          }
+        ],
+        "outsideIssues": []
+      },
+      "synthFixtureExists": true,
+      "synthFixtureAudit": {
+        "ok": false,
+        "expectedNetlistChecked": false,
+        "derivedNets": {
+          "GND": [
+            "U2.2"
+          ],
+          "NET1": [
+            "U1.2"
+          ],
+          "SIG_A": [
+            "U1.1",
+            "U2.1"
+          ]
+        },
+        "summaryKeys": [
+          "pageUuid",
+          "sheet",
+          "components",
+          "pins",
+          "nets",
+          "explicitNc",
+          "explicitNcCount",
+          "expectedNc",
+          "expectedNcCount",
+          "unmentionedPins",
+          "unmentionedCount",
+          "expectedNetlistChecked",
+          "expectedNcChecked",
+          "flagName",
+          "errorCount",
+          "warningCount",
+          "infoCount",
+          "issueCounts",
+          "notes"
+        ],
+        "issueCodes": [
+          "flag-name-attr-missing",
+          "outside-sheet"
+        ],
+        "netIssues": [],
+        "outsideIssues": [
+          {
+            "code": "outside-sheet",
+            "severity": "error",
+            "message": "placement anchor (300, -500) lies outside sheet (0.0, 0.0, 1200.0, 700.0)",
+            "objectId": "U1",
+            "where": "COMPONENT"
+          },
+          {
+            "code": "outside-sheet",
+            "severity": "error",
+            "message": "placement anchor (400, -500) lies outside sheet (0.0, 0.0, 1200.0, 700.0)",
+            "objectId": "U2",
+            "where": "COMPONENT"
+          },
+          {
+            "code": "outside-sheet",
+            "severity": "error",
+            "message": "placement anchor (420, -500) lies outside sheet (0.0, 0.0, 1200.0, 700.0)",
+            "objectId": "c-gnd",
+            "where": "COMPONENT"
+          },
+          {
+            "code": "outside-sheet",
+            "severity": "error",
+            "message": "wire grp-1 endpoint ((300.0, -500.0) -> (400.0, -500.0)) leaves sheet (0.0, 0.0, 1200.0, 700.0)",
+            "objectId": "wire:grp-1",
+            "where": "LINE"
+          }
+        ]
+      },
+      "synthFixtureAuditNoOverride": {
+        "ok": false,
+        "sheetSummary": {
+          "width": null,
+          "height": null,
+          "status": "missing",
+          "titleBlockBox": null,
+          "titleBlockChecked": false
+        },
+        "issueCounts": {
+          "flag-name-attr-missing": 1,
+          "page-size-unreadable": 1
+        },
+        "outsideSample": [],
+        "titleIntrusionCount": 0,
+        "declaredAttrRowsSample": []
+      },
+      "realEvidenceEsch2Audits": [
+        {
+          "evidenceRelPath": "E:\\boardwise\\evidence\\068d1c\\fixed\\flyback\\base\\reference\\sch\\Schematic1\\P1.esch2",
+          "firstComponentStoredY": [],
+          "sheetSummary": {
+            "width": 1170.0,
+            "height": 825.0,
+            "status": "declared",
+            "titleBlockBox": [
+              460.0,
+              10.0,
+              1160.0,
+              190.0
+            ],
+            "titleBlockChecked": true
+          },
+          "issueCounts": {
+            "outside-sheet": 93,
+            "text-outside-sheet": 44,
+            "text-over-symbol": 5,
+            "text-over-wire": 14
+          },
+          "outsideSample": [
+            "symbol body (100.0, -735.0, 180.0, -705.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+            "symbol body (250.0, -720.0, 270.0, -711.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+            "symbol body (360.0, -735.0, 440.0, -715.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)"
+          ]
+        },
+        {
+          "evidenceRelPath": "E:\\boardwise\\evidence\\068d1c\\fixed\\flyback\\order\\reference\\sch\\Schematic1\\P1.esch2",
+          "firstComponentStoredY": [],
+          "sheetSummary": {
+            "width": 1170.0,
+            "height": 825.0,
+            "status": "declared",
+            "titleBlockBox": [
+              460.0,
+              10.0,
+              1160.0,
+              190.0
+            ],
+            "titleBlockChecked": true
+          },
+          "issueCounts": {
+            "outside-sheet": 93,
+            "text-outside-sheet": 44,
+            "text-over-symbol": 5,
+            "text-over-wire": 14
+          },
+          "outsideSample": [
+            "symbol body (100.0, -735.0, 180.0, -705.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+            "symbol body (250.0, -720.0, 270.0, -711.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)",
+            "symbol body (350.0, -735.0, 430.0, -715.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "V6_move_propose_requires_base",
+      "g02Ref": "tool_matrix d4_move_propose_moveblock / TopUsable#5",
+      "helpExit": 0,
+      "helpExcerpt": "gy recompile-with-\n                        locks: a page lock derives the named part's whole\n                        module origin, so every member of each module the\n                        group touches must be in --designators, and a subset\n                        is refused naming the companions it would drag along.\n                        The spec proves membership only: the measured evidence\n                        must also give every name in the group a pose a page\n                        lock can keep (rotation a multiple of 360, not\n                        mirrored), and refuses otherwise. When given it is\n                        read and validated for either strategy, but a direct\n                        move's work order is the same document with or without\n                        it.\n  --strategy {direct-move,recompile-with-locks}\n                        The work order's alternative (default: direct-move).\n                        direct-move is the existing `edit plan --move` command\n                        the order names. recompile-with-locks adds one segment\n                        — the same group's page locks (measured page pose plus\n                        delta, no rotation) for the existing PresentationSpec\n                        compiler — for when that direct move is refused for a\n                        flag/label attachment. Page locks, not module locks:\n                        the page translates a module lock by its module's\n                        offset and passes a page lock through as it is. It is\n                        an alternative somebo",
+      "offlineLayoutCliRefs": [
+        "40235:             \"boardwise edit apply: this plan carries offline-layout facts \""
+      ]
+    },
+    {
+      "id": "V7_lceda_readonly_focus_env",
+      "g02Ref": "tool_matrix d3_official_lceda_cli_and_invoke_division / d5_export_render_vs_getExportDocumentFile",
+      "helpExit": 0,
+      "helpExcerpt": "usage: boardwise lceda [-h] {status,preflight,drc,netlist,render} ...\n\nRead-only adapter for the official LCEDA Pro CLI. The executable path is\nexplicit; status/preflight never open a project, select a session or run DRC,\nwhile `drc` permits only one fixed native read after identity preflight. No\nsubcommand starts a GUI fallback. Static installation metadata is not runtime\nverification.\n\npositional arguments:\n  {status,preflight,drc,netlist,render}\n    status              Inspect one explicit installation and its closed\n                        runtime probes.\n    preflight           Verify one explicit session is focused on the expected\n                        project/page.\n    drc                 Collect one read-only native LCEDA DRC evidence\n                        envelope.\n    netlist             Read the focused schematic's native netlist text\n                        (fixed Protel2).\n    render              Render the focused schematic to one local native PNG\n                        artifact.\n\noptions:\n  -h, --help            show this help message and exit\n",
+      "srcDoc1_14": "1: \"\"\"Closed, read-only adapter for the LCEDA Pro command-line client.\n2: \n3: This module is deliberately an assembly-layer boundary, not a second bridge and\n4: not a review engine.  The official client can execute arbitrary JavaScript via\n5: ``invoke``; that surface is *not* exposed here.  The only sources this adapter\n6: can send are fixed identity reads and the DRC reads documented by the installed\n7: client: PCB ``getDrcResult``/``checkDetailed`` and schematic ``SCH_Drc.check``.\n8: \n9: The result is a provenance/evidence envelope.  It never produces a boardwise\n10: verdict and it never treats an absent or incomplete host answer as an empty DRC.\n11: Callers may inject ``runner`` in tests; production callers must supply the\n12: explicit executable path and an existing official CLI session id.  This module\n13: does not open, stop, close, switch or focus an editor window.\n14: \"\"\"",
+      "srcSubprocess585_611": "585:     ``shell`` is always False and the environment is inherited untouched: the\n586:     official executable constructs its own ``LCEDA_CLI_CTX``.  ``argv`` is only\n587:     the closed whitelist the adapter built (``_argv`` / ``_PROBE_COMMANDS``).\n588:     stdout/stderr are captured as bytes so a partially written or timed-out\n589:     envelope keeps its exact payload for the caller's UTF-8 decode.\n590: \n591:     A timeout ends only this child's process tree (``taskkill /PID <pid> /T /F``\n592:     on Windows, the child's own session group elsewhere) and re-raises\n593:     ``TimeoutExpired`` with the bytes already received.  A launcher failure\n594:     stays an ``OSError``.  Neither is converted into an empty envelope.\n595:     \"\"\"\n596:     command = [str(part) for part in argv]\n597:     if (\n598:         not isinstance(timeout_seconds, (int, float))\n599:         or isinstance(timeout_seconds, bool)\n600:         or not timeout_seconds > 0\n601:     ):\n602:         raise ValueError(\"timeout_seconds must be a positive number\")\n603:     process = subprocess.Popen(\n604:         command,\n605:         stdin=subprocess.DEVNULL,\n606:         stdout=subprocess.PIPE,\n607:         stderr=subprocess.PIPE,\n608:         shell=False,\n609:         start_new_session=True,\n610:         creationflags=_CREATE_NO_WINDOW,\n611:     )",
+      "srcRenderFocus265_270": "265: const file = await eda.sch_ManufactureData.getPngFile();\n266: const {identity:current, snapshot:after} = await readFocus();\n267: if (JSON.stringify(identity) !== JSON.stringify(current)) {\n268:   return {\n269:     hostVersion, identity, payload:null,\n270:     identityError:{code:'IDENTITY_MISMATCH', message:'schematic focus changed during render'}",
+      "srcIdentityRefuse694": "690:             documentUuid=document_uuid, pageUuid=result[\"pageUuid\"],\n691:         )\n692:         return result, False\n693:     for field, expected in (\n694:         (\"projectUuid\", expected_project_uuid), (\"pageUuid\", expected_page_uuid),\n695:     ):\n696:         if expected is not None and identity.get(field) != expected:\n697:             result[\"error\"] = _error(\n698:                 \"TARGET_MISMATCH\", f\"official CLI returned a different {field}\",\n699:                 field=field, expected=expected, actual=identity.get(field),\n700:             )",
+      "srcIdentityRefuse690_700": "690:             documentUuid=document_uuid, pageUuid=result[\"pageUuid\"],\n691:         )\n692:         return result, False\n693:     for field, expected in (\n694:         (\"projectUuid\", expected_project_uuid), (\"pageUuid\", expected_page_uuid),\n695:     ):\n696:         if expected is not None and identity.get(field) != expected:\n697:             result[\"error\"] = _error(\n698:                 \"TARGET_MISMATCH\", f\"official CLI returned a different {field}\",\n699:                 field=field, expected=expected, actual=identity.get(field),\n700:             )"
+    },
+    {
+      "id": "V8_preflight_plan_apply_and_lcedaapply",
+      "g02Ref": "tool_matrix d2_preflight_plan_apply / d3_lcedaapply",
+      "preflightHelpExit": 0,
+      "applyHelpExit": 0,
+      "applyHelpExcerpt": "designators it was built with, so\n                        this flag does nothing on that route.\n  --render PATH         Where to write the acceptance image — an\n                        `export.render` document render (PNG). A viewport\n                        screenshot is NOT evidence (cached frames).\n  --out DIR             Where the render goes when --render is not given\n                        (default: outputs/054_apply).\n  --json PATH           Write the machine-readable result.\n  --force               Save anyway when every new finding is a WARN — an\n                        ERROR still stops the run and an INFO never stopped it\n                        (issue #55, ruling B). Each WARN released this way is\n                        named in the report's findings.forcedWarns and in its\n                        notes, never silently.\n  --page-box X0,Y0,X1,Y1\n                        An *extra consistency declaration* about the sheet the\n                        drawing lands on, in canvas units. It cannot replace\n                        reading the page: the landing reads the sheet off the\n                        live page itself and refuses\n                        (`landing_sheet_unreadable`) when that read states no\n                        Width/Height, even with this flag. A declaration that\n                        disagrees with the readable page is refused too\n                        (`landing_sheet_declaration_mismatch`).\n  --project NAME_OR_UUID\n                        Which editor window to write to (023 routing hint; the\n                        daemon will not guess).",
+      "src_LcedaApply_WRITE_ACTIONS": "88: ACTION_DOC_NEW = \"sch.doc.new\"\n89: ACTION_PLACE_COMPONENT = \"sch.place_component\"\n90: ACTION_PLACE_WIRE = \"sch.place_wire\"\n91: ACTION_PLACE_POWER = \"sch.place_power\"\n92: ACTION_PLACE_NETLABEL = \"sch.place_netlabel\"\n93: ACTION_DOC_SAVE = \"sch.doc.save\"\n94: ACTION_COMPONENT_PINS = \"sch.component_pins\"\n95: ACTION_GEOMETRY = \"sch.geometry\"\n96: ACTION_READBACK = \"sch.readback\"\n97: \n98: WRITE_ACTIONS = frozenset({\n99:     ACTION_DOC_NEW,\n100:     ACTION_PLACE_COMPONENT,\n101:     ACTION_PLACE_WIRE,\n102:     ACTION_PLACE_POWER,\n103:     ACTION_PLACE_NETLABEL,\n104:     ACTION_DOC_SAVE,\n105: })",
+      "src_LcedaApply_exec_checks": "2026:         if loaded.change.kind != DRAW_MODULE_KIND:\n2027:             raise LcedaPlanError(\n2028:                 \"UNSUPPORTED_PLAN_KIND\",\n2029:                 f\"execute_plan lands only a {DRAW_MODULE_KIND!r} plan, got \"\n2030:                 f\"{loaded.change.kind!r}\",\n2031:                 kind=loaded.change.kind,\n2032:             )\n2033:         if not loaded.change.draw_parts:\n2034:             raise LcedaPlanError(\"INVALID_PLAN\", \"the plan places no parts\")\n2035:         if loaded.change.attribute_moves:\n2036:             raise LcedaApplyNotImplemented(\n2037:                 \"NOT_IMPLEMENTED\",\n2038:                 \"the plan carries attribute moves (sch.move_attribute); this batch lands \"\n2039:                 \"creation only — place the parts and wires, then move attributes separately\",\n2040:                 count=len(loaded.change.attribute_moves),\n2041:             )\n2042:         # A plan states a value **write** with a non-empty ``valueKey`` (055 G2) or\n2043:         # an explicit ``valueVisible=False`` (532).  Neither is carried by this\n2044:         # transport: dropping them silently would leave the editor showing a value\n2045:         # the plan never claimed — so the plan is refused before any process exists.\n2046:         # Both defaults are the \"no claim\" document (``valueKey=\"\"``,"
+    },
+    {
+      "id": "V9_bridge_atomic_place_catalog_and_risk",
+      "g02Ref": "tool_matrix d3_bridge_atomic_write_actions",
+      "bridgeCallHelpExit": 0,
+      "bridgeCallHelpExcerpt": "TION [--params PARAMS]\n                             [--read-only] [--project NAME_OR_UUID]\n                             [--instance INSTANCE_ID] [--yes]\n\noptions:\n  -h, --help            show this help message and exit\n  --action ACTION       Action name from the catalogue.\n  --params PARAMS       Action params as a JSON object literal.\n  --read-only           Refuse any action whose catalogue risk is not `read`,\n                        before the daemon is contacted or started: write,\n                        create, dangerous and unknown names all fail without\n                        forwarding anything. The DSH boardwise_bridge tool\n                        always sets it.\n  --project NAME_OR_UUID\n                        Route the call to the editor window that has this\n                  ",
+      "src_bridge_md_risk_rows": "457: | `sch.doc.new` | connector | create | connector | `name` | `{schematicUuid, pageUuid}` | 60 s |\n458: | `sch.place_component` | connector | write | connector | `lcsc` \\| `deviceUuid`+`libraryUuid` \\| `keyword`, `x`, `y`, `rotation`, `mirror`, `designator`, `pageUuid`, `timeoutMs` | `{uuid, device: {uuid, libraryUuid, name}, resolvedBy, elapsedMs}`; on a 30 s miss: `code: 'TIMEOUT'` with `{device, x, y, landedAnyway, landedCount, near}` | 60 s |\n459: | `sch.place_cbb` | connector | write | connector | `uuid`, `libraryUuid`, `expectedName`, `symbolUuid`, `projectUuid`, `pageUuid`, `x`, `y`, `rotation`, `mirror`, `allowUnverifiedSourceSymbol` | `{uuid, libraryUuid, expectedName, symbolUuid, projectUuid, pageUuid, requested, symbolVerification, beforeCount, primitiveId, state, cbb, cbbSymbol, pins, preserved, problems, verified, partial, error?}` — one native reuse module (CBB / 复用模块) placed as a **block instance** via `sch_PrimitiveComponent.createCbbSymbol({libraryUuid, cbbUuid, uuid}, x, y, rotation, mirror)` (038Q15; declared `@beta`, so whether a host implements it is a live reading, not an assumption here). Four identities are verified **before** the single write: the module (`lib_Cbb.get` re-read, `name` must equal `expectedName`), the focus (`dmt_Project.getCurrentProjectInfo().uuid` **and** `dmt_SelectControl.getCurrentDocumentInfo()` — same uuid, same `parentProjectUuid`, `documentType === 1`; a mismatch is `PAGE_MISMATCH` with `detail.guard: 'project'\\|'page'`), the source symbol (`lib_Symbol.get`: `uuid` must match; `libraryUuid`/`type 17`/`cbbUuid` are checked **when the record carries them**), and the page's own inventory (every component needs an id, finite x/y/rotation, a boolean mirror, and no repeated id — an incomplete or duplicated baseline is `CONNECTOR_ERROR` with **zero writes**). `lib_Symbol.get` answers nothing for the 038Q15 sample, so an unreadable symbol is refused unless the caller passes `allowUnverifiedSourceSymbol: true`; the answer then reports `symbolVerification.mode: 'unverified-source-symbol'` and never claims the symbol was verified. After the call the same guards are re-run and the result is **read, not assumed**: exactly one new id, every pre-existing component's geometry identical, `getState_ComponentType() === 'block_symbol'`, the requested pose, `getState_Cbb`/`getState_CbbSymbol` matching module/library/symbol, and `getAllPinsByPrimitiveId` **as an array** (an empty array is a real reading — the sample has no pins; a non-array is \"ports unknown, not empty\"); pin fields are read only through the accessors the type package declares and a missing one is omitted, never filled in. Anything that goes wrong **after** the write answers `{partial: true, verified: false, primitiveId, state, problems, error}` instead of throwing — the evidence (what landed, what changed) travels with the failure, and nothing is retried or rolled back | 30 s |\n460: | `sch.place_project_cbb` | connector | write | connector | `schematicUuid`, `expectedName`, `symbolUuid`, `projectUuid`, `pageUuid`, `x`, `y`, `rotation` (fixed 0), `mirror` (fixed false) | `{schematicUuid, expectedName, symbolUuid, projectUuid, pageUuid, graph, resolution, requested, beforeCount, primitiveId, state, symbol, pins, preserved, problems, verified, partial, error?}` — a **project-local** CBB block (a module imported into the open project) placed with the ordinary project-symbol call `sch_PrimitiveComponent.create({libraryType: '2', libraryUuid: projectUuid, uuid: symbolUuid}, x, y, '', 0, false, true, true)` (038Q16B). The source identity is proved first: `dmt_Schematic.getSchematicInfo(schematicUuid)` must answer the same uuid, `parentProjectUuid === projectUuid`, `name === expectedName`, `itemType === 'CBB Schematic'` and `cbbSymbol.type === 17`, and those graph fields travel back as `graph`. `expectedName` is resolved through the 038Q16A **project scope** of `lib.cbb.search`, then **every** candidate is re-read with `lib_Symbol.get(uuid, 'project')` and matched on the *host symbol's* name (a search row's `name` is an index field, not an identity); exactly one local symbol must match, and `symbolUuid` must be that local uuid — zero matches, several, or a different uuid are refusals with **zero writes**, as is a full 100-item page whose catalogue may be truncated. The focus is guarded before **and** after (`dmt_Project.getCurrentProjectInfo` + `dmt_SelectControl.getCurrentDocumentInfo`, `documentType === 1`; `PAGE_MISMATCH` with `detail.guard: 'project'\\|'page'`). The page inventory is complete first (unique ids, finite geometry) and again afterwards: exactly one new component, every pre-existing one's geometry identical, `block_symbol`, `getState_Symbol().uuid === symbolUuid`, the fixed pose, and `getAllPinsByPrimitiveId` **as an array** (empty is a real reading; a non-array is \"ports unknown\"). Anything after the write answers `{partial: true, verified: false, primitiveId, state, problems}` with the evidence kept — no retry, no rollback. `lib_Cbb.get` with the project scope, `createCbbSymbol` and every library write are never reached | 60 s |\n461: | `sch.place_wire` | connector | write | connector | `points` (`[[x,y],…]`), `net`, `pageUuid` | `{uuid, net, points, landed, readback}`。顶层 `points` 回显请求，`readback.points` 保留宿主读数。支持正序、整列反向、共线分段变化和 V4 重复结点段对。若导线在请求端点向外直线延伸，必须覆盖完整路径，且请求网名与实际网名相同，才确认 `landed:true, readback.merged:true`。缺段、偏移、额外分支或明确异网返回 `CONNECTOR_ERROR` 和 `readbackMismatch:true`。几何读不到或延伸缺同网证据时为 `landed:null`。坐标容差为 0.01 绘图单位。回读优先取 V4 的 `Line`，并兼容 `PointArr`、`Points`、`PointArray`、`Polyline` | 60 s |\n462: | `sch.place_netlabel` | connector | write | connector | `x`, `y`, `net`, `pageUuid`, `timeoutMs` | `{uuid, outcome, elapsedMs, landedAnyway: true·false·null}` — 8 s bounded；写**前**先读一次属性表做基线，`landedAnyway: true` 只在写后出现基线里没有的**新 primitiveId** 且它确实是网标（`Key=='NET'`，或父级是真 wire 且 `Name==wire.Net`）时给出——页面上原本就有同值同坐标的 `Name`（V4 每条 wire 的自动网名）不算本次落地；**null = 读不到/无法证明新旧**（既非落地也非没落地），不要盲目重试 | 60 s |\n463: | `sch.place_text` | connector | write | connector | `content`, `x`, `y`, `rotation`, `color`, `fontSize`, `pageUuid` | `{uuid, content, decorative: true, landed, maxDelta, readError?}` — `sch_PrimitiveText`、**no connectivity**；写后回读坐标 | 30 s |\n464: | `sch.place_power` | connector | write | connector | `kind`, `net`, `x`, `y`, `rotation`, `mirror` | `{uuid, landed, readback: {net, x, y, verified}, unverified?}` — 读不到 PrimitiveId 时 `landed:null` 且明写 UNVERIFIED | 60 s |\n465: | `sch.place_netport` | connector | write | connector | `direction`, `net`, `x`, `y`, `rotation`, `mirror` | `{uuid, landed, readback: {net, x, y, verified}, unverified?}` — 读不到 PrimitiveId 时 `landed:null` 且明写 UNVERIFIED | 60 s |\n466: | `sch.delete_primitives` | connector | write | connector | `pageUuid`, `primitiveIds` | `{deleted, notFound, failed}` — per-id honest result; the id index covers component/wire/text/pin (attribute primitives cannot be addressed by id) | 60 s |",
+      "src_bridge_md_confirm_rules": "395: (`CONFIRMATION_REQUIRED`), consuming the flag so it never reaches the connector.\n396: **`dangerous`** outranks every document write and is refused at the same choke point:\n397: `sys.self_update` (replaces running code / reloads the page) and\n398: `sys.set_document_source` (replaces a whole document's text; scratch pages only, R1-3).\n399: `doc.delete_page` sits in the `create` tier: deleting a drawing's primitives\n400: (`sch.delete_primitives`) is the cleanup path; deleting a page needs `confirm: true`, a\n401: uuid the project lists, and the post-call read-back (`readBack: {pagePresent: false,\n402: remaining}`); the host still refuses to delete the last schematic page.",
+      "connectorActionsTsIndex": [
+        "7096: * Moved out of `sch.place_component` verbatim (R1-1) so `pcb.place_component`",
+        "7195: * `sch.place_component` — place a library device and name its designator.",
+        "7222: const { device, resolvedBy } = await resolvePlacementDevice(params, eda, 'sch.place_component');",
+        "7363: * `pcb.place_component` — put a library device's footprint on the focused PCB (R1-1).",
+        "7377: * Where it deliberately differs from `sch.place_component`:",
+        "7413: 'pcb.place_component needs params.pageUuid — the uuid of the PCB it may write to '",
+        "7439: const { device, resolvedBy } = await resolvePlacementDevice(params, eda, 'pcb.place_component');",
+        "8229: * `sch.place_wire`'s retry budget — and why it is these two numbers.",
+        "8237: * `place_component x3 OK -> doc.save 46ms -> netlist 4933ms -> place_wire x10",
+        "8238: * BAD (1-2ms each) -> place_power x3 OK`. The draw flow validates the page",
+        "8252: * Only `sch.place_wire` is retried. Its siblings in the same family",
+        "8253: * (`place_netlabel` / `place_text` / `place_netport` / `place_power`) have",
+        "8256: * until that audit is run. `place_power` is the one that survived the measured",
+        "8560: * `sch.place_wire` — one wire polyline, optionally carrying a net name.",
+        "8587: throw new ActionError('BAD_REQUEST', 'sch.place_wire needs params.points with 2+ [x, y] pairs');",
+        "8606: const created: any = await withCreateRetry('sch.place_wire', () => create(flat, net));",
+        "9775: * `sch.place_power` — a power / ground net flag.",
+        "9788: `sch.place_power needs params.kind in ${[...NET_FLAG_KINDS].join(' | ')}`,",
+        "9792: if (!net) throw new ActionError('BAD_REQUEST', 'sch.place_power needs params.net');",
+        "11110: + 'the page with sch.place_component (deviceUuid + libraryUuid), or write the chosen LCSC code '"
+      ],
+      "connectorActionsTsSnippets": [
+        {
+          "line": 7096,
+          "snippet": "7093:  * Resolve the library device a placement names: explicit uuid pair, LCSC part\n7094:  * number, keyword search — in that order.\n7095:  *\n7096:  * Moved out of `sch.place_component` verbatim (R1-1) so `pcb.place_component`\n7097:  * walks the **same** ladder: two placement actions that could resolve one\n7098:  * request to two different parts would put a different footprint on the board\n7099:  * than the symbol on the page. The search match is *reported* (`resolvedBy`,\n7100:  * device name) rather than trusted, and every miss names the rung that missed.\n7101:  */\n7102: async function resolvePlacementDevice(\n7103:   params: Record<string, unknown>,\n7104:   eda: Eda,\n7105:   action: string,\n7106: ): Promise<ResolvedDevice> {\n7107:   const deviceLib = namespaceOf(eda, 'lib_Device');\n7108:   let device: { uuid: string; libraryUuid: string; name: string } | undefined;\n7109:   let resolvedBy = '';\n7110: \n7111:   if (typeof params.deviceUuid === 'string' && params.deviceUuid) {\n7112:     const libraryUuid = typeof params.libraryUuid === 'string' ? params.libraryUuid : undefined;\n7113:     const item: any = await settle(\n7114:       requireFn(eda, 'lib_Device.get')(params.deviceUuid, libraryUuid),\n7115:     );\n7116:     if (item) {\n7117:       const uuid = await getState(item, 'Uuid');\n7118:       const library = await getState(item, 'LibraryUuid');\n7119:       const nm = await getState(item, 'Name');\n7120:       device = {\n7121:         uuid: String(uuid ?? params.deviceUuid),\n7122:         libraryUuid: String(library ?? libraryUuid ?? ''),\n7123:         name: String(nm ?? ''),\n7124:       };\n7125:       resolvedBy = 'uuid';\n7126:     }\n7127:     if (!device) {\n7128:       throw new ActionError(\n7129:         'CONNECTOR_ERROR',\n7130:         `device ${params.deviceUuid} not found in the library`,"
+        },
+        {
+          "line": 7195,
+          "snippet": "7192: }\n7193: \n7194: /**\n7195:  * `sch.place_component` — place a library device and name its designator.\n7196:  *\n7197:  * Resolution order: explicit uuid pair, LCSC part number, keyword search.\n7198:  * The search match is *reported* (`resolvedBy`, device name) rather than\n7199:  * trusted — a wrong-library hit is exactly the \"replaced for library reasons\"\n7200:  * the acceptance report must list. After `create`, the designator is set on\n7201:  * the returned primitive and `done()` commits it; a refused designator is an\n7202:  * error, not a warning, because a renamed placement breaks the netlist diff.\n7203:  *\n7204:  * Since 006b revision 3 the call is **timeout-bounded and self-reporting**,\n7205:  * because the measured host timed out on the *first* placement of a session\n7206:  * and placed the part anyway — which silently stacked two parts on one spot.\n7207:  * On a miss the handler reads the page back and says whether anything landed\n7208:  * near the requested point, and the error tells the caller **not to retry**\n7209:  * blindly. `timeoutMs` overrides the 30 s default (clamped 200..60000).\n7210:  */\n7211: export const schPlaceComponent: ActionHandler = async (params, eda) => {\n7212:   await guardPage(eda, params.pageUuid);\n7213:   const x = toCoord(params.x, 'x');\n7214:   const y = toCoord(params.y, 'y');\n7215:   const rotation = Number.isFinite(Number(params.rotation)) ? Number(params.rotation) : 0;\n7216:   const mirror = params.mirror === true;\n7217:   const designator = typeof params.designator === 'string' ? params.designator.trim() : '';\n7218:   const timeoutMs = Number.isFinite(Number(params.timeoutMs))\n7219:     ? Math.min(Math.max(Number(params.timeoutMs), 200), 60_000)\n7220:     : PLACE_COMPONENT_TIMEOUT_MS;\n7221: \n7222:   const { device, resolvedBy } = await resolvePlacementDevice(params, eda, 'sch.place_component');\n7223: \n7224:   let created: any;\n7225:   let failure = '';\n7226:   const started = Date.now();\n7227:   try {\n7228:     created = await withTimeout(\n7229:       settle("
+        },
+        {
+          "line": 7222,
+          "snippet": "7219:     ? Math.min(Math.max(Number(params.timeoutMs), 200), 60_000)\n7220:     : PLACE_COMPONENT_TIMEOUT_MS;\n7221: \n7222:   const { device, resolvedBy } = await resolvePlacementDevice(params, eda, 'sch.place_component');\n7223: \n7224:   let created: any;\n7225:   let failure = '';\n7226:   const started = Date.now();\n7227:   try {\n7228:     created = await withTimeout(\n7229:       settle(\n7230:         requireFn(eda, 'sch_PrimitiveComponent.create')(\n7231:           { libraryType: 'Device', libraryUuid: device.libraryUuid, uuid: device.uuid },\n7232:           x,\n7233:           y,\n7234:           undefined,\n7235:           rotation,\n7236:           mirror,\n7237:           true,\n7238:           true,\n7239:         ),\n7240:       ),\n7241:       timeoutMs,\n7242:       'sch_PrimitiveComponent.create',\n7243:     );\n7244:   } catch (error) {\n7245:     failure = error instanceof Error ? `${error.name}: ${error.message}` : String(error);\n7246:   }\n7247:   const elapsedMs = Date.now() - started;\n7248: \n7249:   if (!created) {\n7250:     // The measured trap: the first placement of a session resolved the library\n7251:     // for longer than the deadline *and still landed*, so a blind retry stacked\n7252:     // two parts on one spot. Read the page back and answer the only question\n7253:     // that matters — did anything appear where we asked?\n7254:     const near = await componentsNear(eda, x, y);\n7255:     const landedAnyway = near.length > 0;\n7256:     throw new ActionError("
+        }
+      ]
+    },
+    {
+      "id": "V10_symbolprofile_from_parsed_symbol_offline",
+      "g02Ref": "tool_matrix d2_symbolprofile_offline_sources (补充/修正)",
+      "pins": [
+        {
+          "number": "1",
+          "json": {
+            "number": "1",
+            "tip": [
+              0.0,
+              0.0
+            ],
+            "name": "A",
+            "direction": "left",
+            "direction_source": "pin-record",
+            "electrical_role": "",
+            "role_source": "",
+            "pin_type": "",
+            "length": 10.0
+          }
+        },
+        {
+          "number": "2",
+          "json": {
+            "number": "2",
+            "tip": [
+              40.0,
+              0.0
+            ],
+            "name": "K",
+            "direction": "right",
+            "direction_source": "pin-record",
+            "electrical_role": "",
+            "role_source": "",
+            "pin_type": "",
+            "length": 10.0
+          }
+        }
+      ],
+      "texts": [],
+      "notes": [
+        "poses: the symbol file states no pose restriction, so every rotation and both mirror states are assumed allowed (unrestricted-default); a polarised symbol must narrow this explicitly",
+        "texts: the parser exposes no symbol text records (collect_symbol_details reads RECT/POLY/CIRCLE only), so no reference/value position or text box is claimed here"
+      ],
+      "src_TextGeometryAbsent": "29: * **Text geometry is absent.** `collect_symbol_details` reads RECT / POLY /\n30:   CIRCLE to bound the drawn extent and nothing else; a symbol's ``Designator`` /\n31:   ``Pin Name`` ATTR records (which do carry x, y, align and fontSize) are not\n32:   exposed. So :attr:`SymbolProfile.texts` comes back **empty** from a parsed\n33:   symbol: the reference/value default positions are not claimed, and the text\n34:   boxes a LayoutPlan must carry are computed by the compiler, not read here.\n35: \"\"\"",
+      "src_PoseReanchor": "314:     ``rotation`` / ``mirror`` are 531's addition, and they are a **measurement**,\n315:     not a mode. 147 read the host as \"the anchor is the symbol's offset from the\n316:     part's origin and the host does not turn the row with the pose\"; a fresh\n317:     landing on `test` says that is only true of the upright pose. On\n318:     `evidence/531/raw/anchor_landed_before.txt` every **rot-0** row matches its\n319:     declaration to the unit (11/11) while every rotated one is re-anchored by the\n320:     host — `C0603` at rot 90 draws its rows at ``(+15, -5)`` / ``(+15, -15)``\n321:     where the declaration says ``(-5, +10)`` / ``(-5, -20)``, `R0603` at rot 90/270\n322:     at ``(+7..+10, 0)`` where it says ``(-10, +5)``.  A pose-qualified entry is\n323:     therefore the row **as measured in that pose**; an entry with neither field\n324:     is the pose-independent declaration 146/147 wrote, and a lookup prefers the\n325:     exact pose and falls back to it (:func:`~boardwise.core.textmetrics.symbol_rows`)."
+    }
+  ],
+  "inMemory": {},
+  "totalWallSec": 4.92,
+  "followUpChecks": {
+    "junctionRecordHandlingLines": [],
+    "junctionTDerivedNets": {
+      "NET1": [
+        "R1.1"
+      ],
+      "NET2": [
+        "R1.2"
+      ],
+      "NET3": [
+        "R2.1"
+      ],
+      "NET4": [
+        "R2.2"
+      ]
+    },
+    "junctionTIssues": [
+      "net-member-mismatch"
+    ],
+    "addComponentWithXY": "ChangePlanError at changeplan.py:1949: target.anchor must name the component this part is added for (the IC whose pin the finding named), got None",
+    "nameRootBlock": "1566:         x, y = _num(body.get(\"x\")), _num(body.get(\"y\"))\n1567:         if x is None or y is None:\n1568:             continue\n1569:         node = (\"sg\", item.page, loose_index)\n1570:         uf.find(node)\n1571:         point_index.setdefault(_point_key((x, y)), []).append(node)\n1572:         standalone.append({\"node\": node, \"name\": name, \"anchor\": (x, y)})\n1573: \n1574:     for nodes in point_index.values():\n1575:         for other in nodes[1:]:\n1576:             uf.union(nodes[0], other)\n1577: \n1578:     # labels bound to their carrier wire by parentId\n1579:     group_names: dict[str, list[str]] = {}\n1580:     placement_keys = {(inst.page, inst.record_id) for inst in view.split.instances if inst.record_id}\n1581:     wire_owner_ids = set(wire_nodes)\n1582:     for item in view.split.loose:\n1583:         body = item.body\n1584:         if not isinstance(body, dict) or body.get(\"key\") != \"NET\":\n1585:             continue\n1586:         value = str(body.get(\"value\") or \"\").strip()\n1587:         if not value:\n1588:             continue\n1589:         wid = str(body.get(\"parentId\") or \"\")\n1590:         names = group_names.setdefault(wid, [])\n1591:         if value not in names:\n1592:             names.append(value)\n1593:         if wid not in wire_owner_ids or not wire_nodes.get(wid):\n1594:             issues.append(_issue(\n1595:                 \"label-unbound\",\n1596:                 f\"NET label {value!r} names wire group {wid or '(empty)'} which owns no WIRE LINE on this page\",\n1597:                 severity=\"warning\", objectId=wid or value, where=\"ATTR:NET\",\n1598:             ))\n1599: \n1600:     root_names: dict[Any, dict[str, list[str]]] = {}\n1601: \n1602:     def name_root(root: Any, name: str, source: str) -> None:\n1603:         if not name:\n1604:             return\n1605:         root_names.setdefault(root, {}).setdefault(name, []).append(source)\n1606: \n1607:     for wid, entries in sorted(wire_nodes.items()):\n1608:         names = group_names.get(wid) or []\n1609:         if not names or not entries:\n1610:             continue\n1611:         root = uf.find((\"w\", wid, entries[0][0], \"s\" if entries[0][1] == 0 else \"e\"))\n1612:         for name in names:\n1613:             name_root(root, name, f\"wire:{wid}\")\n1614:     for row in marker_rows:\n1615:         name_root(uf.find(row[\"node\"]), row[\"name\"], f\"{row['kind']}:{row['recordId']}\")\n1616:     for row in standalone:\n1617:         name_root(uf.find(row[\"node\"]), row[\"name\"], \"Global Net Name\")\n1618: \n1619:     root_pins: dict[Any, set[str]] = {}\n1620:     for pin in pin_records:\n1621:         if pin[\"nc\"]:\n1622:             continue\n1623:         root = uf.find(pin[\"node\"])\n1624:         root_pins.setdefault(root, set()).add(pin[\"ref\"])\n1625: "
+  }
+}

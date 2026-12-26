@@ -1,0 +1,839 @@
+{
+  "schema": "boardwise.g03GapMatrix/1",
+  "taskId": "draw-gen-s1-g03",
+  "branch": "task/draw-gen-s1-g03",
+  "baseSha": "cfd112e920d2ba9ddf78058951fe9c57463c98ac",
+  "worktree": "E:/boardwise/.tmp_wt/draw-gen-s1-g03",
+  "generatedOn": "2026-12-26",
+  "discipline": {
+    "srcTestsModified": 0,
+    "bridgeOrLiveWritesRun": 0,
+    "networkAccessed": false,
+    "officialLcedaExeRun": false,
+    "subagentsSpawned": 0,
+    "note": "全部分析与探针为只读源码/文档或离线内存/临时目录（主仓 gitignored .tmp_draw-gen-s1-g03/）运行；所有 boardwise CLI 子进程设 BOARDWISE_NO_AUTO_DAEMON=1；未调用任何 lceda-pro.exe、未连 bridge、未派生子代理。仅本目录 docs/verification/draw-gen-s1/G03/ 写入交付物（全部为 .md/.json，无工程容器入库）。"
+  },
+  "rulesRead": [
+    "E:/boardwise/.tmp_wt/draw-gen-s1-gov1/AGENTS.md §0（含 2026-12-26 一图一子代理与阶段一授权）",
+    "E:/boardwise/.tmp_wt/draw-gen-s1-gov1/.agents/skills/boardwise-draw/SKILL.md:36-45,55-75,243-318,346-362",
+    "E:/boardwise/.tmp_wt/draw-gen-s1-gov1/docs/draw-development-process.md:21-151（§2.1–§3.6）、155-191（§4.1–§4.2）、215-239（§4.4）",
+    "E:/boardwise/.tmp_wt/draw-gen-s1-gov1/tasks/draw-line.md:114-123（G03–G11 与双绘实战职责/依赖）",
+    "docs/draw-agent-assets.md:105-302；docs/draw.md:46-88；docs/bridge.md:395-402,457-485"
+  ],
+  "upstreamEvidenceRoots": {
+    "G01": "E:/boardwise/.tmp_wt/draw-gen-s1-g01/docs/verification/draw-gen-s1/G01/（REPORT.md、B_SIDE_PLAYBOOK.md、evidence_notes.json）",
+    "G02": "E:/boardwise/.tmp_wt/draw-gen-s1-g02/docs/verification/draw-gen-s1/G02/（REPORT.md、tool_matrix.json、probe_evidence/01..09）",
+    "G03OwnReceipts": "docs/verification/draw-gen-s1/G03/g02_recheck_receipts.json"
+  },
+  "attributionSchema": {
+    "source": "总纲 draw-development-process.md §3.6:148-150",
+    "buckets": [
+      "①需求",
+      "②知识",
+      "③用法",
+      "④反馈",
+      "⑤流程",
+      "⑥真缺操作",
+      "⑦实现故障"
+    ],
+    "agentSideBuckets": [
+      "①需求",
+      "②知识",
+      "③用法",
+      "④反馈",
+      "⑤流程"
+    ],
+    "toolSideBuckets": [
+      "⑥真缺操作",
+      "⑦实现故障"
+    ],
+    "countingUnit": "21 个具体差距条目（items[]）各自唯一的 primaryBucket；Σ bucketCounts = 21。secondaryBuckets 仅作交叉提示不重复计入总数。"
+  },
+  "bucketCounts": {
+    "①需求": 2,
+    "②知识": 2,
+    "③用法": 5,
+    "④反馈": 2,
+    "⑤流程": 4,
+    "⑥真缺操作": 4,
+    "⑦实现故障": 2
+  },
+  "bucketSummary": {
+    "agentSideTotal": 15,
+    "toolSideTotal": 6,
+    "total": 21
+  },
+  "stages": [
+    {
+      "stage": 1,
+      "name": "自然语言/原理图需求提取与歧义处理",
+      "bSideMethod": "参考 SOP 先读 SKILL/design-format 写 design.toml，B 侧手册将其前置为 stages/01-intent 三件套（requirements.md 七类需求拆条、topology_and_parts.md 拓扑选型与文字框图、expected_pins.json 冻结逐脚表并记 SHA-256），关键歧义记 needs_user_decision 停问，常规假设写 assumptions.md（G01 REPORT.md:66-75,153；B_SIDE_PLAYBOOK.md:129-158）。",
+      "aSideAssetsAndTestedStatus": "总纲 §3.4:105-110 与 §4.2:184-190 已定规则口径（两类题面、开放题等价规则、关键先问、冻结基准）；CircuitSpec 合同（core/circuitspec.py:172）可承载电气事实；draw propose --intent <design-intent.json> 只能把已结构化的意图转 PresentationSpec 草稿（G02 d2_propose_islands_v4facts_explain，--help 实测 exit 0），不替 Agent 理解自然语言。本次未实测端到端 01 工具链（无对应 01 自动校验器）。",
+      "gapDescriptions": [
+        "GAP-01（主归因 ①需求）：A 侧没有规定自然语言题必须先拆成编号化需求条目并与功能块/器件/网络一一挂钩的模板，画完容易只凭印象说「功能都在」，C 审无法区分合理等价替代与漏功能。",
+        "GAP-02（主归因 ①需求）：子代理面对缺电压/缺耐压/极性冲突时容易「为了画出图」擅自选一个值继续画，事后再把编造参数写成正常假设；评测时也易把可自主决定的常规细节误当阻塞反复问。",
+        "GAP-03（主归因 ⑤流程）：规则文档已写一图一子代理与 01 冻结，但落到子代理手头作业时缺统一文件模板、哈希清单与「谁画谁负责到底、03 只审不改」目录/状态机约束，易出现拆岛多人拼画或画后改期望表。"
+      ],
+      "attributionCategories": [
+        "①需求",
+        "⑤流程",
+        "③用法"
+      ],
+      "primaryGapItemIds": [
+        "GAP-01",
+        "GAP-02",
+        "GAP-03"
+      ],
+      "minimalSolution": "用 G04/G06 的 design-intent.json 模板 + requirements/assumptions/needs_user_decision 字段 + SHA-256 冻结流程补齐，零引擎改动。（具体分项最小解法见 gapItemIds 对应 items[].minimalSolution 与 sixSeven 详项）"
+    },
+    {
+      "stage": 2,
+      "name": "选型、官方库/符号与引脚/极性/封装资料核实",
+      "bSideMethod": "参考优先 lcsc/part 用公司库（只写 lcsc 不叠 part），三种来源 lcsc|内置 sym(RES/CAP/IND/DIODE 注意 1=K LED 1=A)+fp|自建 [[symbols]]+fp；离线隔离库先盘点 part.toml 与 symbol JSON 的 designator/units.pins（EASYEDATOOL_LIB 指向私有副本防 index.sqlite 污染原库与防 gen 缺库触发联网 pull），缺件按库内同封装同脚序替代→内置二端件→自建符号（矩形代价）→关键 IC 无依据停问顺序降级；封装用 footprint <名> 量尺寸对 datasheet land pattern（G01 REPORT.md:151-185,207-215；B_SIDE_PLAYBOOK.md:94-145）。",
+      "aSideAssetsAndTestedStatus": "SymbolProfile 合同（core/symbolprofile.py:236）；本次核实 from_parsed_symbol(:886)/unit_profiles_from_parsed_symbol(:1094) 与 parsers/elibz.py:141 symbol_profile() 可从离线库导出/SYMBOL 解析推导脚尖/body/方向（G02 漏列），但 texts 空、rot 姿态文字重锚需实测；bridge 侧有 sch.component_pins（pin 坐标/编号/名字/Rotation/PinLength，draw-agent-assets.md:201）、sch.place_component 支持 deviceUuid+libraryUuid|lcsc|keyword 解析（docs/bridge.md:458、connector/src/actions.ts:7102-7121 按 uuid→lcsc→keyword 顺序解析且回报 resolvedBy）；LcedaApplier 内部 READ_ACTIONS 含 sch.component_pins（lcedaapply.py:94,106-111）；本阶段禁联网拉库与禁真机，本次仅离线实测 from_parsed_symbol（V10）。",
+      "gapDescriptions": [
+        "GAP-04（主归因 ②知识）：A 侧虽有显式 core（优于参考工具按 U 前缀猜核心），但子代理从自然语言选型到确定 deviceUuid/LCSC、脚号、封装、极性的作业链中，容易凭模型记忆写脚号或把二极管/桥堆/变压器同名端方向画反，或反向照搬库 designator。",
+        "GAP-05（主归因 ③用法）：G02 把离线 profile 来源只列成「仓库 fixture JSON + v4-facts」，让子代理误以为陌生符号离线连脚尖/body 初稿 profile 都拿不到；反过来若不知道 texts 缺席与 rot 重锚，又会拿离线未校准 profile 直接落真机导致文字压叠。"
+      ],
+      "attributionCategories": [
+        "②知识",
+        "③用法"
+      ],
+      "primaryGapItemIds": [
+        "GAP-04",
+        "GAP-05"
+      ],
+      "minimalSolution": "G04/G07 写死器件脚号/极性/封装资料出处模板 + 显式 core 判定（不学库 designator）+ profile 离线初值/真机校准两阶段工序，禁未校准替身落真机。（具体分项最小解法见 gapItemIds 对应 items[].minimalSolution 与 sixSeven 详项）"
+    },
+    {
+      "stage": 3,
+      "name": "电气拓扑补全、电源地与隔离域、NC/未提及脚冻结",
+      "bSideMethod": "TOML nets={脚号=网} 同名即连，nc=[脚号] 画嘉立创 × 且免 CHECKFLOATPIN 警告，两者都不写=未提及脚物理悬空报 erc 警告 exit 1；要求按 datasheet NC/DNC/未用 IO 写 nc 并列依据给用户确认，未提及脚绝不为刷 erc exit 0 接电源地或冒充 NC；power/ground 名单在 [schematic] 声明；隔离设计靠 Agent 自己冻结（默认 ERC 抓不到共地与 BOOT0 功能错）（G01 REPORT.md:187-205,343-347）。",
+      "aSideAssetsAndTestedStatus": "CircuitSpec 电气事实合同（含 NC/连接，不塞分岛语义，draw-agent-assets.md:183）；audit_esch2_page 支持 expected_nc 且明写 'explicitNc 只列带 NO_CONNECT ATTR 的脚、未提及单列 unmentionedPins'（eprj3gen.py:1833-1836，本次读源码核实）；bridge 有 sch.set_pin_no_connected（expectedPinNumber/noConnected/expectedNoConnected 前后核对，docs/bridge.md:472）；总纲 §4.2 item 2/6/7:185,189-190 要求三分表、power/ground 显式名单与隔离域禁共地。本次未在真机测 NC 落叉（禁真机）。",
+      "gapDescriptions": [
+        "GAP-06（主归因 ②知识）：开放题要求 Agent 自己补全去耦、上拉/下拉、滤波、续流、终端、分压反馈与隔离两侧供电/回路，知识盲区会直接变成错拓扑；工具不会替 Agent 判断未提及脚能不能接电源或两域地能不能合并。"
+      ],
+      "attributionCategories": [
+        "②知识",
+        "①需求"
+      ],
+      "primaryGapItemIds": [
+        "GAP-06"
+      ],
+      "minimalSolution": "01 冻结模板强制三分表（explicit_nc 附 datasheet 依据类型、unmentioned 禁止混入任何网）+ power/ground/隔离域显式名单，C 审独立核 datasheet，零 src 改动。（具体分项最小解法见 gapItemIds 对应 items[].minimalSolution 与 sixSeven 详项）"
+    },
+    {
+      "stage": 4,
+      "name": "整图功能分岛、主链读向、页幅规划",
+      "bSideMethod": "TOML 每个 part 写 group 指向 [[blocks]]（块画框、title 写信号流标题如 5V in -> LDO 3V3 -> LED），库件核心判定绑死符号 designator 是否 U 前缀（ic=true 仅自建符号可写且 parts 禁写 core/ic），pages 核心放左附件放右、跨核心切标签、放不下自动加页；size A4/A3。已知缺陷：无块坐标/流向参数、框间距 20、T?/U? 元数据致核心错乱（G01 REPORT.md:223-254,262-285,294-296）。",
+      "aSideAssetsAndTestedStatus": "PresentationSpec 语义字段（modules[].parts/role/core、islands、mainPaths+attachments、islands[].side，SKILL.md:73-75,86-112）；draw preflight 读真实 Width/Height（不读默认 A4，page-size-unreadable 拒）与标题栏 keep-out（docs/draw.md:55-61）；core/pageframe.py:401 title_block_from_sheet_attrs（700×180 体系）；readability 700AN 跨岛铜硬拒（draw-agent-assets.md:262）；700AK 六项空间审计为 soft evidence（:261）。本次未重跑 compile 多岛陌生输入（只跑既有单模块夹具 rc_replay，V3 得 scope=single-module）。",
+      "gapDescriptions": [
+        "GAP-07（主归因 ⑤流程）：A 侧虽有表达语义的 PresentationSpec 字段，但子代理若先想「怎么摆编译能过」或凭网名猜电源/地，就会拆错岛触发 700AN 硬拒、把 HVDC 等自定义电源轨打成信号标签、或让跨岛信号/岛内短网画错形式。"
+      ],
+      "attributionCategories": [
+        "⑤流程",
+        "③用法"
+      ],
+      "primaryGapItemIds": [
+        "GAP-07"
+      ],
+      "minimalSolution": "G04 分岛前三件事模板 + 有铜同岛/无铜标签判定表 + 显式旗标签名单与标题栏禁地前置输入，零 src 改动。（具体分项最小解法见 gapItemIds 对应 items[].minimalSolution 与 sixSeven 详项）"
+    },
+    {
+      "stage": 5,
+      "name": "白纸建工程与器件实例落图",
+      "bSideMethod": "easyedatool gen design.toml --out <新工程目录> --no-pour --layout pages 一次性离线建出文件夹 .eprj3（含 sch/Schematic1/P1.esch2 与自动摆放未布线 pcb/PCB1.epcb2），固定 [project] time 可逐字节复现；首建禁用 --schematic-only（它是重画已有工程 PCB 配对件用，与 --no-pour 互斥），严禁 B 侧离线作业跑 serve/route/lib pull（G01 REPORT.md:83-106；B_SIDE_PLAYBOOK.md:215-237）。",
+      "aSideAssetsAndTestedStatus": "路径 (a) 离线 .eprj3：容器离线初始化无官方 CLI create、eprj3gen 非生成器（GAP-09）；路径 (b) 活页受控辅助编译落图 draw preflight → draw compile → draw plan → draw apply（G02 d2_preflight_plan_apply、Top8#4，draw apply --help 本次 V8 exit 0，执行序守卫→postconditions→parts→pin readback 对 dx/dy→wires→rail flags→netlist/canvas 双回验→review ERROR 阻 save→save→export.render，drawapply.py:5448；draw apply 的 change.kind=draw-module 在 SUPPORTED_KINDS 内，正规入口是 draw apply）；agent-adjusted move-propose/moveblock 不能白纸起图（总纲 :82）；bridge 原子 sch.place_component 等可在线落件但无整组事务 proof（G02 d3_bridge_atomic_write_actions + 本次 connector/src/actions.ts:7195 核实）。本次未执行任何真机落图（禁真机）。",
+      "gapDescriptions": [
+        "GAP-08（主归因 ③用法）：子代理严格照 docs/draw.md:67 或总纲 :84 开工，第一步就会去找不存在的 CLI 建工程命令，或调 lceda-pro open --path 撞 database not exists，白白消耗多轮预算甚至误用 Start-Process 起 GUI 触发事故（参 G02 §0.1 教训）。",
+        "GAP-09（主归因 ⑥真缺操作）：在不连宿主 session 的纯离线条件下，boardwise 没有受守卫命令能产出一个合法可打开的空白 .eprj3 工程文件夹（含 project.eprj3 清单、SCH_PAGE、图幅 Width/Height）；手写容器清单又踩自搓底层格式红线。",
+        "GAP-10（主归因 ⑥真缺操作）：当 Agent 已有明确、合法的「器件 X 放在 (x,y) 姿态 r，脚 a 连脚 b / 网 N」意图而 draw compile 拒图或不在其表达范围内时，受守卫的 ChangePlan/edit apply 没有任何通用 op 能把这些意图变成带整组后置证明的画布写入。"
+      ],
+      "attributionCategories": [
+        "③用法",
+        "④反馈",
+        "⑥真缺操作"
+      ],
+      "primaryGapItemIds": [
+        "GAP-08",
+        "GAP-09",
+        "GAP-10"
+      ],
+      "minimalSolution": "今天最短可行走法是不走纯离线白纸 (a)，改在已授权活页走 (b) 落编译草稿；白纸新容器初始化走 G08 在线 createProject（更正手册）。T1 通用活页 place/add-wire op 与骨架初始化留作 ⑥ 缺口登记。（具体分项最小解法见 gapItemIds 对应 items[].minimalSolution 与 sixSeven 详项）"
+    },
+    {
+      "stage": 6,
+      "name": "导线/网络/旗标/标签/文字落图",
+      "bSideMethod": "参考 pages 自动连线：核心↔一脚附件一根绘制根网画正交 T 实线树，跨核心/跨岛不连铜改短桩+网络标签，其余多核心脚短桩+标签，电源/地靠旗但 stock 根线仍混打 NET 网标（power/ground 名单关不掉根线网标），无自由原理图注释字段（[[texts]] 是 PCB 丝印、blocks.title 是块框标题）（G01 REPORT.md:260-285,297-300）。",
+      "aSideAssetsAndTestedStatus": "draw apply 编译计划内自动布线+放旗（draw-module）；moveblock PlanWireOp 支持边界线正交重画、wireRoutes:straight、显式 wirePaths 与 700AF/700AL 窄 T（draw-agent-assets.md:149-156）；bridge 原子 sch.place_wire（读回 points/net 一致性）、sch.place_power（kind/net/x/y/rotation/mirror）、sch.place_netlabel（离脚补 stub 风险）、sch.place_text（装饰无电气）、PlanAttributeMove/sch.move_attribute（只挪已有 ATTR 位置/对齐/version 2 valueVisible，不新建标签不改 key/value，changeplan.py:631，G02 d4_attribute_moves）；离线 eprj3gen 只 sync 旗名坐标/建议标签位置，不生成 NET ATTR（GAP-12）。本次离线未写实线（禁真机写）。",
+      "gapDescriptions": [
+        "GAP-11（主归因 ③用法）：Agent 在 bridge 原子落图或离线后处理时，若按直觉写 x/y=null 旗名、10 网格坐标、标签掉行间空档、用 place_text 写网标或把装饰字当连接，会出现「机器上电气变了/字飞了/视觉假连接」。",
+        "GAP-12（主归因 ⑥真缺操作）：手册 docs/draw.md:67 说「离线写 .esch2 页」，但 boardwise 没有任何受守卫函数把 Agent 给出的「器件+位姿+导线折点+旗+标签」意图转成合法原生 COMPONENT/WIRE/LINE/ATTR 记录并写回页面；普通子代理只能手拼 <meta>||<body>| JSON 行，直接顶撞 AGENTS.md §0.3「自搓底层文件序列化格式」红线。"
+      ],
+      "attributionCategories": [
+        "③用法",
+        "④反馈",
+        "⑥真缺操作"
+      ],
+      "primaryGapItemIds": [
+        "GAP-11",
+        "GAP-12"
+      ],
+      "minimalSolution": "G04 给旗/线/标签/文字契约速查表 + 窄移动/挪字优先级；落线主靠路径 b 草稿与 moveblock，原子补线走授权单页并全量 Protel2 回验。（具体分项最小解法见 gapItemIds 对应 items[].minimalSolution 与 sixSeven 详项）"
+    },
+    {
+      "stage": 7,
+      "name": "自审、格式 validate、逐脚电气核对",
+      "bSideMethod": "固定七步自检：gen 回执看位号藏起/出图框/压标题栏/重叠（非 0 仍 exit 0）与自动 ERC（不加 --no-drc 防关掉 ERC）→ check（文件 LF/无 BOM/索引版本号 + 原理图↔PCB 自比逐脚差异 0，不证明符合题意）→ erc 与 erc --pins 分开（警告 exit 1，不为消警告乱改未提及脚）→ hookup（先核 X 种规则/Y 颗覆盖，Y=0 只能写未覆盖）→ netlist --format csv 导 CSV 对自己 01 expected_pins 逐脚对拍（声明网精确匹配、explicit_nc 无业务网、unmentioned 0 混入，防 check 自比盲区）→ render PNG。官方 format validate 不在参考链内，丙实测参考页 0E/1W（G01 REPORT.md:318-352；B_SIDE_PLAYBOOK.md:241-306）。",
+      "aSideAssetsAndTestedStatus": "官方 lceda-pro.exe format validate（离线纯格式闸，0E/0W 要求；本批受 env/传输与 G02 事故停测未重跑，历史徽章 0E/0W、丙 0E/1W）；boardwise draw eprj3 audit-page（有 --expected-nets 才核网表，本次实测有内部 T 漏并 ⑦ 与坐标系混比 ⑦）；draw lint（需 --snapshot/--render/--bodies/--netlist 齐且 skipped=[]，本次实测缺 sidecar 4 skipped 仍 exit 0）；draw compile 内 readability check_grammar/hard（ok=True 不自动覆盖 S-22 与共线 180° 旧 check 缺口，draw-agent-assets.md:265）；bridge sch.netlist / boardwise lceda netlist（固定 Protel2，历史真机已验，本次未重跑）。",
+      "gapDescriptions": [
+        "GAP-13（主归因 ③用法）：子代理只看 exitCode==0 或顶层 ok==true 就写「自检通过」，实际网表没比、4 条电学谓词没跑、旗没被识别或编译结果只是未验收草稿，把假绿带进下游。",
+        "GAP-14（主归因 ③用法）：①子代理在 DSH shell 直接跑 lceda-pro.exe format validate --file ...（不带 --json、不清 ELECTRON_RUN_AS_NODE、用 Popen 管道捕获）会超时或只回 CRLF/exit 1，误判成文件格式坏而乱改图；②以为 boardwise lceda 能代劳清理环境或切页——它既不清 env 也不切页，多页工程若焦点不在目标页会 TARGET_MISMATCH，或导出错页。[推断] 若不清 env 直接调 boardwise lceda 传 lceda-pro.exe invoke，可能同样落入纯 Node 模式挂起直至 adapter 超时 tree-kill（本阶段禁跑 lceda-pro，未实跑，依据 G02 静态 JW 谓词与本批 env 实测）。",
+        "GAP-15（主归因 ⑦实现故障）：在真实立创负 y 记录格式的 .esch2 页上，Gate 1 的图幅越界检查把正常器件全报成出界（假红），同时标题栏禁地检查因 y 轴区间一正一负永远不相交而形同虚设（假绿/漏检）；若子代理按它的提示去「修越界」改 y 坐标，会把好图改坏。",
+        "GAP-16（主归因 ⑦实现故障）：真实工程里常见的 T 形支线接在干线中段（尤其宿主合并线段或离线手写长干线）时，audit-page 会把电气上同网的两脚拆成两个网并报 net-member-mismatch 假红，诱导子代理反复改线、加假标签或改期望表。"
+      ],
+      "attributionCategories": [
+        "③用法",
+        "④反馈",
+        "⑦实现故障"
+      ],
+      "primaryGapItemIds": [
+        "GAP-13",
+        "GAP-14",
+        "GAP-15",
+        "GAP-16"
+      ],
+      "minimalSolution": "回执判读清单（禁只看 exit 0）+ 环境净化/重定向调用规范 + 绕开 audit-page 两处 ⑦ 的判据用法；⑦ 修复按 §2.3 单批报批，本阶段零改动。（具体分项最小解法见 gapItemIds 对应 items[].minimalSolution 与 sixSeven 详项）"
+    },
+    {
+      "stage": 8,
+      "name": "原生渲染看图、语义级看图纠错与局部返工",
+      "bSideMethod": "easyedatool render <工程> --view sch --page N -o <唯一文件>.png（必须显式 --view sch，默认是 PCB 正面 top；多页逐页从 1 数指定）并强制用图像工具打开亲看（自带软件渲染非立创原生）；返工按问题层改 TOML（电气改 nets/nc、归属/版面改 group/value 长度/size、纯改值或换图框可用 --schematic-only 且绝不叠 --no-pour）并整图干净重生成到新轮次目录 rNN 保留首稿；两轮同问题硬止损（G01 REPORT.md:130-138；B_SIDE_PLAYBOOK.md:289-306,381-396）。",
+      "aSideAssetsAndTestedStatus": "原生视觉：bridge export.render（getExportDocumentFile 文档渲染，传 pageUuid；多页先激活+等 1.2s）或 boardwise lceda render（只读焦点页原生 PNG，需先切到目标页）；Gate 3 独立盲读（03/D 全新上下文只给 PNG 与规则先盲写）+ 主代理亲看（总纲 :239,§3.5:127）。局部返工主链 agent-adjusted：draw move-propose（v1 --evidence / v2 --layout）→ edit plan --move --work-order（moveblock after-proof + 逐脚 netlist identity；离线 --layout 计划可读不可执行，cli.py:40235 实测源码锚点）→ edit preview/edit apply；文字微调 PlanAttributeMove/sch.move_attribute；窄 insert-subcircuit/patch-pin 限规则；isolate/attach 画布执行缺 op（GAP-20）。离线 svgpreview / render_schematic_svg 只作诊断（draw-agent-assets.md:206-208）。",
+      "gapDescriptions": [
+        "GAP-17（主归因 ④反馈）：子代理容易在「机器全绿」后跳过真正看图、或看了离线灰框图就当原生图通过、或把电源旗蓝字误判成违规网标而乱删旗/乱加标签，导致电气对但不可读或反过来视觉返工越修越坏。",
+        "GAP-18（主归因 ④反馈）：子代理看到压字/绕行/编译拒绝时，常见错误动作是改网名/加多余标签掩盖、拆功能岛让编译过、在 moveblock 不支持的窄形状上反复换姿势试参，或连续两轮同样失败还继续消耗预算。",
+        "GAP-19（主归因 ⑤流程）：主代理或执行代理图省事，把实现者的 REPORT 摘要一起塞给 03/C/D，或让 03 顺手在画布上改两根线「帮忙修好」，直接破坏独立性且违反一图一责任主体红线。",
+        "GAP-20（主归因 ⑥真缺操作）：在 C2/C3 修图阶段，当 Agent 判断「某器件属于另一功能岛/另一核心，应拆出或并入并改变跨岛表达（铜变标签或标签变铜）」时，无法用一个带 after-proof 的受守卫命令完成语义重归属与画布重连，只能靠手拼 move + 多次删放线且缺跨组语义一致性证明。"
+      ],
+      "attributionCategories": [
+        "④反馈",
+        "⑤流程",
+        "⑥真缺操作"
+      ],
+      "primaryGapItemIds": [
+        "GAP-17",
+        "GAP-18",
+        "GAP-19",
+        "GAP-20"
+      ],
+      "minimalSolution": "一图一责任子代理按「意图→用法→局部窄接口」路由返工并记 agent-adjusted、另存轮次首稿不动；03/C/D 全新上下文盲读在前、拒因退回原责任人、两轮无新证据硬止损。（具体分项最小解法见 gapItemIds 对应 items[].minimalSolution 与 sixSeven 详项）"
+    },
+    {
+      "stage": 9,
+      "name": "宿主保存关闭重载与持久化验证",
+      "bSideMethod": "参考工具离线 gen 直接落盘不依赖宿主内存，但若工程在 EDA 打开则有缓存与版本号回写互斥：必须先关页面/工程→写盘→再打开（gen 不改索引版本号，顺序反了关页时旧版本号写回重开仍是旧内容；EDA 自己保存过的页最保险关整工程再开）；严禁 sys_FileManager.setDocumentSource 灌源码（丢线/合并记录）与乱调 dmt_Project.openProject 冲未保存改动；B 侧本阶段交付离线候选，宿主加载→保存→磁盘重载→Protel2→原生 PNG 三关留待获准串行真机环节（G01 REPORT.md:309-312,348-349；B_SIDE_PLAYBOOK.md:304-306）。",
+      "aSideAssetsAndTestedStatus": "bridge sch.doc.save（docs/bridge.md:485：仅应答 saved 严格 true 才算保存，false 抛错，其他 saved=unknown + savedVerified:false）；sch.netlist（保存前导出可能空，d5_protel2）与 boardwise lceda netlist（只读 Protel2 带 --project/--page TARGET_MISMATCH 身份预检，lceda_cli.py:690-700）；export.render / boardwise lceda render（原生 PNG）；总纲 §4.4:226-235 持久化硬闭环与 doc.open 不重载规则（draw.md:417）。本次未连真机未测重载（禁 bridge/真机写）。",
+      "gapDescriptions": [
+        "GAP-21（主归因 ⑤流程）：这是「画了但交付不可信」的最后一公里：子代理容易在内存页面看着对就交差，或只切 tab 读缓存网表，或比对脚本恒绿（错网变异也不 FAIL）却无人发现。"
+      ],
+      "attributionCategories": [
+        "⑤流程",
+        "③用法"
+      ],
+      "primaryGapItemIds": [
+        "GAP-21"
+      ],
+      "minimalSolution": "G04/G10 持久化十步硬清单：保存→关工程→核磁盘 SHA→磁盘重开→核 projectUuid/页 uuid→激活+1.2s→Protel2 本页 UniqueId 过滤+重编号映射→错网负控先红后绿→原生 PNG。真机写全程 bridge-real 锁+R1–R3+任务逐字授权目标。（具体分项最小解法见 gapItemIds 对应 items[].minimalSolution 与 sixSeven 详项）"
+    }
+  ],
+  "items": [
+    {
+      "id": "GAP-01",
+      "stage": 1,
+      "primaryBucket": "①需求",
+      "secondaryBuckets": [
+        "⑤流程"
+      ],
+      "title": "开放题需求条目化与「满足/等价满足/漏项/做错」覆盖基准缺失",
+      "bSideEvidence": "G01 REPORT.md:153（requirements.md 按供电输入/电源轨/主功率或信号链/控制接口/保护/隔离边界/机械约束七类拆条，逐条写怎么满足）",
+      "aSideEvidence": "总纲 draw-development-process.md:107-108,142（开放题允许等价但须区分合理等价与漏项/错项）；G02 d2_propose_islands_v4facts_explain（draw propose 只吃已结构化 design-intent.json，不替 Agent 做需求理解）",
+      "gap": "A 侧没有规定自然语言题必须先拆成编号化需求条目并与功能块/器件/网络一一挂钩的模板，画完容易只凭印象说「功能都在」，C 审无法区分合理等价替代与漏功能。",
+      "factStatus": "已实测事实（资产/契约核对）+ [推断] 对陌生题漏项频率的影响",
+      "minimalSolution": "G04 模板规定 01 必填 requirements[]（id、类别、题面原文句、实现方式/等价理由、对应 blocks/nets、验收方式）；G06 生成 design-intent.json 电气节时用同一 requirements[] 主键关联；零 src 改动。"
+    },
+    {
+      "id": "GAP-02",
+      "stage": 1,
+      "primaryBucket": "①需求",
+      "secondaryBuckets": [
+        "⑤流程"
+      ],
+      "title": "关键歧义停问（needs_user_decision）与非关键工程假设（assumptions）边界靠口头自觉",
+      "bSideEvidence": "G01 B_SIDE_PLAYBOOK.md:129-131（供电电压/功率、隔离耐压安规、接口协议/极性冲突、题面自相矛盾→needs_user_decision；常规去耦档位→assumptions.md 披露）",
+      "aSideEvidence": "总纲 draw-development-process.md:109（同原则）；AGENTS.md §0.5（目标缺失停下来问 R3，不许自行解释替代）；无机器可检的停问字段校验",
+      "gap": "子代理面对缺电压/缺耐压/极性冲突时容易「为了画出图」擅自选一个值继续画，事后再把编造参数写成正常假设；评测时也易把可自主决定的常规细节误当阻塞反复问。",
+      "factStatus": "[推断]（基于 SOP 无强制字段与历史子代理行为风险；规则原文已核实）",
+      "minimalSolution": "G04 写死四类必停问清单（供电/功率、隔离耐压/安规、协议/极性冲突、题面自相矛盾）与状态枚举 needs_user_decision；其余假设必须带 value+rationale+impact 三字段进 assumptions[]；首轮双绘预算内无用户可答时按总纲记录停问状态而非编造。"
+    },
+    {
+      "id": "GAP-03",
+      "stage": 1,
+      "primaryBucket": "⑤流程",
+      "secondaryBuckets": [
+        "③用法"
+      ],
+      "title": "01 冻结（design-intent.json + 期望电气表 SHA-256）与「一图一责任子代理贯穿 01/02」未被模板强制",
+      "bSideEvidence": "G01 B_SIDE_PLAYBOOK.md:149-158（画 design.toml 前产 requirements.md、topology_and_parts.md、expected_pins.json 并记 SHA-256，画后禁改表，确需改意图另存 v2 并披露）",
+      "aSideEvidence": "GOV1 AGENTS.md §0.2（一张图一个责任子代理）；boardwise-draw SKILL.md:36-38,362；总纲 §4.1:157-158、§4.2:184-190；工具侧已有 CircuitSpec（circuitspec.py:172）但无自动冻结闸",
+      "gap": "规则文档已写一图一子代理与 01 冻结，但落到子代理手头作业时缺统一文件模板、哈希清单与「谁画谁负责到底、03 只审不改」目录/状态机约束，易出现拆岛多人拼画或画后改期望表。",
+      "factStatus": "已实测事实（规则与合同现状核对）",
+      "minimalSolution": "G04 提供通用 design-intent.json / 01 冻结检查单模板（来源 SHA-256、期望 nets、explicit_nc、unmentioned 三分表、power/ground 名单、profile 凭据、分岛三句话、冻结时间）；01 哈希写进 submission.json，画后改期望必须升版并判首轮变更留痕。"
+    },
+    {
+      "id": "GAP-04",
+      "stage": 2,
+      "primaryBucket": "②知识",
+      "secondaryBuckets": [
+        "③用法"
+      ],
+      "title": "选型/封装/脚号/极性核实缺强制出处字段，且不能信库 designator 元数据或位号字母",
+      "bSideEvidence": "G01 REPORT.md:161（内置 DIODE 1=K,2=A 而 LED 1=A,2=K 相反，check 抓不到极性反）、:232-248（库符号 designator 错标 U?/T? 致 T1 漏核心、4N60/220uF 误判核心）、B_SIDE_PLAYBOOK.md:123-126（unit_pins 只给脚号不给脚功能）",
+      "aSideEvidence": "总纲 §4.2 item 3/4:186-187（SymbolProfile 来源凭据、极性脚序证据，01 冻结前先用审查线规则/符号核对扫源脚冲突）；boardwise-draw SKILL.md:69-75（Agent 显式定 core，不靠编译器猜）",
+      "gap": "A 侧虽有显式 core（优于参考工具按 U 前缀猜核心），但子代理从自然语言选型到确定 deviceUuid/LCSC、脚号、封装、极性的作业链中，容易凭模型记忆写脚号或把二极管/桥堆/变压器同名端方向画反，或反向照搬库 designator。",
+      "factStatus": "已实测事实（G01 库元数据一手核对与 G02 合同）",
+      "minimalSolution": "G04/G07 器件核对清单：每件必填 lcsc/deviceUuid+libraryUuid、封装名、每脚 pinNumber/pinName/function、polarityEvidence（datasheet 页码或本地规格书片段）、core/owner 归属由功能决定；内置二端件也须声明 K/A 脚号映射；缺资料且影响安全报 needs_more_evidence。"
+    },
+    {
+      "id": "GAP-05",
+      "stage": 2,
+      "primaryBucket": "③用法",
+      "secondaryBuckets": [
+        "②知识"
+      ],
+      "title": "SymbolProfile 离线推导资产被漏知、文字锚与 rot90/270 重锚校准工序不清",
+      "bSideEvidence": "G01 REPORT.md:168,220（参考库件有原生图形；自建符号为矩形框）、B_SIDE_PLAYBOOK.md:143-145（离线缺件降级到内置符号或自建矩形符号）",
+      "aSideEvidence": "本次源码+探针修正 G02 d2_symbolprofile_offline_sources：symbolprofile.py:886-922 from_parsed_symbol 与 :1094-1117 unit_profiles_from_parsed_symbol 可从解析 SYMBOL SymbolDetail 离线推导脚尖 offsets/body/方向/长度/角色；parsers/elibz.py:141-162 .elibz 容器已有 symbol_profile() 公开方法；但 symbolprofile.py:29-31,305-325 明写文本几何缺席（texts=[]），且 rot90/270 宿主会重锚文字行；v4-facts --help 实测 --out-profiles requires --profiles、不重测文字几何（G02 d2_symbolprofile_offline_sources）；SKILL.md:359 禁未真机量过的 profile 落图",
+      "gap": "G02 把离线 profile 来源只列成「仓库 fixture JSON + v4-facts」，让子代理误以为陌生符号离线连脚尖/body 初稿 profile 都拿不到；反过来若不知道 texts 缺席与 rot 重锚，又会拿离线未校准 profile 直接落真机导致文字压叠。",
+      "factStatus": "已实测事实（本次 V10 实测 from_parsed_symbol 返回 pins 含 tip/direction/length、texts=[]；源码行号核对）",
+      "minimalSolution": "G04 写死 profile 两阶段工序（用法层，不改代码）：①离线从库导出/.elibz/SYMBOL 块经 parsers 解析后用 from_parsed_symbol 得脚尖/body 初值，明确标 source=offline-parsed、texts 未校准；②正式落真机前在授权活页实测 sch.component_pins + bboxIds/原生 SVG 核对各使用姿态文字锚（SKILL.md:359），未校准替身只准离线 compile 诊断、禁落真机。"
+    },
+    {
+      "id": "GAP-06",
+      "stage": 3,
+      "primaryBucket": "②知识",
+      "secondaryBuckets": [
+        "①需求"
+      ],
+      "title": "电气拓扑补全、隔离域禁共地与显式 NC / 未提及脚三分边界的知识易错",
+      "bSideEvidence": "G01 REPORT.md:187-199（nets/nc/未提及脚三者区别；未提及脚报 CHECKFLOATPIN 致 erc exit 1；严禁为刷 exit 0 乱写 nc）、:196（丙未提及 U1.63/U1.64 被误接 GND/VCC_3V3）、:344-346（默认 ERC 抓不到 BOOT0 脚功能错与光耦共地，hookup 对 lib pull 件 0 规则空转 exit 0）",
+      "aSideEvidence": "总纲 §3.4:110（期望基准分开放设计冻结表与源网表两类）、§4.2 item 2:185（显式 NC、未提及脚、已知切片外脚分列）与 item 7:190（隔离地网禁共地）；G02 d2_draw_compile（CircuitSpec 需显式携带脚网/NC/连接事实）",
+      "gap": "开放题要求 Agent 自己补全去耦、上拉/下拉、滤波、续流、终端、分压反馈与隔离两侧供电/回路，知识盲区会直接变成错拓扑；工具不会替 Agent 判断未提及脚能不能接电源或两域地能不能合并。",
+      "factStatus": "已实测事实（G01 引用的历史实测与规则合同）",
+      "minimalSolution": "G04/G06 在 01 模板中强制：①每颗 IC 按 datasheet 典型应用逐脚给去向（nets/explicit_nc/unmentioned 三选一，禁止第四态含糊）；②power[]/ground[] 显式名单 + 隔离域清单（isolationDomains，声明哪些地/电源网严禁共旗共铜）；③C 审查独立按 datasheet 核功能脚而非只看连通率。零工具改动。"
+    },
+    {
+      "id": "GAP-07",
+      "stage": 4,
+      "primaryBucket": "⑤流程",
+      "secondaryBuckets": [
+        "③用法"
+      ],
+      "title": "分岛、主链读向、页幅与跨岛铜/旗标签名单未在落图前按裁决模板定死",
+      "bSideEvidence": "G01 REPORT.md:265-273（pages 只给核心↔附件一棵树，跨核心/跨岛切标签；B 只能靠 group/核心归属间接影响，TOML 无读向字段）、:283-285（块间距恒 20、核心块流向不可控可致原副边左右颠倒）、B_SIDE_PLAYBOOK.md:154（画文字框图标功能块、核心附件与左进右出/原左副右流向）",
+      "aSideEvidence": "boardwise-draw SKILL.md:86-112（modules/core/mainPaths/attachments/side 分工）、:326（两岛有没有铜：有则同岛无则名字，mainPath 不例外）；G02/assets draw-agent-assets.md:262（700AN 跨岛铜硬拒）、:184（多 group assembler 仅有限合成证据）、:280（700AO 模块内网误发 port 标签未开工）；总纲 §4.2 item 5/6/7:188-190（拆/合岛三句话、power/ground 显式名单禁靠名字猜 HVDC、标题栏 700×180 TABLE 禁地）",
+      "gap": "A 侧虽有表达语义的 PresentationSpec 字段，但子代理若先想「怎么摆编译能过」或凭网名猜电源/地，就会拆错岛触发 700AN 硬拒、把 HVDC 等自定义电源轨打成信号标签、或让跨岛信号/岛内短网画错形式。",
+      "factStatus": "已实测事实（700AN 硬拒与 SKILL 合同已核实）",
+      "minimalSolution": "G04 分岛前强制填「三件事+四张表」：功能理由/空间信号关系/预期图形结果三句话；模块-core-owner 表、mainPaths/attachments 表、跨岛边界表（逐网声明共铜同岛还是跨岛信号标签）、power/ground/禁标签白名单与标题栏禁地矩形（core/pageframe 实测）。compile 拒图先查分岛语义，禁改电气硬凑（SKILL §6）。"
+    },
+    {
+      "id": "GAP-08",
+      "stage": 5,
+      "primaryBucket": "③用法",
+      "secondaryBuckets": [
+        "④反馈"
+      ],
+      "title": "手册「官方 lceda-pro CLI 新建独立 .eprj3」与官方真实命令树不符，createProject 运行模式前提未写清",
+      "bSideEvidence": "G01 REPORT.md:86-92（参考侧由 easyedatool gen 直接写文件夹 .eprj3 容器与索引，不依赖宿主建容器）",
+      "aSideEvidence": "G02 d1_official_open / d1_official_createProject_via_invoke（官方 4.1.123 app.js 命令树只有 open/activate/stop/doctor/ping/session/invoke/functions/doc/format 等，无 project create；open --path 对不存在路径在 openProject 抛 database not exists；真实 API 是 eda.dmt_Project.createProject（api-types.d.ts:2237）+ createSchematic(:2510) + createSchematicPage(:2543)，fileFormat=EPRJ3 默认仅在半离线/全离线模式生效（:2212），工程树异步须 waitForReady()）；docs/draw.md:67 与总纲 :84 均只写「官方 lceda-pro CLI 新建独立 .eprj3」；本次 V8 核对 lceda --help 5 子命令全只读无建工程",
+      "gap": "子代理严格照 docs/draw.md:67 或总纲 :84 开工，第一步就会去找不存在的 CLI 建工程命令，或调 lceda-pro open --path 撞 database not exists，白白消耗多轮预算甚至误用 Start-Process 起 GUI 触发事故（参 G02 §0.1 教训）。",
+      "factStatus": "已实测事实（G02 静态 app.js 命令树与源码行号；本批复核 boardwise lceda 只读无 create，未跑官方 exe）",
+      "minimalSolution": "纯流程/文档用法纠正（G04/G08）：在作业 SOP 中写明真实容器初始化只有两条合规路——①在线 session 内经官方 invoke 调 eda.dmt_Project.createProject(..., fileFormat='EPRJ3')（确认客户端半离线/全离线模式）→ createSchematic → createSchematicPage → waitForReady → 回读 projectUuid/页 uuid；②经授权在已有测试工程（默认 test v4）内 sch.doc.new 建空白页做单页绘制。严禁再写「运行 lceda-pro project create」。"
+    },
+    {
+      "id": "GAP-09",
+      "stage": 5,
+      "primaryBucket": "⑥真缺操作",
+      "secondaryBuckets": [
+        "③用法"
+      ],
+      "title": "纯离线（无在线宿主 session）受守卫初始化空白 .eprj3 容器与页骨架的工具入口缺失",
+      "bSideEvidence": "G01 REPORT.md:60,91（参考 easyedatool gen 离线直接产出 .eprj3 + sch/*.esch2 + 索引文件夹，无需打开 EDA）",
+      "aSideEvidence": "G02 tool_matrix d1_official_open / d1_official_createProject_via_invoke / c-1（官方 CLI 无 project create，open 不存在路径抛 database not exists；createProject 须在线编辑器 session）；boardwise 顶层无 project create；本次 V1 实测 boardwise draw eprj3 --help exit 0 仅 audit-page/grid-audit/snap-grid/sync-flags 4 子命令且均要求已有 .esch2；本次核实 eprj3gen 本模块自定义公开函数恰 8 个且无容器输出；bridge sch.doc.new 也须已有在线原理图（G02 d1_bridge_sch_doc_new）",
+      "gap": "在不连宿主 session 的纯离线条件下，boardwise 没有受守卫命令能产出一个合法可打开的空白 .eprj3 工程文件夹（含 project.eprj3 清单、SCH_PAGE、图幅 Width/Height）；手写容器清单又踩自搓底层格式红线。",
+      "factStatus": "已实测事实（boardwise 侧本次 --help 与源码核对；官方 app.js 无 create 与 open 抛错引 G02 静态核实证据）",
+      "minimalSolution": "见 sixSeven 详项：最窄通用接口是封装「合法空白工程骨架初始化」受守卫入口（内部调官方 dmt_Project.createProject 等并 waitForReady 回读身份，或输出最小合法骨架），不生成任何布局布线。",
+      "sixSeven": {
+        "excludedAgentBuckets": {
+          "①需求": "需求已明确为空工程 1 页指定图幅，无歧义（非需求提取漏/偏）",
+          "②知识": "createProject API 名与参数已由 G02 从 api-types.d.ts:2212,2237 核实，非不知道接口知识",
+          "③用法": "按官方 CLI --help/命令树核实确无 project create；boardwise draw eprj3 --help 本次实测确无 create；非少传参数（用法错误已排除，属手册写法本身与工具现实不符）",
+          "④反馈": "boardwise 命令直接 exit 0 列出 4 个后处理子命令，非误读回执",
+          "⑤流程": "严格按 §0-pre 指定的新建整份 .eprj3 路线走第一步初始化，非跳主链改用野路子"
+        },
+        "g02AndSourceEvidence": "G02 tool_matrix.json d1_official_open（app.js openProject throw 'database not exists'）、d1_official_createProject_via_invoke（api-types.d.ts:2212,2237,2496-2517,2543）、gapClassificationAbc.c_missing_guarded_ops c-1；本批复核 V1（draw eprj3 --help exit 0，子命令 4 个）与 V7（lceda --help exit 0 全只读），回执在 g02_recheck_receipts.json",
+        "minimalRepro": "在空目录尝试用 boardwise 公开 CLI/模块 API 生成含 1 页 A4 SCH_PAGE 的 .eprj3 文件夹：枚举 --help 无任何命令返回新容器路径（本次已实测 draw eprj3 / lceda --help 确认）；官方 lceda-pro open --path <不存在目录> 按 G02 静态核 app.js 必抛 database not exists（本阶段禁跑官方 exe，未实跑，标为源码推断复现）。",
+        "narrowestInterface": "新增一个窄域「空白测试工程骨架初始化」受守卫 op（例如 boardwise lceda-project init --name <名> --dir <隔离目录> --sheet A4 --json），内部只调官方 eda.dmt_Project.createProject + createSchematic(Page) 并 waitForReady、回读 projectUuid/pageUuid/Width/Height/离线模式标志后落 receipt；不写任何器件坐标、不做布局布线，严格校验目标目录为空且不在禁地。",
+        "bypass": {
+          "canBypassFirstDualDraw": true,
+          "canBypassInG06G11": true,
+          "method": "G08/G10 在已授权在线宿主窗口内直接用官方 session invoke 调 eda.dmt_Project.createProject（手册更正后的人工/子代理脚本步骤，无需改 src）创建独立测试工程骨架，或在岳点名授权的 test v4 内用 bridge sch.doc.new 新建空白页做单页双绘，由宿主自己生成原生容器",
+          "boundary": "只能在「有在线宿主 session + 已授权」时绕开纯离线容器生成缺口；纯离线零 session 下绕不过。若新建独立测试工程名不在 daemon 默认写白名单（默认仅 test v4），bridge 写入还须预配 BOARDWISE_WRITE_PROJECTS 并走 R1–R3 与 bridge-real 锁；官方 invoke 路径写也须任务书点名授权。",
+          "unresolvedPart": "无宿主在线 session 的纯离线工程骨架初始化"
+        }
+      }
+    },
+    {
+      "id": "GAP-10",
+      "stage": 5,
+      "primaryBucket": "⑥真缺操作",
+      "secondaryBuckets": [
+        "③用法"
+      ],
+      "title": "活页 ChangePlan/edit apply 缺少 Agent 指定任意坐标/姿态放件与自由连线的通用受守卫 op",
+      "bSideEvidence": "G01 REPORT.md:67-70（参考 TOML 写 parts/nets，由工具离线构造整图，不依赖既有底稿）；B_SIDE_PLAYBOOK.md:217-222（gen 从零建完整原理图）",
+      "aSideEvidence": "本次 V2 实测：SUPPORTED_KINDS 恰 6 值（component-value/add-component/patch-pin/insert-subcircuit/move-block/draw-module，changeplan.py:142-149），ChangePlan.from_jsonable 传 change.kind='place-component' 或 'add-wire' 均抛 ChangePlanError at changeplan.py:1633（原话：this build executes ... only）；_CHANGE_KEYS 闭键 changeplan.py:940-957 无 x/y/rotation 顶层摆放键；G02 d3_edit_changeplan_kinds（cli.py:32801 decap-required-caps、:32806 conn-nc-and-must-connect、:33030-33034 add-component 落点来自 live 页规则非 Agent 坐标；insert-subcircuit 仅 rc-lowpass/divider）；G02 d3_lcedaapply 与本次源码复核 lcedaapply.py:2026-2045（LcedaApplier 只收 draw-module，拒 attribute_moves 与 valueKey/valueVisible=False，且无公开 CLI verb）；draw apply 只执行编译 draw-module（G02 d2_preflight_plan_apply，drawapply.py:5448）",
+      "gap": "当 Agent 已有明确、合法的「器件 X 放在 (x,y) 姿态 r，脚 a 连脚 b / 网 N」意图而 draw compile 拒图或不在其表达范围内时，受守卫的 ChangePlan/edit apply 没有任何通用 op 能把这些意图变成带整组后置证明的画布写入。",
+      "factStatus": "已实测事实（本次离线 ChangePlan 反序列化拒绝回执 + 源码闭键核对）",
+      "minimalSolution": "见 sixSeven 详项：最窄通用接口是在现有 ChangePlan/edit 中补通用 place-component/add-wire（及配套 add-flag/add-netlabel/set-nc）op，复用现有 pin 回读与逐脚后置检查。",
+      "sixSeven": {
+        "excludedAgentBuckets": {
+          "①需求": "Agent 已给出明确的器件、坐标、姿态与目标网表，意图本身无歧义",
+          "②知识": "放件原语所需 deviceUuid/LCSC 与坐标均已给定，非脚号知识不清",
+          "③用法": "严格按 ChangePlan 官方 schema（planVersion/source/target/change/preconditions/expectedPostcondition）构造并调用公开 from_jsonable 仍在 changeplan.py:1633 因 kind 不在 SUPPORTED_KINDS 具名拒绝；即便改 kind='add-component' 也受 cli.py:32801,33030-33034 规则与闭键限制，非调用姿势传错",
+          "④反馈": "返回显式 ChangePlanError 拒绝文本而非静默失败，非误读回执",
+          "⑤流程": "已先核对 §0 主链职责：move-propose/moveblock 官方明确只动既有图元（总纲 :82），draw plan/apply 只吃编译 draw-module，不能凭空放任意指定坐标件；不是没走主链，而是主链新增图元段只有编译器一个上游"
+        },
+        "g02AndSourceEvidence": "G02 tool_matrix.json d3_edit_changeplan_kinds（changeplan.py:142 SUPPORTED_KINDS、:943 闭键、:1626 拒绝分支；cli.py:32801,32806,33023-33039,35204）、d3_lcedaapply（lcedaapply.py:2026-2032 只收 draw-module；本次另核 :2035-2045 拒 attribute_moves/valueKey/valueVisible=False）；本批 V2 独立重跑 from_jsonable 在 changeplan.py:1633 拿到 ChangePlanError 原文（g02_recheck_receipts.json）",
+        "minimalRepro": "已实测（纯离线内存，不改 src、不连 bridge）：调用 boardwise.core.changeplan.ChangePlan.from_jsonable({'planVersion':1,'route':'agent-adjusted','source':{'inputSha256':'a'*64},'target':{'projectUuid':'p','pageUuid':'pg'},'change':{'kind':'place-component','part':'R1','x':100,'y':200},'preconditions':[],'expectedPostcondition':[]}) → ChangePlanError at changeplan.py:1633；kind='add-wire' 同样 :1633 拒绝。",
+        "narrowestInterface": "在现有 ChangePlan 与 edit plan/edit apply 中增加通用 place-component（参数 lcsc|deviceUuid+libraryUuid, x, y, rotation, mirror, designator, pageUuid）与 add-wire（points, net）及窄 add-flag/add-netlabel/set-nc kind：planner 复用现有 live 位号池/空闲检查与 PlanWireOp 结构，apply 复用 draw apply/lcedaapply 已有的「放件→component_pins 对 dx/dy→不符停在线前→画线→放旗/标签→netlist 与画布双回验」顺序，补整批前置快照与失败补偿清理。只提供确定性执行原语组合，不新增任何自动布局/自动布线器。",
+        "bypass": {
+          "canBypassFirstDualDraw": "partial",
+          "canBypassInG06G11": "partial",
+          "method": "①首选路径 b：若电路可编译（compile ok=True），用现有受守卫 draw preflight → compile → plan → apply（draw-module 本身在 SUPPORTED_KINDS 内）完成整页新件与导线落图（G09/G11 通道）；②在已授权单活页上，若 compile 草稿只缺少量件/线/NC/旗，可用 bridge 现有受守卫原子写动作局部补缺：sch.place_component（risk=write，docs/bridge.md:458；connector/src/actions.ts:7195 起按 deviceUuid/libraryUuid→lcsc→keyword 顺序解析并写位号）→ sch.component_pins 核脚尖 → sch.place_wire（自带 readback 与 net 一致性核对，docs/bridge.md:461）→ sch.place_power（:464）→ sch.place_netlabel（三态 landedAnyway :462）→ sch.set_pin_no_connected（expectedPinNumber 前后核对 :472），失败用 sch.delete_primitives（:466）按已回读 primitiveId 补偿清理",
+          "boundary": "draw plan/apply 绕不过「compile 拒图」前提；bridge 原子拼装没有跨原语自动事务回滚（须调用方脚本按批次回读与补偿）、不产 ChangePlan route 账（台账如实记 bridge-atomic 证据）、place_netlabel 离脚会让宿主补 stub 导体（SKILL §5C.3）且 landedAnyway=null 禁盲重试、place_text 无电气；docs/draw.md:67 明确禁止用逐件画布放置 API 拼装新多页工程；AGENTS §0.3 禁把原子拼装写成手摆全图坐标的平行布线器。因此路径 c 整图从零批量落图必须先获岳/主代理明确路线授权，不能默认当主链。",
+          "unresolvedPart": "编译拒图且无既有底稿时，没有一条公开受守卫 CLI 能按任意手摆意图完成带 moveblock 级整组 proof 的从零整图落图；新多页工程从零逐件画布拼装被手册明确禁止。"
+        }
+      }
+    },
+    {
+      "id": "GAP-11",
+      "stage": 6,
+      "primaryBucket": "③用法",
+      "secondaryBuckets": [
+        "④反馈"
+      ],
+      "title": "导线/旗标/标签/文字几何与电气契约易错（旗 Name 坐标、parentId、5 网格、S-22、原子动作语义差异）",
+      "bSideEvidence": "G01 REPORT.md:266-269（pages 正交树参数：行距 40、直连 20、车道 10、脚到旗 10）、:277-285（旗/标签混用、块框像导线等已知风格缺陷）",
+      "aSideEvidence": "GOV1 boardwise-draw SKILL.md:62-65（旗 Name 必须非空绝对坐标、x/y=null 字留旧位；坐标 5 倍数；NET 归属看 ATTR.parentId 改 x/y 不改电气；标签贴短桩外端点）、:253-268（5A 每条不连续导线都要有可见去向、旗聚簇按合法绕行距离非欧氏距离）；docs/draw.md:79-82（GND rotation=0 Name=(fx,fy-25) CENTER_MIDDLE 且线从上方/水平来、Power Name=(fx,fy+15) CENTER_BOTTOM 线从下/水平来；左 stub 标签 RIGHT_BOTTOM、右 stub LEFT_BOTTOM）；SKILL §5C:288-290（离脚 createNetLabel 宿主自动补 stub 写导体、合并 Line 点表不是 polyline）；docs/bridge.md:463（place_text decorative 无电气）；AGENTS 绘图红线（电源地旗标禁网标、不拉全板母线）",
+      "gap": "Agent 在 bridge 原子落图或离线后处理时，若按直觉写 x/y=null 旗名、10 网格坐标、标签掉行间空档、用 place_text 写网标或把装饰字当连接，会出现「机器上电气变了/字飞了/视觉假连接」。",
+      "factStatus": "已实测事实（手册与 SKILL 明确记载的历史事故规则 + G02 d4_sync_flags_vs_replace 实测 Name 同步行为）",
+      "minimalSolution": "G04 写一页「旗/标签/导线/文字几何铁律速查表」附在作业 SOP §02：旗锚/线端/标签全落 5 倍数、旗 Name 显式非空坐标与 GND/Power 两个公式、线从旗非穿杠方向来、跨岛信号标签只放白名单且 parentId 绑本载体 WIRE、禁 place_text 代网标、NC 叉只走 set_pin_no_connected/NC ATTR、S-22 沿脚轴首段直出。"
+    },
+    {
+      "id": "GAP-12",
+      "stage": 6,
+      "primaryBucket": "⑥真缺操作",
+      "secondaryBuckets": [
+        "③用法"
+      ],
+      "title": "离线 .esch2 器件实例/WIRE-LINE/电气 NET ATTR/旗实例写回生成器缺失，eprj3gen 只是后处理器",
+      "bSideEvidence": "G01 REPORT.md:60,91（参考 Rust 工具 gen 内部直接把 TOML 构造为原生 .esch2 记录流和工程，Agent 不碰底层记录行）",
+      "aSideEvidence": "本次 V1 实测：eprj3gen 本模块自定义公开函数（非下划线且 __module__ 为本模块）恰 8 个 ['audit_esch2_page','audit_grid5','conservative_text_box','ensure_flag_library_blocks','plan_label_placement','render_esch2_text','snap_to_grid5','sync_flag_name_attr']（inspect 不过滤来源时非下划线函数 17 个，含 import 重导出的 dataclass/field/page_box_from_sheet_attrs 等，已修正 G02 表述口径但不改变无生成器结论）；render_esch2_text({'records':[1]}) 本次实测抛 TypeError（eprj3gen.py:264-275 只从 payload['text'] 取已序列化文本）；模块 docstring :1-7 自述 Offline post-processing and Gate-1 self-audit；G02 d2_eprj3gen_coords_to_esch2（plan_label_placement 只返回建议 placements 不写回页 ATTR；ensure_flag_library_blocks 需调用方自带真实库块且未接 CLI，d1_ensure_flag_library_blocks）；本次 draw eprj3 --help 确认 4 个 CLI 子命令无 build/write-page",
+      "gap": "手册 docs/draw.md:67 说「离线写 .esch2 页」，但 boardwise 没有任何受守卫函数把 Agent 给出的「器件+位姿+导线折点+旗+标签」意图转成合法原生 COMPONENT/WIRE/LINE/ATTR 记录并写回页面；普通子代理只能手拼 <meta>||<body>| JSON 行，直接顶撞 AGENTS.md §0.3「自搓底层文件序列化格式」红线。",
+      "factStatus": "已实测事实（本次 V1 离线 inspect 与 render_esch2_text TypeError 实测）",
+      "minimalSolution": "见 sixSeven 详项：最窄通用接口是给 eprj3gen 增加显式图元意图→原生记录流的纯函数构造/写回器（零自动布局/零自动布线）。",
+      "sixSeven": {
+        "excludedAgentBuckets": {
+          "①需求": "器件清单、坐标、导线折点与网名全部由调用方显式给定，无需工具理解需求",
+          "②知识": "库 Symbol/Device uuid 与库前缀块由输入提供（缺失属输入准备 b 而非本 op 内部缺陷），但即便库块与坐标齐全也无函数生成实例记录",
+          "③用法": "render_esch2_text 按 docstring 只接受带 text 的 _emit payload，传 records 抛 TypeError 是其声明行为——问题在于全部 8 个公开函数签名里没有任何一个接受 parts/wires/labels 模型，不是参数拼写错（③已排除）",
+          "④反馈": "函数签名与返回 JSON 均明确无写回文本能力，非误读",
+          "⑤流程": "已查资产盘点 draw-agent-assets.md:140 与手册 draw.md:88，二者自己写明 eprj3gen 是后处理非生成器；执行手册「离线写 .esch2」被卡在工具层无受守卫写入端，非跳主链"
+        },
+        "g02AndSourceEvidence": "G02 tool_matrix.json d1_eprj3gen_create_capability 与 d2_eprj3gen_coords_to_esch2（eprj3gen.py:1,264,354,571,599,714,889,1196,1813 八个函数行号；probe_evidence/04 render_esch2_text TypeError）、c_missing_guarded_ops c-2；本批 V1 独立复核 8 个本模块公开函数名与 TypeError 原文（g02_recheck_receipts.json）",
+        "minimalRepro": "已实测：向 eprj3gen 公开 API 找消费 parts=[{'designator':'R1','symbolRef':'sym-r','x':100,'y':200,'rotation':0}]、wires=[[[100,200],[150,200]]] 的构造函数为 0 个；调用 render_esch2_text({'records':[1]}) → TypeError: payload does not carry serialized .esch2 text (pass the page as record-stream text, not a record sequence)。",
+        "narrowestInterface": "在现有 boardwise.engines.eprj3gen 增加纯函数 build_page_records(page_text, *, parts, wires, flags, labels, nc=()) 并在 draw eprj3 下挂一个薄 CLI（如 build-page --page <既有模板页> --intent <显式构件.json> --out <新.esch2>）：内部复用现有 _read_page / parsers.epru_stream / _emit 与 _net_markers 校验，只做「给定 symbol/device uuid + 显式位姿 → COMPONENT 与 Designator/Symbol/Device/Value ATTR；给定折点 → WIRE/LINE 与 parentId 绑定的 NET ATTR；旗实例 + Global Net Name + Name 显式坐标；NO_CONNECT ATTR」的确定性序列化与闭键/5 网格/库引用守卫，不做任何器件自动摆位或导线自动寻路。",
+        "bypass": {
+          "canBypassFirstDualDraw": true,
+          "canBypassInG06G11": true,
+          "method": "首轮双绘与 G09–G11 只要走「活页落图」主通道即可完全绕开离线写 .esch2：可编译电路走 draw preflight → compile → plan → apply（路径 b，由 draw apply 在活页写原生器件/导线/旗并由宿主保存成 .esch2），或经明确授权的 bridge 原子 place 局部补缺；宿主保存重载后即得到原生持久化工程，不需要 Agent 写一行 .esch2 文本",
+          "boundary": "绕开的是「纯离线手写/构造 .esch2」这一环节，不是绕过三关：落活页后仍必须过 format validate（如验文件）/ Gate 1 + 关闭重载 Protel2 + 原生 PNG。若坚持「纯离线零宿主生成整份 .eprj3」路线，本缺口完全绕不过（手写记录流违 §0.3，禁用）",
+          "unresolvedPart": "无宿主活页参与下从零离线构造整页 .esch2 原生记录的受守卫能力"
+        }
+      }
+    },
+    {
+      "id": "GAP-13",
+      "stage": 7,
+      "primaryBucket": "③用法",
+      "secondaryBuckets": [
+        "④反馈"
+      ],
+      "title": "Gate 1 / lint / compile 的入参前置条件与回执字段误读（expected-nets、checked、skipped、父目录）",
+      "bSideEvidence": "G01 REPORT.md:335-342（参考 check 自比、hookup 0 规则 exit 0 空转的「防空转」教训；B 侧借鉴核覆盖数）",
+      "aSideEvidence": "本次 V3 实测 draw compile：rc_replay 夹具 exit 0、ok=true、candidates=1，但 delivery.ok=false、delivery.status=unverified、delivery.visualReview=required、delivery.scope=single-module、P44 全 unverified；未预建 --json 父目录时 exit 5（stderr：draw compile does not create output directories）；本次 V4 实测 draw lint --snapshot tests/fixtures/ch340_p1_geometry.json 不带 sidecar：exit 0 但 skipped 恰 4 项（L12-two-pin-same-net、L12-ground-supply-pin-short、L12-ground-flag-absent-from-netlist、L11-part-overlap）；G02 d4_sync_flags_vs_replace（未识别旗 sync-flags exit 0 且 checked=0/updated=0；GND Name 目标 (fx,fy-25) 本批 02 探针实测由 (null,null)→(240,275)）；docs/draw.md:87-88 与总纲 :222,224（audit-page 不传 --expected-nets 则 expectedNetlistChecked=false，ok=True≠网表核对过；draw lint 须核 skipped 为空）",
+      "gap": "子代理只看 exitCode==0 或顶层 ok==true 就写「自检通过」，实际网表没比、4 条电学谓词没跑、旗没被识别或编译结果只是未验收草稿，把假绿带进下游。",
+      "factStatus": "已实测事实（本次 V3/V4 重跑确认 G02 结论全部属实）",
+      "minimalSolution": "G04 验收回执判读硬清单（零代码改动）：每条命令报告必须同时粘贴「exitCode + 关键 JSON 字段」——audit-page 必须 expectedNetlistChecked=true 且 expectedNetlist 精确相等；sync-flags 必须核 summary.checked 等于预期旗数且 skipped 列出理由；draw lint 必须配齐 --netlist/--render/--bodies 且 skipped=[]；draw compile 必须看 delivery.ok 而非只看 ok，并预建 --out/--json 目录。"
+    },
+    {
+      "id": "GAP-14",
+      "stage": 7,
+      "primaryBucket": "③用法",
+      "secondaryBuckets": [
+        "④反馈"
+      ],
+      "title": "官方 CLI 与 boardwise lceda 的环境污染、--json/CANVAS 与只读焦点页契约坑",
+      "bSideEvidence": "G01 REPORT.md:348-349（参考流程没有官方 format validate；丙 17 页官方 format validate 全 ok=true 但 warning=1 COMPANION_MISSING，达不到 boardwise 0E/0W）",
+      "aSideEvidence": "本次实测当前 DSH 进程环境含 ELECTRON_RUN_AS_NODE=1（g02_recheck_receipts.json env.ELECTRON_RUN_AS_NODE_present=true）；G02 §0.1 与 d1_format_validate（app.js JW 谓词要求无 ELECTRON_RUN_AS_NODE/LCEDA_RUN_AS_NODE 才进 CLI 分支，否则纯 Node 跑 app.js 挂 20s；DSH shell 须剥离二者并用 PowerShell Start-Process 文件重定向 + --json；严格 0W 须源文件含 CANVAS，否则 COMPANION_MISSING warning；REF_UNVERIFIABLE info 可接受）；本次源码新发现 lceda_cli.py:580-611 subprocess_runner docstring 明写 'the environment is inherited untouched' 且 Popen 未传 env——即 boardwise lceda 也会原样继承 ELECTRON_RUN_AS_NODE=1；另本次 V7 与源码核对 boardwise lceda --help（exit 0）：5 子命令全只读，netlist/render 读『focused schematic』，lceda_cli.py:219-270 用 getCurrentSchematicPageInfo/getPngFile() 且前后两次核对 focus 不变，:690-700 对 expected_page_uuid 不符返回 TARGET_MISMATCH，:13 声明本模块不 open/switch/focus 任何窗口",
+      "gap": "①子代理在 DSH shell 直接跑 lceda-pro.exe format validate --file ...（不带 --json、不清 ELECTRON_RUN_AS_NODE、用 Popen 管道捕获）会超时或只回 CRLF/exit 1，误判成文件格式坏而乱改图；②以为 boardwise lceda 能代劳清理环境或切页——它既不清 env 也不切页，多页工程若焦点不在目标页会 TARGET_MISMATCH，或导出错页。[推断] 若不清 env 直接调 boardwise lceda 传 lceda-pro.exe invoke，可能同样落入纯 Node 模式挂起直至 adapter 超时 tree-kill（本阶段禁跑 lceda-pro，未实跑，依据 G02 静态 JW 谓词与本批 env 实测）。",
+      "factStatus": "已实测事实（当前 env 含 ELECTRON_RUN_AS_NODE、lceda_cli.py env/focus 源码与 --help）；[推断] 已在每条处单独标注",
+      "minimalSolution": "G04/G10 写死调用包装纪律（零 src 改动）：调用任何官方 lceda-pro.exe 或 boardwise lceda 之前，在**父 shell/父 Python 进程 env** 中先移除 ELECTRON_RUN_AS_NODE 与 LCEDA_RUN_AS_NODE（保证子进程一启动就干净，因 lceda_cli 继承父 env），确认 Medium 完整性，format validate 带 --json 并用文件重定向落盘后读 JSON；判据 error=0, warning=0（检查是否缺 CANVAS），REF_UNVERIFIABLE info 单列；用 boardwise lceda netlist/render 前先经授权通道激活目标页并轮询 getCurrentDocumentInfo().uuid 一致、等 1.2s（坑 23），再传 --project/--page 期望 uuid。"
+    },
+    {
+      "id": "GAP-15",
+      "stage": 7,
+      "primaryBucket": "⑦实现故障",
+      "secondaryBuckets": [],
+      "title": "audit_esch2_page 坐标系混比：record 负 y 与 canvas (0,0,W,H) sheet_box/title_box 直接比，真实页假出界且标题栏失明",
+      "bSideEvidence": "G01 REPORT.md:264,348（参考工具自报「压标题栏 N」只是提示计数不拒写，故外部独立标题栏检查本应由 A 侧 Gate 1 把住）",
+      "aSideEvidence": "本次源码+真实页实测（比 G02 描述更进一步定位根因）：eprj3gen.py:11-15 声明公开坐标为 record 坐标；:138-140 _raw_point 把 parser canvas y 取负回 record y；:1532 与 :1952 锚点 ay=-float(inst.y) 也是 record y；但 :1873 sheet_box 调 page_box_from_sheet_attrs（pageframe.py:401-413 返回 canvas 系 (0,0,W,H)，:404 明写 in canvas units，:356 明写 y up canvas）与 :1909 title_box 调 title_block_from_sheet_attrs（pageframe.py:424-430 canvas 系）混用。本次对自带图幅的真实负 y 参考页 evidence/068d1c/fixed/flyback/base/reference/sch/Schematic1/P1.esch2 不覆盖 sheet_attrs 直接跑 audit_esch2_page：sheet status=declared (1170×825)、titleBlockBox=[460,10,1160,190]，issueCounts 竟有 outside-sheet=93、text-outside-sheet=44（样例 symbol body (100.0, -735.0, 180.0, -705.0) extends outside sheet (0.0, 0.0, 1170.0, 825.0)），而 title-block-intrusion 完全未出现（标题栏禁地对负 y 几何失明）；tests/fixtures/eprj3_synth/sch/Schematic1/P1.esch2（存 y=-500）补图幅后亦全体 outside-sheet。tests/test_eprj3gen.py:61-66 合成 helper 写正 y 进 body，恰好绕开真实负 y。G02 d4_audit_page 与 probe_evidence/03 只报了合成负 y 现象与 eprj3gen.py:1938。",
+      "gap": "在真实立创负 y 记录格式的 .esch2 页上，Gate 1 的图幅越界检查把正常器件全报成出界（假红），同时标题栏禁地检查因 y 轴区间一正一负永远不相交而形同虚设（假绿/漏检）；若子代理按它的提示去「修越界」改 y 坐标，会把好图改坏。",
+      "factStatus": "已实测事实（本次对真实负 y 页只读离线运行 audit_esch2_page 并核对源码坐标换算行号）",
+      "minimalSolution": "见 sixSeven 详项：本批零 src 改动，仅登记窄修复点与今日绕过办法。",
+      "sixSeven": {
+        "excludedAgentBuckets": {
+          "①需求": "页文件自身声明 Width=1170/Height=825（status=declared），输入图幅毫无歧义（①排除）",
+          "②知识": "与器件脚号/极性知识无关（②排除）",
+          "③用法": "用默认路径调用 audit_esch2_page(text) 不传任何自定义 sheet_attrs/坐标覆盖，完全按 docs/draw.md:87 手册用法；sheet_box 和 title_box 都是工具内部自算，非用户传错框（③排除）",
+          "④反馈": "回执 JSON 字段明确给出 outside-sheet 消息与 issueCounts，如实反映工具输出而非读错字段（④排除）",
+          "⑤流程": "在落图前按 SOP 执行 Gate 1 自审，流程顺序正确（⑤排除）"
+        },
+        "g02AndSourceEvidence": "G02 tool_matrix.json d4_audit_page 与 separateToolBugCandidates7 第 2 条（eprj3gen.py:1938，probe_evidence/03 negativeYSampleIssues）；本批扩展核实 eprj3gen.py:11-15,138-140,1873,1909,1934-1962 与 pageframe.py:354-360,401-413,424-430，并在真实页 evidence/068d1c/fixed/flyback/base/reference/sch/Schematic1/P1.esch2 上无覆盖复现 93+44 假错与 0 标题栏检出（回执 g02_recheck_receipts.json V5 realEvidenceEsch2Audits）",
+        "minimalRepro": "已实测最小调用（只读内存/已有文件，零写入）：python -c \"from boardwise.engines import eprj3gen as g; from pathlib import Path; a=g.audit_esch2_page(Path(r'evidence/068d1c/fixed/flyback/base/reference/sch/Schematic1/P1.esch2').read_text(encoding='utf-8')); print(a['summary']['issueCounts'])\" → outside-sheet=93, text-outside-sheet=44（真实页位于 0..-825 record y 图框内）。",
+        "narrowestInterface": "不新增工具，只修现有 audit_esch2_page 内部坐标换算一处（保持函数与 CLI 签名不变）：把 canvas 系 sheet_box (x0,y0,x1,y1) 与 title_box (tx0,ty0,tx1,ty1) 统一换算到 record 系——按 canvas y = -record y 映射，record 框应为 (x0, -y1, x1, -y0)（即 (0,0,1170,825) → (0,-825,1170,0)，标题栏 (460,10,1160,190) → (460,-190,1160,-10)）；并对 _placed_bodies / 锚点 / wires_raw / text 框在比较前断言同属一个坐标系。按 AGENTS §0.3 须先报批再改 src。",
+        "bypass": {
+          "canBypassFirstDualDraw": true,
+          "canBypassInG06G11": true,
+          "method": "首轮双绘主走路径 b（活页 draw preflight/compile/plan/apply）时：①compile/plan/apply 内部用 canvas 系 pageframe（draw-agent-assets.md:260 out-of-page、preflight 实测 Width/Height 与标题栏，draw.md:55-61）做图幅与标题栏守卫，不依赖 eprj3gen.audit-page 的几何段；②Gate 3 用原生 PNG 逐岛亲看标题栏与边框；若对离线 .esch2 调 audit-page，只采用其并查集连通结果（须给 --expected-nets 且避开内部 T），几何 outside-sheet/title-block 段显式标「已知 ⑦ 口径失真，不作判据，转人工/原生 PNG 复核」",
+          "boundary": "改不了 audit-page 自身的输出真假（不能骗自己说它过了几何闸）；纯离线 .esch2 路线若没有其他 canvas 系标题栏检查器，标题栏禁地在工具层绕不过，必须靠人工核算标题栏矩形（canvas y 转 record y）或原生 PNG 把关",
+          "unresolvedPart": "audit_esch2_page 自身在真实负 y 页上的 outside-sheet/title-block 判读准确性与 ok 字段可信度"
+        }
+      }
+    },
+    {
+      "id": "GAP-16",
+      "stage": 7,
+      "primaryBucket": "⑦实现故障",
+      "secondaryBuckets": [],
+      "title": "audit_esch2_page 并查集漏并内部 T（一段端点落在另一段内部，含显式 JUNCTION 仍漏并）",
+      "bSideEvidence": "G01 REPORT.md:264（参考 build.py 曾因共线重叠造成真实铜短接被 check 抓出——说明几何连通判定必须忠于真实导体拓扑）",
+      "aSideEvidence": "本次 V5 + followUp 一手实测：eprj3gen.py:1450-1463 并查集只对每段自身的 s/e 节点 union 并把端点放进 point_index，后续按精确端点 key 合并，不处理「点落在另一段内部」，且全文 grep JUNCTION/junction 命中 0 行。最小同 lineGroup='wgT' 两段 [(500,250)-(500,450),(500,350)-(300,350)]，R1.1 在 (300,350)、R2.1 在 (500,250)，expected_nets={'VCC_3V3':['R1.1','R2.1']}（sheet Title Block='0' 避开标题栏）→ derivedNets 拆成 NET1=['R1.1']、NET3=['R2.1'] 并报 net-member-mismatch missing=['R1.1','R2.1']；在该点追加 JUNCTION 记录后复测仍拆成 NET1=['R1.1']/NET3=['R2.1']（junctionTDerivedNets 相同）；对照组改为 wgA=[(500,250)-(500,350)] 与 wgB=[(500,350)-(300,350)] 共享端点 (500,350) 则正确合并为 NET1=['R1.1','R2.1']。G02 probe_evidence/03 与丙校准 REPORT:136 亦独立复现内部 T 漏并（draw-agent-assets.md:165 指出 LayoutPlan 层 readability._derive 的 _segment_links 无此漏）。",
+      "gap": "真实工程里常见的 T 形支线接在干线中段（尤其宿主合并线段或离线手写长干线）时，audit-page 会把电气上同网的两脚拆成两个网并报 net-member-mismatch 假红，诱导子代理反复改线、加假标签或改期望表。",
+      "factStatus": "已实测事实（本次最小正反对照 + 显式 JUNCTION 变体均在内存实跑，回执落盘）",
+      "minimalSolution": "见 sixSeven 详项：本批零 src 改动，修既有检查器内部并查算法。",
+      "sixSeven": {
+        "excludedAgentBuckets": {
+          "①需求": "期望网表 VCC_3V3={R1.1,R2.1} 明确无歧义（①排除）",
+          "②知识": "与器件知识无关，电阻引脚位置已按测试符号定义核对（②排除）",
+          "③用法": "输入为合法 .esch2 WIRE/LINE 记录流，expected_nets 格式正确；对照组仅把内部 T 拆成共享端点的两个线段即得正确结果，证明不是调用参数传错（③排除）",
+          "④反馈": "summary.expectedNetlistChecked=true，工具确实执行了网表检查且给了具体 mismatch 回执，非跳过或误读（④排除）",
+          "⑤流程": "按 Gate 1 正常调用，非跳步骤（⑤排除）"
+        },
+        "g02AndSourceEvidence": "G02 tool_matrix.json d4_audit_page 与 separateToolBugCandidates7 第 1 条（probe_evidence/03_eprj3_audit_and_t_junction.json；丙校准 docs/verification/ref-calib-1226/REPORT.md:133-138）；源码 eprj3gen.py:1408-1463（_UF 与端点 point_index 构建）；本批 V5 与 followUpChecks 独立复现并补测 JUNCTION 记录仍漏并（g02_recheck_receipts.json）",
+        "minimalRepro": "已实测：构造同一 lineGroup 两段 LINE [(500,250,500,450),(500,350,300,350)] + R1(300,350) + R2(500,250)（及可选 JUNCTION(500,350)）→ audit_esch2_page(..., expected_nets={'VCC_3V3':['R1.1','R2.1']}) 返回 ok=False、net-member-mismatch、derivedNets 中 R1.1 与 R2.1 分属 NET1/NET3；改共享端点分段后合并为同网。",
+        "narrowestInterface": "不新增接口，修现有 eprj3gen._connectivity_audit（:1440 附近）内部并查：在精确端点合并之外，对所有线段的端点/引脚点/标记点做「点在线段内部（含 5 网格共线容差内）则与该段建立内部节点并 union」的正交线段关联（或先把线段按落在其上的接触点切分后再 union），同时按立创导体语义处理 JUNCTION（若业务规定无结点跨线 T 不算接触，则至少对带 JUNCTION 或同 WIRE lineGroup 内的分支端点做接触合并并写清规则）。复用 readability._segment_links 的成熟关联口径，不另起第二套连通模型。",
+        "bypass": {
+          "canBypassFirstDualDraw": true,
+          "canBypassInG06G11": true,
+          "method": "①首轮主走路径 b 活页落图：连通终裁用宿主重载后 Protel2 / sch.netlist 逐脚对拍（总纲 §4.4 Gate 2），不用 audit-page 替代 Gate 2；②若用 audit-page 离线核网表，在显式生成几何时把 T 接点处的干线在分支点拆成共享端点的两段（本次对照组实测这样 audit-page 即正确合并，且不改变铜几何与期望表）",
+          "boundary": "宿主回读后若把线段重新合并成内部 T，离线 audit-page 仍会假红——此时只信宿主 Protel2 分区与原生渲染，不改图纸迁就 audit-page；不在线拆段修补宿主回读记录",
+          "unresolvedPart": "audit-page 对任意内部 T/带 JUNCTION 页面直接给出正确逐脚分区的能力"
+        }
+      }
+    },
+    {
+      "id": "GAP-17",
+      "stage": 8,
+      "primaryBucket": "④反馈",
+      "secondaryBuckets": [
+        "⑤流程"
+      ],
+      "title": "把局部绿/自比绿/空转绿当交付，或凭颜色与离线渲染误判旗标/标签与连通",
+      "bSideEvidence": "G01 REPORT.md:280（参考自带渲染把电源旗文字画成蓝色酷似 NET 网标，丙 critic 误判，核对 .esch2 后 flyback stock HVDC 实为 3 旗 0 网标；须按 Global Net Name vs WIRE 上 key=NET 属性核对 S-16）、:335-336（check 逐脚差异 0 只是原理图↔自家 PCB 自比，不证明符合题意；gen 自动 DRC 没连上 N 是未布线 PCB 飞线噪声非原理图断线）、:337-342（hookup 0 规则 exit 0）",
+      "aSideEvidence": "本次 V3 实测 draw compile ok=true 同时 delivery.ok=false/status=unverified/visualReview=required；总纲 §4.4:217-239（三关互不替代；:231 防补同名标签糊弄成员数；:239 export.screenshot/getCurrentRenderedAreaImage 视口缓存帧不作验收，验收用 export.render 或 getExportDocumentFile）；boardwise-draw SKILL §5:243-249（机器闸不证明像工程师画的）、§5A:253-256（网表连通与 valueVisible=false 不证明图面可见去向）、§5C:296-298（离线 hard=[] 与 DRC 不替代原生 PNG 逐岛视觉）；G02 d5_export_render_vs_getExportDocumentFile / d5_offline_preview_renderers（离线 svgpreview/render_schematic_svg 只是诊断候选，非宿主外观）",
+      "gap": "子代理容易在「机器全绿」后跳过真正看图、或看了离线灰框图就当原生图通过、或把电源旗蓝字误判成违规网标而乱删旗/乱加标签，导致电气对但不可读或反过来视觉返工越修越坏。",
+      "factStatus": "已实测事实（本次 V3 复现 delivery.ok=false；其余引 G01 丙实测与 SKILL 规则）",
+      "minimalSolution": "G04 写死视觉判读四步：①只认宿主 export.render / getExportDocumentFile 原生文档 PNG（整页 + 关键岛局部放大），离线 SVG 仅作布局草稿预筛；②逐岛回答四问（功能归属/成对一致性/多余拐点绕线跨网穿越/读向与标签方向）并逐条对 S-01…S-22 与 P7 拒收单；③涉 S-16 争议时核对对象属性（旗有 Global Net Name、网标是 WIRE 下 key=NET 且 valueVisible=true），不靠字色猜；④三关读数分三栏写，不合并成一句「通过」。"
+    },
+    {
+      "id": "GAP-18",
+      "stage": 8,
+      "primaryBucket": "④反馈",
+      "secondaryBuckets": [
+        "⑤流程"
+      ],
+      "title": "看图后返工归因错位（改电气凑版式/拆岛凑编译/硬凑参数/同拒因超两轮不停）",
+      "bSideEvidence": "G01 B_SIDE_PLAYBOOK.md:381-396（返工只改该改的层：极性/脚号错改库与选型层，连接错改 nets，版面问题改 group/value 长短/size，两轮硬止损严禁「再试最后一个参数」）、G01 REPORT.md:135（逐脚差异非 0 修封装脚号不改网名糊弄）",
+      "aSideEvidence": "boardwise-draw SKILL §4:210-220（禁结构性问题局部化妆）、§6:308-318（修复优先级：1 核对意图分岛/附件归属→2 核对工具用法与规格回执，局部问题按受控调整记 agent-adjusted 并重跑三关→3 才确认引擎缺口；禁手改一堆坐标代替通用能力）；SKILL §5B:276-281（同一拒因连续两轮无新证据→先侦察：哪一行决定、三种最小改动、预测读数）；AGENTS §0.5（两轮无新决定性证据硬止损）；G02 d4_move_propose_moveblock（moveblock 大量具名拒边界：镜像/多人旋转/弯 stub 随动/任意 T 等）",
+      "gap": "子代理看到压字/绕行/编译拒绝时，常见错误动作是改网名/加多余标签掩盖、拆功能岛让编译过、在 moveblock 不支持的窄形状上反复换姿势试参，或连续两轮同样失败还继续消耗预算。",
+      "factStatus": "[推断]（针对陌生题子代理行为的风险推演，所引 SOP 止损与 moveblock 边界规则均为已核实事实）",
+      "minimalSolution": "G04 写「看图拒因→动作路由表」：压字→先调合法文字侧位/间距（moveblock 或 PlanAttributeMove 窄接口，不藏字）；跨岛信号乱连→核对是否本该用跨岛信号标签而非拉铜；附件归属错→回 01/规格核对 owner（注意改源意图须升版留痕，不碰源电气事实除非发现 01 设计本身错）；moveblock 具名拒（如弯 stub 随动/镜像旋转）→不反复试参，换窄可表达路径（例如先单独改局部直桩或远端标签 move-to）或如实报该局部修图操作受阻；同拒因两轮无新证据硬止损交回证据。"
+    },
+    {
+      "id": "GAP-19",
+      "stage": 8,
+      "primaryBucket": "⑤流程",
+      "secondaryBuckets": [],
+      "title": "03/C/D 独立审查上下文污染、看图顺序倒置或退回时换并行绘图者",
+      "bSideEvidence": "G01 B_SIDE_PLAYBOOK.md:10-23（一张图只由一个子代理负责到底）、:396-415（首稿与失败先封存再评审）",
+      "aSideEvidence": "GOV1 总纲 §3.5:122（03/C/D 只审不画不改画布，不合格退回该图唯一责任子代理或其同责修订会话，不另起并行绘图者）、:126-128（C 先独立核电气、D 只拿读图规格与原生 PNG 先盲写逐岛判读再给结论，C/D 独立结论先封存再对原工程/互比）、§4.1:157-159（03 全新上下文、只给中立源/冻结意图/产物路径/规则/命令，不拿实现者推理；先独立看图和原件写判读再打开 02 报告对账并主动试图推翻）；boardwise-draw SKILL §5B:272-279（实现与验收分属两个上下文、P44 四条数必须打印、须能证伪）",
+      "gap": "主代理或执行代理图省事，把实现者的 REPORT 摘要一起塞给 03/C/D，或让 03 顺手在画布上改两根线「帮忙修好」，直接破坏独立性且违反一图一责任主体红线。",
+      "factStatus": "已实测事实（GOV1 规则原文核对；流程执行偏差风险为 [推断]）",
+      "minimalSolution": "G04/G05 用目录与派单输入硬隔离：03 首轮只看中立题面/冻结意图、原生 PNG、Protel2 导出与规则文件（物理上不传实现者 REPORT 路径，先把 visual-first-notes.md 与 C/D 判读落盘算 SHA-256），随后才解封对账；03/C/D 输出仅 allowed/rejected + 拒因清单，任何返工由主代理退回原责任子代理（同会话优先，超限则携带完整产物与拒因开同责续接会话）另存 r01 目录，首稿不动。"
+    },
+    {
+      "id": "GAP-20",
+      "stage": 8,
+      "primaryBucket": "⑥真缺操作",
+      "secondaryBuckets": [
+        "⑤流程"
+      ],
+      "title": "画布级通用 isolate_part / attach_part（语义拆岛/接岛与跨岛重归属）执行 op 缺失",
+      "bSideEvidence": "G01 REPORT.md:133（参考整图迭代方式是改 TOML 的 group/连接后重 gen 生成整图，不靠局部拆接执行器；:106 提醒改连接/增件会局部重排旧件）、B_SIDE_PLAYBOOK.md:381-389（改电路改 TOML 整图重生成 vs 纯改值 --schematic-only）",
+      "aSideEvidence": "G02 d4_islandedit_semantic 与 c-4（engines/islandedit.py 的 isolate_part/attach_part 只改 PresentationSpec 数据，不产 PlanChange/ChangePlan、无 CLI、不写画布；cli.py:40322-40330 edit apply 分派表无 isolate/attach 分支）；docs/draw-agent-assets.md:148,177,272（自证只有引擎数据 API，无通用 isolate/attach 命令）；总纲 §3.3:94-95（moveblock 窄形状具名拒清单）；changeplan.py:948-951（MOVE_BLOCK_KIND 闭键只有 kind/moves/wireOps/attachmentOps/islands/baselineFindings 等，无跨岛归属重指字段）；patch-pin 仅限 conn-nc-and-must-connect 规则（cli.py:32806）",
+      "gap": "在 C2/C3 修图阶段，当 Agent 判断「某器件属于另一功能岛/另一核心，应拆出或并入并改变跨岛表达（铜变标签或标签变铜）」时，无法用一个带 after-proof 的受守卫命令完成语义重归属与画布重连，只能靠手拼 move + 多次删放线且缺跨组语义一致性证明。",
+      "factStatus": "已实测事实（资产盘点、总纲与 changeplan 闭键源码核对）",
+      "minimalSolution": "见 sixSeven 详项：最窄通用接口是为 moveblock/edit plan 增加一个显式归属变更与重连计划 kind（调用方给齐 part/目标组/wirePaths，工具只做证明不做搜索）。",
+      "sixSeven": {
+        "excludedAgentBuckets": {
+          "①需求": "调用场景假设 Agent 已明确作出拆/接决定（目标岛、目标宿主、保持的电气网表均已确定），不是语义决定缺失（①排除）",
+          "②知识": "器件电气关系已由 CircuitSpec 明确，非极性/脚功能知识不足（②排除）",
+          "③用法": "即便按 changeplan.py:948-951 合法字段与 moveblock 契约传参，也没有表达「器件跨岛归属变更 + 跨岛铜改标签」的字段；isolate_part 返回值类型本身不含 ChangePlan（G02 已核签名），非调用参数姿势错（③排除）",
+          "④反馈": "islandedit 返回数据结构结果而非画布回执，接口文档 assets:148 明写无画布写入，非误读回执（④排除）",
+          "⑤流程": "C2 修图按主链先查 moveblock/attachmentOps 能力表，发现合同不覆盖后才登记缺口，符合 §6 顺序（⑤排除）"
+        },
+        "g02AndSourceEvidence": "G02 tool_matrix.json d4_islandedit_semantic 与 c-4（islandedit.py isolate_part/attach_part；cli.py:40322-40330 无分支；assets:148,177,272）；总纲 draw-development-process.md:95；本批核对 changeplan.py:948-951 MOVE_BLOCK_KIND 闭键与 cli.py:32806 patch-pin 限定（g02_recheck_receipts.json）",
+        "minimalRepro": "最小复现设想（离线模块调用，本批未改数据文件）：调用 engines.islandedit.isolate_part(presentation, part=..., ...) 检查返回对象仅为结构变换后的 spec/校验结果，不包含可供 edit apply 执行的 ChangePlan（ChangePlan.from_jsonable 对 change.kind='isolate-part'/'attach-part' 必在 changeplan.py:1626-1633 同处抛 ChangePlanError，与 V2 place-component 同一闭集闸）。",
+        "narrowestInterface": "在现有 edit plan --move / moveblock 中扩展一个窄通用 kind（如 reassign-part 或扩展 MOVE_BLOCK 的可选 targetGroup/targetCore + crossIslandMode 字段）：调用方显式给 part、目标宿主/岛、保持不变的期望网表和 wirePaths/attachmentOps 去向；planner 内部复用 check_target_free / plan_wires / plan_attachments 与 moveblock 的 after 派生网表核对（readability.derive_netlist + netlist identity），只允许表达单件/明确小集合的归属变更与相应边界线/标签调整，不搜索拆岛方案。",
+        "bypass": {
+          "canBypassFirstDualDraw": true,
+          "canBypassInG06G11": "partial",
+          "method": "首轮双绘是 C1 初稿生成：Agent 在 01 冻结与 02 落图前一次性把分岛与归属定对，跨岛信号直接用标签、电源地用旗，根本不需要先画错再语义拆岛；C2 小修若只是挪动位置，走现有 moveblock v1/v2 覆盖的窄形状（单未镜像件平移/旋转、直 stub 附件 keep/move-with-group）即可",
+          "boundary": "一旦初稿后需要做复杂跨岛铜改标签/多附件拆接，且形状落在 moveblock 具名拒集合（弯 stub 随动、任意 T、无 wire 直接脚附件等）内，则绕不过受守卫缺口，只能如实报 blocked/部分受阻交回，不得用 set_document_source 或手搓脚本硬改画布冒充受守卫完成",
+          "unresolvedPart": "C2 复杂跨岛语义拆接的通用受守卫执行能力（首轮 C1 双绘不受此阻塞）"
+        }
+      }
+    },
+    {
+      "id": "GAP-21",
+      "stage": 9,
+      "primaryBucket": "⑤流程",
+      "secondaryBuckets": [
+        "③用法"
+      ],
+      "title": "首稿/失败封存与持久化闭环跳步（doc.open 当重载、saved_unverified、重编号错配、无错网负控）",
+      "bSideEvidence": "G01 B_SIDE_PLAYBOOK.md:220-222（每轮用新目录 proj/r00→r01 不覆盖首稿）、:396-415（首稿与失败原样封存）；G01 REPORT.md:309-311（EDA 开着工程有缓存与版本号回写互斥：必须先关页面/工程再写盘，顺序反了旧版本号写回重开仍是旧内容；禁 setDocumentSource 灌源码）",
+      "aSideEvidence": "总纲 §4.4:228-235（外部 Protel2 按本页 Unique ID 过滤、期望基准取 01 冻结表禁改；保存后宿主可能重编号，按坐标+rotation+mirror+UniqueId 交叉映射；每轮至少 1–2 项错网变异负控先红后绿；持久化硬闭环=真实写入→宿主保存→关闭并从磁盘重载→重载后 Protel2 对拍+原生 PNG；doc.open 只切标签不重载（draw.md:417），bridge/draw 的 sch.doc.save 最高只到 saved_unverified；独立 .eprj3 关工程→核磁盘文件 SHA→重开核 projectUuid/页 uuid→激活页等就绪 1.2s→导 Protel2 与原生 PNG，宿主重序列化后字节可变）；boardwise-draw SKILL §5C:285-294（页身份只看 live preflight/doc.list、保存后重读位号、合并 Line 点表不是 polyline、断点续画先回读前缀）；本次 V8 draw apply --help 核实 --page-box 不能替代真实图幅、ERROR 阻 save、--render 只认 export.render 文档渲染",
+      "gap": "这是「画了但交付不可信」的最后一公里：子代理容易在内存页面看着对就交差，或只切 tab 读缓存网表，或比对脚本恒绿（错网变异也不 FAIL）却无人发现。",
+      "factStatus": "已实测事实（SOP/手册明确规定与历史坑号均经核对）",
+      "minimalSolution": "G04/G10 持久化闭环十步硬清单（零 src 改动）：①r00 首稿与中间失败候选先快照+SHA-256 清单封存；②保存（sch.doc.save 返回 saved===true 仅记已保存）→关闭工程/页（确认磁盘文件写入时间与哈希）→从磁盘重新打开工程→核 projectUuid 与页 uuid（不拿 plan.target.pageUuid 当身份）→激活目标页轮询 getCurrentDocumentInfo().uuid 一致并等 1.2s；③导出 Protel2 按本页 UniqueId/组件映射过滤，保存后按坐标+rotation+mirror+UniqueId 重映射被改编号位号；④对 01 冻结期望表核 100% 网成员精确相等、显式 NC 不在多脚网、未提及脚未混入、0 脚跨多网、位号集相等；⑤对拍脚本跑 1–2 项错网负控先 FAIL 恢复后 PASS；⑥同步 export.render 原生 PNG 交 03/D 盲读。少一环只写未验收。"
+    }
+  ],
+  "g02RecheckSummary": {
+    "receiptFile": "g02_recheck_receipts.json",
+    "totalGroupsChecked": 10,
+    "requiredMinimum": 5,
+    "environmentObserved": "DSH shell 实测 ELECTRON_RUN_AS_NODE 变量存在（=1），BOARDWISE_NO_AUTO_DAEMON=1 用于全部 boardwise CLI 探针，探针总 wall=4.92s（首轮 10 组）",
+    "checks": [
+      {
+        "id": "V1",
+        "g02ClaimRef": "G02 Top8#1 / d1_eprj3gen_create_capability（eprj3gen 不是生成器，公开函数 8 个，render_esch2_text 对 records 抛 TypeError）",
+        "method": "boardwise draw eprj3 --help + inspect 模块函数 __module__ 过滤 + 调 render_esch2_text({'records':[1]})",
+        "result": "结论属实（精确化口径）：draw eprj3 --help exit 0 仅 audit-page/grid-audit/snap-grid/sync-flags 4 子命令；本模块自定义非下划线公开函数恰 8 个（不滤来源的 inspect 会列出 17 个因含 import 重导出的 dataclass/field/page_box_from_sheet_attrs 等）；render_esch2_text 实测抛 TypeError。"
+      },
+      {
+        "id": "V2",
+        "g02ClaimRef": "G02 d3_edit_changeplan_kinds / c-3（SUPPORTED_KINDS 六值、无通用 place/add-wire、闭键白名单）",
+        "method": "读 changeplan.py:142-149,940-957 与 cli.py:32793-32807，并用合法顶层 schema 调 ChangePlan.from_jsonable 测 place-component/add-wire",
+        "result": "结论属实：SUPPORTED_KINDS=['component-value','add-component','patch-pin','insert-subcircuit','move-block','draw-module']；place-component 与 add-wire 均抛 ChangePlanError at changeplan.py:1633；edit plan --help exit 0。"
+      },
+      {
+        "id": "V3",
+        "g02ClaimRef": "G02 Top8#2 / d2_draw_compile（compile ok=true 但 delivery.ok=false/unverified/visualReview=required；--json 父目录须预建否则 exit 5）",
+        "method": "离线跑 draw compile（rc_replay ascii.circuit+t0.presentation+profiles，--out 与 --json 指向 .tmp_draw-gen-s1-g03）及缺父目录负例",
+        "result": "完全属实：正向 exit 0、ok=true、route=automatic、candidates=1（wall 2.302s），同时 delivery.ok=false、status=unverified、visualReview=required、scope=single-module、P44 全 unverified；未建父目录负例 exit 5 且 stderr 明示 draw compile does not create output directories。"
+      },
+      {
+        "id": "V4",
+        "g02ClaimRef": "G02 d4_draw_lint（draw lint 不带 netlist/render/bodies 时 exit 0 但 4 谓词 skipped）",
+        "method": "离线跑 draw lint --snapshot tests/fixtures/ch340_p1_geometry.json --json <tmp>",
+        "result": "完全属实：exit 0，skipped 恰 4 项 ['L12-two-pin-same-net','L12-ground-supply-pin-short','L12-ground-flag-absent-from-netlist','L11-part-overlap']。"
+      },
+      {
+        "id": "V5",
+        "g02ClaimRef": "G02 d4_audit_page / separateToolBugCandidates7（audit-page 内部 T 漏并、负 y 报 outside-sheet）",
+        "method": "内存构造最小同 lineGroup 内部 T vs 共享端点对照（含追加 JUNCTION 变体）+ 对自带图幅真实负 y 参考页与 eprj3_synth 跑 audit_esch2_page",
+        "result": "结论属实且根因比 G02 描述更明确：内部 T 即使带 JUNCTION 仍拆成 NET1/NET3 报 net-member-mismatch，共享端点对照合并同网；负 y 根因是 eprj3gen 把点/框转回 record 负 y 却与 pageframe 的 canvas (0,0,W,H) sheet_box/title_box 直接比——在真实负 y 参考页（Width=1170/Height=825 declared）上无覆盖复现 outside-sheet=93、text-outside-sheet=44 假红，且 title-block-intrusion 为 0（标题栏禁地失明）。"
+      },
+      {
+        "id": "V6",
+        "g02ClaimRef": "G02 Top8#5 / d4_move_propose_moveblock（move-propose 需 --evidence 或 --layout，白纸不能起图；离线 --layout 计划可读不可执行）",
+        "method": "draw move-propose --help（exit 0）+ 源码核 cli.py:40235 与总纲 :82",
+        "result": "结论属实：help 确认围绕既有组 delta/locks/layout；cli.py:40235 存在 'boardwise edit apply: this plan carries offline-layout facts' 拒绝锚；总纲 :82 明写 move 不能无底稿起图。补充关键风险：compile 拒图返回 agent-adjusted 时，空白页无法用 agent-adjusted 兜底。"
+      },
+      {
+        "id": "V7",
+        "g02ClaimRef": "G02 d3_official_lceda_cli_and_invoke_division / d5_export_render_vs_getExportDocumentFile（boardwise lceda 封闭只读 5 命令，原生 render/netlist 已历史验）",
+        "method": "boardwise lceda --help + 源码核 lceda_cli.py:1-14,219-270,580-611,690-700",
+        "result": "5 子命令只读属实，但 G02 漏写两个重要使用前提（本批补充）：①netlist/render 读当前焦点页（getCurrentSchematicPageInfo/getPngFile()），前后核 focus 不变，对非期望 pageUuid 报 TARGET_MISMATCH，且模块声明绝不切页/聚焦窗口；②subprocess_runner 明写继承 env untouched，在 ELECTRON_RUN_AS_NODE=1 的 DSH shell 直接调 boardwise lceda 会把污染变量传给 lceda-pro.exe invoke。"
+      },
+      {
+        "id": "V8",
+        "g02ClaimRef": "G02 d2_preflight_plan_apply / d3_lcedaapply（draw preflight/plan/apply 受守卫链；LcedaApplier 无公开 CLI 只吃 draw-module 拒属性移动）",
+        "method": "draw preflight --help 与 draw apply --help（均 exit 0）+ 源码核 lcedaapply.py:88-105,2025-2045,2090-2115",
+        "result": "主体属实，发现一处小遗漏：draw apply --help 确认 --page-box 只是额外一致性声明不能替代读真实页、ERROR 阻 save、--render 须 export.render；lcedaapply.py:98-105 WRITE_ACTIONS 实际还包含 sch.doc.new（ACTION_DOC_NEW，:88,:99），G02 正文只列了 4 个 place 动作漏提 doc.new；只收 draw-module（:2026）、拒 attribute_moves（:2035）与 valueKey/valueVisible=False（:2042-2045）均属实；空 baseline 在 :2095-2096 直接 return（不检查）而非「拒绝非空」，非空走 :2113-2141 投影比对，故 G02 把「空 baseline 跳过」列 ⑦ 候选不准确，应归 ③文档与代码口径不同步。"
+      },
+      {
+        "id": "V9",
+        "g02ClaimRef": "G02 Top8#6 / d3_bridge_atomic_write_actions（bridge 有原子放置目录；原子拼装无整组 after-proof 与回滚；docs/draw.md:67 禁拼新多页工程）",
+        "method": "boardwise bridge call --help（exit 0）+ 读 docs/bridge.md:457-466 风险档与回读合同 + 读 connector/src/actions.ts:7093-7121,7195 附近实现",
+        "result": "目录与无跨件自动回滚结论属实；本次补充精确化风险档与回读细节：sch.doc.new risk=create（须 confirm 规则），而 sch.place_component/place_wire/place_power/place_netlabel 在 docs/bridge.md:458-464 标 risk=write（非 create 档）；单动作本身并非裸写——place_wire 校验 landed/readback.merged 与 net 一致（不一致 CONNECTOR_ERROR+readbackMismatch）、place_power 返回 landed/readback.verified、place_netlabel 返回 landedAnyway 三态（null 禁盲重试）、place_component 超时报 TIMEOUT 附 landedAnyway/near；connector 源码确认 deviceUuid+libraryUuid→lcsc→keyword 解析阶梯并回报 resolvedBy。"
+      },
+      {
+        "id": "V10",
+        "g02ClaimRef": "G02 d2_symbolprofile_offline_sources（G02 称无真机时离线只有 fixture profiles 与 v4-facts --out-profiles 可用，隐含陌生符号离线拿不到 profile）",
+        "method": "读 symbolprofile.py:1-35,305-326,886-935,1094-1120 与 parsers/elibz.py:141-162，并用构造的 SymbolDetail 调 from_parsed_symbol",
+        "result": "部分修正 G02：离线不仅可以读现成 profile JSON，还已有公开函数 from_parsed_symbol / unit_profiles_from_parsed_symbol 和 .elibz 解析产物方法 symbol_profile() 能从解析符号生成脚尖 tip/body/方向/长度/角色（本次 V10 实测生成 tip=[0,0] direction=left length=10 的 pin）；但 texts=[]（:305-312 明确不产文字框）且 rot90/270 宿主重锚文字（:318-322），所以「文字锚未校准替身禁落真机」仍成立，只是离线生成 compile 用脚尖/body 初稿 profile 已有正规库函数而非只能借测试 fixture。"
+      }
+    ],
+    "correctionsToG02": [
+      "修正 1（漏列离线能力）：G02 d2_symbolprofile_offline_sources 漏列 from_parsed_symbol/unit_profiles_from_parsed_symbol 与 parsers/elibz.py 的 symbol_profile()，离线可推导脚尖/body 初稿 profile（仅 texts 缺席）。",
+      "修正 2（遗漏传输 env 风险与焦点前提）：G02 只把 ELECTRON_RUN_AS_NODE 问题记在直接 format validate 调用上，漏记 boardwise lceda 的 subprocess_runner（lceda_cli.py:585,603-611）原样继承父进程 env，DSH 下同样需先清环境；且 lceda netlist/render 只读焦点页不切页。",
+      "修正 3（漏列动作与 baseline 归因）：LcedaApplier WRITE_ACTIONS 含 sch.doc.new（lcedaapply.py:88,99）G02 正文漏写；空 baseline 跳过 census 是显式代码分支（:2095-2096）与非空投影比对（:2113-2141），属文档口径滞后（③），非实现故障 ⑦。",
+      "修正 4（负 y 根因精确定位与标题栏漏检后果）：G02 只说「负 y 直接和正 sheet box 比」，本批核实是 record y 与 canvas y 两套坐标系混用（eprj3gen.py:138-140,1532 vs pageframe.py:401-413），并在真实负 y 页上证明除了 93+44 假红外，title-block-intrusion 还完全漏检（0 检出）。",
+      "修正 5（eprj3gen 公开函数计数口径与 bridge risk 档）：inspect 非下划线函数 17 个含 import 重导出，「8 个」准确口径为本模块自定义非下划线函数；bridge 的 place_component/place_wire/place_power/place_netlabel 为 risk=write（docs/bridge.md:458-464）而非 create 档，sch.doc.new 才是 risk=create（:457），且原子动作本身各自带单次写后回读验证。"
+    ]
+  },
+  "reverseChecks": [
+    {
+      "pickRule": "任务书 §④.5 要求随机挑 2 个标为 ⑥真缺操作 的项反查 G02 已列现有受守卫工具能否完成（本批另加 2 项非 ⑥ 的反向改判）",
+      "picks": [
+        {
+          "id": "GAP-10",
+          "type": "⑥真缺操作",
+          "question": "G02 已列的 draw plan/draw apply（处理 draw-module kind）或 bridge 原子 place_* 是否能完成「新增器件并连线」，从而把本项改判为非 ⑥？",
+          "finding": "部分能完成「落新件与连线」：draw plan→draw apply 确实能受守卫地放新器件和新导线（draw-module 本身在 SUPPORTED_KINDS 内，本次源码核实），所以「boardwise 完全不能放新件连线」是错误说法——GAP-10 标题与范围已严格限定为「不经编译 draw-module、由 Agent 直接给坐标/折点的通用受守卫 op」。在 compile 拒图且不能落 draw-module 的前提下，draw plan/apply 与 moveblock 都无法表达该意图；bridge 原子 place_* 虽能放，但不在 ChangePlan after-proof 内（无整组回滚/后置 netlist identity）。",
+          "verdict": "维持 ⑥，但严格收窄到「Agent 指定几何的非编译草稿受守卫 op」，并在 bypass 中明确写出可由 draw plan/apply 与 bridge 原子动作部分绕过的边界。"
+        },
+        {
+          "id": "GAP-12",
+          "type": "⑥真缺操作",
+          "question": "G02 已列的 draw compile --out（产 LayoutPlan/SVG）、svgpreview、render_schematic_svg 或 LcedaApplier.build_source 能否产出离线 .esch2 页，从而把本项改判为非 ⑥？",
+          "finding": "不能。draw compile 与 svgpreview 产物方向是模型/LayoutPlan→SVG 预览与 JSON，render_schematic_svg 方向是已有 .esch2→SVG（draw.md:44 只读预览，不重布线不校验电气连通），三者都不产原生 .esch2 记录流；LcedaApplier.build_source 产的是在线 invoke JS 片段文本（写动作受限 4 种 place+save），不是 .esch2 文件；ensure_flag_library_blocks 只补前缀 SYMBOL/DEVICE 库块不生成页内 COMPONENT 实例。",
+          "verdict": "维持 ⑥（仅阻塞纯离线构造 .esch2 路线；首轮双绘改走活页落图可绕开）。"
+        },
+        {
+          "id": "BONUS-1",
+          "type": "G02 的 ⑦ 候选（lcedaapply 空 baseline 跳过页 census）",
+          "question": "是否属于 ⑦ 实现故障？",
+          "finding": "lcedaapply.py:2090-2096 对未声明 baseline 直接 return 是显式设计分支（空 baseline 语义即「不声明页面基线、不检查 census」），:2105-2111 对声明了 baseline 但缺 digest 明确抛 UNVERIFIED_BASELINE 拒写，:2113-2141 支持非空 baseline 经官方 geometry 投影比对。真正的问题是 assets:187 与总纲 :94 仍写「只接受空 baseline」误导使用者。",
+          "verdict": "改判为非 ⑦（归入 ③用法/文档口径滞后），不列入本矩阵 ⑦ 项；使用 LcedaApplier 时使用者自己显式声明并核对 baseline。"
+        },
+        {
+          "id": "BONUS-2",
+          "type": "G02 的 b 输入准备卡点（陌生器件离线无 SymbolProfile 来源）",
+          "question": "是否必须等真机测量才能开始任何离线草稿编译准备？",
+          "finding": "from_parsed_symbol 与 elibz symbol_profile() 可离线从解析符号生成脚尖/body profile（texts 空），足够喂给离线 compile 试草稿；但按 SKILL.md:359 落真机前仍须真机实测校准文字锚与姿态。",
+          "verdict": "把 G02 该卡点从「离线完全无合法 profile 途径」修正为「离线可出未校准初稿 profile（③用法认知缺口），落真机前真机文字锚/脚尖校准不可省」。"
+        }
+      ]
+    }
+  ],
+  "antiOverfitSelfCheck": {
+    "noModelSpecificAlgorithm": true,
+    "noCompilerExpansionProposal": true,
+    "noPromptTemplateMemorization": true,
+    "noEasyedatoolInASide": true,
+    "details": [
+      "本文件所有 ⑥ 最窄接口均为通用器件/导线放置 op、显式意图→原生记录序列化器、空白工程骨架初始化器或通用归属变更执行器；没有针对 LDO/MCU/光耦/反激任一特定型号、脚名或拓扑的专用算法建议，没有扩 drawcompiler/placement/router/islandlayout/pagecompiler 的建议。",
+      "对 GAP-15/GAP-16 两项 ⑦ 的建议仅为修正现有 audit-page 内部坐标换算与线段内部接触关联，保持既有函数与 CLI 接口不变。",
+      "G04 可沉淀的只有通用方法、读图清单、契约判读与工具用法（符合总纲 §3.6:139 禁特判/坐标/模板/背题）；任何题面电气答案、具体脚坐标、固定布局表一律不进 SOP/提示词模板。"
+    ]
+  },
+  "todayPathDecision": {
+    "chosen": "b",
+    "chosenLabel": "受控 draw preflight → draw compile → draw plan → draw apply 辅助草稿 + agent-adjusted 局部看图修 + 三关（在已授权活页、先单页）",
+    "aSummary": "路径 a（.eprj3 + eprj3gen 离线构造 + 官方 validate）今天从零陌生需求不可作最短路径：容器无离线受守卫初始化（GAP-09）、页内构件无受守卫写入器只能手写记录流撞 §0.3（GAP-12）、audit-page 对真实负 y 页坐标系混比与内部 T 两处 ⑦ 使 Gate 1 假红/漏检（GAP-15/16）、format validate 传输/env/CANVAS 坑（GAP-14）。适用：已有合法容器与页面后的离线后处理（sync-flags/grid/snap/部分连通审计）与 G08 在线骨架建好后的多页工程路线。",
+    "bSummary": "路径 b 是今天唯一公开受守卫、不落手搓 .esch2 记录、自带放件→pin 回读→连线→放旗→netlist/画布双回验→ERROR 阻 save→save→export.render 闭环的从零落图公开 CLI 链。适用：能用 CircuitSpec+PresentationSpec+校准 SymbolProfile 表达且 compile ok=True 的单页/受控单岛或分步可落草稿题型。撞墙：compile 拒图或 recovery.route=agent-adjusted 时，move-propose/moveblock 在空白页不能起图（总纲 :82），此时绝不能把 agent-adjusted 当白纸兜底死循环，须回查 01/分岛语义重出规格，或如实报路径 b 在该题型首稿受阻并申请授权路径 c 局部/受控落图或 §2.3 工具批；另有跨岛铜 700AN 硬拒、多 group assembler 有限证据、seriesBranches 两件链与 attachments 契约、未校准文字锚与 rot 重锚压字、P44 unverified 等边界。",
+    "cSummary": "路径 c（bridge 活页直接创建器件/导线，本阶段只分析源码不实跑）：底层原语与单动作写后回读源码证实齐全（place_component 解析阶梯、place_wire 验 landed/net、place_power 验 verified、place_netlabel 三态、set_pin_no_connected 双核对、delete_primitives 补偿清理），但跨原语无整组 after-proof/自动回滚、不产 ChangePlan route 账；docs/draw.md:67 明确禁用它拼装新多页工程，AGENTS §0.3 禁把它写成绕主链的手摆全图坐标生成器。故只作已授权单活页上的局部补缺（补 NC/旗/少量漏件漏线）或经岳专项批准的对照实验，不作默认主链。",
+    "forbidden": "严禁选 easyedatool 替 A 画或把 easyedatool 输出/TOML/布局作为 A 初稿（总纲 §2.4:56-57 撤销 R-B；G01 REPORT.md:373）。"
+  },
+  "topPriorities": {
+    "top3ToolOperationsToConsiderAfterThreeStepProof": [
+      {
+        "rank": 1,
+        "item": "活页通用 place-component + add-wire/add-flag/add-netlabel/set-nc 受守卫 ChangePlan op（复用现有 pin 对 dx/dy 与 netlist 双回验执行序，补 after-proof 与失败补偿）",
+        "why": "解决编译器拒图时受守卫接口无法从零落图的第一断层（GAP-10）；是工具缺口中最直接决定「能画」的一项。须按 AGENTS §0.3 三步单批报批，不在双绘批顺手改 src。"
+      },
+      {
+        "rank": 2,
+        "item": "离线 .esch2 显式图元记录构造/写回器（eprj3gen 增加把显式 parts/wires/flags/labels/nc 序列化成原生记录的纯函数与薄 CLI，零自动布局布线）",
+        "why": "让 §0-pre 官方 .eprj3 离线手册路线脱离手写 <meta>||<body>| 记录流（GAP-12）。若首轮走活页 b 路线此项可延后，优先级次于 T1。"
+      },
+      {
+        "rank": 3,
+        "item": "受守卫空白 .eprj3 骨架初始化封装（内部走官方 dmt_Project.createProject + createSchematic(Page) 并 waitForReady 回读 projectUuid/页 uuid/图幅，或修既有 audit-page 两处 ⑦ 作为并列高优先修复批）",
+        "why": "骨架封装消除 GAP-09（离线无容器）；同时特别指出 GAP-15（坐标系混比）与 GAP-16（内部 T 漏并）虽属「修既有 ⑦ 接口」而非新增 op，但在真实负 y 页上 audit-page 几何段 100% 失真、连通段对内部 T 失真，若后续要用 audit-page 当 Gate 1 尺，修这两个既有检查器缺陷的优先级高于新增任何功能。"
+      }
+    ],
+    "top3PureProcessSolvable": [
+      {
+        "rank": 1,
+        "item": "01 冻结与电气/器件证据模板（design-intent.json 必备项、三分表 NC/未提及、power/ground/隔离域显式名单、需求条目覆盖与 needs_user_decision 停问、极性/datasheet 出处）",
+        "solves": [
+          "GAP-01",
+          "GAP-02",
+          "GAP-03",
+          "GAP-04",
+          "GAP-06"
+        ],
+        "stage": "G04 模板 + G06 流程"
+      },
+      {
+        "rank": 2,
+        "item": "路径 b 精确作业与契约判读手册化（更正手册不存在的 CLI project create、profile 两阶段校准、预建输出目录、回执查 expectedNetlistChecked/checked/skipped/delivery.ok、清 ELECTRON_RUN_AS_NODE 环境包装与 format validate --json/CANVAS、旗标签 5 网格/Name 坐标铁律）",
+        "solves": [
+          "GAP-05",
+          "GAP-08",
+          "GAP-11",
+          "GAP-13",
+          "GAP-14"
+        ],
+        "stage": "G04 SOP（并建议 Integrator 后续同步 draw.md:67,73 失真句，需主代理/Integrator 权限）"
+      },
+      {
+        "rank": 3,
+        "item": "原生 PNG 盲读分诊返工与持久化/审查闭环（一图一责任子代理贯穿 01/02、03/C/D 全新上下文先盲读封存再对账、r00 首稿与失败 SHA 封存不覆盖、拒因按意图/用法/局部层路由且两轮止损、关工程磁盘重载+UniqueId 映射+错网负控先红后绿）",
+        "solves": [
+          "GAP-17",
+          "GAP-18",
+          "GAP-19",
+          "GAP-21"
+        ],
+        "stage": "G04 SOP + G05 评测规程"
+      }
+    ]
+  }
+}
