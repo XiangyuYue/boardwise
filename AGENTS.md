@@ -23,6 +23,7 @@
    - 按 `docs/draw-agent-assets.md` 的 agent 主链与 `boardwise-draw` skill 的现行裁决执行：**事实查询 → Agent 语义分岛与局部修改判断 → `draw move-propose` 工作单 → `edit plan --move` → `moveblock` 后置条件与逐脚校验 → 授权后 `edit preview` / `edit apply` → 宿主 `netlist` 逐脚核对 + `draw lint` + 原生渲染逐岛视觉**；新建整份多页工程按现行 SOP 指定的 `.eprj3` 离线工程生成手册执行。
    - `draw compile` 自动编译链只是产生初始草稿的辅助链。编译拒图或返回 `recovery.route="agent-adjusted"` 时，**必须按现行 SOP 转入 `agent-adjusted` 主链或如实报告受阻**；严禁忽略该提示继续改规格硬凑编译器，严禁因为自动编译画不出来就去扩充编译器/布局器/布线器。
    - **「不许绕 boardwise 闸」的正确定义**：绕闸指跳过 boardwise 守卫校验、逐脚网表核对、`draw lint` 和原生视觉三关。**`agent-adjusted` 是受守卫的官方主链，绝不是绕闸**。严禁把「必须由编译器自动出图」当成正统而排斥 `agent-adjusted`。
+   - **一张图一个责任子代理（岳 2026-12-26 裁）**：每张完整原理图（粒度＝一份完整交付原理图/整份工程图纸，多页工程也不按功能岛拆）只由**唯一一个专门的绘图子代理**从意图到落图全权负责到底（01 需求提取与电气意图冻结、器件库与脚号核实、02 放置/连线/旗标标签/文字绘制与看图自纠错并产出提交）。严禁按电源/MCU/光耦/接口等功能岛拆多个子代理拼画，严禁主代理亲自画图、替责任子代理改图冒充自主或 A/B 两侧互代；A 侧一张图＝一个 boardwise 绘图子代理，B 侧同题一张图＝另一个独立的参考流程绘图子代理。主代理只负责目标拆解、派单、题面与信息隔离、资源与真机串行调度、审核 diff 与证据、独立验收与集成，不亲自画整图；03/C/D 是全新上下文审查子代理，**只审不画、不改画布**，不合格退回该图唯一责任子代理（或其同责修订会话）修订，另存轮次、首稿封存不覆盖。
 
 3. **画图任务默认禁止改引擎/扩工具（含底层执行器与手搓平行格式）**
    - 以「画出某块板、交付原理图、修图」为目标的任务，**默认零代码改动**：禁止修改 `src/`、`tests/` 中的编译器、布局器、路由器、执行器与序列化库（如 `drawcompiler`、`jointcompile`、`placement`、`islandlayout`、`lcedaapply` 等），也禁止绕过现有主链另写一次性 Python 布线器、手摆全图线段坐标生成器或自搓底层文件序列化格式。
@@ -195,6 +196,7 @@ OMP/MKL/OpenBLAS/NumExpr 线程数封顶 1；`BOARDWISE_NO_TEST_GUARDS=1` 一次
    - 一批只含一个缺口、一个文件域和一个完成条件。非 swarm 小批默认串行、并行最多两个互不重叠的文件域；**swarm 蜂群写代码并发不受“2 个”上限约束**（并发规模由主代理按机器 CPU/内存预算控制，文件域不交叠由 swarm 账本 `claim` 机器拦截；L2/L3 测试、全量与真机仍按级别授权与全局互斥锁串行）。
    - 挖洞与修复分批：挖洞只提交可复现问题，不得顺手转实施。
    - 主代理每批最多 60 个模型步骤；子代理最多 40 步或 30 分钟，先到先停。
+   - **岳 2026-12-26 裁（swarm 额度与阶段派单授权）**：swarm 子代理数量与模型额度不设人为小上限，由主代理按任务与机器负载自主调度；单任务仍须写清完成条件与停止线。岳已批准「建立目标，按阶段完成」，授权主代理在已确认路线内自主派发子代理推进各阶段任务（子代理数量与模型额度不限，按机器 CPU/内存与测试/真机互斥约束调度），不必每小批再回来问要不要派子代理。当前阶段一 `draw-gen-s1`（`G01∥G02∥GOV1 → G03 → G04∥G05`，批次证据目录 `docs/verification/draw-gen-s1/`，路径写行内代码）已获授权；G01–G05 只产出研究、流程、模板、评测合同与离线验证脚本，不授权改 `src/`/引擎，后续引擎缺口仍按 §0.3 三步单批报批。bridge/真机写仍须逐任务点名目标、`allow_bridge=true`、`bridge-real` 全局锁与 R1–R3（默认只碰 V4 `test v4`，且不得干扰岳正在使用的立创会话）；L3 全量与 push 远端仍按原纪律逐次经岳批准，机器侧 CPU/全量/真机保护条款不变。
    - 平台可读 usage 时，每批派生日志量（input+output+cacheRead+cacheWrite，非账单）软上限 3000 万。
    - 接近上限必须交回：已完成内容、真实测试读数、剩余问题、下一步最小动作；不得扩项续命。
 3. **上下文纪律**
@@ -226,7 +228,7 @@ OMP/MKL/OpenBLAS/NumExpr 线程数封顶 1；`BOARDWISE_NO_TEST_GUARDS=1` 一次
 
    - **Swarm 模式下六节填写硬补充**（“派单必须写全六节”的六节结构不变）：
      - ② 当前树状态写明任务 `worktree` 绝对路径、任务分支名、基线 `base_sha`（由 `tools/swarm_task.py claim` 产出）；
-     - ③ 文件域即机器白名单（写进 `.boardwise-task.json` 的 `allowed`），与所有 active 任务零重叠；共享热文件（`TASKMAP`/`PROGRESS`/`handoff`/`roadmap`/`SCHEDULE`/`SKILL`/`AGENTS.md`）由 Integrator 单写者统一改，Worker 禁改；
+     - ③ 文件域即机器白名单（写进 `.boardwise-task.json` 的 `allowed`），与所有 active 任务零重叠；共享热文件（`TASKMAP`/`PROGRESS`/`handoff`/`roadmap`/`SCHEDULE`/`SKILL`/`AGENTS.md`）由 Integrator 单写者统一改，Worker 禁改（任务书显式指定唯一写者的批次除外，如 GOV1）；
      - ④ 验收必须包含 `python tools/swarm_task.py closeout` 返回 `ok=true`（账本转 `ready_for_integration`）与 commit SHA 区间；**有未提交尾差的交卷一律不算完成**；
      - ⑤ 写明只准用 `python tools/swarm_task.py run-tests` 跑 `allow_levels` 内测试级别（默认 L0/L1），真机命令只走 `lock-run --name bridge-real` 且任务须 `allow_bridge=true` 并遵守 R1–R3；禁止 push、禁止自行 merge 到 `main`、禁止 `--no-verify` 绕钩子。
 
