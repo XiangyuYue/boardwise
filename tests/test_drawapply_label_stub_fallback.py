@@ -393,3 +393,36 @@ def test_native_stub_fallback_never_prints_on_foreign_wire_or_body():
     assert drawapply._row_clearance(box_b, label_boxes_b, "centered")[0] >= 0.0
     assert drawapply._row_cut(box_b, label_b.net, built_b.wires) is None
     assert drawapply._run_through_ink(stub_b, label_boxes_b) is None
+
+
+
+def test_straight_fallback_respects_explicit_stub_min_floor():
+    label = _narrow_gap_label("straight")
+    label.stub_min = 40.0
+    built, bodies, pins = _narrow_gap_scene()
+
+    stub, blockers = drawapply._place_label_stub(
+        label, built, bodies, pins, (), PAGE_BOX,
+    )
+
+    assert stub is None, f"expected refusal under explicit stub_min=40, got {stub!r}"
+    assert blockers, "expected non-empty blockers when explicit stub_min rejects fallback"
+    assert label.stub == "straight"
+    assert label.stub_min == 40.0
+
+
+def test_straight_fallback_without_stub_min_allows_short_rung():
+    label = _narrow_gap_label("straight")
+    assert label.stub_min == 0.0
+    built, bodies, pins = _narrow_gap_scene()
+
+    stub, blockers = drawapply._place_label_stub(
+        label, built, bodies, pins, (), PAGE_BOX,
+    )
+
+    assert stub is not None, blockers
+    total_len = sum(
+        math.dist(a, b) for a, b in zip(stub, stub[1:])
+    )
+    assert total_len < 40.0, f"expected short fallback rung < 40, got {total_len}"
+    assert label.stub_min == 0.0

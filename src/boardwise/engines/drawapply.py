@@ -4373,6 +4373,12 @@ def _place_label_stub(
         if prints_native:
             already = {run.points for run in clear}
             extra_cands = [r for r in extra_cands if r.points not in already]
+        stub_min_floor = float(getattr(label, "stub_min", 0.0) or 0.0)
+        if stub_min_floor > 0.0:
+            extra_cands = [
+                r for r in extra_cands
+                if sum(math.dist(a, b) for a, b in zip(r.points, r.points[1:])) >= stub_min_floor - 1e-6
+            ]
         collect(extra_cands)
     # 146: among the runs whose **conductor** is free, prefer one whose net-name
     # row is free too — the host prints the name at the run's own midpoint and a
