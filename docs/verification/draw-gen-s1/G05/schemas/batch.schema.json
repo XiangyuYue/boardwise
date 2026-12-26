@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://boardwise.local/schemas/draw-gen-s1/batch.schema.json",
+  "title": "双绘评测批次台账合同（G05）",
+  "description": "batch 可为非空 manifest 数组，或含非空 items 数组的对象；防跨集/混分母/重复 problem_id 由 validate_batch 执行",
+  "oneOf": [
+    {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "manifest.schema.json"
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "batch_id": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "manifest.schema.json"
+          }
+        }
+      },
+      "additionalProperties": true
+    }
+  ]
+}
