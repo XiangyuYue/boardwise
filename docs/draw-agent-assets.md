@@ -130,7 +130,7 @@ edit preview / edit apply（经授权才写）
 sch.netlist + draw lint + export.render + 独立逐岛视觉
 ```
 
-辅助链 `draw propose / draw compile / draw plan / draw apply` 可以产生初始草稿，**不是这条 agent 主链的替代品**。编译失败时返回的 `recovery.route="agent-adjusted"`和 `boardwise edit plan --move` 应该接入上面的主链，而不是被忽略后继续扩自动算法。
+**整图初稿与局部移动两条链（2026-12-27 轻量化裁决更新）**：上文 `move-propose → edit plan --move` 链适用于**已有页局部移动**（live `move-block` 的 `edit preview`/`edit apply` 的 `--file` 可省，见 `cli.py` `_cmd_edit_preview` 分支）。**全新整页初稿主链**走轻量 `agent-adjusted` 规划落图：实测 `--profiles` 与脚号 → Agent 提紧凑座位 `proposal.json`（只含 `parts` 座位/朝向与网策略；去耦贴供电脚、同组靠拢）→ `boardwise draw plan --agent-proposal <proposal.json> --circuit <c.json> --presentation <p.json> --profiles <pr.json> [--page <活页uuid> | --page-box 0,0,1170,825] -o <plan.json> --out-layout <layout.json> --json <sum.json>`（live 绑 `--page` 时**不要传其它页的 `--preflight`**，页幅/keepout 由活页自读；产出为直译 `draw-module`）→ 授权后 `boardwise draw apply` 落图（**`edit preview`/`edit apply` 不收 `draw-module`，会 exit 5 并提示走 `draw apply`**）→ 宿主保存关工程从磁盘重载 → Protel2/网表逐脚核对 + 原生 PNG 亲看。`draw compile` 降为可选草稿器，规划/编译链做删减减重。
 
 ## 2. agent 可直接复用的工作单与局部操作资产
 
@@ -224,20 +224,12 @@ agent 工作单闭环、P44 人工/agent 联合座位、P42 native art、P108 �
 
 ## 5. 编译器与检查器的正确位置
 
-### 5.1 编译器只保留辅助职责
+### 5.1 编译器与规划器转向减重、只保留必要护栏（2026-12-27 轻量化裁决）
 
-- `draw propose`：把意图提成 PresentationSpec 草稿，不能替 agent 决定功能拓扑；
-- `draw compile`：生成初始候选与具名拒因，`ok=True` 只说明存在合法候选；
-- `draw plan`：把候选变成受守卫的 ChangePlan，不是额外的美学评分；
-- `draw apply`：执行已有 ChangePlan 并回读，不替 agent 决定拆/接/停止；
-- `islandlayout / drawcompiler / pagecompiler`：基础摆放、辅助接线和具名拒绝，
-  不再作为 agent 的主决策器；
-- `draw islands propose` / `serviceGroups` / `mainPaths`：是语义表达入口，
-  不能被宣传为已经解决所有功能拓扑或任意三脚 attachment。
-
-**停止原则**：不再以“覆盖所有方案”为目标扩姿态梯、路由梯、评分层和 attachment 特例。
-需要瘦身的算法先列调用面、公开合同、旧证据和测试，再决定保留、降级或删除；
-不能为了简化而一刀切破坏旧 ChangePlan 与已验收页。
+- 整图主决策是 **Agent 的紧凑座位与拓扑提案**（`agent-adjusted`），不是自动编译器的多轮规则猜测；
+- `draw plan --agent-proposal` 产直译 `draw-module` 交 `draw apply` 执行回读；`draw compile` 只给可选初始草稿；
+- **减重方向**：删减多 pass 线形改写（`module_plan` 千行改写对内部无标签线本就透传）、模型文字框硬墙、逃逸阶梯和内部洁癖硬拒；优先保证「连线短直、少折角、不反向绕大圈、器件摆得紧凑」；
+- **底线不丢**：器件脚号与 profile 实测；不短接异网、不穿器件本体、不连错网；落图后用宿主网表/Protel2 逐脚核对与原生 PNG 亲看验收。文档随改动同步更新。
 
 ### 5.2 检查器是硬边界，不是优化目标
 

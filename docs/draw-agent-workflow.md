@@ -456,6 +456,22 @@ boardwise draw apply <目录/plan.json> --page <目标pageUuid> --render <目录
 - 已核实可选参数：`--presentation <PresentationSpec>`（用于成员归属证明与 `--strategy recompile-with-locks`）、`--strategy direct-move`（默认）或 `recompile-with-locks`（直接移动因旗/标签附着被拒时，把同组测得页位姿加位移写成页锁交现有 `PresentationSpec` 编译器；页锁只含测得位姿+位移、不含旋转，页面锁成员须整组齐给）。
 - `move-propose` 自带校验很薄：`--help` 原文写明它只验证 designators、网格步长与语义理由，**目标是否被占用、网表同一性尚未证明，留给后续 `edit plan/apply --move` 判定**——不要因为 `move-propose` exit 0 就以为移动合法。
 
+#### (1a) 整页初稿轻量主链：`draw plan --agent-proposal`（2026-12-27 新增，勿与局部 move 混用）
+
+全新整页初稿不要走 `move-propose`（它只移动已有器件）。走轻量 `agent-adjusted` 初稿链：
+
+```powershell
+# 离线规划（不绑活页）：--page-box 与目标图幅一致；不带 --preflight
+boardwise draw plan --agent-proposal <proposal.json> --circuit <circuit.json> --presentation <pres.json> --profiles <profiles.json> --page-box 0,0,1170,825 -o <plan.json> --out-layout <layout.json> --json <plan_summary.json>
+
+# 活页绑定规划（--page 指定目标页 uuid；不要传别的页的 --preflight，图幅/keepout 由活页自读）：
+boardwise draw plan --agent-proposal <proposal.json> --circuit <circuit.json> --presentation <pres.json> --profiles <profiles.json> --page <目标页uuid> --project "test v4" -o <plan.json> --out-layout <layout.json> --json <plan_summary.json>
+```
+
+- `proposal.json` 为 `plan_agent_adjusted_layout` 的输入提案：`parts` 给每个 `partId` 的 `x/y/rotation/mirror` 紧凑座位（**去耦电容贴对应电源脚 30–60 单位、同功能组间距 40–80、相邻 IC 中心距 100–150，不要隔 200 把图摊成一条长带**），电源/地只落旗标（S-16），内部信号默认铜线不具名（ruling A）。
+- 产出的计划是 `kind="draw-module"`（`route="agent-adjusted"`），**只能用 `draw apply` 落地**（真实 usage：`usage: boardwise draw apply [-h] [--page UUID] [--new-page] [--page-name NAME] [--expect-census SHA256] [--circuit PATH] [--presentation PATH] [--profiles PATH] [--layout PATH] [--keep-names] [--render PATH] [--out DIR] [--json PATH] [--force] [--page-box X0,Y0,X1,Y1] [--project NAME_OR_UUID] [--instance INSTANCE_ID] [--port PORT] plan`），`edit preview`/`edit apply` 遇到它会 exit 5 拒绝。
+- 落图后验收：宿主保存 → 关工程从磁盘重载 → Protel2/网表逐脚核对无错连漏连 + 原生 PNG 亲眼核对紧凑、少折角、无大回环（`draw lint` 作参考不一票否决）。
+
 #### (2) `edit plan --move`（生成带 moveblock 守卫的 ChangePlan）
 
 v1 live 命令（`edit plan --help` 明确：`--work-order` 必须与设计ator 和位移参数一致，否则 bridge 打开前 **exit 5** 具名拒绝）：
@@ -470,11 +486,11 @@ boardwise edit plan --move --work-order <work-order.json> --designators <REF1,RE
 #### (3) `edit preview` 与 `edit apply`
 
 ```powershell
-boardwise edit preview <move-plan.json> --file <输入快照.epro2或.enet> --json <preview-result.json>
-boardwise edit apply <move-plan.json> --file <输入快照或任务指定文件> --json <apply-result.json> --project "<目标工程>"
+boardwise edit preview <move-plan.json> --json <preview-result.json>
+boardwise edit apply <move-plan.json> --json <apply-result.json> --project "<目标工程>"
 ```
 
-- 参数核对（`--help` 原文）：两者位置参数都是 `plan`（ChangePlan JSON 文件路径）；`--file` 在 `edit preview --help` 中声明**必填**（计划只带输入快照哈希不带路径，要靠 `--file` 比对 sha256 并重解析确认目标仍在原状态；`--file` 不匹配或目标移动返回 **exit 4 stale**，零写入）。live `move-block` 的输入快照如何取得（从 live 页导出快照的路径）按 `edit plan` 回执给出的提示与 `docs/draw.md` 当前小节核对，不要随手拿一个旧 `.epro2` 冒充当前快照。
+- 参数核对（源码 `cli.py` `_cmd_edit_preview` 与 argparse 实测，修正旧文档「`--file` 一律必填」错话）：两者位置参数都是 `plan`；`--file` 在 argparse 均为**可选**（`[--file FILE]`）。对 live `move-block` 计划：不带 `--file` 时 `edit preview` 走 `_preview_move(plan, None, ...)` 正常预览，`edit apply` 无 `--file` 也可执行（保存后重审项为 `unknown`，需另做网表核对）；**给了 `--file`** 才按 sha256 比对快照，不符返回 **exit 4 stale** 零写入。非 `move-block` / 非 `insert-subcircuit` 的计划在 `edit preview` 不带 `--file` 才 exit 5（帮助字符串里残留的 `--file is required` 字样只对应那一分支）。
 - `edit apply` 四重保护（`--help` 原文）：重读页并拒 stale 快照 → 只改目标图元 → 用动作自身回读**加独立几何回读**双验证 → 超时/断连视为 `unknown`，回读页面**绝不重试**；然后 `sch.doc.save` 与重审（无 `--file` 时重审报告为 `unknown`，**绝不称通过**；`--file` 对 `move-block` 快照类型的适用性以实际执行分支为准）。重复运行识别已完成则零写入返回 `exit 0, already_applied`。`--project`/`--instance`/`--port` 用于多窗口路由；`--force` 同样只允许放 WARN 且默认禁用。
 - `edit apply` 落完后**还要自己完成持久化闭环**（§6.4：关闭工程从磁盘重载，不能只靠 `edit apply` 内部的 save + review）+ Protel2 逐脚对拍 + `draw lint` + 原生 PNG 视觉。
 
@@ -490,7 +506,7 @@ boardwise edit apply <move-plan.json> --file <输入快照或任务指定文件>
 
 ### 5.7 容易误选的入口与明确不存在的能力（防 ③用法踩坑）
 
-1. **`edit` / `ChangePlan` 的 `change.kind` 只有六值**（`src/boardwise/core/changeplan.py:142` `SUPPORTED_KINDS`，G02/G03 实测）：`component-value`（改值）、`add-component`（**只限** `decap-required-caps` 去耦审查修复配方，需 `--report` + `--lcsc` 且 live 规则算落点，落点不由 Agent 给任意坐标）、`patch-pin`（修既有件某脚连接）、`insert-subcircuit`（仅 `rc-lowpass` 和 `divider` 两个窄模板，需显式值与 LCSC）、`move-block`（动旧件）、`draw-module`（由 `draw plan` 从编译 LayoutPlan 生成）。**没有**通用 `place-component`、`add-wire`、`place_wire`、`flag` 这类「Agent 指定任意坐标放件/自由拉线」的 `change.kind`——G03 实测向 `ChangePlan.from_jsonable` 传 `kind='place-component'` 或 `'add-wire'` 均抛 `ChangePlanError at changeplan.py:1633`。
+1. **`edit` / `ChangePlan` 的 `change.kind` 只有六值**（`src/boardwise/core/changeplan.py:142` `SUPPORTED_KINDS`，G02/G03 实测）：`component-value`（改值）、`add-component`（**只限** `decap-required-caps` 去耦审查修复配方，需 `--report` + `--lcsc` 且 live 规则算落点，落点不由 Agent 给任意坐标）、`patch-pin`（修既有件某脚连接）、`insert-subcircuit`（仅 `rc-lowpass` 和 `divider` 两个窄模板，需显式值与 LCSC）、`move-block`（动旧件）、`draw-module`（由 `draw plan --layout` 或 `draw plan --agent-proposal` 生成；落地走 `draw apply`，`edit preview`/`edit apply` 遇它 exit 5）。**没有**通用 `place-component`、`add-wire`、`place_wire`、`flag` 这类「Agent 指定任意坐标放件/自由拉线」的 `change.kind`——G03 实测向 `ChangePlan.from_jsonable` 传 `kind='place-component'` 或 `'add-wire'` 均抛 `ChangePlanError at changeplan.py:1633`。
 2. **`LcedaApplier`（`src/boardwise/engines/lcedaapply.py`）不是公开 CLI**：无公开 CLI verb、不自动选择 session/page，普通子代理在 CLI 层调不到。只收 `draw-module`（拒 `attribute_moves` 与 `value_key`/`valueVisible=False` 写入），保存默认 False，超时/断连为 `unknown` 不重试。两处旧文档更正（G03 §4.1 源码核）：① `WRITE_ACTIONS` 实际有 **6** 个动作，包含 `sch.doc.new`（`:88,98-105`），G02 正文曾漏写它；② 文档（`draw-agent-assets.md:187`、总纲 `:94`）写「只接受空 baseline」已滞后——代码 `:2095-2111` 对空 baseline 直接跳过 census、声明了 baseline 却无 digest 抛 `UNVERIFIED_BASELINE`、非空有 digest baseline 在 `:2113-2141` 做投影比对（自洽设计，属文档滞后不是 ⑦ bug）。
 3. **`boardwise lceda` 是只读封闭适配器，不能写原理图**（`boardwise lceda --help` 实测只有 5 个子命令：`status`、`preflight`、`drc`、`netlist`、`render`；不暴露任意 JS `invoke`）：
    - `boardwise lceda status --cli <lceda-pro路径或目录> [--json <out>]`

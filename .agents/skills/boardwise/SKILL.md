@@ -106,14 +106,11 @@ boardwise CLI（`boardwise bridge call …`，短命进程）
   `boardwise intent set-rail <网名> --voltage <值> --file <合同>` 落设计意图合同，
   **问一次不再问**（065；口径与收据形态见 `docs/review-sop.md` §3.1b）。
 - **断连兜底**：重连、watchdog、匿名期、多窗口见 `docs/review-sop.md`；机制见 `docs/bridge.md`。
-- **画图（按场景选路线，铁律三关不变）**：**新建整份多页原理图工程**默认官方 CLI 新建独立 `.eprj3` +
-  离线写 `.esch2` + `lceda-pro format validate`（error=0/warning=0）+ 宿主 Protel2/原生 PNG 三关回读（规程与
-  旗 `Name` 非空绝对坐标/5 网格/矩阵标签贴线端坑见 `docs/draw.md` 工程级生成节）；**单页/局部受控编译链**走
-  `profile → boardwise draw preflight → draw compile → draw plan → draw apply` → 回读渲染 → 画完跑 `boardwise draw lint`；
-  `preflight` 只读先证项目/页身份与真实图幅（读不到就拒，不默认 A4）、位号池与写授权，`ok` 才给 nextCommand；
-  compile/plan 都带 `--preflight <报告>`，live plan 重读目标页；SOP 在 `docs/draw.md`，分岛/成对支路/两道闸在
-  `boardwise-draw` skill（绘制线任务必须加载）。**铁律**：`--profiles` 必须先在真机上量；`boardwise draw propose`
-  是 PresentationSpec 草稿入口。
+- **画图（轻量化出图优先，岳 2026-12-27 裁）**：整图初稿主链走轻量 `agent-adjusted`：实测 `--profiles`/脚号 → Agent 提紧凑座位提案 →
+  `boardwise draw plan --agent-proposal`（直译 `draw-module`）→ 授权后 `boardwise draw apply` → 保存关工程从磁盘重载 → 网表/Protel2 逐脚核对 + 原生 PNG 亲看；
+  器件紧凑、线短直少折角、无大回环才算图，`boardwise draw lint` 作轻量参考不一票否决。新建多页工程也可离线写 `.eprj3`（规程见 `docs/draw.md`）；局部改图走 `edit plan/preview/apply`（live `move-block` 的 `--file` 可省）。
+  旧自动链 `boardwise draw compile` 只作可选草稿，不硬凑扩规则；`boardwise draw propose` 是 PresentationSpec 草稿入口。绘制线任务必须加载 `boardwise-draw` skill 与 `AGENTS.md` §0。
+  编译前门链：`profile → boardwise draw preflight → draw compile → draw plan → draw apply`（`boardwise draw preflight` 核对图幅不默认 A4，compile/plan 带 `--preflight <报告>`，live plan 重读目标页）；轻量 `--agent-proposal` 初稿链不强制走该前门。
 - **官方只读**：`boardwise lceda status`（`runtimeVerified=true`）→ `preflight`（会话、工程、页逐字核对）→ `drc` / `netlist` / `render`；Low 强制标签下改用正常目录启动。
   `boardwise.lceda-cli-evidence/1` 的 `source=lceda-cli` 与 bridge 分列；退出 0 仅说明取证完整，26 条 warn **不是 clean**。真实 DSH 另页 0 项不能覆盖它。
   命令、`boardwise_lceda_netlist` 与选页边界见 `docs/review-sop.md` §3.0b；验收见 `tasks/lceda_cli_acceptance.md`（本地 `REAL-CALL.md`、`PCB-ACCEPTANCE.md`）。
@@ -260,7 +257,7 @@ boardwise CLI（`boardwise bridge call …`，短命进程）
 ## 7. 红线（开发/测试，改代码也照办）
 
 - **分区 git 纪律（岳 2026-12-22 定，晚批本地免逐次点头）**：主仓主工作树、`main` 分支、游离 HEAD 的本地 `commit` 以及任务分支合入本地 `main` 由主代理/Integrator 按既定任务自主执行，逐笔用一次性令牌钩子核销（`--approve-main-commit --note`，见 `AGENTS.md`）；**`push` 到远端一律逐次经xianyuyijinban批准**（功能追平后再推）。Worker 在派单任务 worktree 非 `main` 分支内按 `.boardwise-task.json` 白名单自主小批 `git add <具体文件>` / `git commit`（禁 `-A`/`.`、禁空提交、禁提交清单本身、禁共享热文件、禁自行合 `main`）。禁 `git checkout --`/`git restore`/`reset --hard`/`clean`/`stash`；删分支与未合入/他人 worktree 清理仍逐次经xianyuyijinban批准，已合入且核验干净的任务 worktree 由 Integrator 及时回收（见 `AGENTS.md`）。
-- 仓库内先看 `.venv/Scripts/python.exe tools/release_check.py report`，分级范围见 `AGENTS.md`「测试成本与全量闸」。
+- 仓库内先看 `.venv/Scripts/python.exe tools/release_check.py report`，分级范围见 `AGENTS.md`「测试成本与全量闸」（绘图轻量化改动按 `AGENTS.md` §0.6 不强制跑 L2/全量）。
   L0 `quick` 点名用例，L1 `focused` 关联回归，普通补丁默认 L2 `release`，重大变更或集成经明确授权才跑 L3 `full`。
   pytest 必带独立 `--basetemp=.tmp_pt_<批名>`，入口自动分配。环境修复只复测失败项和关联用例，用 `retry-failed <轮次>`。
   同一版本第二次及以后全量须岳逐次明确批准。保留原始结果，聚焦通过不得改写为全量通过。
