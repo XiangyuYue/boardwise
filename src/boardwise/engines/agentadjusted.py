@@ -2407,3 +2407,2026 @@ def plan_layout_move(
         after_proof=proof,
         wire_moves=tuple(wires),
     )
+
+
+
+# ---------------------------------------------------------------------------
+# Declarative agent-adjusted layout planning (AA1-CORE, route="agent-adjusted").
+# Agent states part seats and net label/copper policies. Engine places guarded
+# flags on rails (never labels, S-16), routes copper with addcomponent.router,
+# and returns ok=True only when readability.check and module_plan both pass.
+# ---------------------------------------------------------------------------
+
+import time as _al_time
+from dataclasses import field as _al_field
+
+from ..core.geometry import transform_point as _al_transform_point
+from ..core.layoutplan import (
+    LayoutEvidence as _AlLayoutEvidence,
+    LayoutJunction as _AlLayoutJunction,
+    LayoutLabel as _AlLayoutLabel,
+    LayoutPart as _AlLayoutPart,
+    LayoutPlan as _AlLayoutPlan,
+    LayoutPowerSymbol as _AlLayoutPowerSymbol,
+    LayoutSegment as _AlLayoutSegment,
+    LayoutSource as _AlLayoutSource,
+    ROUTE_AGENT_ADJUSTED as _AL_ROUTE,
+    label_wire_indices as _al_label_wire_indices,
+)
+from ..core.model import is_ground_net as _al_is_ground_net
+from ..core.symbolprofile import (
+    FLAG_GLYPH_KIND_GND as _AL_GLYPH_GND,
+    flag_glyph_box as _al_flag_glyph_box,
+    flag_glyph_kind as _al_flag_glyph_kind,
+)
+from . import addcomponent as _al_ac, readability as _al_rd
+from .drawapply import (
+    DrawPlanError as _AlDrawPlanError,
+    flag_kind as _al_flag_kind,
+    label_wire_nets as _al_label_wire_nets,
+    module_plan as _al_module_plan,
+    net_name_problems as _al_net_name_problems,
+    pose_box as _al_pose_box,
+    posed_pin_offsets as _al_posed_pin_offsets,
+)
+
+AGENT_LAYOUT_SCHEMA = "boardwise.agent-adjusted-layout/1"
+
+_AL_TOP_KEYS = frozenset({"schema", "parts", "railMode", "railClusterRadius", "netPolicies"})
+_AL_PART_KEYS = frozenset({"partId", "x", "y", "rotation", "mirror", "valueVisible"})
+_AL_ROTATIONS = (0, 90, 180, 270)
+_AL_INWARD = {"left": (1.0, 0.0), "right": (-1.0, 0.0), "up": (0.0, -1.0), "down": (0.0, 1.0)}
+_AL_TOL = 1e-6
+_AL_TIME_BUDGET = 42.0
+
+
+class AgentAdjustedLayoutError(ValueError):
+    """The agent layout proposal is not a valid AGENT_LAYOUT_SCHEMA document."""
+
+
+@dataclass
+class AgentAdjustedLayoutResult:
+    ok: bool
+    layout: Any = None
+    problems: list[str] = _al_field(default_factory=list)
+    adjustments: list[str] = _al_field(default_factory=list)
+    notes: list[str] = _al_field(default_factory=list)
+    refusal_reason: str = ""
+
+
+def _al_num(value: Any, what: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise AgentAdjustedLayoutError(f"{what} must be a finite number, got {value!r}")
+    return float(value)
+
+
+def _al_on_grid5(value: float) -> bool:
+    return abs(value / 5.0 - round(value / 5.0)) < 1e-6
+
+
+def _al_is_rail(net: Any) -> bool:
+    return net.cls in ("gnd", "power") or bool(_al_ac.power_flag_kind(net.id))
+
+
+def _al_validate_proposal(proposal, circuit, presentation):
+    if not isinstance(proposal, Mapping):
+        raise AgentAdjustedLayoutError(f"proposal must be a mapping, got {type(proposal).__name__}")
+    unknown = sorted(set(proposal) - _AL_TOP_KEYS)
+    if unknown:
+        raise AgentAdjustedLayoutError(f"proposal has unknown key(s): {unknown}")
+    if proposal.get("schema") != AGENT_LAYOUT_SCHEMA:
+        raise AgentAdjustedLayoutError(
+            f"proposal schema is {proposal.get('schema')!r}, expected {AGENT_LAYOUT_SCHEMA!r}"
+        )
+    raw_parts = proposal.get("parts")
+    if not isinstance(raw_parts, list):
+        raise AgentAdjustedLayoutError("proposal.parts must be a list of part placements")
+    declared_ids = set(circuit.part_ids())
+    by_id: dict[str, dict[str, Any]] = {}
+    for index, item in enumerate(raw_parts):
+        if not isinstance(item, Mapping):
+            raise AgentAdjustedLayoutError(f"proposal.parts[{index}] must be an object")
+        extra = sorted(set(item) - _AL_PART_KEYS)
+        if extra:
+            raise AgentAdjustedLayoutError(f"proposal.parts[{index}] has unknown keys {extra}")
+        pid = item.get("partId")
+        if not isinstance(pid, str) or not pid:
+            raise AgentAdjustedLayoutError(f"proposal.parts[{index}].partId must be a non-empty string")
+        if pid in by_id:
+            raise AgentAdjustedLayoutError(f"duplicate partId {pid!r} in proposal.parts")
+        if "x" not in item or "y" not in item:
+            raise AgentAdjustedLayoutError(f"{pid}: x and y are both required")
+        x = _al_num(item["x"], f"{pid}.x")
+        y = _al_num(item["y"], f"{pid}.y")
+        if not _al_on_grid5(x) or not _al_on_grid5(y):
+            raise AgentAdjustedLayoutError(f"{pid} coordinate ({x:g}, {y:g}) is off the 5-unit grid")
+        rot = item.get("rotation", 0)
+        if isinstance(rot, bool) or rot not in _AL_ROTATIONS:
+            raise AgentAdjustedLayoutError(f"{pid}.rotation {rot!r} must be one of 0, 90, 180, 270")
+        mirror = item.get("mirror", False)
+        if not isinstance(mirror, bool):
+            raise AgentAdjustedLayoutError(f"{pid}.mirror must be a bool, got {mirror!r}")
+        vv = item.get("valueVisible", True)
+        if not isinstance(vv, bool):
+            raise AgentAdjustedLayoutError(f"{pid}.valueVisible must be a bool, got {vv!r}")
+        by_id[pid] = {
+            "partId": pid, "x": x, "y": y,
+            "rotation": int(rot) % 360, "mirror": mirror, "valueVisible": vv,
+        }
+    seen = set(by_id)
+    missing = sorted(declared_ids - seen)
+    undeclared = sorted(seen - declared_ids)
+    if missing or undeclared:
+        bits = []
+        if missing:
+            bits.append("missing partId(s): " + ", ".join(missing))
+        if undeclared:
+            bits.append("undeclared partId(s): " + ", ".join(undeclared))
+        raise AgentAdjustedLayoutError("proposal.parts does not match circuit parts — " + "; ".join(bits))
+
+    rail_mode = proposal.get("railMode", "pin-flags")
+    if rail_mode not in ("pin-flags", "cluster-flags"):
+        raise AgentAdjustedLayoutError(f"railMode {rail_mode!r} must be pin-flags or cluster-flags")
+    if "railClusterRadius" in proposal:
+        radius = _al_num(proposal["railClusterRadius"], "railClusterRadius")
+        if radius <= 0:
+            raise AgentAdjustedLayoutError(f"railClusterRadius must be positive, got {radius:g}")
+    else:
+        base_radius = presentation.gnd_cluster_radius
+        radius = float(base_radius) if base_radius is not None else 60.0
+        if radius < 0:
+            radius = 60.0
+
+    raw_policies = proposal.get("netPolicies", {})
+    if raw_policies is None:
+        raw_policies = {}
+    if not isinstance(raw_policies, Mapping):
+        raise AgentAdjustedLayoutError("netPolicies must be an object netId -> copper|label")
+    circuit_nets = {net.id: net for net in circuit.nets}
+    policies: dict[str, str] = {}
+    for net_id in sorted(raw_policies):
+        value = raw_policies[net_id]
+        if net_id not in circuit_nets:
+            raise AgentAdjustedLayoutError(f"netPolicies names unknown net {net_id!r}")
+        if value not in ("copper", "label"):
+            raise AgentAdjustedLayoutError(f"netPolicies[{net_id!r}] must be copper or label, got {value!r}")
+        net = circuit_nets[net_id]
+        is_rail = _al_is_rail(net)
+        if is_rail and value == "label":
+            raise AgentAdjustedLayoutError(
+                f"net {net_id!r} is a power/ground rail and may only use flags (S-16), not label"
+            )
+        policies[str(net_id)] = str(value)
+    return by_id, str(rail_mode), radius, policies
+
+
+def _al_pt_eq(a, b) -> bool:
+    return abs(a[0] - b[0]) <= _AL_TOL and abs(a[1] - b[1]) <= _AL_TOL
+
+
+def _al_overlap(a, b, tol: float = _AL_TOL) -> bool:
+    return min(a[2], b[2]) - max(a[0], b[0]) > tol and min(a[3], b[3]) - max(a[1], b[1]) > tol
+
+
+def _al_box_gap(a, b) -> float:
+    dx = max(0.0, max(a[0] - b[2], b[0] - a[2]))
+    dy = max(0.0, max(a[1] - b[3], b[1] - a[3]))
+    return math.hypot(dx, dy)
+
+
+def _al_outside(box, page) -> bool:
+    if page is None:
+        return False
+    return box[0] < page[0] - _AL_TOL or box[1] < page[1] - _AL_TOL or box[2] > page[2] + _AL_TOL or box[3] > page[3] + _AL_TOL
+
+
+def _al_on_seg(p, a, b) -> bool:
+    cross = (p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])
+    if abs(cross) > 1e-5 * max(1.0, math.hypot(b[0] - a[0], b[1] - a[1])):
+        return False
+    return (
+        min(a[0], b[0]) - _AL_TOL <= p[0] <= max(a[0], b[0]) + _AL_TOL
+        and min(a[1], b[1]) - _AL_TOL <= p[1] <= max(a[1], b[1]) + _AL_TOL
+    )
+
+
+def _al_on_polyline(p, pts) -> bool:
+    return any(_al_on_seg(p, pts[i], pts[i + 1]) for i in range(len(pts) - 1))
+
+
+def _al_seg_intersect(p1, p2, q1, q2) -> bool:
+    if (max(p1[0], p2[0]) < min(q1[0], q2[0]) - _AL_TOL
+            or max(q1[0], q2[0]) < min(p1[0], p2[0]) - _AL_TOL
+            or max(p1[1], p2[1]) < min(q1[1], q2[1]) - _AL_TOL
+            or max(q1[1], q2[1]) < min(p1[1], p2[1]) - _AL_TOL):
+        return False
+    dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+    ex, ey = q2[0] - q1[0], q2[1] - q1[1]
+    den = dx * ey - dy * ex
+    rx, ry = q1[0] - p1[0], q1[1] - p1[1]
+    if abs(den) > 1e-9:
+        t = (rx * ey - ry * ex) / den
+        u = (rx * dy - ry * dx) / den
+        return -1e-7 <= t <= 1.0 + 1e-7 and -1e-7 <= u <= 1.0 + 1e-7
+    if abs(rx * dy - ry * dx) > 1e-4:
+        return False
+    if abs(dx) >= abs(dy):
+        if abs(dx) < 1e-9:
+            return abs(q1[0] - p1[0]) <= _AL_TOL and abs(q2[0] - p1[0]) <= _AL_TOL
+        lo1, hi1 = sorted((p1[0], p2[0]))
+        lo2, hi2 = sorted((q1[0], q2[0]))
+        return min(hi1, hi2) >= max(lo1, lo2) - _AL_TOL
+    lo1, hi1 = sorted((p1[1], p2[1]))
+    lo2, hi2 = sorted((q1[1], q2[1]))
+    return min(hi1, hi2) >= max(lo1, lo2) - _AL_TOL
+
+
+def _al_polys_intersect(a, b) -> bool:
+    for i in range(len(a) - 1):
+        for j in range(len(b) - 1):
+            if _al_seg_intersect(a[i], a[i + 1], b[j], b[j + 1]):
+                return True
+    return False
+
+
+def _al_clip_chord(p1, p2, box, inset: float = 1e-4) -> float:
+    x0, y0, x1, y1 = box[0] + inset, box[1] + inset, box[2] - inset, box[3] - inset
+    if x1 <= x0 or y1 <= y0:
+        return 0.0
+    dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+    t0, t1 = 0.0, 1.0
+    for p, q in ((-dx, p1[0] - x0), (dx, x1 - p1[0]), (-dy, p1[1] - y0), (dy, y1 - p1[1])):
+        if abs(p) < 1e-12:
+            if q < 0:
+                return 0.0
+            continue
+        r = q / p
+        if p < 0:
+            if r > t1:
+                return 0.0
+            if r > t0:
+                t0 = r
+        else:
+            if r < t0:
+                return 0.0
+            if r < t1:
+                t1 = r
+    if t1 <= t0:
+        return 0.0
+    return (t1 - t0) * math.hypot(dx, dy)
+
+
+def _al_seg_box_dist(p1, p2, box) -> float:
+    if _al_clip_chord(p1, p2, box, inset=-1e-7) > 0 or any(
+        box[0] - _AL_TOL <= p[0] <= box[2] + _AL_TOL and box[1] - _AL_TOL <= p[1] <= box[3] + _AL_TOL
+        for p in (p1, p2)
+    ):
+        return 0.0
+    def pt_seg(pt, a, b):
+        vx, vy = b[0] - a[0], b[1] - a[1]
+        vv = vx * vx + vy * vy
+        t = 0.0 if vv <= 1e-12 else max(0.0, min(1.0, ((pt[0] - a[0]) * vx + (pt[1] - a[1]) * vy) / vv))
+        return math.hypot(pt[0] - (a[0] + t * vx), pt[1] - (a[1] + t * vy))
+    def pt_box(pt):
+        dx = max(box[0] - pt[0], 0.0, pt[0] - box[2])
+        dy = max(box[1] - pt[1], 0.0, pt[1] - box[3])
+        return math.hypot(dx, dy)
+    corners = [(box[0], box[1]), (box[2], box[1]), (box[0], box[3]), (box[2], box[3])]
+    return min([pt_box(p1), pt_box(p2)] + [pt_seg(c, p1, p2) for c in corners])
+
+
+def _al_collinear_overlap(a, b, l1, l2) -> float:
+    cross = (b[0] - a[0]) * (l2[1] - l1[1]) - (b[1] - a[1]) * (l2[0] - l1[0])
+    norm = max(1.0, math.hypot(b[0] - a[0], b[1] - a[1]))
+    if abs(cross) > 1e-5 * norm:
+        return 0.0
+    if abs(l2[0] - l1[0]) >= abs(l2[1] - l1[1]):
+        if abs(b[0] - a[0]) < 1e-9 or abs(l2[0] - l1[0]) < 1e-9:
+            return 0.0
+        if abs(l1[1] - a[1] - (b[1] - a[1]) * (l1[0] - a[0]) / (b[0] - a[0])) > 1e-4:
+            return 0.0
+        lo = max(min(a[0], b[0]), min(l1[0], l2[0]))
+        hi = min(max(a[0], b[0]), max(l1[0], l2[0]))
+    else:
+        if abs(b[1] - a[1]) < 1e-9 or abs(l2[1] - l1[1]) < 1e-9:
+            return 0.0
+        if abs(l1[0] - a[0] - (b[0] - a[0]) * (l1[1] - a[1]) / (b[1] - a[1])) > 1e-4:
+            return 0.0
+        lo = max(min(a[1], b[1]), min(l1[1], l2[1]))
+        hi = min(max(a[1], b[1]), max(l1[1], l2[1]))
+    return max(0.0, hi - lo)
+
+
+def _al_compress(pts):
+    out: list[tuple[float, float]] = []
+    for p in pts:
+        q = (round(float(p[0]), 6), round(float(p[1]), 6))
+        if out and _al_pt_eq(out[-1], q):
+            continue
+        if len(out) >= 2:
+            a, b = out[-2], out[-1]
+            v1 = (b[0] - a[0], b[1] - a[1])
+            v2 = (q[0] - b[0], q[1] - b[1])
+            if abs(v1[0] * v2[1] - v1[1] * v2[0]) < 1e-5 and (v1[0] * v2[0] + v1[1] * v2[1]) > 0:
+                out[-1] = q
+                continue
+        out.append(q)
+    return out
+
+
+def _al_bounds(pts):
+    xs = [p[0] for p in pts]
+    ys = [p[1] for p in pts]
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
+def _al_one_statement(name_a, text_a, name_b, text_b) -> bool:
+    return bool(
+        text_a and text_a == text_b
+        and sorted((name_a.split("[")[0], name_b.split("[")[0])) == ["labels", "segments"]
+    )
+
+
+def _al_flag_lead_exempt(net: str, anchor, pts, glyph, clearance: float = 5.0) -> bool:
+    if not net or not pts or len(pts) < 2 or glyph is None:
+        return False
+    points = list(pts)
+    if _al_pt_eq(points[0], anchor):
+        rest, step = points[1:], (points[0], points[1])
+    elif _al_pt_eq(points[-1], anchor):
+        rest, step = points[:-1], (points[-1], points[-2])
+    else:
+        return False
+    heading = (step[1][0] - step[0][0], step[1][1] - step[0][1])
+    if abs(heading[0]) <= _AL_TOL and abs(heading[1]) <= _AL_TOL:
+        return False
+    x0, y0, x2, y2 = glyph
+    if x0 + _AL_TOL < anchor[0] < x2 - _AL_TOL and y0 + _AL_TOL < anchor[1] < y2 - _AL_TOL:
+        return False
+    cx, cy = (x0 + x2) / 2.0, (y0 + y2) / 2.0
+    if (anchor[0] - cx) * heading[0] + (anchor[1] - cy) * heading[1] <= 0.0:
+        return False
+    leaves = False
+    if anchor[0] <= x0 + _AL_TOL:
+        leaves = leaves or heading[0] < -_AL_TOL
+    elif anchor[0] >= x2 - _AL_TOL:
+        leaves = leaves or heading[0] > _AL_TOL
+    if anchor[1] <= y0 + _AL_TOL:
+        leaves = leaves or heading[1] < -_AL_TOL
+    elif anchor[1] >= y2 - _AL_TOL:
+        leaves = leaves or heading[1] > _AL_TOL
+    if not leaves:
+        return False
+    if len(rest) < 2:
+        rp = rest[0]
+        gap = math.hypot(max(x0 - rp[0], 0.0, rp[0] - x2), max(y0 - rp[1], 0.0, rp[1] - y2))
+        return gap >= clearance - _AL_TOL
+    return min(
+        _al_seg_box_dist(rest[i], rest[i + 1], glyph) for i in range(len(rest) - 1)
+    ) >= clearance - _AL_TOL
+
+
+def _al_flag_ok_kind(net_id: str, ref: str) -> bool:
+    try:
+        return bool(_al_flag_kind(net_id, ref))
+    except Exception:
+        return False
+
+
+def _al_flag_symbol_candidates(net_id: str, cls: str, book: Mapping[str, SymbolProfile]) -> list[str]:
+    refs: list[str] = []
+    if cls == "gnd":
+        own = f"PWR-{net_id}"
+        if own != "PWR-GND" and own in book and _al_flag_ok_kind(net_id, own):
+            refs.append(own)
+        refs.append("PWR-GND")
+        if own not in refs:
+            refs.append(own)
+    else:
+        refs.append(f"PWR-{net_id}")
+        if not net_id.startswith("+"):
+            refs.append("PWR-+" + net_id)
+    out: list[str] = []
+    for ref in refs:
+        if ref in out:
+            continue
+        if _al_flag_ok_kind(net_id, ref):
+            out.append(ref)
+    if not out:
+        out.append("PWR-GND" if (cls == "gnd" or _al_is_ground_net(net_id)) else f"PWR-{net_id}")
+    return sorted(out, key=lambda r: (0 if r in book and book[r].body is not None else 1, out.index(r)))
+
+
+def _al_flag_geom_info(symbol, prof, flow_dir=(0.0, -1.0)):
+    ax, ay = float(symbol.x), float(symbol.y)
+    if prof is not None and prof.body is not None and prof.symbol_ref == symbol.symbol_ref:
+        glyph = _al_flag_glyph_box(prof, rotation=symbol.rotation, anchor=(ax, ay))
+        row = None
+        if glyph is not None and _al_flag_glyph_kind(prof) != _AL_GLYPH_GND and symbol.net:
+            row = textmetrics.flag_name_box(glyph, (ax, ay), symbol.net, axis_up=(glyph[3] > ay))
+        return (symbol.net, (ax, ay), glyph, None if row is None else tuple(float(v) for v in row))
+    ux, uy = flow_dir
+    bx0 = ax + min(0.0, ux * 20.0) - abs(uy) * 10.0
+    bx1 = ax + max(0.0, ux * 20.0) + abs(uy) * 10.0
+    by0 = ay + min(0.0, uy * 20.0) - abs(ux) * 10.0
+    by1 = ay + max(0.0, uy * 20.0) + abs(ux) * 10.0
+    return (symbol.net, (ax, ay), (bx0, by0, bx1, by1), None)
+
+
+def _al_tu_rot_map(prof):
+    out: dict[tuple[float, float], int] = {}
+    if prof is None or prof.body is None:
+        return out
+    for rot in _AL_ROTATIONS:
+        g = _al_flag_glyph_box(prof, rotation=rot, anchor=(0.0, 0.0))
+        if g is None:
+            continue
+        cx, cy = (g[0] + g[2]) / 2.0, (g[1] + g[3]) / 2.0
+        dx, dy = -cx, -cy
+        if abs(dx) >= abs(dy) and abs(dx) > 1e-6:
+            tu = (1.0 if dx > 0 else -1.0, 0.0)
+        elif abs(dy) > 1e-6:
+            tu = (0.0, 1.0 if dy > 0 else -1.0)
+        else:
+            continue
+        out[tu] = rot
+    return out
+
+
+class _AlContext:
+    def __init__(self, circuit, presentation, profiles, page_box, keepouts, baseline_geometry):
+        self.circuit = circuit
+        self.presentation = presentation
+        self.profiles = profiles
+        self.page_box = page_box
+        self.keepouts = [tuple(float(v) for v in k) for k in keepouts]
+        self.baseline_geometry = baseline_geometry
+        self.part_geoms: list[dict[str, Any]] = []
+        self.segments: list[Any] = []
+        self.power_symbols: list[Any] = []
+        self.labels: list[Any] = []
+        self.texts: list[Any] = []
+        self.flag_info: list[tuple] = []
+        self.extra_junctions: list[tuple[str, float, float]] = []
+        base_boxes, base_pins = self._baseline_facts(baseline_geometry)
+        self.baseline_boxes = base_boxes
+        self.baseline_pins = base_pins
+        self.all_pin_tips: dict[str, tuple[float, float]] = {}
+        self.pin_lines: list[tuple] = []
+        self.expected_net_of = _al_rd._role_node_expectations(circuit, dict(profiles))
+        self.nc_pins = set(_al_rd._canonical_nc_pins(circuit, dict(profiles)))
+
+    @staticmethod
+    def _baseline_facts(geometry):
+        boxes = []
+        pins = []
+        if not isinstance(geometry, Mapping):
+            return boxes, pins
+        def box_of(item):
+            if not isinstance(item, Mapping):
+                return None
+            for key in ("box", "bbox", "extent", "rect"):
+                raw = item.get(key)
+                if isinstance(raw, (list, tuple)) and len(raw) == 4:
+                    return tuple(float(v) for v in raw)
+            if all(k in item for k in ("x0", "y0", "x1", "y1")):
+                return (float(item["x0"]), float(item["y0"]), float(item["x1"]), float(item["y1"]))
+            return None
+        for key in ("parts", "components", "bodies", "boxes"):
+            rows = geometry.get(key)
+            if isinstance(rows, Mapping):
+                rows = list(rows.values())
+            if not isinstance(rows, list):
+                continue
+            for row in rows:
+                b = box_of(row)
+                if b is not None:
+                    boxes.append(b)
+                elif key == "boxes" and isinstance(row, (list, tuple)) and len(row) == 4:
+                    boxes.append(tuple(float(v) for v in row))
+                if isinstance(row, Mapping) and isinstance(row.get("pins"), Mapping):
+                    for pv in row["pins"].values():
+                        if isinstance(pv, (list, tuple)) and len(pv) == 2:
+                            pins.append((float(pv[0]), float(pv[1])))
+                        elif isinstance(pv, Mapping) and "x" in pv and "y" in pv:
+                            pins.append((float(pv["x"]), float(pv["y"])))
+        return boxes, pins
+
+    def register_part_pins(self, geom):
+        part_id = geom["part_id"]
+        for num, tip in geom["pins"].items():
+            self.all_pin_tips[f"{part_id}.{num}"] = tip
+        for tip, inner in geom["pin_lines"]:
+            self.pin_lines.append((tip, inner))
+
+    def text_boxes(self, extra_texts=(), extra_labels=(), extra_symbols=(), extra_info=(), extra_segments=()):
+        cache_key = (
+            len(self.texts), len(self.labels), len(self.power_symbols), len(self.segments), len(self.flag_info),
+            sum(len(s.points) for s in self.segments),
+            tuple(float(l.x) for l in self.labels), tuple(float(l.y) for l in self.labels),
+        )
+        if not (extra_texts or extra_labels or extra_symbols or extra_info or extra_segments):
+            hit = getattr(self, "_tbox_cache", None)
+            if hit is not None and hit[0] == cache_key:
+                return hit[1], self.segments
+        res_boxes, res_segs = self._compute_text_boxes(extra_texts, extra_labels, extra_symbols, extra_info, extra_segments)
+        if not (extra_texts or extra_labels or extra_symbols or extra_info or extra_segments):
+            self._tbox_cache = (cache_key, res_boxes)
+        return res_boxes, res_segs
+
+    def _compute_text_boxes(self, extra_texts=(), extra_labels=(), extra_symbols=(), extra_info=(), extra_segments=()):
+        texts = list(self.texts) + list(extra_texts)
+        labels = list(self.labels) + list(extra_labels)
+        symbols = list(self.power_symbols) + list(extra_symbols)
+        info = list(self.flag_info) + list(extra_info)
+        segments = list(self.segments) + list(extra_segments)
+        boxes = [(f"texts[{i}]", tuple(t.bbox), t.part_id, t.text) for i, t in enumerate(texts)]
+        for geom in self.part_geoms:
+            for text, box in geom["pin_texts"]:
+                boxes.append((f"parts[{geom['part_id']}].pin[{text}]", box, geom["part_id"], text))
+        for i, label in enumerate(labels):
+            if getattr(label, "text_mode", "") != "native-hidden":
+                boxes.append((f"labels[{i}]", tuple(label.bbox), label.part_id, label.text))
+        for i, symbol in enumerate(symbols):
+            glyph, row = info[i][2], info[i][3]
+            owner = f"powerSymbols[{i}]"
+            if glyph is not None:
+                boxes.append((owner, glyph, owner, symbol.net))
+            if row is not None:
+                boxes.append((f"{owner} name", row, owner, symbol.net))
+        native_map = {}
+        hidden_idx = set()
+        for label in labels:
+            mode = getattr(label, "text_mode", "")
+            if mode not in ("native", "native-hidden") or not label.net:
+                continue
+            for idx, seg in enumerate(segments):
+                if idx in native_map or idx in hidden_idx:
+                    continue
+                if seg.net == label.net and len(seg.points) >= 2 and _al_on_polyline((float(label.x), float(label.y)), seg.points):
+                    if mode == "native":
+                        native_map[idx] = tuple(float(v) for v in label.bbox)
+                    else:
+                        hidden_idx.add(idx)
+        for idx, seg in enumerate(segments):
+            if idx in hidden_idx or not seg.net or len(seg.points) < 2:
+                continue
+            is_carrier = any(l.net == seg.net and _al_on_polyline((float(l.x), float(l.y)), seg.points) for l in labels if l.net)
+            if not is_carrier:
+                continue
+            box = native_map.get(idx)
+            if box is None:
+                box = textmetrics.wire_name_box(list(seg.points), seg.net)
+            if box is not None:
+                boxes.append((f"segments[{idx}]", tuple(box), "", seg.net))
+        return boxes, segments
+
+    def extents(self, extra_symbols=(), extra_info=()):
+        out = []
+        for geom in self.part_geoms:
+            if geom["body"] is not None:
+                out.append((f"parts[{geom['part_id']}]", geom["body"], geom["part_id"]))
+        info = list(self.flag_info) + list(extra_info)
+        for i, (_net, _a, glyph, _row) in enumerate(info):
+            if glyph is not None:
+                out.append((f"powerSymbols[{i}]", glyph, f"powerSymbols[{i}]"))
+        return out
+
+    def text_consistency_problems(self, extra_texts=(), extra_labels=(), extra_symbols=(), extra_info=(), extra_segments=()):
+        boxes, segments = self.text_boxes(
+            extra_texts, extra_labels, extra_symbols, extra_info, extra_segments
+        )
+        bboxes = [b for _n, b, _o, _t in boxes]
+        problems = []
+        for left in range(len(boxes)):
+            na, ba, oa, ta = boxes[left]
+            for right in range(left + 1, len(boxes)):
+                bb = bboxes[right]
+                if min(ba[2], bb[2]) - max(ba[0], bb[0]) <= _AL_TOL:
+                    continue
+                if min(ba[3], bb[3]) - max(ba[1], bb[1]) <= _AL_TOL:
+                    continue
+                nb, _b2, ob, tb = boxes[right]
+                if _al_one_statement(na, ta, nb, tb):
+                    continue
+                if oa and oa == ob and (".pin[" in na or ".pin[" in nb):
+                    problems.append(f"pin text {na} overlaps {nb} of {oa}")
+                else:
+                    problems.append(f"text {na} {ba} overlaps {nb} {bb}")
+        extents = self.extents(extra_symbols, extra_info)
+        for name, box, owner, _text in boxes:
+            for ename, ebox, eowner in extents:
+                if eowner == owner:
+                    continue
+                if min(box[2], ebox[2]) - max(box[0], ebox[0]) <= _AL_TOL:
+                    continue
+                if min(box[3], ebox[3]) - max(box[1], ebox[1]) <= _AL_TOL:
+                    continue
+                problems.append(f"text {name} {box} lands on extent {ename} {ebox}")
+        seg_bounds = [_al_bounds(s.points) for s in segments]
+        for name, box, _owner, text in boxes:
+            for sidx, seg in enumerate(segments):
+                if seg.net and seg.net == text:
+                    continue
+                sb = seg_bounds[sidx]
+                if sb[0] > box[2] or sb[2] < box[0] or sb[1] > box[3] or sb[3] < box[1]:
+                    continue
+                hit = max(
+                    [_al_clip_chord(seg.points[k], seg.points[k + 1], box, inset=_AL_TOL) for k in range(len(seg.points) - 1)],
+                    default=0.0,
+                )
+                if hit >= 10.0 - _AL_TOL:
+                    problems.append(f"wire {sidx} (net {seg.net}) crosses text {name} {box} for {hit:.1f}")
+        all_symbols = list(self.power_symbols) + list(extra_symbols)
+        all_info = list(self.flag_info) + list(extra_info)
+        native_mode = getattr(self.presentation, "text_placement", "") == "native-attr"
+        for i, (fnet, fa, glyph, _row) in enumerate(all_info):
+            if glyph is None:
+                continue
+            for sidx, seg in enumerate(segments):
+                sb = seg_bounds[sidx]
+                if sb[0] > glyph[2] or sb[2] < glyph[0] or sb[1] > glyph[3] or sb[3] < glyph[1]:
+                    continue
+                pts_list = list(seg.points)
+                if native_mode and seg.net == fnet and _al_flag_lead_exempt(fnet, fa, pts_list, glyph):
+                    continue
+                if any(_al_clip_chord(pts_list[k], pts_list[k + 1], glyph) > _AL_TOL for k in range(len(pts_list) - 1)):
+                    problems.append(f"wire {sidx} crosses flag glyph powerSymbols[{i}] {glyph}")
+        return list(dict.fromkeys(problems))
+
+
+
+    def segment_problems(self, net_id, pts, *, own_flag_index=None):
+        problems = []
+        if len(pts) < 2:
+            return [f"net {net_id}: polyline has fewer than 2 points"]
+        if _al_outside(_al_bounds(pts), self.page_box):
+            problems.append(f"net {net_id} polyline {_al_bounds(pts)} leaves page {self.page_box}")
+        foreign_tips = [(k, p) for k, p in self.all_pin_tips.items() if self.expected_net_of.get(k) != net_id]
+        foreign_segs = [(i, s) for i, s in enumerate(self.segments) if s.net != net_id]
+        for a, b in zip(pts, pts[1:]):
+            if (abs(a[0] - b[0]) <= _AL_TOL) == (abs(a[1] - b[1]) <= _AL_TOL):
+                problems.append(f"net {net_id} sub-edge {a}->{b} is not strictly orthogonal non-zero")
+                continue
+            for ki, keep in enumerate(self.keepouts):
+                if _al_clip_chord(a, b, keep) > _AL_TOL:
+                    problems.append(f"net {net_id} wire crosses keepout {ki} {keep}")
+            for geom in self.part_geoms:
+                body = geom["body"]
+                if body is None:
+                    continue
+                if any(_al_pt_eq(a, tip) or _al_pt_eq(b, tip) for tip in geom["pins"].values()):
+                    continue
+                if _al_clip_chord(a, b, body) > _AL_TOL:
+                    problems.append(f"net {net_id} wire crosses body of {geom['part_id']} {body}")
+            for bb in self.baseline_boxes:
+                if _al_clip_chord(a, b, bb) > _AL_TOL:
+                    problems.append(f"net {net_id} wire crosses baseline body {bb}")
+            for si, seg in foreign_segs:
+                if any(_al_seg_intersect(a, b, c, d) for c, d in zip(seg.points, seg.points[1:])):
+                    problems.append(f"net {net_id} wire {a}->{b} intersects foreign net {seg.net} wire")
+                    break
+            for pk, pt in foreign_tips:
+                if _al_on_seg(pt, a, b):
+                    problems.append(f"net {net_id} wire {a}->{b} touches non-own pin {pk} at {pt}")
+            for tip, inner in self.pin_lines:
+                if _al_collinear_overlap(a, b, tip, inner) > 1.0 + _AL_TOL:
+                    problems.append(f"net {net_id} wire {a}->{b} runs along pin line {tip}->{inner}")
+                    break
+            native_mode = getattr(self.presentation, "text_placement", "") == "native-attr"
+            for fi, (fnet, fa, glyph, _row) in enumerate(self.flag_info):
+                is_own_flag = own_flag_index is not None and fi == own_flag_index
+                if is_own_flag and glyph is not None and native_mode:
+                    if _al_flag_lead_exempt(net_id, fa, pts, glyph):
+                        continue
+                    problems.append(f"net {net_id} lead to flag at {fa} is not lead-exempt")
+                    continue
+                if glyph is not None:
+                    if native_mode and _al_seg_box_dist(a, b, glyph) < 5.0 - _AL_TOL:
+                        problems.append(f"net {net_id} wire too close to glyph of {fnet} flag at {fa}")
+                    elif not native_mode and _al_clip_chord(a, b, glyph) > _AL_TOL:
+                        problems.append(f"net {net_id} wire crosses glyph interior of {fnet} flag at {fa}")
+                if fnet != net_id and _al_on_seg(fa, a, b):
+                    problems.append(f"net {net_id} wire touches foreign flag anchor of {fnet} at {fa}")
+        return list(dict.fromkeys(problems))
+
+
+def _al_part_geom(profile, x, y, rotation, mirror, part_id, value, value_visible):
+    body = _al_pose_box(profile.body, rotation=rotation, mirror=mirror, ox=x, oy=y)
+    offsets = _al_posed_pin_offsets(profile, rotation, mirror)
+    pins = {str(num): (round(x + dx, 6), round(y + dy, 6)) for num, (dx, dy) in offsets.items()}
+    pose = SymbolPose(rotation=int(rotation), mirror=bool(mirror))
+    pin_texts = [(str(text), tuple(float(v) for v in box)) for _k, text, box in textmetrics.pin_rows(profile, (x, y), pose)]
+    texts = []
+    text_boxes = []
+    body_ref = body if body is not None else (x - 10.0, y - 10.0, x + 10.0, y + 10.0)
+    for kind, text, box in textmetrics.symbol_rows(profile, (x, y), reference=part_id, value=value or "", pose=pose):
+        if kind == "value" and not value_visible:
+            continue
+        b_tmp = tuple(float(v) for v in box)
+        if _al_box_gap(body_ref, b_tmp) > 120.0:
+            continue
+        b = tuple(float(v) for v in box)
+        text_boxes.append(b)
+        texts.append((kind, text, b))
+    pin_lines = []
+    out_dir = {}
+    for num, pin in ((str(p.number), p) for p in profile.pins):
+        tip = pins.get(num)
+        if tip is None:
+            continue
+        inward = _AL_INWARD.get(pin.direction)
+        if inward and pin.length:
+            inner = _al_transform_point(
+                pin.tip[0] + inward[0] * pin.length, pin.tip[1] + inward[1] * pin.length,
+                rotation=rotation, mirror=mirror, ox=x, oy=y,
+            )
+            inner = (round(inner[0], 6), round(inner[1], 6))
+            vx, vy = tip[0] - inner[0], tip[1] - inner[1]
+            out_dir[num] = (
+                0.0 if abs(vx) < 1e-6 else (1.0 if vx > 0 else -1.0),
+                0.0 if abs(vy) < 1e-6 else (1.0 if vy > 0 else -1.0),
+            )
+            pin_lines.append((tip, inner))
+        else:
+            out_dir[num] = (0.0, 0.0)
+    if body is not None:
+        bcx, bcy = (body[0] + body[2]) / 2.0, (body[1] + body[3]) / 2.0
+    else:
+        bcx, bcy = x, y
+    for num, u in list(out_dir.items()):
+        if u != (0.0, 0.0):
+            continue
+        tip = pins[num]
+        dx, dy = tip[0] - bcx, tip[1] - bcy
+        if abs(dx) >= abs(dy) and abs(dx) > 1e-6:
+            out_dir[num] = (1.0 if dx > 0 else -1.0, 0.0)
+        elif abs(dy) > 1e-6:
+            out_dir[num] = (0.0, 1.0 if dy > 0 else -1.0)
+        else:
+            out_dir[num] = (1.0, 0.0)
+    return {
+        "part_id": part_id, "x": float(x), "y": float(y),
+        "rotation": float(rotation), "mirror": bool(mirror), "value_visible": bool(value_visible),
+        "symbol_ref": profile.symbol_ref, "body": body, "pins": pins,
+        "pin_texts": pin_texts, "pin_boxes": [b for _t, b in pin_texts],
+        "texts": texts, "text_boxes": text_boxes, "pin_lines": pin_lines, "out_dir": out_dir,
+    }
+
+
+def _al_part_conflicts(ctx, cand) -> list[str]:
+    reasons = []
+    body = cand["body"]
+    if body is not None:
+        if _al_outside(body, ctx.page_box):
+            reasons.append(f"body {body} leaves page")
+        for ki, keep in enumerate(ctx.keepouts):
+            if _al_overlap(body, keep):
+                reasons.append(f"body overlaps keepout {ki}")
+        for bb in ctx.baseline_boxes:
+            if _al_overlap(body, bb):
+                reasons.append(f"body overlaps baseline box {bb}")
+    for b in cand["text_boxes"]:
+        if _al_outside(b, ctx.page_box) or any(_al_overlap(b, keep) for keep in ctx.keepouts):
+            reasons.append(f"text box {b} outside page or in keepout")
+    for tip in cand["pins"].values():
+        if ctx.page_box is not None and (
+            tip[0] < ctx.page_box[0] - _AL_TOL or tip[0] > ctx.page_box[2] + _AL_TOL
+            or tip[1] < ctx.page_box[1] - _AL_TOL or tip[1] > ctx.page_box[3] + _AL_TOL
+        ):
+            reasons.append(f"pin tip {tip} outside page")
+        for bp in ctx.baseline_pins:
+            if _al_pt_eq(tip, bp):
+                reasons.append(f"pin tip {tip} coincides with baseline pin")
+    for other in ctx.part_geoms:
+        obody = other["body"]
+        if body is not None and obody is not None and _al_box_gap(body, obody) < 8.0 - _AL_TOL:
+            reasons.append(f"body too close to {other['part_id']} (gap {_al_box_gap(body, obody):.1f})")
+        for b in cand["text_boxes"] + cand["pin_boxes"]:
+            if obody is not None and _al_overlap(b, obody):
+                reasons.append(f"text {b} overlaps body of {other['part_id']}")
+        for ob in other["text_boxes"] + other["pin_boxes"]:
+            if body is not None and _al_overlap(ob, body):
+                reasons.append(f"{other['part_id']} text overlaps candidate body")
+        for cb in cand["text_boxes"] + cand["pin_boxes"]:
+            for ob in other["text_boxes"] + other["pin_boxes"]:
+                if _al_overlap(cb, ob):
+                    reasons.append(f"text/pin row {cb} overlaps {other['part_id']} row {ob}")
+                    break
+        for tip in cand["pins"].values():
+            for otp in other["pins"].values():
+                if _al_pt_eq(tip, otp):
+                    reasons.append(f"pin tip {tip} coincides with {other['part_id']} pin tip")
+            if obody is not None and obody[0] + 1e-3 < tip[0] < obody[2] - 1e-3 and obody[1] + 1e-3 < tip[1] < obody[3] - 1e-3:
+                reasons.append(f"pin tip {tip} inside body of {other['part_id']}")
+        for otp in other["pins"].values():
+            if body is not None and body[0] + 1e-3 < otp[0] < body[2] - 1e-3 and body[1] + 1e-3 < otp[1] < body[3] - 1e-3:
+                reasons.append(f"{other['part_id']} pin tip {otp} inside candidate body")
+    return list(dict.fromkeys(reasons))
+
+
+def _al_offsets(radius: float):
+    r = max(0.0, float(radius))
+    n = int(math.floor(r / 5.0 + 1e-9))
+    raw = []
+    for ix in range(-n, n + 1):
+        for iy in range(-n, n + 1):
+            dx, dy = float(ix * 5), float(iy * 5)
+            if math.hypot(dx, dy) <= r + 1e-6:
+                raw.append((round(math.hypot(dx, dy), 6), dy, dx))
+    raw.sort()
+    return [(dx, dy) for _d, dy, dx in raw[:200]]
+
+
+def _al_place_parts(proposal_parts, circuit, presentation, profiles, ctx, search_radius):
+    locks = {lock.part_id: lock for lock in presentation.user_locks}
+    offsets = _al_offsets(search_radius)
+    adjustments, notes = [], []
+    for pid in sorted(proposal_parts):
+        spec = proposal_parts[pid]
+        cpart = circuit.part(pid)
+        profile = profiles.get(cpart.symbol_ref) if cpart is not None else None
+        if profile is None:
+            return [f"{pid}: symbol {getattr(cpart, 'symbol_ref', None)!r} has no SymbolProfile in profiles"], adjustments, notes
+        value = (cpart.value if cpart is not None else "") or ""
+        rot, mir = float(spec["rotation"]), bool(spec["mirror"])
+        if pid in locks:
+            lock = locks[pid]
+            tx, ty, lrot = float(lock.x), float(lock.y), float(lock.rotation)
+            cand = _al_part_geom(profile, tx, ty, lrot, mir, pid, value, spec["valueVisible"])
+            reasons = _al_part_conflicts(ctx, cand)
+            if reasons:
+                return [f"{pid}: locked seat ({tx:g}, {ty:g}) conflicts: " + "; ".join(reasons[:5])], adjustments, notes
+            ctx.part_geoms.append(cand)
+            ctx.register_part_pins(cand)
+            if abs(spec["x"] - tx) > _AL_TOL or abs(spec["y"] - ty) > _AL_TOL or spec["rotation"] != lrot:
+                notes.append(f"{pid}: placed at user lock ({tx:g}, {ty:g}, {lrot:g} deg)")
+            continue
+        px, py = float(spec["x"]), float(spec["y"])
+        chosen = None
+        first_reasons: list[str] = []
+        for dx, dy in offsets:
+            cand = _al_part_geom(profile, px + dx, py + dy, rot, mir, pid, value, spec["valueVisible"])
+            reasons = _al_part_conflicts(ctx, cand)
+            if dx == 0.0 and dy == 0.0:
+                first_reasons = reasons
+            if not reasons:
+                chosen = cand
+                break
+        if chosen is None:
+            why = "; ".join(first_reasons[:6]) or "no free 5-grid candidate in search radius"
+            return [f"{pid}: cannot place at ({px:g}, {py:g}) or within search_radius={search_radius:g}: {why}"], adjustments, notes
+        ctx.part_geoms.append(chosen)
+        ctx.register_part_pins(chosen)
+        if abs(chosen["x"] - px) > _AL_TOL or abs(chosen["y"] - py) > _AL_TOL:
+            msg = (
+                f"{pid}: ({px:g}, {py:g}) -> ({chosen['x']:g}, {chosen['y']:g}) "
+                f"because proposed seat conflicted ({first_reasons[0] if first_reasons else 'occupied'})"
+            )
+            adjustments.append(msg)
+    ctx.part_geoms.sort(key=lambda g: g["part_id"])
+    return [], adjustments, notes
+
+
+def _al_layout_texts_for(geom):
+    return [
+        LayoutText(
+            kind=kind, text=text, bbox=box, part_id=geom["part_id"],
+            x=(box[0] + box[2]) / 2.0, y=(box[1] + box[3]) / 2.0, rotation=0.0,
+        )
+        for kind, text, box in geom["texts"]
+    ]
+
+
+def _al_net_pin_keys(ctx, net_id: str):
+    return sorted(k for k in ctx.all_pin_tips if ctx.expected_net_of.get(k) == net_id)
+
+
+def _al_pin_out(ctx, pin_key: str):
+    pid, _sep, num = pin_key.partition(".")
+    for g in ctx.part_geoms:
+        if g["part_id"] == pid:
+            return g["out_dir"].get(num, (1.0, 0.0))
+    return (1.0, 0.0)
+
+
+def _al_flow_dirs(u):
+    return list(dict.fromkeys([u, (-u[1], u[0]), (u[1], -u[0]), (-u[0], -u[1])]))
+
+
+def _al_point_clear_for_net(ctx, net_id: str, pt) -> bool:
+    if ctx.page_box is not None and (
+        pt[0] < ctx.page_box[0] or pt[0] > ctx.page_box[2] or pt[1] < ctx.page_box[1] or pt[1] > ctx.page_box[3]
+    ):
+        return False
+    for geom in ctx.part_geoms:
+        b = geom["body"]
+        if b is not None and b[0] + _AL_TOL < pt[0] < b[2] - _AL_TOL and b[1] + _AL_TOL < pt[1] < b[3] - _AL_TOL:
+            return False
+    for keep in ctx.keepouts:
+        if keep[0] + _AL_TOL < pt[0] < keep[2] - _AL_TOL and keep[1] + _AL_TOL < pt[1] < keep[3] - _AL_TOL:
+            return False
+    for k, tip in ctx.all_pin_tips.items():
+        if ctx.expected_net_of.get(k) != net_id and _al_pt_eq(tip, pt):
+            return False
+    for fnet, fa, glyph, _r in ctx.flag_info:
+        if fnet != net_id and _al_pt_eq(fa, pt):
+            return False
+        if glyph is not None:
+            gm_req = 5.5 if getattr(ctx.presentation, "text_placement", "") == "native-attr" else 0.5
+            if _al_seg_box_dist(pt, pt, glyph) < gm_req - _AL_TOL:
+                return False
+    return True
+
+
+def _al_build_field(ctx, net_id: str, extra_boxes=(), relaxed: bool = False):
+    boxes = []
+    for geom in ctx.part_geoms:
+        if geom["body"] is not None:
+            boxes.append(tuple(geom["body"]))
+    boxes.extend(tuple(k) for k in ctx.keepouts)
+    boxes.extend(tuple(b) for b in ctx.baseline_boxes)
+    gm = 2.0 if getattr(ctx.presentation, "text_placement", "") == "native-attr" else 0.5
+    for _net, _fa, glyph, _row in ctx.flag_info:
+        if glyph is not None:
+            boxes.append((glyph[0] - gm, glyph[1] - gm, glyph[2] + gm, glyph[3] + gm))
+    tboxes, _ = ctx.text_boxes()
+    for _n, b, _o, _t in tboxes:
+        if ".pin[" in _n and relaxed:
+            continue
+        pad = 0.2 if relaxed else 1.0
+        boxes.append((b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad))
+    if ctx.baseline_geometry is not None:
+        try:
+            avoid = _al_ac.avoid_from_geometry(ctx.baseline_geometry, net_id)
+            boxes.extend(tuple(b) for b in avoid.boxes)
+        except Exception:
+            pass
+    for tip, inner in ctx.pin_lines:
+        vx, vy = inner[0] - tip[0], inner[1] - tip[1]
+        ln = math.hypot(vx, vy)
+        if ln < 4.0:
+            continue
+        ux, uy = vx / ln, vy / ln
+        sx, sy = tip[0] + ux * 2.0, tip[1] + uy * 2.0
+        box = (min(sx, inner[0]), min(sy, inner[1]) - (0.4 if abs(ux) > 0.5 else 0.0), max(sx, inner[0]), max(sy, inner[1]) + (0.4 if abs(ux) > 0.5 else 0.0))
+        if abs(uy) > 0.5:
+            box = (min(sx, inner[0]) - 0.4, min(sy, inner[1]), max(sx, inner[0]) + 0.4, max(sy, inner[1]))
+        boxes.append(box)
+    boxes.extend(tuple(b) for b in extra_boxes)
+    blocked = [tip for k, tip in sorted(ctx.all_pin_tips.items()) if ctx.expected_net_of.get(k) != net_id]
+    blocked.extend(ctx.baseline_pins)
+    for fnet, fa, _g, _r in ctx.flag_info:
+        if fnet != net_id:
+            blocked.append(fa)
+    edges = []
+    for seg in ctx.segments:
+        if seg.net != net_id:
+            for a, b in zip(seg.points, seg.points[1:]):
+                edges.append((a[0], a[1], b[0], b[1]))
+    return _al_ac.ObstacleField(boxes=boxes, blocked=blocked, edges=edges)
+
+
+
+
+def _al_commit_segments_tx(ctx, net_id, polylines, **kwargs):
+    mark = len(ctx.segments)
+    try:
+        for raw in polylines:
+            pts = _al_compress(raw)
+            if len(pts) < 2:
+                continue
+            if any(s.net == net_id and list(s.points) == pts for s in ctx.segments):
+                continue
+            if kwargs.get("no_intersect_existing") and any(_al_polys_intersect(pts, s.points) for s in ctx.segments):
+                del ctx.segments[mark:]
+                return False, [f"net {net_id} candidate touches an existing conductor"]
+            ctx.segments.append(_AlLayoutSegment(net=net_id, points=pts))
+        own_flag_index = kwargs.get("own_flag_index")
+        problems = []
+        for idx in range(mark, len(ctx.segments)):
+            problems.extend(ctx.segment_problems(
+                ctx.segments[idx].net, ctx.segments[idx].points, own_flag_index=own_flag_index,
+            ))
+        if kwargs.get("text_consistency", True):
+            problems.extend(ctx.text_consistency_problems())
+        if problems:
+            del ctx.segments[mark:]
+            return False, list(dict.fromkeys(problems))
+        return True, []
+    except Exception as exc:
+        del ctx.segments[mark:]
+        return False, [f"segment check failed: {exc}"]
+
+
+def _al_point_in_boxes(p, boxes):
+    return any(b[0] - 1e-6 < p[0] < b[2] + 1e-6 and b[1] - 1e-6 < p[1] < b[3] + 1e-6 for b in boxes)
+
+
+def _al_corridor(start, target, page_box, margin):
+    x0 = min(start[0], target[0]) - margin
+    y0 = min(start[1], target[1]) - margin
+    x1 = max(start[0], target[0]) + margin
+    y1 = max(start[1], target[1]) + margin
+    if page_box is not None:
+        x0, y0 = max(x0, page_box[0]), max(y0, page_box[1])
+        x1, y1 = min(x1, page_box[2]), min(y1, page_box[3])
+    return (x0, y0, x1, y1)
+
+
+def _al_check_new_segments(ctx, net_id, polys):
+    clean = [_al_compress(p) for p in polys if len(_al_compress(p)) >= 2]
+    if not clean:
+        return ["empty candidate segments"]
+    problems = []
+    for pts in clean:
+        problems.extend(ctx.segment_problems(net_id, pts)[:4])
+    if not problems:
+        tmps = [_AlLayoutSegment(net=net_id, points=list(pts)) for pts in clean]
+        problems.extend(ctx.text_consistency_problems(extra_segments=tmps)[:6])
+    return list(dict.fromkeys(problems))
+
+
+def _al_find_route(ctx, net_id, pin_tip, start, target, *, max_retries=6):
+    stem_polys = []
+    if not _al_pt_eq(pin_tip, start):
+        stem_polys = [[pin_tip, start]]
+    extra_boxes = []
+    last_probs = []
+    for attempt in range(max_retries):
+        if getattr(ctx, "deadline", None) is not None and _al_time.monotonic() > ctx.deadline:
+            return None, ["deadline exceeded"]
+        relaxed = True
+        field = _al_build_field(ctx, net_id, extra_boxes, relaxed=relaxed)
+        if _al_point_in_boxes(start, field.boxes):
+            last_probs = [f"start {start} inside routing obstacle box"]
+            continue
+        margin = 100.0 + 50.0 * attempt
+        cbounds = _al_corridor(start, target, ctx.page_box, margin)
+        try:
+            routed = _al_ac.route_orthogonal(start, target, field, grid=5.0, bounds=cbounds)
+        except Exception as exc:
+            last_probs = [f"route_orthogonal raised {exc}"]
+            continue
+        if not routed:
+            last_probs = [f"route_orthogonal no path {start}->{target}"]
+            continue
+        rpoly = _al_compress([start, *routed, target])
+        polys = stem_polys + [rpoly]
+        probs = _al_check_new_segments(ctx, net_id, polys)
+        if not probs:
+            return polys, []
+        last_probs = probs
+        # Wall off ENTIRE foreign segments that this candidate touched so the router
+        # cannot hop from one sub-edge of the same wire to its neighbour on the next try.
+        for s in ctx.segments:
+            if s.net == net_id:
+                continue
+            hit_seg = False
+            for a, b in zip(s.points, s.points[1:]):
+                for pts in polys:
+                    for pa, pb in zip(pts, pts[1:]):
+                        if _al_seg_intersect(pa, pb, a, b):
+                            hit_seg = True
+                            break
+                    if hit_seg:
+                        break
+                if hit_seg:
+                    break
+            if hit_seg:
+                for a, b in zip(s.points, s.points[1:]):
+                    w = (min(a[0], b[0]) - 2.5, min(a[1], b[1]) - 2.5, max(a[0], b[0]) + 2.5, max(a[1], b[1]) + 2.5)
+                    if w not in extra_boxes:
+                        extra_boxes.append(w)
+    return None, last_probs
+
+
+
+
+def _al_clean_starts(ctx, net_id, tip, u_out):
+    field = _al_build_field(ctx, net_id)
+    out = []
+    cand_s = []
+    for d in _al_flow_dirs(u_out):
+        lens = (5.0, 10.0, 15.0, 20.0, 25.0, 30.0) if d == u_out else (5.0, 10.0, 15.0, 20.0)
+        for sl in lens:
+            s_pt = (round(tip[0] + d[0] * sl, 6), round(tip[1] + d[1] * sl, 6))
+            if s_pt not in cand_s:
+                cand_s.append(s_pt)
+    for s_pt in cand_s:
+        if _al_point_in_boxes(s_pt, field.boxes):
+            continue
+        if _al_check_new_segments(ctx, net_id, [[tip, s_pt]]):
+            continue
+        out.append((s_pt, True))
+        if len(out) >= 8:
+            break
+    return out
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def _al_pool_points(ctx, net_id, scope):
+    pts = []
+    for i in sorted(scope):
+        if i < 0 or i >= len(ctx.segments):
+            continue
+        seg = ctx.segments[i]
+        if seg.net != net_id:
+            continue
+        for a, b in zip(seg.points, seg.points[1:]):
+            pts.append(a)
+            length = abs(b[0] - a[0]) + abs(b[1] - a[1])
+            steps = min(30, int(length // 5))
+            for s in range(1, steps + 1):
+                d = s * 5
+                if length - d < 1.0:
+                    continue
+                t = d / length
+                p = (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+                gx, gy = round(p[0] / 5.0) * 5.0, round(p[1] / 5.0) * 5.0
+                if abs(gx - a[0]) + abs(gy - a[1]) <= length + 1e-6:
+                    if abs(gx - p[0]) + abs(gy - p[1]) < 1.0:
+                        pts.append((gx, gy))
+        if seg.points:
+            pts.append(seg.points[-1])
+    return sorted({(round(p[0], 6), round(p[1], 6)) for p in pts if _al_point_clear_for_net(ctx, net_id, p)})
+
+
+def _al_tip_reaches_scope(ctx, net_id, tip, scope):
+    segs = [(i, s) for i, s in enumerate(ctx.segments) if s.net == net_id]
+    frontier = [i for i, s in segs if _al_on_polyline(tip, s.points)]
+    seen = set(frontier)
+    while frontier:
+        cur = frontier.pop()
+        if cur in scope:
+            return True
+        pts = next(s.points for i, s in segs if i == cur)
+        for j, sj in segs:
+            if j in seen:
+                continue
+            if any(_al_on_polyline(p, sj.points) for p in pts) or any(_al_on_polyline(p, pts) for p in sj.points):
+                seen.add(j)
+                frontier.append(j)
+    return False
+
+
+def _al_tip_reaches_indices(ctx, net_id, tip, indices):
+    if not indices:
+        return False
+    all_net = [(i, s) for i, s in enumerate(ctx.segments) if s.net == net_id]
+    goal_set = set(indices)
+    frontier = [i for i, s in all_net if _al_on_polyline(tip, s.points)]
+    seen = set(frontier)
+    while frontier:
+        cur = frontier.pop()
+        if cur in goal_set:
+            return True
+        pts = next(s.points for i, s in all_net if i == cur)
+        for j, sj in all_net:
+            if j in seen:
+                continue
+            if any(_al_on_polyline(p, sj.points) for p in pts) or any(_al_on_polyline(p, pts) for p in sj.points):
+                seen.add(j)
+                frontier.append(j)
+    return False
+
+
+def _al_tip_reaches_indices(ctx, net_id, tip, indices):
+    if not indices:
+        return False
+    all_net = [(i, s) for i, s in enumerate(ctx.segments) if s.net == net_id]
+    goal_set = set(indices)
+    frontier = [i for i, s in all_net if _al_on_polyline(tip, s.points)]
+    seen = set(frontier)
+    while frontier:
+        cur = frontier.pop()
+        if cur in goal_set:
+            return True
+        pts = next(s.points for i, s in all_net if i == cur)
+        for j, sj in all_net:
+            if j in seen:
+                continue
+            if any(_al_on_polyline(p, sj.points) for p in pts) or any(_al_on_polyline(p, pts) for p in sj.points):
+                seen.add(j)
+                frontier.append(j)
+    return False
+
+
+def _al_pin_stem_node(ctx, net_id, key, field_boxes):
+    tip = ctx.all_pin_tips[key]
+    u = _al_pin_out(ctx, key)
+    cands = []
+    for sl in (15.0, 10.0, 20.0, 25.0, 5.0):
+        cands.append((tip[0] + u[0] * sl, tip[1] + u[1] * sl))
+    for d in _al_flow_dirs(u)[1:]:
+        for sl in (10.0, 15.0, 20.0, 5.0):
+            cands.append((tip[0] + d[0] * sl, tip[1] + d[1] * sl))
+    for s_pt in cands:
+        s_pt = (round(s_pt[0], 6), round(s_pt[1], 6))
+        if _al_point_in_boxes(s_pt, field_boxes):
+            continue
+        if _al_check_new_segments(ctx, net_id, [[tip, s_pt]]):
+            continue
+        return s_pt
+    return None
+
+
+def _al_stem_options(ctx, net_id, key, max_opts=6):
+    tip = ctx.all_pin_tips[key]
+    u = _al_pin_out(ctx, key)
+    cands = []
+    for sl in (15.0, 10.0, 20.0, 25.0, 5.0):
+        cands.append((tip[0] + u[0] * sl, tip[1] + u[1] * sl))
+    for d in _al_flow_dirs(u)[1:]:
+        for sl in (5.0, 10.0, 15.0, 20.0):
+            cands.append((tip[0] + d[0] * sl, tip[1] + d[1] * sl))
+    out = []
+    seen = set()
+    for s_pt in cands:
+        s_pt = (round(float(s_pt[0]), 6), round(float(s_pt[1]), 6))
+        if s_pt in seen:
+            continue
+        seen.add(s_pt)
+        poly = _al_compress([tip, s_pt])
+        if len(poly) < 2:
+            continue
+        if _al_check_new_segments(ctx, net_id, [poly]):
+            continue
+        out.append((s_pt, poly))
+        if len(out) >= max_opts:
+            break
+    return out
+
+
+def _al_connect_options(ctx, net_id, key, start_opts, target_opts, join_scope, max_calls=10):
+    calls = 0
+    last_err = []
+    pairs_order = []
+    for diag in range(len(start_opts) + len(target_opts) - 1):
+        for si in range(len(start_opts)):
+            ti = diag - si
+            if 0 <= ti < len(target_opts):
+                pairs_order.append((si, ti))
+    for si, ti in pairs_order:
+        s_pt, s_poly = start_opts[si]
+        t_pt, t_poly = target_opts[ti]
+        if calls >= max_calls or _al_time.monotonic() > getattr(ctx, "deadline", float("inf")):
+            return False, last_err or ["route call budget or deadline reached"]
+        extra_boxes = []
+        for attempt in range(3):
+            if calls >= max_calls or _al_time.monotonic() > getattr(ctx, "deadline", float("inf")):
+                break
+            field = _al_build_field(ctx, net_id, extra_boxes, relaxed=True)
+            if _al_point_in_boxes(s_pt, field.boxes) or _al_point_in_boxes(t_pt, field.boxes):
+                last_err = ["start or target inside routing obstacle box"]
+                break
+            calls += 1
+            cb = ctx.page_box
+            try:
+                r = _al_ac.route_orthogonal(s_pt, t_pt, field, grid=5.0, bounds=cb)
+            except Exception as exc:
+                r = None
+                last_err = [f"route_orthogonal error {exc}"]
+            if not r:
+                last_err = [f"route_orthogonal no path {s_pt}->{t_pt}"]
+                continue
+            rpoly = _al_compress([s_pt, *r, t_pt])
+            polys = []
+            for cand in (s_poly, rpoly, t_poly):
+                if cand is None:
+                    continue
+                cp = _al_compress(cand)
+                if len(cp) < 2:
+                    continue
+                if any(s.net == net_id and list(s.points) == cp for s in ctx.segments):
+                    continue
+                if not any(c == cp for c in polys):
+                    polys.append(cp)
+            if not polys:
+                last_err = ["degenerate route"]
+                break
+            mark = len(ctx.segments)
+            ok_all, cerrs = _al_commit_segments_tx(ctx, net_id, polys)
+            if ok_all:
+                tip = ctx.all_pin_tips[key]
+                joined = True if join_scope is None else _al_tip_reaches_indices(ctx, net_id, tip, join_scope)
+                if join_scope is None:
+                    joined = _al_on_any_committed(ctx, net_id, tip) and _al_on_any_committed(ctx, net_id, t_pt)
+                if joined:
+                    return True, []
+                del ctx.segments[mark:]
+                last_err = [f"committed route for {key} did not join required copper"]
+                continue
+            last_err = cerrs
+            for s in ctx.segments:
+                if s.net == net_id:
+                    continue
+                for a, b in zip(s.points, s.points[1:]):
+                    for pts in polys:
+                        for pa, pb in zip(pts, pts[1:]):
+                            if _al_seg_intersect(pa, pb, a, b):
+                                w = (min(a[0], b[0]) - 2.5, min(a[1], b[1]) - 2.5, max(a[0], b[0]) + 2.5, max(a[1], b[1]) + 2.5)
+                                if w not in extra_boxes:
+                                    extra_boxes.append(w)
+    return False, last_err
+
+
+
+
+def _al_on_any_committed(ctx, net_id, pt):
+    return any(s.net == net_id and _al_on_polyline(pt, s.points) for s in ctx.segments)
+
+
+def _al_route_copper_tree(ctx, net_id, keys, *, scope_indices=None, extra_pool=(), seed_offset=0):
+    ordered = sorted(keys, key=lambda k: (ctx.all_pin_tips[k][0], ctx.all_pin_tips[k][1], k))
+    if not ordered:
+        return True, []
+    scope = set() if scope_indices is None else set(scope_indices)
+    extra_targets = sorted({(round(float(p[0]), 6), round(float(p[1]), 6)) for p in extra_pool})
+
+    stem_cache = {}
+    for k in ordered:
+        stem_cache[k] = _al_stem_options(ctx, net_id, k, max_opts=6)
+
+    remaining = list(ordered)
+    connected_pins = set()
+    if not scope and not extra_targets:
+        pairs = []
+        for i, ka in enumerate(ordered):
+            for kb in ordered[i + 1:]:
+                if not stem_cache[ka] or not stem_cache[kb]:
+                    continue
+                pa, pb = stem_cache[ka][0][0], stem_cache[kb][0][0]
+                pairs.append((abs(pa[0] - pb[0]) + abs(pa[1] - pb[1]), ka, kb))
+        pairs.sort()
+        if int(seed_offset) and pairs:
+            shift = int(seed_offset) % len(pairs)
+            pairs = pairs[shift:] + pairs[:shift]
+        seeded = False
+        last_err = []
+        for _d, ka, kb in pairs[:6]:
+            t_opts = [(sp, poly) for sp, poly in stem_cache[kb]]
+            ok_s, err_s = _al_connect_options(ctx, net_id, ka, stem_cache[ka], t_opts, None, max_calls=10)
+            if ok_s:
+                for i, s in enumerate(ctx.segments):
+                    if s.net == net_id:
+                        scope.add(i)
+                connected_pins.update((ka, kb))
+                remaining = [k for k in ordered if k not in (ka, kb)]
+                seeded = True
+                break
+            last_err = err_s
+        if not seeded:
+            return False, [f"net {net_id}: cannot connect seed pair: " + "; ".join(last_err[:3])]
+    else:
+        connected_pins = {k for k in ordered if _al_tip_reaches_indices(ctx, net_id, ctx.all_pin_tips[k], scope)}
+
+    for pass_no in range(3):
+        remaining = [k for k in ordered if k not in connected_pins and not _al_tip_reaches_indices(ctx, net_id, ctx.all_pin_tips[k], scope)]
+        for k in list(remaining):
+            if _al_tip_reaches_indices(ctx, net_id, ctx.all_pin_tips[k], scope):
+                connected_pins.add(k)
+        remaining = [k for k in remaining if k not in connected_pins]
+        if not remaining:
+            return True, []
+        max_targets = (2, 4, 8)[pass_no]
+        max_calls = (8, 14, 24)[pass_no]
+        progress = False
+        last_errors = []
+        for k in list(remaining):
+            if _al_time.monotonic() > getattr(ctx, "deadline", float("inf")):
+                return False, [f"net {net_id}: round deadline reached during copper growth"]
+            if not stem_cache.get(k):
+                last_errors = [f"{k} has no clean stem exit"]
+                continue
+            scope_pts = []
+            for i in sorted(scope):
+                if i < 0 or i >= len(ctx.segments):
+                    continue
+                seg = ctx.segments[i]
+                if seg.net != net_id:
+                    continue
+                for a, b in zip(seg.points, seg.points[1:]):
+                    mid5 = (float(round(((a[0] + b[0]) / 2.0) / 5.0) * 5.0), float(round(((a[1] + b[1]) / 2.0) / 5.0) * 5.0))
+                    for cp in (a, b, mid5):
+                        if _al_on_polyline(cp, [a, b]) and cp not in scope_pts:
+                            scope_pts.append(cp)
+            fboxes_now = _al_build_field(ctx, net_id, relaxed=True).boxes
+            t_opts = [(sp, None) for sp in scope_pts if not _al_point_in_boxes(sp, fboxes_now)] + [(a, None) for a in extra_targets]
+            tip = ctx.all_pin_tips[k]
+            t_opts.sort(key=lambda item: (abs(item[0][0] - tip[0]) + abs(item[0][1] - tip[1]), item[0]))
+            ok_p, err_p = _al_connect_options(ctx, net_id, k, stem_cache[k], t_opts[:max_targets], scope, max_calls=max_calls)
+            if ok_p:
+                connected_pins.add(k)
+                progress = True
+            else:
+                last_errors = err_p
+        if all(_al_tip_reaches_indices(ctx, net_id, ctx.all_pin_tips[k], scope) or k in connected_pins for k in ordered):
+            # Double-check every pin really reaches common scope component
+            if all(_al_tip_reaches_indices(ctx, net_id, ctx.all_pin_tips[k], scope) for k in ordered):
+                return True, []
+        if not progress:
+            left = [k for k in ordered if not _al_tip_reaches_indices(ctx, net_id, ctx.all_pin_tips[k], scope)]
+            return False, [f"net {net_id}: unroutable to pin(s) {sorted(left)}: " + "; ".join(last_errors[:3])]
+    left = [k for k in ordered if not _al_tip_reaches_indices(ctx, net_id, ctx.all_pin_tips[k], scope)]
+    if left:
+        return False, [f"net {net_id}: unconnected pins after growth passes: {sorted(left)}"]
+    return True, []
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def _al_dense_first(ctx, keys):
+    def score(k):
+        tip = ctx.all_pin_tips[k]
+        near = sum(
+            1 for other_k, p in ctx.all_pin_tips.items()
+            if other_k != k and abs(p[0] - tip[0]) + abs(p[1] - tip[1]) <= 40.0
+        )
+        return (-near, tip[0], tip[1], k)
+    return sorted(keys, key=score)
+
+
+def _al_flag_respects_pin_exits(ctx, net_id, info):
+    boxes = [b for b in (info[2], info[3]) if b is not None]
+    for bk, b in enumerate(boxes):
+        if _al_outside(b, ctx.page_box) or any(_al_overlap(b, k) for k in ctx.keepouts):
+            return False
+    for pk, ptip in ctx.all_pin_tips.items():
+        if ctx.expected_net_of.get(pk) == net_id:
+            continue
+        u = _al_pin_out(ctx, pk)
+        c0 = (ptip[0] + u[0] * 2.0, ptip[1] + u[1] * 2.0)
+        c1 = (ptip[0] + u[0] * 20.0, ptip[1] + u[1] * 20.0)
+        for b in boxes:
+            if _al_seg_box_dist(c0, c1, b) < 4.0 - _AL_TOL:
+                return False
+            if ptip[0] > b[0] - 3.0 and ptip[0] < b[2] + 3.0 and ptip[1] > b[1] - 3.0 and ptip[1] < b[3] + 3.0:
+                return False
+    return True
+
+def _al_place_flag_for_pin(ctx, net_id: str, cls: str, pin_key: str):
+    refs = _al_flag_symbol_candidates(net_id, cls, ctx.profiles)
+    u_out = _al_pin_out(ctx, pin_key)
+    tip = ctx.all_pin_tips[pin_key]
+    flows = _al_flow_dirs(u_out)
+    perps = [f for f in flows if (f[0] * u_out[0] + f[1] * u_out[1]) == 0]
+    for ref in refs[:3]:
+        prof = ctx.profiles.get(ref)
+        if prof is not None and (prof.symbol_ref != ref or ref not in ctx.profiles):
+            prof = None
+        symbol_hash = prof.geometry_hash() if prof is not None else ""
+        tu_map = _al_tu_rot_map(prof)
+        cands = []
+        for flow in flows:
+            cands.append((flow, None))
+            for d in (10.0, 15.0, 20.0, 30.0, 40.0, 50.0, 60.0, 80.0):
+                anchor = (tip[0] + flow[0] * d, tip[1] + flow[1] * d)
+                cands.append((flow, [tip, anchor]))
+        for flow in perps:
+            for a in (10.0, 15.0, 20.0, 30.0):
+                mid = (tip[0] + u_out[0] * a, tip[1] + u_out[1] * a)
+                for b in (5.0, 15.0, 25.0, 10.0, 20.0, 30.0, 40.0):
+                    anchor = (mid[0] + flow[0] * b, mid[1] + flow[1] * b)
+                    cands.append((flow, [tip, mid, anchor]))
+        for flow, poly in cands:
+            anchor = (float(poly[-1][0]), float(poly[-1][1])) if poly is not None else (float(tip[0]), float(tip[1]))
+            rot = tu_map.get((-flow[0], -flow[1]), 0)
+            symbol = _AlLayoutPowerSymbol(
+                symbol_ref=ref, symbol_hash=symbol_hash, net=net_id,
+                x=anchor[0], y=anchor[1], rotation=float(rot),
+            )
+            info = _al_flag_geom_info(symbol, prof, flow)
+            if not _al_flag_respects_pin_exits(ctx, net_id, info):
+                continue
+            smark, pmark, imark = len(ctx.segments), len(ctx.power_symbols), len(ctx.flag_info)
+            ctx.power_symbols.append(symbol)
+            ctx.flag_info.append(info)
+            if poly is None:
+                ok_flag = not ctx.text_consistency_problems()
+            else:
+                ok_flag, _ = _al_commit_segments_tx(ctx, net_id, [poly], own_flag_index=pmark)
+            if ok_flag:
+                return True, ""
+            del ctx.segments[smark:]
+            del ctx.power_symbols[pmark:]
+            del ctx.flag_info[imark:]
+
+    # Routed lead fallback: route to an approach point before anchor along flow.
+    ref = refs[0]
+    prof = ctx.profiles.get(ref)
+    if prof is not None and (prof.symbol_ref != ref or ref not in ctx.profiles):
+        prof = None
+    symbol_hash = prof.geometry_hash() if prof is not None else ""
+    tu_map = _al_tu_rot_map(prof)
+    clean_starts = _al_clean_starts(ctx, net_id, tip, u_out)
+    targets = []
+    for dx in (20.0, 30.0, 40.0, 50.0, 60.0, 80.0):
+        for dy in (5.0, -5.0, 15.0, -15.0, 25.0, -25.0, 0.0, 10.0, -10.0, 20.0, -20.0, 40.0, -40.0):
+            for sx in (1.0, -1.0):
+                p = (round(tip[0] + sx * dx, 6), round(tip[1] + dy, 6))
+                if p not in targets:
+                    targets.append(p)
+    targets.sort(key=lambda p: (abs(p[0] - tip[0]) + abs(p[1] - tip[1]), p[1], p[0]))
+    tried = 0
+    for flow in flows:
+        rot = tu_map.get((-flow[0], -flow[1]), 0)
+        for anchor in targets:
+            if tried >= 40 or _al_time.monotonic() > getattr(ctx, "deadline", float("inf")):
+                break
+            for lead_in in (20.0, 30.0):
+                approach = (anchor[0] - flow[0] * lead_in, anchor[1] - flow[1] * lead_in)
+                if not _al_point_clear_for_net(ctx, net_id, anchor) or not _al_point_clear_for_net(ctx, net_id, approach):
+                    continue
+                symbol = _AlLayoutPowerSymbol(
+                    symbol_ref=ref, symbol_hash=symbol_hash, net=net_id,
+                    x=float(anchor[0]), y=float(anchor[1]), rotation=float(rot),
+                )
+                info = _al_flag_geom_info(symbol, prof, flow)
+                glyph = info[2]
+                if not _al_flag_respects_pin_exits(ctx, net_id, info):
+                    continue
+                if glyph is not None and not _al_flag_lead_exempt(net_id, (float(anchor[0]), float(anchor[1])), [approach, anchor], glyph):
+                    continue
+                for s_pt, _hs in clean_starts[:3]:
+                    if tried >= 40:
+                        break
+                    field = _al_build_field(ctx, net_id)
+                    if _al_point_in_boxes(s_pt, field.boxes) or _al_point_in_boxes(approach, field.boxes):
+                        continue
+                    tried += 1
+                    cb = _al_corridor(s_pt, approach, ctx.page_box, 120.0)
+                    try:
+                        r = _al_ac.route_orthogonal(s_pt, approach, field, grid=5.0, bounds=cb)
+                    except Exception:
+                        r = None
+                    if not r:
+                        continue
+                    rpoly = _al_compress([s_pt, *r, anchor])
+                    polys = ([[tip, s_pt]] if not _al_pt_eq(s_pt, tip) else []) + [rpoly]
+                    full_pts = _al_compress([tip, s_pt, *rpoly])
+                    if glyph is not None and not _al_flag_lead_exempt(net_id, (float(anchor[0]), float(anchor[1])), full_pts, glyph):
+                        continue
+                    smark, pmark, imark = len(ctx.segments), len(ctx.power_symbols), len(ctx.flag_info)
+                    ctx.power_symbols.append(symbol)
+                    ctx.flag_info.append(info)
+                    ok_flag, _ = _al_commit_segments_tx(ctx, net_id, polys, own_flag_index=pmark)
+                    if ok_flag:
+                        return True, ""
+                    del ctx.segments[smark:]
+                    del ctx.power_symbols[pmark:]
+                    del ctx.flag_info[imark:]
+    return False, f"no free flag seat or lead for pin {pin_key} at {tip} on rail {net_id!r}"
+
+
+
+
+
+
+
+
+def _al_place_cluster_for_net(ctx, net_id, cls, keys, radius):
+    if not keys:
+        return True, []
+    if radius <= 0:
+        groups = [[k] for k in sorted(keys)]
+    else:
+        parent = {k: k for k in keys}
+        def find_root(x):
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+        ordered = sorted(keys)
+        for i, ka in enumerate(ordered):
+            pa = ctx.all_pin_tips[ka]
+            for kb in ordered[i + 1:]:
+                pb = ctx.all_pin_tips[kb]
+                if abs(pa[0] - pb[0]) + abs(pa[1] - pb[1]) <= radius + _AL_TOL:
+                    ra, rb = find_root(ka), find_root(kb)
+                    if ra != rb:
+                        if ra < rb:
+                            parent[rb] = ra
+                        else:
+                            parent[ra] = rb
+        buckets = {}
+        for k in ordered:
+            buckets.setdefault(find_root(k), []).append(k)
+        groups = [sorted(v) for _r, v in sorted(buckets.items())]
+
+    def tap_one_pin(key):
+        anchors = [(float(s.x), float(s.y)) for s in ctx.power_symbols if s.net == net_id]
+        if not anchors:
+            return False
+        tip = ctx.all_pin_tips[key]
+        if any(_al_pt_eq(anchor, tip) for anchor in anchors):
+            return True
+        u = _al_pin_out(ctx, key)
+        starts = _al_clean_starts(ctx, net_id, tip, u)
+        targets = sorted(anchors, key=lambda p: (abs(p[0] - tip[0]) + abs(p[1] - tip[1]), p))[:4]
+        for s_pt, _hs in starts[:3]:
+            for target in targets:
+                polys, _ = _al_find_route(ctx, net_id, tip, s_pt, target, max_retries=2)
+                if polys is None:
+                    continue
+                # Route must end on or touch an anchor/its conductor; anchor point itself lands on flag.
+                ok_c, _ = _al_commit_segments_tx(ctx, net_id, polys)
+                if ok_c:
+                    return True
+        return False
+
+    def run_group(group):
+        smark, pmark, imark = len(ctx.segments), len(ctx.power_symbols), len(ctx.flag_info)
+        if len(group) == 1:
+            ok, _msg = _al_place_flag_for_pin(ctx, net_id, cls, group[0])
+            if ok:
+                return True, []
+            del ctx.segments[smark:]
+            del ctx.power_symbols[pmark:]
+            del ctx.flag_info[imark:]
+            if tap_one_pin(group[0]):
+                return True, []
+            del ctx.segments[smark:]
+            return False, [f"rail {net_id} pin {group[0]} could neither place flag nor join nearby flag copper"]
+        flag_pin = None
+        for cand_pin in _al_dense_first(ctx, group):
+            ok_f, _m = _al_place_flag_for_pin(ctx, net_id, cls, cand_pin)
+            if ok_f:
+                flag_pin = cand_pin
+                break
+        if flag_pin is not None:
+            scope = set(range(smark, len(ctx.segments)))
+            sym = ctx.power_symbols[-1]
+            extra = [(float(sym.x), float(sym.y)), ctx.all_pin_tips[flag_pin]]
+            # Route all non-connected members to scope/flag copper via multi-pass tree helper.
+            ok_t, _ = _al_route_copper_tree(ctx, net_id, group, scope_indices=scope, extra_pool=extra)
+            if ok_t:
+                return True, []
+        del ctx.segments[smark:]
+        del ctx.power_symbols[pmark:]
+        del ctx.flag_info[imark:]
+        mid = len(group) // 2
+        for half in (group[:mid], group[mid:]):
+            ok_h, eh = run_group(half)
+            if not ok_h:
+                return False, eh
+        return True, []
+
+    for g in groups:
+        ok_g, eg = run_group(g)
+        if not ok_g:
+            return False, eg
+    return True, []
+
+
+
+
+
+
+def _al_label_candidates(net_id, pin_tip, u_out, text_mode):
+    out = []
+    for f in _al_flow_dirs(u_out):
+        if f[1] == 0.0:
+            for length in (60.0, 50.0, 80.0, 100.0, 40.0):
+                end = (pin_tip[0] + f[0] * length, pin_tip[1])
+                pts = _al_compress([pin_tip, end])
+                box = textmetrics.wire_name_box(pts, net_id)
+                row = textmetrics.wire_name_row(pts, net_id)
+                if box is None or (text_mode != "native" and (row is None or not row.horizontal)):
+                    continue
+                low, high = sorted((pin_tip[0], end[0]))
+                if box[0] < low - _AL_TOL or box[2] > high + _AL_TOL:
+                    continue
+                out.append((pts, (float(end[0]), float(end[1])), tuple(float(v) for v in box)))
+    for f in _al_flow_dirs(u_out):
+        if f[0] != 0.0:
+            continue
+        for a in (20.0, 30.0, 15.0):
+            bend = (pin_tip[0], pin_tip[1] + f[1] * a)
+            for hdir in ((1.0, 0.0), (-1.0, 0.0)):
+                for length in (60.0, 80.0, 50.0, 100.0):
+                    if length <= a:
+                        continue
+                    end = (bend[0] + hdir[0] * length, bend[1])
+                    pts = _al_compress([pin_tip, bend, end])
+                    box = textmetrics.wire_name_box(pts, net_id)
+                    row = textmetrics.wire_name_row(pts, net_id)
+                    if box is None or row is None or not row.horizontal:
+                        continue
+                    (rx0, _ry0), (rx1, _ry1) = row.run
+                    low, high = sorted((float(rx0), float(rx1)))
+                    if box[0] < low - _AL_TOL or box[2] > high + _AL_TOL:
+                        continue
+                    out.append((pts, (float(end[0]), float(end[1])), tuple(float(v) for v in box)))
+    return out
+
+
+def _al_place_labels_for_net(ctx, net_id, text_mode, round_idx):
+    keys = _al_net_pin_keys(ctx, net_id)
+    used_boxes = [tuple(l.bbox) for l in ctx.labels if l.net == net_id]
+    for key in keys:
+        tip = ctx.all_pin_tips[key]
+        u = _al_pin_out(ctx, key)
+        cands = _al_label_candidates(net_id, tip, u, text_mode)
+        if not cands:
+            return False, [f"net {net_id}: no label candidate geometry for pin {key}"]
+        offset = min(round_idx, len(cands) - 1)
+        cands = cands[offset:] + cands[:offset]
+        chosen = False
+        last_p = []
+        for pts, (lx, ly), box in cands[:60]:
+            if not _al_on_polyline((lx, ly), pts) or _al_outside(box, ctx.page_box):
+                continue
+            if any(_al_box_gap(box, ub) < 25.0 - _AL_TOL for ub in used_boxes):
+                continue
+            label = _AlLayoutLabel(
+                net=net_id, text=net_id, bbox=box, x=float(lx), y=float(ly),
+                rotation=0.0, part_id=key.partition(".")[0], stub="auto",
+                stub_min=0.0, row_model="anchored", text_mode=text_mode,
+            )
+            lmark, smark = len(ctx.labels), len(ctx.segments)
+            ctx.labels.append(label)
+            ok_s, sp = _al_commit_segments_tx(ctx, net_id, [pts], no_intersect_existing=True)
+            if ok_s and not ctx.text_consistency_problems():
+                used_boxes.append(box)
+                chosen = True
+                break
+            last_p = sp
+            del ctx.segments[smark:]
+            del ctx.labels[lmark:]
+        if not chosen:
+            return False, [f"net {net_id}: no free label stub/anchor for pin {key}: " + "; ".join(last_p[:4])]
+    return True, []
+
+
+def _al_compute_junctions(ctx):
+    pts_set = {}
+    segs = ctx.segments
+    for i, seg in enumerate(segs):
+        for p in seg.points:
+            for j, other in enumerate(segs):
+                if i == j or len(other.points) < 2:
+                    continue
+                if _al_pt_eq(p, other.points[0]) or _al_pt_eq(p, other.points[-1]):
+                    continue
+                if _al_on_polyline(p, other.points):
+                    key = (round(p[0], 6), round(p[1], 6))
+                    pts_set.setdefault(key, key)
+    for _net, x, y in ctx.extra_junctions:
+        key = (round(float(x), 6), round(float(y), 6))
+        pts_set.setdefault(key, key)
+    out = []
+    for key in sorted(pts_set):
+        x, y = key
+        net_name = ""
+        for seg in segs:
+            if _al_on_polyline((x, y), seg.points):
+                net_name = seg.net
+                break
+        out.append(_AlLayoutJunction(net=net_name, x=x, y=y))
+    return out
+
+
+def _al_sanitize_evidence(chk, hard_texts, note_texts):
+    metrics, reasons = {}, {}
+    if chk is not None:
+        for k, v in dict(chk.soft_metrics).items():
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+                continue
+            metrics[str(k)] = float(v)
+        for k, vals in dict(chk.soft_reasons).items():
+            if str(k) not in metrics:
+                continue
+            joined = " | ".join(str(item) for item in vals) if isinstance(vals, (list, tuple)) else str(vals)
+            if joined:
+                reasons[str(k)] = joined
+    return _AlLayoutEvidence(
+        checker=_al_rd.CHECKER_NAME, hard_violations=list(hard_texts), grammar_findings=[],
+        soft_metrics=metrics, soft_reasons=reasons, notes=list(note_texts),
+    )
+
+
+def _al_build_layout(ctx, circuit, presentation, profiles, notes, page_box, keepouts):
+    parts = []
+    for g in sorted(ctx.part_geoms, key=lambda item: item["part_id"]):
+        prof = profiles[g["symbol_ref"]]
+        parts.append(_AlLayoutPart(
+            part_id=g["part_id"], symbol_ref=g["symbol_ref"],
+            symbol_hash=prof.geometry_hash(), x=g["x"], y=g["y"],
+            rotation=g["rotation"], mirror=g["mirror"],
+            reference=g["part_id"], value_visible=g["value_visible"],
+        ))
+    all_notes = list(dict.fromkeys(list(notes) + [
+        "agent-adjusted layout: agent declared part seats and net policies; engine placed guarded flags and copper"
+    ]))
+    layout = _AlLayoutPlan(
+        source=_AlLayoutSource(circuit_sha256=circuit.sha256(), presentation_sha256=presentation.sha256()),
+        route=_AL_ROUTE, route_declared=True, parts=parts, segments=list(ctx.segments),
+        junctions=_al_compute_junctions(ctx), labels=list(ctx.labels),
+        power_symbols=list(ctx.power_symbols), texts=list(ctx.texts), notes=all_notes,
+    )
+    chk = None
+    try:
+        chk = _al_rd.check(layout, circuit, presentation, dict(profiles), page_box=page_box, keepouts=keepouts)
+        hard = [v.render() for v in chk.hard_violations]
+    except Exception as exc:
+        hard = [f"readability.check raised {type(exc).__name__}: {exc}"]
+    layout.evidence = _al_sanitize_evidence(chk, hard, all_notes)
+    return layout, chk
+
+
+def plan_agent_adjusted_layout(
+    proposal: Mapping[str, Any],
+    circuit: CircuitSpec,
+    presentation: PresentationSpec,
+    profiles: Mapping[str, SymbolProfile],
+    *,
+    page_box: tuple[float, float, float, float] | None = None,
+    keepouts: Sequence[tuple[float, float, float, float]] = (),
+    baseline_geometry: Mapping[str, Any] | None = None,
+    search_radius: float = 80.0,
+) -> AgentAdjustedLayoutResult:
+    """Plan a full-circuit agent-adjusted LayoutPlan proven by readability and module_plan.
+
+    Raises AgentAdjustedLayoutError for invalid proposal JSON/schema; geometry,
+    routing and gate refusals return ok=False with a stable refusal_reason.
+    """
+    by_id, rail_mode, cluster_radius, policies = _al_validate_proposal(proposal, circuit, presentation)
+    pb = tuple(float(v) for v in page_box) if page_box is not None else None
+    keeps = tuple(tuple(float(v) for v in k) for k in keepouts)
+    deadline = _al_time.monotonic() + _AL_TIME_BUDGET
+    rail_nets = {net.id for net in circuit.nets if _al_is_rail(net)}
+    net_cls = {net.id: net.cls for net in circuit.nets}
+    last_result = None
+    native_pref = "native" if getattr(presentation, "text_placement", "") == "native-attr" else ""
+
+    t_start = _al_time.monotonic()
+    for round_idx in range(3):
+        if _al_time.monotonic() > deadline:
+            return AgentAdjustedLayoutResult(
+                ok=False, layout=last_result.layout if last_result else None,
+                problems=(last_result.problems if last_result else []) or ["layout time budget exceeded"],
+                adjustments=last_result.adjustments if last_result else [],
+                refusal_reason="time_budget_exceeded",
+            )
+        ctx = _AlContext(circuit, presentation, dict(profiles), pb, keeps, baseline_geometry)
+        ctx.deadline = t_start + _AL_TIME_BUDGET * (round_idx + 1) / 3.0
+        problems, adjustments, extra_notes = _al_place_parts(
+            by_id, circuit, presentation, dict(profiles), ctx, search_radius
+        )
+        if problems:
+            return AgentAdjustedLayoutResult(
+                ok=False, layout=None, problems=problems, adjustments=adjustments,
+                refusal_reason="unsat_placement",
+            )
+        for g in ctx.part_geoms:
+            ctx.texts.extend(_al_layout_texts_for(g))
+        base_notes = list(adjustments) + list(extra_notes)
+
+        rail_failed = False
+        for net_id in sorted(rail_nets):
+            if _al_time.monotonic() > deadline:
+                break
+            keys = _al_net_pin_keys(ctx, net_id)
+            cls = net_cls.get(net_id, "gnd")
+            if rail_mode == "cluster-flags":
+                ok_r, p_r = _al_place_cluster_for_net(ctx, net_id, cls, keys, cluster_radius)
+            else:
+                p_r, ok_r = [], True
+                for key in _al_dense_first(ctx, keys):
+                    ok_f, msg_f = _al_place_flag_for_pin(ctx, net_id, cls, key)
+                    if not ok_f:
+                        ok_r, p_r = False, [msg_f]
+                        break
+            if not ok_r:
+                layout_diag, _ = _al_build_layout(ctx, circuit, presentation, dict(profiles), base_notes, pb, keeps)
+                last_result = AgentAdjustedLayoutResult(
+                    ok=False, layout=layout_diag,
+                    problems=[f"rail {net_id} unroutable: {p}" for p in (p_r or ["flag placement failed"])],
+                    adjustments=adjustments, notes=base_notes, refusal_reason="unroutable_net",
+                )
+                rail_failed = True
+                break
+        if rail_failed:
+            return last_result
+
+        label_net_ids = sorted(
+            net.id for net in circuit.nets
+            if net.id not in rail_nets and policies.get(net.id, "copper") == "label"
+        )
+        text_mode = native_pref if round_idx < 2 else ("native" if native_pref != "native" else "")
+        label_failed = False
+        for net_id in label_net_ids:
+            ok_l, p_l = _al_place_labels_for_net(ctx, net_id, text_mode, round_idx)
+            if not ok_l:
+                layout_diag, _ = _al_build_layout(ctx, circuit, presentation, dict(profiles), base_notes, pb, keeps)
+                last_result = AgentAdjustedLayoutResult(
+                    ok=False, layout=layout_diag, problems=p_l,
+                    adjustments=adjustments, notes=base_notes, refusal_reason="unroutable_net",
+                )
+                label_failed = True
+                break
+        if label_failed:
+            continue
+
+        copper_failed = False
+        copper_nets = [n for n in circuit.nets if n.id not in rail_nets and policies.get(n.id, "copper") == "copper"]
+        def net_span(n):
+            pts = [ctx.all_pin_tips[k] for k in _al_net_pin_keys(ctx, n.id) if k in ctx.all_pin_tips]
+            if not pts:
+                return 0.0
+            return (max(p[0] for p in pts) - min(p[0] for p in pts)) + (max(p[1] for p in pts) - min(p[1] for p in pts))
+        copper_ordered = sorted(copper_nets, key=lambda n: (net_span(n), n.id))
+        if copper_ordered:
+            shift = round_idx % len(copper_ordered)
+            copper_ordered = copper_ordered[shift:] + copper_ordered[:shift]
+        for net in copper_ordered:
+            if _al_time.monotonic() > ctx.deadline:
+                copper_failed = True
+                last_result = AgentAdjustedLayoutResult(
+                    ok=False, layout=None, problems=[f"round {round_idx} copper deadline reached at net {net.id}"],
+                    adjustments=adjustments, notes=base_notes, refusal_reason="unroutable_net",
+                )
+                break
+            net_id = net.id
+            keys = _al_net_pin_keys(ctx, net_id)
+            ok_c, p_c = _al_route_copper_tree(ctx, net_id, keys, seed_offset=round_idx)
+            if not ok_c:
+                layout_diag, _ = _al_build_layout(ctx, circuit, presentation, dict(profiles), base_notes, pb, keeps)
+                last_result = AgentAdjustedLayoutResult(
+                    ok=False, layout=layout_diag, problems=p_c or [f"net {net_id} copper unroutable"],
+                    adjustments=adjustments, notes=base_notes, refusal_reason="unroutable_net",
+                )
+                copper_failed = True
+                break
+
+        if copper_failed:
+            continue
+
+        layout, chk = _al_build_layout(ctx, circuit, presentation, dict(profiles), base_notes, pb, keeps)
+        np_probs = _al_net_name_problems(layout)
+        mp_err = ""
+        plan = None
+        try:
+            plan = _al_module_plan(
+                layout, circuit, presentation, dict(profiles),
+                label_stubs=True, page_box=pb, notes=list(layout.notes),
+            )
+        except _AlDrawPlanError as exc:
+            mp_err = str(exc)
+        except Exception as exc:
+            mp_err = f"{type(exc).__name__}: {exc}"
+        rail_label_leak = ""
+        if plan is not None:
+            leaked = sorted(rail_nets & set(_al_label_wire_nets(plan)))
+            if leaked:
+                rail_label_leak = f"rail net(s) {leaked} appeared on label wires (S-16)"
+        hard_list = [v.render() for v in chk.hard_violations] if chk is not None else list(layout.evidence.hard_violations)
+        if chk is not None and not hard_list and not np_probs and plan is not None and not mp_err and not rail_label_leak:
+            return AgentAdjustedLayoutResult(
+                ok=True, layout=layout, problems=[], adjustments=adjustments,
+                notes=list(layout.notes), refusal_reason="",
+            )
+        all_probs = list(hard_list) + list(np_probs)
+        if mp_err:
+            all_probs.append("module_plan: " + mp_err)
+        if rail_label_leak:
+            all_probs.append(rail_label_leak)
+        if not all_probs:
+            all_probs = ["offline gate did not accept candidate"]
+        reason = "readability_refused" if hard_list else "module_plan_refused"
+        last_result = AgentAdjustedLayoutResult(
+            ok=False, layout=layout, problems=list(dict.fromkeys(all_probs)),
+            adjustments=adjustments, notes=list(layout.notes), refusal_reason=reason,
+        )
+
+    return last_result or AgentAdjustedLayoutResult(
+        ok=False, problems=["planning produced no candidate"], refusal_reason="unroutable_net",
+    )
