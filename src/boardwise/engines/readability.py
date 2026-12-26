@@ -1989,7 +1989,7 @@ def _flag_name_row(
         return None
     up = glyph[3] > symbol.y
     return flag_name_box(
-        glyph, (symbol.x, symbol.y), symbol.net, axis_up=up
+        glyph, (symbol.x, symbol.y), symbol.net, axis_up=up, rotation=symbol.rotation
     )
 
 

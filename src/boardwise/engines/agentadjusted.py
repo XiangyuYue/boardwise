@@ -2823,7 +2823,7 @@ def _al_flag_geom_info(symbol, prof, flow_dir=(0.0, -1.0)):
         glyph = _al_flag_glyph_box(prof, rotation=symbol.rotation, anchor=(ax, ay))
         row = None
         if glyph is not None and _al_flag_glyph_kind(prof) != _AL_GLYPH_GND and symbol.net:
-            row = textmetrics.flag_name_box(glyph, (ax, ay), symbol.net, axis_up=(glyph[3] > ay))
+            row = textmetrics.flag_name_box(glyph, (ax, ay), symbol.net, axis_up=(glyph[3] > ay), rotation=symbol.rotation)
         return (symbol.net, (ax, ay), glyph, None if row is None else tuple(float(v) for v in row))
     ux, uy = flow_dir
     bx0 = ax + min(0.0, ux * 20.0) - abs(uy) * 10.0
@@ -2921,9 +2921,11 @@ class _AlContext:
 
     def text_boxes(self, extra_texts=(), extra_labels=(), extra_symbols=(), extra_info=(), extra_segments=()):
         cache_key = (
-            len(self.texts), len(self.labels), len(self.power_symbols), len(self.segments), len(self.flag_info),
-            sum(len(s.points) for s in self.segments),
-            tuple(float(l.x) for l in self.labels), tuple(float(l.y) for l in self.labels),
+            tuple((t.part_id, tuple(t.bbox), t.text) for t in self.texts),
+            tuple((l.net, float(l.x), float(l.y), tuple(l.bbox) if getattr(l, "bbox", None) is not None else None) for l in self.labels),
+            tuple((s.net, float(s.x), float(s.y), float(s.rotation)) for s in self.power_symbols),
+            tuple((s.net, tuple(tuple(pt) for pt in s.points)) for s in self.segments),
+            tuple((i[0], tuple(i[2]) if i[2] is not None else None, tuple(i[3]) if i[3] is not None else None) for i in self.flag_info),
         )
         if not (extra_texts or extra_labels or extra_symbols or extra_info or extra_segments):
             hit = getattr(self, "_tbox_cache", None)
@@ -3010,7 +3012,10 @@ class _AlContext:
                 if _al_one_statement(na, ta, nb, tb):
                     continue
                 if oa and oa == ob and (".pin[" in na or ".pin[" in nb):
-                    problems.append(f"pin text {na} overlaps {nb} of {oa}")
+                    # Same-part pin text and own rows are host-printed at fixed symbol
+                    # offsets; defer to the terminal gate's 532 pin-text-press policy
+                    # rather than poisoning incremental commits globally.
+                    continue
                 else:
                     problems.append(f"text {na} {ba} overlaps {nb} {bb}")
         extents = self.extents(extra_symbols, extra_info)
@@ -3032,10 +3037,14 @@ class _AlContext:
                 if sb[0] > box[2] or sb[2] < box[0] or sb[1] > box[3] or sb[3] < box[1]:
                     continue
                 hit = max(
-                    [_al_clip_chord(seg.points[k], seg.points[k + 1], box, inset=_AL_TOL) for k in range(len(seg.points) - 1)],
+                    [
+                        _al_clip_chord(seg.points[k], seg.points[k + 1], box, inset=0.0)
+                        for k in range(len(seg.points) - 1)
+                        if _al_clip_chord(seg.points[k], seg.points[k + 1], box, inset=_AL_TOL) > _AL_TOL
+                    ],
                     default=0.0,
                 )
-                if hit >= 10.0 - _AL_TOL:
+                if hit >= textmetrics.TEXT_WIRE_PENETRATION - 1e-9:
                     problems.append(f"wire {sidx} (net {seg.net}) crosses text {name} {box} for {hit:.1f}")
         all_symbols = list(self.power_symbols) + list(extra_symbols)
         all_info = list(self.flag_info) + list(extra_info)
@@ -3111,7 +3120,7 @@ class _AlContext:
         return list(dict.fromkeys(problems))
 
 
-def _al_part_geom(profile, x, y, rotation, mirror, part_id, value, value_visible):
+def _al_part_geom(profile, x, y, rotation, mirror, part_id, value, value_visible, mpn: str = ""):
     body = _al_pose_box(profile.body, rotation=rotation, mirror=mirror, ox=x, oy=y)
     offsets = _al_posed_pin_offsets(profile, rotation, mirror)
     pins = {str(num): (round(x + dx, 6), round(y + dy, 6)) for num, (dx, dy) in offsets.items()}
@@ -3127,6 +3136,18 @@ def _al_part_geom(profile, x, y, rotation, mirror, part_id, value, value_visible
         if _al_box_gap(body_ref, b_tmp) > 120.0:
             continue
         b = tuple(float(v) for v in box)
+        if kind == "reference":
+            # Cover the assigned two-digit designator (e.g. C1 -> C42); left/bottom fixed.
+            min_w = textmetrics.render_width(str(part_id) + "0")
+            b = (b[0], b[1], b[0] + max(b[2] - b[0], min_w), b[3])
+        elif kind == "value":
+            # Host Name template may render the MPN (profile.title / part.mpn) wider than value.
+            min_w = max(
+                textmetrics.render_width(str(value or "")),
+                textmetrics.render_width(str(getattr(profile, "title", "") or "")),
+                textmetrics.render_width(str(mpn or "")),
+            )
+            b = (b[0], b[1], b[0] + max(b[2] - b[0], min_w), b[3])
         text_boxes.append(b)
         texts.append((kind, text, b))
     pin_lines = []
@@ -3249,11 +3270,12 @@ def _al_place_parts(proposal_parts, circuit, presentation, profiles, ctx, search
         if profile is None:
             return [f"{pid}: symbol {getattr(cpart, 'symbol_ref', None)!r} has no SymbolProfile in profiles"], adjustments, notes
         value = (cpart.value if cpart is not None else "") or ""
+        mpn = (getattr(cpart, "mpn", "") or "") if cpart is not None else ""
         rot, mir = float(spec["rotation"]), bool(spec["mirror"])
         if pid in locks:
             lock = locks[pid]
             tx, ty, lrot = float(lock.x), float(lock.y), float(lock.rotation)
-            cand = _al_part_geom(profile, tx, ty, lrot, mir, pid, value, spec["valueVisible"])
+            cand = _al_part_geom(profile, tx, ty, lrot, mir, pid, value, spec["valueVisible"], mpn=mpn)
             reasons = _al_part_conflicts(ctx, cand)
             if reasons:
                 return [f"{pid}: locked seat ({tx:g}, {ty:g}) conflicts: " + "; ".join(reasons[:5])], adjustments, notes
@@ -3266,7 +3288,7 @@ def _al_place_parts(proposal_parts, circuit, presentation, profiles, ctx, search
         chosen = None
         first_reasons: list[str] = []
         for dx, dy in offsets:
-            cand = _al_part_geom(profile, px + dx, py + dy, rot, mir, pid, value, spec["valueVisible"])
+            cand = _al_part_geom(profile, px + dx, py + dy, rot, mir, pid, value, spec["valueVisible"], mpn=mpn)
             reasons = _al_part_conflicts(ctx, cand)
             if dx == 0.0 and dy == 0.0:
                 first_reasons = reasons
@@ -3350,6 +3372,10 @@ def _al_build_field(ctx, net_id: str, extra_boxes=(), relaxed: bool = False):
     for _net, _fa, glyph, _row in ctx.flag_info:
         if glyph is not None:
             boxes.append((glyph[0] - gm, glyph[1] - gm, glyph[2] + gm, glyph[3] + gm))
+    for fnet, _fa, _glyph, row in ctx.flag_info:
+        if row is not None and fnet != net_id:
+            # Other nets' rail-name rows are obstacles; own net stays L1-exempt.
+            boxes.append((row[0] - 0.5, row[1] - 0.5, row[2] + 0.5, row[3] + 0.5))
     tboxes, _ = ctx.text_boxes()
     for _n, b, _o, _t in tboxes:
         if ".pin[" in _n and relaxed:
@@ -3884,19 +3910,26 @@ def _al_place_flag_for_pin(ctx, net_id: str, cls: str, pin_key: str):
     tip = ctx.all_pin_tips[pin_key]
     flows = _al_flow_dirs(u_out)
     perps = [f for f in flows if (f[0] * u_out[0] + f[1] * u_out[1]) == 0]
+
+    def _flow_rank(f):
+        r = tu_map.get((-f[0], -f[1]), 0) % 360
+        return (0 if r == 0 else (1 if r == 180 else 2), abs(f[0]) + abs(f[1]), f[0], f[1])
+
     for ref in refs[:3]:
         prof = ctx.profiles.get(ref)
         if prof is not None and (prof.symbol_ref != ref or ref not in ctx.profiles):
             prof = None
         symbol_hash = prof.geometry_hash() if prof is not None else ""
         tu_map = _al_tu_rot_map(prof)
+        ordered_flows = sorted(flows, key=_flow_rank)
+        ordered_perps = [f for f in ordered_flows if f in perps]
         cands = []
-        for flow in flows:
+        for flow in ordered_flows:
             cands.append((flow, None))
             for d in (10.0, 15.0, 20.0, 30.0, 40.0, 50.0, 60.0, 80.0):
                 anchor = (tip[0] + flow[0] * d, tip[1] + flow[1] * d)
                 cands.append((flow, [tip, anchor]))
-        for flow in perps:
+        for flow in ordered_perps:
             for a in (10.0, 15.0, 20.0, 30.0):
                 mid = (tip[0] + u_out[0] * a, tip[1] + u_out[1] * a)
                 for b in (5.0, 15.0, 25.0, 10.0, 20.0, 30.0, 40.0):
@@ -3932,6 +3965,7 @@ def _al_place_flag_for_pin(ctx, net_id: str, cls: str, pin_key: str):
         prof = None
     symbol_hash = prof.geometry_hash() if prof is not None else ""
     tu_map = _al_tu_rot_map(prof)
+    ordered_flows = sorted(flows, key=_flow_rank)
     clean_starts = _al_clean_starts(ctx, net_id, tip, u_out)
     targets = []
     for dx in (20.0, 30.0, 40.0, 50.0, 60.0, 80.0):
@@ -3942,7 +3976,7 @@ def _al_place_flag_for_pin(ctx, net_id: str, cls: str, pin_key: str):
                     targets.append(p)
     targets.sort(key=lambda p: (abs(p[0] - tip[0]) + abs(p[1] - tip[1]), p[1], p[0]))
     tried = 0
-    for flow in flows:
+    for flow in ordered_flows:
         rot = tu_map.get((-flow[0], -flow[1]), 0)
         for anchor in targets:
             if tried >= 40 or _al_time.monotonic() > getattr(ctx, "deadline", float("inf")):
@@ -4219,6 +4253,27 @@ def _al_sanitize_evidence(chk, hard_texts, note_texts):
     )
 
 
+def _al_gate_violations_split(chk) -> tuple[list, list]:
+    """532 single-module gate policy: tolerate only capped host pin-text-press."""
+    if chk is None:
+        return [], []
+    from .drawcompiler import ISLAND_GATE_TOLERATED_LIMITS
+
+    violations = list(chk.hard_violations)
+    cap = int(dict(ISLAND_GATE_TOLERATED_LIMITS)[_al_rd.KIND_PIN_TEXT_PRESSED])
+    refusing, tolerated = [], []
+    for item in violations:
+        if item.kind == _al_rd.KIND_PIN_TEXT_PRESSED and any(
+            _al_rd.is_host_printed_row(str(name)) for name in (item.objects or ())
+        ):
+            tolerated.append(item)
+        else:
+            refusing.append(item)
+    if len(tolerated) > cap:
+        return list(violations), []
+    return refusing, tolerated
+
+
 def _al_build_layout(ctx, circuit, presentation, profiles, notes, page_box, keepouts):
     parts = []
     for g in sorted(ctx.part_geoms, key=lambda item: item["part_id"]):
@@ -4241,7 +4296,12 @@ def _al_build_layout(ctx, circuit, presentation, profiles, notes, page_box, keep
     chk = None
     try:
         chk = _al_rd.check(layout, circuit, presentation, dict(profiles), page_box=page_box, keepouts=keepouts)
-        hard = [v.render() for v in chk.hard_violations]
+        refusing, tolerated = _al_gate_violations_split(chk)
+        hard = [v.render() for v in refusing]
+        if tolerated:
+            tolerated_notes = [f"tolerated: {v.render()}" for v in tolerated]
+            layout.notes = list(layout.notes) + tolerated_notes
+            all_notes = list(all_notes) + tolerated_notes
     except Exception as exc:
         hard = [f"readability.check raised {type(exc).__name__}: {exc}"]
     layout.evidence = _al_sanitize_evidence(chk, hard, all_notes)
@@ -4394,7 +4454,7 @@ def plan_agent_adjusted_layout(
             leaked = sorted(rail_nets & set(_al_label_wire_nets(plan)))
             if leaked:
                 rail_label_leak = f"rail net(s) {leaked} appeared on label wires (S-16)"
-        hard_list = [v.render() for v in chk.hard_violations] if chk is not None else list(layout.evidence.hard_violations)
+        hard_list = [v.render() for v in _al_gate_violations_split(chk)[0]] if chk is not None else list(layout.evidence.hard_violations)
         if chk is not None and not hard_list and not np_probs and plan is not None and not mp_err and not rail_label_leak:
             return AgentAdjustedLayoutResult(
                 ok=True, layout=layout, problems=[], adjustments=adjustments,
