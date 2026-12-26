@@ -1,0 +1,510 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://boardwise.local/schemas/draw-gen-s1/manifest.schema.json",
+  "title": "双绘评测单题 manifest 合同（G05）",
+  "description": "结构镜像 schema；可执行权威判据见 scripts/dual_draw_ledger.py 的 validate_manifest（含跨字段/审查兼任/三关一致性等条件规则）",
+  "type": "object",
+  "required": [
+    "problem_id",
+    "source_project_id",
+    "split",
+    "ever_used_for_tuning",
+    "experiment_kind",
+    "problem_kind",
+    "prompt_sha256",
+    "a_prompt_sha256",
+    "b_prompt_sha256",
+    "model_config",
+    "budget_limits",
+    "sides",
+    "reviewers"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "problem_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_project_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "derived_from_source_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "split": {
+      "enum": [
+        "dev",
+        "regression",
+        "blind"
+      ]
+    },
+    "ever_used_for_tuning": {
+      "type": "boolean"
+    },
+    "experiment_kind": {
+      "enum": [
+        "e2e_prompt",
+        "same_netlist_replay"
+      ]
+    },
+    "problem_kind": {
+      "enum": [
+        "open_nl",
+        "schematic_repro"
+      ]
+    },
+    "hidden_source_netlist_given_to_both": {
+      "type": "boolean"
+    },
+    "prompt_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{64}$"
+    },
+    "a_prompt_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{64}$"
+    },
+    "b_prompt_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{64}$"
+    },
+    "model_config": {
+      "type": "object",
+      "required": [
+        "provider",
+        "model",
+        "reasoning_effort"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reasoning_effort": {
+          "type": "string",
+          "minLength": 1
+        },
+        "difference_note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "budget_limits": {
+      "type": "object",
+      "required": [
+        "max_steps",
+        "max_minutes"
+      ],
+      "properties": {
+        "max_steps": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "max_minutes": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "additionalProperties": true
+    },
+    "sides": {
+      "type": "object",
+      "required": [
+        "A",
+        "B"
+      ],
+      "properties": {
+        "A": {
+          "type": "object",
+          "required": [
+            "owner_drawing_subagent_id",
+            "used_easyedatool",
+            "saw_b_artifacts",
+            "first_pass"
+          ],
+          "properties": {
+            "owner_drawing_subagent_id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "唯一责任绘图子代理 ID（严禁数组/多人拼接）"
+            },
+            "owner_worktree": {
+              "type": "string",
+              "minLength": 1
+            },
+            "owner_dir": {
+              "type": "string",
+              "minLength": 1
+            },
+            "used_easyedatool": {
+              "const": false
+            },
+            "saw_b_artifacts": {
+              "const": false
+            },
+            "first_pass": {
+              "$ref": "#/$defs/passRecord"
+            },
+            "final": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/passRecord"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "c_review": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "satisfied": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "equivalent": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "missing": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "wrong": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "evidence_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{64}$"
+                }
+              },
+              "required": [
+                "satisfied",
+                "equivalent",
+                "missing",
+                "wrong"
+              ],
+              "additionalProperties": true
+            },
+            "pin_match": {
+              "description": "Protel2/C 逐脚读数：matched/total（兼容 pinExactMatch/pinDeclaredTotal）；无读数填 null 或省略",
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": true
+            },
+            "attribution": {
+              "description": "七桶归因：判⑥真缺操作/⑦实现故障须附 excluded_agent_buckets、minimal_repro_command、receipt_path",
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "primary_bucket": {
+                  "enum": [
+                    "①需求",
+                    "②知识",
+                    "③用法",
+                    "④反馈",
+                    "⑤流程",
+                    "⑥真缺操作",
+                    "⑦实现故障",
+                    "需求",
+                    "知识",
+                    "用法",
+                    "反馈",
+                    "流程",
+                    "真缺操作",
+                    "实现故障"
+                  ]
+                }
+              },
+              "additionalProperties": true
+            },
+            "wall_minutes": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": true
+        },
+        "B": {
+          "type": "object",
+          "required": [
+            "owner_drawing_subagent_id",
+            "used_boardwise_drawing_for_B",
+            "saw_a_artifacts",
+            "first_pass"
+          ],
+          "properties": {
+            "owner_drawing_subagent_id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "唯一责任绘图子代理 ID（严禁数组/多人拼接）"
+            },
+            "owner_worktree": {
+              "type": "string",
+              "minLength": 1
+            },
+            "owner_dir": {
+              "type": "string",
+              "minLength": 1
+            },
+            "used_boardwise_drawing_for_B": {
+              "const": false
+            },
+            "saw_a_artifacts": {
+              "const": false
+            },
+            "first_pass": {
+              "$ref": "#/$defs/passRecord"
+            },
+            "final": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/passRecord"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "c_review": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "satisfied": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "equivalent": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "missing": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "wrong": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "evidence_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{64}$"
+                }
+              },
+              "required": [
+                "satisfied",
+                "equivalent",
+                "missing",
+                "wrong"
+              ],
+              "additionalProperties": true
+            },
+            "pin_match": {
+              "description": "Protel2/C 逐脚读数：matched/total（兼容 pinExactMatch/pinDeclaredTotal）；无读数填 null 或省略",
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": true
+            },
+            "attribution": {
+              "description": "七桶归因：判⑥真缺操作/⑦实现故障须附 excluded_agent_buckets、minimal_repro_command、receipt_path",
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "primary_bucket": {
+                  "enum": [
+                    "①需求",
+                    "②知识",
+                    "③用法",
+                    "④反馈",
+                    "⑤流程",
+                    "⑥真缺操作",
+                    "⑦实现故障",
+                    "需求",
+                    "知识",
+                    "用法",
+                    "反馈",
+                    "流程",
+                    "真缺操作",
+                    "实现故障"
+                  ]
+                }
+              },
+              "additionalProperties": true
+            },
+            "wall_minutes": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "reviewers": {
+      "type": "object",
+      "required": [
+        "critic03_a_id",
+        "critic03_b_id",
+        "c_electrical_id",
+        "d_visual_id"
+      ],
+      "properties": {
+        "critic03_a_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "critic03_b_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "c_electrical_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "d_visual_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": true
+    },
+    "manifest_path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "manifest_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{64}$"
+    }
+  },
+  "$defs": {
+    "passRecord": {
+      "type": "object",
+      "required": [
+        "status",
+        "complete_drawing_bool",
+        "three_gates_passed_bool",
+        "sealed_before_review_bool",
+        "tool_code_changed_during_run_bool",
+        "manual_design_or_drawing_interventions_int"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "completed",
+            "submitted",
+            "accepted",
+            "rejected",
+            "blocked",
+            "failed",
+            "refused",
+            "timeout",
+            "unverified",
+            "pending",
+            "needs_user_decision",
+            "needs_more_evidence"
+          ]
+        },
+        "complete_drawing_bool": {
+          "type": "boolean"
+        },
+        "three_gates_passed_bool": {
+          "type": "boolean"
+        },
+        "sealed_at_utc": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "artifact_sha256_manifest": {
+          "description": "非空 {相对路径: sha256hex} 字典、清单路径字符串或非空数组；空值只给警告但首次独立成图判 false",
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sealed_before_review_bool": {
+          "type": "boolean"
+        },
+        "tool_code_changed_during_run_bool": {
+          "type": "boolean"
+        },
+        "manual_design_or_drawing_interventions_int": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wall_minutes": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "steps_used": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "three_gates_detail": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "expectedNetlistChecked": {
+              "type": "boolean"
+            },
+            "skipped": {
+              "type": "array"
+            },
+            "negative_control_all_failed": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

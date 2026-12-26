@@ -1,0 +1,152 @@
+{
+  "schema_version": "draw-gen-s1-dual-draw/v1",
+  "problem_id": "EX-DEV-ISO-CAN-01",
+  "source_project_id": "github-example-open-can-node-1a2b3c4d",
+  "derived_from_source_id": null,
+  "split": "dev",
+  "ever_used_for_tuning": false,
+  "experiment_kind": "e2e_prompt",
+  "problem_kind": "open_nl",
+  "hidden_source_netlist_given_to_both": false,
+  "prompt_sha256": "8bf96c14baae1991e4926ad8206d14cf138ed1210024e13666d732914a3cbd42",
+  "a_prompt_sha256": "8bf96c14baae1991e4926ad8206d14cf138ed1210024e13666d732914a3cbd42",
+  "b_prompt_sha256": "8bf96c14baae1991e4926ad8206d14cf138ed1210024e13666d732914a3cbd42",
+  "model_config": {
+    "provider": "deepseek",
+    "model": "example-model-id",
+    "reasoning_effort": "high",
+    "difference_note": "模板示例值：正式评测须替换为真实 provider/model/档位；若 A/B 不完全一致须在此逐项披露"
+  },
+  "budget_limits": {
+    "max_steps": 80,
+    "max_minutes": 90
+  },
+  "sides": {
+    "A": {
+      "owner_drawing_subagent_id": "agent-draw-a-isocan01-r00",
+      "owner_worktree": "E:/boardwise/.tmp_s2/EX-DEV-ISO-CAN-01/a",
+      "used_easyedatool": false,
+      "saw_b_artifacts": false,
+      "first_pass": {
+        "status": "submitted",
+        "complete_drawing_bool": true,
+        "three_gates_passed_bool": true,
+        "sealed_at_utc": "2026-12-26T10:30:00Z",
+        "artifact_sha256_manifest": {
+          "design-intent.json": "e298fb028d63561282255d4f661a9a7d409cb8d791a0a1d25727d38e14f05b75",
+          "protel2-netlist.txt": "7efffd8f88648890fdf31b1c4fc748ca31114e004a4df51556e4b433737b3c8c",
+          "render-page1.png": "1df451202e7e6d68d41716d0ad96e630e313b2a1c75f14d1f2c78fbc23a35dc6"
+        },
+        "sealed_before_review_bool": true,
+        "tool_code_changed_during_run_bool": false,
+        "manual_design_or_drawing_interventions_int": 0,
+        "wall_minutes": 32,
+        "steps_used": 48,
+        "three_gates_detail": {
+          "expectedNetlistChecked": true,
+          "skipped": [],
+          "negative_control_all_failed": true
+        }
+      },
+      "final": {
+        "status": "accepted",
+        "complete_drawing_bool": true,
+        "three_gates_passed_bool": true,
+        "sealed_at_utc": "2026-12-26T10:30:00Z",
+        "artifact_sha256_manifest": {
+          "design-intent.json": "e7cf48e542a92a5fdabd6eaf29b237017110f020be322ac63e23f54ef26981e8",
+          "protel2-netlist.txt": "5b56c194d4b08a5f12277ee9456ab79f2319940ce79778b76363890a9936000b",
+          "render-page1.png": "23bae41181c59d3687b845a69d3318a21984acbd1c19e87e584c040949c1190d"
+        },
+        "sealed_before_review_bool": true,
+        "tool_code_changed_during_run_bool": false,
+        "manual_design_or_drawing_interventions_int": 0,
+        "wall_minutes": 45,
+        "steps_used": 48,
+        "three_gates_detail": {
+          "expectedNetlistChecked": true,
+          "skipped": [],
+          "negative_control_all_failed": true
+        }
+      },
+      "c_review": {
+        "satisfied": 9,
+        "equivalent": 1,
+        "missing": 1,
+        "wrong": 0,
+        "evidence_sha256": "518b7543d365930f9e420a4d78e7f559238be599bc8c313cf7dd6238041e99d9"
+      },
+      "pin_match": {
+        "matched": 42,
+        "total": 42,
+        "source": "Protel2-after-reload-vs-frozen-intent"
+      }
+    },
+    "B": {
+      "owner_drawing_subagent_id": "agent-draw-b-isocan01-r00",
+      "owner_worktree": "E:/boardwise/.tmp_s2/EX-DEV-ISO-CAN-01/b",
+      "used_boardwise_drawing_for_B": false,
+      "saw_a_artifacts": false,
+      "first_pass": {
+        "status": "submitted",
+        "complete_drawing_bool": true,
+        "three_gates_passed_bool": true,
+        "sealed_at_utc": "2026-12-26T10:30:00Z",
+        "artifact_sha256_manifest": {
+          "design-intent.json": "a9484a555d83a0764fe2775766c47097c83fdef12bb048b4fb9ad5ff4abf15e6",
+          "protel2-netlist.txt": "2d6a4858d1f37db59ef105e58da8989176bf1018cf8839e760e8731207cf4699",
+          "render-page1.png": "ac1e3d29b7840c32757b2ed4562f2e41e1bb3e31952971216ad25c6db7785f05"
+        },
+        "sealed_before_review_bool": true,
+        "tool_code_changed_during_run_bool": false,
+        "manual_design_or_drawing_interventions_int": 0,
+        "wall_minutes": 30,
+        "steps_used": 48,
+        "three_gates_detail": {
+          "expectedNetlistChecked": true,
+          "skipped": [],
+          "negative_control_all_failed": true
+        }
+      },
+      "final": {
+        "status": "accepted",
+        "complete_drawing_bool": true,
+        "three_gates_passed_bool": true,
+        "sealed_at_utc": "2026-12-26T10:30:00Z",
+        "artifact_sha256_manifest": {
+          "design-intent.json": "15cea826d3b3a9eedf74b8c9dbf3f09c6fcc4825df8c83989e043c64fd010d71",
+          "protel2-netlist.txt": "d7624bee67ad67250affe9cdac3be7fcfa49fa7025f22931dddd1981bcb1efce",
+          "render-page1.png": "487edf01c0af8a9ef78af387d853207d6a214e6b9dd2759ee20737ab8fcb1069"
+        },
+        "sealed_before_review_bool": true,
+        "tool_code_changed_during_run_bool": false,
+        "manual_design_or_drawing_interventions_int": 0,
+        "wall_minutes": 40,
+        "steps_used": 48,
+        "three_gates_detail": {
+          "expectedNetlistChecked": true,
+          "skipped": [],
+          "negative_control_all_failed": true
+        }
+      },
+      "c_review": {
+        "satisfied": 8,
+        "equivalent": 2,
+        "missing": 1,
+        "wrong": 0,
+        "evidence_sha256": "99b9c282b09b30d1b5b1657e8f016bcfa3a3e9f1389efbd3421ce81b3c72090c"
+      },
+      "pin_match": {
+        "matched": 40,
+        "total": 42,
+        "source": "Protel2-after-reload-vs-frozen-intent"
+      }
+    }
+  },
+  "reviewers": {
+    "critic03_a_id": "agent-critic03-a-isocan01",
+    "critic03_b_id": "agent-critic03-b-isocan01",
+    "c_electrical_id": "agent-c-elec-isocan01",
+    "d_visual_id": "agent-d-vis-isocan01"
+  }
+}
