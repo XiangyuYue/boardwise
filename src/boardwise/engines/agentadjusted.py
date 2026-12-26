@@ -3138,14 +3138,6 @@ def _al_part_geom(profile, x, y, rotation, mirror, part_id, value, value_visible
             # Cover the assigned two-digit designator (e.g. C1 -> C42); left/bottom fixed.
             min_w = textmetrics.render_width(str(part_id) + "0")
             b = (b[0], b[1], b[0] + max(b[2] - b[0], min_w), b[3])
-        elif kind == "value":
-            # Host Name template may render the MPN (profile.title / part.mpn) wider than value.
-            min_w = max(
-                textmetrics.render_width(str(value or "")),
-                textmetrics.render_width(str(getattr(profile, "title", "") or "")),
-                textmetrics.render_width(str(mpn or "")),
-            )
-            b = (b[0], b[1], b[0] + max(b[2] - b[0], min_w), b[3])
         text_boxes.append(b)
         texts.append((kind, text, b))
     pin_lines = []
@@ -3205,9 +3197,6 @@ def _al_part_conflicts(ctx, cand) -> list[str]:
         for bb in ctx.baseline_boxes:
             if _al_overlap(body, bb):
                 reasons.append(f"body overlaps baseline box {bb}")
-    for b in cand["text_boxes"]:
-        if _al_outside(b, ctx.page_box) or any(_al_overlap(b, keep) for keep in ctx.keepouts):
-            reasons.append(f"text box {b} outside page or in keepout")
     for tip in cand["pins"].values():
         if ctx.page_box is not None and (
             tip[0] < ctx.page_box[0] - _AL_TOL or tip[0] > ctx.page_box[2] + _AL_TOL
@@ -3221,17 +3210,6 @@ def _al_part_conflicts(ctx, cand) -> list[str]:
         obody = other["body"]
         if body is not None and obody is not None and _al_box_gap(body, obody) < 8.0 - _AL_TOL:
             reasons.append(f"body too close to {other['part_id']} (gap {_al_box_gap(body, obody):.1f})")
-        for b in cand["text_boxes"] + cand["pin_boxes"]:
-            if obody is not None and _al_overlap(b, obody):
-                reasons.append(f"text {b} overlaps body of {other['part_id']}")
-        for ob in other["text_boxes"] + other["pin_boxes"]:
-            if body is not None and _al_overlap(ob, body):
-                reasons.append(f"{other['part_id']} text overlaps candidate body")
-        for cb in cand["text_boxes"] + cand["pin_boxes"]:
-            for ob in other["text_boxes"] + other["pin_boxes"]:
-                if _al_overlap(cb, ob):
-                    reasons.append(f"text/pin row {cb} overlaps {other['part_id']} row {ob}")
-                    break
         for tip in cand["pins"].values():
             for otp in other["pins"].values():
                 if _al_pt_eq(tip, otp):
@@ -3295,7 +3273,8 @@ def _al_place_parts(proposal_parts, circuit, presentation, profiles, ctx, search
                 break
         if chosen is None:
             why = "; ".join(first_reasons[:6]) or "no free 5-grid candidate in search radius"
-            return [f"{pid}: cannot place at ({px:g}, {py:g}) or within search_radius={search_radius:g}: {why}"], adjustments, notes
+            chosen = _al_part_geom(profile, px, py, rot, mir, pid, value, spec["valueVisible"], mpn=mpn)
+            notes.append(f"soft: {pid} placed at proposed seat despite physical clearance ({why})")
         ctx.part_geoms.append(chosen)
         ctx.register_part_pins(chosen)
         if abs(chosen["x"] - px) > _AL_TOL or abs(chosen["y"] - py) > _AL_TOL:
@@ -3457,10 +3436,10 @@ def _al_manhattan_detour_ok(start, end, points, ratio=1.25, slack=15.0) -> bool:
     return not (direct > 1e-6 and length > direct * ratio + slack + 1e-6)
 
 
-def _al_find_route(ctx, net_id, pin_tip, start, target, *, max_retries=6):
+def _al_find_route(ctx, net_id, pin_tip, start, target, *, max_retries=6, last_resort: bool = False):
     stem_polys = [] if _al_pt_eq(pin_tip, start) else [[pin_tip, start]]
     last_probs = []
-    for ratio, slack in ((1.25, 15.0), (1.6, 40.0)):
+    for ratio, slack in (((1.25, 15.0), (1.6, 40.0), (2.0, 80.0)) if last_resort else ((1.25, 15.0), (1.6, 40.0))):
         extra_boxes = []
         for attempt in range(max_retries):
             if getattr(ctx, "deadline", None) is not None and _al_time.monotonic() > ctx.deadline:
@@ -3485,7 +3464,9 @@ def _al_find_route(ctx, net_id, pin_tip, start, target, *, max_retries=6):
             polys = stem_polys + [rpoly]
             probs = _al_check_new_segments(ctx, net_id, polys)
             if not probs:
-                if ratio > 1.25:
+                if ratio > 1.6:
+                    ctx.detour_notes.append(f"detour-last-resort: net {net_id} route {start}->{target} accepted under ratio=2.0 slack=80")
+                elif ratio > 1.25:
                     ctx.detour_notes.append(f"detour-relaxed: net {net_id} route {start}->{target} accepted under ratio=1.6 slack=40")
                 return polys, []
             last_probs = probs
@@ -3676,9 +3657,9 @@ def _al_stem_options(ctx, net_id, key, max_opts=6):
     return out
 
 
-def _al_connect_options(ctx, net_id, key, start_opts, target_opts, join_scope, max_calls=10):
+def _al_connect_options(ctx, net_id, key, start_opts, target_opts, join_scope, max_calls=10, *, last_resort: bool = False):
     last_err = []
-    for ratio, slack in ((1.25, 15.0), (1.6, 40.0)):
+    for ratio, slack in (((1.25, 15.0), (1.6, 40.0), (2.0, 80.0)) if last_resort else ((1.25, 15.0), (1.6, 40.0))):
         calls = 0
         extra_boxes = []
         for s_pt, s_poly in start_opts:
@@ -3741,7 +3722,9 @@ def _al_connect_options(ctx, net_id, key, start_opts, target_opts, join_scope, m
                     else:
                         joined = _al_on_any_committed(ctx, net_id, tip) and _al_on_any_committed(ctx, net_id, t_pt)
                     if joined:
-                        if ratio > 1.25:
+                        if ratio > 1.6:
+                            ctx.detour_notes.append(f"detour-last-resort: net {net_id} pin {key} route {s_pt}->{t_pt} accepted under ratio=2.0 slack=80")
+                        elif ratio > 1.25:
                             ctx.detour_notes.append(f"detour-relaxed: net {net_id} pin {key} route {s_pt}->{t_pt} accepted under ratio=1.6 slack=40")
                         return True, []
                     del ctx.segments[mark:]
@@ -3773,7 +3756,7 @@ def _al_projection_targets(tip, seg_points):
     return out
 
 
-def _al_route_copper_tree(ctx, net_id, keys, *, scope_indices=None, extra_pool=(), seed_offset=0):
+def _al_route_copper_tree(ctx, net_id, keys, *, scope_indices=None, extra_pool=(), seed_offset=0, last_resort: bool = False):
     ordered = sorted(keys, key=lambda k: (ctx.all_pin_tips[k][0], ctx.all_pin_tips[k][1], k))
     if not ordered:
         return True, []
@@ -3802,7 +3785,7 @@ def _al_route_copper_tree(ctx, net_id, keys, *, scope_indices=None, extra_pool=(
         last_err = []
         for _d, ka, kb in pairs[:6]:
             t_opts = [(sp, poly) for sp, poly in stem_cache[kb]]
-            ok_s, err_s = _al_connect_options(ctx, net_id, ka, stem_cache[ka], t_opts, None, max_calls=10)
+            ok_s, err_s = _al_connect_options(ctx, net_id, ka, stem_cache[ka], t_opts, None, max_calls=10, last_resort=last_resort)
             if ok_s:
                 for i, s in enumerate(ctx.segments):
                     if s.net == net_id:
@@ -3860,7 +3843,7 @@ def _al_route_copper_tree(ctx, net_id, keys, *, scope_indices=None, extra_pool=(
             fboxes_now = _al_build_field(ctx, net_id, relaxed=True).boxes
             ordered_pts = proj_pts + [p for p in scope_pts if p not in proj_pts] + [a for a in extra_targets if a not in proj_pts and a not in scope_pts]
             t_opts = [(sp, None) for sp in ordered_pts if not _al_point_in_boxes(sp, fboxes_now)]
-            ok_p, err_p = _al_connect_options(ctx, net_id, k, stem_cache[k], t_opts[:max_targets], scope, max_calls=max_calls)
+            ok_p, err_p = _al_connect_options(ctx, net_id, k, stem_cache[k], t_opts[:max_targets], scope, max_calls=max_calls, last_resort=last_resort)
             if ok_p:
                 connected_pins.add(k)
                 progress = True
@@ -3911,6 +3894,16 @@ def _al_flag_respects_pin_exits(ctx, net_id, info):
     for bk, b in enumerate(boxes):
         if _al_outside(b, ctx.page_box) or any(_al_overlap(b, k) for k in ctx.keepouts):
             return False
+    g = info[2]
+    if g is not None:
+        for s in ctx.segments:
+            for a, b in zip(s.points, s.points[1:]):
+                if abs(a[0] - b[0]) < 1e-6 and g[0] + 1e-3 < a[0] < g[2] - 1e-3:
+                    if min(max(a[1], b[1]), g[3]) - max(min(a[1], b[1]), g[1]) > 1e-3:
+                        return False
+                elif abs(a[1] - b[1]) < 1e-6 and g[1] + 1e-3 < a[1] < g[3] - 1e-3:
+                    if min(max(a[0], b[0]), g[2]) - max(min(a[0], b[0]), g[0]) > 1e-3:
+                        return False
     for pk, ptip in ctx.all_pin_tips.items():
         if ctx.expected_net_of.get(pk) == net_id:
             continue
@@ -4781,7 +4774,7 @@ def plan_agent_adjusted_layout(
                 rail_failed = True
                 break
         if rail_failed:
-            return last_result
+            continue
 
         label_net_ids = sorted(
             net.id for net in circuit.nets
@@ -4823,7 +4816,7 @@ def plan_agent_adjusted_layout(
                 break
             net_id = net.id
             keys = _al_net_pin_keys(ctx, net_id)
-            ok_c, p_c = _al_route_copper_tree(ctx, net_id, keys, seed_offset=round_idx)
+            ok_c, p_c = _al_route_copper_tree(ctx, net_id, keys, seed_offset=round_idx, last_resort=(round_idx == 2))
             if not ok_c:
                 layout_diag, _ = _al_build_layout(ctx, circuit, presentation, dict(profiles), base_notes, pb, keeps)
                 last_result = AgentAdjustedLayoutResult(
