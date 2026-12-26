@@ -1,0 +1,752 @@
+{
+  "batch": "draw-gen-s1-g01",
+  "worktree": "E:/boardwise/.tmp_wt/draw-gen-s1-g01",
+  "branch": "task/draw-gen-s1-g01",
+  "baseSha": "cfd112e920d2ba9ddf78058951fe9c57463c98ac",
+  "readOnlyScopeNote": "Only --version and --help CLI invocations plus read-only file reads; zero gen/lib pull/serve/view writes, zero network, zero bridge.",
+  "binary": {
+    "path": "D:/dsh/pcbclitool-re/tool/easyedatool/bin/easyedatool.exe",
+    "sizeBytes": 36623872,
+    "sha256": "639941244fe28529b194dbd7e31a8bf5833a0bf509c946cf9c29263c06480991",
+    "versionStdout": "easyedatool 0.3.1",
+    "helpTopLevelCommandEntries": 52,
+    "pagesIsSubcommand": false
+  },
+  "helpRuns": {
+    "--help": {
+      "exitCode": 0,
+      "outputSha256": "825ef34eca31995a99248e43c2ab17bc228fc01d22c07c89e7c8d363453453b7",
+      "excerpt": "嘉立创EDA专业版工程离线工具：从设计文件生成工程、自动布线、算铺铜、查铜皮间距（DRC）、核对原理图和 PCB，出效果图、原理图 PDF / 网表 / BOM、生产文件（Gerber、钻孔、贴片坐标）；view 开实时预览窗口\n\nUsage: easyedatool.exe [OPTIONS] <COMMAND>\n\nCommands:\n  route-repair  根据实际断网和挡路铜线局部重布；完整 DRC 验收，只输出副本\n  place-opt     多候选布局优"
+    },
+    "--version": {
+      "exitCode": 0,
+      "outputSha256": "a88ef2324c2ad887e79873bbad64d8316e2bfaf41a047708117dae3aebdb0ca3",
+      "excerpt": "easyedatool 0.3.1\n",
+      "versionLine": "easyedatool 0.3.1"
+    },
+    "gen --help": {
+      "exitCode": 0,
+      "outputSha256": "a8395b2a7d28eb68581b0817768ec282e2dd10c98f4730ef7bc313694eeb4cd1",
+      "excerpt": "从设计文件（TOML / JSON）生成嘉立创EDA专业版工程：原理图、PCB（器件摆放、铺铜、禁布区、丝印、位号）\n\nUsage: easyedatool.exe gen [OPTIONS] --out <OUT> <DESIGN>\n\nArguments:\n  <DESIGN>  设计文件（.toml 或 .json），见 examples/\n\nOptions:\n      --no-drc           改板子的命令和嘉立创旧工程导入跑完不自动查 DRC（gen 也"
+    },
+    "pages --help": {
+      "exitCode": 2,
+      "outputSha256": "456ce202c552bc1579b19c3c4e9cef14c1a525c93c2369a00104370cb5afdd46",
+      "excerpt": "error: unrecognized subcommand 'pages'\n\n  tip: some similar subcommands exist: 'place', 'pads'\n\nUsage: easyedatool.exe [OPTIONS] <COMMAND>\n\nFor more information, try '--help'.\n"
+    },
+    "check --help": {
+      "exitCode": 0,
+      "outputSha256": "80b60d2d823277b933f1d44e2e8a342cbe3abe8781485fe240200ecc3cd1a601",
+      "excerpt": "核对工程：器件重叠 / 出板、原理图没接上的导线、原理图和 PCB 逐脚网络对比（有问题时退出码 1）\n\nUsage: easyedatool.exe check [OPTIONS] <INPUT>\n\nArguments:\n  <INPUT>  .epcb2 文件、.eprj3 工程索引或工程文件夹（原理图在同一工程的 sch 文件夹里）\n\nOptions:\n      --no-drc         改板子的命令和嘉立创旧工程导入跑完不自动查 DRC（gen 也不查原理图"
+    },
+    "erc --help": {
+      "exitCode": 0,
+      "outputSha256": "ffb79be653c3c106c0ac5dbf013e4f4622a78b027119539228f9ee27ed4cfc42",
+      "excerpt": "原理图电气规则检查（ERC）：照嘉立创原理图 DRC 逐条查——引脚悬空、导线没接引脚 / 只接一个引脚、一组导线多个网络名、网络标识和导线名不一致、引脚端点重叠、位号、缺器件 / 封装、引脚和焊盘对不上、多部件、超出图纸、不在格点；规则名、级别、中文说明都照它，--pins 再查引脚类型冲突（有致命错误、错误或警告时退出码 1）\n\nUsage: easyedatool.exe erc [OPTIONS] <INPUT>\n\nArguments:\n  <INPUT>  .epr"
+    },
+    "hookup --help": {
+      "exitCode": 0,
+      "outputSha256": "5079b3f0c2b09b451dce5f9e947967753eaaa44d5fba30e79a4f2c01a5ef63cd",
+      "excerpt": "接法检查：照元件库里芯片的接法规则（按数据手册的参考电路和外部元件表写的）查原理图——两脚之间该有的电感 / 电阻 / 电容和取值、额定电压，该同网的脚，该接地或悬空的脚，几种接法里用的是哪一种；查得出接错脚这类 ERC 查不出来的错（有错误或警告时退出码 1）\n\nUsage: easyedatool.exe hookup [OPTIONS] <INPUT>\n\nArguments:\n  <INPUT>  .eprj3 工程索引、工程文件夹或工程里的 .epcb2\n\nOptio"
+    },
+    "render --help": {
+      "exitCode": 0,
+      "outputSha256": "1f7f60fb4a355c92779b954012b548445e1e316cb29c3ef90e28665b5601f5a3",
+      "excerpt": "出 PNG 效果图\n\nUsage: easyedatool.exe render [OPTIONS] <INPUT>\n\nArguments:\n  <INPUT>  .epcb2 文件、.eprj3 工程索引或工程文件夹；PADS .asc、Altium .PcbDoc 直接读\n\nOptions:\n      --no-drc           改板子的命令和嘉立创旧工程导入跑完不自动查 DRC（gen 也不查原理图 ERC 和接法）\n  -o, --out <OUT>   "
+    },
+    "pdf --help": {
+      "exitCode": 0,
+      "outputSha256": "37e86d234cdf9fbdcda297ddda299e19dda9f35214e4691362dfa97aeeed58ea",
+      "excerpt": "原理图出 PDF：每页一页（矢量），文字嵌入字体子集、能搜索和复制\n\nUsage: easyedatool.exe pdf [OPTIONS] <INPUT>\n\nArguments:\n  <INPUT>  .eprj3 工程索引、工程文件夹或 .epcb2 文件（原理图在同一工程的 sch 文件夹里）\n\nOptions:\n      --no-drc       改板子的命令和嘉立创旧工程导入跑完不自动查 DRC（gen 也不查原理图 ERC 和接法）\n  -o, --out"
+    },
+    "view --help": {
+      "exitCode": 0,
+      "outputSha256": "6ded934a42f1dca5f05212b237d07dc915a3c1283bb884a95130f76c6b612300",
+      "excerpt": "实时预览窗口（viewer/ 里的 Flutter 程序）：PCB 分层图和原理图，工程文件一改就重画；route、pour --write、gen、drc、check、erc 跑的时候，进度、输出、正在布的线、问题点实时显示在窗口里；PCB 一改自动查 DRC、原理图一改自动查 ERC，问题点标在板上和页上。窗口只读文件，不写\n\nUsage: easyedatool.exe view [OPTIONS] <INPUT>\n\nArguments:\n  <INPUT>  工程文件"
+    },
+    "netlist --help": {
+      "exitCode": 0,
+      "outputSha256": "c7c32a324c3bd2f33cc4f378817c4ae5bd7ed7c406054d253c78d05967abbfa6",
+      "excerpt": "原理图网表：Protel 格式（.net，Altium 等大多数 EDA 能导入）或 CSV（每个引脚一行）\n\nUsage: easyedatool.exe netlist [OPTIONS] <INPUT>\n\nArguments:\n  <INPUT>  .eprj3 工程索引、工程文件夹或 .epcb2 文件\n\nOptions:\n      --no-drc           改板子的命令和嘉立创旧工程导入跑完不自动查 DRC（gen 也不查原理图 ERC 和接法）\n  "
+    },
+    "footprint --help": {
+      "exitCode": 0,
+      "outputSha256": "fc2858f018d9eca108a1459dd72dae80fdf1b58b72a1a76edbc187435f3471f9",
+      "excerpt": "画封装：按封装类型和数据手册推荐焊盘图的尺寸（脚数、间距、两排中心距、焊盘、本体）生成焊盘，坐标由工具算；打印量出来的尺寸、焊盘表和设计文件写法，-o 出预览图。也能核对设计文件里的封装\n\nUsage: easyedatool.exe footprint [OPTIONS] <WHAT>\n\nArguments:\n  <WHAT>  标准名（SOIC-8、TSSOP-20、SOT-23-6、SOT-223、LQFP-48、R0805、HDR-2x5-2.54……；list 列出"
+    },
+    "repair --help": {
+      "exitCode": 0,
+      "outputSha256": "bfbceec227154828744f69c0c1d9846053c76340c4a12e6a263b1058bcc90d2e",
+      "excerpt": "修工程文件：换行改回 LF（CRLF 嘉立创读不了，PCB / 原理图打开是空的）、去掉 BOM、补回索引里丢掉的版本号、删掉没写完的空临时文件；先在嘉立创里关掉这个工程\n\nUsage: easyedatool.exe repair [OPTIONS] <INPUT>\n\nArguments:\n  <INPUT>  工程文件夹、.eprj3 工程索引或工程里的任一文件\n\nOptions:\n      --no-drc  改板子的命令和嘉立创旧工程导入跑完不自动查 DRC（gen"
+    },
+    "orcad --help": {
+      "exitCode": 0,
+      "outputSha256": "4a25ae4e3a08a7a377e17c5be6219f57a30431cfba20e2784efbdfc78e2df4df",
+      "excerpt": "导入 OrCAD Capture 原理图（.DSN）：摘要（每页的导线和网络名、器件、电源符号、跨页连接……看读得全不全）、网表 CSV；--out 转成嘉立创EDA工程（只有原理图），读回来和 OrCAD 网表逐脚自检\n\nUsage: easyedatool.exe orcad [OPTIONS] <INPUT>\n\nArguments:\n  <INPUT>  .DSN（或 .OLB 库）\n\nOptions:\n      --json <JSON>        读到的全部内"
+    },
+    "altium --help": {
+      "exitCode": 0,
+      "outputSha256": "0fcbc9f23e88508d70ed1d1bd51a37d96116f9f2deeba752624d2fa0591180e7",
+      "excerpt": "导入 Altium 原理图（.SchDoc，二进制或 ASCII 存的都行）：自己读（不用装 Altium），`--out` 转成嘉立创EDA工程（只有原理图），写完读回来和 Altium 的连接逐脚自检；没名字的网络照 Altium 起名（Net + 位号_脚号，和它的 PCB 一样）\n\nUsage: easyedatool.exe altium [OPTIONS] <INPUT>\n\nArguments:\n  <INPUT>  .SchDoc\n\nOptions:\n     "
+    },
+    "lib --help": {
+      "exitCode": 0,
+      "outputSha256": "164836e9703546e1b2d12b1b189f00a806050fc43569a02ec29b53a67dd3df90",
+      "excerpt": "公司元件库（PartsLib）：找库、列元件、查元件，按数据手册做新件（引脚表排符号、IPC-7351B 算封装、3D），给草稿分料号\n\nUsage: easyedatool.exe lib [OPTIONS] <COMMAND>\n\nCommands:\n  status   连的是哪个库（从哪找到的）、在哪个提交、有没有没提交的改动、比内部仓库领先 / 落后多少、元件数\n  new      新建元件（草稿）：parts/_draft/<型号>/part.toml、符号定义 "
+    },
+    "lib pull --help": {
+      "exitCode": 0,
+      "outputSha256": "aa4c9587fae71dad456c3649396a76d7047d34d8f24d95d9b0a1aa91855cb8b7",
+      "excerpt": "从立创拉元件：按 C 编号取立创库的符号、封装（转成嘉立创专业版，和嘉立创自己库里的一样）、3D 模型（STEP），建草稿 part.toml（厂家、型号、立创编号填好）；库里已有这个编号的不重复拉\n\nUsage: easyedatool.exe lib pull [OPTIONS] [NUMBERS]...\n\nArguments:\n  [NUMBERS]...  立创编号（可以给几个）\n\nOptions:\n      --fresh      重新下载（默认用上次存在 pr"
+    },
+    "lib search --help": {
+      "exitCode": 0,
+      "outputSha256": "d528738df60141906bc7a1d667765bb54817134b63f239d5d0a67e99fcaeceae",
+      "excerpt": "找元件（走索引）：料号、型号、描述、分类、厂家、厂家型号、立创编号里都要有这几个词（不分大小写），再加上给了的条件\n\nUsage: easyedatool.exe lib search [OPTIONS] [WORDS]...\n\nArguments:\n  [WORDS]...  \n\nOptions:\n      --lcsc <LCSC>            立创编号（整个对上）\n      --lib <LIB>              元件库文件夹（只这一次；默认依次"
+    },
+    "lib list --help": {
+      "exitCode": 0,
+      "outputSha256": "117e1bce9540a330e3063ced72813a6e526369a5a95d0eb4c1ce0d5221c56c76",
+      "excerpt": "列出全部元件：料号（草稿没有）、型号、状态、符号、封装、立创编号\n\nUsage: easyedatool.exe lib list [OPTIONS]\n\nOptions:\n      --lib <LIB>  元件库文件夹（只这一次；默认依次看环境变量 EASYEDATOOL_LIB、工程旁边的 easyedatool.toml、本机配置）\n      --no-drc     改板子的命令和嘉立创旧工程导入跑完不自动查 DRC（gen 也不查原理图 ERC 和接法）\n  -"
+    },
+    "lib status --help": {
+      "exitCode": 0,
+      "outputSha256": "0a210c3ed93369926f3419374c832ce45b8430c5d19fa5e4405b230f759f9a60",
+      "excerpt": "连的是哪个库（从哪找到的）、在哪个提交、有没有没提交的改动、比内部仓库领先 / 落后多少、元件数\n\nUsage: easyedatool.exe lib status [OPTIONS]\n\nOptions:\n      --fetch      先 git fetch（要连得上内部仓库），落后多少才是最新的\n      --lib <LIB>  元件库文件夹（只这一次；默认依次看环境变量 EASYEDATOOL_LIB、工程旁边的 easyedatool.toml、本机配置）"
+    },
+    "lib build --help": {
+      "exitCode": 0,
+      "outputSha256": "37669645881fee88cee191cc1a5691edd021d5ff792070c7e1b2aafe71eadf4f",
+      "excerpt": "按定义生成：符号（symbols/<名>.toml + 引脚表 .pins.csv，一个 unit 一个单元），写 symbols/<名>.json，出预览图到 preview/<元件>/\n\nUsage: easyedatool.exe lib build [OPTIONS] [PARTS]...\n\nArguments:\n  [PARTS]...  元件（料号、草稿文件夹名或厂家型号；不给就是全部有定义的）\n\nOptions:\n      --lib <LIB>   元件库文"
+    },
+    "review --help": {
+      "exitCode": 0,
+      "outputSha256": "ffc1bc8c281ec6cdc50211b4387edc879c9ef427736e4a007a1d6dc782cec103",
+      "excerpt": "审核：人在预览窗口里标的「已审」（按器件内容记哈希：值、封装、每个脚的网络变了勾就不算了）和审核意见。AI 每轮开始先看这里和工程里的 .easyedatool/edits.log；改完一条意见用 --answer 回复，人在窗口里确认\n\nUsage: easyedatool.exe review [OPTIONS] <INPUT>\n\nArguments:\n  <INPUT>  工程文件夹、.eprj3 工程索引或 .epcb2 文件\n\nOptions:\n      --an"
+    },
+    "import --help": {
+      "exitCode": 0,
+      "outputSha256": "f073e14421639f64b931563bfe5ea40c8043bb0f6c67e30a985df9039283e3e1",
+      "excerpt": "导入嘉立创专业版 V2/V3 工程（.epro / .epro2 / .epru，PCB 和全部原理图）、PADS 板子（.asc / .pcb）或 Altium .PcbDoc，转成文件夹工程并读回自检；嘉立创导入后自动 DRC\n\nUsage: easyedatool.exe import [OPTIONS] --out <OUT> <INPUT>\n\nArguments:\n  <INPUT>  嘉立创专业版 .epro / .epro2 / .epru；PADS .asc "
+    }
+  },
+  "flagChecksAgainstHelp": [
+    {
+      "command": "(global)",
+      "flag": "--no-drc",
+      "foundInHelp": true
+    },
+    {
+      "command": "(global)",
+      "flag": "--help",
+      "foundInHelp": true
+    },
+    {
+      "command": "(global)",
+      "flag": "--version",
+      "foundInHelp": true
+    },
+    {
+      "command": "gen",
+      "flag": "--no-drc",
+      "foundInHelp": true
+    },
+    {
+      "command": "gen",
+      "flag": "--out",
+      "foundInHelp": true
+    },
+    {
+      "command": "gen",
+      "flag": "--keep-fills",
+      "foundInHelp": true
+    },
+    {
+      "command": "gen",
+      "flag": "--no-pour",
+      "foundInHelp": true
+    },
+    {
+      "command": "gen",
+      "flag": "--schematic-only",
+      "foundInHelp": true
+    },
+    {
+      "command": "gen",
+      "flag": "--layout",
+      "foundInHelp": true
+    },
+    {
+      "command": "check",
+      "flag": "--rules",
+      "foundInHelp": true
+    },
+    {
+      "command": "check",
+      "flag": "--json",
+      "foundInHelp": true
+    },
+    {
+      "command": "erc",
+      "flag": "--rules",
+      "foundInHelp": true
+    },
+    {
+      "command": "erc",
+      "flag": "--pins",
+      "foundInHelp": true
+    },
+    {
+      "command": "erc",
+      "flag": "--top",
+      "foundInHelp": true
+    },
+    {
+      "command": "erc",
+      "flag": "--json",
+      "foundInHelp": true
+    },
+    {
+      "command": "hookup",
+      "flag": "--lib",
+      "foundInHelp": true
+    },
+    {
+      "command": "hookup",
+      "flag": "--json",
+      "foundInHelp": true
+    },
+    {
+      "command": "render",
+      "flag": "-o",
+      "foundInHelp": true
+    },
+    {
+      "command": "render",
+      "flag": "--out",
+      "foundInHelp": true
+    },
+    {
+      "command": "render",
+      "flag": "--view",
+      "foundInHelp": true
+    },
+    {
+      "command": "render",
+      "flag": "--ppmm",
+      "foundInHelp": true
+    },
+    {
+      "command": "render",
+      "flag": "--font",
+      "foundInHelp": true
+    },
+    {
+      "command": "render",
+      "flag": "--page",
+      "foundInHelp": true
+    },
+    {
+      "command": "pdf",
+      "flag": "-o",
+      "foundInHelp": true
+    },
+    {
+      "command": "pdf",
+      "flag": "--out",
+      "foundInHelp": true
+    },
+    {
+      "command": "pdf",
+      "flag": "--font",
+      "foundInHelp": true
+    },
+    {
+      "command": "view",
+      "flag": "--page",
+      "foundInHelp": true
+    },
+    {
+      "command": "view",
+      "flag": "--find",
+      "foundInHelp": true
+    },
+    {
+      "command": "netlist",
+      "flag": "-o",
+      "foundInHelp": true
+    },
+    {
+      "command": "netlist",
+      "flag": "--out",
+      "foundInHelp": true
+    },
+    {
+      "command": "netlist",
+      "flag": "--format",
+      "foundInHelp": true
+    },
+    {
+      "command": "footprint",
+      "flag": "--name",
+      "foundInHelp": true
+    },
+    {
+      "command": "footprint",
+      "flag": "-o",
+      "foundInHelp": true
+    },
+    {
+      "command": "footprint",
+      "flag": "--out",
+      "foundInHelp": true
+    },
+    {
+      "command": "repair",
+      "flag": "--no-drc",
+      "foundInHelp": true
+    },
+    {
+      "command": "orcad",
+      "flag": "--json",
+      "foundInHelp": true
+    },
+    {
+      "command": "orcad",
+      "flag": "--netlist",
+      "foundInHelp": true
+    },
+    {
+      "command": "orcad",
+      "flag": "--out",
+      "foundInHelp": true
+    },
+    {
+      "command": "orcad",
+      "flag": "--name",
+      "foundInHelp": true
+    },
+    {
+      "command": "altium",
+      "flag": "--netlist",
+      "foundInHelp": true
+    },
+    {
+      "command": "altium",
+      "flag": "--out",
+      "foundInHelp": true
+    },
+    {
+      "command": "altium",
+      "flag": "--name",
+      "foundInHelp": true
+    },
+    {
+      "command": "lib",
+      "flag": "--lib",
+      "foundInHelp": true
+    },
+    {
+      "command": "lib pull",
+      "flag": "--fresh",
+      "foundInHelp": true
+    },
+    {
+      "command": "lib pull",
+      "flag": "--lib",
+      "foundInHelp": true
+    },
+    {
+      "command": "lib pull",
+      "flag": "--no-3d",
+      "foundInHelp": true
+    },
+    {
+      "command": "lib pull",
+      "flag": "--preview",
+      "foundInHelp": true
+    },
+    {
+      "command": "lib search",
+      "flag": "--lcsc",
+      "foundInHelp": true
+    },
+    {
+      "command": "lib search",
+      "flag": "--footprint",
+      "foundInHelp": true
+    },
+    {
+      "command": "lib search",
+      "flag": "--pin",
+      "foundInHelp": true
+    },
+    {
+      "command": "lib search",
+      "flag": "--status",
+      "foundInHelp": true
+    },
+    {
+      "command": "lib search",
+      "flag": "--category",
+      "foundInHelp": true
+    },
+    {
+      "command": "lib list",
+      "flag": "--lib",
+      "foundInHelp": true
+    },
+    {
+      "command": "lib status",
+      "flag": "--fetch",
+      "foundInHelp": true
+    },
+    {
+      "command": "lib status",
+      "flag": "--lib",
+      "foundInHelp": true
+    },
+    {
+      "command": "lib build",
+      "flag": "--lib",
+      "foundInHelp": true
+    },
+    {
+      "command": "lib build",
+      "flag": "--no-preview",
+      "foundInHelp": true
+    }
+  ],
+  "flagChecksAllPass": true,
+  "genHasLibFlag": false,
+  "embeddedScriptTests": {
+    "astSyntaxCheckedBlocks": 3,
+    "libInventoryRun": {
+      "status": "pass",
+      "lastLine": "TOTAL parts: 17 with lcsc: 17",
+      "rowCount": 17
+    },
+    "schSummaryRuns": [
+      {
+        "case": "ldo",
+        "flags": {
+          "GND": 3,
+          "VCC_3V3": 1
+        },
+        "visibleNetLabels": {
+          "GND": 1,
+          "VCC_3V3": 1,
+          "VCC_5V": 1
+        }
+      },
+      {
+        "case": "mcu",
+        "flags": {
+          "VCC_3V3": 2,
+          "GND": 8
+        },
+        "visibleNetLabels": {
+          "GND": 3,
+          "VCC_3V3": 3
+        }
+      },
+      {
+        "case": "flyback",
+        "flags": {
+          "SEC_GND": 5,
+          "SEC_12V": 2,
+          "PGND": 5,
+          "HVDC": 3
+        },
+        "visibleNetLabels": {
+          "SEC_12V": 1,
+          "SEC_SW": 2,
+          "LED_K": 2,
+          "COMP": 2,
+          "SW": 3,
+          "GATE": 1,
+          "SRC": 2,
+          "CLAMP_B": 2,
+          "CLAMP": 3,
+          "CS_FILT": 2,
+          "VFB_NF": 1
+        }
+      }
+    ]
+  },
+  "assertionQuoteChecks": [
+    {
+      "id": "A",
+      "type": "已支持",
+      "claim": "gen --schematic-only 只换原理图不动 PCB",
+      "file": "D:\\dsh\\pcbclitool-re\\src\\skill\\SKILL.md",
+      "line": 295,
+      "substr": "只换原理图，PCB 一个字节不动",
+      "matchedLineText": "- **板子布好了，只重画原理图**：`easyedatool gen 设计 --out <工程> --schematic-only`（加 `--layout pages`）。只换原理图，PCB 一个字节不动，器件沿用板子上的 Unique ID 和封装 id；跑完 `check` 要「逐脚差异 0」。用户开着 EDA 的话先请用户关掉这个工程。",
+      "match": true
+    },
+    {
+      "id": "B",
+      "type": "不支持",
+      "claim": "CLI 不存在 pages 子命令",
+      "file": "command: easyedatool pages --help",
+      "line": null,
+      "substr": "unrecognized subcommand 'pages'",
+      "exitCode": 2,
+      "matchedLineText": "error: unrecognized subcommand 'pages'",
+      "match": true
+    },
+    {
+      "id": "C",
+      "type": "不支持",
+      "claim": "TOML 不认识的字段（含臆造 core/ic 写 parts）一律拒绝",
+      "file": "D:\\dsh\\pcbclitool-re\\src\\skill\\references\\design-format.md",
+      "line": 8,
+      "substr": "不认识的字段一律拒绝",
+      "matchedLineText": "**写错字段名会报错**（不认识的字段一律拒绝），照报错改就行。",
+      "match": true
+    },
+    {
+      "id": "D",
+      "type": "已支持",
+      "claim": "支持 [schematic] ground / power 名单声明",
+      "file": "D:\\dsh\\pcbclitool-re\\src\\skill\\references\\design-format.md",
+      "line": 517,
+      "substr": "ground = [\"GND\", \"GND_ISO\"]",
+      "extraLine": 518,
+      "extraSubstr": "power = [\"+3V3\", \"VIN\"]",
+      "matchedLineText": "ground = [\"GND\", \"GND_ISO\"]   # 可选：地网络名单（不给就按名字认）",
+      "match": true
+    },
+    {
+      "id": "E",
+      "type": "不支持",
+      "claim": "工具不支持直接写入设计/布线文件的磁芯绕组参数表",
+      "file": "D:\\dsh\\pcbclitool-re\\src\\skill\\references\\transformers.md",
+      "line": 70,
+      "substr": "也没有可直接写入设计/布线文件的磁芯/绕组参数表",
+      "matchedLineText": "- 完整磁件计算和试制报告作为独立设计资料保存；当前没有`transformer design`命令，也没有可直接写入设计/布线文件的磁芯/绕组参数表，不编造未实现命令或字段。",
+      "match": true
+    },
+    {
+      "id": "F",
+      "type": "不支持",
+      "claim": "不支持外部手改原理图自动被回放保留（外部改过会被照设计文件重写，--forget-sch 不可擅跑）",
+      "file": "D:\\dsh\\pcbclitool-re\\src\\skill\\SKILL.md",
+      "line": 299,
+      "substr": "在外面（嘉立创里？）改过",
+      "extraSubstrSameLine": "layout --forget-sch",
+      "matchedLineText": "- **人在窗口里改过以后接着干**（工程里有 `.easyedatool/edits.log`，设计文件旁边有 `<设计>.layout.toml`）：先读 edits.log 看人改了什么。「原理图第 N 页 …」几行是人拖、转、画的（画法记在布局文件的 [sch] 里，不用管）。有「设计文件：加了禁布区 …」时，人在窗口里画了禁布框（写进了设计文件的 `[[regions]]`）：布线器不读设计文件的禁布区，接着 `route` 之前在规则文件里加一个一样的 `[[keepout]]`（同样的矩形和层）。gen 的输出有「注意：上次生成以后，原理图 … 在外面（嘉立创里？）改过」时，用户在嘉立创里改过那几页，这次生成照设计文件重写、改动没了：告诉用户，问要不要从 git 里找回来对着改设计文件。有「人从窗口跑了 route…」这类行时，人在窗口菜单里跑了改板子的命令（布线、重布某个网络、差分、等长、加粗）：板子以现在的为准，别把它改回去。有「窗口里退回到 … 那一版」一行时，用户把工程、设计文件、布局文件退回了那一版（git 里存成了新的一版）：从退回后的样子接着干，别把退掉的改动又做回去，除非用户说要。「设计文件：…」那几行是人在原理图上改的连接（画线、删线、加标签也算）、值、增删的器件，已经直接改在设计文件里了（`git diff` 设计文件也能看到）：以它为准接着改，别按你原来的打算把它改回去；觉得人改得不对就问用户。设计文件开头写着是脚本生成的（`# Generated by …`，edits.log 里有「注意：设计文件是脚本生成的」）时，先把这些改动搬进生成它的脚本，再重跑脚本，不然改动就冲掉了。再 `gen` 时器件留在人摆的位置、布好的线写回去（输出里有「布局文件 …：照它摆 N 个器件」「布局文件里的走线 N 段、过孔 M 个写回了工程」），新加的器件自动排进空地；别删布局文件（删了就回到自动摆法，人摆的全没了），也别手改它。要挪某个器件：改设计文件里它的 `pcb` / `angle` / `side`（改了的那个以设计文件为准，输出里列在「设计文件改了位置的按设计文件摆」），或者请用户在窗口里挪。人挪过器件后原来连着的线对不上（飞线和 `drc` 的「没连上」会显示）：补线用 `route` 时在规则文件 `[nets]` 写 `keep = [\"*\"]`，留住已布的线、只布没连上的；不写 keep 会把全部走线删了重布。`easyedatool layout <工程>` 看布局文件和工程是否一致。人在窗口里拖过原理图（`layout` 的输出有「原理图：照布局文件里记的画法画」）：再 `gen` 时原理图照人画的画，不再自动排版；你在设计文件里的改动 gen 自己对上去（删掉的器件连线去掉，新器件放进它那一块附近的空地，引脚换了网络就断开、补上标签，网络改名就改标签），输出里「原理图照布局文件里记下的画法画」下面列出改了什么；出现「原理图和设计文件还有 N 处对不上」就是没对完，跑 `check` 看是哪些引脚，告诉用户。新器件放的位置不好看，请用户在窗口里挪；别为了重新排版去跑 `layout --forget-sch`（人画的全没了），要的话先问用户。",
+      "match": true
+    }
+  ],
+  "allAssertionsMatch": true,
+  "citedPathChecks": [
+    {
+      "path": "D:/dsh/pcbclitool-re/tool/easyedatool/bin/easyedatool.exe",
+      "exists": true,
+      "sha256": "639941244fe28529b194dbd7e31a8bf5833a0bf509c946cf9c29263c06480991"
+    },
+    {
+      "path": "D:/dsh/pcbclitool-re/tool/easyedatool/VERSION",
+      "exists": true,
+      "sha256": "5241da1fe90476c38061643e87f5884b420d8e76d2bcc9a40e51cb22dab9ff11"
+    },
+    {
+      "path": "D:/dsh/pcbclitool-re/src/skill/SKILL.md",
+      "exists": true,
+      "sha256": "9630f221d5e3b1e5922db2e1a8c1fbb11784c782b3e2ea2332021a5bd60be2ff"
+    },
+    {
+      "path": "D:/dsh/pcbclitool-re/src/skill/AGENTS.md",
+      "exists": true,
+      "sha256": "fea68f9051f16468cb795255ed2a7a2c297635eb287ca1375590e794a5a0a256"
+    },
+    {
+      "path": "D:/dsh/pcbclitool-re/src/skill/INSTALL.md",
+      "exists": true,
+      "sha256": "32d5067fc11f93905d9cc287cb301a425d5df835bb126560ea1220f3bf81c132"
+    },
+    {
+      "path": "D:/dsh/pcbclitool-re/src/skill/references/design-format.md",
+      "exists": true,
+      "sha256": "23473fa0f017d2784d54c793384ea8173f8f08561c053d11ac27e129f1372e9a"
+    },
+    {
+      "path": "D:/dsh/pcbclitool-re/src/skill/references/commands.md",
+      "exists": true,
+      "sha256": "6ada6a94a12b969ff569683fe8443ac62228fc68972a88ac865bc07293f7dadd"
+    },
+    {
+      "path": "D:/dsh/pcbclitool-re/src/skill/references/eda.md",
+      "exists": true,
+      "sha256": "6b7ceb3510221514c0e6a95bcf19d9a23d448270a7d49b632699cfd52c83f048"
+    },
+    {
+      "path": "D:/dsh/pcbclitool-re/src/skill/references/smps-pfc-llc.md",
+      "exists": true,
+      "sha256": "72dfce5dc80793b09629d49743137e04a341607e8e8054be2da2681fc68137bb"
+    },
+    {
+      "path": "D:/dsh/pcbclitool-re/src/skill/references/transformers.md",
+      "exists": true,
+      "sha256": "cd6d6b6e3cd3e3cae8bbfac27c8827f531e9edf333e2dacd1c0a7454ac821ac5"
+    },
+    {
+      "path": "D:/dsh/pcbclitool-re/src/skill/examples/demo.toml",
+      "exists": true,
+      "sha256": "58daaa2fd8a908320644c6395ec64a7b40166152a4aa9e66ded3aea4b4f08265"
+    },
+    {
+      "path": "D:/dsh/pcbclitool-re/src/skill/examples/easyedatool.toml",
+      "exists": true,
+      "sha256": "9cdd20231471f5c9f46dc212603dc13d5134d520984fd0a5ef821bfb792f7d97"
+    },
+    {
+      "path": "D:/dsh/pcbclitool-re/src/skill/examples/mp157demo.toml",
+      "exists": true,
+      "sha256": "ff8751712db2d338be7b4f698b20ca60cdb88bd66054e78769647f612738da22"
+    },
+    {
+      "path": "D:/dsh/pcbclitool-re/tool/easyedatool/SKILL.md",
+      "exists": true,
+      "sha256": "a5055730b1aec5054a8870fa9b6c753dbbfa3f131d8826b872479989d7b0dc0d"
+    },
+    {
+      "path": "D:/dsh/pcbclitool-re/tool/easyedatool/references/design-format.md",
+      "exists": true,
+      "sha256": "472ef931adc444721e2b11e7923b7057259d330a69f26f6e43c103397e7dc2f8"
+    },
+    {
+      "path": "D:/dsh/pcbclitool-re/tool/easyedatool/examples/lib/parts/C577443/part.toml",
+      "exists": true,
+      "sha256": "1ca530ec09f09d05670b00852e9b68d77f1a77c55d49ff0c1d261bf39b480f3d"
+    },
+    {
+      "path": "E:/boardwise/AGENTS.md",
+      "exists": true,
+      "sha256": "eb42b8f819ed60ec331e27130c749b5886b1e16195964dea9a56bb01ef484545"
+    },
+    {
+      "path": "E:/boardwise/.agents/skills/boardwise-draw/SKILL.md",
+      "exists": true,
+      "sha256": "36925cf66f0842d8c1cd4555dc73b1c8ccf9d1364adab82119b604ae7cccea8e"
+    },
+    {
+      "path": "E:/boardwise/docs/draw-development-process.md",
+      "exists": true,
+      "sha256": "704e5a33f784737205c15710377456eb4fdb3edd4f7053dee6f5612dd330c905"
+    },
+    {
+      "path": "E:/boardwise/docs/verification/ref-calib-1226/REPORT.md",
+      "exists": true,
+      "sha256": "daa473e98d5d5c6d2694ab623eb02addf1c7ced60031ca2c06caaf9115e64796"
+    },
+    {
+      "path": "E:/boardwise/docs/verification/ref-calib-1226/metrics/c2_supplementary_probes.json",
+      "exists": true,
+      "sha256": "dfbe0d73b45d9e4ba4d5373e7030048b056f25e99d910d44b3123974945bc6da"
+    },
+    {
+      "path": "E:/boardwise/.tmp_ref_calib/setup_lib_and_plan.py",
+      "exists": true,
+      "sha256": "74ec1e238b3f3dda432525ca540ee46b1328aa8efd6ccfcd07f5f291f40f91f9"
+    },
+    {
+      "path": "E:/boardwise/.tmp_ref_calib/smoke_ldo2.py",
+      "exists": true,
+      "sha256": "3d0704c2fa349f638d55099c12745675e52902c061b3aeaa7a93dc02a2c7c1c3"
+    },
+    {
+      "path": "E:/boardwise/.tmp_ref_calib/run_supplementary_c2.py",
+      "exists": true,
+      "sha256": "a7cdc855d52c7ed843e34568c8f9042881855415946c4dce918c7b50c638c9c8"
+    },
+    {
+      "path": "E:/boardwise/.tmp_ref_calib/run_supplementary_c2_v3.py",
+      "exists": true,
+      "sha256": "e783deb5da05d1ed64121b856101202ab90f344ab47f5cb8a81256cbedb002b7"
+    },
+    {
+      "path": "E:/boardwise/.tmp_ref_calib/run_supplementary_c2_v4.py",
+      "exists": true,
+      "sha256": "cc5cc5439765f4790dc922b373de70f5e451d4c2b772e4bde60df60aca761d52"
+    },
+    {
+      "path": "E:/boardwise/.tmp_ref_calib/toml/flyback__pages_erc.toml",
+      "exists": true,
+      "sha256": "884b2125ed2777b9c933cca3ad7ef1fff86d94fbaf223304a6590f738c73ebec"
+    },
+    {
+      "path": "E:/boardwise/.tmp_ref_calib/logs/lib_build.txt",
+      "exists": true,
+      "sha256": "6649ad40e45793beded0a17faaf47b18b8feacf02b469dfd44ce8c89caedde3c"
+    },
+    {
+      "path": "E:/boardwise/.tmp_ref_calib/logs/ldo__pages_erc__gen.txt",
+      "exists": true,
+      "sha256": "d0c10de198668a0590db1a32e026f81263d02991c0265ebb8c6ae678d359b640"
+    },
+    {
+      "path": "E:/boardwise/.tmp_ref_calib/logs/flyback__pages_erc__gen.txt",
+      "exists": true,
+      "sha256": "ed344627a1e09458dd035ea028a8a1a4c19dddcf98c474b206652d9c637b8903"
+    },
+    {
+      "path": "E:/boardwise/.tmp_ref_calib/logs/ldo__pages_erc__check.txt",
+      "exists": true,
+      "sha256": "c0184f3d301dcb91442e0bce15eb6d7e6f0fd8f3011edafaf3c8367fda0abb57"
+    },
+    {
+      "path": "E:/boardwise/.tmp_ref_calib/logs/ldo__pages_erc__erc.txt",
+      "exists": true,
+      "sha256": "1e267f7a7558d7943b5e05deb75a2bce4682e0a1f73cb7e01a98965cddb1e10f"
+    },
+    {
+      "path": "E:/boardwise/.tmp_ref_calib/logs/mcu__pages_erc__erc.txt",
+      "exists": true,
+      "sha256": "b9670531ac420e7e93b8bea316478366af20bdee86238911897404424fda04bf"
+    },
+    {
+      "path": "E:/boardwise/.tmp_ref_calib/logs/ldo__pages_erc__render.txt",
+      "exists": true,
+      "sha256": "fe1b82d4c7f8505205bef6914037c2f222820bcc9cf30c2030c632f3db3958f2"
+    },
+    {
+      "path": "E:/boardwise/.tmp_ref_calib/logs/ldo__pages_erc__hookup.txt",
+      "exists": true,
+      "sha256": "ba3119c2c4d413404d514ca4078a2d08c693414f51cd5f3280d8efd424ad42df"
+    },
+    {
+      "path": "E:/boardwise/.tmp_ref_calib/logs/flyback__pages_erc__hookup.txt",
+      "exists": true,
+      "sha256": "a757215f9273bcbaa4a262f3210ee064e883423a713083abcd91d0b902c88b27"
+    },
+    {
+      "path": "E:/boardwise/.tmp_ref_calib/logs/lib_list.txt",
+      "exists": true,
+      "sha256": "7a46e82ad6c876b1d48cc1cf85d2dd3482f5024796707c6c2db38cb8d92d38df"
+    },
+    {
+      "path": "E:/boardwise/.tmp_ref_calib/lib/symbols/749118105.json",
+      "exists": true,
+      "sha256": "46db5fcf141730218c99443274d07538bbe53b2ae52ee24e2b5d4ebf5313b8b8"
+    },
+    {
+      "path": "E:/boardwise/.tmp_ref_calib/lib/symbols/4N60.json",
+      "exists": true,
+      "sha256": "8cb817c24ead2ed5861dbd5c2d8483ab0d0279150859a6e67c8364db870df707"
+    },
+    {
+      "path": "E:/boardwise/.tmp_ref_calib/lib/symbols/220UF_25V-SMT.json",
+      "exists": true,
+      "sha256": "67f04a848392790049992aaf13b419158ed59a4dbb8353d2d6d8f9c94ed38788"
+    },
+    {
+      "path": "E:/boardwise/.tmp_ref_calib/lib/symbols/AMS1117-3.3_C2891839.json",
+      "exists": true,
+      "sha256": "557e1b3d4e18fb754d08274100459d81ca5d5bceed8db0dbb2e82746bc62fc30"
+    }
+  ],
+  "allCitedPathsExist": true
+}
