@@ -3362,24 +3362,13 @@ def _al_build_field(ctx, net_id: str, extra_boxes=(), relaxed: bool = False):
             boxes.extend(tuple(b) for b in avoid.boxes)
         except Exception:
             pass
-    for tip, inner in ctx.pin_lines:
-        vx, vy = inner[0] - tip[0], inner[1] - tip[1]
-        ln = math.hypot(vx, vy)
-        if ln < 4.0:
-            continue
-        ux, uy = vx / ln, vy / ln
-        sx, sy = tip[0] + ux * 2.0, tip[1] + uy * 2.0
-        box = (min(sx, inner[0]), min(sy, inner[1]) - (0.4 if abs(ux) > 0.5 else 0.0), max(sx, inner[0]), max(sy, inner[1]) + (0.4 if abs(ux) > 0.5 else 0.0))
-        if abs(uy) > 0.5:
-            box = (min(sx, inner[0]) - 0.4, min(sy, inner[1]), max(sx, inner[0]) + 0.4, max(sy, inner[1]))
-        boxes.append(box)
     boxes.extend(tuple(b) for b in extra_boxes)
     blocked = [tip for k, tip in sorted(ctx.all_pin_tips.items()) if ctx.expected_net_of.get(k) != net_id]
     blocked.extend(ctx.baseline_pins)
     for fnet, fa, _g, _r in ctx.flag_info:
         if fnet != net_id:
             blocked.append(fa)
-    edges = []
+    edges = [(t[0], t[1], inn[0], inn[1]) for t, inn in ctx.pin_lines]
     for seg in ctx.segments:
         if seg.net != net_id:
             for a, b in zip(seg.points, seg.points[1:]):
@@ -3674,74 +3663,71 @@ def _al_stem_options(ctx, net_id, key, max_opts=6):
 def _al_connect_options(ctx, net_id, key, start_opts, target_opts, join_scope, max_calls=10):
     calls = 0
     last_err = []
-    pairs_order = []
-    for diag in range(len(start_opts) + len(target_opts) - 1):
-        for si in range(len(start_opts)):
-            ti = diag - si
-            if 0 <= ti < len(target_opts):
-                pairs_order.append((si, ti))
-    for si, ti in pairs_order:
-        s_pt, s_poly = start_opts[si]
-        t_pt, t_poly = target_opts[ti]
-        if calls >= max_calls or _al_time.monotonic() > getattr(ctx, "deadline", float("inf")):
-            return False, last_err or ["route call budget or deadline reached"]
-        extra_boxes = []
-        for attempt in range(3):
+    extra_boxes = []
+    for s_pt, s_poly in start_opts:
+        for t_pt, t_poly in target_opts:
             if calls >= max_calls or _al_time.monotonic() > getattr(ctx, "deadline", float("inf")):
-                break
-            field = _al_build_field(ctx, net_id, extra_boxes, relaxed=True)
-            if _al_point_in_boxes(s_pt, field.boxes) or _al_point_in_boxes(t_pt, field.boxes):
-                last_err = ["start or target inside routing obstacle box"]
-                break
-            calls += 1
-            cb = ctx.page_box
-            try:
-                r = _al_ac.route_orthogonal(s_pt, t_pt, field, grid=5.0, bounds=cb)
-            except Exception as exc:
-                r = None
-                last_err = [f"route_orthogonal error {exc}"]
-            if not r:
-                last_err = [f"route_orthogonal no path {s_pt}->{t_pt}"]
-                continue
-            rpoly = _al_compress([s_pt, *r, t_pt])
-            polys = []
-            for cand in (s_poly, rpoly, t_poly):
-                if cand is None:
+                return False, last_err or ["route call budget or deadline reached"]
+            for attempt in range(4):
+                if calls >= max_calls or _al_time.monotonic() > getattr(ctx, "deadline", float("inf")):
+                    break
+                field = _al_build_field(ctx, net_id, extra_boxes, relaxed=True)
+                if _al_point_in_boxes(s_pt, field.boxes) or _al_point_in_boxes(t_pt, field.boxes):
+                    last_err = ["start or target inside routing obstacle box"]
+                    break
+                calls += 1
+                cb = _al_corridor(s_pt, t_pt, ctx.page_box, 120.0 + 80.0 * attempt)
+                try:
+                    r = _al_ac.route_orthogonal(s_pt, t_pt, field, grid=5.0, bounds=cb)
+                except Exception as exc:
+                    r = None
+                    last_err = [f"route_orthogonal error {exc}"]
+                if not r:
+                    last_err = [f"route_orthogonal no path {s_pt}->{t_pt}"]
                     continue
-                cp = _al_compress(cand)
-                if len(cp) < 2:
+                rpoly = _al_compress([s_pt, *r, t_pt])
+                polys = []
+                for cand in (s_poly, rpoly, t_poly):
+                    if cand is None:
+                        continue
+                    cp = _al_compress(cand)
+                    if len(cp) < 2:
+                        continue
+                    if any(s.net == net_id and list(s.points) == cp for s in ctx.segments):
+                        continue
+                    if not any(c == cp for c in polys):
+                        polys.append(cp)
+                if not polys:
+                    last_err = ["degenerate route"]
+                    break
+                mark = len(ctx.segments)
+                ok_all, cerrs = _al_commit_segments_tx(ctx, net_id, polys)
+                if not ok_all:
+                    last_err = cerrs
+                    for s in ctx.segments:
+                        if s.net == net_id:
+                            continue
+                        for a, b in zip(s.points, s.points[1:]):
+                            for pts in polys:
+                                for pa, pb in zip(pts, pts[1:]):
+                                    if _al_seg_intersect(pa, pb, a, b):
+                                        w = (min(a[0], b[0]) - 2.5, min(a[1], b[1]) - 2.5, max(a[0], b[0]) + 2.5, max(a[1], b[1]) + 2.5)
+                                        if w not in extra_boxes:
+                                            extra_boxes.append(w)
                     continue
-                if any(s.net == net_id and list(s.points) == cp for s in ctx.segments):
-                    continue
-                if not any(c == cp for c in polys):
-                    polys.append(cp)
-            if not polys:
-                last_err = ["degenerate route"]
-                break
-            mark = len(ctx.segments)
-            ok_all, cerrs = _al_commit_segments_tx(ctx, net_id, polys)
-            if ok_all:
                 tip = ctx.all_pin_tips[key]
-                joined = True if join_scope is None else _al_tip_reaches_indices(ctx, net_id, tip, join_scope)
-                if join_scope is None:
+                joined = True
+                if join_scope is not None:
+                    joined = _al_tip_reaches_indices(ctx, net_id, tip, join_scope)
+                else:
                     joined = _al_on_any_committed(ctx, net_id, tip) and _al_on_any_committed(ctx, net_id, t_pt)
                 if joined:
                     return True, []
                 del ctx.segments[mark:]
-                last_err = [f"committed route for {key} did not join required copper"]
-                continue
-            last_err = cerrs
-            for s in ctx.segments:
-                if s.net == net_id:
-                    continue
-                for a, b in zip(s.points, s.points[1:]):
-                    for pts in polys:
-                        for pa, pb in zip(pts, pts[1:]):
-                            if _al_seg_intersect(pa, pb, a, b):
-                                w = (min(a[0], b[0]) - 2.5, min(a[1], b[1]) - 2.5, max(a[0], b[0]) + 2.5, max(a[1], b[1]) + 2.5)
-                                if w not in extra_boxes:
-                                    extra_boxes.append(w)
+                last_err = [f"committed route for {key} did not connect to required copper"]
     return False, last_err
+
+
 
 
 
