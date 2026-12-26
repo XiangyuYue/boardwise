@@ -1,0 +1,142 @@
+{
+  "r1": {
+    "wire_seg_sum": 1255.0,
+    "soft_wire_length": 1255.0,
+    "nsegs": 47,
+    "nflags": 19,
+    "labels": 0,
+    "hard": 0,
+    "detour": 0,
+    "moved": 0,
+    "tw": 0,
+    "soft_total": 7,
+    "tx": [
+      90.0,
+      2
+    ],
+    "rx": [
+      110.0,
+      2
+    ],
+    "tm": [
+      15.0,
+      0
+    ],
+    "stb": [
+      55.0,
+      1
+    ],
+    "net_L": {
+      "CAN_TX": 70.0,
+      "CANH_PHY": 100.0,
+      "CANL_PHY": 100.0,
+      "CANH": 280.0,
+      "STB_S": 55.0,
+      "CANL": 280.0,
+      "GND2": 50.0,
+      "CAN_TX_BUS": 90.0,
+      "TERM_MID": 15.0,
+      "GND1": 20.0,
+      "CAN_RX": 70.0,
+      "5V_CAN": 15.0,
+      "CAN_RX_BUS": 110.0
+    },
+    "cd": {
+      "J1U1": 130.0,
+      "U1U2": 170.7,
+      "U2L1": 165.0,
+      "L1J2": 255.0,
+      "R1JP": 50.2
+    },
+    "d1_d2_dx": 160.0,
+    "cap_info": {
+      "C1": {
+        "center_to_upin": 63.2,
+        "pin_to_upin_min": 44.7
+      },
+      "C2": {
+        "center_to_upin": 81.4,
+        "pin_to_upin_min": 68.0
+      },
+      "C3": {
+        "center_to_upin": 83.8,
+        "pin_to_upin_min": 65.0
+      },
+      "C4": {
+        "center_to_upin": 94.3,
+        "pin_to_upin_min": 78.1
+      }
+    },
+    "tw_msgs": []
+  },
+  "r2": {
+    "wire_seg_sum": 1250.0,
+    "soft_wire_length": 1250.0,
+    "nsegs": 47,
+    "nflags": 19,
+    "labels": 0,
+    "hard": 0,
+    "detour": 0,
+    "moved": 0,
+    "tw": 0,
+    "soft_total": 7,
+    "tx": [
+      95.0,
+      2
+    ],
+    "rx": [
+      115.0,
+      2
+    ],
+    "tm": [
+      15.0,
+      0
+    ],
+    "stb": [
+      50.0,
+      1
+    ],
+    "net_L": {
+      "CAN_TX": 70.0,
+      "CANH_PHY": 95.0,
+      "CANL_PHY": 95.0,
+      "CANH": 280.0,
+      "STB_S": 50.0,
+      "CANL": 280.0,
+      "GND2": 50.0,
+      "CAN_TX_BUS": 95.0,
+      "TERM_MID": 15.0,
+      "GND1": 20.0,
+      "CAN_RX": 70.0,
+      "5V_CAN": 15.0,
+      "CAN_RX_BUS": 115.0
+    },
+    "cd": {
+      "J1U1": 130.0,
+      "U1U2": 175.6,
+      "U2L1": 160.0,
+      "L1J2": 255.0,
+      "R1JP": 50.2
+    },
+    "d1_d2_dx": 160.0,
+    "cap_info": {
+      "C1": {
+        "center_to_upin": 72.8,
+        "pin_to_upin_min": 53.9
+      },
+      "C2": {
+        "center_to_upin": 89.0,
+        "pin_to_upin_min": 74.3
+      },
+      "C3": {
+        "center_to_upin": 85.4,
+        "pin_to_upin_min": 67.1
+      },
+      "C4": {
+        "center_to_upin": 91.8,
+        "pin_to_upin_min": 75.0
+      }
+    },
+    "tw_msgs": []
+  }
+}
