@@ -215,7 +215,12 @@ def test_fallback_respects_label_boxes_hard_gate():
 
     assert stub is not None, blockers
     _assert_clean_segments(stub, label, built, bodies, pins)
-    row = _name_row_of(stub)
+    # AA3-NATIVE: native 标签打印的是导线 Name 属性行（label.bbox 或 543H-2 重落座框），
+    # 不是中点行；同一 label_boxes 硬闸改对真实打印框衡量（所有断言原样保留）。
+    native_row, _ = drawapply._native_stub_row(
+        label, list(stub), list(label_boxes), PAGE_BOX, built.wires,
+    )
+    row = tuple(native_row) if native_row is not None else tuple(label.bbox)
     assert row is not None
     hard_gap, why = drawapply._row_clearance(row, label_boxes, "centered")
     assert hard_gap >= 0.0, (hard_gap, why, blockers)
@@ -229,3 +234,162 @@ def test_fallback_respects_label_boxes_hard_gate():
     )
     assert stub2 is None
     assert blockers2
+
+
+def _preferred_with_phantom_midpoint_overlap(text_mode: str = "native"):
+    """首选水平候选的中点行撞 label_boxes（导体与 label.bbox 均干净）的场景。"""
+    label = LayoutLabel(
+        net="NATROW", text="NATROW", x=300.0, y=300.0,
+        bbox=(335.0, 265.0, 380.0, 274.5), stub="auto",
+        row_model="centered", text_mode=text_mode, part_id="",
+    )
+    target = drawapply._label_stub_candidates(label)[0]
+    assert target.points[0][1] == target.points[1][1]  # 首选是水平直桩
+    mr = drawapply._stub_name_row(target, label.net, "centered")
+    tip_x = target.points[1][0]
+    left_edge = max(tip_x + 3.0, mr[0] + 2.0)
+    rb = (left_edge, mr[1] + 1.5, mr[2] - 2.0, mr[3] - 1.5)
+    label_boxes = [("RESERVED", rb)]
+    # 前置事实：中点行确实被 label_boxes 压住，但首选导体不穿该框，label.bbox 也不撞。
+    assert drawapply._row_clearance(mr, label_boxes, "centered")[0] < 0.0
+    assert drawapply._run_through_ink(target.points, label_boxes) is None
+    assert drawapply._row_clearance(label.bbox, label_boxes, "centered")[0] >= 0.0
+    return label, target, label_boxes
+
+
+def test_native_label_candidates_are_judged_by_real_printed_row_not_midpoint():
+    label, target, label_boxes = _preferred_with_phantom_midpoint_overlap("native")
+    built = drawapply._Built()
+
+    stub, blockers = drawapply._place_label_stub(
+        label, built, {}, (), label_boxes, PAGE_BOX,
+    )
+
+    assert stub is not None, blockers
+    # 旧中点行口径会因假中点行压 RESERVED 淘汰首选；真实打印框为 label.bbox，干净可用。
+    assert stub == target.points
+    _assert_clean_segments(stub, label, built, bodies={}, pins=())
+    row, _note = drawapply._native_stub_row(
+        label, list(stub), list(label_boxes), PAGE_BOX, built.wires,
+    )
+    expected_box = tuple(label.bbox) if row is None else tuple(row)
+    assert expected_box == tuple(label.bbox)
+    assert len(built.label_stub_rows) == 1
+    assert built.label_stub_rows[0][1] == expected_box
+    assert drawapply._row_clearance(expected_box, label_boxes, "centered")[0] >= 0.0
+
+
+def test_native_hidden_label_ignores_phantom_name_row_overlap():
+    label, target, label_boxes = _preferred_with_phantom_midpoint_overlap("native-hidden")
+    assert drawapply._label_is_hidden(label)
+    built = drawapply._Built()
+
+    stub, blockers = drawapply._place_label_stub(
+        label, built, {}, (), label_boxes, PAGE_BOX,
+    )
+
+    assert stub is not None, blockers
+    assert stub == target.points
+    _assert_clean_segments(stub, label, built, bodies={}, pins=())
+    # 隐藏行根本不打印：take 不往 label_stub_rows / name_carriers 写任何假名行。
+    assert built.label_stub_rows == []
+    assert built.name_carriers == []
+
+
+def test_non_native_label_choice_unchanged():
+    label = LayoutLabel(
+        net="SIG", text="SIG", x=300.0, y=300.0,
+        bbox=(320.0, 296.0, 345.0, 305.5), stub="auto",
+        text_mode="", part_id="U1",
+    )
+    built = drawapply._Built()
+    built.wires.append(drawapply.PlanDrawWire(
+        net="FOREIGN", points=[(360.0, 290.0), (360.0, 330.0)],
+    ))
+    built.label_owner["U1"] = [("the drawn body of U1", (250.0, 270.0, 290.0, 330.0))]
+    built.label_stub_rows.append(
+        ("the horizontal name row of stub X of OTHER", (320.0, 330.0, 360.0, 340.0))
+    )
+    bodies = {"U1": (250.0, 270.0, 290.0, 330.0)}
+    label_boxes = [("the layout label box of net OTHER", (320.0, 315.0, 350.0, 324.5))]
+
+    stub, blockers = drawapply._place_label_stub(
+        label, built, bodies, (), label_boxes, PAGE_BOX,
+    )
+
+    # 改代码前实测固定基准（逐字节相等）。
+    assert stub == ((300.0, 300.0), (310.0, 300.0))
+    assert len(blockers) > 0
+    assert built.label_stub_rows == [
+        ("the horizontal name row of stub X of OTHER", (320.0, 330.0, 360.0, 340.0)),
+        ("the horizontal name row of the right 10 stub of SIG", (305.0, 300.0, 317.31659336823736, 310.0)),
+    ]
+    assert built.name_carriers == [
+        ("SIG", "stub[0]", (305.0, 300.0, 317.31659336823736, 310.0)),
+    ]
+    assert built.notes == []
+
+
+def test_native_stub_fallback_never_prints_on_foreign_wire_or_body():
+    # 场景 A（DEV-03 BZ_EN 几何缩小模型）：导体干净但竖桩重落座全部 _native_stub_row 抛错，
+    # 只剩真实打印框（label.bbox）合法的短桩可落。
+    label_a = _narrow_gap_label("straight")
+    built_a, bodies_a, pins_a = _narrow_gap_scene()
+    label_boxes_a = [("FAR_INK", (400.0, 600.0, 450.0, 615.0))]
+    stub_a, blockers_a = drawapply._place_label_stub(
+        label_a, built_a, bodies_a, pins_a, label_boxes_a, PAGE_BOX,
+    )
+    assert stub_a is not None, blockers_a
+    _assert_clean_segments(stub_a, label_a, built_a, bodies_a, pins_a)
+    row_ink_a = list(label_boxes_a) + [
+        (f"the drawn body of {pid}", body)
+        for pid, body in bodies_a.items()
+    ]
+    try:
+        nr_a, _ = drawapply._native_stub_row(
+            label_a, list(stub_a), row_ink_a, PAGE_BOX, built_a.wires,
+        )
+    except drawapply.DrawPlanError as exc:
+        raise AssertionError(f"chosen stub has no legal native row: {exc}") from exc
+    box_a = tuple(label_a.bbox) if nr_a is None else tuple(nr_a)
+    assert built_a.label_stub_rows[-1][1] == box_a
+    assert drawapply._row_clearance(box_a, label_boxes_a, "centered")[0] >= 0.0
+    assert drawapply._row_cut(box_a, label_a.net, built_a.wires) is None
+    for pid, body in bodies_a.items():
+        assert not (
+            min(box_a[2], body[2]) - max(box_a[0], body[0]) > 0.0
+            and min(box_a[3], body[3]) - max(box_a[1], body[1]) > 0.0
+        ), pid
+    # 与 module_plan 后补短桩导线后再算 543H-2 的结果完全一致。
+    wires_after_a = list(built_a.wires) + [
+        drawapply.PlanDrawWire(net=label_a.net, points=list(stub_a), purpose="name stub")
+    ]
+    nr_after_a, _ = drawapply._native_stub_row(
+        label_a, list(stub_a), row_ink_a, PAGE_BOX, wires_after_a,
+    )
+    assert nr_after_a == (None if nr_a is None else tuple(nr_a))
+
+    # 场景 B：label.bbox 本身压在 label_boxes 里，native 真实框仍必须过 label_boxes 硬闸。
+    label_b = LayoutLabel(
+        net="NB", text="NB", x=400.0, y=300.0,
+        bbox=(380.0, 260.0, 420.0, 269.5), stub="auto",
+        row_model="centered", text_mode="native", part_id="",
+    )
+    built_b = drawapply._Built()
+    label_boxes_b = [("RES_B", (370.0, 252.0, 430.0, 278.0))]
+    assert drawapply._row_clearance(label_b.bbox, label_boxes_b, "centered")[0] < 0.0
+
+    stub_b, blockers_b = drawapply._place_label_stub(
+        label_b, built_b, {}, (), label_boxes_b, PAGE_BOX,
+    )
+    assert stub_b is not None, blockers_b
+    _assert_clean_segments(stub_b, label_b, built_b, bodies={}, pins=())
+    nr_b, _ = drawapply._native_stub_row(
+        label_b, list(stub_b), list(label_boxes_b), PAGE_BOX, built_b.wires,
+    )
+    assert nr_b is not None
+    box_b = tuple(float(v) for v in nr_b)
+    assert built_b.label_stub_rows[-1][1] == box_b
+    assert drawapply._row_clearance(box_b, label_boxes_b, "centered")[0] >= 0.0
+    assert drawapply._row_cut(box_b, label_b.net, built_b.wires) is None
+    assert drawapply._run_through_ink(stub_b, label_boxes_b) is None
