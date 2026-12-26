@@ -22,15 +22,14 @@
 
 ## 跨题型泛化（2026-12-16，岳明确授权）
 
-新增 713A 跨题型基线（`evidence/713a_draw/REPORT.md`）、713B 停止交接（`evidence/713b_draw/REPORT.md`）、713D 有效对照（`evidence/713d_draw/REPORT.md`）、713E 旗墙归属（`evidence/713e_draw/REPORT.md`）、713F 候选停止（`evidence/713f_draw/CANDIDATE-REPORT.md`） 与 [713G 联合座位](713g_parallel_joint_seat.md)。以 LDO、MCU、共地/隔离光耦和反激的匿名化、并联扰动及后续留出拓扑验证通用性；MCU 当前四组合候选族已停止。714A/B 已完成隔离光耦离线分组、独立地旗和 37 项回归。该轮历史下一步原定为转 LDO 新型号或反激分区（现已停止自动泛化扩充，未获岳点名不重启、不扩大已停止的 MCU 距离扫描）。竞品行为逆向只提供可证伪关系，不复制第二套引擎；每批仍只含一个缺口，机器、逐脚和视觉分别验收。
+新增 713A 跨题型基线（`evidence/713a_draw/REPORT.md`）、713B 停止交接（`evidence/713b_draw/REPORT.md`）、713D 有效对照（`evidence/713d_draw/REPORT.md`）、713E 旗墙归属（`evidence/713e_draw/REPORT.md`）、713F 候选停止（`evidence/713f_draw/CANDIDATE-REPORT.md`） 与 [713G 联合座位](713g_parallel_joint_seat.md)。以 LDO、MCU、共地/隔离光耦和反激的匿名化、并联扰动及后续留出拓扑验证通用性；MCU 当前四组合候选族已停止。714A/B 已完成隔离光耦离线分组、独立地旗和 37 项回归。该轮历史下一步原定为转 LDO 新型号或反激分区（现已停止自动泛化扩充，未获岳点名不重启、不扩大已停止的 MCU 距离扫描）。**2026-12-26 岳终裁改判**：上述四题今后**只作回归集**，不再作为陌生泛化路线或证据；现行路线为 Agent 泛化（见「当前缺口与下一小批」与总纲）。竞品行为逆向只提供可证伪关系，不复制第二套引擎；每批仍只含一个缺口，机器、逐脚和视觉分别验收。
 
 ## 当前落点（2026-12-09，P7 未验收）
 
 - test V4 新 P7（`f22507d3d27273da`）已有 95 件 A2 原生页。离线逐脚 68/68、NC 21/21、shorts 0，生产 readability `hard=[]`，保存后按 Unique ID 过滤的原生 Protel2 对账 274 脚/68 网一致并有错网负控；这些只证明机器条件。
 - 独立原生 PNG 复核判布局视觉 **fail**：U101 压字、C101/C113 串联错觉、竖排网名、JP/VR/连接器压脚与 S-22 出线仍在。原生 DRC 303 个 warning 组、native symbol art 未验收。**P7 只留作失败证据，不是交付。**
 - 下一小批不得重复“机器全绿就扩页”：先修原生文字、旗标与出线，逐项消除 `evidence/doorlock-a2-engineered/native-v2/independent-visual.md` 的拒因。`plan.target.pageUuid` 不作页身份；自动改名、离脚标签自动 stub、点表、工程级网表和断点续画按 `docs/pits.md` 54–60 与 `boardwise-draw` §5C 执行。
-
-- **十月反证先于任何新派单**：111–121 的 lint/反激语法与求解器、134/136/137 的标签与布线代价、163/168 的闸门、173/175/178/180 的地族已做过；整页 `0 candidates`、golden 49→47、地旗同形均有原始记录。不得把模板＋约束＋硬闸当具备泛化能力的新方案复活。后续通用工作限于审查、证据、受控局部修复和 reference-replay；新的自动整页任务必须逐案批准，先交新证据再排期。
+- **十月反证先于任何新派单（2026-12-09）**：111–121 的 lint/反激语法与求解器、134/136/137 的标签与布线代价、163/168 的闸门、173/175/178/180 的地族已做过；整页 `0 candidates`、golden `49→47`、地旗同形均有原始记录。不得把模板＋约束＋硬闸当泛化新方案复活；`reference-replay` 仅作回放资产，新路线按 2026-12-26 Agent 泛化裁决与总纲执行，不默认自研编译扩充。
 
 ## 1. 业务边界
 
@@ -92,38 +91,48 @@
 
 ## 当前缺口与下一小批（按优先级）
 
-1. **无污染校准对照实测（丙）已完成实测与 03 独立审查修正**：按长期开发流程总纲 [`docs/draw-development-process.md`](../docs/draw-development-process.md) 执行（全生命周期目标：**初稿生成 C1、修图 C2、审查后的修改 C3** 都要做；通用编译器算法扩充路线已判错）。丙（`ref-calib-1226`）的参考 17 臂、boardwise 辅助链、C2/C3 探针、官方离线 `format validate`、独立尺与 T11「已追平/未达/未证」矩阵，以及 critic-a 盲读与 critic-b 证伪修正均已入库跟踪（证据目录 `docs/verification/ref-calib-1226/`，报告 `REPORT.md`，路径用行内代码）。当前未决项是岳裁定 C1 初稿主路线（R-B / R-C），裁决前不改 `src/` 引擎、不重开 FOC。
-2. **`agent-adjusted` 与 `.eprj3` 两条受守卫主链为执行默认**：局部绘制/修图走 `draw move-propose` → `edit plan --move` → `moveblock` → 授权 `edit preview`/`edit apply` → 保存关闭从磁盘重载 → Protel2 逐脚 + `draw lint` + 原生独立视觉；新建整份多页走 `.eprj3` 离线工程生成手册。画图默认零引擎改动；`draw compile` 仅作辅助首稿草稿，拒图或 `recovery.route="agent-adjusted"` 转主链或如实报受阻，严禁扩自动编译/布局/布线器（例外三步见 `AGENTS.md` §0.3）。
-3. **审查线优先级与历史停止项纪律**：按岳 2026-12-26 裁定，当前**原理图绘制优先**，审查线暂不独立推进新功能批，仅保留服务绘制的协同接点（01 源/脚号/极性核对、02/03 电气与隔离核对、C3 审查后修改链）。历史 [068D](draw_lightweight_068.md) 追平、`wp-*`/`jointcompile` 扩充与 700AO 只作边界证据；新自动整页任务须岳逐案批准并交新证据，不扩大已停止的 MCU 距离扫描。引用本地产物写行内代码路径，不写 Markdown 链接。
+1. **本版缺口与目标：Agent 泛化，先「能画」再「画对」后「画好」**：统一方法来源是总纲 [draw-development-process.md](../docs/draw-development-process.md)（§2–§3、§8）与 [产品边界](../docs/product-boundary.md)。Agent 从自然语言/原理图两类题提取需求、搜资料定器件脚网、组织整图、用现有受守卫工具落图并看原生图纠错，不强迫用户备网表；开放允许等价、关键不明先问、开放题逐脚对冻结意图、指定复现对源。旧「待岳定 R-B/R-C」「2–4 个代表题门槛」「四题当陌生泛化证据」「参考工具作 A 初稿适配器」**全部作废**（R-B 只作 B 独立参照）；四题只回归。丙校准（`ref-calib-1226`）读数与双方宿主三关未验收边界保留在 `docs/verification/ref-calib-1226/REPORT.md`（行内代码路径），不虚称自有白纸能力已通。
+2. **执行底座与白纸边界：`agent-adjusted` 与 `.eprj3` 分工明确，不硬凑编译器**：新建整份/多页工程走 `.eprj3` 离线工程生成路线（[draw.md](../docs/draw.md) Project-file generation route 手册 + `eprj3gen`/`boardwise draw eprj3` 后处理与 Gate 1 + 官方 `format validate` + 宿主重载 Protel2 与原生视觉）；既有图元局部修改、看图纠错、C2/C3 走 `agent-adjusted` 主链（`draw move-propose` → `edit plan --move` → `moveblock` → 授权 `edit preview`/`edit apply` → 保存关闭从磁盘重载 → Protel2 + `draw lint` + 原生视觉），`move` **不能无底稿起图**。`draw compile`（带 `--preflight`）只作单页/受控辅助草稿，拒图或 `recovery.route="agent-adjusted"` 转主链或如实报受阻。画图默认零引擎改动，真工具缺口按 `AGENTS.md` §0.3 与总纲 §2.3 三步单独报批。
+3. **审查线优先级、C2/C3 协同与历史停止项纪律**：原理图绘制优先，审查线暂不独立推进新功能批，只保留 01 源/脚号/极性核对、02/03 电气与隔离核对、C3 审查后修改（先分「图画错忠实度修复」与「源设计变更须岳/设计者确认」，改后重跑原规则并对比 findings）。历史 [068D](draw_lightweight_068.md) 追平、`wp-*`/`jointcompile` 扩充与 700AO 只作边界证据，不扩大已停止的 MCU 距离扫描；FOC 整板重画须前置阶段验收与岳专项批准。
 
 ## 常用命令与证据路径
 
-- 离线编译/检查：`boardwise draw compile --circuit C.json --presentation P.json --profiles LIB.json --page-box ...`；落图后 `boardwise draw lint --page <uuid> --snapshot ...`。
-- 局部改图主链：`agent-adjusted`（`draw move-propose` → `edit plan --move` → 授权 `edit apply` → 保存关闭从磁盘重载 → Protel2 + `draw lint` + 原生视觉）；辅助活页编译链 `profile → boardwise draw preflight → draw compile → draw plan → draw apply → readback → render → draw lint` 仅用于草稿/受控单页编译；写回均需任务书授权并遵守 R1–R3。
-- 局部修改：`draw move-propose`（或 `--layout` 读离线 LayoutPlan）生成工作单，`edit plan --move --work-order` 生成受守卫 ChangePlan，`edit preview` / 经授权 `edit apply`。离线 plan 只读不可执行。
-- 证据：`docs/draw.md` 是现行手册，`docs/draw-agent-assets.md` 是资产盘点，`tasks/TASKMAP.md` 按编号查任务状态，`docs/verification/` 是公开验收读数；`evidence/`、`outputs/`、`.tmp_*` 是本地产物指针，不随分支合并。
+- 手册与资产：操作手册 [draw.md](../docs/draw.md)、资产盘点 [draw-agent-assets.md](../docs/draw-agent-assets.md)、总纲 [draw-development-process.md](../docs/draw-development-process.md)、任务账 `tasks/TASKMAP.md`；公开读数在 `docs/verification/`（引用写行内代码路径，不链本地 `evidence/`/`outputs/`/`.tmp_*`）。
+- 常用入口：`boardwise draw eprj3`（`audit-page`/`sync-flags`/`grid-audit`/`snap-grid`）、`boardwise draw lint`、局部 `agent-adjusted`（`draw move-propose` → `edit plan --move` → `edit preview`/`edit apply`）与 `boardwise lceda`（官方 CLI 通道）；任何 live 写回须任务书逐字授权 V4 `test v4`（或专项隔离工程）并遵守 R1–R3 与 `bridge-real`。
 
 ## 当前待派队列（按优先级）
 
-1. **参考项目校准对照实测（丙）收口与岳裁定 C1 初稿主路线（R-B / R-C）**：参考项目 `easyedatool` 校准批（丙，`ref-calib-1226`）实测与 03 审查修正已完成（见 `docs/verification/ref-calib-1226/REPORT.md`，行内代码路径）。待岳拍板：R-B（参考可选初稿通道 + boardwise 判断核对层；需明确 `.esch2` 内部 T 接与 `CANVAS` 规范化走适配层还是批准最小解析/生成兼容批、S-16/S-20 旗标后处理与闭源边界）还是 R-C（特批窄域非搜索自研构造器挂 `eprj3gen`）；获批后按总纲 Phase 1 立项并做隔离工程宿主重载三关。
-2. **全生命周期后续阶段（待丙收口后岳选定，绘制优先）**：按总纲 Phase 1→3 依次推进初稿闭环（Phase 1）→ 修图与画法快照闭环（Phase 2）→ 审查后的修改闭环（Phase 3）；D3 遗留 `BOOT0_N` 改接 `U1.61` 还是改网名属电路设计决定，待设计者确认，不扩大已停止的 MCU 距离扫描。
-3. **非当前派单项**：审查线独立新功能批（发版、L4、独立审查扩项）、FOC 整板重画、旧自动编译扩充项均**不在当前队列**；未获岳明确点名与授权一律不开工。
+1. **优先级第 1 波（G01 与 G02 待派未开工，可并行）**：丙已收口，沿用参考项目校准（丙 `ref-calib-1226`）的实测证据与双方宿主三关未验收边界（`docs/verification/ref-calib-1226/REPORT.md`，行内代码路径），并行开展 G01 参考 Agent 流程与 G02 本方工具盘点（只读调研、不改引擎；开工仍须岳点名派单授权）。旧「待岳拍板 C1 初稿路线」已终结，自有白纸三关能力尚未证明已通。
+2. **优先级第 2 波（G03 → G04 与 G05 可并行）**：G03 由独立分析子代理独立分析差距并区分流程问题与真工具缺口、主代理复核；随后由主代理统筹 G04 主代理流程，与 G05 独立评测规程并行（负责人/产物/依赖见下表）。
+3. **优先级第 3–4 波及授权后双绘（G06→G07→G08→G09→G10→G11 初稿汇总；每正式题独立双绘 → 陌生题复验）**：G11 只汇总初稿完整工程及分栏验证，不要求完成 C2 修图和 C3 修改后才允许正式双绘；每道正式题在岳点名授权后独立做 A/B 双绘、先封存首稿与失败（首次独立成图率不含人工代做或临题改工具，后续改进另计）。Phase 1 以陌生题独立成图优先，不把后期美化/修图/审查闭环或仅交指标报告当首版目标，也不降低交付三关。**非当前派单项**：审查线独立新功能批（发版、L4、独立审查扩项）、FOC 整板重画、旧自动编译扩充项均不在当前队列，未获岳点名授权一律不开工。
 
-P7 原生回读是未验收历史失败项（布局视觉 **fail**、native symbol art 未验收）：只在岳逐案专项授权时另立专项批处理，不占默认待派第 1 位，也不得写成已验收；拒因与证据见「当前落点（2026-12-09，P7 未验收）」与 `docs/pits.md` 54–60。
+| 批次 | 分工内容 | 依赖 | 负责人（角色） | 产物与完成判据 |
+| --- | --- | --- | --- | --- |
+| G01 | **参考 Agent 流程**：复盘 `easyedatool` `pages` 流程中 Agent 的需求理解、库/资料查询、输入组织（电源/地名单等）、生成与自检/渲染迭代方法（只提炼方法，不搬闭源引擎、不作 A 底稿） | 无（与 G02 并行） | 只读研究子代理 | 参考流程拆解报告（落跟踪的 `docs/verification/<批号>/`，只写通用步骤与边界） |
+| G02 | **本方工具盘点**：按 [draw-agent-assets.md](../docs/draw-agent-assets.md) 核对现有受守卫工具（`.eprj3`/`eprj3gen`/`draw eprj3`、`agent-adjusted`/`moveblock`、辅助 `draw compile`、事实查询、原生渲染/Protel2）能力、真机校准状态与缺口 | 无（与 G01 并行） | 只读盘点子代理 | 工具能力与缺口核对清单（区分代码存在/离线验过/真机已验；汇总由 Integrator 单写资产表） |
+| G03 | **差距分析**：由独立子代理对照 G01/G02 独立分析并列「能画→画对→画好」差距，按总纲 §3.6 分为 Agent 五类（需求/知识/用法/反馈/流程）与工具两类（真缺操作/实现故障） | G01、G02 | 独立分析子代理 + 主代理复核 | 差距清单与优先级（流程改进项 vs 需 §2.3 三步另批的工具缺口候选；本批不改 `src/`） |
+| G04 | **主代理流程**（主代理统筹）：把需求提取/资料确认/01 冻结/整图组织/工具调用/看图自纠错/关键先问/01-02-03 交接写成通用 SOP 与模板（禁背题模板） | G03（与 G05 并行） | 主代理统筹 + 流程起草子代理（SOP/SKILL 由 Integrator 单写） | 主代理作业流程与工作单模板草案 + 正反例，交 Integrator 合入现行 SOP |
+| G05 | **独立评测**：建立源项目分开发/回归/盲测台账（同源衍生不跨集、看过的转回归、四题只回归）、防互喂隔离、A/B 等预算同模型规程、首稿/失败封存、C/D 独审与全题分母指标口径 | G03（与 G04 并行） | 评测规程子代理 | 评测规程、题集与防污染台账模板、指标记录/复算口径（P4 `10/30/5` 仅未达参考，不据此扩投） |
+| G06 | **需求电气**：自然语言/原理图两类题提取需求与电气表、关键不明先问（`needs_user_decision`）、等价选型依据登记、冻结期望电气表 vs 源网表生成 | G04、G05 | 主代理 + 验证子代理 | 需求→`design-intent.json` 电气节与期望 `--expected-nets` 流程（先用开发/合成输入验证） |
+| G07 | **器件脚**：选型与官方库符号匹配、单 C 号/MPN 查 datasheet、封装/脚号/极性核对、真机 `SymbolProfile` 实测（`getAllPins`/`component_pins`）与旋转/mirror 契约校准 | G06 | 器件核对子代理（真机读须授权锁内） | 器件脚网与实测 profile 核对清单（未实测替身标未校准；契约先实测后下发） |
+| G08 | **空白工程**：官方 CLI 建独立 `.eprj3`、实测图幅不默认 A4、避开标题栏禁地、旗标库文档前缀、工程/页 `projectUuid` 身份核对与空白页零残留验证 | G07 | 工程生成子代理 | 可复现空白 `.eprj3` 工程骨架与身份/图幅核对读数（隔离本地目录，容器不入 git） |
+| G09 | **器件连线**：在骨架上按冻结意图落整图器件与功能岛、主链/附件/导线/旗标/标签（`.eprj3` 离线手册 + `eprj3gen`/`draw eprj3`；单页可用受控辅助编译草稿），守 S-12/S-16/S-20/S-21/S-22、5 网格与旗 `Name` 显式坐标 | G08 | 整图绘制主代理 | 「能画」候选（真实可解析、器件/功能/连接不缺大块）+ Gate 1 自审与 `format validate` 0E/0W；离线仅候选，不用 `move` 起图 |
+| G10 | **读回恢复**：部署/写入→保存→关闭并从磁盘重新加载→核 `projectUuid`/页 uuid→Protel2 逐脚对拍与 UniqueId/坐标重编号映射→超时先回读不盲重发、按已回读前缀续 | G09（须逐批真机授权 + `bridge-real`） | 真机执行子代理 | 重载后 Protel2 逐脚报告（含错网负控先红后绿）与恢复记录；做不到重载只记 `saved_unverified`/未验收 |
+| G11 | **真实验证与初稿汇总**：只汇总初稿完整工程及三关分栏验证（自审+重载 Protel2 逐脚+原生 PNG 独立盲读与主代理亲看）；C2 受守卫修图与 C3 审查后修改仅作分栏验证另列，不作正式双绘前置 | G10（真机串行） | 主代理 + 独立 03 critic | 初稿完整工程验收包（`submission.json`/`acceptance.json`/原生 PNG/亲看记录）与分栏三关读数；若另做 C2/C3 再附未涉及项差分/findings 对比证据（非双绘前置） |
+| 双绘实战 | **A/B 公平独立双绘**：同题面等预算、同模型条件（差异披露），A 用 boardwise 现有受守卫工具、B 用 `easyedatool` `pages`；首稿/失败封存→C 电气需求与 D 视觉独审→再对原工程/互比 | G11 初稿汇总（不以 C2/C3 修改闭环为前置）+ 岳点名的题目与预算授权；每道正式题均独立双绘 | A 主代理（整图）、B 参考 Agent（整图，隔离运行）；C、D 各为全新独立 critic | 每题双方首稿与失败先封存（SHA 清单）、C/D 独立判读、对原工程/互比矩阵、首次独立成图率（不含人工代做/临题改工具）与迭代指标（后续改进另计）及对照差距报告 |
+| 陌生题复验 | **留出陌生题复验**：在未污染盲测集（非四题、非开发/回归见过及其同源衍生）复验；可选同网表复测另计分母 | 双绘实战复盘 + 岳批准盲测题集与预算 | 独立评测主代理 + 独立 C/D | 留出盲测报告（全题分母完整成图率/需求覆盖/逐脚/干预/工具改动依赖/耗时/对照差距）与泛化或未达结论 |
+
+- **建议比例与授权边界**：精力建议比例 **40/25/25/10/0** 的完整分类口径交叉引用总纲 [draw-development-process.md](../docs/draw-development-process.md) §2.1（按工作性质划分，**不是生命周期阶段比例**；此处不重复展开），**仅为建议精力分配，不削减任何一项质量与三关标准**。上表是分工规划而非开工授权：每批开工仍须岳点名批准任务书、走 `swarm_task.py claim` 非重叠白名单并 `closeout ok=true`；Worker 不改共享热文件（`AGENTS.md`/`SKILL`/`handoff`/`roadmap`/`TASKMAP` 等由 Integrator 单写）。文档定路线**不授权**开发、新拓扑实测、真机写、发版或 push。
+- P7 原生回读是未验收历史失败项（布局视觉 **fail**、native symbol art 未验收）：只在岳逐案专项授权时另立专项批处理，不占默认待派第 1 位，也不得写成已验收；拒因与证据见「当前落点（2026-12-09，P7 未验收）」与 `docs/pits.md` 54–60。
 
 ## 派单必写清单（本文件 §3/§4 的执行版）
 
-- **对象与复现**：具体电路/网表、页框、输入文件 SHA、现状命令与原始拒因；不写“画得更好看”这类不可证伪目标。
-- **文件域**：只列本批将改的具体文件；共享合同/parser/model/bridge/CLI 走 [shared-platform](shared-platform.md) 集成锁，不夹带。
-- **单缺口**：先写清复用哪个现有工作单/布局/检查/渲染资产，以及为何不足；不改判据、预算或页框来凑过。
-- **机器证据**：列出精确聚焦命令、预期基线、至少两项有效变异（先红、恢复后绿且 SHA 一致）；不以行数或 `ok=True` 代替。
-- **逐脚与视觉**：逐脚核对源网表（含 NC/未提及脚与负控）；独立看 `export.render` 图并逐岛写清“这是什么、怎么接、和网表是否对得上”。缺任一关只能交“未验收/停止”。
-- **交付与停止线**：同一拒因连续两轮无新证据即停止并交接；写清当前 SHA、真实红绿、未做项与下一最小动作，不把未验收写成通过。
+- **对象与单缺口**：写清题面类型（自然语言/原理图）、输入文件与 SHA-256、冻结期望基准、要解决的读图/连接问题与现状真实回执；先写明复用哪个现有工作单/工具资产及为何不足，不写「画得更好看」这类空话，不改判据/预算/页框凑过。
+- **文件域与测试**：只列本批白名单文件（共享合同/parser/bridge/CLI 走 [shared-platform](shared-platform.md) 集成锁）；给精确聚焦命令与至少 2 项有效变异（先红、备份恢复后绿且 SHA 一致；纯文档批按规做反向文本核对并披露，不伪称代码变异）。
+- **逐脚与视觉**：对冻结意图（开放）或源网表（复现）逐脚核（含 NC/未提及脚与负控）+ 保存重载；独立看原生渲染 PNG 逐岛写清「这是什么、怎么接、和期望是否对得上」，主代理亲看。缺任一关只能交「未验收/停止」。
+- **交付与停止线**：同一拒因连续两轮无新证据即停止交接（写明当前 SHA、真实红绿、归因分类、未做项与下一最小动作）；不把未验收、离线候选或工具改动后的结果写成纯现有工具泛化通过。
 
 ## 复用参照（开工前先看）
 
-- 现行手册：`docs/draw.md`（命令面、preflight、三关、Baseline、700AK/AN、joint service groups、offline move、P7 原生回读）。
-- 资产盘点：`docs/draw-agent-assets.md`（工作单、局部操作、数据合同、检查器、证据与缺口）。
-- 长期开发流程与路线总纲：[draw-development-process.md](../docs/draw-development-process.md)（C1/C2/C3 全生命周期、阶段门、三阶段交接、三关与真机重载闭环、反虚报与回收站/git/测试纪律）。
-- 任务账：`tasks/TASKMAP.md`（按编号查状态）；历史原文：`docs/archive/draw-manual-and-index-history-2026-12.md`。
+- 现行手册与资产：[draw.md](../docs/draw.md)（命令/preflight/三关/P7）、[draw-agent-assets.md](../docs/draw-agent-assets.md)（工作单与缺口）、[draw-development-process.md](../docs/draw-development-process.md)（C1/C2/C3、双绘与留出、三关与纪律）；任务账 `tasks/TASKMAP.md`，历史归档见 §4 链接。
 - 本地产物路径（如 `evidence/...`、`outputs/...`）只写行内代码，不写成 Markdown 链接；能复用的公开读数放 `docs/verification/<批号>/`。
