@@ -1,0 +1,565 @@
+{
+  "batch": "LW5-SOFT",
+  "branch": "task/lw5-soft",
+  "worktree": "E:/boardwise/.tmp_wt/lw5_soft",
+  "base_sha": "9dd8743700f5aa83a898411474443d640b41f633",
+  "numstat_agentadjusted": {
+    "insertions": 27,
+    "deletions": 34,
+    "net": -7
+  },
+  "inputs": {
+    "circuit": "E:/boardwise/.tmp_a_side/s2_r1/A/DEV-02/stages/01-intent/circuit.json",
+    "presentation": "E:/boardwise/.tmp_a_side/s2_r1/A/DEV-02/stages/presentation_p3_sp_pinGap.json",
+    "profiles": "E:/boardwise/.tmp_a_side/s2_r1/A/DEV-02/stages/profiles.json",
+    "page_box": [
+      0,
+      0,
+      1170,
+      825
+    ],
+    "search_radius": 80,
+    "keepouts": "cli._draw_title_block_keepout(page_box, {}, [])"
+  },
+  "notes_on_metrics": {
+    "partEq": "独立几何并查集（自写点在线段/正交线段相交判定，不调用 _al_protected_partition）在清理前捕获的 ctx.segments 与清理后 layout.segments 上，对全部 62 个保护锚点（43 pin tips + 19 旗锚点）重建的连通分区相等且无跨网合并（与 LW4 conn_equiv.json 的 partEq 同口径）。",
+    "value_width": "result.layout.texts 中 kind==\"value\" 的 bbox 宽度；Case A 的 L1/R1 按提案 valueVisible=false 不生成 value 文本，故为 null。",
+    "before": "before 统一为同一最终 4 份提案在 git show HEAD 原模块独立加载下的实测，保证同输入 before→after 对比。"
+  },
+  "cases": {
+    "caseA_r2_asis": {
+      "before": {
+        "ok": true,
+        "refusal_reason": "",
+        "wall_s": 5.939,
+        "adjustments_count": 0,
+        "adjustments": [],
+        "moves": [],
+        "text_adj_count": 0,
+        "L1_value_width": null,
+        "R1_value_width": null,
+        "rawSegSum": 1250,
+        "segCount": 47,
+        "collinear_overlap_pairs": 0,
+        "detour_relaxed": 0,
+        "detour_last_resort": 0,
+        "partEq": true,
+        "anchor_count": 62,
+        "uf_cross_net_merges": 0,
+        "L1_J2_out_dist": 255.049
+      },
+      "after": {
+        "ok": true,
+        "refusal_reason": "",
+        "wall_s": 5.773,
+        "adjustments_count": 0,
+        "adjustments": [],
+        "moves": [],
+        "text_adj_count": 0,
+        "L1_value_width": null,
+        "R1_value_width": null,
+        "rawSegSum": 1250,
+        "segCount": 47,
+        "collinear_overlap_pairs": 0,
+        "detour_relaxed": 0,
+        "detour_last_resort": 0,
+        "partEq": true,
+        "anchor_count": 62,
+        "uf_cross_net_merges": 0,
+        "L1_J2_out_dist": 255.049,
+        "value_hidden_parts": [
+          "L1",
+          "R1"
+        ],
+        "seats": {
+          "C1": [
+            235,
+            565
+          ],
+          "C2": [
+            310,
+            565
+          ],
+          "C3": [
+            405,
+            420
+          ],
+          "C4": [
+            480,
+            420
+          ],
+          "D1": [
+            825,
+            430
+          ],
+          "D2": [
+            665,
+            560
+          ],
+          "J1": [
+            170,
+            480
+          ],
+          "J2": [
+            890,
+            490
+          ],
+          "JP1": [
+            760,
+            480
+          ],
+          "L1": [
+            635,
+            495
+          ],
+          "R1": [
+            710,
+            475
+          ],
+          "R2": [
+            550,
+            445
+          ],
+          "U1": [
+            300,
+            480
+          ],
+          "U2": [
+            475,
+            495
+          ]
+        }
+      },
+      "partEqBothTrue": true
+    },
+    "caseB_r2_allvalues": {
+      "before": {
+        "ok": true,
+        "refusal_reason": "",
+        "wall_s": 6.441,
+        "adjustments_count": 1,
+        "adjustments": [
+          "R1: (710, 475) -> (710, 465) because proposed seat conflicted (text (700.0, 460.0, 762.7695916230366, 470.0) overlaps body of JP1)"
+        ],
+        "moves": [
+          {
+            "partId": "R1",
+            "from": [
+              710,
+              475
+            ],
+            "to": [
+              710,
+              465
+            ],
+            "dist": 10
+          }
+        ],
+        "text_adj_count": 1,
+        "L1_value_width": 75.086,
+        "R1_value_width": 62.77,
+        "rawSegSum": 1260,
+        "segCount": 48,
+        "collinear_overlap_pairs": 0,
+        "detour_relaxed": 0,
+        "detour_last_resort": 0,
+        "partEq": true,
+        "anchor_count": 62,
+        "uf_cross_net_merges": 0,
+        "L1_J2_out_dist": 255.049
+      },
+      "after": {
+        "ok": true,
+        "refusal_reason": "",
+        "wall_s": 6.225,
+        "adjustments_count": 0,
+        "adjustments": [],
+        "moves": [],
+        "text_adj_count": 0,
+        "L1_value_width": 17.085,
+        "R1_value_width": 17.878,
+        "rawSegSum": 1250,
+        "segCount": 47,
+        "collinear_overlap_pairs": 0,
+        "detour_relaxed": 0,
+        "detour_last_resort": 0,
+        "partEq": true,
+        "anchor_count": 62,
+        "uf_cross_net_merges": 0,
+        "L1_J2_out_dist": 255.049,
+        "value_hidden_parts": [],
+        "seats": {
+          "C1": [
+            235,
+            565
+          ],
+          "C2": [
+            310,
+            565
+          ],
+          "C3": [
+            405,
+            420
+          ],
+          "C4": [
+            480,
+            420
+          ],
+          "D1": [
+            825,
+            430
+          ],
+          "D2": [
+            665,
+            560
+          ],
+          "J1": [
+            170,
+            480
+          ],
+          "J2": [
+            890,
+            490
+          ],
+          "JP1": [
+            760,
+            480
+          ],
+          "L1": [
+            635,
+            495
+          ],
+          "R1": [
+            710,
+            475
+          ],
+          "R2": [
+            550,
+            445
+          ],
+          "U1": [
+            300,
+            480
+          ],
+          "U2": [
+            475,
+            495
+          ]
+        }
+      },
+      "partEqBothTrue": true
+    },
+    "caseC_r2_tight": {
+      "before": {
+        "ok": true,
+        "refusal_reason": "",
+        "wall_s": 0.569,
+        "adjustments_count": 1,
+        "adjustments": [
+          "R1: (710, 475) -> (720, 470) because proposed seat conflicted (text (700.0, 460.0, 762.7695916230366, 470.0) overlaps body of JP1)"
+        ],
+        "moves": [
+          {
+            "partId": "R1",
+            "from": [
+              710,
+              475
+            ],
+            "to": [
+              720,
+              470
+            ],
+            "dist": 11.18
+          }
+        ],
+        "text_adj_count": 1,
+        "L1_value_width": 75.086,
+        "R1_value_width": 62.77,
+        "rawSegSum": 1220,
+        "segCount": 52,
+        "collinear_overlap_pairs": 0,
+        "detour_relaxed": 0,
+        "detour_last_resort": 0,
+        "partEq": true,
+        "anchor_count": 62,
+        "uf_cross_net_merges": 0,
+        "L1_J2_out_dist": 190
+      },
+      "after": {
+        "ok": true,
+        "refusal_reason": "",
+        "wall_s": 0.703,
+        "adjustments_count": 0,
+        "adjustments": [],
+        "moves": [],
+        "text_adj_count": 0,
+        "L1_value_width": 17.085,
+        "R1_value_width": 17.878,
+        "rawSegSum": 1180,
+        "segCount": 48,
+        "collinear_overlap_pairs": 0,
+        "detour_relaxed": 0,
+        "detour_last_resort": 0,
+        "partEq": true,
+        "anchor_count": 62,
+        "uf_cross_net_merges": 0,
+        "L1_J2_out_dist": 190,
+        "value_hidden_parts": [],
+        "seats": {
+          "C1": [
+            235,
+            565
+          ],
+          "C2": [
+            310,
+            565
+          ],
+          "C3": [
+            405,
+            420
+          ],
+          "C4": [
+            480,
+            420
+          ],
+          "D1": [
+            795,
+            430
+          ],
+          "D2": [
+            665,
+            560
+          ],
+          "J1": [
+            170,
+            480
+          ],
+          "J2": [
+            835,
+            490
+          ],
+          "JP1": [
+            760,
+            485
+          ],
+          "L1": [
+            645,
+            490
+          ],
+          "R1": [
+            710,
+            475
+          ],
+          "R2": [
+            550,
+            445
+          ],
+          "U1": [
+            300,
+            480
+          ],
+          "U2": [
+            475,
+            495
+          ]
+        }
+      },
+      "partEqBothTrue": true
+    },
+    "caseD_r1_old": {
+      "before": {
+        "ok": true,
+        "refusal_reason": "",
+        "wall_s": 3.417,
+        "adjustments_count": 2,
+        "adjustments": [
+          "C2: (310, 535) -> (310, 545) because proposed seat conflicted (C1 text overlaps candidate body)",
+          "U2: (540, 485) -> (555, 485) because proposed seat conflicted (C3 text overlaps candidate body)"
+        ],
+        "moves": [
+          {
+            "partId": "C2",
+            "from": [
+              310,
+              535
+            ],
+            "to": [
+              310,
+              545
+            ],
+            "dist": 10
+          },
+          {
+            "partId": "U2",
+            "from": [
+              540,
+              485
+            ],
+            "to": [
+              555,
+              485
+            ],
+            "dist": 15
+          }
+        ],
+        "text_adj_count": 2,
+        "L1_value_width": 75.086,
+        "R1_value_width": 62.77,
+        "rawSegSum": 1535,
+        "segCount": 53,
+        "collinear_overlap_pairs": 0,
+        "detour_relaxed": 2,
+        "detour_last_resort": 0,
+        "partEq": true,
+        "anchor_count": 62,
+        "uf_cross_net_merges": 0,
+        "L1_J2_out_dist": 190
+      },
+      "after": {
+        "ok": true,
+        "refusal_reason": "",
+        "wall_s": 4.051,
+        "adjustments_count": 0,
+        "adjustments": [],
+        "moves": [],
+        "text_adj_count": 0,
+        "L1_value_width": 17.085,
+        "R1_value_width": 17.878,
+        "rawSegSum": 1540,
+        "segCount": 54,
+        "collinear_overlap_pairs": 0,
+        "detour_relaxed": 1,
+        "detour_last_resort": 0,
+        "partEq": true,
+        "anchor_count": 62,
+        "uf_cross_net_merges": 0,
+        "L1_J2_out_dist": 190,
+        "value_hidden_parts": [],
+        "seats": {
+          "C1": [
+            265,
+            535
+          ],
+          "C2": [
+            310,
+            535
+          ],
+          "C3": [
+            460,
+            470
+          ],
+          "C4": [
+            460,
+            510
+          ],
+          "D1": [
+            860,
+            435
+          ],
+          "D2": [
+            880,
+            555
+          ],
+          "J1": [
+            170,
+            485
+          ],
+          "J2": [
+            920,
+            495
+          ],
+          "JP1": [
+            825,
+            520
+          ],
+          "L1": [
+            730,
+            495
+          ],
+          "R1": [
+            820,
+            480
+          ],
+          "R2": [
+            625,
+            480
+          ],
+          "U1": [
+            330,
+            480
+          ],
+          "U2": [
+            540,
+            485
+          ]
+        }
+      },
+      "partEqBothTrue": true
+    }
+  },
+  "mech_test": {
+    "A_value_width": 17.878,
+    "A_conflicts_with_overlapping_text": [],
+    "A2_pass": true,
+    "B_problems": [],
+    "B_notes": [
+      "soft: R1 placed at proposed seat despite physical clearance (synthetic physical blockage)"
+    ],
+    "B_xy": [
+      710,
+      475
+    ],
+    "B_pass": true,
+    "C_last_resort_ratios": [
+      [
+        1.25,
+        15
+      ],
+      [
+        1.6,
+        40
+      ],
+      [
+        2,
+        80
+      ]
+    ],
+    "C_last_resort_notes": [
+      "detour-last-resort: net N1 route (0, 0)->(100, 0) accepted under ratio=2.0 slack=80"
+    ],
+    "C1_pass": true,
+    "C_normal_ratios": [
+      [
+        1.25,
+        15
+      ],
+      [
+        1.6,
+        40
+      ]
+    ],
+    "C_normal_notes": [
+      "detour-relaxed: net N1 route (0, 0)->(100, 0) accepted under ratio=1.6 slack=40"
+    ],
+    "C2_pass": true,
+    "D_rail_retry_ok": true,
+    "D_flag_calls": 20,
+    "D_pass": true,
+    "all_pass": true
+  },
+  "cli_caseB": {
+    "exit": 0,
+    "sum_ok": true,
+    "outcome": "planned",
+    "exitCode": 0,
+    "reason": "",
+    "wires": 47,
+    "flags": 19,
+    "parts": 14
+  },
+  "doc_claims": {
+    "command": "E:/boardwise/.venv/Scripts/python.exe tools/swarm_task.py run-tests --repo E:/boardwise/.tmp_wt/lw5_soft --mode quick tests/test_doc_claims.py",
+    "summary_line": "121 passed, 2 skipped",
+    "exit": 0
+  }
+}
