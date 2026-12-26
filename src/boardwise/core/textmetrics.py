@@ -496,8 +496,13 @@ TEXT_WIRE_PENETRATION = 10.0
 #: flag prints no name at all). See :func:`flag_name_box`.
 FLAG_NAME_ROW = CANVAS_TEXT_UNITS
 
+#: ``font-size`` the host declares on a horizontally rotated (rot 90/270) rail
+#: flag's name ``<text>`` — measured on V4 ``test v4`` page ``5da158449577bd99``
+#: renders (differs slightly from :data:`RENDER_TEXT_PX`).
+_FLAG_HORIZONTAL_NAME_FONT_PX = 7.006200555911909
 
-def flag_name_box(glyph, anchor, text: str, *, axis_up: bool):
+
+def flag_name_box(glyph, anchor, text: str, *, axis_up: bool, rotation: float | None = None):
     """The box the host draws a **rail flag's name** in — measured, not chosen.
 
     A power flag's name is not a ``LayoutText`` and not a wire's own name: the
@@ -521,9 +526,37 @@ def flag_name_box(glyph, anchor, text: str, *, axis_up: bool):
     ``glyph`` is the box :func:`~boardwise.core.symbolprofile.flag_glyph_box`
     returns (``None`` when the profile states no extent, in which case the row is
     ``None`` as well — a box nobody can measure is not a zero-area one).
+
+    When ``rotation`` is 90 or 270 (mod 360), the host draws the name rotated by
+    ``-90`` in the SVG (vertical on the canvas, ``text-anchor="middle"``, baseline
+    at ``anchor[1]`` for rot 90 and ``anchor[1] - 8`` — the ``tspan dy="8"`` — for
+    rot 270, and ``x = glyph[0]`` / ``x = glyph[2]`` respectively). Measured on V4
+    ``test v4`` page ``5da158449577bd99``'s seven rail flags and cross-checked
+    against ``drawlint.text_boxes_from_render``: the boxes agree within 0.25
+    canvas units (0.0 on all five samples of AA7). ``rotation=None`` (and 0/180)
+    keeps the vertical-flag model above unchanged.
     """
     if glyph is None:
         return None
+    if rotation is not None:
+        rot = float(rotation) % 360.0
+        if rot in (90.0, 270.0):
+            scale = _FLAG_HORIZONTAL_NAME_FONT_PX / RENDER_TEXT_PX
+            length = render_width(text) * scale
+            height = CANVAS_TEXT_UNITS * scale
+            if rot == 90.0:
+                return (
+                    glyph[0] - length / 2.0,
+                    anchor[1],
+                    glyph[0] - length / 2.0 + height,
+                    anchor[1] + length,
+                )
+            return (
+                glyph[2] - length / 2.0,
+                anchor[1] - 8.0,
+                glyph[2] - length / 2.0 + height,
+                anchor[1] - 8.0 + length,
+            )
     width = render_width(text)
     cx = anchor[0]
     if axis_up:

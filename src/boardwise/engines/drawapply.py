@@ -4198,7 +4198,7 @@ def _hard_ink_boxes(
         if glyph is None:
             continue
         row = textmetrics.flag_name_box(
-            glyph, (flag.x, flag.y), flag.net, axis_up=glyph[3] > flag.y,
+            glyph, (flag.x, flag.y), flag.net, axis_up=glyph[3] > flag.y, rotation=flag.rotation,
         )
         if row is not None:
             out.append((f"the name row of flag {flag.net}", tuple(row)))
@@ -6969,14 +6969,18 @@ def _wire_problems(plan: ChangePlan, geometry: Any) -> list[str]:
                 (float(line[index]), float(line[index + 1]))
                 for index in range(0, len(line) - 1, 2)
             ]
+        # Host Line lists with an even point count are disjoint endpoint pairs
+        # (p0, p1), (p2, p3)... (146 / drawlint._wire_segments); odd counts are
+        # a continuous polyline path.
+        if len(pairs) % 2 == 1:
+            segs = list(zip(pairs, pairs[1:]))
+        else:
+            segs = [(pairs[index], pairs[index + 1]) for index in range(0, len(pairs) - 1, 2)]
         total = 0.0
-        for index in range(1, len(pairs)):
-            length = (
-                abs(pairs[index][0] - pairs[index - 1][0])
-                + abs(pairs[index][1] - pairs[index - 1][1])
-            )
+        for start, stop in segs:
+            length = abs(stop[0] - start[0]) + abs(stop[1] - start[1])
             total += length
-            page_segments.append((net, pairs[index - 1], pairs[index], length))
+            page_segments.append((net, start, stop, length))
         lengths[net] = lengths.get(net, 0.0) + total
     # A planned end that is a flag's anchor has a second witness the page can be
     # asked for: the flag itself, under its own net (:func:`census_items`, 163b).
