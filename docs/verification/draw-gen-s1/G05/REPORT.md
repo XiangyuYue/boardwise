@@ -183,4 +183,37 @@ L0 quick passed  1.48s  E:\boardwise\.tmp_wt\draw-gen-s1-g05\.tmp_release_checks
 
 ## 6. Commit 与 Closeout
 
-（本节在首次交付 commit 后回填实测 commit SHA 与 `swarm_task.py closeout` 输出；最终 closeout 会在包含本报告的最终 HEAD 上再跑一次并随交卷回复呈交。）
+- 首笔交付 commit：`41aec1565d94155a23a2a57688b4515a3e7cba81`（`docs(draw-gen-s1): G05 双绘评测协议、模板与防污染台账指标校验脚本`，含上述 7 个白名单文件；pre-commit `git governance pre-commit: ok (boardwise)` 通过，`git diff --cached --check` 通过）。
+- 第二笔报告回填 commit：仅更新本 `REPORT.md` 第 6 节 commit 区间与 closeout 记录，不改脚本、模板、schema 或 `PROTOCOL.md`（最终 SHA 见交卷回复与 `git rev-parse HEAD`）。
+- 首笔 commit 后实测 `E:/boardwise/.venv/Scripts/python.exe E:/boardwise/tools/swarm_task.py closeout --repo E:/boardwise/.tmp_wt/draw-gen-s1-g05` 退出码 `0`，原样 JSON：
+
+```json
+{
+  "ok": true,
+  "task_id": "draw-gen-s1-g05",
+  "worktree": "E:\\boardwise\\.tmp_wt\\draw-gen-s1-g05",
+  "branch": "task/draw-gen-s1-g05",
+  "base_sha": "cfd112e920d2ba9ddf78058951fe9c57463c98ac",
+  "head_sha": "41aec1565d94155a23a2a57688b4515a3e7cba81",
+  "commits": [
+    {
+      "sha": "41aec1565d94155a23a2a57688b4515a3e7cba81",
+      "subject": "docs(draw-gen-s1): G05 双绘评测协议、模板与防污染台账指标校验脚本"
+    }
+  ],
+  "changed_files": [
+    "docs/verification/draw-gen-s1/G05/PROTOCOL.md",
+    "docs/verification/draw-gen-s1/G05/REPORT.md",
+    "docs/verification/draw-gen-s1/G05/schemas/batch.schema.json",
+    "docs/verification/draw-gen-s1/G05/schemas/manifest.schema.json",
+    "docs/verification/draw-gen-s1/G05/scripts/dual_draw_ledger.py",
+    "docs/verification/draw-gen-s1/G05/templates/batch.template.json",
+    "docs/verification/draw-gen-s1/G05/templates/manifest.template.json"
+  ],
+  "dirty_tracked": [],
+  "untracked": [],
+  "violations": []
+}
+```
+
+- 最终 HEAD（含本节回填）上的最终 `closeout` 已复跑并确认 `ok=true`、账本转 `ready_for_integration`、`dirty_tracked=[]`、`untracked=[]`（零未提交尾差），具体最终 `head_sha` 与 `closeout` 原文随本批交卷回复呈交。
