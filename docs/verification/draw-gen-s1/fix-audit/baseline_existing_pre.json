@@ -1,0 +1,30 @@
+{
+  "label": "baseline_existing_pre",
+  "cmd": [
+    "E:/boardwise/.venv/Scripts/python.exe",
+    "tools/swarm_task.py",
+    "run-tests",
+    "--repo",
+    "E:\\boardwise\\.tmp_wt\\fix-audit-1226",
+    "--mode",
+    "focused",
+    "--timeout-seconds",
+    "600",
+    "tests/test_draw_eprj3_cli.py",
+    "tests/test_eprj3gen.py"
+  ],
+  "exit_code": 0,
+  "seconds": 7.827,
+  "summary_lines": [
+    "51 passed in 6.29s"
+  ],
+  "failed_nodeids": [],
+  "failed_count_from_regex": 0,
+  "result_json_path": "E:\\boardwise\\.tmp_wt\\fix-audit-1226\\.tmp_release_checks\\v0.6.9-rc.3\\focused-2f50fb13e3\\result.json",
+  "release_pytest_summary": {
+    "failed": [],
+    "passed": 51,
+    "skipped": 0,
+    "unverified": []
+  }
+}

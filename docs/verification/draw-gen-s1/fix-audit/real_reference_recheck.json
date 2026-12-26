@@ -1,0 +1,22 @@
+{
+  "source": "E:/boardwise/evidence/068d1c/fixed/flyback/base/reference/sch/Schematic1/P1.esch2 (read-only offline audit)",
+  "preFixG03Counts": {
+    "outside-sheet": 93,
+    "text-outside-sheet": 44
+  },
+  "postFix": {
+    "exists": true,
+    "ok": false,
+    "issueCounts": {
+      "text-over-symbol": 5,
+      "text-over-wire": 14
+    },
+    "titleBlockBox": [
+      460,
+      -190,
+      1160,
+      -10
+    ]
+  },
+  "postFixSrcSha256": "27a42f4f3fac89f16714f700d70b3110ff426f64735c7784f41c7fd5aa92e6c3"
+}

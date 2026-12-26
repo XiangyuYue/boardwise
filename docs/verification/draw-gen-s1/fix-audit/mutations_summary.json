@@ -1,0 +1,56 @@
+{
+  "base_sha256": "27a42f4f3fac89f16714f700d70b3110ff426f64735c7784f41c7fd5aa92e6c3",
+  "mutations": [
+    {
+      "name": "M1_unmapped_canvas_box",
+      "label": "mut_M1",
+      "old": "    ax, ay = _raw_point(box[0], box[1])\n    bx, by = _raw_point(box[2], box[3])",
+      "new": "    return _box_direct(box)\n    ax, ay = _raw_point(box[0], box[1])\n    bx, by = _raw_point(box[2], box[3])",
+      "base_sha256": "27a42f4f3fac89f16714f700d70b3110ff426f64735c7784f41c7fd5aa92e6c3",
+      "mutated_sha256": "0d02fdcb2fb16291239576136a98fcea6e3244e96ef6d5a116cb62874a3d9d62",
+      "test_exit_code": 1,
+      "summary_lines": [
+        "8 failed, 8 passed in 0.29s"
+      ],
+      "failed_nodeids": [
+        "tests/test_eprj3_audit_fix_1226.py::test_gap15_negative_y_inside_sheet_is_clean_without_title_block",
+        "tests/test_eprj3_audit_fix_1226.py::test_gap15_negative_y_outside_sheet_still_detected",
+        "tests/test_eprj3_audit_fix_1226.py::test_gap15_negative_y_title_block_clearance_negative_control",
+        "tests/test_eprj3_audit_fix_1226.py::test_gap15_negative_y_title_block_intrusion_detected",
+        "tests/test_eprj3_audit_fix_1226.py::test_gap15_no_title_block_declared_means_no_title_keepout",
+        "tests/test_eprj3_audit_fix_1226.py::test_gap15_tracked_synth_fixture_negative_y_has_no_false_outside",
+        "tests/test_eprj3_audit_fix_1226.py::test_gap16_negative_y_internal_t_with_record_sheet[no-junction-record]",
+        "tests/test_eprj3_audit_fix_1226.py::test_gap16_negative_y_internal_t_with_record_sheet[with-junction-record]"
+      ],
+      "expected_red_observed": true,
+      "restored_sha256": "27a42f4f3fac89f16714f700d70b3110ff426f64735c7784f41c7fd5aa92e6c3",
+      "restore_sha_matches_base": true
+    },
+    {
+      "name": "M2_endpoint_exact_only_union",
+      "label": "mut_M2",
+      "old": "    \"\"\"True when ``point`` lies on segment ``start``–``end`` (including interior).\"\"\"",
+      "new": "    \"\"\"True when ``point`` lies on segment ``start``–``end`` (including interior).\"\"\"\n    return _point_key(point) in (_point_key(start), _point_key(end))",
+      "base_sha256": "27a42f4f3fac89f16714f700d70b3110ff426f64735c7784f41c7fd5aa92e6c3",
+      "mutated_sha256": "e7c7d45ab9f389feeee371a30ff02c8802bea6e69a976e51df2ea7ea45578c08",
+      "test_exit_code": 1,
+      "summary_lines": [
+        "9 failed, 7 passed in 0.31s"
+      ],
+      "failed_nodeids": [
+        "tests/test_eprj3_audit_fix_1226.py::test_gap16_cross_group_t_requires_junction",
+        "tests/test_eprj3_audit_fix_1226.py::test_gap16_explicit_junction_connects_x_crossing_interior",
+        "tests/test_eprj3_audit_fix_1226.py::test_gap16_internal_t_single_unsplit_trunk_connects[no-junction-record]",
+        "tests/test_eprj3_audit_fix_1226.py::test_gap16_internal_t_single_unsplit_trunk_connects[with-junction-record]",
+        "tests/test_eprj3_audit_fix_1226.py::test_gap16_negative_y_internal_t_with_record_sheet[no-junction-record]",
+        "tests/test_eprj3_audit_fix_1226.py::test_gap16_negative_y_internal_t_with_record_sheet[with-junction-record]",
+        "tests/test_eprj3_audit_fix_1226.py::test_gap16_net_name_conflict_still_detected[junction_x]",
+        "tests/test_eprj3_audit_fix_1226.py::test_gap16_net_name_conflict_still_detected[t_junction]",
+        "tests/test_eprj3_audit_fix_1226.py::test_gap16_pin_on_trunk_interior_requires_junction"
+      ],
+      "expected_red_observed": true,
+      "restored_sha256": "27a42f4f3fac89f16714f700d70b3110ff426f64735c7784f41c7fd5aa92e6c3",
+      "restore_sha_matches_base": true
+    }
+  ]
+}

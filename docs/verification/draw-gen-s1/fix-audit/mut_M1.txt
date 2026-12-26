@@ -1,0 +1,161 @@
+[focused-b28a6a5478] pytest  E:\boardwise\.venv\Scripts\python.exe -m pytest -p tools.release_check -q -n 0 --rootdir=E:\boardwise\.tmp_wt\fix-audit-1226 --confcutdir=E:\boardwise\.tmp_wt\fix-audit-1226 --basetemp=.tmp_pt_release_b9653d882247 tests/test_eprj3_audit_fix_1226.py
+FFFFFF........FF                                                         [100%]
+================================== FAILURES ===================================
+_______ test_gap15_negative_y_inside_sheet_is_clean_without_title_block _______
+
+    def test_gap15_negative_y_inside_sheet_is_clean_without_title_block():
+        text = _page([
+            *_resistor("c1", "R1", 200, -300),
+            *_resistor("c2", "R2", 500, -600),
+            *_wire("w1", [(160, -300, 200, -300)]),
+            *_wire("w2", [(460, -600, 500, -600)]),
+            _net_label("l1", "w1", "SIG", 180, -340),
+        ], sheet=SHEET_NO_TB)
+        audit = gen.audit_esch2_page(text, expected_nets={"SIG": ["R1.1"]})
+        codes = _codes(audit)
+>       assert "outside-sheet" not in codes, audit["issues"]
+E       AssertionError: [{'code': 'outside-sheet', 'severity': 'error', 'message': 'symbol body (210.0, -295.0, 230.0, -280.0) extends outside...841703, -340.0, 186.158297, -330.0) extends outside sheet (0.0, 0.0, 1200.0, 700.0)', 'objectId': 'label:l1:SIG', ...}]
+E       assert 'outside-sheet' not in ['outside-sheet', 'outside-sheet', 'outside-sheet', 'outside-sheet', 'text-outside-sheet']
+
+tests\test_eprj3_audit_fix_1226.py:73: AssertionError
+______ test_gap15_tracked_synth_fixture_negative_y_has_no_false_outside _______
+
+    def test_gap15_tracked_synth_fixture_negative_y_has_no_false_outside():
+        fixture = Path(__file__).resolve().parent / "fixtures" / "eprj3_synth" / "sch" / "Schematic1" / "P1.esch2"
+        text = fixture.read_text(encoding="utf-8")
+        before = text
+        audit = gen.audit_esch2_page(text, sheet_attrs={"Width": "1200", "Height": "700", "Title Block": "0"})
+        assert text == before
+        codes = _codes(audit)
+>       assert "outside-sheet" not in codes, [i for i in audit["issues"] if i["code"] == "outside-sheet"]
+E       AssertionError: [{'code': 'outside-sheet', 'severity': 'error', 'message': 'placement anchor (300, -500) lies outside sheet (0.0, 0.0,... endpoint ((300.0, -500.0) -> (400.0, -500.0)) leaves sheet (0.0, 0.0, 1200.0, 700.0)', 'objectId': 'wire:grp-1', ...}]
+E       assert 'outside-sheet' not in ['outside-sheet', 'outside-sheet', 'outside-sheet', 'outside-sheet', 'flag-name-attr-missing']
+
+tests\test_eprj3_audit_fix_1226.py:89: AssertionError
+_____________ test_gap15_negative_y_outside_sheet_still_detected ______________
+
+    def test_gap15_negative_y_outside_sheet_still_detected():
+        text = _page([
+            *_resistor("c1", "R_in1", 200, -300),
+            *_resistor("c2", "R_in2", 500, -500),
+            *_wire("w1", [(200, -300, 240, -300)]),
+            *_wire("w2", [(500, -500, 540, -500)]),
+            *_resistor("c3", "R_below", 600, -760),
+            *_resistor("c4", "R_above", 800, 60),
+            *_wire("w_out", [(1100, -400, 1250, -400)]),
+            _net_label("l_out", "", "FAR_OUT", 700, -740),
+        ], sheet=SHEET_NO_TB)
+        audit = gen.audit_esch2_page(text)
+        out_ids = _object_ids(audit, "outside-sheet")
+>       assert {"R_below", "R_above", "wire:w_out"} <= out_ids, audit["issues"]
+E       AssertionError: [{'code': 'outside-sheet', 'severity': 'error', 'message': 'symbol body (210.0, -295.0, 230.0, -280.0) extends outside...nt ((1100.0, -400.0) -> (1250.0, -400.0)) leaves sheet (0.0, 0.0, 1200.0, 700.0)', 'objectId': 'wire:w_out', ...}, ...]
+E       assert {'R_above', '... 'wire:w_out'} <= {'R_below', '... 'wire:w_out'}
+E         
+E         Extra items in the left set:
+E         'R_above'
+
+tests\test_eprj3_audit_fix_1226.py:108: AssertionError
+____________ test_gap15_negative_y_title_block_intrusion_detected _____________
+
+    def test_gap15_negative_y_title_block_intrusion_detected():
+        text = _page([
+            *_resistor("c1", "R_in", 200, -300),
+            *_resistor("c9", "R_tb", 600, -100),
+            *_wire("w_tb", [(650, -120, 760, -120)]),
+            _net_label("l_tb", "w_tb", "TB_SIG", 700, -160),
+        ], sheet=SHEET_TB_BR)
+        audit = gen.audit_esch2_page(text)
+        tb_ids = _object_ids(audit, "title-block-intrusion")
+>       assert "R_tb" in tb_ids, audit["issues"]
+E       AssertionError: [{'code': 'outside-sheet', 'severity': 'error', 'message': 'symbol body (210.0, -295.0, 230.0, -280.0) extends outside...4, -160.0, 712.713326, -150.0) extends outside sheet (0.0, 0.0, 1200.0, 700.0)', 'objectId': 'label:l_tb:TB_SIG', ...}]
+E       assert 'R_tb' in set()
+
+tests\test_eprj3_audit_fix_1226.py:125: AssertionError
+________ test_gap15_negative_y_title_block_clearance_negative_control _________
+
+    def test_gap15_negative_y_title_block_clearance_negative_control():
+        # Strictly outside record title box (490, -190, 1190, -10) but inside sheet.
+        text = _page([
+            *_resistor("c1", "R_below_tb", 600, -240),
+            *_resistor("c2", "R_left_tb", 400, -100),
+            *_wire("w_ok", [(500, -240, 560, -240)]),
+            _net_label("l_ok", "w_ok", "SAFE", 520, -280),
+        ], sheet=SHEET_TB_BR)
+        audit = gen.audit_esch2_page(text)
+        codes = _codes(audit)
+        assert "title-block-intrusion" not in codes and "text-in-title-block" not in codes, audit["issues"]
+>       assert "outside-sheet" not in codes and "text-outside-sheet" not in codes, audit["issues"]
+E       AssertionError: [{'code': 'outside-sheet', 'severity': 'error', 'message': 'symbol body (610.0, -235.0, 630.0, -220.0) extends outside...265, -280.0, 529.335735, -270.0) extends outside sheet (0.0, 0.0, 1200.0, 700.0)', 'objectId': 'label:l_ok:SAFE', ...}]
+E       assert ('outside-sheet' not in ['outside-sheet', 'outside-sheet', 'outside-sheet', 'text-outside-sheet'])
+
+tests\test_eprj3_audit_fix_1226.py:145: AssertionError
+__________ test_gap15_no_title_block_declared_means_no_title_keepout __________
+
+    def test_gap15_no_title_block_declared_means_no_title_keepout():
+        text = _page([
+            *_resistor("c1", "R_ref", 200, -300),
+            *_resistor("c2", "R_corner", 600, -100),
+        ], sheet=SHEET_NO_TB)
+        audit = gen.audit_esch2_page(text)
+        assert "title-block-intrusion" not in _codes(audit)
+        assert "text-in-title-block" not in _codes(audit)
+        assert audit["summary"]["sheet"]["titleBlockBox"] is None
+>       assert audit["ok"] is True, audit["issues"]
+E       AssertionError: [{'code': 'outside-sheet', 'severity': 'error', 'message': 'symbol body (210.0, -295.0, 230.0, -280.0) extends outside...ymbol body (610.0, -95.0, 630.0, -80.0) extends outside sheet (0.0, 0.0, 1200.0, 700.0)', 'objectId': 'R_corner', ...}]
+E       assert False is True
+
+tests\test_eprj3_audit_fix_1226.py:159: AssertionError
+___ test_gap16_negative_y_internal_t_with_record_sheet[no-junction-record] ____
+
+with_junction = False
+
+    @pytest.mark.parametrize("with_junction", [False, True], ids=["no-junction-record", "with-junction-record"])
+    def test_gap16_negative_y_internal_t_with_record_sheet(with_junction):
+        body = [
+            *_resistor("c1", "R1", 300, -350),
+            *_resistor("c2", "R2", 200, -200),
+            *_wire("wgT", [(200, -200, 200, -450), (200, -350, 300, -350)]),
+            _net_label("l1", "wgT", "VCC_3V3", 280, -390),
+        ]
+        if with_junction:
+            body.append(_junction("j-tn", 200, -350))
+        audit = gen.audit_esch2_page(_page(body, sheet=SHEET_NO_TB), expected_nets={"VCC_3V3": ["R1.1", "R2.1"]})
+>       assert "outside-sheet" not in _codes(audit), audit["issues"]
+E       AssertionError: [{'code': 'outside-sheet', 'severity': 'error', 'message': 'symbol body (310.0, -345.0, 330.0, -330.0) extends outside...36, -390.0, 295.890764, -380.0) extends outside sheet (0.0, 0.0, 1200.0, 700.0)', 'objectId': 'label:l1:VCC_3V3', ...}]
+E       assert 'outside-sheet' not in ['outside-sheet', 'outside-sheet', 'outside-sheet', 'text-outside-sheet']
+E        +  where ['outside-sheet', 'outside-sheet', 'outside-sheet', 'text-outside-sheet'] = _codes({'schema': 'boardwise.eprj3Gate1Audit/1', 'ok': False, 'issues': [{'code': 'outside-sheet', 'severity': 'error', 'mess...{'width': 1200.0, 'height': 700.0, 'status': 'declared', 'titleBlockBox': None, ...}, 'components': 2, 'pins': 4, ...}})
+
+tests\test_eprj3_audit_fix_1226.py:298: AssertionError
+__ test_gap16_negative_y_internal_t_with_record_sheet[with-junction-record] ___
+
+with_junction = True
+
+    @pytest.mark.parametrize("with_junction", [False, True], ids=["no-junction-record", "with-junction-record"])
+    def test_gap16_negative_y_internal_t_with_record_sheet(with_junction):
+        body = [
+            *_resistor("c1", "R1", 300, -350),
+            *_resistor("c2", "R2", 200, -200),
+            *_wire("wgT", [(200, -200, 200, -450), (200, -350, 300, -350)]),
+            _net_label("l1", "wgT", "VCC_3V3", 280, -390),
+        ]
+        if with_junction:
+            body.append(_junction("j-tn", 200, -350))
+        audit = gen.audit_esch2_page(_page(body, sheet=SHEET_NO_TB), expected_nets={"VCC_3V3": ["R1.1", "R2.1"]})
+>       assert "outside-sheet" not in _codes(audit), audit["issues"]
+E       AssertionError: [{'code': 'outside-sheet', 'severity': 'error', 'message': 'symbol body (310.0, -345.0, 330.0, -330.0) extends outside...36, -390.0, 295.890764, -380.0) extends outside sheet (0.0, 0.0, 1200.0, 700.0)', 'objectId': 'label:l1:VCC_3V3', ...}]
+E       assert 'outside-sheet' not in ['outside-sheet', 'outside-sheet', 'outside-sheet', 'text-outside-sheet']
+E        +  where ['outside-sheet', 'outside-sheet', 'outside-sheet', 'text-outside-sheet'] = _codes({'schema': 'boardwise.eprj3Gate1Audit/1', 'ok': False, 'issues': [{'code': 'outside-sheet', 'severity': 'error', 'mess...{'width': 1200.0, 'height': 700.0, 'status': 'declared', 'titleBlockBox': None, ...}, 'components': 2, 'pins': 4, ...}})
+
+tests\test_eprj3_audit_fix_1226.py:298: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_eprj3_audit_fix_1226.py::test_gap15_negative_y_inside_sheet_is_clean_without_title_block
+FAILED tests/test_eprj3_audit_fix_1226.py::test_gap15_tracked_synth_fixture_negative_y_has_no_false_outside
+FAILED tests/test_eprj3_audit_fix_1226.py::test_gap15_negative_y_outside_sheet_still_detected
+FAILED tests/test_eprj3_audit_fix_1226.py::test_gap15_negative_y_title_block_intrusion_detected
+FAILED tests/test_eprj3_audit_fix_1226.py::test_gap15_negative_y_title_block_clearance_negative_control
+FAILED tests/test_eprj3_audit_fix_1226.py::test_gap15_no_title_block_declared_means_no_title_keepout
+FAILED tests/test_eprj3_audit_fix_1226.py::test_gap16_negative_y_internal_t_with_record_sheet[no-junction-record]
+FAILED tests/test_eprj3_audit_fix_1226.py::test_gap16_negative_y_internal_t_with_record_sheet[with-junction-record]
+8 failed, 8 passed in 0.29s
+L1 focused failed  0.86s  E:\boardwise\.tmp_wt\fix-audit-1226\.tmp_release_checks\v0.6.9-rc.3\focused-b28a6a5478\result.json
+修复后仅复测失败项  python tools/release_check.py retry-failed focused-b28a6a5478

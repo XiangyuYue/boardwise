@@ -1,0 +1,5 @@
+[focused-e259b84c40] pytest  E:\boardwise\.venv\Scripts\python.exe -m pytest -p tools.release_check -q -n 0 --rootdir=E:\boardwise\.tmp_wt\fix-audit-1226 --confcutdir=E:\boardwise\.tmp_wt\fix-audit-1226 --basetemp=.tmp_pt_release_2f19f4c59b17 tests/test_doc_claims.py
+.....................................................................ss. [ 58%]
+...................................................                      [100%]
+121 passed, 2 skipped in 3.76s
+L1 focused passed  4.36s  E:\boardwise\.tmp_wt\fix-audit-1226\.tmp_release_checks\v0.6.9-rc.3\focused-e259b84c40\result.json

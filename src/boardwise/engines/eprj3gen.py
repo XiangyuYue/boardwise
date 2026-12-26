@@ -1435,6 +1435,84 @@ def _point_key(point: Sequence[float]) -> tuple[float, float]:
     return (_round(float(point[0])), _round(float(point[1])))
 
 
+#: Contact tolerance (record units) for a point lying on a wire segment's span.
+#: Same vertex-on-span convention as readability._segment_links / _on_segment:
+#: an endpoint on another segment's span is a tee, a bare crossing is not.
+_WIRE_CONTACT_TOL = 0.01
+
+
+def _point_on_wire_span(
+    point: Sequence[float],
+    start: Sequence[float],
+    end: Sequence[float],
+    *,
+    tol: float = _WIRE_CONTACT_TOL,
+) -> bool:
+    """True when ``point`` lies on segment ``start``–``end`` (including interior)."""
+    px, py = float(point[0]), float(point[1])
+    ax, ay = float(start[0]), float(start[1])
+    bx, by = float(end[0]), float(end[1])
+    dx, dy = bx - ax, by - ay
+    length = math.hypot(dx, dy)
+    if length <= tol:
+        return abs(px - ax) <= tol and abs(py - ay) <= tol
+    if abs((px - ax) * dy - (py - ay) * dx) > tol * length:
+        return False
+    dot = (px - ax) * dx + (py - ay) * dy
+    return -tol * length <= dot <= length * length + tol * length
+
+
+def _junction_points(view: _View) -> list[tuple[float, float]]:
+    """Explicit JUNCTION record points on this page, in record coordinates."""
+    out: list[tuple[float, float]] = []
+    for page, rec in _page_of_records(view):
+        if rec.type != "JUNCTION":
+            continue
+        if view.page and page and page != view.page:
+            continue
+        body = rec.body if isinstance(rec.body, dict) else {}
+        x, y = _num(body.get("x")), _num(body.get("y"))
+        if x is None or y is None:
+            at = body.get("at")
+            if isinstance(at, (list, tuple)) and len(at) == 2:
+                x, y = _num(at[0]), _num(at[1])
+        if x is not None and y is not None:
+            out.append(_point_key((x, y)))
+    return out
+
+
+def _union_wire_span_contacts(
+    uf: _UF,
+    endpoints: Sequence[tuple[tuple[float, float], Any, str]],
+    spans: Sequence[tuple[tuple[float, float], tuple[float, float], str, Any]],
+    junctions: Sequence[tuple[tuple[float, float], Any]],
+) -> None:
+    """Union same-group internal tees and explicit JUNCTIONs on wire spans.
+
+    Rule (verified against existing audit-page tests and G03 fallback clause):
+    - Same ``lineGroup``: a segment endpoint on another segment of the same WIRE
+      group joins them (LCEDA merged polyline holding an unsplit trunk with an
+      internal branch endpoint).  Cross-group tees with neither shared endpoint
+      nor JUNCTION are not merged by span alone: existing tests pin cross-group
+      interior touches as separate nets (test_eprj3gen._clean_body g1 vs g3).
+    - Explicit ``JUNCTION`` points join every segment whose span they touch, in
+      any ``lineGroup`` (dotted cross-group tees and dotted X crossings included).
+      Pins/markers coincident with the JUNCTION point join via ``point_index``.
+    - Bare pin tips on wire interiors without JUNCTION and bare interior X
+      crossings without endpoints/JUNCTION never merge here.
+    """
+    for point, node, wid in endpoints:
+        for start, end, other_wid, seg_node in spans:
+            if other_wid != wid:
+                continue
+            if _point_on_wire_span(point, start, end):
+                uf.union(node, seg_node)
+    for jp, j_node in junctions:
+        for start, end, _wid, seg_node in spans:
+            if _point_on_wire_span(jp, start, end):
+                uf.union(j_node, seg_node)
+
+
 def _connectivity_audit(
     view: _View,
     expected_nets: Mapping[str, Iterable[Any]] | None,
@@ -1446,6 +1524,8 @@ def _connectivity_audit(
     point_index: dict[tuple[float, float], list[Any]] = {}
     wire_records = _page_wires_raw(view)
     wire_nodes: dict[str, list[tuple[int, int, tuple[float, float]]]] = {}
+    seg_endpoints: list[tuple[tuple[float, float], Any, str]] = []
+    seg_spans: list[tuple[tuple[float, float], tuple[float, float], str, Any]] = []
 
     for wire in wire_records:
         wid = wire["id"]
@@ -1458,6 +1538,9 @@ def _connectivity_audit(
             uf.union(a_node, b_node)
             point_index.setdefault(_point_key(start), []).append(a_node)
             point_index.setdefault(_point_key(end), []).append(b_node)
+            seg_endpoints.append((_point_key(start), a_node, str(wid)))
+            seg_endpoints.append((_point_key(end), b_node, str(wid)))
+            seg_spans.append((_point_key(start), _point_key(end), str(wid), a_node))
             entries.append((index, 0, _point_key(start)))
             entries.append((index, 1, _point_key(end)))
         wire_nodes[wid] = entries
@@ -1570,6 +1653,20 @@ def _connectivity_audit(
         uf.find(node)
         point_index.setdefault(_point_key((x, y)), []).append(node)
         standalone.append({"node": node, "name": name, "anchor": (x, y)})
+
+    # Explicit JUNCTION dots join every conductor passing through their point
+    # (including a dotted X crossing whose intersection is nobody's endpoint).
+    junctions: list[tuple[tuple[float, float], Any]] = []
+    for j_index, j_point in enumerate(_junction_points(view)):
+        j_node = ("j", j_index)
+        uf.find(j_node)
+        j_key = _point_key(j_point)
+        junctions.append((j_key, j_node))
+        point_index.setdefault(j_key, []).append(j_node)
+
+    # GAP-16: join same-lineGroup internal tees on unsplit trunks and explicit
+    # JUNCTION contacts on spans; bare interior X crossings stay unjoined.
+    _union_wire_span_contacts(uf, seg_endpoints, seg_spans, junctions)
 
     for nodes in point_index.values():
         for other in nodes[1:]:
@@ -1810,6 +1907,52 @@ def _text_rows(view: _View) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]
     return rows, bad
 
 
+def _canvas_box_to_record(box: Sequence[float]) -> _BOX:
+    """Convert a ``core.pageframe`` canvas box (y up) to record coordinates."""
+    ax, ay = _raw_point(box[0], box[1])
+    bx, by = _raw_point(box[2], box[3])
+    return (min(ax, bx), min(ay, by), max(ax, bx), max(ay, by))
+
+
+def _box_direct(box: Sequence[float]) -> _BOX:
+    return (_round(float(box[0])), _round(float(box[1])),
+            _round(float(box[2])), _round(float(box[3])))
+
+
+def _sheet_boxes_in_record(
+    view: _View,
+    canvas_sheet: Sequence[float],
+    canvas_title: Sequence[float] | None,
+    frames: set[str],
+) -> tuple[_BOX, _BOX | None]:
+    """Map ``pageframe`` canvas sheet/title boxes into record coordinates.
+
+    ``page_box_from_sheet_attrs`` and ``title_block_from_sheet_attrs`` return
+    canvas boxes ``(x0, y0, x1, y1)`` with y up (``core.pageframe``), whereas
+    bodies, placement anchors, wire endpoints and text rows compared by the
+    audit are record coordinates (``stored_y = -canvas_y``).  Standard .esch2
+    pages map them through ``_raw_point`` to ``(x0, -y1, x1, -y0)`` and title
+    box ``(tx0, -ty1, tx1, -ty0)``.  Legacy synthetic pages authored directly
+    in positive record y are recognised by where their non-frame anchors and
+    wire endpoints lie and compared in their own record frame.  Ties (and
+    pages with no geometry) use the standard LCEDA record frame.
+    """
+    rec_sheet = _canvas_box_to_record(canvas_sheet)
+    pos_sheet = _box_direct(canvas_sheet)
+    rec_ys: list[float] = []
+    for inst in view.split.instances:
+        if inst.record_id not in frames:
+            rec_ys.append(_round(-float(inst.y)))
+    for wire in _page_wires_raw(view):
+        for start, end in wire["segments"]:
+            rec_ys.extend((start[1], end[1]))
+    in_rec = sum(1 for y in rec_ys if rec_sheet[1] - _EPS <= y <= rec_sheet[3] + _EPS)
+    in_pos = sum(1 for y in rec_ys if pos_sheet[1] - _EPS <= y <= pos_sheet[3] + _EPS)
+    if in_pos > in_rec:
+        return pos_sheet, _box_direct(canvas_title) if canvas_title is not None else None
+    return rec_sheet, _canvas_box_to_record(canvas_title) if canvas_title is not None else None
+
+
 def audit_esch2_page(
     page: Any,
     *,
@@ -1870,8 +2013,8 @@ def audit_esch2_page(
             sheet_status = declaration.status
             if declaration.status == "declared":
                 attrs = dict(declaration.attrs)
-    sheet_box = page_box_from_sheet_attrs(attrs) if attrs else None
-    if sheet_box is None:
+    canvas_sheet_box = page_box_from_sheet_attrs(attrs) if attrs else None
+    if canvas_sheet_box is None:
         issues.append(_issue(
             "page-size-unreadable",
             f"page declares no usable Width/Height (sheet declaration status: {sheet_status or 'missing'}); no A4 fallback",
@@ -1879,7 +2022,7 @@ def audit_esch2_page(
             sheetStatus=sheet_status or "missing",
         ))
     else:
-        width, height = sheet_box[2], sheet_box[3]
+        width, height = canvas_sheet_box[2], canvas_sheet_box[3]
         unsupported: list[str] = []
         template = str(attrs.get("Title Block", "") or "").strip()
         if template not in ("", "1", NO_TITLE_BLOCK):
@@ -1898,6 +2041,7 @@ def audit_esch2_page(
             value = _num(border)
             if value is None or value <= 0:
                 unsupported.append(f"Border {border!r} is not a usable positive inset")
+        canvas_title_box: _BOX | None = None
         if unsupported:
             issues.append(_issue(
                 "title-block-unsupported",
@@ -1906,16 +2050,21 @@ def audit_esch2_page(
             ))
         else:
             tb_notes: list[str] = []
-            title_box = title_block_from_sheet_attrs(attrs, notes=tb_notes)
+            canvas_title_box = title_block_from_sheet_attrs(attrs, notes=tb_notes)
             title_checked = True
             for note in tb_notes:
                 notes.append(note)
-            if title_box is not None and not _box_within(title_box, sheet_box):
-                issues.append(_issue(
-                    "title-block-outside-sheet",
-                    f"title block box {title_box} reaches outside the sheet box {sheet_box}",
-                    objectId=view.page or None, where="sheet", box=list(title_box),
-                ))
+        # core.pageframe boxes are canvas-frame; map both to record coordinates
+        # before comparing with record-coordinate bodies/anchors/wires/text.
+        sheet_box, title_box = _sheet_boxes_in_record(
+            view, canvas_sheet_box, canvas_title_box, _frame_ids(view),
+        )
+        if title_box is not None and not _box_within(title_box, sheet_box):
+            issues.append(_issue(
+                "title-block-outside-sheet",
+                f"title block box {title_box} reaches outside the sheet box {sheet_box}",
+                objectId=view.page or None, where="sheet", box=list(title_box),
+            ))
 
     # --- static geometry
     bodies = _placed_bodies(view)
