@@ -1,0 +1,357 @@
+[
+  {
+    "tp": [
+      875,
+      480
+    ],
+    "ok": true,
+    "nAdj": 0,
+    "nLabels": 0,
+    "hard5": 0,
+    "detLast": 0,
+    "detRel": 0,
+    "refCross": [],
+    "rowCross": 1,
+    "badFR": [
+      [
+        "5V_OUT",
+        "J3",
+        -3.9
+      ]
+    ],
+    "minFRGap": -3.9,
+    "rUp": {
+      "R1": true,
+      "R2": true
+    },
+    "sig": {
+      "CC1": {
+        "L": 325.0,
+        "bends": 0
+      },
+      "CC2": {
+        "L": 425.0,
+        "bends": 0
+      },
+      "EN": {
+        "L": 245.0,
+        "bends": 0
+      },
+      "PG": {
+        "L": 125.0,
+        "bends": 0
+      },
+      "LED_A": {
+        "L": 25.0,
+        "bends": 0
+      }
+    },
+    "totLen": 1380.0,
+    "nFlags": 26,
+    "flagsByNet": {
+      "5V_OUT": 5,
+      "GND": 13,
+      "VBUS": 8
+    }
+  },
+  {
+    "tp": [
+      880,
+      480
+    ],
+    "ok": true,
+    "nAdj": 0,
+    "nLabels": 0,
+    "hard5": 0,
+    "detLast": 0,
+    "detRel": 0,
+    "refCross": [],
+    "rowCross": 2,
+    "badFR": [
+      [
+        "5V_OUT",
+        "J3",
+        -3.9
+      ]
+    ],
+    "minFRGap": -3.9,
+    "rUp": {
+      "R1": true,
+      "R2": true
+    },
+    "sig": {
+      "CC1": {
+        "L": 325.0,
+        "bends": 0
+      },
+      "CC2": {
+        "L": 425.0,
+        "bends": 0
+      },
+      "EN": {
+        "L": 245.0,
+        "bends": 0
+      },
+      "PG": {
+        "L": 125.0,
+        "bends": 0
+      },
+      "LED_A": {
+        "L": 25.0,
+        "bends": 0
+      }
+    },
+    "totLen": 1380.0,
+    "nFlags": 26,
+    "flagsByNet": {
+      "5V_OUT": 5,
+      "GND": 13,
+      "VBUS": 8
+    }
+  },
+  {
+    "tp": [
+      875,
+      485
+    ],
+    "ok": true,
+    "nAdj": 0,
+    "nLabels": 0,
+    "hard5": 0,
+    "detLast": 0,
+    "detRel": 0,
+    "refCross": [],
+    "rowCross": 1,
+    "badFR": [
+      [
+        "5V_OUT",
+        "J3",
+        -3.9
+      ],
+      [
+        "5V_OUT",
+        "TP2",
+        2.7
+      ]
+    ],
+    "minFRGap": -3.9,
+    "rUp": {
+      "R1": true,
+      "R2": true
+    },
+    "sig": {
+      "CC1": {
+        "L": 325.0,
+        "bends": 0
+      },
+      "CC2": {
+        "L": 425.0,
+        "bends": 0
+      },
+      "EN": {
+        "L": 245.0,
+        "bends": 0
+      },
+      "PG": {
+        "L": 125.0,
+        "bends": 0
+      },
+      "LED_A": {
+        "L": 25.0,
+        "bends": 0
+      }
+    },
+    "totLen": 1375.0,
+    "nFlags": 26,
+    "flagsByNet": {
+      "5V_OUT": 5,
+      "GND": 13,
+      "VBUS": 8
+    }
+  },
+  {
+    "tp": [
+      880,
+      490
+    ],
+    "ok": true,
+    "nAdj": 0,
+    "nLabels": 0,
+    "hard5": 0,
+    "detLast": 0,
+    "detRel": 0,
+    "refCross": [],
+    "rowCross": 1,
+    "badFR": [
+      [
+        "5V_OUT",
+        "J3",
+        -3.9
+      ],
+      [
+        "5V_OUT",
+        "TP2",
+        2.7
+      ]
+    ],
+    "minFRGap": -3.9,
+    "rUp": {
+      "R1": true,
+      "R2": true
+    },
+    "sig": {
+      "CC1": {
+        "L": 325.0,
+        "bends": 0
+      },
+      "CC2": {
+        "L": 425.0,
+        "bends": 0
+      },
+      "EN": {
+        "L": 245.0,
+        "bends": 0
+      },
+      "PG": {
+        "L": 125.0,
+        "bends": 0
+      },
+      "LED_A": {
+        "L": 25.0,
+        "bends": 0
+      }
+    },
+    "totLen": 1375.0,
+    "nFlags": 26,
+    "flagsByNet": {
+      "5V_OUT": 5,
+      "GND": 13,
+      "VBUS": 8
+    }
+  },
+  {
+    "tp": [
+      880,
+      485
+    ],
+    "ok": true,
+    "nAdj": 0,
+    "nLabels": 0,
+    "hard5": 0,
+    "detLast": 0,
+    "detRel": 0,
+    "refCross": [],
+    "rowCross": 2,
+    "badFR": [
+      [
+        "5V_OUT",
+        "J3",
+        -3.9
+      ],
+      [
+        "5V_OUT",
+        "TP2",
+        2.7
+      ]
+    ],
+    "minFRGap": -3.9,
+    "rUp": {
+      "R1": true,
+      "R2": true
+    },
+    "sig": {
+      "CC1": {
+        "L": 325.0,
+        "bends": 0
+      },
+      "CC2": {
+        "L": 425.0,
+        "bends": 0
+      },
+      "EN": {
+        "L": 245.0,
+        "bends": 0
+      },
+      "PG": {
+        "L": 125.0,
+        "bends": 0
+      },
+      "LED_A": {
+        "L": 25.0,
+        "bends": 0
+      }
+    },
+    "totLen": 1375.0,
+    "nFlags": 26,
+    "flagsByNet": {
+      "5V_OUT": 5,
+      "GND": 13,
+      "VBUS": 8
+    }
+  },
+  {
+    "tp": [
+      885,
+      480
+    ],
+    "ok": true,
+    "nAdj": 0,
+    "nLabels": 0,
+    "hard5": 0,
+    "detLast": 0,
+    "detRel": 0,
+    "refCross": [],
+    "rowCross": 1,
+    "badFR": [
+      [
+        "5V_OUT",
+        "J3",
+        -3.9
+      ],
+      [
+        "5V_OUT",
+        "J3",
+        1.3
+      ],
+      [
+        "5V_OUT",
+        "TP2",
+        2.6
+      ]
+    ],
+    "minFRGap": -3.9,
+    "rUp": {
+      "R1": true,
+      "R2": true
+    },
+    "sig": {
+      "CC1": {
+        "L": 325.0,
+        "bends": 0
+      },
+      "CC2": {
+        "L": 425.0,
+        "bends": 0
+      },
+      "EN": {
+        "L": 245.0,
+        "bends": 0
+      },
+      "PG": {
+        "L": 125.0,
+        "bends": 0
+      },
+      "LED_A": {
+        "L": 25.0,
+        "bends": 0
+      }
+    },
+    "totLen": 1365.0,
+    "nFlags": 26,
+    "flagsByNet": {
+      "5V_OUT": 5,
+      "GND": 13,
+      "VBUS": 8
+    }
+  }
+]

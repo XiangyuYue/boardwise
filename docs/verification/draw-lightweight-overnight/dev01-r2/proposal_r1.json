@@ -1,0 +1,119 @@
+{
+  "schema": "boardwise.agent-adjusted-layout/1",
+  "parts": [
+    {
+      "partId": "D1",
+      "x": 495,
+      "y": 415,
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "J1",
+      "x": 180,
+      "y": 510,
+      "rotation": 0,
+      "mirror": true,
+      "valueVisible": false
+    },
+    {
+      "partId": "J2",
+      "x": 785,
+      "y": 490,
+      "rotation": 0,
+      "mirror": false,
+      "valueVisible": false
+    },
+    {
+      "partId": "J3",
+      "x": 930,
+      "y": 465,
+      "rotation": 0,
+      "mirror": false,
+      "valueVisible": false
+    },
+    {
+      "partId": "LED1",
+      "x": 770,
+      "y": 340,
+      "rotation": 90,
+      "mirror": false,
+      "valueVisible": false
+    },
+    {
+      "partId": "R1",
+      "x": 270,
+      "y": 510,
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "R2",
+      "x": 290,
+      "y": 405,
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "R3",
+      "x": 570,
+      "y": 525,
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "R4",
+      "x": 705,
+      "y": 445,
+      "rotation": 90,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "R5",
+      "x": 770,
+      "y": 405,
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "TP1",
+      "x": 450,
+      "y": 440,
+      "rotation": 180,
+      "mirror": false,
+      "valueVisible": false
+    },
+    {
+      "partId": "TP2",
+      "x": 875,
+      "y": 480,
+      "rotation": 180,
+      "mirror": false,
+      "valueVisible": false
+    },
+    {
+      "partId": "U1",
+      "x": 640,
+      "y": 480,
+      "rotation": 180,
+      "mirror": false,
+      "valueVisible": false
+    },
+    {
+      "partId": "U2",
+      "x": 405,
+      "y": 500,
+      "rotation": 0,
+      "mirror": false,
+      "valueVisible": false
+    }
+  ],
+  "railMode": "cluster-flags",
+  "railClusterRadius": 40
+}

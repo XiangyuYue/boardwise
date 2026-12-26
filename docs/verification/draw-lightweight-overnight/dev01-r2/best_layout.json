@@ -1,0 +1,1019 @@
+{
+  "kind": "boardwise-layout-plan",
+  "planVersion": 1,
+  "route": "agent-adjusted",
+  "source": {
+    "circuitSha256": "fd3624b5eead8f7d1aceb987d0677335cd9115c17f2d8c1e54ce804b8bcf0343",
+    "presentationSha256": "16cf786e9a5441b93594e4e357e7961e06c03f2f6fdcfe6397d7721c4af026d9"
+  },
+  "parts": [
+    {
+      "partId": "D1",
+      "reference": "D1",
+      "symbolRef": "sym:74c719a082584022b4b6b3b4e793cb5f",
+      "symbolHash": "9e9437ed7aadb64b7c0c923664c79fa52a6dc056bee7df88aa13af3e2843afa2",
+      "x": 495.0,
+      "y": 415.0,
+      "rotation": 270.0,
+      "mirror": false
+    },
+    {
+      "partId": "J1",
+      "reference": "J1",
+      "symbolRef": "sym:8de51be61d8845edaaae6c1109a76c83",
+      "symbolHash": "6d7c89c4072225e0b96209c102eab9da728b694df391db4dd62ca217119bd431",
+      "x": 180.0,
+      "y": 510.0,
+      "rotation": 0.0,
+      "mirror": true,
+      "valueVisible": false
+    },
+    {
+      "partId": "J2",
+      "reference": "J2",
+      "symbolRef": "sym-lcsc:C9900024214",
+      "symbolHash": "3f7bfde094ad3abb1c7532c50120e5755c19d1f64be495721575bd799e4e5db8",
+      "x": 785.0,
+      "y": 490.0,
+      "rotation": 0.0,
+      "mirror": false,
+      "valueVisible": false
+    },
+    {
+      "partId": "J3",
+      "reference": "J3",
+      "symbolRef": "sym:20e2d568f4054b0399604b6d4b68176b",
+      "symbolHash": "563b861e0e1806ce3ed9e76363c88cda761934e9125ac47bc88e13142c8079b8",
+      "x": 930.0,
+      "y": 465.0,
+      "rotation": 0.0,
+      "mirror": false,
+      "valueVisible": false
+    },
+    {
+      "partId": "LED1",
+      "reference": "LED1",
+      "symbolRef": "sym:bcddfae8744546fc94f42ec3b23dc337",
+      "symbolHash": "3476c73ef4f62fffa18090c677bd08d261a6b5df516de3f32d2fe5d2e1246272",
+      "x": 770.0,
+      "y": 340.0,
+      "rotation": 90.0,
+      "mirror": false,
+      "valueVisible": false
+    },
+    {
+      "partId": "R1",
+      "reference": "R1",
+      "symbolRef": "sym:ab4a1b05c63347fc877e30d15b95594f",
+      "symbolHash": "cb91db5aaac4c39f26bb49919c8c3172b202ed7c41f5afd85e759cac5c609396",
+      "x": 270.0,
+      "y": 510.0,
+      "rotation": 270.0,
+      "mirror": false
+    },
+    {
+      "partId": "R2",
+      "reference": "R2",
+      "symbolRef": "sym:ab4a1b05c63347fc877e30d15b95594f",
+      "symbolHash": "cb91db5aaac4c39f26bb49919c8c3172b202ed7c41f5afd85e759cac5c609396",
+      "x": 290.0,
+      "y": 405.0,
+      "rotation": 270.0,
+      "mirror": false
+    },
+    {
+      "partId": "R3",
+      "reference": "R3",
+      "symbolRef": "sym:e23085a8f904493eb2ce369cbc1b267c",
+      "symbolHash": "6e35edfce6948971a9ad12e6558308d035338160417ceb15a8374ab6910bc05f",
+      "x": 570.0,
+      "y": 525.0,
+      "rotation": 270.0,
+      "mirror": false
+    },
+    {
+      "partId": "R4",
+      "reference": "R4",
+      "symbolRef": "sym:e23085a8f904493eb2ce369cbc1b267c",
+      "symbolHash": "6e35edfce6948971a9ad12e6558308d035338160417ceb15a8374ab6910bc05f",
+      "x": 705.0,
+      "y": 445.0,
+      "rotation": 90.0,
+      "mirror": false
+    },
+    {
+      "partId": "R5",
+      "reference": "R5",
+      "symbolRef": "sym:25bf754adc304483add0d0d9357319e3",
+      "symbolHash": "aac189361d71356b4eb735d525a4756b22e80ecc67e5f8ab7082f69a9441fdac",
+      "x": 770.0,
+      "y": 405.0,
+      "rotation": 270.0,
+      "mirror": false
+    },
+    {
+      "partId": "TP1",
+      "reference": "TP1",
+      "symbolRef": "sym:03eaa4365ea94ce7a07017515ee35a26",
+      "symbolHash": "fa8e30e8208ba7ea00164b71a772c954e6145d59b57050678524616064eac857",
+      "x": 450.0,
+      "y": 440.0,
+      "rotation": 180.0,
+      "mirror": false,
+      "valueVisible": false
+    },
+    {
+      "partId": "TP2",
+      "reference": "TP2",
+      "symbolRef": "sym:03eaa4365ea94ce7a07017515ee35a26",
+      "symbolHash": "fa8e30e8208ba7ea00164b71a772c954e6145d59b57050678524616064eac857",
+      "x": 875.0,
+      "y": 480.0,
+      "rotation": 180.0,
+      "mirror": false,
+      "valueVisible": false
+    },
+    {
+      "partId": "U1",
+      "reference": "U1",
+      "symbolRef": "sym:7a888a6a0775486385312f7a4c07885f",
+      "symbolHash": "423a50618da7ee4539d838368439d22a4186818bf859fd4773d8bbd6d24c4195",
+      "x": 640.0,
+      "y": 480.0,
+      "rotation": 180.0,
+      "mirror": false,
+      "valueVisible": false
+    },
+    {
+      "partId": "U2",
+      "reference": "U2",
+      "symbolRef": "sym:e5c8198e70f04987968abe2e8a11202b",
+      "symbolHash": "6972cd1327b901d2c97e6636aaa1fceeb0d77de226326074308f8095ec4beb89",
+      "x": 405.0,
+      "y": 500.0,
+      "rotation": 0.0,
+      "mirror": false,
+      "valueVisible": false
+    }
+  ],
+  "segments": [
+    {
+      "net": "5V_OUT",
+      "points": [
+        [
+          755.0,
+          485.0
+        ],
+        [
+          765.0,
+          485.0
+        ]
+      ]
+    },
+    {
+      "net": "5V_OUT",
+      "points": [
+        [
+          895.0,
+          480.0
+        ],
+        [
+          895.0,
+          495.0
+        ]
+      ]
+    },
+    {
+      "net": "GND",
+      "points": [
+        [
+          115.0,
+          475.0
+        ],
+        [
+          115.0,
+          495.0
+        ]
+      ]
+    },
+    {
+      "net": "GND",
+      "points": [
+        [
+          115.0,
+          495.0
+        ],
+        [
+          140.0,
+          495.0
+        ]
+      ]
+    },
+    {
+      "net": "GND",
+      "points": [
+        [
+          140.0,
+          475.0
+        ],
+        [
+          140.0,
+          485.0
+        ]
+      ]
+    },
+    {
+      "net": "GND",
+      "points": [
+        [
+          140.0,
+          475.0
+        ],
+        [
+          145.0,
+          475.0
+        ]
+      ]
+    },
+    {
+      "net": "GND",
+      "points": [
+        [
+          140.0,
+          485.0
+        ],
+        [
+          140.0,
+          495.0
+        ]
+      ]
+    },
+    {
+      "net": "GND",
+      "points": [
+        [
+          140.0,
+          485.0
+        ],
+        [
+          145.0,
+          485.0
+        ]
+      ]
+    },
+    {
+      "net": "GND",
+      "points": [
+        [
+          345.0,
+          500.0
+        ],
+        [
+          360.0,
+          500.0
+        ]
+      ]
+    },
+    {
+      "net": "GND",
+      "points": [
+        [
+          675.0,
+          480.0
+        ],
+        [
+          705.0,
+          480.0
+        ]
+      ]
+    },
+    {
+      "net": "VBUS",
+      "points": [
+        [
+          215.0,
+          465.0
+        ],
+        [
+          245.0,
+          465.0
+        ]
+      ]
+    },
+    {
+      "net": "VBUS",
+      "points": [
+        [
+          215.0,
+          555.0
+        ],
+        [
+          245.0,
+          555.0
+        ]
+      ]
+    },
+    {
+      "net": "VBUS",
+      "points": [
+        [
+          450.0,
+          500.0
+        ],
+        [
+          480.0,
+          500.0
+        ]
+      ]
+    },
+    {
+      "net": "LED_A",
+      "points": [
+        [
+          770.0,
+          360.0
+        ],
+        [
+          770.0,
+          385.0
+        ]
+      ]
+    },
+    {
+      "net": "PG",
+      "points": [
+        [
+          675.0,
+          490.0
+        ],
+        [
+          710.0,
+          490.0
+        ]
+      ]
+    },
+    {
+      "net": "PG",
+      "points": [
+        [
+          705.0,
+          465.0
+        ],
+        [
+          705.0,
+          475.0
+        ]
+      ]
+    },
+    {
+      "net": "PG",
+      "points": [
+        [
+          705.0,
+          475.0
+        ],
+        [
+          710.0,
+          475.0
+        ]
+      ]
+    },
+    {
+      "net": "PG",
+      "points": [
+        [
+          710.0,
+          475.0
+        ],
+        [
+          710.0,
+          490.0
+        ]
+      ]
+    },
+    {
+      "net": "PG",
+      "points": [
+        [
+          710.0,
+          490.0
+        ],
+        [
+          710.0,
+          495.0
+        ]
+      ]
+    },
+    {
+      "net": "PG",
+      "points": [
+        [
+          710.0,
+          495.0
+        ],
+        [
+          765.0,
+          495.0
+        ]
+      ]
+    },
+    {
+      "net": "EN",
+      "points": [
+        [
+          570.0,
+          490.0
+        ],
+        [
+          570.0,
+          505.0
+        ]
+      ]
+    },
+    {
+      "net": "EN",
+      "points": [
+        [
+          570.0,
+          490.0
+        ],
+        [
+          605.0,
+          490.0
+        ]
+      ]
+    },
+    {
+      "net": "EN",
+      "points": [
+        [
+          605.0,
+          490.0
+        ],
+        [
+          605.0,
+          515.0
+        ]
+      ]
+    },
+    {
+      "net": "EN",
+      "points": [
+        [
+          605.0,
+          515.0
+        ],
+        [
+          755.0,
+          515.0
+        ]
+      ]
+    },
+    {
+      "net": "EN",
+      "points": [
+        [
+          755.0,
+          505.0
+        ],
+        [
+          755.0,
+          515.0
+        ]
+      ]
+    },
+    {
+      "net": "EN",
+      "points": [
+        [
+          755.0,
+          505.0
+        ],
+        [
+          765.0,
+          505.0
+        ]
+      ]
+    },
+    {
+      "net": "CC1",
+      "points": [
+        [
+          215.0,
+          535.0
+        ],
+        [
+          270.0,
+          535.0
+        ]
+      ]
+    },
+    {
+      "net": "CC1",
+      "points": [
+        [
+          270.0,
+          530.0
+        ],
+        [
+          270.0,
+          535.0
+        ]
+      ]
+    },
+    {
+      "net": "CC1",
+      "points": [
+        [
+          270.0,
+          530.0
+        ],
+        [
+          345.0,
+          530.0
+        ]
+      ]
+    },
+    {
+      "net": "CC1",
+      "points": [
+        [
+          345.0,
+          510.0
+        ],
+        [
+          345.0,
+          530.0
+        ]
+      ]
+    },
+    {
+      "net": "CC1",
+      "points": [
+        [
+          345.0,
+          510.0
+        ],
+        [
+          360.0,
+          510.0
+        ]
+      ]
+    },
+    {
+      "net": "CC1",
+      "points": [
+        [
+          345.0,
+          530.0
+        ],
+        [
+          465.0,
+          530.0
+        ]
+      ]
+    },
+    {
+      "net": "CC1",
+      "points": [
+        [
+          450.0,
+          510.0
+        ],
+        [
+          465.0,
+          510.0
+        ]
+      ]
+    },
+    {
+      "net": "CC1",
+      "points": [
+        [
+          465.0,
+          510.0
+        ],
+        [
+          465.0,
+          530.0
+        ]
+      ]
+    },
+    {
+      "net": "CC2",
+      "points": [
+        [
+          215.0,
+          475.0
+        ],
+        [
+          230.0,
+          475.0
+        ]
+      ]
+    },
+    {
+      "net": "CC2",
+      "points": [
+        [
+          230.0,
+          475.0
+        ],
+        [
+          230.0,
+          485.0
+        ]
+      ]
+    },
+    {
+      "net": "CC2",
+      "points": [
+        [
+          230.0,
+          485.0
+        ],
+        [
+          290.0,
+          485.0
+        ]
+      ]
+    },
+    {
+      "net": "CC2",
+      "points": [
+        [
+          290.0,
+          425.0
+        ],
+        [
+          290.0,
+          475.0
+        ]
+      ]
+    },
+    {
+      "net": "CC2",
+      "points": [
+        [
+          290.0,
+          475.0
+        ],
+        [
+          290.0,
+          485.0
+        ]
+      ]
+    },
+    {
+      "net": "CC2",
+      "points": [
+        [
+          290.0,
+          475.0
+        ],
+        [
+          465.0,
+          475.0
+        ]
+      ]
+    },
+    {
+      "net": "CC2",
+      "points": [
+        [
+          290.0,
+          485.0
+        ],
+        [
+          345.0,
+          485.0
+        ]
+      ]
+    },
+    {
+      "net": "CC2",
+      "points": [
+        [
+          345.0,
+          485.0
+        ],
+        [
+          345.0,
+          490.0
+        ]
+      ]
+    },
+    {
+      "net": "CC2",
+      "points": [
+        [
+          345.0,
+          490.0
+        ],
+        [
+          360.0,
+          490.0
+        ]
+      ]
+    },
+    {
+      "net": "CC2",
+      "points": [
+        [
+          450.0,
+          490.0
+        ],
+        [
+          465.0,
+          490.0
+        ]
+      ]
+    },
+    {
+      "net": "CC2",
+      "points": [
+        [
+          465.0,
+          475.0
+        ],
+        [
+          465.0,
+          490.0
+        ]
+      ]
+    }
+  ],
+  "junctions": [],
+  "labels": [],
+  "powerSymbols": [
+    {
+      "symbolRef": "PWR-5V_OUT",
+      "symbolHash": "61ef728049ba0a183fb3535514575ffb3fd026792f2b9f8394816bb99f057300",
+      "net": "5V_OUT",
+      "x": 755.0,
+      "y": 485.0,
+      "rotation": 90.0
+    },
+    {
+      "symbolRef": "PWR-5V_OUT",
+      "symbolHash": "61ef728049ba0a183fb3535514575ffb3fd026792f2b9f8394816bb99f057300",
+      "net": "5V_OUT",
+      "x": 910.0,
+      "y": 470.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-5V_OUT",
+      "symbolHash": "61ef728049ba0a183fb3535514575ffb3fd026792f2b9f8394816bb99f057300",
+      "net": "5V_OUT",
+      "x": 895.0,
+      "y": 495.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-5V_OUT",
+      "symbolHash": "61ef728049ba0a183fb3535514575ffb3fd026792f2b9f8394816bb99f057300",
+      "net": "5V_OUT",
+      "x": 770.0,
+      "y": 425.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-5V_OUT",
+      "symbolHash": "61ef728049ba0a183fb3535514575ffb3fd026792f2b9f8394816bb99f057300",
+      "net": "5V_OUT",
+      "x": 675.0,
+      "y": 470.0,
+      "rotation": 180.0
+    },
+    {
+      "symbolRef": "PWR-GND",
+      "symbolHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77",
+      "net": "GND",
+      "x": 495.0,
+      "y": 395.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND",
+      "symbolHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77",
+      "net": "GND",
+      "x": 145.0,
+      "y": 455.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND",
+      "symbolHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77",
+      "net": "GND",
+      "x": 145.0,
+      "y": 465.0,
+      "rotation": 270.0
+    },
+    {
+      "symbolRef": "PWR-GND",
+      "symbolHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77",
+      "net": "GND",
+      "x": 115.0,
+      "y": 475.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND",
+      "symbolHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77",
+      "net": "GND",
+      "x": 215.0,
+      "y": 565.0,
+      "rotation": 180.0
+    },
+    {
+      "symbolRef": "PWR-GND",
+      "symbolHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77",
+      "net": "GND",
+      "x": 215.0,
+      "y": 455.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND",
+      "symbolHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77",
+      "net": "GND",
+      "x": 765.0,
+      "y": 475.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND",
+      "symbolHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77",
+      "net": "GND",
+      "x": 910.0,
+      "y": 460.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND",
+      "symbolHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77",
+      "net": "GND",
+      "x": 770.0,
+      "y": 320.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND",
+      "symbolHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77",
+      "net": "GND",
+      "x": 270.0,
+      "y": 490.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND",
+      "symbolHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77",
+      "net": "GND",
+      "x": 290.0,
+      "y": 385.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND",
+      "symbolHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77",
+      "net": "GND",
+      "x": 705.0,
+      "y": 480.0,
+      "rotation": 90.0
+    },
+    {
+      "symbolRef": "PWR-GND",
+      "symbolHash": "fbe3744fa565a4d7389b167819924657c2d6f36f5968344d99e27e6fca30aa77",
+      "net": "GND",
+      "x": 345.0,
+      "y": 500.0,
+      "rotation": 270.0
+    },
+    {
+      "symbolRef": "PWR-VBUS",
+      "symbolHash": "b9fc8e2d52fa1a6d0fb28b543bb43c75d6eb0bec2dea5eb11910b237cf45da38",
+      "net": "VBUS",
+      "x": 495.0,
+      "y": 435.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-VBUS",
+      "symbolHash": "b9fc8e2d52fa1a6d0fb28b543bb43c75d6eb0bec2dea5eb11910b237cf45da38",
+      "net": "VBUS",
+      "x": 470.0,
+      "y": 440.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-VBUS",
+      "symbolHash": "b9fc8e2d52fa1a6d0fb28b543bb43c75d6eb0bec2dea5eb11910b237cf45da38",
+      "net": "VBUS",
+      "x": 245.0,
+      "y": 555.0,
+      "rotation": 270.0
+    },
+    {
+      "symbolRef": "PWR-VBUS",
+      "symbolHash": "b9fc8e2d52fa1a6d0fb28b543bb43c75d6eb0bec2dea5eb11910b237cf45da38",
+      "net": "VBUS",
+      "x": 245.0,
+      "y": 465.0,
+      "rotation": 270.0
+    },
+    {
+      "symbolRef": "PWR-VBUS",
+      "symbolHash": "b9fc8e2d52fa1a6d0fb28b543bb43c75d6eb0bec2dea5eb11910b237cf45da38",
+      "net": "VBUS",
+      "x": 570.0,
+      "y": 545.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-VBUS",
+      "symbolHash": "b9fc8e2d52fa1a6d0fb28b543bb43c75d6eb0bec2dea5eb11910b237cf45da38",
+      "net": "VBUS",
+      "x": 705.0,
+      "y": 425.0,
+      "rotation": 180.0
+    },
+    {
+      "symbolRef": "PWR-VBUS",
+      "symbolHash": "b9fc8e2d52fa1a6d0fb28b543bb43c75d6eb0bec2dea5eb11910b237cf45da38",
+      "net": "VBUS",
+      "x": 605.0,
+      "y": 470.0,
+      "rotation": 180.0
+    },
+    {
+      "symbolRef": "PWR-VBUS",
+      "symbolHash": "b9fc8e2d52fa1a6d0fb28b543bb43c75d6eb0bec2dea5eb11910b237cf45da38",
+      "net": "VBUS",
+      "x": 480.0,
+      "y": 500.0,
+      "rotation": 270.0
+    }
+  ],
+  "texts": [],
+  "target": {
+    "projectUuid": "",
+    "boardUuid": "",
+    "pageUuid": "",
+    "hostVersion": "",
+    "connectorVersion": "",
+    "snapshotSha256": ""
+  },
+  "evidence": {
+    "checker": "boardwise-readability/1",
+    "hardViolations": [],
+    "grammarFindings": [],
+    "softMetrics": {
+      "crossings": 0.0,
+      "bends": 0.0,
+      "wire_length": 1380.0,
+      "unaligned_part_pairs": 23.0,
+      "min_text_gap": 0.0,
+      "occupied_ratio": 0.023649128647390518,
+      "whitespace_ratio": 0.9763508713526095
+    },
+    "softReasons": {
+      "wire_length": "45 segment(s); longest segments[39] = 175 units | 45 segment(s); longest segments[23] = 150 units | 45 segment(s); longest segments[31] = 120 units",
+      "unaligned_part_pairs": "modules[usb_in]: parts[J1] and parts[R2] share neither x nor y (dx=-110, dy=105, grid=5) | modules[usb_in]: parts[J1] and parts[D1] share neither x nor y (dx=-315, dy=95, grid=5) | modules[usb_in]: parts[J1] and parts[U2] share neither x nor y (dx=-225, dy=10, grid=5) | modules[usb_in]: parts[R1] and parts[R2] share neither x nor y (dx=-20, dy=105, grid=5) | modules[usb_in]: parts[R1] and parts[D1] share neither x nor y (dx=-225, dy=95, grid=5) | modules[usb_in]: parts[R1] and parts[U2] share neither x nor y (dx=-135, dy=10, grid=5) | modules[usb_in]: parts[R2] and parts[D1] share neither x nor y (dx=-205, dy=-10, grid=5) | modules[usb_in]: parts[R2] and parts[U2] share neither x nor y (dx=-115, dy=-95, grid=5) | modules[usb_in]: parts[D1] and parts[U2] share neither x nor y (dx=90, dy=-85, grid=5) | modules[load_sw]: parts[U1] and parts[R3] share neither x nor y (dx=70, dy=-45, grid=5) | modules[load_sw]: parts[U1] and parts[R4] share neither x nor y (dx=-65, dy=35, grid=5) | modules[load_sw]: parts[U1] and parts[TP1] share neither x nor y (dx=190, dy=40, grid=5) | modules[load_sw]: parts[R3] and parts[R4] share neither x nor y (dx=-135, dy=80, grid=5) | modules[load_sw]: parts[R3] and parts[TP1] share neither x nor y (dx=120, dy=85, grid=5) | modules[out_if]: parts[J2] and parts[J3] share neither x nor y (dx=-145, dy=25, grid=5) | modules[out_if]: parts[J2] and parts[R5] share neither x nor y (dx=15, dy=85, grid=5) | modules[out_if]: parts[J2] and parts[LED1] share neither x nor y (dx=15, dy=150, grid=5) | modules[out_if]: parts[J2] and parts[TP2] share neither x nor y (dx=-90, dy=10, grid=5) | modules[out_if]: parts[J3] and parts[R5] share neither x nor y (dx=160, dy=60, grid=5) | modules[out_if]: parts[J3] and parts[LED1] share neither x nor y (dx=160, dy=125, grid=5) | modules[out_if]: parts[J3] and parts[TP2] share neither x nor y (dx=55, dy=-15, grid=5) | modules[out_if]: parts[R5] and parts[TP2] share neither x nor y (dx=-105, dy=-75, grid=5) | modules[out_if]: parts[LED1] and parts[TP2] share neither x nor y (dx=-105, dy=-140, grid=5)",
+      "min_text_gap": "closest pair powerSymbols[7] and powerSymbols[8]: 0 units apart (canvas units, edge to edge) | 1 text box pair(s) touch edge to edge (gap 0, no shared area) — touching is not overlapping and is not a text-overlap violation",
+      "whitespace_ratio": "page 1170 x 825 = 965250 units^2; 53 box(es) cover 22827.3 units^2 = 2.36% | whitespace = 1 - 0.0236 = 0.9764"
+    },
+    "notes": [
+      "segment-clean: removed 9 redundant sub-segments",
+      "segment-clean: removed 1 redundant sub-segments",
+      "text-nudge: reduced 1 text crossings",
+      "lead-nudge: reduced 1 text crossings",
+      "agent-adjusted layout: agent declared part seats and net policies; engine placed guarded flags and copper",
+      "soft: [text-overlap] powerSymbols[20] + powerSymbols[20] name: powerSymbols[20] 'VBUS' [245, 549.5, 255.5, 560.5] and powerSymbols[20] name 'VBUS' [245.961, 547, 255.762, 566.078] intersect — overlapping text is unreadable whichever of the two it hides",
+      "soft: [text-overlap] powerSymbols[21] + powerSymbols[21] name: powerSymbols[21] 'VBUS' [245, 459.5, 255.5, 470.5] and powerSymbols[21] name 'VBUS' [245.961, 457, 255.762, 476.078] intersect — overlapping text is unreadable whichever of the two it hides",
+      "soft: [text-overlap] powerSymbols[25] + powerSymbols[25] name: powerSymbols[25] 'VBUS' [480, 494.5, 490.5, 505.5] and powerSymbols[25] name 'VBUS' [480.961, 492, 490.762, 511.078] intersect — overlapping text is unreadable whichever of the two it hides",
+      "soft: [text-overlap] powerSymbols[6] + parts[J1]: powerSymbols[6] 'GND' [134.5, 435.5, 155.5, 445.5] lands on the drawn extent of parts[J1] [154.5, 444.5, 205.5, 575.5]",
+      "soft: [text-overlap] powerSymbols[9] + parts[J1]: powerSymbols[9] 'GND' [204.5, 574.5, 225.5, 584.5] lands on the drawn extent of parts[J1] [154.5, 444.5, 205.5, 575.5]",
+      "soft: [text-overlap] powerSymbols[10] + parts[J1]: powerSymbols[10] 'GND' [204.5, 435.5, 225.5, 445.5] lands on the drawn extent of parts[J1] [154.5, 444.5, 205.5, 575.5]",
+      "soft: [text-overlap] powerSymbols[11] + parts[J2]: powerSymbols[11] 'GND' [754.5, 455.5, 775.5, 465.5] lands on the drawn extent of parts[J2] [774.5, 464.5, 795.5, 515.5]",
+      "soft: [text-overlap] powerSymbols[12] + parts[J3]: powerSymbols[12] 'GND' [899.5, 440.5, 920.5, 450.5] lands on the drawn extent of parts[J3] [919.5, 449.5, 940.5, 480.5]"
+    ]
+  },
+  "verdict": "pass",
+  "geometrySha256": "b10cc7bd683222cfa4f531613477f58e09b52b5c0b6df54adf830d7ba77d2483",
+  "notes": [
+    "segment-clean: removed 9 redundant sub-segments",
+    "segment-clean: removed 1 redundant sub-segments",
+    "text-nudge: reduced 1 text crossings",
+    "lead-nudge: reduced 1 text crossings",
+    "agent-adjusted layout: agent declared part seats and net policies; engine placed guarded flags and copper",
+    "soft: [text-overlap] powerSymbols[20] + powerSymbols[20] name: powerSymbols[20] 'VBUS' [245, 549.5, 255.5, 560.5] and powerSymbols[20] name 'VBUS' [245.961, 547, 255.762, 566.078] intersect — overlapping text is unreadable whichever of the two it hides",
+    "soft: [text-overlap] powerSymbols[21] + powerSymbols[21] name: powerSymbols[21] 'VBUS' [245, 459.5, 255.5, 470.5] and powerSymbols[21] name 'VBUS' [245.961, 457, 255.762, 476.078] intersect — overlapping text is unreadable whichever of the two it hides",
+    "soft: [text-overlap] powerSymbols[25] + powerSymbols[25] name: powerSymbols[25] 'VBUS' [480, 494.5, 490.5, 505.5] and powerSymbols[25] name 'VBUS' [480.961, 492, 490.762, 511.078] intersect — overlapping text is unreadable whichever of the two it hides",
+    "soft: [text-overlap] powerSymbols[6] + parts[J1]: powerSymbols[6] 'GND' [134.5, 435.5, 155.5, 445.5] lands on the drawn extent of parts[J1] [154.5, 444.5, 205.5, 575.5]",
+    "soft: [text-overlap] powerSymbols[9] + parts[J1]: powerSymbols[9] 'GND' [204.5, 574.5, 225.5, 584.5] lands on the drawn extent of parts[J1] [154.5, 444.5, 205.5, 575.5]",
+    "soft: [text-overlap] powerSymbols[10] + parts[J1]: powerSymbols[10] 'GND' [204.5, 435.5, 225.5, 445.5] lands on the drawn extent of parts[J1] [154.5, 444.5, 205.5, 575.5]",
+    "soft: [text-overlap] powerSymbols[11] + parts[J2]: powerSymbols[11] 'GND' [754.5, 455.5, 775.5, 465.5] lands on the drawn extent of parts[J2] [774.5, 464.5, 795.5, 515.5]",
+    "soft: [text-overlap] powerSymbols[12] + parts[J3]: powerSymbols[12] 'GND' [899.5, 440.5, 920.5, 450.5] lands on the drawn extent of parts[J3] [919.5, 449.5, 940.5, 480.5]"
+  ]
+}
