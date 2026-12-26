@@ -17621,9 +17621,9 @@ def _cmd_draw_plan_agent_proposal(args: argparse.Namespace) -> int:
     """``draw plan --agent-proposal``: an agent-adjusted proposal -> ``draw-module`` plan.
 
     Pure offline unless ``--page``/``--project``/``--instance`` binds a live page.  The
-    proposal is proven by ``agentadjusted.plan_agent_adjusted_layout`` (readability
-    gates, rail flags, net policies and S-01 title-block keep-out) and turned into
-    the same ``draw-module`` ChangePlan ``draw apply`` lands via ``drawapply.module_plan``.
+    proposal is planned by ``agentadjusted.plan_agent_adjusted_layout`` (electrical/physical
+    bottom-line gate, rail flags, net policies and S-01 title-block keep-out) and turned
+    directly into ``draw-module`` via ``drawapply.agent_direct_plan`` (no ``module_plan`` rewrite).
     Exit 0 planned; 5 refused (no plan or layout file is written on refusal); 3 when
     a live-bound sheet or context cannot reach the daemon.
     """
@@ -17868,18 +17868,15 @@ def _cmd_draw_plan_agent_proposal(args: argparse.Namespace) -> int:
     plan_notes.extend(str(n) for n in result.notes[:10])
 
     try:
-        plan = drawapply.module_plan(
+        plan = drawapply.agent_direct_plan(
             result.layout, circuit, presentation, profiles,
-            candidate_index=0,
             lcsc_by_part=lcsc,
             values_by_part=values,
             pool=pool,
             baseline=baseline,
             baseline_findings=baseline_findings,
             notes=plan_notes,
-            label_stubs=True,
             page_box=page_box,
-            keep_names=bool(getattr(args, "keep_names", False)),
         )
     except drawapply.DrawPlanError as exc:
         return refuse(

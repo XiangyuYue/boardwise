@@ -131,6 +131,7 @@ __all__ = [
     "HALF_GRID",
     "LABEL_STUB_LENGTH",
     "SOURCE_BASIS",
+    "agent_direct_plan",
     "all_satisfied",
     "canvas_census",
     "census_changes",
@@ -2102,6 +2103,155 @@ def module_plan(
             baseline_findings=[str(item) for item in baseline_findings],
             draw_keep_names=bool(keep_names),
             attribute_moves=attribute_moves,
+        ),
+        preconditions=_preconditions(built, baseline, baseline_findings),
+        expected_postcondition=_postconditions(built, islands),
+    )
+
+def agent_direct_plan(
+    layout: LayoutPlan,
+    circuit: CircuitSpec,
+    presentation: PresentationSpec,
+    profiles: Mapping[str, SymbolProfile],
+    *,
+    lcsc_by_part: Mapping[str, str] | None = None,
+    values_by_part: Mapping[str, str] | None = None,
+    pool: Iterable[str] = (),
+    baseline: PlanDrawBaseline | None = None,
+    baseline_findings: Sequence[str] = (),
+    notes: Sequence[str] = (),
+    page_box: tuple[float, float, float, float] | None = None,
+) -> ChangePlan:
+    """Direct 1:1 ``draw-module`` translation of an agent-adjusted layout.
+
+    Bypasses :func:`module_plan`'s carrier/stub/rewrite passes for the ordinary
+    internal-copper case (``layout.labels`` empty): segments map 1:1 to unnamed
+    wires (ruling A, empty ``purpose``), parts/flags reuse the same small helpers
+    as ``module_plan``, and ``notes`` (carrying ``islandlayout.ISLAND_PAGE_KIND``
+    and ``pageframe.keep_out_note`` from the CLI) pass straight into
+    ``change.draw_notes``.  When ``layout.labels`` is non-empty, conservatively
+    falls back to one ``module_plan`` call so explicit labels get carriers.
+    """
+    if layout.labels:
+        return module_plan(
+            layout, circuit, presentation, profiles,
+            lcsc_by_part=lcsc_by_part, values_by_part=values_by_part,
+            pool=pool, baseline=baseline, baseline_findings=baseline_findings,
+            notes=[*notes, "agent_direct_plan fallback: layout.labels non-empty, delegated label carriers to module_plan"],
+            label_stubs=True, page_box=page_box,
+        )
+    if not isinstance(layout, LayoutPlan):
+        raise DrawPlanError(f"layout must be a LayoutPlan, got {type(layout).__name__}")
+    if not layout.parts:
+        raise DrawPlanError("the layout has no parts")
+    if not layout.source.circuit_sha256 or not layout.source.presentation_sha256:
+        raise DrawPlanError("the layout carries no source digests")
+    name_problems = net_name_problems(layout)
+    if name_problems:
+        raise DrawPlanError("; ".join(name_problems))
+    validate_layout_parts(layout, circuit)
+    book = {str(key): value for key, value in dict(profiles).items()}
+    table = profile_table(book)
+    known = {ref for ref, _digest in table}
+    lcsc = {str(k): str(v) for k, v in dict(lcsc_by_part or {}).items()}
+    values = {str(k): str(v) for k, v in dict(values_by_part or {}).items()}
+    built = _Built(notes=list(notes))
+    built.downgrades.extend(
+        note[len(DOWNGRADE_NOTE_PREFIX):] for note in layout.notes
+        if note.startswith(DOWNGRADE_NOTE_PREFIX)
+    )
+    for ref in sorted({part.symbol_ref for part in layout.parts}):
+        if ref not in known:
+            raise DrawPlanError(f"layout symbol {ref!r} is not described by the library handed to this plan")
+        digest = book[ref].geometry_hash()
+        if any(p.symbol_hash != digest for p in layout.parts if p.symbol_ref == ref):
+            raise DrawPlanError(f"layout was laid out against a different geometry hash for symbol {ref!r}")
+    assignments = assign_designators(list(layout.parts), book, pool)
+    for part, (part_id, prefix, designator) in zip(layout.parts, assignments):
+        profile = book[part.symbol_ref]
+        spec_part = circuit.part(part_id)
+        if spec_part is None:
+            raise DrawPlanError(f"the layout places {part_id!r}, which the circuit spec does not declare")
+        number = lcsc.get(part_id) or spec_part.lcsc
+        device_uuid, library_uuid = _spec_device_identity(spec_part, part_id)
+        if not number and not (device_uuid and library_uuid):
+            raise DrawPlanError(f"{part_id} has no LCSC number or verified deviceUuid+libraryUuid pair")
+        value = values.get(part_id) or spec_part.value
+        if not value:
+            raise DrawPlanError(f"{part_id} has no value")
+        built.parts.append(PlanDrawPart(
+            spec_id=part_id, designator=designator, prefix=prefix, lcsc=number,
+            device_uuid=device_uuid, library_uuid=library_uuid,
+            mpn=spec_part.mpn, value=value, value_key=DRAW_VALUE_KEY,
+            value_visible=part.value_visible,
+            footprint=spec_part.params.get("footprint", "") if spec_part.params else "",
+            symbol_ref=part.symbol_ref, symbol_hash=profile.geometry_hash(),
+            x=part.x, y=part.y, rotation=part.rotation, mirror=part.mirror,
+            pins=[
+                PlanDrawPin(number=pin, dx=offset[0], dy=offset[1])
+                for pin, offset in sorted(posed_pin_offsets(profile, part.rotation, part.mirror).items())
+            ],
+        ))
+    tips = {item.spec_id: expected_pin_points(item) for item in built.parts}
+
+    def pin_at(point) -> str:
+        for spec_id, table_for_part in sorted(tips.items()):
+            for number, spot in sorted(table_for_part.items()):
+                if abs(spot[0] - point[0]) < 1e-6 and abs(spot[1] - point[1]) < 1e-6:
+                    return f"{spec_id}.{number}"
+        return ""
+
+    for segment in layout.segments:
+        if len(segment.points) < 2:
+            raise DrawPlanError(f"net {segment.net!r} has a segment with fewer than 2 points")
+        built.wires.append(PlanDrawWire(
+            net=segment.net,
+            points=[(point[0], point[1]) for point in segment.points],
+            from_pin=pin_at(segment.points[0]),
+            purpose="",
+        ))
+    for symbol in layout.power_symbols:
+        kind = flag_kind(symbol.net, symbol.symbol_ref)
+        if not kind:
+            raise DrawPlanError(f"flag on {symbol.net!r} ({symbol.symbol_ref!r}) is neither ground nor supply")
+        built.flags.append(PlanDrawFlag(
+            net=symbol.net, kind=kind, symbol_ref=symbol.symbol_ref,
+            symbol_hash=symbol.symbol_hash, x=symbol.x, y=symbol.y,
+            rotation=symbol.rotation, on_pin=pin_at((symbol.x, symbol.y)),
+        ))
+        if symbol.symbol_hash:
+            if symbol.symbol_ref not in known or dict(table)[symbol.symbol_ref] != symbol.symbol_hash:
+                raise DrawPlanError(f"flag symbol {symbol.symbol_ref!r} geometry hash differs from the library")
+    built.notes.append(
+        f"agent_direct_plan: direct 1:1 draw-module translation ({len(built.wires)} unnamed internal wire(s), "
+        f"{len(built.flags)} flag(s)); no module_plan carrier/rewrite pass"
+    )
+    islands = islands_from_circuit(circuit, {p.spec_id: p.designator for p in built.parts}, book)
+    if not islands:
+        raise DrawPlanError("the circuit spec declares no nets with a pin of a placed part")
+    recorded = replace(baseline) if baseline is not None else PlanDrawBaseline()
+    if baseline_findings:
+        recorded.findings_read = True
+    module_line = ", ".join(sorted(net.id for net in circuit.nets))
+    return ChangePlan(
+        source=PlanSource(
+            input_sha256=source_digest(
+                layout.source.circuit_sha256, layout.source.presentation_sha256,
+                layout.geometry_sha256(), 0, table,
+            ),
+            page_uuid=(baseline.page_uuid if baseline is not None else ""),
+        ),
+        target=PlanTarget(module=f"{presentation.grammar_ref} ({len(built.parts)} part(s); nets {module_line})"),
+        change=PlanChange(
+            kind=DRAW_MODULE_KIND, candidate=0,
+            layout_sha256=layout.geometry_sha256(),
+            circuit_sha256=layout.source.circuit_sha256,
+            presentation_sha256=layout.source.presentation_sha256,
+            profile_hashes=table, draw_parts=built.parts, draw_wires=built.wires,
+            draw_flags=built.flags, islands=islands, draw_baseline=recorded,
+            draw_downgrades=built.downgrades, draw_notes=built.notes,
+            baseline_findings=[str(item) for item in baseline_findings],
+            draw_keep_names=False,
         ),
         preconditions=_preconditions(built, baseline, baseline_findings),
         expected_postcondition=_postconditions(built, islands),

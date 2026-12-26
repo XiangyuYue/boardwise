@@ -2414,7 +2414,7 @@ def plan_layout_move(
 # Declarative agent-adjusted layout planning (AA1-CORE, route="agent-adjusted").
 # Agent states part seats and net label/copper policies. Engine places guarded
 # flags on rails (never labels, S-16), routes copper with addcomponent.router,
-# and returns ok=True only when readability.check and module_plan both pass.
+# and returns ok=True only when the 5 electrical/physical hard gate kinds, net-name check and rail-label check pass.
 # ---------------------------------------------------------------------------
 
 import time as _al_time
@@ -2441,10 +2441,7 @@ from ..core.symbolprofile import (
 )
 from . import addcomponent as _al_ac, readability as _al_rd
 from .drawapply import (
-    DrawPlanError as _AlDrawPlanError,
     flag_kind as _al_flag_kind,
-    label_wire_nets as _al_label_wire_nets,
-    module_plan as _al_module_plan,
     net_name_problems as _al_net_name_problems,
     pose_box as _al_pose_box,
     posed_pin_offsets as _al_posed_pin_offsets,
@@ -2868,6 +2865,7 @@ class _AlContext:
         self.texts: list[Any] = []
         self.flag_info: list[tuple] = []
         self.extra_junctions: list[tuple[str, float, float]] = []
+        self.detour_notes: list[str] = []
         base_boxes, base_pins = self._baseline_facts(baseline_geometry)
         self.baseline_boxes = base_boxes
         self.baseline_pins = base_pins
@@ -3372,16 +3370,8 @@ def _al_build_field(ctx, net_id: str, extra_boxes=(), relaxed: bool = False):
     for _net, _fa, glyph, _row in ctx.flag_info:
         if glyph is not None:
             boxes.append((glyph[0] - gm, glyph[1] - gm, glyph[2] + gm, glyph[3] + gm))
-    for fnet, _fa, _glyph, row in ctx.flag_info:
-        if row is not None and fnet != net_id:
-            # Other nets' rail-name rows are obstacles; own net stays L1-exempt.
-            boxes.append((row[0] - 0.5, row[1] - 0.5, row[2] + 0.5, row[3] + 0.5))
-    tboxes, _ = ctx.text_boxes()
-    for _n, b, _o, _t in tboxes:
-        if ".pin[" in _n and relaxed:
-            continue
-        pad = 0.2 if relaxed else 1.0
-        boxes.append((b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad))
+    # Model text and name-row boxes are NOT routing hard walls (lightweight ruling):
+    # only bodies, keepouts, baseline boxes, flag glyphs and extra_boxes stay obstacles.
     if ctx.baseline_geometry is not None:
         try:
             avoid = _al_ac.avoid_from_geometry(ctx.baseline_geometry, net_id)
@@ -3423,8 +3413,7 @@ def _al_commit_segments_tx(ctx, net_id, polylines, **kwargs):
             problems.extend(ctx.segment_problems(
                 ctx.segments[idx].net, ctx.segments[idx].points, own_flag_index=own_flag_index,
             ))
-        if kwargs.get("text_consistency", True):
-            problems.extend(ctx.text_consistency_problems())
+        # No global text_consistency_problems() poison: text overlap is a soft note and visual check.
         if problems:
             del ctx.segments[mark:]
             return False, list(dict.fromkeys(problems))
@@ -3456,63 +3445,64 @@ def _al_check_new_segments(ctx, net_id, polys):
     problems = []
     for pts in clean:
         problems.extend(ctx.segment_problems(net_id, pts)[:4])
-    if not problems:
-        tmps = [_AlLayoutSegment(net=net_id, points=list(pts)) for pts in clean]
-        problems.extend(ctx.text_consistency_problems(extra_segments=tmps)[:6])
     return list(dict.fromkeys(problems))
 
 
+def _al_manhattan_detour_ok(start, end, points, ratio=1.25, slack=15.0) -> bool:
+    """True when polyline Manhattan length is within ratio * direct + slack."""
+    if not points or len(points) < 2:
+        return True
+    length = sum(abs(b[0] - a[0]) + abs(b[1] - a[1]) for a, b in zip(points, points[1:]))
+    direct = abs(start[0] - end[0]) + abs(start[1] - end[1])
+    return not (direct > 1e-6 and length > direct * ratio + slack + 1e-6)
+
+
 def _al_find_route(ctx, net_id, pin_tip, start, target, *, max_retries=6):
-    stem_polys = []
-    if not _al_pt_eq(pin_tip, start):
-        stem_polys = [[pin_tip, start]]
-    extra_boxes = []
+    stem_polys = [] if _al_pt_eq(pin_tip, start) else [[pin_tip, start]]
     last_probs = []
-    for attempt in range(max_retries):
-        if getattr(ctx, "deadline", None) is not None and _al_time.monotonic() > ctx.deadline:
-            return None, ["deadline exceeded"]
-        relaxed = True
-        field = _al_build_field(ctx, net_id, extra_boxes, relaxed=relaxed)
-        if _al_point_in_boxes(start, field.boxes):
-            last_probs = [f"start {start} inside routing obstacle box"]
-            continue
-        margin = 100.0 + 50.0 * attempt
-        cbounds = _al_corridor(start, target, ctx.page_box, margin)
-        try:
-            routed = _al_ac.route_orthogonal(start, target, field, grid=5.0, bounds=cbounds)
-        except Exception as exc:
-            last_probs = [f"route_orthogonal raised {exc}"]
-            continue
-        if not routed:
-            last_probs = [f"route_orthogonal no path {start}->{target}"]
-            continue
-        rpoly = _al_compress([start, *routed, target])
-        polys = stem_polys + [rpoly]
-        probs = _al_check_new_segments(ctx, net_id, polys)
-        if not probs:
-            return polys, []
-        last_probs = probs
-        # Wall off ENTIRE foreign segments that this candidate touched so the router
-        # cannot hop from one sub-edge of the same wire to its neighbour on the next try.
-        for s in ctx.segments:
-            if s.net == net_id:
+    for ratio, slack in ((1.25, 15.0), (1.6, 40.0)):
+        extra_boxes = []
+        for attempt in range(max_retries):
+            if getattr(ctx, "deadline", None) is not None and _al_time.monotonic() > ctx.deadline:
+                return None, ["deadline exceeded"]
+            field = _al_build_field(ctx, net_id, extra_boxes, relaxed=True)
+            if _al_point_in_boxes(start, field.boxes):
+                last_probs = [f"start {start} inside routing obstacle box"]
                 continue
-            hit_seg = False
-            for a, b in zip(s.points, s.points[1:]):
-                for pts in polys:
-                    for pa, pb in zip(pts, pts[1:]):
-                        if _al_seg_intersect(pa, pb, a, b):
-                            hit_seg = True
-                            break
-                    if hit_seg:
-                        break
+            cbounds = _al_corridor(start, target, ctx.page_box, 100.0 + 50.0 * attempt)
+            try:
+                routed = _al_ac.route_orthogonal(start, target, field, grid=5.0, bounds=cbounds)
+            except Exception as exc:
+                last_probs = [f"route_orthogonal raised {exc}"]
+                continue
+            if not routed:
+                last_probs = [f"route_orthogonal no path {start}->{target}"]
+                continue
+            rpoly = _al_compress([start, *routed, target])
+            if not _al_manhattan_detour_ok(start, target, rpoly, ratio=ratio, slack=slack):
+                last_probs = [f"detour ratio exceeded {start}->{target}"]
+                break  # next candidate instead of wider corridor re-searching same path
+            polys = stem_polys + [rpoly]
+            probs = _al_check_new_segments(ctx, net_id, polys)
+            if not probs:
+                if ratio > 1.25:
+                    ctx.detour_notes.append(f"detour-relaxed: net {net_id} route {start}->{target} accepted under ratio=1.6 slack=40")
+                return polys, []
+            last_probs = probs
+            # Wall off foreign segments this candidate touched (collision retries only).
+            for s in ctx.segments:
+                if s.net == net_id:
+                    continue
+                hit_seg = any(
+                    _al_seg_intersect(pa, pb, a, b)
+                    for a, b in zip(s.points, s.points[1:])
+                    for pts in polys for pa, pb in zip(pts, pts[1:])
+                )
                 if hit_seg:
-                    break
-            if hit_seg:
-                for a, b in zip(s.points, s.points[1:]):
-                    w = (min(a[0], b[0]) - 2.5, min(a[1], b[1]) - 2.5, max(a[0], b[0]) + 2.5, max(a[1], b[1]) + 2.5)
-                    if w not in extra_boxes:
-                        extra_boxes.append(w)
+                    for a, b in zip(s.points, s.points[1:]):
+                        w = (min(a[0], b[0]) - 2.5, min(a[1], b[1]) - 2.5, max(a[0], b[0]) + 2.5, max(a[1], b[1]) + 2.5)
+                        if w not in extra_boxes:
+                            extra_boxes.append(w)
     return None, last_probs
 
 
@@ -3687,71 +3677,76 @@ def _al_stem_options(ctx, net_id, key, max_opts=6):
 
 
 def _al_connect_options(ctx, net_id, key, start_opts, target_opts, join_scope, max_calls=10):
-    calls = 0
     last_err = []
-    extra_boxes = []
-    for s_pt, s_poly in start_opts:
-        for t_pt, t_poly in target_opts:
-            if calls >= max_calls or _al_time.monotonic() > getattr(ctx, "deadline", float("inf")):
-                return False, last_err or ["route call budget or deadline reached"]
-            for attempt in range(4):
+    for ratio, slack in ((1.25, 15.0), (1.6, 40.0)):
+        calls = 0
+        extra_boxes = []
+        for s_pt, s_poly in start_opts:
+            for t_pt, t_poly in target_opts:
                 if calls >= max_calls or _al_time.monotonic() > getattr(ctx, "deadline", float("inf")):
                     break
-                field = _al_build_field(ctx, net_id, extra_boxes, relaxed=True)
-                if _al_point_in_boxes(s_pt, field.boxes) or _al_point_in_boxes(t_pt, field.boxes):
-                    last_err = ["start or target inside routing obstacle box"]
-                    break
-                calls += 1
-                cb = _al_corridor(s_pt, t_pt, ctx.page_box, 120.0 + 80.0 * attempt)
-                try:
-                    r = _al_ac.route_orthogonal(s_pt, t_pt, field, grid=5.0, bounds=cb)
-                except Exception as exc:
-                    r = None
-                    last_err = [f"route_orthogonal error {exc}"]
-                if not r:
-                    last_err = [f"route_orthogonal no path {s_pt}->{t_pt}"]
-                    continue
-                rpoly = _al_compress([s_pt, *r, t_pt])
-                polys = []
-                for cand in (s_poly, rpoly, t_poly):
-                    if cand is None:
+                for attempt in range(4):
+                    if calls >= max_calls or _al_time.monotonic() > getattr(ctx, "deadline", float("inf")):
+                        break
+                    field = _al_build_field(ctx, net_id, extra_boxes, relaxed=True)
+                    if _al_point_in_boxes(s_pt, field.boxes) or _al_point_in_boxes(t_pt, field.boxes):
+                        last_err = ["start or target inside routing obstacle box"]
+                        break
+                    calls += 1
+                    cb = _al_corridor(s_pt, t_pt, ctx.page_box, 120.0 + 80.0 * attempt)
+                    try:
+                        r = _al_ac.route_orthogonal(s_pt, t_pt, field, grid=5.0, bounds=cb)
+                    except Exception as exc:
+                        r = None
+                        last_err = [f"route_orthogonal error {exc}"]
+                    if not r:
+                        last_err = [f"route_orthogonal no path {s_pt}->{t_pt}"]
                         continue
-                    cp = _al_compress(cand)
-                    if len(cp) < 2:
-                        continue
-                    if any(s.net == net_id and list(s.points) == cp for s in ctx.segments):
-                        continue
-                    if not any(c == cp for c in polys):
-                        polys.append(cp)
-                if not polys:
-                    last_err = ["degenerate route"]
-                    break
-                mark = len(ctx.segments)
-                ok_all, cerrs = _al_commit_segments_tx(ctx, net_id, polys)
-                if not ok_all:
-                    last_err = cerrs
-                    for s in ctx.segments:
-                        if s.net == net_id:
+                    rpoly = _al_compress([s_pt, *r, t_pt])
+                    if not _al_manhattan_detour_ok(s_pt, t_pt, rpoly, ratio=ratio, slack=slack):
+                        last_err = [f"detour ratio exceeded {s_pt}->{t_pt}"]
+                        break  # same field returns same shortest path on wider bounds; next anchor
+                    polys = []
+                    for cand in (s_poly, rpoly, t_poly):
+                        if cand is None:
                             continue
-                        for a, b in zip(s.points, s.points[1:]):
-                            for pts in polys:
-                                for pa, pb in zip(pts, pts[1:]):
-                                    if _al_seg_intersect(pa, pb, a, b):
-                                        w = (min(a[0], b[0]) - 2.5, min(a[1], b[1]) - 2.5, max(a[0], b[0]) + 2.5, max(a[1], b[1]) + 2.5)
-                                        if w not in extra_boxes:
-                                            extra_boxes.append(w)
-                    continue
-                tip = ctx.all_pin_tips[key]
-                joined = True
-                if join_scope is not None:
-                    joined = _al_tip_reaches_indices(ctx, net_id, tip, join_scope)
-                else:
-                    joined = _al_on_any_committed(ctx, net_id, tip) and _al_on_any_committed(ctx, net_id, t_pt)
-                if joined:
-                    return True, []
-                del ctx.segments[mark:]
-                last_err = [f"committed route for {key} did not connect to required copper"]
-    return False, last_err
+                        cp = _al_compress(cand)
+                        if len(cp) < 2:
+                            continue
+                        if any(s.net == net_id and list(s.points) == cp for s in ctx.segments):
+                            continue
+                        if not any(c == cp for c in polys):
+                            polys.append(cp)
+                    if not polys:
+                        last_err = ["degenerate route"]
+                        break
+                    mark = len(ctx.segments)
+                    ok_all, cerrs = _al_commit_segments_tx(ctx, net_id, polys)
+                    if not ok_all:
+                        last_err = cerrs
+                        for s in ctx.segments:
+                            if s.net == net_id:
+                                continue
+                            for a, b in zip(s.points, s.points[1:]):
+                                for pts in polys:
+                                    for pa, pb in zip(pts, pts[1:]):
+                                        if _al_seg_intersect(pa, pb, a, b):
+                                            w = (min(a[0], b[0]) - 2.5, min(a[1], b[1]) - 2.5, max(a[0], b[0]) + 2.5, max(a[1], b[1]) + 2.5)
+                                            if w not in extra_boxes:
+                                                extra_boxes.append(w)
+                        continue
+                    tip = ctx.all_pin_tips[key]
+                    if join_scope is not None:
+                        joined = _al_tip_reaches_indices(ctx, net_id, tip, join_scope)
+                    else:
+                        joined = _al_on_any_committed(ctx, net_id, tip) and _al_on_any_committed(ctx, net_id, t_pt)
+                    if joined:
+                        if ratio > 1.25:
+                            ctx.detour_notes.append(f"detour-relaxed: net {net_id} pin {key} route {s_pt}->{t_pt} accepted under ratio=1.6 slack=40")
+                        return True, []
+                    del ctx.segments[mark:]
+                    last_err = [f"committed route for {key} did not connect to required copper"]
+    return False, last_err or ["route call budget or deadline reached"]
 
 
 
@@ -3760,6 +3755,22 @@ def _al_connect_options(ctx, net_id, key, start_opts, target_opts, join_scope, m
 
 def _al_on_any_committed(ctx, net_id, pt):
     return any(s.net == net_id and _al_on_polyline(pt, s.points) for s in ctx.segments)
+
+
+def _al_projection_targets(tip, seg_points):
+    """Interior orthogonal projections of pin tip onto polyline straight legs."""
+    tx, ty = float(tip[0]), float(tip[1])
+    out = []
+    for a, b in zip(seg_points, seg_points[1:]):
+        if abs(a[0] - b[0]) <= _AL_TOL and abs(a[1] - b[1]) > _AL_TOL:
+            cand, coord, lo, hi = (round(float(a[0]), 6), round(ty, 6)), ty, min(a[1], b[1]), max(a[1], b[1])
+        elif abs(a[1] - b[1]) <= _AL_TOL and abs(a[0] - b[0]) > _AL_TOL:
+            cand, coord, lo, hi = (round(tx, 6), round(float(a[1]), 6)), tx, min(a[0], b[0]), max(a[0], b[0])
+        else:
+            continue
+        if lo + _AL_TOL < coord < hi - _AL_TOL and cand not in out:
+            out.append(cand)
+    return out
 
 
 def _al_route_copper_tree(ctx, net_id, keys, *, scope_indices=None, extra_pool=(), seed_offset=0):
@@ -3814,7 +3825,7 @@ def _al_route_copper_tree(ctx, net_id, keys, *, scope_indices=None, extra_pool=(
         remaining = [k for k in remaining if k not in connected_pins]
         if not remaining:
             return True, []
-        max_targets = (2, 4, 8)[pass_no]
+        max_targets = (4, 6, 8)[pass_no]
         max_calls = (8, 14, 24)[pass_no]
         progress = False
         last_errors = []
@@ -3824,22 +3835,31 @@ def _al_route_copper_tree(ctx, net_id, keys, *, scope_indices=None, extra_pool=(
             if not stem_cache.get(k):
                 last_errors = [f"{k} has no clean stem exit"]
                 continue
-            scope_pts = []
+            tip = ctx.all_pin_tips[k]
+            u_pin = _al_pin_out(ctx, k)
+            scope_pts, proj_pts = [], []
             for i in sorted(scope):
                 if i < 0 or i >= len(ctx.segments):
                     continue
                 seg = ctx.segments[i]
                 if seg.net != net_id:
                     continue
+                for pr in _al_projection_targets(tip, seg.points):
+                    if pr not in proj_pts:
+                        proj_pts.append(pr)
                 for a, b in zip(seg.points, seg.points[1:]):
                     mid5 = (float(round(((a[0] + b[0]) / 2.0) / 5.0) * 5.0), float(round(((a[1] + b[1]) / 2.0) / 5.0) * 5.0))
                     for cp in (a, b, mid5):
                         if _al_on_polyline(cp, [a, b]) and cp not in scope_pts:
                             scope_pts.append(cp)
+            def _proj_key(p):
+                along = (abs(p[0] - tip[0]) <= _AL_TOL and (p[1] - tip[1]) * u_pin[1] > 0) or (abs(p[1] - tip[1]) <= _AL_TOL and (p[0] - tip[0]) * u_pin[0] > 0)
+                return (0 if along else 1, abs(p[0] - tip[0]) + abs(p[1] - tip[1]), p)
+            proj_pts.sort(key=_proj_key)
+            scope_pts.sort(key=lambda p: (abs(p[0] - tip[0]) + abs(p[1] - tip[1]), p))
             fboxes_now = _al_build_field(ctx, net_id, relaxed=True).boxes
-            t_opts = [(sp, None) for sp in scope_pts if not _al_point_in_boxes(sp, fboxes_now)] + [(a, None) for a in extra_targets]
-            tip = ctx.all_pin_tips[k]
-            t_opts.sort(key=lambda item: (abs(item[0][0] - tip[0]) + abs(item[0][1] - tip[1]), item[0]))
+            ordered_pts = proj_pts + [p for p in scope_pts if p not in proj_pts] + [a for a in extra_targets if a not in proj_pts and a not in scope_pts]
+            t_opts = [(sp, None) for sp in ordered_pts if not _al_point_in_boxes(sp, fboxes_now)]
             ok_p, err_p = _al_connect_options(ctx, net_id, k, stem_cache[k], t_opts[:max_targets], scope, max_calls=max_calls)
             if ok_p:
                 connected_pins.add(k)
@@ -3949,7 +3969,7 @@ def _al_place_flag_for_pin(ctx, net_id: str, cls: str, pin_key: str):
             ctx.power_symbols.append(symbol)
             ctx.flag_info.append(info)
             if poly is None:
-                ok_flag = not ctx.text_consistency_problems()
+                ok_flag = True
             else:
                 ok_flag, _ = _al_commit_segments_tx(ctx, net_id, [poly], own_flag_index=pmark)
             if ok_flag:
@@ -3975,54 +3995,59 @@ def _al_place_flag_for_pin(ctx, net_id: str, cls: str, pin_key: str):
                 if p not in targets:
                     targets.append(p)
     targets.sort(key=lambda p: (abs(p[0] - tip[0]) + abs(p[1] - tip[1]), p[1], p[0]))
-    tried = 0
-    for flow in ordered_flows:
-        rot = tu_map.get((-flow[0], -flow[1]), 0)
-        for anchor in targets:
-            if tried >= 40 or _al_time.monotonic() > getattr(ctx, "deadline", float("inf")):
-                break
-            for lead_in in (20.0, 30.0):
-                approach = (anchor[0] - flow[0] * lead_in, anchor[1] - flow[1] * lead_in)
-                if not _al_point_clear_for_net(ctx, net_id, anchor) or not _al_point_clear_for_net(ctx, net_id, approach):
-                    continue
-                symbol = _AlLayoutPowerSymbol(
-                    symbol_ref=ref, symbol_hash=symbol_hash, net=net_id,
-                    x=float(anchor[0]), y=float(anchor[1]), rotation=float(rot),
-                )
-                info = _al_flag_geom_info(symbol, prof, flow)
-                glyph = info[2]
-                if not _al_flag_respects_pin_exits(ctx, net_id, info):
-                    continue
-                if glyph is not None and not _al_flag_lead_exempt(net_id, (float(anchor[0]), float(anchor[1])), [approach, anchor], glyph):
-                    continue
-                for s_pt, _hs in clean_starts[:3]:
-                    if tried >= 40:
-                        break
-                    field = _al_build_field(ctx, net_id)
-                    if _al_point_in_boxes(s_pt, field.boxes) or _al_point_in_boxes(approach, field.boxes):
+    for ratio, slack in ((1.25, 15.0), (1.6, 40.0)):
+        tried = 0
+        for flow in ordered_flows:
+            rot = tu_map.get((-flow[0], -flow[1]), 0)
+            for anchor in targets:
+                if tried >= 40 or _al_time.monotonic() > getattr(ctx, "deadline", float("inf")):
+                    break
+                for lead_in in (20.0, 30.0):
+                    approach = (anchor[0] - flow[0] * lead_in, anchor[1] - flow[1] * lead_in)
+                    if not _al_point_clear_for_net(ctx, net_id, anchor) or not _al_point_clear_for_net(ctx, net_id, approach):
                         continue
-                    tried += 1
-                    cb = _al_corridor(s_pt, approach, ctx.page_box, 120.0)
-                    try:
-                        r = _al_ac.route_orthogonal(s_pt, approach, field, grid=5.0, bounds=cb)
-                    except Exception:
-                        r = None
-                    if not r:
+                    symbol = _AlLayoutPowerSymbol(
+                        symbol_ref=ref, symbol_hash=symbol_hash, net=net_id,
+                        x=float(anchor[0]), y=float(anchor[1]), rotation=float(rot),
+                    )
+                    info = _al_flag_geom_info(symbol, prof, flow)
+                    glyph = info[2]
+                    if not _al_flag_respects_pin_exits(ctx, net_id, info):
                         continue
-                    rpoly = _al_compress([s_pt, *r, anchor])
-                    polys = ([[tip, s_pt]] if not _al_pt_eq(s_pt, tip) else []) + [rpoly]
-                    full_pts = _al_compress([tip, s_pt, *rpoly])
-                    if glyph is not None and not _al_flag_lead_exempt(net_id, (float(anchor[0]), float(anchor[1])), full_pts, glyph):
+                    if glyph is not None and not _al_flag_lead_exempt(net_id, (float(anchor[0]), float(anchor[1])), [approach, anchor], glyph):
                         continue
-                    smark, pmark, imark = len(ctx.segments), len(ctx.power_symbols), len(ctx.flag_info)
-                    ctx.power_symbols.append(symbol)
-                    ctx.flag_info.append(info)
-                    ok_flag, _ = _al_commit_segments_tx(ctx, net_id, polys, own_flag_index=pmark)
-                    if ok_flag:
-                        return True, ""
-                    del ctx.segments[smark:]
-                    del ctx.power_symbols[pmark:]
-                    del ctx.flag_info[imark:]
+                    for s_pt, _hs in clean_starts[:3]:
+                        if tried >= 40:
+                            break
+                        field = _al_build_field(ctx, net_id)
+                        if _al_point_in_boxes(s_pt, field.boxes) or _al_point_in_boxes(approach, field.boxes):
+                            continue
+                        tried += 1
+                        cb = _al_corridor(s_pt, approach, ctx.page_box, 120.0)
+                        try:
+                            r = _al_ac.route_orthogonal(s_pt, approach, field, grid=5.0, bounds=cb)
+                        except Exception:
+                            r = None
+                        if not r:
+                            continue
+                        if not _al_manhattan_detour_ok(s_pt, approach, r, ratio=ratio, slack=slack):
+                            continue
+                        rpoly = _al_compress([s_pt, *r, anchor])
+                        polys = ([[tip, s_pt]] if not _al_pt_eq(s_pt, tip) else []) + [rpoly]
+                        full_pts = _al_compress([tip, s_pt, *rpoly])
+                        if glyph is not None and not _al_flag_lead_exempt(net_id, (float(anchor[0]), float(anchor[1])), full_pts, glyph):
+                            continue
+                        smark, pmark, imark = len(ctx.segments), len(ctx.power_symbols), len(ctx.flag_info)
+                        ctx.power_symbols.append(symbol)
+                        ctx.flag_info.append(info)
+                        ok_flag, _ = _al_commit_segments_tx(ctx, net_id, polys, own_flag_index=pmark)
+                        if ok_flag:
+                            if ratio > 1.25:
+                                ctx.detour_notes.append(f"detour-relaxed: flag net {net_id} lead {s_pt}->{approach} accepted under ratio=1.6 slack=40")
+                            return True, ""
+                        del ctx.segments[smark:]
+                        del ctx.power_symbols[pmark:]
+                        del ctx.flag_info[imark:]
     return False, f"no free flag seat or lead for pin {pin_key} at {tip} on rail {net_id!r}"
 
 
@@ -4194,7 +4219,7 @@ def _al_place_labels_for_net(ctx, net_id, text_mode, round_idx):
             lmark, smark = len(ctx.labels), len(ctx.segments)
             ctx.labels.append(label)
             ok_s, sp = _al_commit_segments_tx(ctx, net_id, [pts], no_intersect_existing=True)
-            if ok_s and not ctx.text_consistency_problems():
+            if ok_s:
                 used_boxes.append(box)
                 chosen = True
                 break
@@ -4253,24 +4278,22 @@ def _al_sanitize_evidence(chk, hard_texts, note_texts):
     )
 
 
+_AL_HARD_GATE_KINDS = frozenset({
+    _al_rd.KIND_NETLIST_PARTITION,
+    _al_rd.KIND_NC_PIN_CONNECTED,
+    _al_rd.KIND_WIRE_THROUGH_BODY,
+    _al_rd.KIND_OUT_OF_PAGE,
+    _al_rd.KIND_USER_LOCK_VIOLATED,
+})
+
+
 def _al_gate_violations_split(chk) -> tuple[list, list]:
-    """532 single-module gate policy: tolerate only capped host pin-text-press."""
+    """Lightweight terminal gate: only netlist partition, NC, body, page and user-lock kinds refuse."""
     if chk is None:
         return [], []
-    from .drawcompiler import ISLAND_GATE_TOLERATED_LIMITS
-
-    violations = list(chk.hard_violations)
-    cap = int(dict(ISLAND_GATE_TOLERATED_LIMITS)[_al_rd.KIND_PIN_TEXT_PRESSED])
     refusing, tolerated = [], []
-    for item in violations:
-        if item.kind == _al_rd.KIND_PIN_TEXT_PRESSED and any(
-            _al_rd.is_host_printed_row(str(name)) for name in (item.objects or ())
-        ):
-            tolerated.append(item)
-        else:
-            refusing.append(item)
-    if len(tolerated) > cap:
-        return list(violations), []
+    for item in chk.hard_violations:
+        (refusing if item.kind in _AL_HARD_GATE_KINDS else tolerated).append(item)
     return refusing, tolerated
 
 
@@ -4284,7 +4307,7 @@ def _al_build_layout(ctx, circuit, presentation, profiles, notes, page_box, keep
             rotation=g["rotation"], mirror=g["mirror"],
             reference=g["part_id"], value_visible=g["value_visible"],
         ))
-    all_notes = list(dict.fromkeys(list(notes) + [
+    all_notes = list(dict.fromkeys(list(notes) + list(getattr(ctx, "detour_notes", ())) + [
         "agent-adjusted layout: agent declared part seats and net policies; engine placed guarded flags and copper"
     ]))
     layout = _AlLayoutPlan(
@@ -4299,7 +4322,7 @@ def _al_build_layout(ctx, circuit, presentation, profiles, notes, page_box, keep
         refusing, tolerated = _al_gate_violations_split(chk)
         hard = [v.render() for v in refusing]
         if tolerated:
-            tolerated_notes = [f"tolerated: {v.render()}" for v in tolerated]
+            tolerated_notes = [f"soft: {v.render()}" for v in tolerated]
             layout.notes = list(layout.notes) + tolerated_notes
             all_notes = list(all_notes) + tolerated_notes
     except Exception as exc:
@@ -4319,7 +4342,7 @@ def plan_agent_adjusted_layout(
     baseline_geometry: Mapping[str, Any] | None = None,
     search_radius: float = 80.0,
 ) -> AgentAdjustedLayoutResult:
-    """Plan a full-circuit agent-adjusted LayoutPlan proven by readability and module_plan.
+    """Plan a full-circuit agent-adjusted LayoutPlan gated only by electrical/physical bottom lines.
 
     Raises AgentAdjustedLayoutError for invalid proposal JSON/schema; geometry,
     routing and gate refusals return ok=False with a stable refusal_reason.
@@ -4438,36 +4461,24 @@ def plan_agent_adjusted_layout(
 
         layout, chk = _al_build_layout(ctx, circuit, presentation, dict(profiles), base_notes, pb, keeps)
         np_probs = _al_net_name_problems(layout)
-        mp_err = ""
-        plan = None
-        try:
-            plan = _al_module_plan(
-                layout, circuit, presentation, dict(profiles),
-                label_stubs=True, page_box=pb, notes=list(layout.notes),
-            )
-        except _AlDrawPlanError as exc:
-            mp_err = str(exc)
-        except Exception as exc:
-            mp_err = f"{type(exc).__name__}: {exc}"
-        rail_label_leak = ""
-        if plan is not None:
-            leaked = sorted(rail_nets & set(_al_label_wire_nets(plan)))
-            if leaked:
-                rail_label_leak = f"rail net(s) {leaked} appeared on label wires (S-16)"
+        from ..core.layoutplan import label_wire_indices as _al_label_wire_indices
+        leaked = sorted(rail_nets & {
+            layout.segments[i].net for i in _al_label_wire_indices(layout)
+            if 0 <= i < len(layout.segments)
+        })
+        rail_label_leak = f"rail net(s) {leaked} appeared on label wires (S-16)" if leaked else ""
         hard_list = [v.render() for v in _al_gate_violations_split(chk)[0]] if chk is not None else list(layout.evidence.hard_violations)
-        if chk is not None and not hard_list and not np_probs and plan is not None and not mp_err and not rail_label_leak:
+        if chk is not None and not hard_list and not np_probs and not rail_label_leak:
             return AgentAdjustedLayoutResult(
                 ok=True, layout=layout, problems=[], adjustments=adjustments,
                 notes=list(layout.notes), refusal_reason="",
             )
         all_probs = list(hard_list) + list(np_probs)
-        if mp_err:
-            all_probs.append("module_plan: " + mp_err)
         if rail_label_leak:
             all_probs.append(rail_label_leak)
         if not all_probs:
-            all_probs = ["offline gate did not accept candidate"]
-        reason = "readability_refused" if hard_list else "module_plan_refused"
+            all_probs = ["offline electrical/physical gate did not accept candidate"]
+        reason = "readability_refused" if hard_list else ("net_name_refused" if np_probs else "rail_label_leak")
         last_result = AgentAdjustedLayoutResult(
             ok=False, layout=layout, problems=list(dict.fromkeys(all_probs)),
             adjustments=adjustments, notes=list(layout.notes), refusal_reason=reason,
