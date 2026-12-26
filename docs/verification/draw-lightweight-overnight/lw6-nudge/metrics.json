@@ -1,0 +1,999 @@
+{
+  "task": "LW6-NUDGE",
+  "branch": "task/lw6-nudge",
+  "base_sha": "9aed12e4d5bac27a0da99cf8cc9a1c085173855a",
+  "page_box": [
+    0,
+    0,
+    1170,
+    825
+  ],
+  "inputs_note": "DEV-02 presentation_p3_sp_pinGap.json and profiles.json are under .../s2_r1/A/DEV-02/stages/ (brief listed 01-intent/ where Test-Path=False; verified via glob); DEV-01 only the three named files under s2_r0/.../r00_spec were read.",
+  "cases": {
+    "dev02_r4": {
+      "before": {
+        "ok": true,
+        "wall_s": 18.4374,
+        "nudge_s": 0.0109,
+        "rawSegSum": 1190,
+        "segCount": 49,
+        "subEdgeCount": 49,
+        "collinearOverlapPairs": 0,
+        "geomTextCrossings": 1,
+        "partitions": {
+          "3V3": [
+            [
+              0
+            ],
+            [
+              1
+            ],
+            [
+              2
+            ]
+          ],
+          "5V_CAN": [
+            [
+              0
+            ],
+            [
+              1
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              4
+            ]
+          ],
+          "CANH": [
+            [
+              0,
+              1,
+              2,
+              3
+            ]
+          ],
+          "CANH_PHY": [
+            [
+              0,
+              1
+            ]
+          ],
+          "CANL": [
+            [
+              0,
+              1,
+              2,
+              3
+            ]
+          ],
+          "CANL_PHY": [
+            [
+              0,
+              1
+            ]
+          ],
+          "CAN_RX": [
+            [
+              0,
+              1
+            ]
+          ],
+          "CAN_RX_BUS": [
+            [
+              0,
+              1
+            ]
+          ],
+          "CAN_TX": [
+            [
+              0,
+              1
+            ]
+          ],
+          "CAN_TX_BUS": [
+            [
+              0,
+              1
+            ]
+          ],
+          "GND1": [
+            [
+              0,
+              1
+            ],
+            [
+              2
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              5
+            ]
+          ],
+          "GND2": [
+            [
+              0,
+              1
+            ],
+            [
+              2
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              5
+            ],
+            [
+              6
+            ],
+            [
+              7
+            ],
+            [
+              8
+            ],
+            [
+              9,
+              10
+            ]
+          ],
+          "STB_S": [
+            [
+              0,
+              1
+            ]
+          ],
+          "TERM_MID": [
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        "nudgeNotes": [
+          "text-nudge: reduced 1 text crossings"
+        ]
+      },
+      "after": {
+        "ok": true,
+        "wall_s": 19.172,
+        "nudge_s": 0.255,
+        "rawSegSum": 1230,
+        "segCount": 51,
+        "subEdgeCount": 51,
+        "collinearOverlapPairs": 0,
+        "geomTextCrossings": 0,
+        "partitions": {
+          "3V3": [
+            [
+              0
+            ],
+            [
+              1
+            ],
+            [
+              2
+            ]
+          ],
+          "5V_CAN": [
+            [
+              0
+            ],
+            [
+              1
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              4
+            ]
+          ],
+          "CANH": [
+            [
+              0,
+              1,
+              2,
+              3
+            ]
+          ],
+          "CANH_PHY": [
+            [
+              0,
+              1
+            ]
+          ],
+          "CANL": [
+            [
+              0,
+              1,
+              2,
+              3
+            ]
+          ],
+          "CANL_PHY": [
+            [
+              0,
+              1
+            ]
+          ],
+          "CAN_RX": [
+            [
+              0,
+              1
+            ]
+          ],
+          "CAN_RX_BUS": [
+            [
+              0,
+              1
+            ]
+          ],
+          "CAN_TX": [
+            [
+              0,
+              1
+            ]
+          ],
+          "CAN_TX_BUS": [
+            [
+              0,
+              1
+            ]
+          ],
+          "GND1": [
+            [
+              0,
+              1
+            ],
+            [
+              2
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              5
+            ]
+          ],
+          "GND2": [
+            [
+              0,
+              1
+            ],
+            [
+              2
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              5
+            ],
+            [
+              6
+            ],
+            [
+              7
+            ],
+            [
+              8
+            ],
+            [
+              9,
+              10
+            ]
+          ],
+          "STB_S": [
+            [
+              0,
+              1
+            ]
+          ],
+          "TERM_MID": [
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        "nudgeNotes": [
+          "lead-nudge: reduced 1 text crossings",
+          "text-nudge: reduced 2 text crossings"
+        ]
+      },
+      "comparison": {
+        "okBefore": true,
+        "okAfter": true,
+        "okPreserved": true,
+        "wallBefore": 18.4374,
+        "wallAfter": 19.172,
+        "nudgeSBefore": 0.0109,
+        "nudgeSAfter": 0.255,
+        "rawSegBefore": 1190,
+        "rawSegAfter": 1230,
+        "lenDeltaPct": 3.361,
+        "segBefore": 49,
+        "segAfter": 51,
+        "overlapBefore": 0,
+        "overlapAfter": 0,
+        "crossBefore": 1,
+        "crossAfter": 0,
+        "crossReduced": 1,
+        "ufEquivalent": true,
+        "nudgeNotesAfter": [
+          "lead-nudge: reduced 1 text crossings",
+          "text-nudge: reduced 2 text crossings"
+        ]
+      }
+    },
+    "dev02_r2": {
+      "before": {
+        "ok": true,
+        "wall_s": 6.7778,
+        "nudge_s": 0.0089,
+        "rawSegSum": 1250,
+        "segCount": 47,
+        "subEdgeCount": 47,
+        "collinearOverlapPairs": 0,
+        "geomTextCrossings": 1,
+        "partitions": {
+          "3V3": [
+            [
+              0
+            ],
+            [
+              1
+            ],
+            [
+              2
+            ]
+          ],
+          "5V_CAN": [
+            [
+              0
+            ],
+            [
+              1
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              4
+            ]
+          ],
+          "CANH": [
+            [
+              0,
+              1,
+              2,
+              3
+            ]
+          ],
+          "CANH_PHY": [
+            [
+              0,
+              1
+            ]
+          ],
+          "CANL": [
+            [
+              0,
+              1,
+              2,
+              3
+            ]
+          ],
+          "CANL_PHY": [
+            [
+              0,
+              1
+            ]
+          ],
+          "CAN_RX": [
+            [
+              0,
+              1
+            ]
+          ],
+          "CAN_RX_BUS": [
+            [
+              0,
+              1
+            ]
+          ],
+          "CAN_TX": [
+            [
+              0,
+              1
+            ]
+          ],
+          "CAN_TX_BUS": [
+            [
+              0,
+              1
+            ]
+          ],
+          "GND1": [
+            [
+              0,
+              1
+            ],
+            [
+              2
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              5
+            ]
+          ],
+          "GND2": [
+            [
+              0,
+              1
+            ],
+            [
+              2
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              5
+            ],
+            [
+              6
+            ],
+            [
+              7
+            ],
+            [
+              8
+            ],
+            [
+              9,
+              10
+            ]
+          ],
+          "STB_S": [
+            [
+              0,
+              1
+            ]
+          ],
+          "TERM_MID": [
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        "nudgeNotes": [
+          "text-nudge: reduced 1 text crossings"
+        ]
+      },
+      "after": {
+        "ok": true,
+        "wall_s": 6.7856,
+        "nudge_s": 0.1277,
+        "rawSegSum": 1290,
+        "segCount": 49,
+        "subEdgeCount": 49,
+        "collinearOverlapPairs": 0,
+        "geomTextCrossings": 0,
+        "partitions": {
+          "3V3": [
+            [
+              0
+            ],
+            [
+              1
+            ],
+            [
+              2
+            ]
+          ],
+          "5V_CAN": [
+            [
+              0
+            ],
+            [
+              1
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              4
+            ]
+          ],
+          "CANH": [
+            [
+              0,
+              1,
+              2,
+              3
+            ]
+          ],
+          "CANH_PHY": [
+            [
+              0,
+              1
+            ]
+          ],
+          "CANL": [
+            [
+              0,
+              1,
+              2,
+              3
+            ]
+          ],
+          "CANL_PHY": [
+            [
+              0,
+              1
+            ]
+          ],
+          "CAN_RX": [
+            [
+              0,
+              1
+            ]
+          ],
+          "CAN_RX_BUS": [
+            [
+              0,
+              1
+            ]
+          ],
+          "CAN_TX": [
+            [
+              0,
+              1
+            ]
+          ],
+          "CAN_TX_BUS": [
+            [
+              0,
+              1
+            ]
+          ],
+          "GND1": [
+            [
+              0,
+              1
+            ],
+            [
+              2
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              5
+            ]
+          ],
+          "GND2": [
+            [
+              0,
+              1
+            ],
+            [
+              2
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              5
+            ],
+            [
+              6
+            ],
+            [
+              7
+            ],
+            [
+              8
+            ],
+            [
+              9,
+              10
+            ]
+          ],
+          "STB_S": [
+            [
+              0,
+              1
+            ]
+          ],
+          "TERM_MID": [
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        "nudgeNotes": [
+          "lead-nudge: reduced 1 text crossings",
+          "text-nudge: reduced 2 text crossings"
+        ]
+      },
+      "comparison": {
+        "okBefore": true,
+        "okAfter": true,
+        "okPreserved": true,
+        "wallBefore": 6.7778,
+        "wallAfter": 6.7856,
+        "nudgeSBefore": 0.0089,
+        "nudgeSAfter": 0.1277,
+        "rawSegBefore": 1250,
+        "rawSegAfter": 1290,
+        "lenDeltaPct": 3.2,
+        "segBefore": 47,
+        "segAfter": 49,
+        "overlapBefore": 0,
+        "overlapAfter": 0,
+        "crossBefore": 1,
+        "crossAfter": 0,
+        "crossReduced": 1,
+        "ufEquivalent": true,
+        "nudgeNotesAfter": [
+          "lead-nudge: reduced 1 text crossings",
+          "text-nudge: reduced 2 text crossings"
+        ]
+      }
+    },
+    "dev01_r1": {
+      "before": {
+        "ok": true,
+        "wall_s": 9.5584,
+        "nudge_s": 0.0023,
+        "rawSegSum": 1465,
+        "segCount": 46,
+        "subEdgeCount": 46,
+        "collinearOverlapPairs": 0,
+        "geomTextCrossings": 2,
+        "partitions": {
+          "5V_OUT": [
+            [
+              0
+            ],
+            [
+              1
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              4
+            ],
+            [
+              5
+            ]
+          ],
+          "CC1": [
+            [
+              0,
+              1,
+              2,
+              3
+            ]
+          ],
+          "CC2": [
+            [
+              0,
+              1,
+              2,
+              3
+            ]
+          ],
+          "EN": [
+            [
+              0,
+              1,
+              2
+            ]
+          ],
+          "GND": [
+            [
+              0,
+              3,
+              4
+            ],
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              5
+            ],
+            [
+              6
+            ],
+            [
+              7
+            ],
+            [
+              8
+            ],
+            [
+              9,
+              10
+            ],
+            [
+              11
+            ],
+            [
+              12,
+              13
+            ],
+            [
+              14
+            ],
+            [
+              15,
+              16
+            ],
+            [
+              17
+            ]
+          ],
+          "LED_A": [
+            [
+              0,
+              1
+            ]
+          ],
+          "PG": [
+            [
+              0,
+              1,
+              2
+            ]
+          ],
+          "VBUS": [
+            [
+              0,
+              3
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              4,
+              6
+            ],
+            [
+              5
+            ],
+            [
+              7
+            ],
+            [
+              8
+            ],
+            [
+              9
+            ],
+            [
+              10
+            ]
+          ]
+        },
+        "nudgeNotes": [
+          "text-nudge: reduced 1 text crossings"
+        ]
+      },
+      "after": {
+        "ok": true,
+        "wall_s": 9.4085,
+        "nudge_s": 0.0309,
+        "rawSegSum": 1495,
+        "segCount": 51,
+        "subEdgeCount": 51,
+        "collinearOverlapPairs": 0,
+        "geomTextCrossings": 0,
+        "partitions": {
+          "5V_OUT": [
+            [
+              0
+            ],
+            [
+              1
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              4
+            ],
+            [
+              5
+            ]
+          ],
+          "CC1": [
+            [
+              0,
+              1,
+              2,
+              3
+            ]
+          ],
+          "CC2": [
+            [
+              0,
+              1,
+              2,
+              3
+            ]
+          ],
+          "EN": [
+            [
+              0,
+              1,
+              2
+            ]
+          ],
+          "GND": [
+            [
+              0,
+              3,
+              4
+            ],
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              5
+            ],
+            [
+              6
+            ],
+            [
+              7
+            ],
+            [
+              8
+            ],
+            [
+              9,
+              10
+            ],
+            [
+              11
+            ],
+            [
+              12,
+              13
+            ],
+            [
+              14
+            ],
+            [
+              15,
+              16
+            ],
+            [
+              17
+            ]
+          ],
+          "LED_A": [
+            [
+              0,
+              1
+            ]
+          ],
+          "PG": [
+            [
+              0,
+              1,
+              2
+            ]
+          ],
+          "VBUS": [
+            [
+              0,
+              3
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              4,
+              6
+            ],
+            [
+              5
+            ],
+            [
+              7
+            ],
+            [
+              8
+            ],
+            [
+              9
+            ],
+            [
+              10
+            ]
+          ]
+        },
+        "nudgeNotes": [
+          "lead-nudge: reduced 2 text crossings",
+          "text-nudge: reduced 3 text crossings"
+        ]
+      },
+      "comparison": {
+        "okBefore": true,
+        "okAfter": true,
+        "okPreserved": true,
+        "wallBefore": 9.5584,
+        "wallAfter": 9.4085,
+        "nudgeSBefore": 0.0023,
+        "nudgeSAfter": 0.0309,
+        "rawSegBefore": 1465,
+        "rawSegAfter": 1495,
+        "lenDeltaPct": 2.048,
+        "segBefore": 46,
+        "segAfter": 51,
+        "overlapBefore": 0,
+        "overlapAfter": 0,
+        "crossBefore": 2,
+        "crossAfter": 0,
+        "crossReduced": 2,
+        "ufEquivalent": true,
+        "nudgeNotesAfter": [
+          "lead-nudge: reduced 2 text crossings",
+          "text-nudge: reduced 3 text crossings"
+        ]
+      }
+    }
+  },
+  "cli_draw_plan": {
+    "command": "python -X utf8 -m boardwise.cli draw plan --agent-proposal docs/verification/draw-lightweight-overnight/dev02-r4/proposal_r2.json --circuit <DEV-02 circuit.json> --presentation <DEV-02 stages/presentation_p3_sp_pinGap.json> --profiles <DEV-02 stages/profiles.json> --page-box 0,0,1170,825 -o .tmp_lw6n/cli_plan.json --out-layout .tmp_lw6n/cli_layout.json --json .tmp_lw6n/cli_sum.json",
+    "exit_code": 0,
+    "ok": true,
+    "exitCode_field": 0,
+    "outcome": "planned",
+    "notes_nudge": [
+      "text-nudge: reduced 2 text crossings",
+      "lead-nudge: reduced 1 text crossings"
+    ]
+  },
+  "test_doc_claims": {
+    "command": "E:/boardwise/.venv/Scripts/python.exe tools/swarm_task.py run-tests --repo E:/boardwise/.tmp_wt/lw6_nudge --mode quick tests/test_doc_claims.py",
+    "exit_code": 0,
+    "summary": "121 passed, 2 skipped in 4.76s"
+  }
+}
