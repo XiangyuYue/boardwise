@@ -60,6 +60,9 @@ Pass the same report to both `draw compile --preflight <PREFLIGHT.json>` and `dr
 
 Exit 0 only when every check passed; then `nextCommand` is the `draw compile` command with `--preflight <PREFLIGHT.json>` and the measured, agreeing `--page-box`. Exit 2 = the live environment or an input could not be read (daemon, connector, window, page source, project export, layout). Exit 4 = the checks ran and refused (identity, write authorisation, page identity/blank-page choice, sheet size, designators). A refused run never prints a `nextCommand`, and nothing is compiled, planned, applied or written. The write-authorisation check states the **CLI process's** policy only; the daemon reads `BOARDWISE_WRITE_PROJECTS` once at startup and no read action exposes its copy, so `draw apply` remains the final write guard.
 
+
+**轻量化闸口径（岳 2026-12-27，与 `AGENTS.md` §0.2 一致）**：整图初稿主链是轻量 `agent-adjusted`（Agent 紧凑座位提案 → `draw plan --agent-proposal` → 授权后 `draw apply`），`draw compile` 自动编译链降为可选草稿器。单模块 `draw compile` 终闸只硬拒 5 类电气/物理/出框/锁位 kind（`netlist-partition-mismatch`、`nc-pin-connected`、`wire-through-body`、`out-of-page`、`user-lock-violated`）以及入口电路/库事实错误和构造期 `_overflow`/`_region_failure` 出框重叠；`text-on-wire`、`text-overlap`、`pin-text-press`、`native-label-off-carrier` 等文字/标签模型项不再一票否决、不设超帽连坐，全部降级进 `tolerated` 与 `evidence.notes` / `plan.notes` 软记录。编译器已删除 `NAME_ESCAPE_ROUNDS` 搬线逃逸与 `_text_label_repair_boxes`、标签重排递归重建阶梯，把文字模型框移出 `router.boxes` 硬墙（本体、keepout、引脚线物理障碍保留），0 候选救援收敛为最多 1 轮 widened 座位。因此不再要求内部模型 `ok=True` 才准 `draw plan`/`draw apply`；`draw lint` 作轻量参考，交付以真机网表/Protel2 逐脚核对电气无误 + 原生渲染 PNG 亲看器件紧凑、连线短直少折角、无大回环为准。上面的 `preflight` 只读前置与图幅证据合同对绑定活页落图仍然有效。
+
 ## Project-file generation route (.eprj3 + offline .esch2)
 
 Route decision by scenario (岳 ruling, applied on a full multi-sheet project):
@@ -326,6 +329,8 @@ PYTHONPATH=src python -m boardwise.cli bridge call --action export.render \
 2. **Self-produced lint: 0 violations** — printed before and after the run; `boardwise lint` reproduces it offline.
 3. **xianyuyijinban reads the `export.render` image** and judges it readable — the human gate the solver failed. The viewport screenshot is not evidence.
 
+> 轻量化口径更新（岳 2026-12-27）：上面是旧 replay/golden 对照链的三关写法；现行交付不再把内部模型 `ok=True` 或 `draw lint` 全 0（含文字/标签洁癖项）当 `draw plan`/`draw apply` 与交付的一票否决前提。硬底线是电气逐脚正确（真机 `Protel2`/`sch.netlist` 对拍无差异、NC 不误接、不穿本体、不出图框）与连通回验通过，加上原生 `export.render` PNG 亲看确认器件紧凑、连线短直少折角、无大回环；`draw lint` 的文字/标签项作轻量参考逐条核看，不作机械清零硬闸。
+
 Verification steps:
 
 1. Stop anything on 61190 that is not the current daemon (`netstat -ano | grep 61190`), then `boardwise bridge start`.
@@ -569,7 +574,7 @@ The apply report's `verification.nets` and the readability evidence are what pro
 | 子命令 | 作用 | 关键参数 / 边界 |
 |---|---|---|
 | `draw preflight` | 只读前置：核对身份、写授权、图幅、位号池 | `--layout`、`--page`；退出 0/2/4，拒绝不打印 `nextCommand` |
-| `draw compile` | 离线编译 CircuitSpec + PresentationSpec → 排名候选 | `--circuit`、`--presentation`、`--profiles`、`--page-box` 或 `--preflight`、`--intent`；`ok=True` 只说明有合法候选 |
+| `draw compile` | 离线编译 CircuitSpec + PresentationSpec → 排名候选 | `--circuit`、`--presentation`、`--profiles`、`--page-box` 或 `--preflight`、`--intent`；`ok=True` 只说明产出候选，终闸仅硬拒 5 类电气/物理/出框/锁位 kind，文字/标签项降级 notes |
 | `draw plan` | 把选中候选变成受守卫的 `ChangePlan` | `--circuit`、`--presentation`、`--profiles`、`--layout <candidate|page>`、`--page`/`--new-page`、`--preflight`、`--json` |
 | `draw apply` | 经授权落图、回读、核对、保存、出图 | `--layout`、`--circuit`、`--presentation`、`--profiles`、`--page`/`--new-page`、`--expect-census`、`--render`、`--json`、`--force`（仅 WARN） |
 | `draw discard` | 只撤回本 plan 落下的图元 | `<plan.json|page.json>`、`--save`；一处不符整批 exit 4 零删除 |
@@ -587,6 +592,8 @@ The apply report's `verification.nets` and the readability evidence are what pro
 
 三条命令各守一段：`draw compile` 离线产出排名候选与具名拒因（`ok=True` 只说明有合法候选）；`draw plan` 把候选变成受守卫 `ChangePlan`；`draw apply` 在授权后落图、回读、保存并出图。`draw move-propose` 写 `agent-adjusted` 工作单，`edit plan --move` 消费它；`draw lint --page` 是落图后的只读机器闸，真机快照或 `--snapshot` 捕获件都可检查。谓词以 `engines/drawlint.py` 的 `PREDICATES` 为机器源。
 
+**轻量主链与闸口径（岳 2026-12-27）**：整图初稿主链是 `agent-adjusted`（紧凑座位提案 → `draw plan --agent-proposal` → 授权 `draw apply`），`draw compile` 是可选草稿器；单模块 `draw compile` 只把 5 类硬 kind（`netlist-partition-mismatch`/`nc-pin-connected`/`wire-through-body`/`out-of-page`/`user-lock-violated`）当硬拒闸，文字/标签模型项进 `tolerated`/`notes` 软记录，已去文字搬线逃逸与文字框布线硬墙。不再以内部模型 `ok=True` 或 `draw lint` 文字项清零作为准落图/准交付的一票否决；以真机逐脚网表核对 + 原生 PNG 亲看紧凑无大回环为准，`draw lint` 作轻量参考。
+
 几何闸（16 条）：`L1-text-on-wire`、`L2-text-on-text`、`L3-text-on-part`、`L4-wire-through-part`、`L5-duplicate-annotation`、`L5-wire-multiname`、`L5-wire-rail-conflict`、`L6-wire-crossing`、`L7-label-wire-clearance`、`L8-flag-orientation`、`L9-board-fill`、`L10-out-of-bounds`、`L11-part-overlap`、`L11-rail-without-flag`、`L13-non-orthogonal`、`L13-crossing-budget`；仅网表闸（3 条，只有把 `sch.netlist` 交给这一轮才跑——没给时它们的沉默不算电学一致）：`L12-two-pin-same-net`、`L12-ground-supply-pin-short`、`L12-ground-flag-absent-from-netlist`。
 
 **S-08/S-11 的两条硬闸（589）**：`L13-non-orthogonal` 按实际 `Wire.segments` 逐子边判斜线，任一子边 x、y 同时变化即 ERROR 并点名 wire、两端坐标与 S-08；`L13-crossing-budget` 的页级 ERROR 条件是 `cluster_count > max(3, 0.02 × 段数)`，即**同时严格超过 3 处和 2%**（`max(L6_PAGE_WARN, 0.02 × segments)`），message 给出 sites、segments、2% 计算值、实际阈值与实测比例。这个下限是通用规则，不是 P24 特例：验收页 P24 实测 2 site / 27 段 = 7.41%，按纯 2% 会被判废（证据 `evidence/589/P24_s11_conflict.txt`），它只是需要下限的证据；P24 不特判，同一页到 4 处仍报。阈值常量 `S11_CROSSING_BUDGET` = 0.02 未改；旧的 `L6-wire-crossing` 页级 WARN 与逐簇 WARN/INFO 原样保留。
@@ -595,6 +602,6 @@ The apply report's `verification.nets` and the readability evidence are what pro
 
 **074 旗引线不得穿越别网导体**（岳裁）：候选引线的每个子线段与别网导体做严格内部相交（共享端点、T 接、共线重叠不算），只硬化旗引线/stub 段；梯子穷尽回报 `layout-unsat` 及哪段穿哪条导体，不静默产出穿越图、不假 junction。**普通信号布线穿越不硬化**（crossings 仍是软指标）：**175/B-1** 把 `router.CROSS_COST` 从 2.0 提到 120 步（600 单位）作为价格，仍是有限价，避免把拥挤页变成 `NET_UNROUTABLE`。
 
-**053W / 053Z 的 native 文字与旗标净空**：`flag-body-on-wire` 按实测旗标外形测净距（`FLAG_BODY_CLEARANCE = 5.0`），同网主干穿过也报；`native-label-off-carrier` 要求 native 名字住在自己的载体旁（`NATIVE_LABEL_CARRIER_LIMIT = 10`），只对 `textPlacement: native-attr` 启用；无合法位置是具名拒绝，不回落压线、不删旗标、不清 net。未写该键的旧规格逐字节不变。`053X` 起页间标签也写 `textMode: native`。
+**053W / 053Z 的 native 文字与旗标净空**：`flag-body-on-wire` 按实测旗标外形测净距（`FLAG_BODY_CLEARANCE = 5.0`），同网主干穿过也报；`native-label-off-carrier` 要求 native 名字住在自己的载体旁（`NATIVE_LABEL_CARRIER_LIMIT = 10`），只对 `textPlacement: native-attr` 启用；无合法位置是具名拒绝，不回落压线、不删旗标、不清 net。未写该键的旧规格逐字节不变。`053X` 起页间标签也写 `textMode: native`。轻量化后上述 `native-label-off-carrier` 等模型项在单模块 `draw compile` 终闸归入非硬拒 notes，不再超帽连坐拒图。
 
 更早的 053R/S/T/U/V、`attributeMoves` 字段级细节、实测读数与 715–717 批次流水在[历史归档](archive/draw-manual-and-index-history-2026-12.md)；现行字段以 `core/changeplan.py` 与 `draw apply` 合同为准。
