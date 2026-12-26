@@ -4287,6 +4287,8 @@ def _place_label_stub(
     (053 sec.4's four categories, at page scale).
     """
     start = (float(label.x), float(label.y))
+    prints_native = _label_prints_native_text(label)
+    hidden_label = _label_is_hidden(label)
     blockers: list[str] = []
     seen_shape: set[str] = set()
     clear: list["_StubRun"] = []
@@ -4350,20 +4352,28 @@ def _place_label_stub(
     collect(_label_stub_candidates(
         label, near_stagger=bool(label_boxes), ink=label_boxes,
     ))
-    if not clear and getattr(label, "stub", "auto") == "straight":
+    if (not clear or prints_native) and getattr(label, "stub", "auto") == "straight":
         # AA2-LABEL: the straight ladder's shortest rung is 40 units, while auto
         # already carries the short rungs and bends a crowded column needs. Only
         # when every straight candidate failed the conductor/page gates above do
         # we collect auto's ladder through those exact same gates; the row, ink
         # and tier selection below then runs once on the clear runs. A shallow
         # copy leaves the caller's label.stub untouched (namespace-safe).
+        # AA3-NATIVE: native labels only take straight rungs, and a long rung can
+        # pass the conductor gate while its real printed row fails (or its
+        # conductor crosses text ink). Offer auto's remaining short straight
+        # rungs after the straight ladder so a clean short rung is still found.
         import copy
 
         view = copy.copy(label)
         view.stub = "auto"
-        collect(_label_stub_candidates(
+        extra_cands = _label_stub_candidates(
             view, near_stagger=bool(label_boxes), ink=label_boxes,
-        ))
+        )
+        if prints_native:
+            already = {run.points for run in clear}
+            extra_cands = [r for r in extra_cands if r.points not in already]
+        collect(extra_cands)
     # 146: among the runs whose **conductor** is free, prefer one whose net-name
     # row is free too — the host prints the name at the run's own midpoint and a
     # short stub towards its own symbol puts the glyphs on that symbol (Q1's GATE
@@ -4392,17 +4402,113 @@ def _place_label_stub(
             str | None,
         ]
     ] = []
-    for run in clear:
-        box = _stub_name_row(run, str(label.net), _label_row_model(label))
-        gap, row_clash = (
-            (math.inf, None) if box is None else _row_clearance(
-                box, taken, _label_row_model(label)
-            )
+    native_row_ink: list[
+        tuple[str, tuple[float, float, float, float]]
+    ] = []
+    if prints_native and not hidden_label:
+        # Same ink module_plan hands _native_stub_row after this chooser (543H-2):
+        # label_boxes plus every drawn body except this label's own part.
+        own_des = label.part_id
+        for _part in getattr(built, "parts", ()) or ():
+            if getattr(_part, "spec_id", None) == label.part_id:
+                own_des = getattr(_part, "designator", label.part_id)
+                break
+        native_row_ink = list(label_boxes)
+        native_row_ink.extend(
+            (f"the drawn body of {pid}", body)
+            for pid, body in bodies.items() if pid != own_des
         )
-        checked.append((
-            run, box, _stub_row_is_horizontal(run),
-            _name_row_clash(label, run, own), gap, row_clash,
-        ))
+    native_row_refused: set[str] = set()
+    for run in clear:
+        if not prints_native:
+            box = _stub_name_row(run, str(label.net), _label_row_model(label))
+            gap, row_clash = (
+                (math.inf, None) if box is None else _row_clearance(
+                    box, taken, _label_row_model(label)
+                )
+            )
+            checked.append((
+                run, box, _stub_row_is_horizontal(run),
+                _name_row_clash(label, run, own), gap, row_clash,
+            ))
+            continue
+        if hidden_label:
+            # 053V: valueVisible is false, so nothing prints here. There is no
+            # name-row box to clash with label ink or foreign wires; the conductor
+            # itself still answered collect and still meets _run_through_ink below.
+            checked.append((run, None, True, None, math.inf, None))
+            continue
+        try:
+            native_row, _note = _native_stub_row(
+                label, run.points, native_row_ink, page_box, built.wires,
+            )
+        except DrawPlanError as exc:
+            # module_plan's 543H-2 pass raises this same refusal once handed this
+            # rung, so it is not a stub this label can land: drop it here by name.
+            if run.family not in native_row_refused:
+                native_row_refused.add(run.family)
+                detail = str(exc)
+                if len(detail) > 260:
+                    detail = detail[:257] + "..."
+                blockers.append(
+                    f"{run.shape} ({_point_pair(run.points[0], run.points[-1])}): "
+                    f"native printed row has no legal seat ({detail})"
+                )
+            continue
+        if native_row is not None:
+            box = tuple(float(value) for value in native_row)
+        else:
+            # No re-seat: the attribute move prints label.bbox itself. The run's
+            # own conductor is not foreign, so built.wires (without this stub yet)
+            # measures the exact same foreign-wire chords module_plan will see.
+            box = tuple(float(value) for value in label.bbox)
+            refuse_box = None
+            if page_box is not None and (
+                box[0] < float(page_box[0]) - 1e-9
+                or box[1] < float(page_box[1]) - 1e-9
+                or box[2] > float(page_box[2]) + 1e-9
+                or box[3] > float(page_box[3]) + 1e-9
+            ):
+                refuse_box = "it leaves the sheet"
+            if refuse_box is None:
+                for wire in built.wires:
+                    if str(wire.net) == str(label.net):
+                        continue
+                    for head, tail in zip(wire.points, wire.points[1:]):
+                        if _segment_box_chord(
+                            (float(head[0]), float(head[1])),
+                            (float(tail[0]), float(tail[1])),
+                            box,
+                        ) > 0.0:
+                            refuse_box = (
+                                f"net {wire.net}'s conductor "
+                                f"{_point_pair(head, tail)} runs inside it"
+                            )
+                            break
+                    if refuse_box is not None:
+                        break
+            if refuse_box is not None:
+                if run.family not in native_row_refused:
+                    native_row_refused.add(run.family)
+                    blockers.append(
+                        f"{run.shape} ({_point_pair(run.points[0], run.points[-1])}): "
+                        f"its native printed row {_box_text(box)} {refuse_box}"
+                    )
+                continue
+        gap, row_clash = _row_clearance(box, taken, _label_row_model(label))
+        owner = None
+        for what, other in own:
+            if other is not None and (
+                min(box[2], other[2]) - max(box[0], other[0]) > 0.0
+                and min(box[3], other[3]) - max(box[1], other[1]) > 0.0
+            ):
+                owner = (
+                    f"the printed row {_box_text(box)} lands on {what} "
+                    f"{_box_text(other)}"
+                )
+                break
+        horizontal = box[2] - box[0] >= box[3] - box[1]
+        checked.append((run, box, horizontal, owner, gap, row_clash))
 
     # 534 r19: an overlap with a **layout label box** is not a fallback this pass may
     # take, so such a run leaves the ladder before the tiers and its reason is named.
@@ -4649,6 +4755,22 @@ def _place_label_stub(
                 "(146/534); " + detail
             )
             return take(run, box)
+    if prints_native:
+        # Native / native-hidden rows were measured on their printed box (or None
+        # when hidden) into checked. Reaching here means every item left in
+        # checked touches its own symbol (tiers 1-3 only take owner is None) —
+        # keep the first such measured row, never an unvalidated clear rung on a
+        # midpoint row module_plan would refuse or re-seat elsewhere.
+        if not checked:
+            return None, blockers
+        run, box = checked[0][0], checked[0][1]
+        built.notes.append(
+            f"net {label.net}: every native rung clear of hard ink lands its "
+            f"printed row on its own symbol — keeping ({run.shape}) whose "
+            + ("row is hidden" if box is None else f"printed row is {_box_text(box)}")
+            + " (native row measured on the stub, 543H-2)"
+        )
+        return take(run, box)
     if clear:
         # 534 r21: `clear` is the **conductor** verdict. r20 measured what taking
         # `clear[0]` here cost: five labels came back with a -4.5 row printed across
