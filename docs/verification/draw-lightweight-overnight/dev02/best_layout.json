@@ -1,0 +1,1469 @@
+{
+  "kind": "boardwise-layout-plan",
+  "planVersion": 1,
+  "route": "agent-adjusted",
+  "source": {
+    "circuitSha256": "50ca3528714f38ac73acbb7f00d94cd318109f04c5896bcd36ed659c3a80df98",
+    "presentationSha256": "cfc0a2a1dc16bf69c326f180dbfe73d3a25f67340334972233517422ad7a2584"
+  },
+  "parts": [
+    {
+      "partId": "C1",
+      "reference": "C1",
+      "symbolRef": "60666a46f36f4b4a988efe4e97958138",
+      "symbolHash": "32d1f4e75fac70051bf605d53acd974b5e1249a5f6b4417351d9d07cb0dbc622",
+      "x": 265.0,
+      "y": 535.0,
+      "rotation": 90.0,
+      "mirror": false
+    },
+    {
+      "partId": "C2",
+      "reference": "C2",
+      "symbolRef": "60666a46f36f4b4a988efe4e97958138",
+      "symbolHash": "32d1f4e75fac70051bf605d53acd974b5e1249a5f6b4417351d9d07cb0dbc622",
+      "x": 310.0,
+      "y": 545.0,
+      "rotation": 90.0,
+      "mirror": false
+    },
+    {
+      "partId": "C3",
+      "reference": "C3",
+      "symbolRef": "60666a46f36f4b4a988efe4e97958138",
+      "symbolHash": "32d1f4e75fac70051bf605d53acd974b5e1249a5f6b4417351d9d07cb0dbc622",
+      "x": 460.0,
+      "y": 470.0,
+      "rotation": 180.0,
+      "mirror": false
+    },
+    {
+      "partId": "C4",
+      "reference": "C4",
+      "symbolRef": "60666a46f36f4b4a988efe4e97958138",
+      "symbolHash": "32d1f4e75fac70051bf605d53acd974b5e1249a5f6b4417351d9d07cb0dbc622",
+      "x": 460.0,
+      "y": 510.0,
+      "rotation": 180.0,
+      "mirror": false
+    },
+    {
+      "partId": "D1",
+      "reference": "D1",
+      "symbolRef": "5c5e2ea3d60242219a5e1d7ca0acbc8c",
+      "symbolHash": "697555bc21b8296c35e4f6937484546167a808ae473962f297c5eb853002c227",
+      "x": 860.0,
+      "y": 435.0,
+      "rotation": 270.0,
+      "mirror": false
+    },
+    {
+      "partId": "D2",
+      "reference": "D2",
+      "symbolRef": "5c5e2ea3d60242219a5e1d7ca0acbc8c",
+      "symbolHash": "697555bc21b8296c35e4f6937484546167a808ae473962f297c5eb853002c227",
+      "x": 880.0,
+      "y": 555.0,
+      "rotation": 90.0,
+      "mirror": false
+    },
+    {
+      "partId": "J1",
+      "reference": "J1",
+      "symbolRef": "5c98ab5d346d4589be22b644b4c51ebc",
+      "symbolHash": "d7fd26e8aa876421e2d87df88079edc975aa278f9b4ac16a2619064500a0b12d",
+      "x": 170.0,
+      "y": 485.0,
+      "rotation": 180.0,
+      "mirror": false
+    },
+    {
+      "partId": "J2",
+      "reference": "J2",
+      "symbolRef": "5c98ab5d346d4589be22b644b4c51ebc",
+      "symbolHash": "d7fd26e8aa876421e2d87df88079edc975aa278f9b4ac16a2619064500a0b12d",
+      "x": 920.0,
+      "y": 495.0,
+      "rotation": 180.0,
+      "mirror": true
+    },
+    {
+      "partId": "JP1",
+      "reference": "JP1",
+      "symbolRef": "454b86b735ef4c9eb58937fa59491299",
+      "symbolHash": "b482d014318c7840354550f08406cb7333b78ed60b1d511e74318d825ecd878a",
+      "x": 825.0,
+      "y": 520.0,
+      "rotation": 180.0,
+      "mirror": false
+    },
+    {
+      "partId": "L1",
+      "reference": "L1",
+      "symbolRef": "d80bae989c4e417a91d2b9345965736a",
+      "symbolHash": "af93d0dfaa079c2a2fcacad9c50a2083217ff0568d81321ca5e0a83875cfbe6d",
+      "x": 730.0,
+      "y": 495.0,
+      "rotation": 180.0,
+      "mirror": true
+    },
+    {
+      "partId": "R1",
+      "reference": "R1",
+      "symbolRef": "8bbf8d6c8e3d4160849c5b4638623f24",
+      "symbolHash": "3cc08a3f2b6cac519a97faa5961a847c00710d2ccd53f89ec07298b484cc94e8",
+      "x": 820.0,
+      "y": 480.0,
+      "rotation": 0.0,
+      "mirror": false
+    },
+    {
+      "partId": "R2",
+      "reference": "R2",
+      "symbolRef": "b4bb0b94f5d04a92a4e5542845335d53",
+      "symbolHash": "48a985763885788d82dd58aafb11910cf619a88cb86b343938d69b0c741bc709",
+      "x": 625.0,
+      "y": 480.0,
+      "rotation": 0.0,
+      "mirror": false
+    },
+    {
+      "partId": "U1",
+      "reference": "U1",
+      "symbolRef": "de1d5bb2cf554e47b0358ec3ba552ae1",
+      "symbolHash": "928913c206297d0c3196b4247b950158f9bbcb5146f95aa7c290a12abc1e5c80",
+      "x": 330.0,
+      "y": 480.0,
+      "rotation": 0.0,
+      "mirror": false
+    },
+    {
+      "partId": "U2",
+      "reference": "U2",
+      "symbolRef": "bc26dfd450504e58a6ed57d91be5ead9",
+      "symbolHash": "def8ad79c7395bc660260db04b8d825564be335a16ca8e8bd23eee236a58582c",
+      "x": 555.0,
+      "y": 485.0,
+      "rotation": 180.0,
+      "mirror": true
+    }
+  ],
+  "segments": [
+    {
+      "net": "5V_CAN",
+      "points": [
+        [
+          480.0,
+          470.0
+        ],
+        [
+          480.0,
+          500.0
+        ]
+      ]
+    },
+    {
+      "net": "5V_CAN",
+      "points": [
+        [
+          515.0,
+          490.0
+        ],
+        [
+          500.0,
+          490.0
+        ]
+      ]
+    },
+    {
+      "net": "GND2",
+      "points": [
+        [
+          515.0,
+          480.0
+        ],
+        [
+          505.0,
+          480.0
+        ],
+        [
+          505.0,
+          465.0
+        ]
+      ]
+    },
+    {
+      "net": "STB_S",
+      "points": [
+        [
+          595.0,
+          470.0
+        ],
+        [
+          610.0,
+          470.0
+        ]
+      ]
+    },
+    {
+      "net": "STB_S",
+      "points": [
+        [
+          610.0,
+          470.0
+        ],
+        [
+          600.0,
+          470.0
+        ],
+        [
+          600.0,
+          480.0
+        ]
+      ]
+    },
+    {
+      "net": "STB_S",
+      "points": [
+        [
+          605.0,
+          480.0
+        ],
+        [
+          600.0,
+          480.0
+        ]
+      ]
+    },
+    {
+      "net": "TERM_MID",
+      "points": [
+        [
+          840.0,
+          480.0
+        ],
+        [
+          855.0,
+          480.0
+        ]
+      ]
+    },
+    {
+      "net": "TERM_MID",
+      "points": [
+        [
+          855.0,
+          480.0
+        ],
+        [
+          855.0,
+          515.0
+        ]
+      ]
+    },
+    {
+      "net": "TERM_MID",
+      "points": [
+        [
+          840.0,
+          515.0
+        ],
+        [
+          855.0,
+          515.0
+        ]
+      ]
+    },
+    {
+      "net": "CAN_RX",
+      "points": [
+        [
+          190.0,
+          485.0
+        ],
+        [
+          205.0,
+          485.0
+        ]
+      ]
+    },
+    {
+      "net": "CAN_RX",
+      "points": [
+        [
+          205.0,
+          485.0
+        ],
+        [
+          270.0,
+          485.0
+        ]
+      ]
+    },
+    {
+      "net": "CAN_RX",
+      "points": [
+        [
+          285.0,
+          485.0
+        ],
+        [
+          270.0,
+          485.0
+        ]
+      ]
+    },
+    {
+      "net": "CAN_TX",
+      "points": [
+        [
+          190.0,
+          475.0
+        ],
+        [
+          205.0,
+          475.0
+        ]
+      ]
+    },
+    {
+      "net": "CAN_TX",
+      "points": [
+        [
+          205.0,
+          475.0
+        ],
+        [
+          270.0,
+          475.0
+        ]
+      ]
+    },
+    {
+      "net": "CAN_TX",
+      "points": [
+        [
+          285.0,
+          475.0
+        ],
+        [
+          270.0,
+          475.0
+        ]
+      ]
+    },
+    {
+      "net": "CANH_PHY",
+      "points": [
+        [
+          595.0,
+          480.0
+        ],
+        [
+          595.0,
+          485.0
+        ]
+      ]
+    },
+    {
+      "net": "CANH_PHY",
+      "points": [
+        [
+          595.0,
+          485.0
+        ],
+        [
+          680.0,
+          485.0
+        ],
+        [
+          680.0,
+          480.0
+        ]
+      ]
+    },
+    {
+      "net": "CANH_PHY",
+      "points": [
+        [
+          695.0,
+          480.0
+        ],
+        [
+          680.0,
+          480.0
+        ]
+      ]
+    },
+    {
+      "net": "CANL_PHY",
+      "points": [
+        [
+          595.0,
+          490.0
+        ],
+        [
+          610.0,
+          490.0
+        ]
+      ]
+    },
+    {
+      "net": "CANL_PHY",
+      "points": [
+        [
+          610.0,
+          490.0
+        ],
+        [
+          680.0,
+          490.0
+        ],
+        [
+          680.0,
+          510.0
+        ]
+      ]
+    },
+    {
+      "net": "CANL_PHY",
+      "points": [
+        [
+          695.0,
+          510.0
+        ],
+        [
+          680.0,
+          510.0
+        ]
+      ]
+    },
+    {
+      "net": "CAN_TX_BUS",
+      "points": [
+        [
+          375.0,
+          475.0
+        ],
+        [
+          390.0,
+          475.0
+        ]
+      ]
+    },
+    {
+      "net": "CAN_TX_BUS",
+      "points": [
+        [
+          390.0,
+          475.0
+        ],
+        [
+          390.0,
+          440.0
+        ],
+        [
+          520.0,
+          440.0
+        ],
+        [
+          520.0,
+          475.0
+        ],
+        [
+          510.0,
+          475.0
+        ],
+        [
+          510.0,
+          470.0
+        ]
+      ]
+    },
+    {
+      "net": "CAN_TX_BUS",
+      "points": [
+        [
+          515.0,
+          470.0
+        ],
+        [
+          510.0,
+          470.0
+        ]
+      ]
+    },
+    {
+      "net": "CANH",
+      "points": [
+        [
+          765.0,
+          480.0
+        ],
+        [
+          780.0,
+          480.0
+        ]
+      ]
+    },
+    {
+      "net": "CANH",
+      "points": [
+        [
+          780.0,
+          480.0
+        ],
+        [
+          785.0,
+          480.0
+        ]
+      ]
+    },
+    {
+      "net": "CANH",
+      "points": [
+        [
+          800.0,
+          480.0
+        ],
+        [
+          785.0,
+          480.0
+        ]
+      ]
+    },
+    {
+      "net": "CANH",
+      "points": [
+        [
+          860.0,
+          465.0
+        ],
+        [
+          860.0,
+          480.0
+        ]
+      ]
+    },
+    {
+      "net": "CANH",
+      "points": [
+        [
+          860.0,
+          480.0
+        ],
+        [
+          860.0,
+          475.0
+        ],
+        [
+          800.0,
+          475.0
+        ],
+        [
+          800.0,
+          480.0
+        ]
+      ]
+    },
+    {
+      "net": "CANH",
+      "points": [
+        [
+          900.0,
+          485.0
+        ],
+        [
+          885.0,
+          485.0
+        ]
+      ]
+    },
+    {
+      "net": "CANH",
+      "points": [
+        [
+          885.0,
+          485.0
+        ],
+        [
+          885.0,
+          475.0
+        ],
+        [
+          800.0,
+          475.0
+        ],
+        [
+          800.0,
+          480.0
+        ]
+      ]
+    },
+    {
+      "net": "CAN_RX_BUS",
+      "points": [
+        [
+          375.0,
+          485.0
+        ],
+        [
+          390.0,
+          485.0
+        ]
+      ]
+    },
+    {
+      "net": "CAN_RX_BUS",
+      "points": [
+        [
+          390.0,
+          485.0
+        ],
+        [
+          390.0,
+          525.0
+        ],
+        [
+          500.0,
+          525.0
+        ],
+        [
+          500.0,
+          500.0
+        ]
+      ]
+    },
+    {
+      "net": "CAN_RX_BUS",
+      "points": [
+        [
+          515.0,
+          500.0
+        ],
+        [
+          500.0,
+          500.0
+        ]
+      ]
+    },
+    {
+      "net": "CANL",
+      "points": [
+        [
+          880.0,
+          525.0
+        ],
+        [
+          880.0,
+          510.0
+        ]
+      ]
+    },
+    {
+      "net": "CANL",
+      "points": [
+        [
+          880.0,
+          510.0
+        ],
+        [
+          880.0,
+          495.0
+        ],
+        [
+          885.0,
+          495.0
+        ]
+      ]
+    },
+    {
+      "net": "CANL",
+      "points": [
+        [
+          900.0,
+          495.0
+        ],
+        [
+          885.0,
+          495.0
+        ]
+      ]
+    },
+    {
+      "net": "CANL",
+      "points": [
+        [
+          765.0,
+          510.0
+        ],
+        [
+          780.0,
+          510.0
+        ]
+      ]
+    },
+    {
+      "net": "CANL",
+      "points": [
+        [
+          780.0,
+          510.0
+        ],
+        [
+          780.0,
+          540.0
+        ],
+        [
+          875.0,
+          540.0
+        ],
+        [
+          875.0,
+          520.0
+        ],
+        [
+          880.0,
+          520.0
+        ]
+      ]
+    },
+    {
+      "net": "CANL",
+      "points": [
+        [
+          840.0,
+          525.0
+        ],
+        [
+          855.0,
+          525.0
+        ]
+      ]
+    },
+    {
+      "net": "CANL",
+      "points": [
+        [
+          855.0,
+          525.0
+        ],
+        [
+          880.0,
+          525.0
+        ]
+      ]
+    }
+  ],
+  "junctions": [
+    {
+      "net": "STB_S",
+      "x": 600.0,
+      "y": 470.0
+    },
+    {
+      "net": "CANH",
+      "x": 800.0,
+      "y": 475.0
+    },
+    {
+      "net": "CANH",
+      "x": 860.0,
+      "y": 475.0
+    },
+    {
+      "net": "CANL",
+      "x": 880.0,
+      "y": 520.0
+    }
+  ],
+  "labels": [],
+  "powerSymbols": [
+    {
+      "symbolRef": "PWR-3V3",
+      "symbolHash": "8d3b781e384d2271dcf6923488b416660ad228656fa81e915b4e5672558dd818",
+      "net": "3V3",
+      "x": 285.0,
+      "y": 495.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-3V3",
+      "symbolHash": "8d3b781e384d2271dcf6923488b416660ad228656fa81e915b4e5672558dd818",
+      "net": "3V3",
+      "x": 265.0,
+      "y": 515.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-3V3",
+      "symbolHash": "8d3b781e384d2271dcf6923488b416660ad228656fa81e915b4e5672558dd818",
+      "net": "3V3",
+      "x": 310.0,
+      "y": 525.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-5V_CAN",
+      "symbolHash": "7c9aa7e585e72a1ea8d98a35a31590dcd821c703b7dd02e0c1675da361170f49",
+      "net": "5V_CAN",
+      "x": 375.0,
+      "y": 495.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-5V_CAN",
+      "symbolHash": "7c9aa7e585e72a1ea8d98a35a31590dcd821c703b7dd02e0c1675da361170f49",
+      "net": "5V_CAN",
+      "x": 480.0,
+      "y": 500.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-5V_CAN",
+      "symbolHash": "7c9aa7e585e72a1ea8d98a35a31590dcd821c703b7dd02e0c1675da361170f49",
+      "net": "5V_CAN",
+      "x": 500.0,
+      "y": 490.0,
+      "rotation": 90.0
+    },
+    {
+      "symbolRef": "PWR-5V_CAN",
+      "symbolHash": "7c9aa7e585e72a1ea8d98a35a31590dcd821c703b7dd02e0c1675da361170f49",
+      "net": "5V_CAN",
+      "x": 480.0,
+      "y": 510.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND1",
+      "symbolHash": "e19911ebaa1a03b172ada5e5f29d5eb8acfcce1f2bd3e017a8782053531000aa",
+      "net": "GND1",
+      "x": 285.0,
+      "y": 465.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND1",
+      "symbolHash": "e19911ebaa1a03b172ada5e5f29d5eb8acfcce1f2bd3e017a8782053531000aa",
+      "net": "GND1",
+      "x": 190.0,
+      "y": 495.0,
+      "rotation": 180.0
+    },
+    {
+      "symbolRef": "PWR-GND1",
+      "symbolHash": "e19911ebaa1a03b172ada5e5f29d5eb8acfcce1f2bd3e017a8782053531000aa",
+      "net": "GND1",
+      "x": 265.0,
+      "y": 555.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND1",
+      "symbolHash": "e19911ebaa1a03b172ada5e5f29d5eb8acfcce1f2bd3e017a8782053531000aa",
+      "net": "GND1",
+      "x": 310.0,
+      "y": 565.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND2",
+      "symbolHash": "b61bacdb5eeaca92b3408297691aed55a42308f1cb42549df7e037758e2d0caf",
+      "net": "GND2",
+      "x": 375.0,
+      "y": 465.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND2",
+      "symbolHash": "b61bacdb5eeaca92b3408297691aed55a42308f1cb42549df7e037758e2d0caf",
+      "net": "GND2",
+      "x": 505.0,
+      "y": 465.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND2",
+      "symbolHash": "b61bacdb5eeaca92b3408297691aed55a42308f1cb42549df7e037758e2d0caf",
+      "net": "GND2",
+      "x": 900.0,
+      "y": 505.0,
+      "rotation": 180.0
+    },
+    {
+      "symbolRef": "PWR-GND2",
+      "symbolHash": "b61bacdb5eeaca92b3408297691aed55a42308f1cb42549df7e037758e2d0caf",
+      "net": "GND2",
+      "x": 440.0,
+      "y": 470.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND2",
+      "symbolHash": "b61bacdb5eeaca92b3408297691aed55a42308f1cb42549df7e037758e2d0caf",
+      "net": "GND2",
+      "x": 440.0,
+      "y": 510.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND2",
+      "symbolHash": "b61bacdb5eeaca92b3408297691aed55a42308f1cb42549df7e037758e2d0caf",
+      "net": "GND2",
+      "x": 645.0,
+      "y": 480.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND2",
+      "symbolHash": "b61bacdb5eeaca92b3408297691aed55a42308f1cb42549df7e037758e2d0caf",
+      "net": "GND2",
+      "x": 860.0,
+      "y": 405.0,
+      "rotation": 0.0
+    },
+    {
+      "symbolRef": "PWR-GND2",
+      "symbolHash": "b61bacdb5eeaca92b3408297691aed55a42308f1cb42549df7e037758e2d0caf",
+      "net": "GND2",
+      "x": 880.0,
+      "y": 585.0,
+      "rotation": 0.0
+    }
+  ],
+  "texts": [
+    {
+      "kind": "reference",
+      "text": "C1",
+      "partId": "C1",
+      "x": 261.55502966841186,
+      "y": 550.0,
+      "rotation": 0.0,
+      "bbox": [
+        255.0,
+        545.0,
+        268.1100593368237,
+        555.0
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "100nF",
+      "partId": "C1",
+      "x": 288.1754554973822,
+      "y": 520.0,
+      "rotation": 0.0,
+      "bbox": [
+        255.0,
+        515.0,
+        321.3509109947644,
+        525.0
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "C2",
+      "partId": "C2",
+      "x": 306.55502966841186,
+      "y": 560.0,
+      "rotation": 0.0,
+      "bbox": [
+        300.0,
+        555.0,
+        313.1100593368237,
+        565.0
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "100nF",
+      "partId": "C2",
+      "x": 333.1754554973822,
+      "y": 530.0,
+      "rotation": 0.0,
+      "bbox": [
+        300.0,
+        525.0,
+        366.3509109947644,
+        535.0
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "C3",
+      "partId": "C3",
+      "x": 456.55502966841186,
+      "y": 485.0,
+      "rotation": 0.0,
+      "bbox": [
+        450.0,
+        480.0,
+        463.1100593368237,
+        490.0
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "100nF",
+      "partId": "C3",
+      "x": 483.1754554973822,
+      "y": 455.0,
+      "rotation": 0.0,
+      "bbox": [
+        450.0,
+        450.0,
+        516.3509109947644,
+        460.0
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "C4",
+      "partId": "C4",
+      "x": 456.55502966841186,
+      "y": 525.0,
+      "rotation": 0.0,
+      "bbox": [
+        450.0,
+        520.0,
+        463.1100593368237,
+        530.0
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "100nF",
+      "partId": "C4",
+      "x": 483.1754554973822,
+      "y": 495.0,
+      "rotation": 0.0,
+      "bbox": [
+        450.0,
+        490.0,
+        516.3509109947644,
+        500.0
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "D1",
+      "partId": "D1",
+      "x": 856.5550296684119,
+      "y": 450.0,
+      "rotation": 0.0,
+      "bbox": [
+        850.0,
+        445.0,
+        863.1100593368237,
+        455.0
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "SMBJ24CA",
+      "partId": "D1",
+      "x": 868.4713158813263,
+      "y": 420.0,
+      "rotation": 0.0,
+      "bbox": [
+        850.0,
+        415.0,
+        886.9426317626527,
+        425.0
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "D2",
+      "partId": "D2",
+      "x": 876.5550296684119,
+      "y": 570.0,
+      "rotation": 0.0,
+      "bbox": [
+        870.0,
+        565.0,
+        883.1100593368237,
+        575.0
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "SMBJ24CA",
+      "partId": "D2",
+      "x": 888.4713158813263,
+      "y": 540.0,
+      "rotation": 0.0,
+      "bbox": [
+        870.0,
+        535.0,
+        906.9426317626527,
+        545.0
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "J1",
+      "partId": "J1",
+      "x": 165.76156369982547,
+      "y": 510.0,
+      "rotation": 0.0,
+      "bbox": [
+        160.0,
+        505.0,
+        171.52312739965095,
+        515.0
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "3P端子",
+      "partId": "J1",
+      "x": 201.32099127399653,
+      "y": 460.0,
+      "rotation": 0.0,
+      "bbox": [
+        160.0,
+        455.0,
+        242.64198254799302,
+        465.0
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "J2",
+      "partId": "J2",
+      "x": 915.7615636998255,
+      "y": 520.0,
+      "rotation": 0.0,
+      "bbox": [
+        910.0,
+        515.0,
+        921.523127399651,
+        525.0
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "3P端子",
+      "partId": "J2",
+      "x": 951.3209912739965,
+      "y": 470.0,
+      "rotation": 0.0,
+      "bbox": [
+        910.0,
+        465.0,
+        992.641982547993,
+        475.0
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "JP1",
+      "partId": "JP1",
+      "x": 828.1455357766143,
+      "y": 540.0,
+      "rotation": 0.0,
+      "bbox": [
+        820.0,
+        535.0,
+        836.2910715532287,
+        545.0
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "L1",
+      "partId": "L1",
+      "x": 720.961717277487,
+      "y": 515.0,
+      "rotation": 0.0,
+      "bbox": [
+        715.0,
+        510.0,
+        726.9234345549738,
+        520.0
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "51uH",
+      "partId": "L1",
+      "x": 752.543092495637,
+      "y": 475.0,
+      "rotation": 0.0,
+      "bbox": [
+        715.0,
+        470.0,
+        790.086184991274,
+        480.0
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "R1",
+      "partId": "R1",
+      "x": 816.5550296684119,
+      "y": 490.0,
+      "rotation": 0.0,
+      "bbox": [
+        810.0,
+        485.0,
+        823.1100593368237,
+        495.0
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "120Ω",
+      "partId": "R1",
+      "x": 841.3847958115183,
+      "y": 470.0,
+      "rotation": 0.0,
+      "bbox": [
+        810.0,
+        465.0,
+        872.7695916230366,
+        475.0
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "R2",
+      "partId": "R2",
+      "x": 621.5550296684119,
+      "y": 490.0,
+      "rotation": 0.0,
+      "bbox": [
+        615.0,
+        485.0,
+        628.1100593368237,
+        495.0
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "10kΩ",
+      "partId": "R2",
+      "x": 646.3847958115183,
+      "y": 470.0,
+      "rotation": 0.0,
+      "bbox": [
+        615.0,
+        465.0,
+        677.7695916230366,
+        475.0
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "U1",
+      "partId": "U1",
+      "x": 301.55502966841186,
+      "y": 510.0,
+      "rotation": 0.0,
+      "bbox": [
+        295.0,
+        505.0,
+        308.1100593368237,
+        515.0
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "NSI8121N1",
+      "partId": "U1",
+      "x": 313.47489005235605,
+      "y": 450.0,
+      "rotation": 0.0,
+      "bbox": [
+        295.0,
+        445.0,
+        331.94978010471203,
+        455.0
+      ]
+    },
+    {
+      "kind": "reference",
+      "text": "U2",
+      "partId": "U2",
+      "x": 531.5550296684119,
+      "y": 515.0,
+      "rotation": 0.0,
+      "bbox": [
+        525.0,
+        510.0,
+        538.1100593368237,
+        520.0
+      ]
+    },
+    {
+      "kind": "value",
+      "text": "SIT1050T",
+      "partId": "U2",
+      "x": 540.6941849912739,
+      "y": 455.0,
+      "rotation": 0.0,
+      "bbox": [
+        525.0,
+        450.0,
+        556.3883699825479,
+        460.0
+      ]
+    }
+  ],
+  "target": {
+    "projectUuid": "",
+    "boardUuid": "",
+    "pageUuid": "",
+    "hostVersion": "",
+    "connectorVersion": "",
+    "snapshotSha256": ""
+  },
+  "evidence": {
+    "checker": "boardwise-readability/1",
+    "hardViolations": [],
+    "grammarFindings": [],
+    "softMetrics": {
+      "crossings": 2.0,
+      "bends": 18.0,
+      "wire_length": 1525.0,
+      "unaligned_part_pairs": 19.0,
+      "min_text_gap": 0.0,
+      "occupied_ratio": 0.02859580559164164,
+      "whitespace_ratio": 0.9714041944083583
+    },
+    "softReasons": {
+      "crossings": "segments[27] x segments[30] at (860, 475) | segments[38] x segments[40] at (875, 525)",
+      "bends": "segments[2] (net 'GND2'): 1 bend(s) | segments[4] (net 'STB_S'): 1 bend(s) | segments[16] (net 'CANH_PHY'): 1 bend(s) | segments[19] (net 'CANL_PHY'): 1 bend(s) | segments[22] (net 'CAN_TX_BUS'): 4 bend(s) | segments[28] (net 'CANH'): 2 bend(s) | segments[30] (net 'CANH'): 2 bend(s) | segments[32] (net 'CAN_RX_BUS'): 2 bend(s) | segments[35] (net 'CANL'): 1 bend(s) | segments[38] (net 'CANL'): 3 bend(s)",
+      "wire_length": "41 segment(s); longest segments[22] = 215 units | 41 segment(s); longest segments[32] = 175 units | 41 segment(s); longest segments[38] = 150 units",
+      "unaligned_part_pairs": "modules[logic_if]: parts[J1] and parts[C1] share neither x nor y (dx=-95, dy=-50, grid=5) | modules[iso]: parts[U1] and parts[C2] share neither x nor y (dx=20, dy=-65, grid=5) | modules[iso]: parts[U1] and parts[C3] share neither x nor y (dx=-130, dy=10, grid=5) | modules[iso]: parts[C2] and parts[C3] share neither x nor y (dx=-150, dy=75, grid=5) | modules[can_phy]: parts[U2] and parts[C4] share neither x nor y (dx=95, dy=-25, grid=5) | modules[can_phy]: parts[C4] and parts[R2] share neither x nor y (dx=-165, dy=30, grid=5) | modules[bus_if]: parts[L1] and parts[R1] share neither x nor y (dx=-90, dy=15, grid=5) | modules[bus_if]: parts[L1] and parts[JP1] share neither x nor y (dx=-95, dy=-25, grid=5) | modules[bus_if]: parts[L1] and parts[D1] share neither x nor y (dx=-130, dy=60, grid=5) | modules[bus_if]: parts[L1] and parts[D2] share neither x nor y (dx=-150, dy=-60, grid=5) | modules[bus_if]: parts[R1] and parts[D1] share neither x nor y (dx=-40, dy=45, grid=5) | modules[bus_if]: parts[R1] and parts[D2] share neither x nor y (dx=-60, dy=-75, grid=5) | modules[bus_if]: parts[R1] and parts[J2] share neither x nor y (dx=-100, dy=-15, grid=5) | modules[bus_if]: parts[JP1] and parts[D1] share neither x nor y (dx=-35, dy=85, grid=5) | modules[bus_if]: parts[JP1] and parts[D2] share neither x nor y (dx=-55, dy=-35, grid=5) | modules[bus_if]: parts[JP1] and parts[J2] share neither x nor y (dx=-95, dy=25, grid=5) | modules[bus_if]: parts[D1] and parts[D2] share neither x nor y (dx=-20, dy=-120, grid=5) | modules[bus_if]: parts[D1] and parts[J2] share neither x nor y (dx=-60, dy=-60, grid=5) | modules[bus_if]: parts[D2] and parts[J2] share neither x nor y (dx=-40, dy=60, grid=5)",
+      "min_text_gap": "closest pair texts[0] and powerSymbols[9]: 0 units apart (canvas units, edge to edge) | 47 text box pair(s) touch edge to edge (gap 0, no shared area) — touching is not overlapping and is not a text-overlap violation | 18 text box pair(s) genuinely intersect — see this run's text-overlap violations",
+      "whitespace_ratio": "page 1170 x 825 = 965250 units^2; 117 box(es) cover 27602.1 units^2 = 2.86% | whitespace = 1 - 0.0286 = 0.9714"
+    },
+    "notes": [
+      "C2: (310, 535) -> (310, 545) because proposed seat conflicted (C1 text overlaps candidate body)",
+      "U2: (540, 485) -> (555, 485) because proposed seat conflicted (C3 text overlaps candidate body)",
+      "detour-relaxed: net CAN_TX_BUS pin U1.6 route (390.0, 475.0)->(510.0, 470.0) accepted under ratio=1.6 slack=40",
+      "detour-relaxed: net CAN_RX_BUS pin U1.7 route (390.0, 485.0)->(500.0, 500.0) accepted under ratio=1.6 slack=40",
+      "agent-adjusted layout: agent declared part seats and net policies; engine placed guarded flags and copper",
+      "soft: [text-overlap] texts[0] + powerSymbols[9]: texts[0] 'C1' [255, 545, 268.11, 555] and powerSymbols[9] 'GND1' [255, 536, 275, 555] intersect — overlapping text is unreadable whichever of the two it hides",
+      "soft: [text-overlap] texts[1] + powerSymbols[1]: texts[1] '100nF' [255, 515, 321.351, 525] and powerSymbols[1] '3V3' [260, 515, 270, 525] intersect — overlapping text is unreadable whichever of the two it hides",
+      "soft: [text-overlap] texts[2] + powerSymbols[10]: texts[2] 'C2' [300, 555, 313.11, 565] and powerSymbols[10] 'GND1' [300, 546, 320, 565] intersect — overlapping text is unreadable whichever of the two it hides",
+      "soft: [text-overlap] texts[3] + powerSymbols[2]: texts[3] '100nF' [300, 525, 366.351, 535] and powerSymbols[2] '3V3' [305, 525, 315, 535] intersect — overlapping text is unreadable whichever of the two it hides",
+      "soft: [text-overlap] texts[5] + powerSymbols[12]: texts[5] '100nF' [450, 450, 516.351, 460] and powerSymbols[12] 'GND2' [495, 446, 515, 465] intersect — overlapping text is unreadable whichever of the two it hides",
+      "soft: [text-overlap] texts[7] + powerSymbols[5]: texts[7] '100nF' [450, 490, 516.351, 500] and powerSymbols[5] '5V_CAN' [490, 485, 500, 495] intersect — overlapping text is unreadable whichever of the two it hides",
+      "soft: [text-overlap] texts[7] + powerSymbols[5] name: texts[7] '100nF' [450, 490, 516.351, 500] and powerSymbols[5] name '5V_CAN' [476.373, 490, 486.174, 517.254] intersect — overlapping text is unreadable whichever of the two it hides",
+      "soft: [text-overlap] texts[10] + powerSymbols[18]: texts[10] 'D2' [870, 565, 883.11, 575] and powerSymbols[18] 'GND2' [870, 566, 890, 585] intersect — overlapping text is unreadable whichever of the two it hides",
+      "soft: [pin-text-press] texts[18] + parts[L1].pinNumber[4]: texts[18] '51uH' [715, 470, 790.086, 480] and parts[L1].pinNumber[4] '4' [750, 479.085, 753.974, 489.085] intersect — both belong to L1, whose own artwork the host draws: a pin's name and number are printed inside its symbol at the symbol's own offsets, so no placement of this drawing can separate them",
+      "soft: [text-overlap] texts[22] + powerSymbols[16]: texts[22] '10kΩ' [615, 465, 677.77, 475] and powerSymbols[16] 'GND2' [635, 461, 655, 480] intersect — overlapping text is unreadable whichever of the two it hides",
+      "soft: [text-overlap] parts[J1].pinNumber[3] + powerSymbols[8]: parts[J1].pinNumber[3] '3' [180.5, 494.085, 184.474, 504.085] and powerSymbols[8] 'GND1' [180, 495, 200, 514] intersect — overlapping text is unreadable whichever of the two it hides",
+      "soft: [text-overlap] parts[J2].pinNumber[3] + powerSymbols[13]: parts[J2].pinNumber[3] '3' [905.526, 504.085, 909.5, 514.085] and powerSymbols[13] 'GND2' [890, 505, 910, 524] intersect — overlapping text is unreadable whichever of the two it hides",
+      "soft: [text-overlap] parts[U1].pinNumber[4] + powerSymbols[7]: parts[U1].pinNumber[4] '4' [290.526, 464.085, 294.5, 474.085] and powerSymbols[7] 'GND1' [275, 446, 295, 465] intersect — overlapping text is unreadable whichever of the two it hides",
+      "soft: [text-overlap] parts[U1].pinNumber[5] + powerSymbols[11]: parts[U1].pinNumber[5] '5' [365.5, 464.085, 369.474, 474.085] and powerSymbols[11] 'GND2' [365, 446, 385, 465] intersect — overlapping text is unreadable whichever of the two it hides",
+      "soft: [text-overlap] powerSymbols[4] + powerSymbols[5] name: powerSymbols[4] '5V_CAN' [475, 500, 485, 510] and powerSymbols[5] name '5V_CAN' [476.373, 490, 486.174, 517.254] intersect — overlapping text is unreadable whichever of the two it hides",
+      "soft: [text-overlap] powerSymbols[4] name + powerSymbols[5] name: powerSymbols[4] name '5V_CAN' [466.096, 510, 493.904, 520] and powerSymbols[5] name '5V_CAN' [476.373, 490, 486.174, 517.254] intersect — overlapping text is unreadable whichever of the two it hides",
+      "soft: [text-overlap] powerSymbols[4] name + powerSymbols[6]: powerSymbols[4] name '5V_CAN' [466.096, 510, 493.904, 520] and powerSymbols[6] '5V_CAN' [475, 510, 485, 520] intersect — overlapping text is unreadable whichever of the two it hides",
+      "soft: [text-overlap] powerSymbols[5] name + powerSymbols[6]: powerSymbols[5] name '5V_CAN' [476.373, 490, 486.174, 517.254] and powerSymbols[6] '5V_CAN' [475, 510, 485, 520] intersect — overlapping text is unreadable whichever of the two it hides",
+      "soft: [text-overlap] texts[0] + powerSymbols[9]: texts[0] 'C1' [255, 545, 268.11, 555] lands on the drawn extent of powerSymbols[9] [255, 536, 275, 555]",
+      "soft: [text-overlap] texts[1] + powerSymbols[1]: texts[1] '100nF' [255, 515, 321.351, 525] lands on the drawn extent of powerSymbols[1] [260, 515, 270, 525]",
+      "soft: [text-overlap] texts[2] + powerSymbols[10]: texts[2] 'C2' [300, 555, 313.11, 565] lands on the drawn extent of powerSymbols[10] [300, 546, 320, 565]",
+      "soft: [text-overlap] texts[3] + powerSymbols[2]: texts[3] '100nF' [300, 525, 366.351, 535] lands on the drawn extent of powerSymbols[2] [305, 525, 315, 535]",
+      "soft: [text-overlap] texts[5] + powerSymbols[12]: texts[5] '100nF' [450, 450, 516.351, 460] lands on the drawn extent of powerSymbols[12] [495, 446, 515, 465]",
+      "soft: [text-overlap] texts[7] + powerSymbols[5]: texts[7] '100nF' [450, 490, 516.351, 500] lands on the drawn extent of powerSymbols[5] [490, 485, 500, 495]",
+      "soft: [text-overlap] texts[10] + powerSymbols[18]: texts[10] 'D2' [870, 565, 883.11, 575] lands on the drawn extent of powerSymbols[18] [870, 566, 890, 585]",
+      "soft: [text-overlap] texts[22] + powerSymbols[16]: texts[22] '10kΩ' [615, 465, 677.77, 475] lands on the drawn extent of powerSymbols[16] [635, 461, 655, 480]",
+      "soft: [text-overlap] parts[J1].pinNumber[3] + powerSymbols[8]: parts[J1].pinNumber[3] '3' [180.5, 494.085, 184.474, 504.085] lands on the drawn extent of powerSymbols[8] [180, 495, 200, 514]",
+      "soft: [text-overlap] parts[J2].pinNumber[3] + powerSymbols[13]: parts[J2].pinNumber[3] '3' [905.526, 504.085, 909.5, 514.085] lands on the drawn extent of powerSymbols[13] [890, 505, 910, 524]",
+      "soft: [text-overlap] parts[U1].pinNumber[4] + powerSymbols[7]: parts[U1].pinNumber[4] '4' [290.526, 464.085, 294.5, 474.085] lands on the drawn extent of powerSymbols[7] [275, 446, 295, 465]",
+      "soft: [text-overlap] parts[U1].pinNumber[5] + powerSymbols[11]: parts[U1].pinNumber[5] '5' [365.5, 464.085, 369.474, 474.085] lands on the drawn extent of powerSymbols[11] [365, 446, 385, 465]",
+      "soft: [text-overlap] powerSymbols[1] + parts[C1]: powerSymbols[1] '3V3' [260, 515, 270, 525] lands on the drawn extent of parts[C1] [256.5, 524.5, 273.5, 545.5]",
+      "soft: [text-overlap] powerSymbols[1] name + parts[C1]: powerSymbols[1] name '3V3' [258.642, 525, 271.358, 535] lands on the drawn extent of parts[C1] [256.5, 524.5, 273.5, 545.5]",
+      "soft: [text-overlap] powerSymbols[2] + parts[C2]: powerSymbols[2] '3V3' [305, 525, 315, 535] lands on the drawn extent of parts[C2] [301.5, 534.5, 318.5, 555.5]",
+      "soft: [text-overlap] powerSymbols[2] name + parts[C2]: powerSymbols[2] name '3V3' [303.642, 535, 316.358, 545] lands on the drawn extent of parts[C2] [301.5, 534.5, 318.5, 555.5]",
+      "soft: [text-overlap] powerSymbols[3] name + parts[U1]: powerSymbols[3] name '5V_CAN' [361.096, 505, 388.904, 515] lands on the drawn extent of parts[U1] [294.5, 454.5, 365.5, 505.5]",
+      "soft: [text-overlap] powerSymbols[4] name + parts[C4]: powerSymbols[4] name '5V_CAN' [466.096, 510, 493.904, 520] lands on the drawn extent of parts[C4] [449.5, 501.5, 470.5, 518.5]",
+      "soft: [text-overlap] powerSymbols[4] name + powerSymbols[6]: powerSymbols[4] name '5V_CAN' [466.096, 510, 493.904, 520] lands on the drawn extent of powerSymbols[6] [475, 510, 485, 520]",
+      "soft: [text-overlap] powerSymbols[5] name + powerSymbols[4]: powerSymbols[5] name '5V_CAN' [476.373, 490, 486.174, 517.254] lands on the drawn extent of powerSymbols[4] [475, 500, 485, 510]",
+      "soft: [text-overlap] powerSymbols[5] name + powerSymbols[6]: powerSymbols[5] name '5V_CAN' [476.373, 490, 486.174, 517.254] lands on the drawn extent of powerSymbols[6] [475, 510, 485, 520]",
+      "soft: [text-overlap] powerSymbols[7] + parts[U1]: powerSymbols[7] 'GND1' [275, 446, 295, 465] lands on the drawn extent of parts[U1] [294.5, 454.5, 365.5, 505.5]",
+      "soft: [text-overlap] powerSymbols[8] + parts[J1]: powerSymbols[8] 'GND1' [180, 495, 200, 514] lands on the drawn extent of parts[J1] [159.5, 464.5, 180.5, 505.5]",
+      "soft: [text-overlap] powerSymbols[9] + parts[C1]: powerSymbols[9] 'GND1' [255, 536, 275, 555] lands on the drawn extent of parts[C1] [256.5, 524.5, 273.5, 545.5]",
+      "soft: [text-overlap] powerSymbols[10] + parts[C2]: powerSymbols[10] 'GND1' [300, 546, 320, 565] lands on the drawn extent of parts[C2] [301.5, 534.5, 318.5, 555.5]",
+      "soft: [text-overlap] powerSymbols[11] + parts[U1]: powerSymbols[11] 'GND2' [365, 446, 385, 465] lands on the drawn extent of parts[U1] [294.5, 454.5, 365.5, 505.5]",
+      "soft: [text-overlap] powerSymbols[13] + parts[J2]: powerSymbols[13] 'GND2' [890, 505, 910, 524] lands on the drawn extent of parts[J2] [909.5, 474.5, 930.5, 515.5]",
+      "soft: [text-overlap] powerSymbols[14] + parts[C3]: powerSymbols[14] 'GND2' [430, 451, 450, 470] lands on the drawn extent of parts[C3] [449.5, 461.5, 470.5, 478.5]",
+      "soft: [text-overlap] powerSymbols[15] + parts[C4]: powerSymbols[15] 'GND2' [430, 491, 450, 510] lands on the drawn extent of parts[C4] [449.5, 501.5, 470.5, 518.5]",
+      "soft: [text-overlap] powerSymbols[16] + parts[R2]: powerSymbols[16] 'GND2' [635, 461, 655, 480] lands on the drawn extent of parts[R2] [614.5, 475.5, 635.5, 484.5]",
+      "soft: [text-on-wire] texts[6] + segments[32]: texts[6] 'C4' [450, 520, 463.11, 530] is crossed by segments[32] (net CAN_RX_BUS) for 13 units — text printed through a conductor reads as the other net",
+      "soft: [text-on-wire] texts[7] + segments[0]: texts[7] '100nF' [450, 490, 516.351, 500] is crossed by segments[0] (net 5V_CAN) for 10 units — text printed through a conductor reads as the other net",
+      "soft: [text-on-wire] texts[16] + segments[38]: texts[16] 'JP1' [820, 535, 836.291, 545] is crossed by segments[38] (net CANL) for 16 units — text printed through a conductor reads as the other net",
+      "soft: [text-on-wire] texts[20] + segments[27]: texts[20] '120Ω' [810, 465, 872.77, 475] is crossed by segments[27] (net CANH) for 10 units — text printed through a conductor reads as the other net",
+      "soft: [text-on-wire] texts[21] + segments[19]: texts[21] 'R2' [615, 485, 628.11, 495] is crossed by segments[19] (net CANL_PHY) for 13 units — text printed through a conductor reads as the other net",
+      "soft: [text-on-wire] powerSymbols[6] name + segments[32]: powerSymbols[6] name '5V_CAN' [466.096, 520, 493.904, 530] is crossed by segments[32] (net CAN_RX_BUS) for 28 units — text printed through a conductor reads as the other net"
+    ]
+  },
+  "verdict": "pass",
+  "geometrySha256": "5b41b635fa46dcc2cdc2846f956d9372aa7676e45bc3bfeb5ddaeeb4e0cc5b25",
+  "notes": [
+    "C2: (310, 535) -> (310, 545) because proposed seat conflicted (C1 text overlaps candidate body)",
+    "U2: (540, 485) -> (555, 485) because proposed seat conflicted (C3 text overlaps candidate body)",
+    "detour-relaxed: net CAN_TX_BUS pin U1.6 route (390.0, 475.0)->(510.0, 470.0) accepted under ratio=1.6 slack=40",
+    "detour-relaxed: net CAN_RX_BUS pin U1.7 route (390.0, 485.0)->(500.0, 500.0) accepted under ratio=1.6 slack=40",
+    "agent-adjusted layout: agent declared part seats and net policies; engine placed guarded flags and copper",
+    "soft: [text-overlap] texts[0] + powerSymbols[9]: texts[0] 'C1' [255, 545, 268.11, 555] and powerSymbols[9] 'GND1' [255, 536, 275, 555] intersect — overlapping text is unreadable whichever of the two it hides",
+    "soft: [text-overlap] texts[1] + powerSymbols[1]: texts[1] '100nF' [255, 515, 321.351, 525] and powerSymbols[1] '3V3' [260, 515, 270, 525] intersect — overlapping text is unreadable whichever of the two it hides",
+    "soft: [text-overlap] texts[2] + powerSymbols[10]: texts[2] 'C2' [300, 555, 313.11, 565] and powerSymbols[10] 'GND1' [300, 546, 320, 565] intersect — overlapping text is unreadable whichever of the two it hides",
+    "soft: [text-overlap] texts[3] + powerSymbols[2]: texts[3] '100nF' [300, 525, 366.351, 535] and powerSymbols[2] '3V3' [305, 525, 315, 535] intersect — overlapping text is unreadable whichever of the two it hides",
+    "soft: [text-overlap] texts[5] + powerSymbols[12]: texts[5] '100nF' [450, 450, 516.351, 460] and powerSymbols[12] 'GND2' [495, 446, 515, 465] intersect — overlapping text is unreadable whichever of the two it hides",
+    "soft: [text-overlap] texts[7] + powerSymbols[5]: texts[7] '100nF' [450, 490, 516.351, 500] and powerSymbols[5] '5V_CAN' [490, 485, 500, 495] intersect — overlapping text is unreadable whichever of the two it hides",
+    "soft: [text-overlap] texts[7] + powerSymbols[5] name: texts[7] '100nF' [450, 490, 516.351, 500] and powerSymbols[5] name '5V_CAN' [476.373, 490, 486.174, 517.254] intersect — overlapping text is unreadable whichever of the two it hides",
+    "soft: [text-overlap] texts[10] + powerSymbols[18]: texts[10] 'D2' [870, 565, 883.11, 575] and powerSymbols[18] 'GND2' [870, 566, 890, 585] intersect — overlapping text is unreadable whichever of the two it hides",
+    "soft: [pin-text-press] texts[18] + parts[L1].pinNumber[4]: texts[18] '51uH' [715, 470, 790.086, 480] and parts[L1].pinNumber[4] '4' [750, 479.085, 753.974, 489.085] intersect — both belong to L1, whose own artwork the host draws: a pin's name and number are printed inside its symbol at the symbol's own offsets, so no placement of this drawing can separate them",
+    "soft: [text-overlap] texts[22] + powerSymbols[16]: texts[22] '10kΩ' [615, 465, 677.77, 475] and powerSymbols[16] 'GND2' [635, 461, 655, 480] intersect — overlapping text is unreadable whichever of the two it hides",
+    "soft: [text-overlap] parts[J1].pinNumber[3] + powerSymbols[8]: parts[J1].pinNumber[3] '3' [180.5, 494.085, 184.474, 504.085] and powerSymbols[8] 'GND1' [180, 495, 200, 514] intersect — overlapping text is unreadable whichever of the two it hides",
+    "soft: [text-overlap] parts[J2].pinNumber[3] + powerSymbols[13]: parts[J2].pinNumber[3] '3' [905.526, 504.085, 909.5, 514.085] and powerSymbols[13] 'GND2' [890, 505, 910, 524] intersect — overlapping text is unreadable whichever of the two it hides",
+    "soft: [text-overlap] parts[U1].pinNumber[4] + powerSymbols[7]: parts[U1].pinNumber[4] '4' [290.526, 464.085, 294.5, 474.085] and powerSymbols[7] 'GND1' [275, 446, 295, 465] intersect — overlapping text is unreadable whichever of the two it hides",
+    "soft: [text-overlap] parts[U1].pinNumber[5] + powerSymbols[11]: parts[U1].pinNumber[5] '5' [365.5, 464.085, 369.474, 474.085] and powerSymbols[11] 'GND2' [365, 446, 385, 465] intersect — overlapping text is unreadable whichever of the two it hides",
+    "soft: [text-overlap] powerSymbols[4] + powerSymbols[5] name: powerSymbols[4] '5V_CAN' [475, 500, 485, 510] and powerSymbols[5] name '5V_CAN' [476.373, 490, 486.174, 517.254] intersect — overlapping text is unreadable whichever of the two it hides",
+    "soft: [text-overlap] powerSymbols[4] name + powerSymbols[5] name: powerSymbols[4] name '5V_CAN' [466.096, 510, 493.904, 520] and powerSymbols[5] name '5V_CAN' [476.373, 490, 486.174, 517.254] intersect — overlapping text is unreadable whichever of the two it hides",
+    "soft: [text-overlap] powerSymbols[4] name + powerSymbols[6]: powerSymbols[4] name '5V_CAN' [466.096, 510, 493.904, 520] and powerSymbols[6] '5V_CAN' [475, 510, 485, 520] intersect — overlapping text is unreadable whichever of the two it hides",
+    "soft: [text-overlap] powerSymbols[5] name + powerSymbols[6]: powerSymbols[5] name '5V_CAN' [476.373, 490, 486.174, 517.254] and powerSymbols[6] '5V_CAN' [475, 510, 485, 520] intersect — overlapping text is unreadable whichever of the two it hides",
+    "soft: [text-overlap] texts[0] + powerSymbols[9]: texts[0] 'C1' [255, 545, 268.11, 555] lands on the drawn extent of powerSymbols[9] [255, 536, 275, 555]",
+    "soft: [text-overlap] texts[1] + powerSymbols[1]: texts[1] '100nF' [255, 515, 321.351, 525] lands on the drawn extent of powerSymbols[1] [260, 515, 270, 525]",
+    "soft: [text-overlap] texts[2] + powerSymbols[10]: texts[2] 'C2' [300, 555, 313.11, 565] lands on the drawn extent of powerSymbols[10] [300, 546, 320, 565]",
+    "soft: [text-overlap] texts[3] + powerSymbols[2]: texts[3] '100nF' [300, 525, 366.351, 535] lands on the drawn extent of powerSymbols[2] [305, 525, 315, 535]",
+    "soft: [text-overlap] texts[5] + powerSymbols[12]: texts[5] '100nF' [450, 450, 516.351, 460] lands on the drawn extent of powerSymbols[12] [495, 446, 515, 465]",
+    "soft: [text-overlap] texts[7] + powerSymbols[5]: texts[7] '100nF' [450, 490, 516.351, 500] lands on the drawn extent of powerSymbols[5] [490, 485, 500, 495]",
+    "soft: [text-overlap] texts[10] + powerSymbols[18]: texts[10] 'D2' [870, 565, 883.11, 575] lands on the drawn extent of powerSymbols[18] [870, 566, 890, 585]",
+    "soft: [text-overlap] texts[22] + powerSymbols[16]: texts[22] '10kΩ' [615, 465, 677.77, 475] lands on the drawn extent of powerSymbols[16] [635, 461, 655, 480]",
+    "soft: [text-overlap] parts[J1].pinNumber[3] + powerSymbols[8]: parts[J1].pinNumber[3] '3' [180.5, 494.085, 184.474, 504.085] lands on the drawn extent of powerSymbols[8] [180, 495, 200, 514]",
+    "soft: [text-overlap] parts[J2].pinNumber[3] + powerSymbols[13]: parts[J2].pinNumber[3] '3' [905.526, 504.085, 909.5, 514.085] lands on the drawn extent of powerSymbols[13] [890, 505, 910, 524]",
+    "soft: [text-overlap] parts[U1].pinNumber[4] + powerSymbols[7]: parts[U1].pinNumber[4] '4' [290.526, 464.085, 294.5, 474.085] lands on the drawn extent of powerSymbols[7] [275, 446, 295, 465]",
+    "soft: [text-overlap] parts[U1].pinNumber[5] + powerSymbols[11]: parts[U1].pinNumber[5] '5' [365.5, 464.085, 369.474, 474.085] lands on the drawn extent of powerSymbols[11] [365, 446, 385, 465]",
+    "soft: [text-overlap] powerSymbols[1] + parts[C1]: powerSymbols[1] '3V3' [260, 515, 270, 525] lands on the drawn extent of parts[C1] [256.5, 524.5, 273.5, 545.5]",
+    "soft: [text-overlap] powerSymbols[1] name + parts[C1]: powerSymbols[1] name '3V3' [258.642, 525, 271.358, 535] lands on the drawn extent of parts[C1] [256.5, 524.5, 273.5, 545.5]",
+    "soft: [text-overlap] powerSymbols[2] + parts[C2]: powerSymbols[2] '3V3' [305, 525, 315, 535] lands on the drawn extent of parts[C2] [301.5, 534.5, 318.5, 555.5]",
+    "soft: [text-overlap] powerSymbols[2] name + parts[C2]: powerSymbols[2] name '3V3' [303.642, 535, 316.358, 545] lands on the drawn extent of parts[C2] [301.5, 534.5, 318.5, 555.5]",
+    "soft: [text-overlap] powerSymbols[3] name + parts[U1]: powerSymbols[3] name '5V_CAN' [361.096, 505, 388.904, 515] lands on the drawn extent of parts[U1] [294.5, 454.5, 365.5, 505.5]",
+    "soft: [text-overlap] powerSymbols[4] name + parts[C4]: powerSymbols[4] name '5V_CAN' [466.096, 510, 493.904, 520] lands on the drawn extent of parts[C4] [449.5, 501.5, 470.5, 518.5]",
+    "soft: [text-overlap] powerSymbols[4] name + powerSymbols[6]: powerSymbols[4] name '5V_CAN' [466.096, 510, 493.904, 520] lands on the drawn extent of powerSymbols[6] [475, 510, 485, 520]",
+    "soft: [text-overlap] powerSymbols[5] name + powerSymbols[4]: powerSymbols[5] name '5V_CAN' [476.373, 490, 486.174, 517.254] lands on the drawn extent of powerSymbols[4] [475, 500, 485, 510]",
+    "soft: [text-overlap] powerSymbols[5] name + powerSymbols[6]: powerSymbols[5] name '5V_CAN' [476.373, 490, 486.174, 517.254] lands on the drawn extent of powerSymbols[6] [475, 510, 485, 520]",
+    "soft: [text-overlap] powerSymbols[7] + parts[U1]: powerSymbols[7] 'GND1' [275, 446, 295, 465] lands on the drawn extent of parts[U1] [294.5, 454.5, 365.5, 505.5]",
+    "soft: [text-overlap] powerSymbols[8] + parts[J1]: powerSymbols[8] 'GND1' [180, 495, 200, 514] lands on the drawn extent of parts[J1] [159.5, 464.5, 180.5, 505.5]",
+    "soft: [text-overlap] powerSymbols[9] + parts[C1]: powerSymbols[9] 'GND1' [255, 536, 275, 555] lands on the drawn extent of parts[C1] [256.5, 524.5, 273.5, 545.5]",
+    "soft: [text-overlap] powerSymbols[10] + parts[C2]: powerSymbols[10] 'GND1' [300, 546, 320, 565] lands on the drawn extent of parts[C2] [301.5, 534.5, 318.5, 555.5]",
+    "soft: [text-overlap] powerSymbols[11] + parts[U1]: powerSymbols[11] 'GND2' [365, 446, 385, 465] lands on the drawn extent of parts[U1] [294.5, 454.5, 365.5, 505.5]",
+    "soft: [text-overlap] powerSymbols[13] + parts[J2]: powerSymbols[13] 'GND2' [890, 505, 910, 524] lands on the drawn extent of parts[J2] [909.5, 474.5, 930.5, 515.5]",
+    "soft: [text-overlap] powerSymbols[14] + parts[C3]: powerSymbols[14] 'GND2' [430, 451, 450, 470] lands on the drawn extent of parts[C3] [449.5, 461.5, 470.5, 478.5]",
+    "soft: [text-overlap] powerSymbols[15] + parts[C4]: powerSymbols[15] 'GND2' [430, 491, 450, 510] lands on the drawn extent of parts[C4] [449.5, 501.5, 470.5, 518.5]",
+    "soft: [text-overlap] powerSymbols[16] + parts[R2]: powerSymbols[16] 'GND2' [635, 461, 655, 480] lands on the drawn extent of parts[R2] [614.5, 475.5, 635.5, 484.5]",
+    "soft: [text-on-wire] texts[6] + segments[32]: texts[6] 'C4' [450, 520, 463.11, 530] is crossed by segments[32] (net CAN_RX_BUS) for 13 units — text printed through a conductor reads as the other net",
+    "soft: [text-on-wire] texts[7] + segments[0]: texts[7] '100nF' [450, 490, 516.351, 500] is crossed by segments[0] (net 5V_CAN) for 10 units — text printed through a conductor reads as the other net",
+    "soft: [text-on-wire] texts[16] + segments[38]: texts[16] 'JP1' [820, 535, 836.291, 545] is crossed by segments[38] (net CANL) for 16 units — text printed through a conductor reads as the other net",
+    "soft: [text-on-wire] texts[20] + segments[27]: texts[20] '120Ω' [810, 465, 872.77, 475] is crossed by segments[27] (net CANH) for 10 units — text printed through a conductor reads as the other net",
+    "soft: [text-on-wire] texts[21] + segments[19]: texts[21] 'R2' [615, 485, 628.11, 495] is crossed by segments[19] (net CANL_PHY) for 13 units — text printed through a conductor reads as the other net",
+    "soft: [text-on-wire] powerSymbols[6] name + segments[32]: powerSymbols[6] name '5V_CAN' [466.096, 520, 493.904, 530] is crossed by segments[32] (net CAN_RX_BUS) for 28 units — text printed through a conductor reads as the other net"
+  ]
+}

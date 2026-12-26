@@ -1,0 +1,189 @@
+{
+  "schema": "aa-host-phase1/1",
+  "case": "lw_r1",
+  "startedAtUtc": "2026-12-26T17:44:32Z",
+  "ok": true,
+  "steps": {
+    "r1": {
+      "docListRc": 0,
+      "projName": "/test v4",
+      "focused": true
+    },
+    "p10ShaMatchesKnown": true,
+    "newPage": {
+      "rc": 0,
+      "pageUuid": "ae7ceecca1a03fa4",
+      "respKeys": [
+        "schematicUuid",
+        "pageUuid",
+        "focused"
+      ],
+      "diffCount": 1,
+      "err": ""
+    },
+    "emptyCheck": {
+      "activeUuid": "ae7ceecca1a03fa4",
+      "nonSheetComponents": 0,
+      "wireSections": 0
+    },
+    "drawPlan": {
+      "rc": 0,
+      "sec": 6.6,
+      "ok": true,
+      "outcome": "planned",
+      "reason": "",
+      "stderrTail": "",
+      "agentProposal": {
+        "ok": true,
+        "route": "agent-adjusted",
+        "layoutSha256": "5b41b635fa46dcc2cdc2846f956d9372aa7676e45bc3bfeb5ddaeeb4e0cc5b25",
+        "adjustments": [
+          "C2: (310, 535) -> (310, 545) because proposed seat conflicted (C1 text overlaps candidate body)",
+          "U2: (540, 485) -> (555, 485) because proposed seat conflicted (C3 text overlaps candidate body)"
+        ],
+        "notes": [
+          "C2: (310, 535) -> (310, 545) because proposed seat conflicted (C1 text overlaps candidate body)",
+          "U2: (540, 485) -> (555, 485) because proposed seat conflicted (C3 text overlaps candidate body)",
+          "detour-relaxed: net CAN_TX_BUS pin U1.6 route (390.0, 475.0)->(510.0, 470.0) accepted under ratio=1.6 slack=40",
+          "detour-relaxed: net CAN_RX_BUS pin U1.7 route (390.0, 485.0)->(500.0, 500.0) accepted under ratio=1.6 slack=40",
+          "agent-adjusted layout: agent declared part seats and net policies; engine placed guarded flags and copper",
+          "soft: [text-overlap] texts[0] + powerSymbols[9]: texts[0] 'C1' [255, 545, 268.11, 555] and powerSymbols[9] 'GND1' [255, 536, 275, 555] intersect — overlapping text is unreadable whichever of the two it hides",
+          "soft: [text-overlap] texts[1] + powerSymbols[1]: texts[1] '100nF' [255, 515, 321.351, 525] and powerSymbols[1] '3V3' [260, 515, 270, 525] intersect — overlapping text is unreadable whichever of the two it hides",
+          "soft: [text-overlap] texts[2] + powerSymbols[10]: texts[2] 'C2' [300, 555, 313.11, 565] and powerSymbols[10] 'GND1' [300, 546, 320, 565] intersect — overlapping text is unreadable whichever of the two it hides",
+          "soft: [text-overlap] texts[3] + powerSymbols[2]: texts[3] '100nF' [300, 525, 366.351, 535] and powerSymbols[2] '3V3' [305, 525, 315, 535] intersect — overlapping text is unreadable whichever of the two it hides",
+          "soft: [text-overlap] texts[5] + powerSymbols[12]: texts[5] '100nF' [450, 450, 516.351, 460] and powerSymbols[12] 'GND2' [495, 446, 515, 465] intersect — overlapping text is unreadable whichever of the two it hides"
+        ]
+      }
+    },
+    "drawApply": {
+      "rc": 0,
+      "sec": 42.3,
+      "ok": true,
+      "outcome": "applied",
+      "reason": "",
+      "guardsProblems": [],
+      "persistence": "saved_unverified",
+      "reportKeys": [
+        "command",
+        "ok",
+        "kind",
+        "module",
+        "outcome",
+        "reason",
+        "exitCode",
+        "planPath",
+        "plan",
+        "parts",
+        "identity",
+        "page",
+        "guards",
+        "idempotence",
+        "write",
+        "verification",
+        "range",
+        "findings",
+        "save",
+        "render",
+        "persistence",
+        "steps",
+        "notes",
+        "final",
+        "durationMs",
+        "titleBlock"
+      ],
+      "stderrTail": ""
+    }
+  },
+  "pageUuid": "ae7ceecca1a03fa4",
+  "liveAgentAdjustedRefine": {
+    "ok": false,
+    "attempts": [
+      {
+        "designator": "D26",
+        "dx": 20,
+        "dy": 0,
+        "planRc": 5,
+        "planStderrTail": "boardwise edit plan: the wire 4cfcec7a1e3dfe64 carries a non-group attachment on one of its reported points: netflag GND2 at (860, 405) on (860,405) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）\r\n"
+      },
+      {
+        "designator": "D26",
+        "dx": -20,
+        "dy": 0,
+        "planRc": 5,
+        "planStderrTail": "boardwise edit plan: the wire 4cfcec7a1e3dfe64 carries a non-group attachment on one of its reported points: netflag GND2 at (860, 405) on (860,405) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）\r\n"
+      },
+      {
+        "designator": "D26",
+        "dx": 0,
+        "dy": 20,
+        "planRc": 5,
+        "planStderrTail": "boardwise edit plan: the wire 4cfcec7a1e3dfe64 carries a non-group attachment on one of its reported points: netflag GND2 at (860, 405) on (860,405) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）\r\n"
+      },
+      {
+        "designator": "D26",
+        "dx": 0,
+        "dy": -20,
+        "planRc": 5,
+        "planStderrTail": "boardwise edit plan: the wire 4cfcec7a1e3dfe64 carries a non-group attachment on one of its reported points: netflag GND2 at (860, 405) on (860,405) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）\r\n"
+      },
+      {
+        "designator": "D26",
+        "dx": 40,
+        "dy": 0,
+        "planRc": 5,
+        "planStderrTail": "boardwise edit plan: the wire 4cfcec7a1e3dfe64 carries a non-group attachment on one of its reported points: netflag GND2 at (860, 405) on (860,405) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）\r\n"
+      },
+      {
+        "designator": "D26",
+        "dx": 0,
+        "dy": 40,
+        "planRc": 5,
+        "planStderrTail": "boardwise edit plan: the wire 4cfcec7a1e3dfe64 carries a non-group attachment on one of its reported points: netflag GND2 at (860, 405) on (860,405) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）\r\n"
+      },
+      {
+        "designator": "D27",
+        "dx": 20,
+        "dy": 0,
+        "planRc": 5,
+        "planStderrTail": "boardwise edit plan: the wire f00f84b8a56256aa on D27.1 reports no other point, so there is nowhere to redraw it to — v1 不猜\r\n"
+      },
+      {
+        "designator": "D27",
+        "dx": -20,
+        "dy": 0,
+        "planRc": 5,
+        "planStderrTail": "boardwise edit plan: the wire f00f84b8a56256aa on D27.1 reports no other point, so there is nowhere to redraw it to — v1 不猜\r\n"
+      },
+      {
+        "designator": "D27",
+        "dx": 0,
+        "dy": 20,
+        "planRc": 5,
+        "planStderrTail": "boardwise edit plan: the wire f00f84b8a56256aa on D27.1 reports no other point, so there is nowhere to redraw it to — v1 不猜\r\n"
+      },
+      {
+        "designator": "D27",
+        "dx": 0,
+        "dy": -20,
+        "planRc": 5,
+        "planStderrTail": "boardwise edit plan: the wire f00f84b8a56256aa on D27.1 reports no other point, so there is nowhere to redraw it to — v1 不猜\r\n"
+      },
+      {
+        "designator": "D27",
+        "dx": 40,
+        "dy": 0,
+        "planRc": 5,
+        "planStderrTail": "boardwise edit plan: the wire f00f84b8a56256aa on D27.1 reports no other point, so there is nowhere to redraw it to — v1 不猜\r\n"
+      },
+      {
+        "designator": "D27",
+        "dx": 0,
+        "dy": 40,
+        "planRc": 5,
+        "planStderrTail": "boardwise edit plan: the wire f00f84b8a56256aa on D27.1 reports no other point, so there is nowhere to redraw it to — v1 不猜\r\n"
+      }
+    ],
+    "attemptCount": 36
+  },
+  "finishedAtUtc": "2026-12-26T17:47:10Z"
+}
