@@ -4290,62 +4290,80 @@ def _place_label_stub(
     blockers: list[str] = []
     seen_shape: set[str] = set()
     clear: list["_StubRun"] = []
-    for run in _label_stub_candidates(
-        label, near_stagger=bool(label_boxes), ink=label_boxes,
-    ):
-        reason = None
-        for head, tail in zip(run.points, run.points[1:]):
-            reason = _label_stub_blocked(label, head, tail, built, bodies, pins)
-            if reason is not None:
-                break
-        if reason is None and page_box is not None:
-            # 543F: the sheet is a bound like any other. A run off the paper is a
-            # lint L10 / host DRC `OBJECTOUTSIDESHEET` on the landed page, so it
-            # is not a candidate — the ladder moves on to a direction that stays.
-            outside = [
-                (float(x), float(y)) for x, y in run.points
-                if not (
-                    page_box[0] - 1e-6 <= float(x) <= page_box[2] + 1e-6
-                    and page_box[1] - 1e-6 <= float(y) <= page_box[3] + 1e-6
-                )
-            ]
-            if outside:
-                x, y = outside[0]
-                reason = (
-                    f"it leaves the sheet {_box_text(page_box)} at ({x:g}, {y:g})"
-                )
-        if reason is None:
-            if len(run.points) > 2:
-                # A short perpendicular tail can tie with the first horizontal
-                # run, leaving the host's name on exactly the same row as that
-                # first segment alone.  The tail then buys no new lane and is
-                # just an unexplained bend.  The whole run has already passed
-                # the conductor and page gates, so its straight prefix is safe;
-                # the later row/ink gates still measure the simplified run.
-                first, second = run.points[:2]
-                dx, dy = second[0] - first[0], second[1] - first[1]
-                length = math.hypot(dx, dy)
-                if length > 1e-9:
-                    direction = (dx / length, dy / length)
-                    prefix = _StubRun(
-                        points=(first, second), side=direction,
-                        shape=f"{_direction_text(direction)} {length:g}",
-                        family=f"straight {_direction_text(direction)}",
+
+    def collect(candidates: Iterable["_StubRun"]) -> None:
+        for run in candidates:
+            reason = None
+            for head, tail in zip(run.points, run.points[1:]):
+                reason = _label_stub_blocked(label, head, tail, built, bodies, pins)
+                if reason is not None:
+                    break
+            if reason is None and page_box is not None:
+                # 543F: the sheet is a bound like any other. A run off the paper is a
+                # lint L10 / host DRC `OBJECTOUTSIDESHEET` on the landed page, so it
+                # is not a candidate — the ladder moves on to a direction that stays.
+                outside = [
+                    (float(x), float(y)) for x, y in run.points
+                    if not (
+                        page_box[0] - 1e-6 <= float(x) <= page_box[2] + 1e-6
+                        and page_box[1] - 1e-6 <= float(y) <= page_box[3] + 1e-6
                     )
-                    row_model = _label_row_model(label)
-                    if (
-                        _stub_row_is_horizontal(prefix) == _stub_row_is_horizontal(run)
-                        and _stub_name_row(prefix, str(label.net), row_model)
-                        == _stub_name_row(run, str(label.net), row_model)
-                    ):
-                        run = prefix
-            clear.append(run)
-        elif run.family not in seen_shape:
-            seen_shape.add(run.family)
-            far = run.points[-1]
-            blockers.append(
-                f"{run.shape} ({_point_pair(far, far)}): {reason}"
-            )
+                ]
+                if outside:
+                    x, y = outside[0]
+                    reason = (
+                        f"it leaves the sheet {_box_text(page_box)} at ({x:g}, {y:g})"
+                    )
+            if reason is None:
+                if len(run.points) > 2:
+                    # A short perpendicular tail can tie with the first horizontal
+                    # run, leaving the host's name on exactly the same row as that
+                    # first segment alone.  The tail then buys no new lane and is
+                    # just an unexplained bend.  The whole run has already passed
+                    # the conductor and page gates, so its straight prefix is safe;
+                    # the later row/ink gates still measure the simplified run.
+                    first, second = run.points[:2]
+                    dx, dy = second[0] - first[0], second[1] - first[1]
+                    length = math.hypot(dx, dy)
+                    if length > 1e-9:
+                        direction = (dx / length, dy / length)
+                        prefix = _StubRun(
+                            points=(first, second), side=direction,
+                            shape=f"{_direction_text(direction)} {length:g}",
+                            family=f"straight {_direction_text(direction)}",
+                        )
+                        row_model = _label_row_model(label)
+                        if (
+                            _stub_row_is_horizontal(prefix) == _stub_row_is_horizontal(run)
+                            and _stub_name_row(prefix, str(label.net), row_model)
+                            == _stub_name_row(run, str(label.net), row_model)
+                        ):
+                            run = prefix
+                clear.append(run)
+            elif run.family not in seen_shape:
+                seen_shape.add(run.family)
+                far = run.points[-1]
+                blockers.append(
+                    f"{run.shape} ({_point_pair(run.points[0], far)}): {reason}"
+                )
+
+    collect(_label_stub_candidates(
+        label, near_stagger=bool(label_boxes), ink=label_boxes,
+    ))
+    if not clear and getattr(label, "stub", "auto") == "straight":
+        # AA2-LABEL: the straight ladder's shortest rung is 40 units, while auto
+        # already carries the short rungs and bends a crowded column needs. Only
+        # when every straight candidate failed the conductor/page gates above do
+        # we collect auto's ladder through those exact same gates; the row, ink
+        # and tier selection below then runs once on the clear runs. A shallow
+        # copy leaves the caller's label.stub untouched (namespace-safe).
+        import copy
+
+        view = copy.copy(label)
+        view.stub = "auto"
+        collect(_label_stub_candidates(
+            view, near_stagger=bool(label_boxes), ink=label_boxes,
+        ))
     # 146: among the runs whose **conductor** is free, prefer one whose net-name
     # row is free too — the host prints the name at the run's own midpoint and a
     # short stub towards its own symbol puts the glyphs on that symbol (Q1's GATE
@@ -4398,7 +4416,7 @@ def _place_label_stub(
         )
         if hard_gap < 0.0:
             blockers.append(
-                f"{run.shape} ({_point_pair(run.points[-1], run.points[-1])}): "
+                f"{run.shape} ({_point_pair(run.points[0], run.points[-1])}): "
                 f"{hard_what or 'its name row prints across a layout label box'}"
             )
             continue
@@ -4484,7 +4502,7 @@ def _place_label_stub(
             if cut is not None:
                 other_net, leg, depth = cut
                 blockers.append(
-                    f"{run.shape} ({_point_pair(run.points[-1], run.points[-1])}): "
+                    f"{run.shape} ({_point_pair(run.points[0], run.points[-1])}): "
                     f"its name row {_box_text(box)} is cut {depth:g} units through by "
                     f"net {other_net}'s wire {_point_pair(leg[0], leg[1])}"
                 )
@@ -4517,7 +4535,7 @@ def _place_label_stub(
             gap, nearest = _same_net_carrier_gap(built, str(label.net), box)
             if gap < L5_DUPLICATE_NET_GAP:
                 blockers.append(
-                    f"{run.shape} ({_point_pair(run.points[-1], run.points[-1])}): "
+                    f"{run.shape} ({_point_pair(run.points[0], run.points[-1])}): "
                     f"its name row {_box_text(box)} would print net "
                     f"{label.net}'s name {gap:g} units from its other carrier "
                     f"{nearest or ''}, under the {L5_DUPLICATE_NET_GAP:g}-unit "
@@ -4547,13 +4565,13 @@ def _place_label_stub(
             hit = _run_through_ink(run.points, label_boxes)
             if hit is not None:
                 blockers.append(
-                    f"{run.shape} ({_point_pair(run.points[-1], run.points[-1])}): "
+                    f"{run.shape} ({_point_pair(run.points[0], run.points[-1])}): "
                     + hit
                 )
                 continue
             if box is not None and item[4] < 0.0:
                 blockers.append(
-                    f"{run.shape} ({_point_pair(run.points[-1], run.points[-1])}): "
+                    f"{run.shape} ({_point_pair(run.points[0], run.points[-1])}): "
                     f"its name row {_box_text(box)} overlaps a name row already "
                     "taken"
                 )
@@ -4648,7 +4666,7 @@ def _place_label_stub(
             )
             if _hard_gap < 0.0:
                 blockers.append(
-                    f"{run.shape} ({_point_pair(run.points[-1], run.points[-1])}): "
+                    f"{run.shape} ({_point_pair(run.points[0], run.points[-1])}): "
                     f"{_hard_what or 'its name row prints across a layout label box'}"
                 )
                 continue
@@ -4660,7 +4678,7 @@ def _place_label_stub(
                 from .drawlint import L5_DUPLICATE_NET_GAP as _L5
                 if _same < _L5:
                     blockers.append(
-                        f"{run.shape} ({_point_pair(run.points[-1], run.points[-1])}): "
+                        f"{run.shape} ({_point_pair(run.points[0], run.points[-1])}): "
                         f"its name row {_box_text(_box)} would print net "
                         f"{label.net}'s name {_same:g} units from its other carrier "
                         f"{_nearest or ''}, under the {_L5:g}-unit duplicate-carrier floor"
@@ -4668,7 +4686,7 @@ def _place_label_stub(
                     continue
             if label_boxes and not _stub_row_is_horizontal(run):
                 blockers.append(
-                    f"{run.shape} ({_point_pair(run.points[-1], run.points[-1])}): "
+                    f"{run.shape} ({_point_pair(run.points[0], run.points[-1])}): "
                     "its name row would read vertically, and every carrier of this "
                     "page must read across it (534 r21)"
                 )
@@ -4683,7 +4701,7 @@ def _place_label_stub(
                 if _cut is not None:
                     _other_net, _leg, _depth = _cut
                     blockers.append(
-                        f"{run.shape} ({_point_pair(run.points[-1], run.points[-1])}): "
+                        f"{run.shape} ({_point_pair(run.points[0], run.points[-1])}): "
                         f"its name row {_box_text(_box)} is cut {_depth:g} units "
                         f"through by net {_other_net}'s wire "
                         f"{_point_pair(_leg[0], _leg[1])}"
@@ -4695,7 +4713,7 @@ def _place_label_stub(
         first = survivors[0]
         far = first.points[-1]
         clash = _name_row_clash(label, first, own) or ""
-        blockers.append(f"{first.shape} ({_point_pair(far, far)}): {clash}")
+        blockers.append(f"{first.shape} ({_point_pair(first.points[0], far)}): {clash}")
         built.notes.append(
             f"net {label.net}: every clear run of this label prints its name on its "
             f"own symbol or on another name row — the pre-534 fallback "
