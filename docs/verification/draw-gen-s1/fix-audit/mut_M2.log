@@ -79,7 +79,7 @@ _____________ test_gap16_pin_on_trunk_interior_requires_junction ______________
 >       assert a_dot["summary"]["nets"]["VCC"] == ["R1.1", "R2.1"], a_dot["issues"]
 E       AssertionError: [{'code': 'net-member-mismatch', 'severity': 'error', 'message': "net VCC: missing ['R1.1'], extra []", 'objectId': 'VCC', ...}]
 E       assert ['R2.1'] == ['R1.1', 'R2.1']
-E         
+E
 E         At index 0 diff: 'R2.1' != 'R1.1'
 E         Right contains one more item: 'R2.1'
 E         Use -v to get more diff

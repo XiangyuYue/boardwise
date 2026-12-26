@@ -50,7 +50,7 @@ _____________ test_gap15_negative_y_outside_sheet_still_detected ______________
 >       assert {"R_below", "R_above", "wire:w_out"} <= out_ids, audit["issues"]
 E       AssertionError: [{'code': 'outside-sheet', 'severity': 'error', 'message': 'symbol body (210.0, -295.0, 230.0, -280.0) extends outside...nt ((1100.0, -400.0) -> (1250.0, -400.0)) leaves sheet (0.0, 0.0, 1200.0, 700.0)', 'objectId': 'wire:w_out', ...}, ...]
 E       assert {'R_above', '... 'wire:w_out'} <= {'R_below', '... 'wire:w_out'}
-E         
+E
 E         Extra items in the left set:
 E         'R_above'
 
