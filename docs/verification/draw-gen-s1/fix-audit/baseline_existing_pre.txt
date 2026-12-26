@@ -1,0 +1,4 @@
+[focused-2f50fb13e3] pytest  E:\boardwise\.venv\Scripts\python.exe -m pytest -p tools.release_check -q -n 0 --rootdir=E:\boardwise\.tmp_wt\fix-audit-1226 --confcutdir=E:\boardwise\.tmp_wt\fix-audit-1226 --basetemp=.tmp_pt_release_8aa48378d18b tests/test_draw_eprj3_cli.py
+...................................................                      [100%]
+51 passed in 6.29s
+L1 focused passed  6.97s  E:\boardwise\.tmp_wt\fix-audit-1226\.tmp_release_checks\v0.6.9-rc.3\focused-2f50fb13e3\result.json

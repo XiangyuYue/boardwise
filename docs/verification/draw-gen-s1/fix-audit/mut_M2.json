@@ -1,0 +1,49 @@
+{
+  "label": "mut_M2",
+  "cmd": [
+    "E:/boardwise/.venv/Scripts/python.exe",
+    "tools/swarm_task.py",
+    "run-tests",
+    "--repo",
+    "E:\\boardwise\\.tmp_wt\\fix-audit-1226",
+    "--mode",
+    "focused",
+    "--timeout-seconds",
+    "600",
+    "tests/test_eprj3_audit_fix_1226.py"
+  ],
+  "exit_code": 1,
+  "seconds": 1.645,
+  "summary_lines": [
+    "9 failed, 7 passed in 0.31s"
+  ],
+  "failed_nodeids": [
+    "tests/test_eprj3_audit_fix_1226.py::test_gap16_cross_group_t_requires_junction",
+    "tests/test_eprj3_audit_fix_1226.py::test_gap16_explicit_junction_connects_x_crossing_interior",
+    "tests/test_eprj3_audit_fix_1226.py::test_gap16_internal_t_single_unsplit_trunk_connects[no-junction-record]",
+    "tests/test_eprj3_audit_fix_1226.py::test_gap16_internal_t_single_unsplit_trunk_connects[with-junction-record]",
+    "tests/test_eprj3_audit_fix_1226.py::test_gap16_negative_y_internal_t_with_record_sheet[no-junction-record]",
+    "tests/test_eprj3_audit_fix_1226.py::test_gap16_negative_y_internal_t_with_record_sheet[with-junction-record]",
+    "tests/test_eprj3_audit_fix_1226.py::test_gap16_net_name_conflict_still_detected[junction_x]",
+    "tests/test_eprj3_audit_fix_1226.py::test_gap16_net_name_conflict_still_detected[t_junction]",
+    "tests/test_eprj3_audit_fix_1226.py::test_gap16_pin_on_trunk_interior_requires_junction"
+  ],
+  "failed_count_from_regex": 9,
+  "result_json_path": "E:\\boardwise\\.tmp_wt\\fix-audit-1226\\.tmp_release_checks\\v0.6.9-rc.3\\focused-60c7bde6fe\\result.json",
+  "release_pytest_summary": {
+    "failed": [
+      "tests/test_eprj3_audit_fix_1226.py::test_gap16_cross_group_t_requires_junction",
+      "tests/test_eprj3_audit_fix_1226.py::test_gap16_explicit_junction_connects_x_crossing_interior",
+      "tests/test_eprj3_audit_fix_1226.py::test_gap16_internal_t_single_unsplit_trunk_connects[no-junction-record]",
+      "tests/test_eprj3_audit_fix_1226.py::test_gap16_internal_t_single_unsplit_trunk_connects[with-junction-record]",
+      "tests/test_eprj3_audit_fix_1226.py::test_gap16_negative_y_internal_t_with_record_sheet[no-junction-record]",
+      "tests/test_eprj3_audit_fix_1226.py::test_gap16_negative_y_internal_t_with_record_sheet[with-junction-record]",
+      "tests/test_eprj3_audit_fix_1226.py::test_gap16_net_name_conflict_still_detected[junction_x]",
+      "tests/test_eprj3_audit_fix_1226.py::test_gap16_net_name_conflict_still_detected[t_junction]",
+      "tests/test_eprj3_audit_fix_1226.py::test_gap16_pin_on_trunk_interior_requires_junction"
+    ],
+    "passed": 7,
+    "skipped": 0,
+    "unverified": []
+  }
+}

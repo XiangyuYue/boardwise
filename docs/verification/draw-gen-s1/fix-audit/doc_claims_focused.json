@@ -1,0 +1,29 @@
+{
+  "label": "doc_claims_focused",
+  "cmd": [
+    "E:/boardwise/.venv/Scripts/python.exe",
+    "tools/swarm_task.py",
+    "run-tests",
+    "--repo",
+    "E:\\boardwise\\.tmp_wt\\fix-audit-1226",
+    "--mode",
+    "focused",
+    "--timeout-seconds",
+    "600",
+    "tests/test_doc_claims.py"
+  ],
+  "exit_code": 0,
+  "seconds": 5.132,
+  "summary_lines": [
+    "121 passed, 2 skipped in 3.76s"
+  ],
+  "failed_nodeids": [],
+  "failed_count_from_regex": 0,
+  "result_json_path": "E:\\boardwise\\.tmp_wt\\fix-audit-1226\\.tmp_release_checks\\v0.6.9-rc.3\\focused-e259b84c40\\result.json",
+  "release_pytest_summary": {
+    "failed": [],
+    "passed": 121,
+    "skipped": 2,
+    "unverified": []
+  }
+}

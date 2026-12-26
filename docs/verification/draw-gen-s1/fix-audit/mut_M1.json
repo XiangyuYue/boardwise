@@ -1,0 +1,47 @@
+{
+  "label": "mut_M1",
+  "cmd": [
+    "E:/boardwise/.venv/Scripts/python.exe",
+    "tools/swarm_task.py",
+    "run-tests",
+    "--repo",
+    "E:\\boardwise\\.tmp_wt\\fix-audit-1226",
+    "--mode",
+    "focused",
+    "--timeout-seconds",
+    "600",
+    "tests/test_eprj3_audit_fix_1226.py"
+  ],
+  "exit_code": 1,
+  "seconds": 1.647,
+  "summary_lines": [
+    "8 failed, 8 passed in 0.29s"
+  ],
+  "failed_nodeids": [
+    "tests/test_eprj3_audit_fix_1226.py::test_gap15_negative_y_inside_sheet_is_clean_without_title_block",
+    "tests/test_eprj3_audit_fix_1226.py::test_gap15_negative_y_outside_sheet_still_detected",
+    "tests/test_eprj3_audit_fix_1226.py::test_gap15_negative_y_title_block_clearance_negative_control",
+    "tests/test_eprj3_audit_fix_1226.py::test_gap15_negative_y_title_block_intrusion_detected",
+    "tests/test_eprj3_audit_fix_1226.py::test_gap15_no_title_block_declared_means_no_title_keepout",
+    "tests/test_eprj3_audit_fix_1226.py::test_gap15_tracked_synth_fixture_negative_y_has_no_false_outside",
+    "tests/test_eprj3_audit_fix_1226.py::test_gap16_negative_y_internal_t_with_record_sheet[no-junction-record]",
+    "tests/test_eprj3_audit_fix_1226.py::test_gap16_negative_y_internal_t_with_record_sheet[with-junction-record]"
+  ],
+  "failed_count_from_regex": 8,
+  "result_json_path": "E:\\boardwise\\.tmp_wt\\fix-audit-1226\\.tmp_release_checks\\v0.6.9-rc.3\\focused-b28a6a5478\\result.json",
+  "release_pytest_summary": {
+    "failed": [
+      "tests/test_eprj3_audit_fix_1226.py::test_gap15_negative_y_inside_sheet_is_clean_without_title_block",
+      "tests/test_eprj3_audit_fix_1226.py::test_gap15_negative_y_outside_sheet_still_detected",
+      "tests/test_eprj3_audit_fix_1226.py::test_gap15_negative_y_title_block_clearance_negative_control",
+      "tests/test_eprj3_audit_fix_1226.py::test_gap15_negative_y_title_block_intrusion_detected",
+      "tests/test_eprj3_audit_fix_1226.py::test_gap15_no_title_block_declared_means_no_title_keepout",
+      "tests/test_eprj3_audit_fix_1226.py::test_gap15_tracked_synth_fixture_negative_y_has_no_false_outside",
+      "tests/test_eprj3_audit_fix_1226.py::test_gap16_negative_y_internal_t_with_record_sheet[no-junction-record]",
+      "tests/test_eprj3_audit_fix_1226.py::test_gap16_negative_y_internal_t_with_record_sheet[with-junction-record]"
+    ],
+    "passed": 8,
+    "skipped": 0,
+    "unverified": []
+  }
+}
