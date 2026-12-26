@@ -1,0 +1,140 @@
+{
+  "kind": "boardwise-layout-plan",
+  "route": "agent-adjusted",
+  "nParts": 14,
+  "nSegs": 41,
+  "rawSegSum": 1525,
+  "uniqueCopper": 1445,
+  "maxPoly": 215,
+  "maxStraightRun": 130,
+  "nStraightRuns": 45,
+  "short5": 7,
+  "short10": 11,
+  "polyBends": 18,
+  "junctions": 4,
+  "nLabels": 0,
+  "nFlags": 19,
+  "flagNets": {
+    "3V3": 3,
+    "5V_CAN": 4,
+    "GND1": 4,
+    "GND2": 8
+  },
+  "flagRots": {
+    "3V3@0": 3,
+    "5V_CAN@0": 3,
+    "5V_CAN@90": 1,
+    "GND1@0": 3,
+    "GND1@180": 1,
+    "GND2@0": 7,
+    "GND2@180": 1
+  },
+  "softCount": 54,
+  "softKinds": {
+    "text-overlap": 47,
+    "pin-text-press": 1,
+    "text-on-wire": 6
+  },
+  "hardViolations": [],
+  "adjustments": [
+    "C2: (310, 535) -> (310, 545) because proposed seat conflicted (C1 text overlaps candidate body)",
+    "U2: (540, 485) -> (555, 485) because proposed seat conflicted (C3 text overlaps candidate body)"
+  ],
+  "detourNotes": [
+    "detour-relaxed: net CAN_TX_BUS pin U1.6 route (390.0, 475.0)->(510.0, 470.0) accepted under ratio=1.6 slack=40",
+    "detour-relaxed: net CAN_RX_BUS pin U1.7 route (390.0, 485.0)->(500.0, 500.0) accepted under ratio=1.6 slack=40"
+  ],
+  "pos": {
+    "C1": [
+      265,
+      535,
+      90,
+      false
+    ],
+    "C2": [
+      310,
+      545,
+      90,
+      false
+    ],
+    "C3": [
+      460,
+      470,
+      180,
+      false
+    ],
+    "C4": [
+      460,
+      510,
+      180,
+      false
+    ],
+    "D1": [
+      860,
+      435,
+      270,
+      false
+    ],
+    "D2": [
+      880,
+      555,
+      90,
+      false
+    ],
+    "J1": [
+      170,
+      485,
+      180,
+      false
+    ],
+    "J2": [
+      920,
+      495,
+      180,
+      true
+    ],
+    "JP1": [
+      825,
+      520,
+      180,
+      false
+    ],
+    "L1": [
+      730,
+      495,
+      180,
+      true
+    ],
+    "R1": [
+      820,
+      480,
+      0,
+      false
+    ],
+    "R2": [
+      625,
+      480,
+      0,
+      false
+    ],
+    "U1": [
+      330,
+      480,
+      0,
+      false
+    ],
+    "U2": [
+      555,
+      485,
+      180,
+      true
+    ]
+  },
+  "planChangeKind": null,
+  "planRoute": null,
+  "summOutcome": "planned",
+  "summOk": true,
+  "applyOk": true,
+  "applyOutcome": "applied",
+  "applyPersistence": "saved_unverified"
+}
