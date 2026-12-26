@@ -1,0 +1,45 @@
+{
+  "schema": "aa-protel2-partition-verify/1",
+  "ok": true,
+  "protel2Sha256": "4abd1e20e005e6f779b64d19f55430efbcb0afd98bc54d41297829fc502d2e04",
+  "mainResult": {
+    "passed": true,
+    "checkedPinCount": 43,
+    "expectedNetCount": 8,
+    "peerMismatchCount": 0,
+    "peerMismatchesSample": [],
+    "multiNetPinCount": 0,
+    "multiNetPinSample": [],
+    "missingFromNetlistCount": 0,
+    "missingFromNetlistSample": [],
+    "flagNameMismatchCount": 0,
+    "flagNameMismatchSample": [],
+    "flagNetsChecked": [
+      "5V_OUT",
+      "GND",
+      "VBUS"
+    ]
+  },
+  "negativeControls": {
+    "nc1_short_two_nets_caught": true,
+    "nc2_move_one_pin_away_caught": true,
+    "nc3_add_foreign_peer_caught": true,
+    "nc1_result_summary": {
+      "peerMismatchCount": 14,
+      "flagNameMismatchCount": 14,
+      "multiNetPinCount": 0
+    },
+    "nc2_result_summary": {
+      "peerMismatchCount": 1,
+      "flagNameMismatchCount": 1
+    },
+    "nc3_result_summary": {
+      "peerMismatchCount": 0
+    }
+  },
+  "allNegativeControlsCaught": true,
+  "missingPlanDesignatorsOnPage": [],
+  "pageRefCountFromProtel2": 14,
+  "protel2BadTokens": [],
+  "note": "Partition equivalence restricted to target page pins (cross-page same-name nets merged by host do not pollute page-scoped peers); flag nets additionally verified by exact Protel2 net name. compare_nets.py untouched."
+}

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T22:00:45.172Z",
+  "generatedAt": "2026-12-26T22:21:56.927Z",
   "pages": [
     {
       "label": "dev02_p7_before",
@@ -163,6 +163,45 @@
         "INFO": 6
       },
       "lintOffSkipped": [],
+      "changedReferenceEsch2Files": []
+    },
+    {
+      "label": "dev01_p16_lw6_verified",
+      "pageUuid": "3d88501cd7d4bbb0",
+      "pngRepoPath": "docs/verification/draw-lightweight-overnight/images/dev01_p16_lw6_verified.png",
+      "note": "全新电路 DEV-01（USB-C 电源保护）在 LW6 引擎上的最佳精修稿（Schematic11 下 P16）：draw apply 耗时 591.8s 完整 applied；重载后 Protel2 43/8 全过、原版 draw lint 离线全量 skipped=[] 与活页均 0 ERROR/0 WARN，电阻值全显示，无大回环（约 50–55 分可用稿）",
+      "applySec": 591.8,
+      "drawApplyOutcome": "applied",
+      "pinMain": {
+        "passed": true,
+        "checkedPinCount": 43,
+        "expectedNetCount": 8,
+        "peerMismatchCount": 0,
+        "peerMismatchesSample": [],
+        "multiNetPinCount": 0,
+        "multiNetPinSample": [],
+        "missingFromNetlistCount": 0,
+        "missingFromNetlistSample": [],
+        "flagNameMismatchCount": 0,
+        "flagNameMismatchSample": [],
+        "flagNetsChecked": [
+          "5V_OUT",
+          "GND",
+          "VBUS"
+        ]
+      },
+      "allNegCaught": true,
+      "lintOffCounts": {
+        "ERROR": 0,
+        "WARN": 0,
+        "INFO": 7
+      },
+      "lintOffSkipped": [],
+      "lintLiveCounts": {
+        "ERROR": 0,
+        "WARN": 0,
+        "INFO": 7
+      },
       "changedReferenceEsch2Files": []
     }
   ]
