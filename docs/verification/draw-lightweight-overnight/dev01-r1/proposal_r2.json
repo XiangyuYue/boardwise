@@ -1,0 +1,119 @@
+{
+  "schema": "boardwise.agent-adjusted-layout/1",
+  "parts": [
+    {
+      "rotation": 0,
+      "mirror": true,
+      "valueVisible": false,
+      "partId": "J1",
+      "x": 195,
+      "y": 500
+    },
+    {
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": false,
+      "partId": "D1",
+      "x": 475,
+      "y": 395
+    },
+    {
+      "rotation": 0,
+      "mirror": false,
+      "valueVisible": false,
+      "partId": "U2",
+      "x": 405,
+      "y": 495
+    },
+    {
+      "rotation": 90,
+      "mirror": false,
+      "valueVisible": false,
+      "partId": "R1",
+      "x": 270,
+      "y": 555
+    },
+    {
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": false,
+      "partId": "R2",
+      "x": 270,
+      "y": 425
+    },
+    {
+      "rotation": 180,
+      "mirror": false,
+      "valueVisible": false,
+      "partId": "TP1",
+      "x": 545,
+      "y": 385
+    },
+    {
+      "rotation": 180,
+      "mirror": false,
+      "valueVisible": false,
+      "partId": "U1",
+      "x": 600,
+      "y": 470
+    },
+    {
+      "rotation": 0,
+      "mirror": false,
+      "valueVisible": false,
+      "partId": "R3",
+      "x": 500,
+      "y": 545
+    },
+    {
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": false,
+      "partId": "R4",
+      "x": 705,
+      "y": 510
+    },
+    {
+      "rotation": 0,
+      "mirror": false,
+      "valueVisible": false,
+      "partId": "J2",
+      "x": 770,
+      "y": 475
+    },
+    {
+      "rotation": 0,
+      "mirror": false,
+      "valueVisible": false,
+      "partId": "J3",
+      "x": 875,
+      "y": 470
+    },
+    {
+      "rotation": 0,
+      "mirror": false,
+      "valueVisible": false,
+      "partId": "R5",
+      "x": 685,
+      "y": 355
+    },
+    {
+      "rotation": 180,
+      "mirror": false,
+      "valueVisible": false,
+      "partId": "LED1",
+      "x": 750,
+      "y": 355
+    },
+    {
+      "rotation": 90,
+      "mirror": false,
+      "valueVisible": false,
+      "partId": "TP2",
+      "x": 880,
+      "y": 540
+    }
+  ],
+  "railMode": "cluster-flags",
+  "railClusterRadius": 40
+}

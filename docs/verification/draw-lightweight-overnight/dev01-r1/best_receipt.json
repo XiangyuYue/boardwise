@@ -1,0 +1,95 @@
+{
+  "schema": "aa-host-phase1/1",
+  "case": "dev01-r2",
+  "startedAtUtc": "2026-12-26T20:33:26Z",
+  "ok": false,
+  "steps": {
+    "r1": {
+      "docListRc": 0,
+      "projName": "/test v4",
+      "focused": true
+    },
+    "p10ShaMatchesKnown": true,
+    "newPage": {
+      "rc": 0,
+      "pageUuid": "922ce90683e3908e",
+      "respKeys": [
+        "schematicUuid",
+        "pageUuid",
+        "focused"
+      ],
+      "diffCount": 1,
+      "err": ""
+    },
+    "emptyCheck": {
+      "activeUuid": "922ce90683e3908e",
+      "nonSheetComponents": 0,
+      "wireSections": 0
+    },
+    "drawPlan": {
+      "rc": 0,
+      "sec": 13.3,
+      "ok": true,
+      "outcome": "planned",
+      "reason": "",
+      "stderrTail": "",
+      "agentProposal": {
+        "ok": true,
+        "route": "agent-adjusted",
+        "layoutSha256": "66e0bc065be69dba6f8c220f7e20ad36919c94bb4dc4cfbaa376feb444b98fc4",
+        "adjustments": [],
+        "notes": [
+          "detour-relaxed: net CC2 pin J1.B5 route (245.0, 465.0)->(270.0, 450.0) accepted under ratio=1.6 slack=40",
+          "detour-relaxed: net EN pin J2.1 route (735.0, 490.0)->(535.0, 490.0) accepted under ratio=1.6 slack=40",
+          "segment-clean: removed 8 redundant sub-segments",
+          "segment-clean: removed 3 redundant sub-segments",
+          "text-nudge: reduced 1 text crossings",
+          "agent-adjusted layout: agent declared part seats and net policies; engine placed guarded flags and copper",
+          "soft: [text-overlap] powerSymbols[20] + powerSymbols[20] name: powerSymbols[20] 'VBUS' [280, 449.5, 290.5, 460.5] and powerSymbols[20] name 'VBUS' [280.961, 447, 290.762, 466.078] intersect — overlapping text is unreadable whichever of the two it hides",
+          "soft: [text-overlap] powerSymbols[25] + powerSymbols[25] name: powerSymbols[25] 'VBUS' [480, 489.5, 490.5, 500.5] and powerSymbols[25] name 'VBUS' [480.961, 487, 490.762, 506.078] intersect — overlapping text is unreadable whichever of the two it hides",
+          "soft: [text-overlap] powerSymbols[6] + parts[J1]: powerSymbols[6] 'GND' [149.5, 425.5, 170.5, 435.5] lands on the drawn extent of parts[J1] [169.5, 434.5, 220.5, 565.5]",
+          "soft: [text-overlap] powerSymbols[9] + parts[J1]: powerSymbols[9] 'GND' [219.5, 564.5, 240.5, 574.5] lands on the drawn extent of parts[J1] [169.5, 434.5, 220.5, 565.5]"
+        ]
+      }
+    },
+    "drawApply": {
+      "rc": 0,
+      "sec": 114.8,
+      "ok": true,
+      "outcome": "applied",
+      "reason": "",
+      "guardsProblems": [],
+      "persistence": "saved_unverified",
+      "reportKeys": [
+        "command",
+        "ok",
+        "kind",
+        "module",
+        "outcome",
+        "reason",
+        "exitCode",
+        "planPath",
+        "plan",
+        "parts",
+        "identity",
+        "page",
+        "guards",
+        "idempotence",
+        "write",
+        "verification",
+        "range",
+        "findings",
+        "save",
+        "render",
+        "persistence",
+        "steps",
+        "notes",
+        "final",
+        "durationMs",
+        "titleBlock"
+      ],
+      "stderrTail": ""
+    }
+  },
+  "pageUuid": "922ce90683e3908e"
+}
