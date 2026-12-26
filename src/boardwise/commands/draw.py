@@ -355,6 +355,24 @@ def register_draw_parser(sub: Any, *, force_help: str) -> None:
             "baseline the plan records for a bound page."
         ),
     )
+    draw_plan.add_argument(
+        "--agent-proposal", default=None, metavar="PATH",
+        help=(
+            "Versioned boardwise.agent-adjusted-layout/1 proposal JSON: instead "
+            "of running draw compile, prove the declared agent seats, rail mode "
+            "and signal policies offline with plan_agent_adjusted_layout and "
+            "emit the same draw-module ChangePlan (land it with draw apply). "
+            "Mutually exclusive with --layout; --candidate must remain 0."
+        ),
+    )
+    draw_plan.add_argument(
+        "--out-layout", dest="out_layout", default=None, metavar="PATH",
+        help=(
+            "Write the validated route=agent-adjusted LayoutPlan JSON here so "
+            "draw apply --layout / draw plan --layout can re-check the layout "
+            "digest (requires --agent-proposal and a passing proposal)."
+        ),
+    )
 
     draw_apply = draw_sub.add_parser(
         "apply",
