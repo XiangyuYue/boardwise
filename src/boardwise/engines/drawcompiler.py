@@ -2316,13 +2316,10 @@ def _compile_once(  # noqa: A001 - the core of the 053 sec.4 compile entry
         # drawing for a spec that declared islands, which is the one outcome that
         # would make the declaration mean nothing.
         if not multi_island:
-            # 119: the pose ladder, widened. This runs **only** when the ladder just
-            # tried produced no candidate at all, and only for the one situation a
-            # wider ladder can answer — see :func:`_widened_variants` for both halves
-            # of that claim and for why it is structurally the identity on every
-            # input that compiles.
+            # Lightweight rescue: keep only the widened pose ladder once when the
+            # base ladder found nothing; 2D seat / topology / repair reruns cut.
             widened = _widened_variants(ctx, result)
-            if widened:
+            if widened and not result.ranked:
                 result.notes.append(
                     f"no candidate from the {len(result.rejected)} base variant(s); "
                     f"every one of them was refused by the same relation "
@@ -2333,55 +2330,6 @@ def _compile_once(  # noqa: A001 - the core of the 053 sec.4 compile entry
                 _try_variants(ctx, widened, result, seen, circuit_spec,
                               presentation_spec, book, budget, intent)
 
-            # 548C6: two-dimensional branch seats, as a **rescue round**. A page the
-            # constructive ladder and the widened round could not draw at all gets one
-            # more walk of its own ladder with the seats computed from the parts'
-            # texts; a page with a candidate never reaches this, which is what keeps
-            # 547A, 548C4's B1 and every other compiling input byte-for-byte theirs.
-            #
-            # The round runs on a result of its own. Its refusals are **not** appended
-            # to `result.rejected`: that list is the constructive ladder's, and both
-            # 147b's rung count and 201B's "how many constructive variants were built"
-            # note would otherwise double for a page the seat round did not draw. Its
-            # reading goes into one note that names the count and the first reason, so
-            # the refusal certificate still says what the second walk measured.
-            if not result.ranked:
-                rescue = CompileResult()
-                ctx.two_dimensional_seats = True
-                try:
-                    _try_variants(ctx, _variants(ctx), rescue, seen, circuit_spec,
-                                  presentation_spec, book, budget, intent)
-                finally:
-                    ctx.two_dimensional_seats = False
-                    if rescue.ranked:
-                        result.ranked.extend(rescue.ranked)
-                        result.notes.extend(rescue.notes)
-                if not rescue.ranked:
-                    first = rescue.rejected[0].reason if rescue.rejected else ""
-                    result.notes.append(
-                        "the two-dimensional seat round also found nothing: the same "
-                        f"{len(rescue.rejected)} variant(s) were walked with one row "
-                        f"per sibling branch and refused again (first: {first[:240]})"
-                    )
-
-            # 201B: the topology search, for the inputs the constructive ladder cannot
-            # draw at all. Identity on every input that compiles, because it is only
-            # reached with `result.ranked` empty.
-            if not result.ranked:
-                _topology_round(ctx, result)
-            if not result.ranked:
-                _try_local_flag_repair(
-                    ctx, result, seen, circuit_spec, presentation_spec,
-                    book, budget, intent,
-                )
-            if not result.ranked:
-                _try_local_seat_retry(
-                    ctx, result, seen, circuit_spec, presentation_spec,
-                    book, budget, intent,
-                )
-            if (not result.ranked and intent is None and page_net_members is None
-                    and page_ground_domains is None):
-                _try_pad_row_repair(ctx, result, seen)
     except _TimeBudgetStop as stop:
         # 694: the same 口径 as the failure, so a caller that reads only `notes`
         # still sees how far the search got, how long it took and what the budget
@@ -21497,11 +21445,11 @@ def _record_built_candidate(
     tolerance_lines = island_gate_tolerance_notes(list(built.tolerated))
     plan.evidence = LayoutEvidence(
         checker=CHECKER_NAME,
-        # A plan delivered WITH tolerated rows names them in notes, not in
-        # hard_violations — the island page's contract, applied to the
-        # single-module path's one tolerated kind (pin-text-press).
-        hard_violations=[] if built.tolerated else [
+        # Only GATE_HARD_KINDS belong in hard_violations (accepted candidates have
+        # none of them); every tolerated non-hard finding is named in notes.
+        hard_violations=[
             item.render() for item in built.checked.hard_violations
+            if item.kind in GATE_HARD_KINDS
         ],
         grammar_findings=[item.render() for item in findings],
         soft_metrics=dict(built.checked.soft_metrics),
@@ -21688,92 +21636,54 @@ def _try_variants(
 #: clause through :func:`single_module_gate_violations`, after its own search
 #: has run, with the same cap. `text-on-wire` and `text-overlap` stay
 #: island-scoped exactly as this paragraph says.
+#: Retained for import compatibility only; the lightweight gate no longer refuses
+#: by per-kind caps. Only :data:`GATE_HARD_KINDS` refuse a candidate.
 ISLAND_GATE_TOLERATED_LIMITS: tuple[tuple[str, int], ...] = (
     (readability.KIND_TEXT_ON_WIRE, 10),
     (readability.KIND_TEXT_OVERLAP, 1),
     (readability.KIND_PIN_TEXT_PRESSED, 3),
 )
 
+#: Lightweight gate policy: hard-refuse only netlist partition, NC pin connected,
+#: wire through body, out of page and user lock violations. All other readability
+#: kinds are delivered as tolerated notes instead of refusing candidates.
+GATE_HARD_KINDS = frozenset({
+    readability.KIND_NETLIST_PARTITION,
+    readability.KIND_NC_PIN_CONNECTED,
+    readability.KIND_WIRE_THROUGH_BODY,
+    readability.KIND_OUT_OF_PAGE,
+    readability.KIND_USER_LOCK_VIOLATED,
+})
+
 
 def island_gate_violations(
     violations: Sequence[readability.HardViolation],
 ) -> tuple[list[readability.HardViolation], list[readability.HardViolation]]:
-    """Split the gate's reading into what refuses the page and what it carries anyway.
-
-    A violation is **tolerated** when both halves of one sentence hold, and the
-    sentence is the policy above read one clause at a time:
-
-    1. its kind is one of :data:`ISLAND_GATE_TOLERATED_LIMITS`, and
-    2. the text it is about is a row the **host** prints — `readability.
-       is_host_printed_row` on the violation's own first object, which is the text
-       object in both kinds that take one.
-
-    Clause 2 is what makes this an accounting rule rather than a relaxed constant.
-    A `text-overlap` between a `LayoutText` and a `LayoutLabel`, or between two
-    `LayoutText`s, is a box this compiler placed: the page may move it, so the page
-    has to.  Only the two rows that are drawn by the editor — a wire's net name and
-    a flag's name — are outside the compiler's reach, and only those are forgiven.
-
-    532 widens clause 2 by **one** case, and it is a widening of *which object is
-    asked*, not of the sentence: for `pin-text-press` the pair is a part's pin row
-    against another row of that same part, and the checker's own line names the
-    non-pin row first whenever the pin row sorts later — so asking `objects[0]`
-    alone would refuse every one of them for the wrong reason. For that kind the
-    clause asks whether **any** named object is a host-printed row, which is still
-    the same question ("is this about a row the editor prints?"), and the kind
-    itself already guarantees a pin row is one of the two.
-
-    A kind over its cap takes **every one of its lines** with it rather than the
-    ones past the cap: the caps bound a class, they do not ration it, and a page
-    that came in with eleven rows is not a page that got ten of them right.
-    """
-    limits = dict(ISLAND_GATE_TOLERATED_LIMITS)
+    """Split findings into the five hard kinds and everything else (no caps)."""
     refusing: list[readability.HardViolation] = []
     tolerated: list[readability.HardViolation] = []
     for item in violations:
-        if item.kind not in limits:
+        if item.kind in GATE_HARD_KINDS:
             refusing.append(item)
-            continue
-        named = list(item.objects) if item.objects else [""]
-        if item.kind == readability.KIND_PIN_TEXT_PRESSED:
-            printed = any(readability.is_host_printed_row(name) for name in named)
         else:
-            printed = readability.is_host_printed_row(named[0])
-        if not printed:
-            refusing.append(item)
-            continue
-        tolerated.append(item)
-    counts: dict[str, int] = {}
-    for item in tolerated:
-        counts[item.kind] = counts.get(item.kind, 0) + 1
-    if any(count > limits[kind] for kind, count in counts.items()):
-        return [*refusing, *tolerated], []
+            tolerated.append(item)
     return refusing, tolerated
 
 
 def island_gate_tolerance_notes(
     tolerated: Sequence[readability.HardViolation],
 ) -> list[str]:
-    """The page's account of what it was delivered **with**, one line per finding.
-
-    Two shapes, and both are load-bearing: a header that states the policy and
-    where it comes from, then the checker's own line for each tolerated violation,
-    **verbatim** (`HardViolation.render`), so a reader who greps the note finds the
-    same objects, the same boxes and the same kind the gate found.  A tolerance
-    nobody can enumerate is indistinguishable from a gate that stopped looking.
-    """
+    """One line per tolerated non-hard finding, plus a header naming the policy."""
     if not tolerated:
         return []
-    caps = ", ".join(f"{kind} <= {cap}" for kind, cap in ISLAND_GATE_TOLERATED_LIMITS)
     counts: dict[str, int] = {}
     for item in tolerated:
         counts[item.kind] = counts.get(item.kind, 0) + 1
     found = ", ".join(f"{kind} {count}" for kind, count in sorted(counts.items()))
     return [
-        f"the delivery gate tolerated {len(tolerated)} host-printed row(s) on this "
-        f"page ({found} of {caps}): the editor prints these rows, not this "
-        "compiler — every one of them is named below, and a violation the compiler "
-        "placed is never among them",
+        f"lightweight delivery gate kept {len(tolerated)} non-hard readability "
+        f"finding(s) as notes ({found}); only the 5 electrical/physical/page/lock "
+        "hard kinds refuse a candidate, and none of these findings is a refusal",
         *[f"tolerated: {item.render()}" for item in tolerated],
     ]
 
@@ -21781,42 +21691,8 @@ def island_gate_tolerance_notes(
 def single_module_gate_violations(
     violations: Sequence[readability.HardViolation],
 ) -> tuple[list[readability.HardViolation], list[readability.HardViolation]]:
-    """The island policy's pin-text-press clause, on the path that has no policy.
-
-    :func:`island_gate_violations` is scoped to the island page on purpose (its
-    docstring says why: the single-module path has the name-row escape ladder,
-    and widening the *policy* here is a different batch's question). One kind
-    escapes that reasoning by construction. `pin-text-press` is a part's own pin
-    row against that same part's own rows — both printed at the symbol's own
-    offsets — so it is not answerable by *any* lever this path searches: the
-    pose ladder keeps the pair's relative geometry (both rows ride the same
-    part), and the escape ladder moves wire name rows only. Refusing it meant
-    every drawing carrying a crowded symbol was layout-unsat however the search
-    went; that is what the merged tree's eight reds (145a/175/178, the
-    outputs/-gated landing pages) measured.
-
-    The clause is the island policy's own, for this one kind: the pair must
-    name a host-printed row (the kind's pin half guarantees it, and asking
-    keeps the two paths reading one sentence), and the count is bounded by the
-    same cap — a class over its cap takes every one of its lines with it. All
-    other kinds stay hard here exactly as before; ``text-on-wire`` and
-    ``text-overlap`` have the escape ladder to answer them on this path.
-    """
-    cap = dict(ISLAND_GATE_TOLERATED_LIMITS)[readability.KIND_PIN_TEXT_PRESSED]
-    refusing: list[readability.HardViolation] = []
-    tolerated: list[readability.HardViolation] = []
-    for item in violations:
-        if item.kind != readability.KIND_PIN_TEXT_PRESSED:
-            refusing.append(item)
-            continue
-        named = list(item.objects) if item.objects else [""]
-        if not any(readability.is_host_printed_row(name) for name in named):
-            refusing.append(item)
-            continue
-        tolerated.append(item)
-    if len(tolerated) > cap:
-        return [*refusing, *tolerated], []
-    return refusing, tolerated
+    """Single-module gate: same five-kind hard policy, no collective cap refusal."""
+    return island_gate_violations(violations)
 
 
 def _stated_title_block_keepouts(budget: CompileBudget) -> tuple[Box, ...]:
@@ -26135,16 +26011,24 @@ def _build_one_variant(
     )
     if flag_bands:
         text_obstacles = _FlagBandWalls(text_obstacles, flag_bands)
+    notes: list[str] = []
+    notes.append(
+        "lightweight: part text boxes excluded from router hard walls (solids); "
+        "body, keep-out and pin-lead walls kept"
+    )
     texts, text_refusal = _part_texts(
         ctx, placed, occupied, text_obstacles,
     )
     if text_refusal is not None:
-        # 548D3 §24B: a declared arm kind whose rows no side holds is a refusal of
-        # the variant, in the same class and with the same shape as the arm seats.
-        return None, text_refusal, []
+        # Lightweight: part-text seating imperfection no longer kills the variant.
+        texts = texts or []
+        notes.append(
+            f"lightweight: part text seat refusal downgraded to note: {text_refusal.detail[:180]}"
+        )
     native_rows: list[Box] = []
     for text in texts:
-        solids.append(text.bbox)
+        # Text model boxes stay out of `solids` (`router.boxes` hard walls) so wires
+        # do not detour around value/refdes rows; `bodies` below still guards leads.
         # 543I-4A / 543I-6H: under `native-attr` the host prints a part's row at
         # the **attribute move's X/Y**, and that point is the row's
         # **lower-left** corner — `textmetrics.host_row_box(anchor, text)` says so
@@ -26167,7 +26051,6 @@ def _build_one_variant(
             host = textmetrics.host_row_box(
                 (text.bbox[0], text.bbox[1]), text.text,
             )
-            solids.append(host)
             text_walls.append(host)
             native_rows.append(host)
     # 148: a flag's own **lead** may not cross a text row either. `bodies` is what
@@ -26189,7 +26072,6 @@ def _build_one_variant(
     labels: list[LayoutLabel] = []
     symbols: list[LayoutPowerSymbol] = []
     segments = [stem for runs in rail_stems.values() for stem in runs]
-    notes: list[str] = []
     #: 534: every bare label the per-net loop put on a `localLabelObligations`
     #: pin, remembered as ``(net, member, pin point, label)``. The carrier pass
     #: after the flag passes moves the label **anchor and box both** onto the
@@ -26235,7 +26117,10 @@ def _build_one_variant(
         ctx, placed, expressions, order, router, occupied, label_seats,
     )
     if pre_group_failure is not None:
-        return None, pre_group_failure, []
+        router.reserved_exempt = ""
+        notes.append(
+            f"lightweight: pre-group label lane reservation downgraded to note: {pre_group_failure.detail[:180]}"
+        )
     # 543I-2: the one flag grouping (ground and power alike), decided **before**
     # the seats are reserved and long before the first wire. It is the same
     # explicit path 543I-1's visible labels use; every other page keeps 535's
@@ -26251,7 +26136,9 @@ def _build_one_variant(
             ctx, router, expressions, order, only=panel_nets, **grouping_geometry,
         )
         if grouping_failure is not None:
-            return None, grouping_failure, []
+            notes.append(
+                f"lightweight: flag group seat refusal downgraded to note: {grouping_failure.detail[:180]}"
+            )
         # 543I-2D: a branch's own host corridor is a keep-out for **flags** only,
         # decided once the groups are known (only a corridor a wire will actually
         # be drawn on is protected) and before any seat is taken.
@@ -26325,9 +26212,12 @@ def _build_one_variant(
         ordinary_flag_seats, **extra_seats,
     )
     if local_label_reservation_failure is not None:
-        # 534 r15: a local-label pin with no legal carrier is a named refusal, not a
-        # silent straight stub -- the drawing must not keep a 10-unit pair quietly.
-        return None, local_label_reservation_failure, []
+        # Lightweight: continue with partial reservations and reset strict flags.
+        router.reserved_exempt = ""
+        router.reserve_strict = False
+        notes.append(
+            f"lightweight: lead lane reservation downgraded to note: {local_label_reservation_failure.detail[:180]}"
+        )
     router.boxes = [*solids, *router.flag_walls]
     # lock-p1-flags-first: the per-net loop walks the flag expressions first, so a
     # label's `_label_for(..., _service_label_avoid(...))` already sees the flag
@@ -26746,7 +26636,9 @@ def _build_one_variant(
             ctx, placed, router, expressions, order, segments, labels, symbols,
         )
         if audit_failure is not None:
-            return None, audit_failure, []
+            notes.append(
+                f"lightweight: flag group audit mismatch downgraded to note: {audit_failure.detail[:180]}"
+            )
 
     # 069 sec.7's own supply, *after* every net is routed: 岳 read the landed P23
     # page and asked why its 5 V rail had no flag (「P23 5V部分为什么不给旗标？」), so
@@ -26940,7 +26832,9 @@ def _build_one_variant(
         deferred_local_labels, local_label_plan,
     )
     if failure is not None:
-        return None, failure, []
+        notes.append(
+            f"lightweight: local label carrier refusal downgraded to note: {failure.detail[:180]}"
+        )
 
     # 534 r22: the **last** thing before the junctions are read is the one pass a
     # box decided in net order could not do for itself — re-seat the boxes a
@@ -26954,31 +26848,10 @@ def _build_one_variant(
         ctx, placed, segments, labels, symbols, occupied, solids, router,
     )
     if failure is not None:
-        # 548D3D-L (§25B): a **straight-stub** label that has no seat left is
-        # often blocked not by a conductor but by a part's own row — the measured
-        # page put `ESP_EN`'s box (-103,-49.5,-56,-40.5) straight onto `R1`'s
-        # band, and the last pass refuses before 548C4's text repair can look.
-        # The conflict is a concrete pair of boxes, so hand **those** rows to the
-        # existing `extra_text_walls` lever and build this same placement once
-        # more: no label wall is added wholesale, no ladder is re-tried, and a
-        # page that does not collide (or does not state `straight`) never takes
-        # this branch at all.
-        if (
-            _label_stub_policy(ctx) == LABEL_STUB_STRAIGHT
-            and label_text_reseat < LABEL_TEXT_RESEAT_ROUNDS
-            and failure.subject.startswith("labels[")
-        ):
-            repair = _label_row_conflicts(labels, texts)
-            if repair:
-                return _build_one_variant(
-                    ctx, variant, label_fallbacks,
-                    extra_text_walls=(*extra_text_walls, *repair),
-                    text_repair_round=text_repair_round,
-                    label_text_reseat=label_text_reseat + 1,
-                    label_replay=True,
-                    placement_override=placement_override,
-                )
-        return None, failure, []
+        # Lightweight: soft note; label_text_reseat rebuild ladder retired.
+        notes.append(
+            f"lightweight: crossed label re-seat downgraded to note: {failure.detail[:180]}"
+        )
 
     # 053T: under `textPlacement: native-attr` a **continuous conductor run** is
     # named once. The filter runs here, before the plan is assembled, so the
@@ -27017,17 +26890,19 @@ def _build_one_variant(
     # is a **legality** question, not a new seat: a candidate that would print a
     # name centred on (or behind) its own anchor is refused by name, and the
     # valid candidate the compiler already has is the page that lands.
-    if _native_text_placement(ctx):
-        riding = _riding_label_failure(ctx, labels)
-        if riding is not None:
-            return None, riding, []
+    # Lightweight: riding-label refusal recorded as a note below.
 
     # 572A-H1: the downgrade notes were written before the flags were placed, so
     # a gnd net whose flag symbol the library does not carry keeps a sentence
     # promising that flag. Reconcile it against the finished set — a note is
     # evidence, and evidence that states the opposite of the plan is a false
     # green (`_truthful_flag_notes`).
+    riding = _riding_label_failure(ctx, labels) if _native_text_placement(ctx) else None
     notes = _truthful_flag_notes(notes, fallbacks, symbols, labels)
+    if riding is not None:
+        notes.append(
+            f"lightweight: riding label refusal downgraded to note: {riding.detail[:180]}"
+        )
     plan_notes = [
         f"compiled by {COMPILER_NAME}: {variant.label}; "
         f"axis {'column' if ctx.axis == 'v' else 'row'}, "
@@ -27127,89 +27002,22 @@ def _build_one_variant(
                 ),
             ), []
     checked = grade(plan)
-    # 148: a wire's **name row** is drawn by the host at the midpoint of the wire's
-    # longest run (`core.textmetrics.wire_name_box`), so where it lands is a
-    # property of the geometry the compiler just wrote — and only the gate can say
-    # whether it landed on a part, on another row or across a conductor. The
-    # escape ladder answers exactly that, one row at a time, re-grading after each
-    # round.
-    escaped = 0
-    for _round in range(NAME_ESCAPE_ROUNDS):
-        if not checked.hard_violations:
-            break
-        offenders = _named_rows_in(checked.hard_violations)
-        if not offenders:
-            break
-        moved = _escape_named_rows(
-            ctx, placed, readability._placed_parts(plan, ctx.book), expressions,
-            router, segments, offenders, labels, symbols, assemble,
-        )
-        if not moved:
-            break
-        escaped += moved
-        plan = assemble()
-        overflow = _overflow(ctx, plan)
-        if overflow is not None:
-            return None, overflow, []
-        checked = grade(plan)
-    if escaped:
-        plan_notes.append(
-            f"{escaped} wire run(s) were moved aside so their own net's name row "
-            "could be printed where nothing is (148: the host prints that row at "
-            "the midpoint of the wire's longest run, so the run is the only lever)"
-        )
+    # Lightweight gate: NAME_ESCAPE_ROUNDS wire-moving ladder and the
+    # _text_label_repair_boxes rebuild ladder are removed so straight wires are
+    # not bent to dodge model text boxes. One readability.check only; refusal is
+    # limited to GATE_HARD_KINDS and everything else is tolerated in notes.
     if checked.hard_violations:
-        # 548C4: a part's rows are seated before the label seats exist, so the
-        # ladder can put a row in the lane a label is about to take and the label
-        # then has nowhere else to go. The gate's own line names both boxes, so
-        # the repair is measured, not guessed: add the label boxes it named to the
-        # text walls and build the variant once more (bounded, like 148's name-row
-        # ladder, and unreachable on a page that does not collide).
-        if text_repair_round < TEXT_LABEL_REPAIR_ROUNDS:
-            repair = _text_label_repair_boxes(
-                plan, checked.hard_violations,
-                carrier_rows=any(
-                    _plain_reserved_carriers(ctx, net_id)
-                    for net_id, _member, _point, _label in deferred_local_labels
-                ),
-            )
-            if repair:
-                return _build_one_variant(
-                    ctx, variant, label_fallbacks,
-                    extra_text_walls=(*extra_text_walls, *repair),
-                    text_repair_round=text_repair_round + 1,
-                )
-        # The island policy's pin-text-press clause applies on this path too:
-        # a part's own pin row against that same part's own rows is the symbol's
-        # artwork, and *no* lever this path searches — not the pose ladder, not
-        # the escape ladder below, which moves wire name rows only — can separate
-        # them. Counting the kind as a refusal made every drawing carrying a
-        # crowded symbol layout-unsat no matter the search (the merged-tree
-        # suite's eight reds, all on outputs/-gated pages the worktree never
-        # ran, were this one sentence). The clause fires only after the search
-        # has refused every variant it built, so a pose that *does* separate
-        # them is still found first.
         refusing, tolerated = single_module_gate_violations(checked.hard_violations)
         if refusing:
-            if ctx.local_seat_retry_seed is None and any(
-                item.kind == readability.KIND_FLAG_BODY_ON_WIRE
-                for item in refusing
-            ):
-                ctx.local_seat_retry_seed = (
-                    variant,
-                    replace(
-                        placed,
-                        origins=dict(placed.origins),
-                        poses=dict(placed.poses),
-                    ),
-                    tuple(fallbacks),
-                    plan,
-                    tuple(refusing),
-                )
             return (
                 None,
                 _gate_failure(ctx, variant, refusing),
                 [item.render() for item in refusing],
+            )
+        if tolerated:
+            plan.notes.append(
+                f"lightweight gate: {len(tolerated)} non-hard readability finding(s) "
+                "tolerated and recorded in evidence.notes (no name-row escape)"
             )
         return _Built(plan=plan, checked=checked, tolerated=tolerated), None, []
     if not fallbacks and _plain_native_periphery(ctx):
@@ -27218,7 +27026,6 @@ def _build_one_variant(
             trial = replace(plan, texts=revised)
             if _overflow(ctx, trial) is None:
                 review = grade(trial)
-                # A missing library flag remains a recorded downgrade.
                 if not review.hard_violations and review.grammar_findings == checked.grammar_findings:
                     plan, checked = trial, review
     return _Built(plan=plan, checked=checked), None, []
