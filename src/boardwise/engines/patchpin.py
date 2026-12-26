@@ -126,25 +126,38 @@ class WireSegment:
 
     The host reports a wire's geometry as ``state.Line`` — a **flat** coordinate
     list — plus ``state.Net`` (measured 029-b; `addcomponent.wire_vertices` reads
-    the same shape). A segment keeps the point *list*, because "which end is on
-    the pin" and "does it pass through the pin" are different questions.
+    the same shape). ``points`` keeps the reported point list for identity and
+    point-membership checks; ``runs`` gives the **drawn** straight segments.
     """
 
     primitive_id: str
     net: str
     points: tuple[tuple[float, float], ...]
+    flat_source: bool = True
 
     @property
     def endpoints(self) -> tuple[tuple[float, float], ...]:
         return (self.points[0], self.points[-1]) if self.points else ()
 
+    @property
+    def runs(self) -> tuple[tuple[tuple[float, float], tuple[float, float]], ...]:
+        """Drawn edges: flat ``Line`` with an even point count pairs endpoints
+        ``(p0,p1),(p2,p3)…``; odd point counts and nested lists are paths (LW3).
+        """
+        points = self.points
+        if not self.flat_source or len(points) % 2 == 1:
+            pairs = list(zip(points, points[1:]))
+        else:
+            pairs = [(points[k], points[k + 1]) for k in range(0, len(points) - 1, 2)]
+        return tuple((start, end) for start, end in pairs if start != end)
+
 
 def wire_segments(geometry: Any) -> list[WireSegment]:
-    """Every wire primitive of a `sch.geometry` dump, as straight segments.
+    """Every wire primitive of a `sch.geometry` dump, keeping its reported points.
 
-    Consecutive pairs of the reported point list are taken as the drawn segments
-    (the host merges wires that touch into one primitive, so a single entry can
-    carry several runs — exactly the shape that makes a mid-segment T possible).
+    ``WireSegment.points`` holds all reported vertices; ``WireSegment.runs`` holds
+    the drawn segments (pairwise for even-count flat ``Line``, consecutive for
+    odd-count flat lists and nested point lists).
     """
     out: list[WireSegment] = []
     if not isinstance(geometry, dict):
@@ -154,7 +167,9 @@ def wire_segments(geometry: Any) -> list[WireSegment]:
         primitive_id = str(entry.get("primitiveId") or state.get("PrimitiveId") or "")
         raw = state.get("Line") or state.get("Points") or state.get("points") or []
         points: list[tuple[float, float]] = []
+        flat_source = False
         if isinstance(raw, (list, tuple)) and raw and not isinstance(raw[0], (list, tuple)):
+            flat_source = True
             coords = list(raw)
             if len(coords) % 2:
                 # Measured 570-D: `[0, 0, 100, 0, 200]` used to become two points
@@ -184,6 +199,7 @@ def wire_segments(geometry: Any) -> list[WireSegment]:
                 primitive_id=primitive_id,
                 net=_text(state.get("Net")),
                 points=tuple(points),
+                flat_source=flat_source,
             )
         )
     return out
@@ -262,10 +278,7 @@ def attachment_on_pin(geometry: Any, pin_at: tuple[float, float]) -> Attachment:
     through = [
         segment for segment in wires
         if segment not in endpoints
-        and any(
-            _on_segment(pin_at, segment.points[i], segment.points[i + 1])
-            for i in range(len(segment.points) - 1)
-        )
+        and any(_on_segment(pin_at, start, end) for start, end in segment.runs)
     ]
     labels = [
         _state_of(entry) for entry in (geometry or {}).get("netlabels") or []
@@ -387,10 +400,7 @@ def wires_through_pin(geometry: Any, pin_at: tuple[float, float], net: str = "")
             continue
         if any(same_point(point, pin_at) for point in segment.points):
             continue
-        if any(
-            _on_segment(pin_at, segment.points[i], segment.points[i + 1])
-            for i in range(len(segment.points) - 1)
-        ):
+        if any(_on_segment(pin_at, start, end) for start, end in segment.runs):
             out.append(segment.primitive_id)
     return out
 

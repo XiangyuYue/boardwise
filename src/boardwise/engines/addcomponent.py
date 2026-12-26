@@ -667,14 +667,12 @@ def _finite_pair(point: Any) -> bool:
 def _wire_segments(
     geometry: Any, net: str = ""
 ) -> list[tuple[str, tuple[float, float], tuple[float, float]]]:
-    """``(net, start, end)`` for every consecutive pair of a wire's points.
+    """``(net, start, end)`` for every drawn run of a wire.
 
-    The host reports one wire as a **point list** (``state.Line``), and a wire
-    touching another is merged into a primitive that carries several runs — the
-    same shape :func:`boardwise.engines.patchpin.wire_segments` reads. Reading
-    pairs here (rather than only vertices, as 029 did) is what makes a
-    mid-segment T visible at all. Non-finite coordinates are dropped: a segment
-    the page cannot place is not evidence of copper anywhere.
+    Runs come from :attr:`patchpin.WireSegment.runs` (LW3 rule: flat ``Line``
+    with an even point count pairs endpoints ``(p0,p1),(p2,p3)…``; odd point
+    counts and nested point lists read as continuous paths), never inventing
+    cross-pair links. Non-finite coordinates and zero-length runs are dropped.
     """
     from .patchpin import wire_segments as patchpin_wire_segments
 
@@ -682,7 +680,7 @@ def _wire_segments(
     for wire in patchpin_wire_segments(geometry):
         if net and wire.net != net:
             continue
-        for start, end in zip(wire.points, wire.points[1:]):
+        for start, end in wire.runs:
             if not (_finite_pair(start) and _finite_pair(end)):
                 continue
             found.append((wire.net, (start[0], start[1]), (end[0], end[1])))

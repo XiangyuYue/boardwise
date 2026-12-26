@@ -519,6 +519,9 @@ The supported slice is deliberately narrow:
 - pins, body boxes and part-owned text rotate about the component origin. New pin tips and the paths already planned by the same v2 move are obstacles for later routes. `plan_wires` also rejects non-shared-endpoint tees and 180-degree collinear overlaps before returning; a node-free 90-degree crossing is not treated as a short;
 - every v2 plan, even one with no attachment row, needs a verified `<stem>.after.json` before apply. The proof rechecks the whole page's pin partition, wired state, NC, text, junctions, collinear overlaps and page constraints. A proof that is missing, stale or not ok writes nothing.
 
+Wire edge-cutting rule for local landing, patch-pin and move proofs (`addcomponent._wire_segments`, `patchpin` through-pin checks): a host flat `state.Line` with an **even point count** is drawn endpoint pairs `(p0,p1),(p2,p3)…` (zero-length pairs skipped), never consecutive cross-pair links, while an **odd point count** or a nested `Points` list reads as a continuous path.
+Reported `points` of each `WireSegment` stay the full reported vertex tuple for primitive identity and point-membership checks; only drawn-run consumers (`runs`) use the pair rule, matching `avoid_from_geometry` and `drawlint._wire_segments`.
+
 The evidence is offline LayoutPlan after-proof plus fake live plan/apply (`tests/test_700v_repose.py`, `test_700v2_repose_after.py`, `test_700v3_repose_live.py` and `test_700v3a_sibling_routes.py`, with main reviews under `evidence/700v2/` and `evidence/700v3a/`). It is not a real-host, P5, native-art or visual acceptance. Mirrored parts, multi-part reorients, CBB/netflag reorients and automatic whole-page repose are not supported. A label-bearing rotation that leaves a vertical name or any other hard violation is refused, not cleaned up by deleting text.
 
 ### Declared wire paths and shared-trunk junctions (700Z / 700AB / 700AF / 700AL)
