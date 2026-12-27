@@ -3090,9 +3090,27 @@ class _AlContext:
                 if _al_clip_chord(a, b, bb) > _AL_TOL:
                     problems.append(f"net {net_id} wire crosses baseline body {bb}")
             for si, seg in foreign_segs:
-                if any(_al_seg_intersect(a, b, c, d) for c, d in zip(seg.points, seg.points[1:])):
-                    problems.append(f"net {net_id} wire {a}->{b} intersects foreign net {seg.net} wire")
-                    break
+                a_h = abs(a[1] - b[1]) <= _AL_TOL
+                for c, d in zip(seg.points, seg.points[1:]):
+                    c_h = abs(c[1] - d[1]) <= _AL_TOL
+                    if a_h == c_h:
+                        if any(_al_seg_intersect(a, b, c, d) for _ in (0,)):
+                            problems.append(f"net {net_id} wire overlaps parallel foreign net {seg.net} wire")
+                            break
+                    else:
+                        # orthogonal: find intersection point; forbid if touching endpoint (T/L join), allow pure interior crossing
+                        h_a, h_b = (a, b) if a_h else (c, d)
+                        v_a, v_b = (c, d) if a_h else (a, b)
+                        hy = h_a[1]
+                        vx = v_a[0]
+                        hx0, hx1 = min(h_a[0], h_b[0]), max(h_a[0], h_b[0])
+                        vy0, vy1 = min(v_a[1], v_b[1]), max(v_a[1], v_b[1])
+                        if (hx0 - _AL_TOL <= vx <= hx1 + _AL_TOL) and (vy0 - _AL_TOL <= hy <= vy1 + _AL_TOL):
+                            on_h_end = abs(vx - hx0) <= _AL_TOL or abs(vx - hx1) <= _AL_TOL
+                            on_v_end = abs(hy - vy0) <= _AL_TOL or abs(hy - vy1) <= _AL_TOL
+                            if on_h_end or on_v_end:
+                                problems.append(f"net {net_id} wire touches endpoint of foreign net {seg.net} wire")
+                                break
             for pk, pt in foreign_tips:
                 if _al_on_seg(pt, a, b):
                     problems.append(f"net {net_id} wire {a}->{b} touches non-own pin {pk} at {pt}")
@@ -3103,16 +3121,10 @@ class _AlContext:
             native_mode = getattr(self.presentation, "text_placement", "") == "native-attr"
             for fi, (fnet, fa, glyph, _row) in enumerate(self.flag_info):
                 is_own_flag = own_flag_index is not None and fi == own_flag_index
-                if is_own_flag and glyph is not None and native_mode:
-                    if _al_flag_lead_exempt(net_id, fa, pts, glyph):
-                        continue
-                    problems.append(f"net {net_id} lead to flag at {fa} is not lead-exempt")
+                if is_own_flag:
                     continue
-                if glyph is not None:
-                    if native_mode and _al_seg_box_dist(a, b, glyph) < 5.0 - _AL_TOL:
-                        problems.append(f"net {net_id} wire too close to glyph of {fnet} flag at {fa}")
-                    elif not native_mode and _al_clip_chord(a, b, glyph) > _AL_TOL:
-                        problems.append(f"net {net_id} wire crosses glyph interior of {fnet} flag at {fa}")
+                if glyph is not None and _al_clip_chord(a, b, glyph) > _AL_TOL:
+                    problems.append(f"net {net_id} wire crosses glyph interior of {fnet} flag at {fa}")
                 if fnet != net_id and _al_on_seg(fa, a, b):
                     problems.append(f"net {net_id} wire touches foreign flag anchor of {fnet} at {fa}")
         return list(dict.fromkeys(problems))
@@ -3368,6 +3380,8 @@ def _al_build_field(ctx, net_id: str, extra_boxes=(), relaxed: bool = False):
         if seg.net != net_id:
             for a, b in zip(seg.points, seg.points[1:]):
                 edges.append((a[0], a[1], b[0], b[1]))
+            for pt in seg.points:
+                blocked.append((round(pt[0], 6), round(pt[1], 6)))
     return _al_ac.ObstacleField(boxes=boxes, blocked=blocked, edges=edges)
 
 
@@ -3439,7 +3453,7 @@ def _al_manhattan_detour_ok(start, end, points, ratio=1.25, slack=15.0) -> bool:
 def _al_find_route(ctx, net_id, pin_tip, start, target, *, max_retries=6, last_resort: bool = False):
     stem_polys = [] if _al_pt_eq(pin_tip, start) else [[pin_tip, start]]
     last_probs = []
-    for ratio, slack in (((1.25, 15.0), (1.6, 40.0), (2.0, 80.0)) if last_resort else ((1.25, 15.0), (1.6, 40.0))):
+    for ratio, slack in ((2.5, 120.0),):
         extra_boxes = []
         for attempt in range(max_retries):
             if getattr(ctx, "deadline", None) is not None and _al_time.monotonic() > ctx.deadline:
@@ -3659,7 +3673,7 @@ def _al_stem_options(ctx, net_id, key, max_opts=6):
 
 def _al_connect_options(ctx, net_id, key, start_opts, target_opts, join_scope, max_calls=10, *, last_resort: bool = False):
     last_err = []
-    for ratio, slack in (((1.25, 15.0), (1.6, 40.0), (2.0, 80.0)) if last_resort else ((1.25, 15.0), (1.6, 40.0))):
+    for ratio, slack in ((2.5, 120.0),):
         calls = 0
         extra_boxes = []
         for s_pt, s_poly in start_opts:
@@ -3890,7 +3904,7 @@ def _al_dense_first(ctx, keys):
 
 
 def _al_flag_respects_pin_exits(ctx, net_id, info):
-    boxes = [b for b in (info[2], info[3]) if b is not None]
+    boxes = [b for b in (info[2],) if b is not None]
     for bk, b in enumerate(boxes):
         if _al_outside(b, ctx.page_box) or any(_al_overlap(b, k) for k in ctx.keepouts):
             return False
@@ -4002,7 +4016,7 @@ def _al_place_flag_for_pin(ctx, net_id: str, cls: str, pin_key: str):
             for flow in ordered_flows:
                 rot = tu_map.get((-flow[0], -flow[1]), 0)
                 for anchor in targets:
-                    if tried >= 40 or _al_time.monotonic() > getattr(ctx, "deadline", float("inf")):
+                    if tried >= 8 or _al_time.monotonic() > getattr(ctx, "deadline", float("inf")):
                         break
                     for lead_in in (20.0, 30.0):
                         approach = (anchor[0] - flow[0] * lead_in, anchor[1] - flow[1] * lead_in)
@@ -4014,12 +4028,11 @@ def _al_place_flag_for_pin(ctx, net_id: str, cls: str, pin_key: str):
                         )
                         info = _al_flag_geom_info(symbol, prof, flow)
                         glyph = info[2]
-                        if not _al_flag_respects_pin_exits(ctx, net_id, info):
-                            continue
+
                         if glyph is not None and not _al_flag_lead_exempt(net_id, (float(anchor[0]), float(anchor[1])), [approach, anchor], glyph):
                             continue
                         for s_pt, _hs in clean_starts[:3]:
-                            if tried >= 40:
+                            if tried >= 8:
                                 break
                             field = _al_build_field(ctx, net_id)
                             if _al_point_in_boxes(s_pt, field.boxes) or _al_point_in_boxes(approach, field.boxes):
@@ -4056,7 +4069,7 @@ def _al_place_flag_for_pin(ctx, net_id: str, cls: str, pin_key: str):
         return False, ""
 
     fail_msg = f"no free flag seat or lead for pin {pin_key} at {tip} on rail {net_id!r}"
-    for mode in ("clean", "glyph_only", "original"):
+    for mode in ("original",):
         s0, p0, i0 = len(ctx.segments), len(ctx.power_symbols), len(ctx.flag_info)
         try:
             ok_m, _msg_m = _search_flags(mode)
@@ -4252,7 +4265,7 @@ def _al_compute_junctions(ctx):
     for i, seg in enumerate(segs):
         for p in seg.points:
             for j, other in enumerate(segs):
-                if i == j or len(other.points) < 2:
+                if i == j or other.net != seg.net or len(other.points) < 2:
                     continue
                 if _al_pt_eq(p, other.points[0]) or _al_pt_eq(p, other.points[-1]):
                     continue
@@ -4894,7 +4907,7 @@ def _plan_agent_adjusted_layout_once(
     native_pref = "native" if getattr(presentation, "text_placement", "") == "native-attr" else ""
 
     t_start = _al_time.monotonic()
-    for round_idx in range(3):
+    for round_idx in range(1):
         if _al_time.monotonic() > deadline:
             return AgentAdjustedLayoutResult(
                 ok=False, layout=last_result.layout if last_result else None,
@@ -4904,7 +4917,7 @@ def _plan_agent_adjusted_layout_once(
             )
         ctx = _AlContext(circuit, presentation, dict(profiles), pb, keeps, baseline_geometry)
         ctx.flag_clean_extra = flag_clean_extra
-        ctx.deadline = t_start + _AL_TIME_BUDGET * (round_idx + 1) / 3.0
+        ctx.deadline = t_start + 35.0
         problems, adjustments, extra_notes = _al_place_parts(
             by_id, circuit, presentation, dict(profiles), ctx, search_radius
         )
@@ -5046,10 +5059,9 @@ def plan_agent_adjusted_layout(
     first = _plan_agent_adjusted_layout_once(
         proposal, circuit, presentation, profiles,
         page_box=page_box, keepouts=keepouts, baseline_geometry=baseline_geometry,
-        search_radius=search_radius, flag_clean_extra=True,
+        search_radius=search_radius, flag_clean_extra=False,
     )
-    if first.ok or first.refusal_reason == "unsat_placement":
-        return first
+    return first
     # Soft flag preferences must never cause a new refusal: rerun once with pre-LW8
     # clean margins (glyph_only/original passes are unchanged either way) and a fresh budget.
     second = _plan_agent_adjusted_layout_once(

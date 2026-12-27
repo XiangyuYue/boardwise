@@ -465,7 +465,7 @@ class _Router:
         # byte-identical) is the check that no tied optimum got swapped. When the
         # field cannot be built (no goal reachable, lattice too large) the old
         # Manhattan bound stays in place, byte-for-byte.
-        field = self._cost_field(goal_nodes)
+        field = None  # lightweight: skip costly reverse-Dijkstra prefield; use Manhattan A* directly
 
         # 600: an unreachable start, decided before the search instead of after it.
         # The field is a reverse Dijkstra over a **supergraph** of the graph the
