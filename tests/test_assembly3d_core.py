@@ -481,3 +481,87 @@ def test_artifact_formats_png_obj_mtl_glb_html(tmp_path: Path):
     md = Path(rep["files"]["markdown"]).read_text(encoding="utf-8")
     for token in ("插入深度", "建议最小 S", "重合宽×深", "最小挪位", "产物清单"):
         assert token in md
+
+def test_collision_body_colors_and_true_overlap_prism():
+    from types import SimpleNamespace
+    from boardwise.assembly3d.render3d import (
+        OVERLAP_RED, _overlap_lattice, _overlap_rects, _overlap_z_range, _part_base_color,
+    )
+
+    pa = SimpleNamespace(label="CN7", is_substrate=False, rgb=(120, 120, 120))
+    pb = SimpleNamespace(label="Q10", is_substrate=False, rgb=(80, 80, 80))
+    sub = SimpleNamespace(label="PCB", is_substrate=True, rgb=(30, 120, 80))
+
+    ca = _part_base_color(pa, "A", True)
+    cb = _part_base_color(pb, "B", True)
+    assert ca[2] > ca[0] + 50 and ca[2] > 150, f"A 侧碰撞本体应为浅蓝，实际 {ca}"
+    assert cb[0] > cb[2] + 50 and cb[0] > 180, f"B 侧碰撞本体应为浅橙，实际 {cb}"
+    assert ca != OVERLAP_RED and cb != OVERLAP_RED and ca != (235, 32, 32) and cb != (235, 32, 32)
+    assert _part_base_color(sub, "A", True)[1] > _part_base_color(sub, "A", True)[0] + 40
+
+    c_fake = {
+        "overlapZRangeAtWorstMm": [3.16, 4.26],
+        "aZRangeAtWorstMm": [0.0, 4.26],
+        "bZRangeAtWorstMm": [3.16, 5.0],
+        "bboxMm": {"min": [7.4943, 31.4821, 3.16], "max": [12.4943, 36.384, 4.26]},
+        "footprintStepMm": [0.1, 0.1],
+    }
+    zlo, zhi = _overlap_z_range(c_fake)
+    azr, bzr = c_fake["aZRangeAtWorstMm"], c_fake["bZRangeAtWorstMm"]
+    assert abs(zlo - max(azr[0], bzr[0])) < 1e-9 and abs(zhi - min(azr[1], bzr[1])) < 1e-9
+
+    ix0, iy0, cw, cd = 7.4943, 31.4821, 0.1, 0.1
+    pts = [(ix0 + (i + 0.5) * cw, iy0 + (j + 0.5) * cd) for i in range(50) for j in range(49)
+           if not (i < 10 and j > 30)]
+    c_fake["footprintPointsMm"] = [[round(x, 3), round(y, 3)] for x, y in pts]
+    c_fake["footprintStepMm"] = [cw, cd]
+    cells, cw_r, cd_r, xr, yr = _overlap_lattice(c_fake)
+    rects = _overlap_rects(cells, xr, yr, cw_r, cd_r)
+    area_rects = sum((x1 - x0) * (y1 - y0) for x0, x1, y0, y1 in rects)
+    assert abs(area_rects - len(cells) * cw * cd) < 1e-3
+    assert len(rects) < len(cells) / 5
+    for i, ra in enumerate(rects):
+        for rb in rects[i + 1:]:
+            assert ra[1] <= rb[0] + 1e-6 or rb[1] <= ra[0] + 1e-6 or ra[3] <= rb[2] + 1e-6 or rb[3] <= ra[2] + 1e-6
+    xs_p = [p[0] for p in pts]
+    ys_p = [p[1] for p in pts]
+    rx0 = min(r[0] for r in rects)
+    rx1 = max(r[1] for r in rects)
+    assert abs(rx0 - (min(xs_p) - 0.5 * cw)) < 0.01 and abs(rx1 - (max(xs_p) + 0.5 * cw)) < 0.01
+
+
+def test_overview_xy_view_fit_15pct_margin_rotated_158(tmp_path: Path):
+    from boardwise.assembly3d.render3d import fit_xy_view_transform
+
+    lines, nv, _ = box_obj_lines(13.6, 34.8, 0.0, 4.26, 18.0, 7.0, name="CN7", rot_deg=158.0)
+    b_lines, _b_nv, _ = box_obj_lines(10.0, 34.0, 3.16, 5.0, 5.2, 5.0, name="Q10")
+    bar_p = tmp_path / "bar.obj"
+    bar_p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    b_p = tmp_path / "q10.obj"
+    b_p.write_text("\n".join(b_lines) + "\n", encoding="utf-8")
+    ma = load_mesh(str(bar_p))
+    mb = load_mesh(str(b_p))
+
+    px0, py0, px1, py1 = 1152, 78, 1784, 656
+    plot_box = (px0 + 104, py0 + 64, px1 - 24, py1 - 92)
+    pts = []
+    for m in (ma, mb):
+        for i in range(m.tri_count):
+            for k in range(3):
+                vi = 3 * m.tris[3 * i + k]
+                pts.append((m.verts[vi], m.verts[vi + 1]))
+    proj, info = fit_xy_view_transform(pts, plot_box, margin_ratio=0.15)
+    xs = [q[0] for q in pts]
+    ys = [q[1] for q in pts]
+    xmin, xmax, ymin, ymax = min(xs), max(xs), min(ys), max(ys)
+    sc = info[2]
+    sxs = [proj(x, y)[0] for x, y in pts]
+    sys_ = [proj(x, y)[1] for x, y in pts]
+    assert min(sxs) - plot_box[0] >= 0.145 * (xmax - xmin) * sc, (min(sxs), plot_box)
+    assert plot_box[2] - max(sxs) >= 0.145 * (xmax - xmin) * sc, (max(sxs), plot_box)
+    assert min(sys_) - plot_box[1] >= 0.145 * (ymax - ymin) * sc, (min(sys_), plot_box)
+    assert plot_box[3] - max(sys_) >= 0.145 * (ymax - ymin) * sc, (max(sys_), plot_box)
+    hull = project_xy_convex_hull(ma.verts, ma.tris)
+    assert len(hull) == 4
+    ph = [proj(x, y) for x, y in hull]
+    assert all(plot_box[0] + 12 < x < plot_box[2] - 12 and plot_box[1] + 12 < y < plot_box[3] - 12 for x, y in ph)

@@ -27,7 +27,7 @@
 | 下板 A（MCU控制板） | E:\boardwise\.tmp_wt\asm3d-01\docs\verification\asm3d-01\demo\MCU控制板_3D.zip | zip | 636 | 8 | 7 | [-1.566, 0.0] |
 | 上板 B（功率板） | E:\boardwise\.tmp_wt\asm3d-01\docs\verification\asm3d-01\demo\功率板_3D.zip | zip | 780 | 9 | 9 | [-1.662, 0.0] |
 
-耗时：解析 0.003s，精确检测 0.058s，渲染与模型导出 2.015s，总计 2.079s。
+耗时：解析 0.003s，精确检测 0.059s，渲染与模型导出 3.066s，总计 3.133s。
 
 ## 3. 干涉明细（按最大插入深度降序）
 

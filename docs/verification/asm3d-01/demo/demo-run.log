@@ -14,7 +14,7 @@ stdout 原文：
   3. MCU控制板基板 ↔ P12：插入 0.65 mm，超净高 0.65 mm，建议 S ≥ 5.65 mm，重合 2.20×2.20 mm
   显式排除候选对：1 对（已在 excludedPairs 列出）
   [提示] 有 1 对候选干涉被用户显式排除（--self-mate / --exclude-pair），已在 excludedPairs 中如实列出
-  耗时：解析 0.00s，检测 0.06s，总计 2.08s
+  耗时：解析 0.00s，检测 0.06s，总计 3.13s
   产物目录：E:\boardwise\.tmp_wt\asm3d-01\docs\verification\asm3d-01\demo\out
   - 3D 总览：assembly-3d-interference.png；特写：overlap-*.png
   - 组合模型：assembly.obj + assembly.mtl、assembly.glb

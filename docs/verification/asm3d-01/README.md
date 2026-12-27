@@ -3,7 +3,7 @@
 - 任务 worktree：E:/boardwise/.tmp_wt/asm3d-01（分支 task/asm3d-01，基线 a98200a096ef69c9137aedc34d3f302f4ebc1cad）
 - 交付代码：src/boardwise/assembly3d/（纯 Python 标准库，独立 python -m boardwise.assembly3d 入口）
 - 使用手册：docs/assembly3d.md
-- 测试：tests/test_assembly3d_core.py（7 项）+ tests/test_assembly3d_cli.py（2 项 CLI 子进程测试）
+- 测试：tests/test_assembly3d_core.py（9 项，含 2 项视觉配色/15% 视图留白测试）+ tests/test_assembly3d_cli.py（2 项 CLI 子进程测试），受控合计 11 passed
 
 ## 证据文件
 
@@ -12,6 +12,7 @@
 - `closeout.json`：closeout 审计报告（最终 closeout 亦在提交后无改动重跑确认 ok=true、无未提交/未跟踪尾差）。
 - `make_demo.py`：纯标准库生成 LZGJ 风格圆形双板演示（MCU 控制板 + 功率板，含中文名 ZIP + 中文名 MTL 包、parts JSON），并调用 CLI 产出全套产物。
 - `demo/`：演示输入 OBJ/MTL/ZIP/parts JSON、`demo-run.log`、`demo-summary.json` 及 `demo/out/` 全套输出。
+- 3D 视觉配色约定（v2 视觉小修）：A 侧碰撞器件本体浅蓝、B 侧碰撞器件本体浅橙，鲜红仅画真实重叠 Z 区间 × 命中网格棱柱（深红细描边）；总览引线指重叠区，特写蓝/橙引线分别落在真实可见蓝/橙本体像素上；右上俯视图按 A/B 全三角面 XY 顶点包围盒外扩 15% 留白；右下剖面去除自动刻度数字，只画基准虚线+独立行标签与右侧净距 S / 重叠 Δh 箭头。
 
 ## 演示几何与实测预期对照（S = 5.0 mm）
 

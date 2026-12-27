@@ -69,10 +69,10 @@
     "bShells": 9
   },
   "timings": {
-    "parseSeconds": 0.0026,
-    "detectSeconds": 0.0578,
-    "renderExportSeconds": 2.0147,
-    "totalSeconds": 2.0787
+    "parseSeconds": 0.0031,
+    "detectSeconds": 0.0592,
+    "renderExportSeconds": 3.0655,
+    "totalSeconds": 3.1326
   },
   "sTable": [
     [

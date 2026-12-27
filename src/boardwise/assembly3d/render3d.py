@@ -256,6 +256,7 @@ class _GdiCanvas:
         bmi.bmiHeader.biCompression = 0
         bits_ptr = ctypes.c_void_p()
         self.hbmp = gdi32.CreateDIBSection(self.hdc, ctypes.byref(bmi), 0, ctypes.byref(bits_ptr), None, 0)
+        self._dib = ctypes.cast(bits_ptr, ctypes.POINTER(ctypes.c_uint32))
         if not self.hbmp:
             raise RuntimeError("CreateDIBSection 失败")
         self.old_bmp = gdi32.SelectObject(self.hdc, self.hbmp)
@@ -362,6 +363,16 @@ class _GdiCanvas:
         sz = self._SZ()
         g.GetTextExtentPoint32W(self.hdc, s, len(s), ctypes.byref(sz))
         return int(sz.cx)
+
+    def flush_draw(self) -> None:
+        self.gdi.GdiFlush()
+
+    def pixel_rgb(self, x, y) -> tuple[int, int, int]:
+        xi, yi = int(round(x)), int(round(y))
+        if not (0 <= xi < self.w and 0 <= yi < self.h):
+            return (255, 255, 255)
+        v = self._dib[yi * self.w + xi]
+        return ((v >> 16) & 255, (v >> 8) & 255, v & 255)
 
     def to_rgb_bytes(self) -> bytes:
         self.gdi.GdiFlush()
@@ -487,6 +498,16 @@ class _PyCanvas:
     def text_width(self, s: str, size=14, bold=False) -> int:
         return sum(size - 1 if ord(ch) >= 128 else max(4, size // 2) for ch in s)
 
+    def flush_draw(self) -> None:
+        pass
+
+    def pixel_rgb(self, x, y) -> tuple[int, int, int]:
+        xi, yi = int(round(x)), int(round(y))
+        if not (0 <= xi < self.w and 0 <= yi < self.h):
+            return (255, 255, 255)
+        i = (yi * self.w + xi) * 3
+        return (self.buf[i], self.buf[i + 1], self.buf[i + 2])
+
     def to_rgb_bytes(self) -> bytes:
         return bytes(self.buf)
 
@@ -599,6 +620,7 @@ def _gdi_init(self, width, height, bg):
     bmi.bmiHeader.biCompression = 0
     bits_ptr = ctypes.c_void_p()
     self.hbmp = gdi32.CreateDIBSection(self.hdc, ctypes.byref(bmi), 0, ctypes.byref(bits_ptr), None, 0)
+    self._dib = ctypes.cast(bits_ptr, ctypes.POINTER(ctypes.c_uint32))
     if not self.hbmp:
         raise RuntimeError("CreateDIBSection 失败")
     self.old_bmp = gdi32.SelectObject(self.hdc, self.hbmp)
@@ -709,14 +731,591 @@ def _blend_rgb(a, b, t):
     return tuple(int(round(a[i] * (1 - t) + b[i] * t)) for i in range(3))
 
 
+A_COLLISION_BASE = (90, 165, 235)
+B_COLLISION_BASE = (242, 176, 72)
+OVERLAP_RED = (235, 28, 28)
+OVERLAP_DARK = (124, 10, 10)
+
+
 def _part_base_color(obj, board, is_col):
     if obj.is_substrate:
         return (34, 124, 82) if board == "A" else (172, 196, 216)
     if is_col:
-        return (235, 32, 32)
+        # A 侧碰撞器件本体浅蓝、B 侧碰撞器件本体浅橙；鲜红只画真实重叠区
+        return A_COLLISION_BASE if board == "A" else B_COLLISION_BASE
     if board == "A":
         return _blend_rgb(obj.rgb, (198, 212, 226), 0.72)
     return _blend_rgb(obj.rgb, (224, 215, 200), 0.72)
+
+
+def _overlap_z_range(c: dict) -> tuple[float, float]:
+    """真实重叠高度区间（检测器最深点重叠 Z 区间，即 [max(a_bot,b_bot), min(a_top,b_top)]）。"""
+    zr = c.get("overlapZRangeAtWorstMm")
+    if zr and len(zr) >= 2:
+        lo, hi = float(min(zr[0], zr[1])), float(max(zr[0], zr[1]))
+        if hi - lo >= 1e-3:
+            return lo, hi
+    bx = c["bboxMm"]
+    lo, hi = float(bx["min"][2]), float(bx["max"][2])
+    return (lo, hi) if hi - lo >= 1e-3 else (lo, lo + 0.05)
+
+
+def _overlap_lattice(c: dict):
+    """按采样点真实半格偏移还原整数网格 (cells, cw, cd, x_ref, y_ref)，避免 round(x/cw) 半格错位。"""
+    fps = c.get("footprintPointsMm") or []
+    fstep = c.get("footprintStepMm") or [0.1, 0.1]
+    cw = max(1e-3, float(fstep[0]))
+    cd = max(1e-3, float(fstep[1]))
+    if fps:
+        x_ref, y_ref = float(fps[0][0]), float(fps[0][1])
+        cells = set()
+        for fx, fy in fps:
+            cells.add((int(round((float(fx) - x_ref) / cw)), int(round((float(fy) - y_ref) / cd))))
+        return cells, cw, cd, x_ref, y_ref
+    bx = c["bboxMm"]
+    x0, x1 = float(bx["min"][0]), float(bx["max"][0])
+    y0, y1 = float(bx["min"][1]), float(bx["max"][1])
+    cw = max(cw, (x1 - x0) / 8.0)
+    cd = max(cd, (y1 - y0) / 8.0)
+    x_ref, y_ref = x0 + 0.5 * cw, y0 + 0.5 * cd
+    nx = max(1, int(round((x1 - x0) / cw)))
+    ny = max(1, int(round((y1 - y0) / cd)))
+    return {(i, j) for i in range(nx) for j in range(ny)}, cw, cd, x_ref, y_ref
+
+
+def _overlap_rects(cells, x_ref, y_ref, cw, cd):
+    """把占用网格无重叠贪心合并为若干世界 XY 矩形 (x0, x1, y0, y1)。"""
+    remaining = set(cells)
+    rects = []
+    for seed in sorted(cells):
+        if seed not in remaining:
+            continue
+        sx, sy = seed
+        ex = sx
+        while (ex + 1, sy) in remaining:
+            ex += 1
+        ey = sy
+        while all((x, ey + 1) in remaining for x in range(sx, ex + 1)):
+            ey += 1
+        for yy in range(sy, ey + 1):
+            for xx in range(sx, ex + 1):
+                remaining.discard((xx, yy))
+        rects.append((
+            x_ref + (sx - 0.5) * cw, x_ref + (ex + 0.5) * cw,
+            y_ref + (sy - 0.5) * cd, y_ref + (ey + 0.5) * cd,
+        ))
+    return rects
+
+
+def _overlap_outline_segments(cells, x_ref, y_ref, cw, cd):
+    """共线合并外边界网格边，返回 ((xa,ya),(xb,yb),(nx,ny))（外法线朝外，无内部网格线）。"""
+    h_lines = {}
+    v_lines = {}
+    for ix, iy in cells:
+        if (ix, iy - 1) not in cells:
+            h_lines.setdefault((2 * iy - 1, -1), []).append(ix)
+        if (ix, iy + 1) not in cells:
+            h_lines.setdefault((2 * iy + 1, 1), []).append(ix)
+        if (ix - 1, iy) not in cells:
+            v_lines.setdefault((2 * ix - 1, -1), []).append(iy)
+        if (ix + 1, iy) not in cells:
+            v_lines.setdefault((2 * ix + 1, 1), []).append(iy)
+    segs = []
+    for (y2, sgn), ixs in sorted(h_lines.items()):
+        ixs = sorted(set(ixs))
+        rs = re_ = ixs[0]
+        for v in ixs[1:] + [None]:
+            if v is not None and v == re_ + 1:
+                re_ = v
+                continue
+            wy = y_ref + 0.5 * y2 * cd
+            segs.append(((x_ref + (rs - 0.5) * cw, wy), (x_ref + (re_ + 0.5) * cw, wy), (0.0, float(sgn))))
+            if v is not None:
+                rs = re_ = v
+    for (x2, sgn), iys in sorted(v_lines.items()):
+        iys = sorted(set(iys))
+        rs = re_ = iys[0]
+        for v in iys[1:] + [None]:
+            if v is not None and v == re_ + 1:
+                re_ = v
+                continue
+            wx = x_ref + 0.5 * x2 * cw
+            segs.append(((wx, y_ref + (rs - 0.5) * cd), (wx, y_ref + (re_ + 0.5) * cd), (float(sgn), 0.0)))
+            if v is not None:
+                rs = re_ = v
+    return segs
+
+
+def _draw_overlap_solids(cv, cam: Camera, collisions) -> None:
+    """把真实重叠 XY 网格在真实重叠 Z 区间内画成鲜红立体棱柱（顶面按矩形铺、侧壁只沿外边界拉伸，零内部隔面）。"""
+    faces = []
+    line_segs = []
+    vdir = cam.v
+    for c in collisions:
+        if c.get("kind", "collision") != "collision":
+            continue
+        z_lo, z_hi = _overlap_z_range(c)
+        cells, cw, cd, x_ref, y_ref = _overlap_lattice(c)
+        if not cells:
+            continue
+        rects = _overlap_rects(cells, x_ref, y_ref, cw, cd)
+        segs = _overlap_outline_segments(cells, x_ref, y_ref, cw, cd)
+
+        def add_quad(p0, p1, p2, p3, n, shade):
+            ndv = n[0] * vdir[0] + n[1] * vdir[1] + n[2] * vdir[2]
+            if ndv <= 1e-4:
+                return
+            pp = [cam.project(*p) for p in (p0, p1, p2, p3)]
+            depth = sum(q[2] for q in pp) / 4.0
+            base = (int(round(246 * shade)), int(round(32 * shade)), int(round(32 * shade)))
+            col = _lambert_color(base, n, cam.light, ambient=0.80)
+            faces.append((depth, [(q[0], q[1]) for q in pp], col))
+
+        for (x0, x1, y0, y1) in rects:
+            add_quad((x0, y0, z_hi), (x1, y0, z_hi), (x1, y1, z_hi), (x0, y1, z_hi), (0.0, 0.0, 1.0), 1.0)
+
+        for (ax, ay), (bx_, by_), (nx, ny) in segs:
+            ndv_xy = nx * vdir[0] + ny * vdir[1]
+            if ndv_xy > 1e-4:
+                add_quad((ax, ay, z_lo), (bx_, by_, z_lo), (bx_, by_, z_hi), (ax, ay, z_hi), (nx, ny, 0.0), 0.86)
+                line_segs.append((cam.project(ax, ay, z_lo)[:2], cam.project(bx_, by_, z_lo)[:2], 1))
+            line_segs.append((cam.project(ax, ay, z_hi)[:2], cam.project(bx_, by_, z_hi)[:2], 2))
+
+        # 可见竖直外轮廓棱：仅画 XY 凸包上至少相邻一侧朝镜头的角点，避免斜阶梯内部竖纹
+        pts_xy = []
+        for (x0, x1, y0, y1) in rects:
+            pts_xy.extend(((x0, y0), (x1, y0), (x1, y1), (x0, y1)))
+        hull = convex_hull(pts_xy)
+        if len(hull) >= 3:
+            area2 = sum(hull[i][0] * hull[(i + 1) % len(hull)][1] - hull[(i + 1) % len(hull)][0] * hull[i][1]
+                        for i in range(len(hull)))
+            if area2 < 0:
+                hull = list(reversed(hull))
+            nh = len(hull)
+            normals = []
+            for i in range(nh):
+                ax, ay = hull[i]
+                bx_, by_ = hull[(i + 1) % nh]
+                ln = math.hypot(bx_ - ax, by_ - ay) or 1.0
+                normals.append(((by_ - ay) / ln, -(bx_ - ax) / ln))
+            for i in range(nh):
+                n_prev = normals[(i - 1) % nh]
+                n_cur = normals[i]
+                if max(n_prev[0] * vdir[0] + n_prev[1] * vdir[1],
+                       n_cur[0] * vdir[0] + n_cur[1] * vdir[1]) > 1e-4:
+                    vx, vy = hull[i]
+                    line_segs.append((cam.project(vx, vy, z_lo)[:2], cam.project(vx, vy, z_hi)[:2], 2))
+
+    faces.sort(key=lambda it: it[0])
+    for _, pts, col in faces:
+        cv.polygon(pts, col, None, 1)
+    # 顶面外轮廓最后画，盖住所有接缝；底边/竖棱宽 1~2 清晰立体
+    for p0, p1, w in sorted(line_segs, key=lambda it: it[2]):
+        cv.line([p0, p1], OVERLAP_DARK, w)
+
+
+def fit_xy_view_transform(points_xy, plot_box, margin_ratio: float = 0.15):
+    """按全部 XY 投影点 min/max 等比居中映射到 plot_box，四周外扩留白 >= margin_ratio*原始跨度。
+
+    返回 (project_fn, (cx, cy, scale, (xmin, xmax, ymin, ymax)))，project_fn(x, y) -> 像素 (sx, sy)。
+    """
+    l, t, r, b = (float(v) for v in plot_box)
+    xs = [float(p[0]) for p in points_xy]
+    ys = [float(p[1]) for p in points_xy]
+    xmin, xmax = (min(xs), max(xs)) if xs else (0.0, 1.0)
+    ymin, ymax = (min(ys), max(ys)) if ys else (0.0, 1.0)
+    cx, cy = 0.5 * (xmin + xmax), 0.5 * (ymin + ymax)
+    span_x = max(1e-3, (xmax - xmin) * (1.0 + 2.0 * margin_ratio))
+    span_y = max(1e-3, (ymax - ymin) * (1.0 + 2.0 * margin_ratio))
+    sc = min((r - l) / span_x, (b - t) / span_y)
+    scx, scy = 0.5 * (l + r), 0.5 * (t + b)
+
+    def project(x, y):
+        return (scx + (x - cx) * sc, scy - (y - cy) * sc)
+
+    return project, (cx, cy, sc, (xmin, xmax, ymin, ymax))
+
+
+def _point_in_poly(x, y, poly) -> bool:
+    n = len(poly)
+    if n < 3:
+        return False
+    inside = False
+    j = n - 1
+    for i in range(n):
+        xi, yi = poly[i]
+        xj, yj = poly[j]
+        if (yi > y) != (yj > y):
+            if x < (xj - xi) * (y - yi) / ((yj - yi) or 1e-12) + xi:
+                inside = not inside
+        j = i
+    return inside
+
+
+def _seg_hits_convex(p0, p1, hull) -> bool:
+    """线段（两端各留 4% 余量避开端点相接）是否与凸多边形内部相交（Liang-Barsky）。"""
+    n = len(hull)
+    if n < 3:
+        return False
+    area2 = sum(hull[i][0] * hull[(i + 1) % n][1] - hull[(i + 1) % n][0] * hull[i][1] for i in range(n))
+    pts = hull if area2 >= 0 else list(reversed(hull))
+    x0, y0 = p0[0] + (p1[0] - p0[0]) * 0.04, p0[1] + (p1[1] - p0[1]) * 0.04
+    x1, y1 = p1[0] - (p1[0] - p0[0]) * 0.04, p1[1] - (p1[1] - p0[1]) * 0.04
+    dx, dy = x1 - x0, y1 - y0
+    t0, t1 = 0.0, 1.0
+    for i in range(n):
+        ax, ay = pts[i]
+        bx, by = pts[(i + 1) % n]
+        ex, ey = bx - ax, by - ay
+        num0 = ex * (y0 - ay) - ey * (x0 - ax)
+        den = ex * dy - ey * dx
+        if abs(den) < 1e-12:
+            if num0 < 0:
+                return False
+            continue
+        t = -num0 / den
+        if den > 0:
+            if t > t0:
+                t0 = t
+        elif t < t1:
+            t1 = t
+        if t0 > t1:
+            return False
+    return True
+
+
+def _rect_corners(box):
+    return [(box[0], box[1]), (box[2], box[1]), (box[2], box[3]), (box[0], box[3])]
+
+
+def _segs_cross(a, b, c, d) -> bool:
+    def cross(o, p, q):
+        return (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0])
+    d1, d2 = cross(c, d, a), cross(c, d, b)
+    d3, d4 = cross(a, b, c), cross(a, b, d)
+    return ((d1 > 0 and d2 < 0) or (d1 < 0 and d2 > 0)) and ((d3 > 0 and d4 < 0) or (d3 < 0 and d4 > 0))
+
+
+def _obj_screen_hull(obj, verts, tris, cam):
+    if obj is None:
+        return []
+    pts = []
+    tis = obj.tri_indices
+    step = max(1, len(tis) // 300)
+    for t in tis[::step]:
+        b = 3 * t
+        for k in (0, 1, 2):
+            vi = 3 * tris[b + k]
+            p = cam.project(verts[vi], verts[vi + 1], verts[vi + 2])
+            pts.append((p[0], p[1]))
+    return convex_hull(pts)
+
+
+def _is_blue_body_px(c) -> bool:
+    r, g, b = c
+    return b - r >= 40 and b - g >= 12 and b >= 85
+
+
+def _is_orange_body_px(c) -> bool:
+    r, g, b = c
+    return r - b >= 50 and g - b >= 20 and r >= 95
+
+
+def _is_green_board_px(c) -> bool:
+    r, g, b = c
+    return g - r >= 35 and g - b >= 20 and g >= 70
+
+
+def _is_red_ov_px(c) -> bool:
+    r, g, b = c
+    return r >= 150 and r - g >= 110 and r - b >= 110
+
+
+def _px_patch_match(cv, x, y, pred, need=4) -> bool:
+    xi, yi = int(round(x)), int(round(y))
+    offsets = ((0, 0), (-4, 0), (4, 0), (0, -4), (0, 4))
+    hits = 0
+    for dx, dy in offsets:
+        if pred(cv.pixel_rgb(xi + dx, yi + dy)):
+            hits += 1
+    return hits >= need
+
+
+def _body_anchor_candidates(obj, verts, tris, cam, panel_box):
+    """在朝向镜头的碰撞件三角面内部均匀撒三维点并投影（后续用真实渲染像素颜色校验落在可见本体上）。"""
+    out = []
+    tis = obj.tri_indices
+    step = max(1, len(tis) // 500)
+    vdir = cam.v
+    grid = [(i / 4.0, j / 4.0) for i in range(5) for j in range(5) if i + j <= 4]
+    for t in tis[::step]:
+        b = 3 * t
+        i0, i1, i2 = 3 * tris[b], 3 * tris[b + 1], 3 * tris[b + 2]
+        n = _tri_normal(verts, i0, i1, i2)
+        if n is None or (n[0] * vdir[0] + n[1] * vdir[1] + n[2] * vdir[2]) < 0.05:
+            continue
+        x0, y0, z0 = verts[i0], verts[i0 + 1], verts[i0 + 2]
+        x1, y1, z1 = verts[i1], verts[i1 + 1], verts[i1 + 2]
+        x2, y2, z2 = verts[i2], verts[i2 + 1], verts[i2 + 2]
+        for u, v in grid:
+            w = 1.0 - u - v
+            p = cam.project(u * x1 + v * x2 + w * x0, u * y1 + v * y2 + w * y0, u * z1 + v * z2 + w * z0)
+            if panel_box[0] <= p[0] <= panel_box[2] and panel_box[1] <= p[1] <= panel_box[3]:
+                out.append((p[0], p[1]))
+    return sorted(set((round(x, 1), round(y, 1)) for x, y in out))
+
+
+def _seg_pred_hits(cv, p0, p1, pred, n: int = 36) -> int:
+    hits = 0
+    for i in range(3, n - 4):
+        t = i / float(n)
+        x = p0[0] + (p1[0] - p0[0]) * t
+        y = p0[1] + (p1[1] - p0[1]) * t
+        if pred(cv.pixel_rgb(x, y)):
+            hits += 1
+    return hits
+
+
+def _seg_red_hits(cv, p0, p1, n: int = 36) -> int:
+    return _seg_pred_hits(cv, p0, p1, _is_red_ov_px, n)
+
+
+def _box_nonbg_hits(cv, box) -> int:
+    bx0, by0, bx1, by1 = box
+    non_bg = 0
+    for gx in range(1, 6):
+        for gy in range(1, 4):
+            x = bx0 + (bx1 - bx0) * gx / 6.0
+            y = by0 + (by1 - by0) * gy / 4.0
+            r, g, b = cv.pixel_rgb(x, y)
+            if r < 236 or g < 236 or b < 236:
+                non_bg += 1
+    return non_bg
+
+
+def _layout_closeup_tags(cv, cam, c, oa, ob, objs_a, objs_b, verts_a, tris_a, verts_b, tris_b,
+                         name_a, name_b, panel_box=(28, 86, 1020, 930)):
+    """特写引线布局：先按真实渲染像素筛出可见浅蓝/浅橙本体表面锚点，再选不横穿红块、灰柱与彼此标签框的引线。"""
+    cv.flush_draw()
+    cx, cy, _cz = c["centroidMm"]
+    z_lo, z_hi = _overlap_z_range(c)
+    bx = c["bboxMm"]
+    wx, wy, wz = c["worstPointMm"]
+    wp_s = cam.project(wx, wy, wz)[:2]
+
+    # 周边参照轮廓（几何快速排除横穿灰色圆柱等）
+    hull_a = _obj_screen_hull(oa, verts_a, tris_a, cam) if (oa is not None and not oa.is_substrate) else []
+    hull_b = _obj_screen_hull(ob, verts_b, tris_b, cam) if (ob is not None and not ob.is_substrate) else []
+    focus_hulls = []
+    a_bb = oa.bbox_world if oa is not None else (bx["min"][0], bx["min"][1], 0.0, bx["max"][0], bx["max"][1], 1.0)
+    b_bb = ob.bbox_world if ob is not None else a_bb
+    sx_span = max(a_bb[3] - a_bb[0], b_bb[3] - b_bb[0], 18.0)
+    sy_span = max(a_bb[4] - a_bb[1], b_bb[4] - b_bb[1], 18.0)
+    gx0 = min(a_bb[0], b_bb[0]) - 0.7 * sx_span
+    gx1 = max(a_bb[3], b_bb[3]) + 0.7 * sx_span
+    gy0 = min(a_bb[1], b_bb[1]) - 0.7 * sy_span
+    gy1 = max(a_bb[4], b_bb[4]) + 0.7 * sy_span
+    b_gap_z = next((o.bbox_world[2] for o in objs_b if o.is_substrate), None)
+    a_gap_z = next((o.bbox_world[5] for o in objs_a if o.is_substrate), None)
+    for lst, verts, tris, bd in ((objs_a, verts_a, tris_a, "A"), (objs_b, verts_b, tris_b, "B")):
+        for o in lst:
+            if o.is_substrate or o is oa or o is ob or o.label in (c["partA"], c["partB"]):
+                continue
+            if bd == "B" and b_gap_z is not None and o.bbox_world[2] >= b_gap_z - 0.05:
+                continue
+            if bd == "A" and a_gap_z is not None and o.bbox_world[5] <= a_gap_z + 0.05:
+                continue
+            bb = o.bbox_world
+            if bb[3] < gx0 or bb[0] > gx1 or bb[4] < gy0 or bb[1] > gy1:
+                continue
+            h = _obj_screen_hull(o, verts, tris, cam)
+            if len(h) >= 3:
+                focus_hulls.append(h)
+
+    def visible_anchors(obj, verts, tris, pred):
+        if obj is None:
+            return []
+        polys = []
+        tis = obj.tri_indices
+        step = max(1, len(tis) // 1500)
+        vdir = cam.v
+        xmin, ymin, xmax, ymax = 1e9, 1e9, -1e9, -1e9
+        for t in tis[::step]:
+            b = 3 * t
+            i0, i1, i2 = 3 * tris[b], 3 * tris[b + 1], 3 * tris[b + 2]
+            n = _tri_normal(verts, i0, i1, i2)
+            if n is None or (n[0] * vdir[0] + n[1] * vdir[1] + n[2] * vdir[2]) < 0.0:
+                continue
+            p0 = cam.project(verts[i0], verts[i0 + 1], verts[i0 + 2])[:2]
+            p1 = cam.project(verts[i1], verts[i1 + 1], verts[i1 + 2])[:2]
+            p2 = cam.project(verts[i2], verts[i2 + 1], verts[i2 + 2])[:2]
+            polys.append((p0, p1, p2))
+            for px_, py_ in (p0, p1, p2):
+                xmin, xmax = min(xmin, px_), max(xmax, px_)
+                ymin, ymax = min(ymin, py_), max(ymax, py_)
+        if obj.is_substrate or not polys:
+            cxs, cys = cam.project(0.5 * (bx["min"][0] + bx["max"][0]), 0.5 * (bx["min"][1] + bx["max"][1]), obj.bbox_world[5])[:2]
+            xmin, xmax = max(panel_box[0], cxs - 95.0), min(panel_box[2], cxs + 95.0)
+            ymin, ymax = max(panel_box[1], cys - 95.0), min(panel_box[3], cys + 95.0)
+            check_poly = False
+        else:
+            xmin, xmax = max(panel_box[0], int(xmin)), min(panel_box[2], int(xmax) + 1)
+            ymin, ymax = max(panel_box[1], int(ymin)), min(panel_box[3], int(ymax) + 1)
+            check_poly = len(polys) <= 300
+
+        def in_any_tri(x, y):
+            for (ax, ay), (bx_, by_), (cx_, cy_) in polys:
+                d1 = (bx_ - ax) * (y - ay) - (by_ - ay) * (x - ax)
+                d2 = (cx_ - bx_) * (y - by_) - (cy_ - by_) * (x - bx_)
+                d3 = (ax - cx_) * (y - cy_) - (ay - cy_) * (x - cx_)
+                if (d1 >= -0.5 and d2 >= -0.5 and d3 >= -0.5) or (d1 <= 0.5 and d2 <= 0.5 and d3 <= 0.5):
+                    return True
+            return False
+
+        # 直接在最终渲染图上密扫属于该器件投影的可见本体色像素，窄橙边/窄蓝角也不漏
+        out = []
+        for yi in range(int(ymin), int(ymax) + 1, 3):
+            for xi in range(int(xmin), int(xmax) + 1, 3):
+                if math.hypot(xi - wp_s[0], yi - wp_s[1]) < 22.0:
+                    continue
+                if not pred(cv.pixel_rgb(xi, yi)):
+                    continue
+                if not _px_patch_match(cv, xi, yi, pred, need=4):
+                    continue
+                if check_poly and not in_any_tri(xi, yi):
+                    continue
+                out.append((float(xi), float(yi)))
+        if len(out) > 220:
+            stp = len(out) / 220.0
+            out = [out[int(i * stp)] for i in range(220)]
+        return out
+
+    anc_a = visible_anchors(oa, verts_a, tris_a, _is_green_board_px if (oa is not None and oa.is_substrate) else _is_blue_body_px)
+    anc_b = visible_anchors(ob, verts_b, tris_b, _is_orange_body_px)
+
+    # 兜底：万一某方向本体全部被遮挡无同色像素，退回包围盒投影点（仍尽力避开障碍）
+    if not anc_a:
+        bb = oa.bbox_world if oa is not None else (bx["min"][0], bx["min"][1], 0.0, bx["max"][0], bx["max"][1], 1.0)
+        pa = cam.project(0.5 * (bb[0] + bb[3]), 0.5 * (bb[1] + bb[4]), bb[5])
+        anc_a = [(pa[0], pa[1])]
+    if not anc_b:
+        bb = ob.bbox_world if ob is not None else (bx["min"][0], bx["min"][1], 3.0, bx["max"][0], bx["max"][1], 5.0)
+        pb = cam.project(0.5 * (bb[0] + bb[3]), 0.5 * (bb[1] + bb[4]), bb[2])
+        anc_b = [(pb[0], pb[1])]
+
+    def candidates_for(anchors, txt, colr, slots, other_body_pred):
+        bw = max(196, min(400, cv.text_width(txt, 13, True) + 22))
+        bh = 32
+        cand = []
+        for si, (sx, sy) in enumerate(slots):
+            bx0 = max(24.0, min(float(sx), 1024.0 - bw))
+            by0 = max(82.0, min(float(sy), 930.0 - bh))
+            box = (bx0, by0, bx0 + bw, by0 + bh)
+            bcorners = _rect_corners(box)
+            box_pen = _box_nonbg_hits(cv, box) * 26.0
+            for h in focus_hulls:
+                for cxp, cyp in bcorners:
+                    if _point_in_poly(cxp, cyp, h):
+                        box_pen += 160.0
+                        break
+            best = None
+            for a in anchors:
+                lx = min(max(a[0], box[0]), box[2])
+                ly = min(max(a[1], box[1]), box[3])
+                p0, p1 = (lx, ly), a
+                cost = math.hypot(a[0] - lx, a[1] - ly) * 0.018 + si * 1.5 + box_pen
+                cost += _seg_red_hits(cv, p0, p1) * 34.0
+                cost += _seg_pred_hits(cv, p0, p1, other_body_pred) * 9.0
+                for h in focus_hulls:
+                    if _seg_hits_convex(p0, p1, h):
+                        cost += 700.0
+                if math.hypot(a[0] - wp_s[0], a[1] - wp_s[1]) < 30.0:
+                    cost += 140.0
+                if best is None or cost < best[0]:
+                    best = (cost, box, a)
+            cand.append(best)
+        cand.sort(key=lambda it: it[0])
+        picked = []
+        for it in cand:
+            if all(math.hypot(it[2][0] - p[2][0], it[2][1] - p[2][1]) > 18.0 or abs(it[1][0] - p[1][0]) > 1 for p in picked):
+                picked.append(it)
+            if len(picked) >= 12:
+                break
+        return picked
+
+    slots_a = [(28, 86), (272, 86), (516, 86), (756, 86), (756, 240), (756, 380), (756, 600), (28, 830), (480, 888), (28, 260)]
+    slots_b = [(28, 888), (272, 888), (516, 86), (756, 86), (756, 220), (516, 888), (28, 120), (756, 760), (272, 86), (480, 260)]
+    col_a = (28, 98, 186)
+    col_b = (212, 118, 18)
+    txt_a = f"{name_a}：{c['shortA']}"
+    txt_b = f"{name_b}：{c['shortB']}"
+    cand_a = candidates_for(anc_a, txt_a, col_a, slots_a, _is_orange_body_px)
+    cand_b = candidates_for(anc_b, txt_b, col_b, slots_b, _is_blue_body_px)
+
+    best_pair = None
+    best_cost = None
+    for ca in cand_a:
+        for cb in cand_b:
+            ba, bb_ = ca[1], cb[1]
+            cost = ca[0] + cb[0]
+            if not (ba[2] < bb_[0] or ba[0] > bb_[2] or ba[3] < bb_[1] or ba[1] > bb_[3]):
+                cost += 5000.0
+            la0 = (min(max(ca[2][0], ba[0]), ba[2]), min(max(ca[2][1], ba[1]), ba[3]))
+            lb0 = (min(max(cb[2][0], bb_[0]), bb_[2]), min(max(cb[2][1], bb_[1]), bb_[3]))
+            if _seg_hits_convex(la0, ca[2], _rect_corners(bb_)):
+                cost += 2000.0
+            if _seg_hits_convex(lb0, cb[2], _rect_corners(ba)):
+                cost += 2000.0
+            if math.hypot(ca[2][0] - cb[2][0], ca[2][1] - cb[2][1]) < 42.0:
+                cost += 900.0
+            if _segs_cross(la0, ca[2], lb0, cb[2]):
+                cost += 3000.0
+            if best_cost is None or cost < best_cost:
+                best_cost = cost
+                best_pair = (ca, cb)
+
+    ca, cb = best_pair
+    tags = [
+        ("A", ca[1], txt_a, col_a, ca[2]),
+        ("B", cb[1], txt_b, col_b, cb[2]),
+    ]
+
+    # 小红标签指鲜红重叠区：放在空白底面上，短红线指向重叠区顶面中心（避开本体与 A/B 框）
+    o_anchor = cam.project(cx, cy, z_hi)[:2]
+    txt_r = "实测重叠区"
+    bw_r = max(118, cv.text_width(txt_r, 12, True) + 20)
+    bh_r = 28
+    best_r = None
+    for rad in (95.0, 135.0, 178.0, 222.0):
+        for k in range(12):
+            ang = math.radians(30.0 * k + 15.0)
+            cx_b = o_anchor[0] + rad * math.cos(ang)
+            cy_b = o_anchor[1] + rad * math.sin(ang)
+            bx0 = max(28.0, min(cx_b - 0.5 * bw_r, 1018.0 - bw_r))
+            by0 = max(86.0, min(cy_b - 0.5 * bh_r, 928.0 - bh_r))
+            box = (bx0, by0, bx0 + bw_r, by0 + bh_r)
+            lx = min(max(o_anchor[0], box[0]), box[2])
+            ly = min(max(o_anchor[1], box[1]), box[3])
+            p0, p1 = (lx, ly), o_anchor
+            cost = math.hypot(o_anchor[0] - lx, o_anchor[1] - ly) * 0.03 + _box_nonbg_hits(cv, box) * 40.0
+            la0 = (min(max(ca[2][0], ca[1][0]), ca[1][2]), min(max(ca[2][1], ca[1][1]), ca[1][3]))
+            lb0 = (min(max(cb[2][0], cb[1][0]), cb[1][2]), min(max(cb[2][1], cb[1][1]), cb[1][3]))
+            for tb in (ca[1], cb[1]):
+                if not (box[2] < tb[0] or box[0] > tb[2] or box[3] < tb[1] or box[1] > tb[3]):
+                    cost += 4000.0
+                if _seg_hits_convex(p0, p1, _rect_corners(tb)):
+                    cost += 1200.0
+            if _seg_hits_convex(la0, ca[2], _rect_corners(box)) or _seg_hits_convex(lb0, cb[2], _rect_corners(box)):
+                cost += 3000.0
+            for h in focus_hulls:
+                if _seg_hits_convex(p0, p1, h):
+                    cost += 350.0
+            if math.hypot(o_anchor[0] - wp_s[0], o_anchor[1] - wp_s[1]) < 24.0 and rad > 120.0:
+                cost += 40.0
+            if best_r is None or cost < best_r[0]:
+                best_r = (cost, box, (210, 28, 28), o_anchor)
+    tags.append(("ov", best_r[1], txt_r, best_r[2], best_r[3]))
+    return tags
 
 
 def _draw_3d_scene(cv, cam: Camera, objs_a, objs_b, verts_a, tris_a, verts_b, tris_b,
@@ -737,18 +1336,27 @@ def _draw_3d_scene(cv, cam: Camera, objs_a, objs_b, verts_a, tris_a, verts_b, tr
     # item: (depth, area2d, pts2d, fill_color_or_None, outline_or_None, ow, is_hi)
     floor_items = []
     normal_items = []
-    hi_overlay = []
     glass_outline_pts: list[tuple[float, float]] = []
+
+    sub_a_obj = next((o for o in objs_a if o.is_substrate), None)
+    sub_b_obj = next((o for o in objs_b if o.is_substrate), None)
+    a_gap_z = sub_a_obj.bbox_world[5] if sub_a_obj is not None else None
+    b_gap_z = sub_b_obj.bbox_world[2] if sub_b_obj is not None else None
 
     def add_object(obj, board, verts, tris):
         is_col = obj.label in hi_labels and not obj.is_substrate
+        if nearby_only and not obj.is_substrate and obj.label not in col_map:
+            # 特写聚焦层间间隙：不画上板 TOP 外侧（高于 B 底面）或下板底面外侧的非碰撞器件，避免高悬前景圆柱遮挡碰撞件本体
+            if board == "B" and b_gap_z is not None and obj.bbox_world[2] >= b_gap_z - 0.05:
+                return
+            if board == "A" and a_gap_z is not None and obj.bbox_world[5] <= a_gap_z + 0.05:
+                return
         if nearby_only and not in_focus(obj.bbox_world) and obj.label not in col_map:
             return
         base = _part_base_color(obj, board, is_col)
         if nearby_only and obj.label not in col_map:
             base = (226, 231, 236) if not obj.is_substrate else (212, 226, 216)
 
-        sub_col_bbs = [c["bboxMm"] for c in col_map.get(obj.label, [])] if obj.is_substrate else []
         is_glass_pcb = (board == "B" and obj.is_substrate and glass_b_pcb)
 
         light = cam.light
@@ -787,46 +1395,15 @@ def _draw_3d_scene(cv, cam: Camera, objs_a, objs_b, verts_a, tris_a, verts_b, tr
                         normal_items.append((depth, area, pts, None, (186, 206, 224), 1, False))
                 continue
 
-            cbase = base
-            if sub_col_bbs:
-                cxm = (x0 + x1 + x2) / 3.0
-                cym = (y0 + y1 + y2) / 3.0
-                czm = (z0 + z1 + z2) / 3.0
-                for bb in sub_col_bbs:
-                    # 先用真实 bbox 快速排除，再把三角面按碰撞 XY 范围精确裁剪（杜绝圆心扇形长面涂满整块板）
-                    if (bb["max"][0] >= min(x0, x1, x2) and bb["min"][0] <= max(x0, x1, x2)
-                            and bb["max"][1] >= min(y0, y1, y2) and bb["min"][1] <= max(y0, y1, y2)
-                            and bb["max"][2] + 2.5 >= min(z0, z1, z2) and bb["min"][2] - 2.5 <= max(z0, z1, z2)):
-                        poly_w = _clip_tri_world_xy(verts, i0, i1, i2,
-                                                    bb["min"][0], bb["max"][0], bb["min"][1], bb["max"][1])
-                        if len(poly_w) >= 3:
-                            sp = [cam.project(px_, py_, pz_) for (px_, py_, pz_) in poly_w]
-                            spts = [(q[0], q[1]) for q in sp]
-                            sdep = sum(q[2] for q in sp) / len(sp)
-                            hi_overlay.append((sdep, area, spts, (245, 24, 24), (125, 14, 14), 1, True))
-                col = _lambert_color(cbase, n, light)
-                if obj.is_substrate and board == "A":
-                    floor_items.append((depth, area, pts, col, None, 1, False))
-                else:
-                    outline = (135, 150, 166) if area > 26.0 and not nearby_only else None
-                    normal_items.append((depth, area, pts, col, outline, 1, False))
-                continue
-
-            col = _lambert_color(cbase, n, light)
-            if obj.is_substrate and board == "A" and not sub_col_bbs:
+            col = _lambert_color(base, n, light)
+            if obj.is_substrate and board == "A":
                 # 下板 PCB 是层间底部地板平面（z<=top_z_a）：先铺地板，避免大扇形顶面按质心深度盖住站立其上的器件
                 floor_items.append((depth, area, pts, col, (32, 96, 64) if area > 30.0 else None, 1, False))
                 continue
             if is_col:
-                normal_items.append((depth, area, pts, col, (120, 16, 16), 1, True))
-                cz_tri = (z0 + z1 + z2) / 3.0
-                for c in col_map[obj.label]:
-                    if c.get("kind", "collision") != "collision":
-                        continue
-                    zr = c.get("overlapZRangeAtWorstMm", [c["bboxMm"]["min"][2], c["bboxMm"]["max"][2]])
-                    if zr[0] - 0.18 <= cz_tri <= zr[1] + 0.18:
-                        hi_overlay.append((depth, area, pts, (252, 20, 20), (108, 8, 8), 1, True))
-                        break
+                # 本体只涂浅蓝/浅橙并配同色系细描边，鲜红只由 _draw_overlap_solids 画真实重叠区
+                body_out = (36, 92, 158) if board == "A" else (172, 104, 20)
+                normal_items.append((depth, area, pts, col, body_out if area > 4.0 else None, 1, True))
             else:
                 outline = (132, 148, 164) if area > 24.0 and not nearby_only else None
                 normal_items.append((depth, area, pts, col, outline, 1, False))
@@ -859,9 +1436,8 @@ def _draw_3d_scene(cv, cam: Camera, objs_a, objs_b, verts_a, tris_a, verts_b, tr
         if len(hull) >= 3:
             cv.polygon(hull, None, (88, 124, 162), 2)
 
-    hi_overlay.sort(key=lambda it: it[0])
-    for _, _, pts, col, outl, ow, _h in hi_overlay:
-        cv.polygon(pts, col, outl, ow)
+    # 最后叠画真实重叠区立体红块：Z 严格取重叠区间、XY 取真实命中网格，鲜红只出现在重叠处
+    _draw_overlap_solids(cv, cam, collisions)
 
 
 def _double_arrow(cv, x0, y0, x1, y1, color, width=2, head=7):
@@ -911,7 +1487,7 @@ def render_overview(path: str, name_a: str, name_b: str, objs_a, objs_b, verts_a
 
         # 左侧 3D 主视图面板（约 62%）
         cv.rect(16, 78, 1136, 1136, (255, 255, 255), (206, 214, 224), 1)
-        cv.text(30, 86, "真 3D 斜轴测实体图（真实三角网格投影 · 红块=干涉部位 · 深色描边为最上层高亮）", 14, (60, 70, 85), True)
+        cv.text(30, 86, "真 3D 斜轴测实体图（浅蓝=A侧碰撞件本体 · 浅橙=B侧碰撞件本体 · 鲜红=真实重叠区域）", 14, (60, 70, 85), True)
 
         objs_by_label = {o.label: o for o in list(objs_a) + list(objs_b)}
         cam = Camera(az_deg=az_deg, el_deg=el_deg)
@@ -929,17 +1505,26 @@ def render_overview(path: str, name_a: str, name_b: str, objs_a, objs_b, verts_a
         _draw_3d_scene(cv, cam, objs_a, objs_b, verts_a, tris_a, verts_b, tris_b,
                        cols, max_render_tris=max_render_tris)
         cv.clear_clip()
-        _draw_axes_triad(cv, cam, ox=54, oy=1104, size=42)
+        _draw_axes_triad(cv, cam, ox=50, oy=1100, size=34)
 
-        # 图例（左下角）
-        cv.rect(110, 1064, 390, 1124, (248, 250, 252), (215, 222, 230), 1)
-        cv.rect(120, 1074, 136, 1088, (34, 124, 82))
-        cv.text(142, 1072, f"{name_a} PCB", 12, (40, 50, 60))
-        cv.rect(120, 1096, 136, 1110, (255, 255, 255), (88, 124, 162), 1)
-        cv.text(142, 1094, f"{name_b} PCB(透视)", 11, (40, 50, 60))
-        cv.rect(258, 1074, 274, 1088, (238, 45, 38))
-        cv.text(280, 1072, "碰撞器件/区", 12, (40, 50, 60))
-        cv.text(258, 1096, f"共 {report['meshInfo']['a']['triangles'] + report['meshInfo']['b']['triangles']} 面", 12, (90, 100, 115))
+        # 图例（左下角，蓝/橙本体 + 鲜红重叠区分离，按实测字宽排布防重叠）
+        cv.rect(116, 1048, 512, 1126, (248, 250, 252), (215, 222, 230), 1)
+        cv.rect(126, 1058, 142, 1072, A_COLLISION_BASE, (36, 92, 158), 1)
+        t1 = "A侧碰撞件"
+        cv.text(148, 1056, t1, 12, (40, 50, 60))
+        x2 = 148 + cv.text_width(t1, 12, False) + 18
+        cv.rect(x2, 1058, x2 + 16, 1072, B_COLLISION_BASE, (172, 104, 20), 1)
+        t2 = "B侧碰撞件"
+        cv.text(x2 + 22, 1056, t2, 12, (40, 50, 60))
+        x3 = x2 + 22 + cv.text_width(t2, 12, False) + 18
+        cv.rect(x3, 1058, x3 + 16, 1072, OVERLAP_RED, OVERLAP_DARK, 1)
+        cv.text(x3 + 22, 1056, "真实重叠区", 12, (160, 25, 25), True)
+        cv.rect(126, 1092, 142, 1106, (34, 124, 82))
+        t3 = f"{name_a} PCB"
+        cv.text(148, 1090, t3, 12, (40, 50, 60))
+        x4 = 148 + cv.text_width(t3, 12, False) + 18
+        cv.rect(x4, 1092, x4 + 16, 1106, (255, 255, 255), (88, 124, 162), 1)
+        cv.text(x4 + 22, 1090, f"{name_b} PCB(透视)", 11, (40, 50, 60))
 
         # 前 6 对碰撞引线 + 右侧白底红框标注卡
         top_cards = cols[:6]
@@ -1010,16 +1595,25 @@ def render_overview(path: str, name_a: str, name_b: str, objs_a, objs_b, verts_a
             wspan, dspan = c0["overlapSpanMm"]
             cxm = 0.5 * (c0["bboxMm"]["min"][0] + c0["bboxMm"]["max"][0])
             cym = 0.5 * (c0["bboxMm"]["min"][1] + c0["bboxMm"]["max"][1])
-            # 视野框：重叠区 + 周边上下文（约重叠跨度 2.2 倍，最小 10mm）
-            half_view = max(5.0, max(wspan, dspan) * 1.35)
-            plot_l, plot_t, plot_r, plot_b = px0 + 92, py0 + 86, px1 - 36, py1 - 96
-            span_x = span_y = 2.0 * half_view
-            sc = min((plot_r - plot_l) / span_x, (plot_b - plot_t) / span_y)
-            scx = 0.5 * (plot_l + plot_r)
-            scy = 0.5 * (plot_t + plot_b)
+            plot_l, plot_t, plot_r, plot_b = px0 + 104, py0 + 64, px1 - 24, py1 - 92
 
-            def xy2s(x, y):
-                return (scx + (x - cxm) * sc, scy - (y - cym) * sc)
+            # 参与绘制的 A、B 碰撞器件全部三角面 XY 顶点 + 重叠网格点，按实际 min/max 外扩 15% 留白
+            all_xy = []
+            for obj, verts, tris in ((oa, verts_a, tris_a), (ob, verts_b, tris_b)):
+                if obj is None:
+                    continue
+                for t in obj.tri_indices:
+                    b = 3 * t
+                    for k in (0, 1, 2):
+                        vi = 3 * tris[b + k]
+                        all_xy.append((verts[vi], verts[vi + 1]))
+            for fx, fy in (c0.get("footprintPointsMm") or []):
+                all_xy.append((fx, fy))
+            if not all_xy:
+                bx0 = c0["bboxMm"]
+                all_xy = [(bx0["min"][0], bx0["min"][1]), (bx0["max"][0], bx0["max"][1])]
+            xy2s, _view_info = fit_xy_view_transform(all_xy, (plot_l, plot_t, plot_r, plot_b), margin_ratio=0.15)
+            view_cx, view_cy, view_sc, view_bounds = _view_info
 
             # 裁剪绘制范围到 plot 子矩形（多边形裁剪到视野内避免画出面板外）
             def clip_poly_to_box(poly, bx0, by0, bx1, by1):
@@ -1062,19 +1656,13 @@ def render_overview(path: str, name_a: str, name_b: str, objs_a, objs_b, verts_a
                 return out
 
             def draw_xy_part(obj, verts, tris, fill_c, out_c, ow):
-                # 仅画 XY 包围盒与视野相交的三角面
-                vx0 = cxm - half_view * 1.4
-                vx1 = cxm + half_view * 1.4
-                vy0 = cym - half_view * 1.4
-                vy1 = cym + half_view * 1.4
+                # 全部三角面按 fit 后的全器件视野投影（所有顶点已在留白框内，不会裁掉斜件伸出角）
                 for t in obj.tri_indices:
                     b = 3 * t
                     i0, i1, i2 = 3 * tris[b], 3 * tris[b + 1], 3 * tris[b + 2]
                     x0, y0 = verts[i0], verts[i0 + 1]
                     x1, y1 = verts[i1], verts[i1 + 1]
                     x2, y2 = verts[i2], verts[i2 + 1]
-                    if max(x0, x1, x2) < vx0 or min(x0, x1, x2) > vx1 or max(y0, y1, y2) < vy0 or min(y0, y1, y2) > vy1:
-                        continue
                     poly = [xy2s(x0, y0), xy2s(x1, y1), xy2s(x2, y2)]
                     poly = clip_poly_to_box(poly, plot_l, plot_t, plot_r, plot_b)
                     if len(poly) >= 3:
@@ -1125,18 +1713,21 @@ def render_overview(path: str, name_a: str, name_b: str, objs_a, objs_b, verts_a
 
             cv.rect(plot_l, plot_t, plot_r, plot_b, None, (160, 170, 184), 1)
 
-            # 双向尺寸箭头：宽 W mm（下方）与 深 D mm（左方）
-            ovx0, ovy0 = xy2s(cxm - wspan / 2, cym - dspan / 2)
-            ovx1, ovy1 = xy2s(cxm + wspan / 2, cym + dspan / 2)
-            dim_y = min(plot_b + 22, max(ovy1 + 18, plot_b - 4))
+            # 双向尺寸箭头：紧挨鲜红重叠块标注宽 W 与深 D（不再拉在整个斜件视野边缘）
+            ovx0, ovy1 = xy2s(c0["bboxMm"]["min"][0], c0["bboxMm"]["min"][1])
+            ovx1, ovy0 = xy2s(c0["bboxMm"]["max"][0], c0["bboxMm"]["max"][1])
+            dim_y = max(plot_t + 24.0, min(plot_b - 24.0, max(ovy0, ovy1) + 22.0))
             _double_arrow(cv, ovx0, dim_y, ovx1, dim_y, (190, 30, 30), 2, 7)
-            cv.text((ovx0 + ovx1) / 2 - 44, dim_y + 6, f"宽 {wspan:.2f} mm", 13, (180, 25, 25), True)
+            cv.line([(ovx0, max(ovy0, ovy1) + 3), (ovx0, dim_y)], (215, 110, 110), 1)
+            cv.line([(ovx1, max(ovy0, ovy1) + 3), (ovx1, dim_y)], (215, 110, 110), 1)
+            cv.text((ovx0 + ovx1) / 2 - 34, dim_y + 5, f"宽 {wspan:.2f} mm", 12, (180, 25, 25), True)
 
-            dim_x = max(plot_l - 34, min(ovx0 - 18, plot_l + 6))
-            _double_arrow(cv, dim_x, ovy1, dim_x, ovy0, (190, 30, 30), 2, 7)
-            cv.text(px0 + 6, (ovy0 + ovy1) / 2 - 22, f"深", 13, (180, 25, 25), True)
-            cv.text(px0 + 6, (ovy0 + ovy1) / 2 - 4, f"{dspan:.2f}", 12, (180, 25, 25), True)
-            cv.text(px0 + 6, (ovy0 + ovy1) / 2 + 13, "mm", 11, (180, 25, 25))
+            dim_x = max(plot_l + 12.0, min(ovx0, ovx1) - 26.0)
+            _double_arrow(cv, dim_x, ovy0, dim_x, ovy1, (190, 30, 30), 2, 7)
+            mid_dy = 0.5 * (ovy0 + ovy1)
+            cv.text(px0 + 6, mid_dy - 24, "深", 12, (180, 25, 25), True)
+            cv.text(px0 + 6, mid_dy - 7, f"{dspan:.2f}", 12, (180, 25, 25), True)
+            cv.text(px0 + 6, mid_dy + 10, "mm", 11, (180, 25, 25))
 
             cv.text(px0 + 16, py1 - 50, f"重叠中心坐标 (x, y) = ({c0['centroidMm'][0]:.2f}, {c0['centroidMm'][1]:.2f}) mm（相对下板原点）", 13, (35, 45, 60), True)
             cv.rect(px0 + 16, py1 - 27, px0 + 30, py1 - 15, (166, 210, 244))
@@ -1173,58 +1764,66 @@ def render_overview(path: str, name_a: str, name_b: str, objs_a, objs_b, verts_a
             def z2y(z):
                 return py_bot - (z - zlo) / (zhi - zlo) * (py_bot - py_top)
 
-            axis_x = sx0 + 86
-            cv.line([(axis_x, py_top), (axis_x, py_bot)], (90, 100, 115), 1)
-            for k in range(5):
-                zz = zlo + (zhi - zlo) * k / 4.0
-                yy = z2y(zz)
-                cv.line([(axis_x - 4, yy), (axis_x, yy)], (90, 100, 115), 1)
-                cv.text(axis_x - 40, yy - 7, f"{zz:.1f}", 10, (100, 110, 125))
+            # 只画两条干净的基准水平虚线配独立行文字标签（彻底去掉左侧自动刻度数字，消除叠字）
+            lbl_a = f"下板顶面 Z={z_base:.2f}"
+            lbl_b = f"上板底面 Z=S={placement.gap_mm:.2f}"
+            fs_lbl = 12
+            wa = cv.text_width(lbl_a, fs_lbl, True)
+            wb = cv.text_width(lbl_b, fs_lbl, True)
+            axis_x = sx0 + 22 + max(wa, wb)
+            s_arrow_x = sx0 + 428
+            dash_right = s_arrow_x + 4
 
-            # 净距 S 双向箭头（左走廊）
-            s_arrow_x = sx0 + 124
-            _double_arrow(cv, s_arrow_x, z2y(z_b_bot), s_arrow_x, z2y(z_base), (30, 95, 160), 2, 7)
-            s_mid_y = 0.5 * (z2y(z_base) + z2y(z_b_bot))
-            cv.text(sx0 + 8, s_mid_y - 20, "净距 S", 11, (30, 95, 160), True)
-            cv.text(sx0 + 8, s_mid_y - 3, f"{placement.gap_mm:.2f}", 11, (30, 95, 160), True)
-
-            # 基板与两碰撞件 Z 区间条（A 蓝 / B 橙，中间交错处画交集红带）
-            a_lane_l, a_lane_r = sx0 + 168, sx0 + 268
-            b_lane_l, b_lane_r = sx0 + 298, sx0 + 398
-            ov_l, ov_r = sx0 + 238, sx0 + 328
-
-            # 基准线（画在走廊内，标签短两行不碰条）
-            for zz, l1, l2, colr, dy_txt in (
-                (z_base, "下板顶面", f"Z={z_base:.2f}", (25, 115, 68), -32),
-                (z_b_bot, "上板底面", f"Z={z_b_bot:.2f}", (50, 100, 155), 5),
-            ):
-                yy = z2y(zz)
+            def draw_h_dash(yy, colr):
                 xx = axis_x
-                while xx < sx0 + 406:
-                    cv.line([(xx, yy), (min(xx + 7, sx0 + 406), yy)], colr, 1)
+                while xx < dash_right:
+                    cv.line([(xx, yy), (min(xx + 7, dash_right), yy)], colr, 1)
                     xx += 13
-                cv.text(sx0 + 136, yy + dy_txt, l1, 10, colr, True)
-                cv.text(sx0 + 136, yy + dy_txt + 13, l2, 10, colr, True)
 
+            y_a, y_b = z2y(z_base), z2y(z_b_bot)
+            draw_h_dash(y_a, (40, 135, 82))
+            draw_h_dash(y_b, (60, 115, 175))
+
+            # 标签默认与虚线垂直居中，垂直间距不足时上下错开并用短横线指明对应线
+            ty_a, ty_b = y_a - 8.0, y_b - 8.0
+            if ty_a - ty_b < 26.0:
+                mid_t = 0.5 * (ty_a + ty_b)
+                ty_b = max(float(py_top), mid_t - 14.0)
+                ty_a = min(float(py_bot - 16), ty_b + 28.0)
+            for txt, w_t, yy, ty, colr in (
+                (lbl_a, wa, y_a, ty_a, (25, 115, 68)),
+                (lbl_b, wb, y_b, ty_b, (45, 100, 160)),
+            ):
+                cv.text(sx0 + 12, ty, txt, fs_lbl, colr, True)
+                tx_end = sx0 + 12 + w_t + 3
+                cv.line([(tx_end, ty + 7), (axis_x - 2, ty + 7), (axis_x + 4, yy)], colr, 1)
+
+            # 基板与两碰撞件 Z 区间条（画在虚线之上，A 浅蓝 / B 浅橙 / 重叠鲜红，与 3D 图一致）
+            a_lane_l, a_lane_r = sx0 + 188, sx0 + 268
+            b_lane_l, b_lane_r = sx0 + 298, sx0 + 378
+            ov_l, ov_r = sx0 + 238, sx0 + 328
             cv.rect(a_lane_l, z2y(z_base), a_lane_r, z2y(a_pcb_bot), (34, 124, 82), (20, 85, 55), 1)
             cv.rect(b_lane_l, z2y(b_pcb_top), b_lane_r, z2y(z_b_bot), (172, 196, 216), (110, 140, 170), 1)
             cv.text(a_lane_l - 4, z2y(a_pcb_bot) + 6, "下板基板", 11, (25, 100, 62), True)
-            cv.text(b_lane_l + 6, z2y(b_pcb_top) - 18, "上板基板", 11, (60, 100, 145), True)
+            cv.text(b_lane_l - 2, z2y(b_pcb_top) - 20, "上板基板", 11, (60, 100, 145), True)
 
-            # A 碰撞件从左侧延伸到重叠区右缘，B 碰撞件从重叠区左缘延伸到右侧
-            cv.rect(a_lane_l + 20, z2y(azr[1]), ov_r, z2y(azr[0]), (96, 160, 218), (40, 100, 160), 1)
-            cv.rect(ov_l, z2y(bzr[1]), b_lane_r - 20, z2y(bzr[0]), (246, 186, 112), (185, 120, 35), 1)
+            cv.rect(a_lane_l, z2y(azr[1]), ov_r, z2y(azr[0]), A_COLLISION_BASE, (36, 92, 158), 1)
+            cv.rect(ov_l, z2y(bzr[1]), b_lane_r, z2y(bzr[0]), B_COLLISION_BASE, (172, 104, 20), 1)
             r_top, r_bot = z2y(ozr[1]), z2y(ozr[0])
-            cv.rect(ov_l + 4, r_top, ov_r - 4, r_bot, (235, 28, 28), (140, 10, 10), 1)
+            cv.rect(ov_l + 4, r_top, ov_r - 4, r_bot, OVERLAP_RED, OVERLAP_DARK, 1)
 
-            # 右侧 Δh 双向箭头与独立标签区（不与任何色条重叠）
-            dh_x = sx0 + 428
-            _double_arrow(cv, dh_x, r_bot, dh_x, r_top, (210, 25, 25), 3, 8)
-            lbl_y = min(max(r_top - 8, py_top), py_bot - 66)
-            cv.text(dh_x + 8, lbl_y, "重叠 Δh", 13, (205, 25, 25), True)
-            cv.text(dh_x + 8, lbl_y + 20, f"{c0['maxPenetrationMm']:.2f} mm", 14, (205, 25, 25), True)
-            cv.text(dh_x + 8, lbl_y + 46, f"需加高", 12, (95, 60, 60))
-            cv.text(dh_x + 8, lbl_y + 64, f"{c0['clearanceDeficitMm']:.2f} mm", 13, (205, 25, 25), True)
+            # 右侧净距 S 与重叠 Δh 双向尺寸箭头（独立右走廊，标签互不重叠也不碰箭头）
+            _double_arrow(cv, s_arrow_x, z2y(z_b_bot), s_arrow_x, z2y(z_base), (200, 35, 35), 2, 7)
+            s_mid_y = 0.5 * (z2y(z_base) + z2y(z_b_bot))
+            s_top_txt = min(max(s_mid_y - 11.0, float(py_top)), float(py_bot - 36))
+            cv.text(s_arrow_x + 8, s_top_txt, "净距 S", 12, (190, 28, 28), True)
+            cv.text(s_arrow_x + 8, s_top_txt + 16, f"{placement.gap_mm:.2f} mm", 12, (190, 28, 28), True)
+
+            dh_x = sx0 + 516
+            _double_arrow(cv, dh_x, r_bot, dh_x, r_top, (205, 25, 25), 3, 8)
+            d_top_txt = min(max(0.5 * (r_top + r_bot) - 11.0, float(py_top)), float(py_bot - 36))
+            cv.text(dh_x + 8, d_top_txt, "重叠 Δh", 12, (205, 25, 25), True)
+            cv.text(dh_x + 8, d_top_txt + 16, f"{c0['maxPenetrationMm']:.2f} mm", 12, (205, 25, 25), True)
 
             cv.text(sx0 + 18, sy1 - 46,
                     f"A 碰撞件 Z∈[{azr[0]:.2f}, {azr[1]:.2f}]  |  B 碰撞件 Z∈[{bzr[0]:.2f}, {bzr[1]:.2f}]",
@@ -1317,32 +1916,35 @@ def render_closeup(path: str, idx: int, c: dict, objs_a, objs_b, verts_a, tris_a
                        [c], max_render_tris=max_render_tris, focus_box=focus_box, nearby_only=True)
         cv.clear_clip()
 
-        # 标记下板件与上板件各自位置小标签，避免两个红件分不清谁是谁
+        # 三色分离标注：蓝框引线指浅蓝 A 本体表面、橙框引线指浅橙 B 本体表面、小红框指鲜红重叠区（自动避开灰色参照圆柱）
         objs_by_label = {o.label: o for o in list(objs_a) + list(objs_b)}
         oa = objs_by_label.get(c["partA"])
         ob = objs_by_label.get(c["partB"])
-        tags = []
-        if oa is not None:
-            bb = oa.bbox_world
-            if oa.is_substrate:
-                p = cam.project(c["bboxMm"]["min"][0], c["bboxMm"]["min"][1], c["bboxMm"]["max"][2])
+        tags_layout = _layout_closeup_tags(cv, cam, c, oa, ob, objs_a, objs_b, verts_a, tris_a, verts_b, tris_b,
+                                           name_a, name_b)
+        for kind, box, txt, colr, anc in tags_layout:
+            lx = min(max(anc[0], box[0]), box[2])
+            ly = min(max(anc[1], box[1]), box[3])
+            cv.line([(lx, ly), (anc[0], anc[1])], colr, 2)
+        for kind, box, txt, colr, anc in tags_layout:
+            cv.rect(box[0], box[1], box[2], box[3], (255, 255, 255), colr, 2)
+            fsz = 13 if kind != "ov" else 12
+            while cv.text_width(txt, fsz, True) > (box[2] - box[0]) - 12 and fsz > 10:
+                fsz -= 1
+            cv.text(box[0] + 9, box[1] + (6 if kind != "ov" else 5), txt, fsz, colr, True)
+        for kind, box, txt, colr, anc in tags_layout:
+            if kind == "A":
+                cv.circle(anc[0], anc[1], 5, (16, 68, 168), (255, 255, 255), 2)
+            elif kind == "B":
+                cv.circle(anc[0], anc[1], 5, (186, 88, 8), (255, 255, 255), 2)
             else:
-                p = cam.project(0.5 * (bb[0] + bb[3]), 0.5 * (bb[1] + bb[4]), bb[5])
-            tags.append((p[0], p[1], f"{name_a}侧：{c['shortA']}", (35, 95, 175), (32, 88)))
-        if ob is not None:
-            bb = ob.bbox_world
-            p = cam.project(0.5 * (bb[0] + bb[3]), 0.5 * (bb[1] + bb[4]), bb[2])
-            tags.append((p[0], p[1], f"{name_b}侧：{c['shortB']}", (190, 105, 20), (32, 866)))
-        for tx, ty, txt, colr, (lx0, ly0) in tags:
-            cv.line([(tx, ty), (lx0 + 112, ly0 + 15)], colr, 2)
-            cv.rect(lx0, ly0, lx0 + 240, ly0 + 30, (255, 255, 255), colr, 2)
-            cv.text(lx0 + 8, ly0 + 5, txt, 13, colr, True)
+                cv.circle(anc[0], anc[1], 3, (150, 12, 12), (255, 220, 220), 1)
 
-        # 最深点大红圈锚点
+        # 最深点大红圈锚点（白色衬底外圈让红圈在鲜红块上也醒目）
         wx, wy, wz = c["worstPointMm"]
         px, py, _ = cam.project(wx, wy, wz)
-        cv.circle(px, py, 9, None, (180, 10, 10), 3)
-
+        cv.circle(px, py, 10, None, (255, 255, 255), 5)
+        cv.circle(px, py, 9, None, (200, 14, 14), 3)
         # 右侧说明卡
         X = 1066
         cv.text(X, 92, "怎么撞的 / 差几毫米", 20, (175, 25, 25), True)
@@ -1383,7 +1985,7 @@ def render_closeup(path: str, idx: int, c: dict, objs_a, objs_b, verts_a, tris_a
         cv.text(X, yy + 82, "注：基于 XY 包围盒估算方向，", 12, (105, 112, 125))
         cv.text(X, yy + 102, "挪位后请用 HTML/CLI 3D 复核。", 12, (105, 112, 125))
 
-        cv.text(30, 952, "浅灰/淡绿 = 周边器件与板体轮廓（提供位置参照）；鲜红 = 碰撞两器件及其交集区三角面；红圈 = 最大插入深度点", 13, (75, 85, 100))
+        cv.text(30, 952, "浅蓝 = A侧碰撞器件本体  浅橙 = B侧碰撞器件本体  鲜红 = 实测重叠区域  红圈 = 最大插入深度点", 13, (75, 85, 100), True)
         cv.save_png(path)
     finally:
         cv.close()
