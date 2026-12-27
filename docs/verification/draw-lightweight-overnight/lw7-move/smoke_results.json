@@ -1,0 +1,112 @@
+{
+  "boardwiseFile": "E:\\boardwise\\.tmp_wt\\lw7_move_netflag\\src\\boardwise\\__init__.py",
+  "cases": {
+    "case1": {
+      "ok": true,
+      "origPlanWiresRefusal": "the wire layout:seg:0 carries a non-group attachment on one of its reported points: netflag GND2 at (350, 350) on (350,350) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）",
+      "origKeepRefusal": "netflag layout:flag:0 ('GND2') sits at (350, 350) but the wire's far endpoint is (500, 350) — keep 只能保留在原 far endpoint；bend / T 上的附件重画后不在原处，不能算 keep",
+      "plainPointsAfter": [
+        [
+          220.0,
+          350.0
+        ],
+        [
+          350.0,
+          350.0
+        ],
+        [
+          500.0,
+          350.0
+        ]
+      ],
+      "altDeltaPointsAfter": [
+        [
+          180.0,
+          360.0
+        ],
+        [
+          350.0,
+          360.0
+        ],
+        [
+          350.0,
+          350.0
+        ],
+        [
+          500.0,
+          350.0
+        ]
+      ],
+      "ufPinPartitionEqual": true,
+      "pinNetBefore": {
+        "R2.2": "LOCAL:R1.1,R2.2",
+        "R1.1": "LOCAL:R1.1,R2.2",
+        "R3.1": "GND2",
+        "R1.2": "GND2",
+        "R3.2": "GND2",
+        "R2.1": "LOCAL:R2.1,R4.2",
+        "R4.2": "LOCAL:R2.1,R4.2",
+        "R4.1": "LOCAL:R4.1"
+      },
+      "pinNetAfter": {
+        "R2.2": "LOCAL:R1.1,R2.2",
+        "R1.1": "LOCAL:R1.1,R2.2",
+        "R3.1": "GND2",
+        "R1.2": "GND2",
+        "R3.2": "GND2",
+        "R2.1": "LOCAL:R2.1,R4.2",
+        "R4.2": "LOCAL:R2.1,R4.2",
+        "R4.1": "LOCAL:R4.1"
+      },
+      "postconditionPlainAllSatisfied": true,
+      "postconditionKeepAllSatisfied": true,
+      "droppedFlagCaughtByAfterProof": true,
+      "droppedFlagProblems": [
+        "the netflag layout:flag:0 ('GND2') the plan keeps or carries is not on the page — the attachment vanished"
+      ],
+      "layoutAfterMoveReviewOk": true,
+      "layoutAfterMoveKeepReviewOk": true,
+      "planLayoutMoveAfterProofOk": true
+    },
+    "case2": {
+      "netlabelRefused": "the wire layout:seg:0 carries a non-group attachment on one of its reported points: netlabel GND2 at (350, 350) on (350,350) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；netlabel / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）",
+      "partOriginRefused": "the wire layout:seg:0 carries a non-group attachment on one of its reported points: part U9 at (350, 350) on (350,350) — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；netlabel / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel 连读都不存在，SKILL 坑 9）",
+      "netMismatchRefused": "the wire layout:seg:0 (net 'VCC') carries netflag layout:flag:0 displaying net 'GND2' — 旗网名与导线网名不一致或为空，不猜电气归属",
+      "declaredBypassNoDecisionRefused": "no decision for 'layout:flag:0' — every attachment on a wire this move takes off has to be decided (keep / move-with-group); 缺决策就是让执行器替 agent 猜",
+      "declaredBypassWithKeepRefused": "wire layout:seg:0 declared route does not pass through the stationary netflag anchor (350, 350) — 声明路径绕开了原地保留的旗锚点，不画断旗线",
+      "ok": true
+    },
+    "case3": {
+      "ok": true,
+      "runs": [
+        [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            10.0,
+            0.0
+          ]
+        ],
+        [
+          [
+            20.0,
+            10.0
+          ],
+          [
+            30.0,
+            10.0
+          ]
+        ]
+      ],
+      "origPhantomTrue": true,
+      "newPhantomViaSegment": false,
+      "newPhantomViaRuns": false,
+      "realMid1": true,
+      "realMid2": true,
+      "sameWirePointsKept": true
+    }
+  },
+  "ok": true
+}

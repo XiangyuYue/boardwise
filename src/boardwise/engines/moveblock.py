@@ -34,9 +34,11 @@ Refusals, and they are all of this module's guesses removed:
 * a delta that is not a whole number of grid steps (a move off the grid leaves the
   pins off the grid, and no wire can join them to the old routing);
 * a part that is currently off the grid (its pose could not be re-checked);
-* a wire that ends on a group pin but is attached to a **label**, a **net flag** or
-  something this slice cannot name — only a wire ending on a pin is movable copper
-  (035's attachment rule, same reason);
+* a wire that ends on a group pin but is attached to a **label** or something this
+  slice cannot name — a **net flag** on a reported wire vertex is supported by
+  keeping the flag primitive in place and threading its fixed anchor into the
+  redrawn orthogonal route (or by explicit 700S ``keep`` / ``move-with-group``
+  attachment rows); labels and unknown primitives are still refused;
 * a wire that passes **through** a group pin mid-segment (a T): deleting it would
   take away whatever else it carries;
 * a target area that hits another primitive (029's `is_free` plus the geometry's
@@ -294,7 +296,7 @@ def attachment_preconditions(plan: Any, *, geometry: Any) -> list[str]:
                     f"{op.primitive_id} belongs to wire {item.parent_id!r} but the "
                     f"plan rows {op.wire_id!r} — the ATTR's parent is its identity"
                 )
-            if not _point_on_runs(item.at, segment.points):
+            if not _point_on_runs(item.at, segment):
                 problems.append(
                     f"{op.primitive_id} sits at {op.from_at!r}, which is not on the "
                     f"drawn run of {op.wire_id} — 文字已不在载体线上，keep 保不住"
@@ -410,12 +412,18 @@ def _internal_tee_points(
     is the 700AF sibling-vertex relation, judged elsewhere.
     """
     ends = tuple(point for _hit, point in wire.hits)
+    all_segments = list(patchpin.wire_segments(geometry))
+    own_segment = next(
+        (s for s in all_segments if s.primitive_id == wire.primitive_id), None,
+    )
     others = [
-        segment for segment in patchpin.wire_segments(geometry)
+        segment for segment in all_segments
         if segment.primitive_id != wire.primitive_id
         and segment.net and segment.net == wire.net
     ]
-    own_runs = list(zip(wire.points, wire.points[1:]))
+    # LW7-MOVE-NETFLAG: judge T membership on drawn sub-edges (``runs``), never
+    # on consecutive ``points`` pairs bridging two separate flat Line runs.
+    own_runs = own_segment.runs if own_segment is not None else ()
     out: list[tuple[float, float]] = []
     for point in wire.points:
         if any(patchpin.same_point(point, end) for end in ends):
@@ -430,7 +438,7 @@ def _internal_tee_points(
                     _runs_collinear_at(point, mine, (start, end))
                     for mine in touching
                 )
-                for start, end in zip(other.points, other.points[1:])
+                for start, end in other.runs
             ):
                 continue
             out.append(point)
@@ -567,7 +575,9 @@ def plan_attachments(
 
     * ``keep`` — a boundary wire (exactly one group pin) carrying exactly one
       known attachment at the wire's **far endpoint**, not on the pin, a bend or
-      a T. The attachment does not move and the redraw lands back on its anchor;
+      a T; a ``netflag`` (non-``wire-attr``) may also be kept at another reported
+      vertex of the wire (not on the moved pin and not at a junction), and the
+      redraw is routed through that fixed anchor. The attachment does not move;
     * ``move-with-group`` — a boundary **straight stub of exactly two reported
       points**, one end the unique group pin and the other the unique attachment,
       with nothing else on the leg. ``page_pins`` must cover every ordinary part
@@ -740,6 +750,7 @@ def plan_attachments(
             "多余/未知的决策不猜（附件不在移动范围内，或 id 根本不存在）"
         )
 
+    seg_by_id = {s.primitive_id: s for s in all_segments}
     ops: list[PlanAttachmentOp] = []
     for index, wire in sorted(expected, key=lambda pair: page[pair[0]].primitive_id):
         item = page[index]
@@ -766,7 +777,7 @@ def plan_attachments(
                 # far-end primitive. A keep only requires it to lie on the run
                 # the redraw will actually draw (the drawn-segment reading, not
                 # the reported point list and never a phantom diagonal).
-                if not _point_on_runs(item.at, points):
+                if not _point_on_runs(item.at, seg_by_id.get(wire.primitive_id, points)):
                     raise MoveRefused(
                         f"{where} sits at ({item.at[0]:g}, {item.at[1]:g}), which is "
                         f"not on the drawn run of {wire.primitive_id} — wire-attr keep "
@@ -777,6 +788,39 @@ def plan_attachments(
                     raise MoveRefused(
                         f"{where} sits at a junction with "
                         f"{', '.join(sorted(at_attachment))} — T 上不是单一载体，keep 保不住"
+                    )
+                ops.append(PlanAttachmentOp(
+                    primitive_id=item.primitive_id, wire_id=wire.primitive_id,
+                    kind=item.kind, net=item.net, action="keep",
+                    from_at=item.at, from_rotation=item.rotation, to_at=item.at,
+                    move_version=1,
+                ))
+                continue
+            if item.kind == "netflag":
+                # LW7-MOVE-NETFLAG: a netflag keep leaves the flag primitive
+                # untouched on the canvas (no delete / place_power, same id) and
+                # obliges plan_wires to thread this fixed anchor into the redraw.
+                # Unlike netlabel keep it need not be the far endpoint — any
+                # reported vertex other than the moved pin itself works because
+                # the redraw is guaranteed to pass through it.
+                if not any(patchpin.same_point(p, item.at) for p in points):
+                    raise MoveRefused(
+                        f"{where} sits at ({item.at[0]:g}, {item.at[1]:g}), which is "
+                        f"no reported point of {wire.primitive_id} — netflag keep "
+                        "只能保留在原线 reported point 上"
+                    )
+                if patchpin.same_point(item.at, pin_point):
+                    raise MoveRefused(
+                        f"{where} sits directly on {pin_name}.{pin_number} — 旗直接"
+                        "压在移动脚上时 keep 会把它留在旧脚位；直 stub 请用 "
+                        "move-with-group"
+                    )
+                at_attachment = _wires_at(geometry, item.at, wire.primitive_id)
+                if at_attachment:
+                    raise MoveRefused(
+                        f"{where} sits at a junction with "
+                        + ", ".join(sorted(at_attachment))
+                        + " — T 上的附件不是这条线独有的，keep 保留它会把两条线接在一起"
                     )
                 ops.append(PlanAttachmentOp(
                     primitive_id=item.primitive_id, wire_id=wire.primitive_id,
@@ -2086,6 +2130,152 @@ def _boundary_target_point(
     return target
 
 
+def _require_anchors_on_declared(
+    wire_id: str,
+    route: Sequence[tuple[float, float]],
+    anchors: Sequence[tuple[float, float]],
+) -> None:
+    """A declared redraw path must still carry every fixed flag anchor as a vertex."""
+    for anchor in anchors:
+        if not any(patchpin.same_point(point, anchor) for point in route):
+            raise MoveRefused(
+                f"wire {wire_id} declared route does not pass through the "
+                f"stationary netflag anchor ({anchor[0]:g}, {anchor[1]:g}) — "
+                "声明路径绕开了原地保留的旗锚点，不画断旗线"
+            )
+
+
+def _route_via_flags(
+    start: tuple[float, float],
+    target: tuple[float, float],
+    anchors: Sequence[tuple[float, float]],
+    net: str,
+    route_field: Any,
+    *,
+    wire_id: str,
+) -> tuple[tuple[float, float], ...]:
+    """Orthogonal redraw from ``start`` to ``target`` visiting every flag anchor.
+
+    Each anchor is a fixed point on the canvas (the netflag itself is neither
+    moved nor deleted/recreated). The returned polyline's consecutive pairs are
+    its real drawn runs and every anchor is an **explicit vertex** of that
+    polyline, so the host's redrawn wire reports that anchor point and both the
+    netlist union-find and the attachment postcondition can re-prove it. Any
+    unroutable leg or missed anchor is a named ``MoveRefused``.
+    """
+    wanted: list[tuple[float, float]] = []
+    for anchor in anchors:
+        point = (float(anchor[0]), float(anchor[1]))
+        if patchpin.same_point(point, start) or patchpin.same_point(point, target):
+            continue
+        if not any(patchpin.same_point(point, known) for known in wanted):
+            wanted.append(point)
+    if not wanted:
+        direct = addcomponent.wire_route(
+            start, target, avoid=route_field(net, start, target),
+        )
+        if direct is None:
+            raise MoveRefused(
+                f"wire {wire_id} has no clean orthogonal path from "
+                f"({start[0]:g}, {start[1]:g}) to ({target[0]:g}, {target[1]:g}) — 没有净通路就不画"
+            )
+        return tuple((float(x), float(y)) for x, y in direct)
+
+    def cleaned(
+        chunks: Iterable[Sequence[tuple[float, float]]],
+    ) -> tuple[tuple[float, float], ...]:
+        flat: list[tuple[float, float]] = []
+        for chunk in chunks:
+            for item in chunk:
+                point = (float(item[0]), float(item[1]))
+                if flat and patchpin.same_point(flat[-1], point):
+                    continue
+                flat.append(point)
+        out: list[tuple[float, float]] = []
+        for index, point in enumerate(flat):
+            if (
+                out and index < len(flat) - 1
+                and not any(patchpin.same_point(point, w) for w in wanted)
+            ):
+                prev = out[-1]
+                nxt = flat[index + 1]
+                if (
+                    (abs(prev[0] - point[0]) <= 1e-6 and abs(point[0] - nxt[0]) <= 1e-6)
+                    or (abs(prev[1] - point[1]) <= 1e-6 and abs(point[1] - nxt[1]) <= 1e-6)
+                ):
+                    continue
+            out.append(point)
+        return tuple(out)
+
+    def finish(
+        candidate: tuple[tuple[float, float], ...],
+    ) -> tuple[tuple[float, float], ...]:
+        for a, b in zip(candidate, candidate[1:]):
+            if abs(a[0] - b[0]) > 1e-6 and abs(a[1] - b[1]) > 1e-6:
+                raise MoveRefused(
+                    f"wire {wire_id} flag-threaded route contains a non-orthogonal "
+                    f"leg ({a[0]:g},{a[1]:g}) -> ({b[0]:g},{b[1]:g})"
+                )
+        _require_anchors_on_declared(wire_id, candidate, wanted)
+        return candidate
+
+    base = addcomponent.wire_route(
+        start, target, avoid=route_field(net, start, target, *wanted),
+    )
+    if base is not None:
+        augmented = list(base)
+        placed_all = True
+        for point in wanted:
+            if any(patchpin.same_point(item, point) for item in augmented):
+                continue
+            hit_index = next(
+                (
+                    index for index in range(len(augmented) - 1)
+                    if _on_stub(point, augmented[index], augmented[index + 1])
+                ),
+                None,
+            )
+            if hit_index is None:
+                placed_all = False
+                break
+            augmented.insert(hit_index + 1, point)
+        if placed_all:
+            return finish(cleaned([augmented]))
+
+    ordered = sorted(
+        wanted,
+        key=lambda p: (abs(p[0] - start[0]) + abs(p[1] - start[1]), p[0], p[1]),
+    )
+    legs: list[Sequence[tuple[float, float]]] = []
+    current = start
+    for destination in (*ordered, target):
+        if patchpin.same_point(current, destination):
+            continue
+        leg = addcomponent.wire_route(
+            current, destination,
+            avoid=route_field(net, current, destination, *wanted),
+        )
+        if leg is None:
+            raise MoveRefused(
+                f"the wire {wire_id} carrying a stationary netflag has no clean "
+                f"orthogonal path from ({current[0]:g}, {current[1]:g}) to its "
+                f"flag anchor ({destination[0]:g}, {destination[1]:g}) — "
+                "没有保住旗锚点的净通路就不画"
+            )
+        legs.append(leg)
+        current = destination
+    candidate = cleaned(legs)
+    if (
+        not candidate
+        or not patchpin.same_point(candidate[0], start)
+        or not patchpin.same_point(candidate[-1], target)
+    ):
+        raise MoveRefused(
+            f"the wire {wire_id} flag-threaded redraw does not span its endpoints"
+        )
+    return finish(candidate)
+
+
 def plan_wires(
     geometry: Any,
     group: Sequence[Part],
@@ -2106,13 +2296,16 @@ def plan_wires(
     Boundary (one end on a group pin) → redrawn orthogonally from the moved pin to
     the **original far point**. Anything else that touches a group pin — a T
     through the pin, more than one wire ending on the same pin — is a refusal that
-    names it (v1 does not guess, 037 §一). A label, a flag or another part's origin
-    sitting on **any** reported point of the wire is likewise a refusal: a redraw is
-    an orthogonal rebuild that would drop it (047), so it is refused before either
-    route is attempted.
+    names it (v1 does not guess, 037 §一). A label or another part's origin sitting on
+    **any** reported point of the wire is likewise a refusal: a redraw is an
+    orthogonal rebuild that would drop it (047), so it is refused before either route
+    is attempted. A **netflag** is the one exception (LW7): the flag primitive stays
+    on the page and its fixed anchor is threaded into the redrawn orthogonal route
+    as an explicit vertex (or a ``move-with-group`` op relocates it to the stub end).
 
-    700S1 adds the optional attachment path. **Without** ``attachment_ops`` this
-    function behaves exactly as 037 did, refusals included. **With** it, the
+    700S1 adds the optional attachment path. **Without** ``attachment_ops`` only
+    netflag-carrying wires gain that anchor-threaded protection; labels and other
+    stray primitives keep 037's refusal. **With** it, the
     supplied rows are not trusted: :func:`plan_attachments` re-derives the
     expected rows from the current geometry/group/pins and every supplied row
     must equal its re-derived one field by field, so a hand-made row cannot skip
@@ -2420,6 +2613,11 @@ def plan_wires(
         for branch, trunk in branch_deps.items()
     }
     strays = _far_points(geometry, exclude=group_ids | attachment_ids)
+    netflag_items = [item for item in attachments(geometry) if item.kind == "netflag"]
+    moving_flag_ids = {
+        item.primitive_id for item in (attachment_ops or ())
+        if item.action in ("move-with-group", "move-to")
+    }
     # There is deliberately **no** segment-based T test here. 035's
     # `wires_through_pin` asks whether a pin sits strictly inside one of a wire's
     # reported segments, and that reading is unsound on this host's point lists:
@@ -2465,22 +2663,50 @@ def plan_wires(
         # rebuild, not a replay, so nothing off the two legs survives. The group's
         # own primitives are already out of `strays`. Both branches redraw, so this
         # is judged here, before either route is attempted.
-        attached: list[tuple[str, tuple[float, float]]] = []
+        attached: list[tuple[str, str, tuple[float, float]]] = []
         for kind, what in strays:
             point = next((item for item in points if _at_point(what, item)), None)
             if point is not None:
-                attached.append((f"{kind} {what}", point))
-        if attached:
+                attached.append((kind, f"{kind} {what}", point))
+        non_flag_attached = [row for row in attached if row[0] != "netflag"]
+        if non_flag_attached:
             raise MoveRefused(
                 f"the wire {segment.primitive_id} carries a non-group attachment on "
                 "one of its reported points: "
                 + "; ".join(
-                    f"{what} on ({point[0]:g},{point[1]:g})" for what, point in attached
+                    f"{what} on ({point[0]:g},{point[1]:g})"
+                    for _kind, what, point in non_flag_attached
                 )
                 + " — 线点上的附着不会被重画保留（重画是正交重建，不是原路径回放）；"
-                "label / netflag / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel "
+                "netlabel / 认不出的图元 v1 一律拒绝（本机 sch_PrimitiveNetLabel "
                 "连读都不存在，SKILL 坑 9）"
             )
+        # LW7-MOVE-NETFLAG: netflags on this wire stay on the canvas (unless a
+        # move-with-group op moves them with the stub). Their fixed anchors must
+        # be explicit vertices of the redrawn polyline so copper contact and
+        # after-proof both re-find them. Flags directly on a group pin have no
+        # fixed leg of their own in v1 without an explicit move-with-group row.
+        stationary_flag_anchors: list[tuple[float, float]] = []
+        for item in netflag_items:
+            if item.primitive_id in moving_flag_ids:
+                continue
+            if not any(patchpin.same_point(p, item.at) for p in points):
+                continue
+            if not item.net or (segment.net and item.net != segment.net):
+                raise MoveRefused(
+                    f"the wire {segment.primitive_id} (net {segment.net!r}) carries "
+                    f"netflag {item.primitive_id} displaying net {item.net!r} — "
+                    "旗网名与导线网名不一致或为空，不猜电气归属"
+                )
+            if any(patchpin.same_point(item.at, hp) for _hit, hp in touched.hits):
+                raise MoveRefused(
+                    f"netflag {item.primitive_id} ({item.net!r}) at "
+                    f"({item.at[0]:g}, {item.at[1]:g}) sits directly on a group pin "
+                    "that is moving — 直压移动脚的旗请用 move-with-group 附件决策，不猜留点"
+                )
+            anchor_pt = (float(item.at[0]), float(item.at[1]))
+            if not any(patchpin.same_point(a, anchor_pt) for a in stationary_flag_anchors):
+                stationary_flag_anchors.append(anchor_pt)
         if len(distinct) == 2:
             if wire_routes is not None and segment.primitive_id in wire_routes:
                 raise MoveRefused(
@@ -2513,9 +2739,16 @@ def plan_wires(
             # replayed — but now against the page instead of blindly. The group's
             # own origins and both new pin points are excluded, so the search is
             # about the rest of the page: a body it slid onto, or a neighbour's.
-            route = addcomponent.wire_route(
-                start_a, start_b,
-                avoid=route_field(segment.net, start_a, start_b),
+            route = (
+                _route_via_flags(
+                    start_a, start_b, stationary_flag_anchors,
+                    segment.net, route_field, wire_id=segment.primitive_id,
+                )
+                if stationary_flag_anchors
+                else addcomponent.wire_route(
+                    start_a, start_b,
+                    avoid=route_field(segment.net, start_a, start_b),
+                )
             )
             if route is None:
                 raise MoveRefused(
@@ -2612,6 +2845,9 @@ def plan_wires(
             # the rotated pin and the original far endpoint (or keep anchor), or
             # exactly one of the two 700AF exemptions for that one end. The
             # strict pair above would refuse the exemption it just accepted.
+            _require_anchors_on_declared(
+                segment.primitive_id, declared, stationary_flag_anchors,
+            )
             route = declared
         elif wire_routes is not None and segment.primitive_id in wire_routes:
             if action_op is not None and action_op.action == "move-with-group":
@@ -2624,7 +2860,15 @@ def plan_wires(
                     f"({start_at[0]:g},{start_at[1]:g}) → ({target_point[0]:g},{target_point[1]:g}) "
                     "is not axis-aligned"
                 )
+            _require_anchors_on_declared(
+                segment.primitive_id, (start_at, target_point), stationary_flag_anchors,
+            )
             route = (start_at, target_point)
+        elif stationary_flag_anchors:
+            route = _route_via_flags(
+                start_at, target_point, stationary_flag_anchors,
+                segment.net, route_field, wire_id=segment.primitive_id,
+            )
         else:
             route = addcomponent.wire_route(
                 start_at, target_point,
@@ -2893,7 +3137,7 @@ def wire_attr_replacements(
         if abs(item.rotation - float(op.from_rotation)) > 1e-6:
             continue
         segment = redrawn.get(item.parent_id)
-        if segment is None or not _point_on_runs(item.at, segment.points):
+        if segment is None or not _point_on_runs(item.at, segment):
             continue
         out.append(item)
     return out
@@ -3319,10 +3563,35 @@ def _layout_index_map(
     return out
 
 
-def _point_on_runs(point: tuple[float, float], points: Sequence[tuple[float, float]]) -> bool:
-    """Does this point lie on one of the polyline's drawn runs (ends included)?"""
-    for index in range(len(points) - 1):
-        if _on_stub(point, points[index], points[index + 1]):
+def _point_on_runs(
+    point: tuple[float, float],
+    source: Any,
+) -> bool:
+    """Does this point lie on a drawn straight run (ends included)?
+
+    ``source`` may be a ``patchpin.WireSegment`` (its ``.runs`` drawn sub-edges
+    are used — never the between-run phantom diagonals a flat ``Line`` point
+    list creates under consecutive pairing), an explicit sequence of
+    ``(start, end)`` runs (such as ``segment.runs``), or a polyline's ordered
+    point sequence (``LayoutSegment.points`` / declared ``points_after``),
+    whose drawn edges are consecutive pairs.
+    """
+    if isinstance(source, patchpin.WireSegment):
+        runs = source.runs
+    else:
+        items = list(source or ())
+        if not items:
+            return False
+        first = items[0]
+        if (
+            isinstance(first, (list, tuple)) and len(first) == 2
+            and isinstance(first[0], (list, tuple))
+        ):
+            runs = items
+        else:
+            runs = zip(items, items[1:])
+    for start, end in runs:
+        if _on_stub(point, start, end):
             return True
     return False
 
@@ -3904,14 +4173,28 @@ def layout_after_move(
                     "受影响线附件必须全覆盖，不能把标签留在旧几何上"
                 )
         for index, symbol in enumerate(before.power_symbols):
-            if index not in used_flags and _point_on_runs(
+            if index in used_flags or not _point_on_runs(
                 (symbol.x, symbol.y), segment.points
             ):
-                raise MoveRefused(
-                    f"powerSymbols[{index}] ({symbol.net!r}) sits on affected wire "
-                    f"{primitive_id!r} but no attachment op accounts for it — "
-                    "受影响线附件必须全覆盖，不能把旗标留在旧几何上"
+                continue
+            # LW7-MOVE-NETFLAG: a stationary flag is not left behind when the
+            # projected after copper still runs through its anchor on the same
+            # net (plan_wires threads that anchor into points_after). The
+            # independent review_move_after netlist proof still runs after this.
+            point = (float(symbol.x), float(symbol.y))
+            still_carried = any(
+                seg.net and seg.net == symbol.net and _point_on_runs(
+                    point, list(wire_points[idx] if idx in wire_points else seg.points),
                 )
+                for idx, seg in enumerate(before.segments)
+            )
+            if still_carried:
+                continue
+            raise MoveRefused(
+                f"powerSymbols[{index}] ({symbol.net!r}) sits on affected wire "
+                f"{primitive_id!r} but no attachment op accounts for it — "
+                "受影响线附件必须全覆盖，不能把旗标留在旧几何上"
+            )
 
     after = copy.deepcopy(before)
     after.route = ROUTE_AGENT_ADJUSTED
