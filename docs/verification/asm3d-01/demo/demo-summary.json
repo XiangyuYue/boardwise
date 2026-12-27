@@ -1,0 +1,133 @@
+{
+  "verdict": "collision",
+  "interferenceCount": 3,
+  "collisions": [
+    {
+      "pair": "CN7 ↔ Q10",
+      "maxPenetrationMm": 1.1,
+      "clearanceDeficitMm": 1.1,
+      "requiredGapMm": 6.1,
+      "overlapSpanMm": [
+        5.0,
+        4.902
+      ],
+      "overlapAreaMm2": 19.512,
+      "centroidMm": [
+        10.2075,
+        34.3902,
+        3.71
+      ]
+    },
+    {
+      "pair": "U10 ↔ U16",
+      "maxPenetrationMm": 0.8,
+      "clearanceDeficitMm": 0.8,
+      "requiredGapMm": 5.8,
+      "overlapSpanMm": [
+        8.0,
+        8.0
+      ],
+      "overlapAreaMm2": 64.0,
+      "centroidMm": [
+        -14.0,
+        -20.0,
+        2.8
+      ]
+    },
+    {
+      "pair": "MCU控制板基板 ↔ P12",
+      "maxPenetrationMm": 0.65,
+      "clearanceDeficitMm": 0.65,
+      "requiredGapMm": 5.65,
+      "overlapSpanMm": [
+        2.2,
+        2.2
+      ],
+      "overlapAreaMm2": 4.84,
+      "centroidMm": [
+        24.0,
+        -12.0,
+        -0.325
+      ]
+    }
+  ],
+  "excludedPairs": [
+    {
+      "partA": "CN2",
+      "partB": "CN2",
+      "shortA": "CN2",
+      "shortB": "CN2",
+      "reason": "用户指定 --self-mate CN2（配合座自配对豁免）",
+      "maxPenetrationMm": 3.0,
+      "kind": "collision"
+    }
+  ],
+  "meshInfo": {
+    "aTris": 636,
+    "aShells": 8,
+    "bTris": 780,
+    "bShells": 9
+  },
+  "timings": {
+    "parseSeconds": 0.0031,
+    "detectSeconds": 0.0592,
+    "renderExportSeconds": 3.0655,
+    "totalSeconds": 3.1326
+  },
+  "sTable": [
+    [
+      2.2,
+      9
+    ],
+    [
+      2.788,
+      8
+    ],
+    [
+      3.375,
+      6
+    ],
+    [
+      3.962,
+      5
+    ],
+    [
+      4.55,
+      4
+    ],
+    [
+      5.0,
+      3
+    ],
+    [
+      5.137,
+      3
+    ],
+    [
+      5.725,
+      2
+    ],
+    [
+      6.312,
+      0
+    ],
+    [
+      6.9,
+      0
+    ]
+  ],
+  "files": {
+    "json": "E:\\boardwise\\.tmp_wt\\asm3d-01\\docs\\verification\\asm3d-01\\demo\\out\\assembly-interference.json",
+    "markdown": "E:\\boardwise\\.tmp_wt\\asm3d-01\\docs\\verification\\asm3d-01\\demo\\out\\assembly-interference.md",
+    "overviewPng": "E:\\boardwise\\.tmp_wt\\asm3d-01\\docs\\verification\\asm3d-01\\demo\\out\\assembly-3d-interference.png",
+    "closeupPngs": [
+      "E:\\boardwise\\.tmp_wt\\asm3d-01\\docs\\verification\\asm3d-01\\demo\\out\\overlap-CN7-vs-Q10.png",
+      "E:\\boardwise\\.tmp_wt\\asm3d-01\\docs\\verification\\asm3d-01\\demo\\out\\overlap-U10-vs-U16.png",
+      "E:\\boardwise\\.tmp_wt\\asm3d-01\\docs\\verification\\asm3d-01\\demo\\out\\overlap-MCU控制板基板-vs-P12.png"
+    ],
+    "obj": "E:\\boardwise\\.tmp_wt\\asm3d-01\\docs\\verification\\asm3d-01\\demo\\out\\assembly.obj",
+    "mtl": "E:\\boardwise\\.tmp_wt\\asm3d-01\\docs\\verification\\asm3d-01\\demo\\out\\assembly.mtl",
+    "glb": "E:\\boardwise\\.tmp_wt\\asm3d-01\\docs\\verification\\asm3d-01\\demo\\out\\assembly.glb",
+    "html": "E:\\boardwise\\.tmp_wt\\asm3d-01\\docs\\verification\\asm3d-01\\demo\\out\\assembly-viewer.html"
+  }
+}

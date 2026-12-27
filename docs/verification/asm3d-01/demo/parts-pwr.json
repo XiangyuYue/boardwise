@@ -1,0 +1,58 @@
+[
+  {
+    "designator": "CN2",
+    "x_mm": 0.0,
+    "y_mm": 0.0,
+    "rotation_deg": 0,
+    "side": "bottom"
+  },
+  {
+    "designator": "Q10",
+    "x_mm": 9.9943,
+    "y_mm": 33.884,
+    "rotation_deg": 0,
+    "side": "bottom"
+  },
+  {
+    "designator": "U16",
+    "x_mm": -14.0,
+    "y_mm": -20.0,
+    "rotation_deg": 0,
+    "side": "bottom"
+  },
+  {
+    "designator": "L8",
+    "x_mm": -22.0,
+    "y_mm": 12.0,
+    "rotation_deg": 0,
+    "side": "bottom"
+  },
+  {
+    "designator": "P12",
+    "x_mm": 24.0,
+    "y_mm": -12.0,
+    "rotation_deg": 0,
+    "side": "bottom"
+  },
+  {
+    "designator": "L3",
+    "x_mm": -16.0,
+    "y_mm": 18.0,
+    "rotation_deg": 0,
+    "side": "top"
+  },
+  {
+    "designator": "Q1",
+    "x_mm": 18.0,
+    "y_mm": -18.0,
+    "rotation_deg": 0,
+    "side": "top"
+  },
+  {
+    "designator": "C5",
+    "x_mm": 20.0,
+    "y_mm": 16.0,
+    "rotation_deg": 0,
+    "side": "top"
+  }
+]

@@ -1,0 +1,63 @@
+{
+  "ok": true,
+  "task_id": "asm3d-01",
+  "worktree": "E:\\boardwise\\.tmp_wt\\asm3d-01",
+  "branch": "task/asm3d-01",
+  "base_sha": "a98200a096ef69c9137aedc34d3f302f4ebc1cad",
+  "head_sha": "b4ce94ab0115b338569c1310453ce4003500dbf3",
+  "commits": [
+    {
+      "sha": "8c512736f9bc20960259fd7aa7b2b0e4a65e08ee",
+      "subject": "feat(assembly3d): add pure-stdlib cross-board 3D assembly interference package"
+    },
+    {
+      "sha": "409d0bc5943605fdce74a816d96e842aef37da12",
+      "subject": "test(assembly3d): add core contract and CLI subprocess tests"
+    },
+    {
+      "sha": "b4ce94ab0115b338569c1310453ce4003500dbf3",
+      "subject": "docs(assembly3d): add demo models, 3D report artifacts and mutation evidence"
+    }
+  ],
+  "changed_files": [
+    "docs/assembly3d.md",
+    "docs/verification/asm3d-01/README.md",
+    "docs/verification/asm3d-01/demo/MCU控制板.obj",
+    "docs/verification/asm3d-01/demo/MCU控制板_3D.zip",
+    "docs/verification/asm3d-01/demo/demo-run.log",
+    "docs/verification/asm3d-01/demo/demo-summary.json",
+    "docs/verification/asm3d-01/demo/demo_colors.mtl",
+    "docs/verification/asm3d-01/demo/out/assembly-3d-interference.png",
+    "docs/verification/asm3d-01/demo/out/assembly-interference.json",
+    "docs/verification/asm3d-01/demo/out/assembly-interference.md",
+    "docs/verification/asm3d-01/demo/out/assembly-viewer.html",
+    "docs/verification/asm3d-01/demo/out/assembly.glb",
+    "docs/verification/asm3d-01/demo/out/assembly.mtl",
+    "docs/verification/asm3d-01/demo/out/assembly.obj",
+    "docs/verification/asm3d-01/demo/out/overlap-C21-vs-功率板_PCB基板.png",
+    "docs/verification/asm3d-01/demo/out/overlap-CN7-vs-Q10.png",
+    "docs/verification/asm3d-01/demo/out/overlap-MCU控制板_PCB基板-vs-P12.png",
+    "docs/verification/asm3d-01/demo/out/overlap-MCU控制板基板-vs-P12.png",
+    "docs/verification/asm3d-01/demo/out/overlap-U10-vs-U16.png",
+    "docs/verification/asm3d-01/demo/parts-mcu.json",
+    "docs/verification/asm3d-01/demo/parts-pwr.json",
+    "docs/verification/asm3d-01/demo/功率板.obj",
+    "docs/verification/asm3d-01/demo/功率板_3D.zip",
+    "docs/verification/asm3d-01/make_demo.py",
+    "docs/verification/asm3d-01/mutation-check.md",
+    "docs/verification/asm3d-01/test-run.log",
+    "src/boardwise/assembly3d/__init__.py",
+    "src/boardwise/assembly3d/__main__.py",
+    "src/boardwise/assembly3d/assemble.py",
+    "src/boardwise/assembly3d/cli.py",
+    "src/boardwise/assembly3d/detect.py",
+    "src/boardwise/assembly3d/export3d.py",
+    "src/boardwise/assembly3d/objio.py",
+    "src/boardwise/assembly3d/render3d.py",
+    "tests/test_assembly3d_cli.py",
+    "tests/test_assembly3d_core.py"
+  ],
+  "dirty_tracked": [],
+  "untracked": [],
+  "violations": []
+}
