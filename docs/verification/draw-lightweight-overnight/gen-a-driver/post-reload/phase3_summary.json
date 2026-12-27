@@ -1,0 +1,55 @@
+{
+  "ok": true,
+  "page": "7acf64ee099f1f79",
+  "captureGateExit": 0,
+  "captureGateOk": true,
+  "lintCountsOfflineFull": {
+    "ERROR": 1,
+    "WARN": 0,
+    "INFO": 0
+  },
+  "lintSkippedOfflineFull": [],
+  "lintErrorFindingsCount": 1,
+  "lintErrorFindingsSample": [
+    {
+      "predicate": "L12-two-pin-same-net",
+      "severity": "ERROR",
+      "message": "netlist: J24 puts pins 3 and 4 both on net GND — its pins are all the passive numeric shape, so two ends on one net is still a part shorted to itself",
+      "x": 0.0,
+      "y": 0.0,
+      "objects": [
+        "J24",
+        "GND"
+      ]
+    }
+  ],
+  "liveLint": {
+    "rc": 0,
+    "jsonExists": true,
+    "stdoutTail": "measured body boxes covered this page's 16 part(s) (measured 0 of 16) — L11-part-overlap did NOT run, so an empty overlap family is not a pass\r\ndraw lint: these predicates did NOT run or did not run over the whole page — L12-two-pin-same-net, L12-ground-supply-pin-short, L12-ground-flag-absent-from-netlist, L11-part-overlap; an empty family is not a pass, so this page is NOT called clean\r\n  report: E:\\boardwise\\.tmp_a_side\\lightweight_overnight\\gen_runs\\genA_driver\\r2\\post_final\\live_lint.json\r\n",
+    "stderrTail": "",
+    "counts": {
+      "ERROR": 0,
+      "WARN": 0,
+      "INFO": 0
+    },
+    "skipped": [
+      "L12-two-pin-same-net",
+      "L12-ground-supply-pin-short",
+      "L12-ground-flag-absent-from-netlist",
+      "L11-part-overlap"
+    ]
+  },
+  "pinPartitionOk": true,
+  "pinPartitionMainPassed": true,
+  "pinPartitionNegCaught": true,
+  "pinPartitionCheckedPins": 35,
+  "pinPartitionProblemsSample": {
+    "peer": [],
+    "flagName": []
+  },
+  "changedReferenceEsch2Files": [],
+  "lcedaProcessCountAndMainAlive": "0\nFalse",
+  "nativePng": "E:\\boardwise\\.tmp_a_side\\lightweight_overnight\\gen_runs\\genA_driver\\r2\\post_final\\gate\\native.png",
+  "nativePngExists": true
+}

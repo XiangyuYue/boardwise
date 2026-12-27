@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "page": "072a1cea56fabed5",
+  "captureGateExit": 0,
+  "captureGateOk": true,
+  "lintCountsOfflineFull": {
+    "ERROR": 0,
+    "WARN": 0,
+    "INFO": 0
+  },
+  "lintSkippedOfflineFull": [],
+  "lintErrorFindingsCount": 0,
+  "lintErrorFindingsSample": [],
+  "liveLint": {
+    "rc": 0,
+    "jsonExists": true,
+    "stdoutTail": "easured body boxes covered this page's 11 part(s) (measured 0 of 11) — L11-part-overlap did NOT run, so an empty overlap family is not a pass\r\ndraw lint: these predicates did NOT run or did not run over the whole page — L12-two-pin-same-net, L12-ground-supply-pin-short, L12-ground-flag-absent-from-netlist, L11-part-overlap; an empty family is not a pass, so this page is NOT called clean\r\n  report: E:\\boardwise\\.tmp_a_side\\lightweight_overnight\\gen_runs\\genB_emitter\\r3\\post_final\\live_lint.json\r\n",
+    "stderrTail": "",
+    "counts": {
+      "ERROR": 0,
+      "WARN": 0,
+      "INFO": 0
+    },
+    "skipped": [
+      "L12-two-pin-same-net",
+      "L12-ground-supply-pin-short",
+      "L12-ground-flag-absent-from-netlist",
+      "L11-part-overlap"
+    ]
+  },
+  "pinPartitionOk": true,
+  "pinPartitionMainPassed": true,
+  "pinPartitionNegCaught": true,
+  "pinPartitionCheckedPins": 22,
+  "pinPartitionProblemsSample": {
+    "peer": [],
+    "flagName": []
+  },
+  "changedReferenceEsch2Files": [],
+  "lcedaProcessCountAndMainAlive": "0\nFalse",
+  "nativePng": "E:\\boardwise\\.tmp_a_side\\lightweight_overnight\\gen_runs\\genB_emitter\\r3\\post_final\\gate\\native.png",
+  "nativePngExists": true
+}
