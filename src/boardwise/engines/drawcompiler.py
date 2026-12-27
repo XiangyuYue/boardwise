@@ -2248,6 +2248,11 @@ def _compile_once(  # noqa: A001 - the core of the 053 sec.4 compile entry
         result.failures = missing
         return result
 
+    member_pins = _member_pin_failures(circuit_spec, book, spec_path=spec_path)
+    if member_pins:
+        result.failures = member_pins
+        return result
+
     # 4. semantics: roles and relations -> ranks and lanes.
     prepare = _prepare(
         circuit_spec, presentation_spec, binding, book, budget, intent=intent,
@@ -3329,6 +3334,122 @@ def _sibling_library_hint(spec_path: str | None) -> str:
         f"beside {text} (same directory, named after the spec) — and pass that "
         "file instead; a wrong pairing is not a missing profile. "
     )
+
+
+def _canonical_member_pad(
+    circuit_spec: CircuitSpec,
+    book: Mapping[str, SymbolProfile],
+    member: str,
+) -> tuple[str | None, SymbolProfile | None, SymbolPin | None]:
+    """Resolve a REF.PIN spec token to (canonical key, profile, SymbolPin)."""
+    part_id, _, token = member.partition(".")
+    part = circuit_spec.part(part_id)
+    profile = book.get(part.symbol_ref) if part is not None else None
+    pin = _pin_of_token(profile, token) if profile is not None else None
+    if pin is None:
+        return None, profile, None
+    return f"{part_id}.{pin.number or pin.name}", profile, pin
+
+
+def _canonical_nc_keys(
+    circuit_spec: CircuitSpec, book: Mapping[str, SymbolProfile]
+) -> set[str]:
+    keys: set[str] = set()
+    for item in circuit_spec.nc:
+        key, _profile, _pin = _canonical_member_pad(circuit_spec, book, item.pin)
+        keys.add(key if key is not None else item.pin)
+    return keys
+
+
+def _member_pin_failures(
+    circuit_spec: CircuitSpec,
+    book: Mapping[str, SymbolProfile],
+    spec_path: str | None = None,
+) -> list[GrammarFailure]:
+    """Declared non-NC net members naming a pin the symbol profile does not carry.
+
+    Pure electrical membership fact (053 sec.2 / sec.4 facts-missing), not a
+    style or readability rule: a member REF.PIN with no matching pin in the
+    symbol's profile pin table cannot have a tip, and a partition check over the
+    drawing's present pins alone would silently drop it. Resolve tokens with the
+    one number-then-name ruler so name-spelled pads (D1.A) stay valid.
+    """
+    nc_keys = _canonical_nc_keys(circuit_spec, book)
+    missing: list[str] = []
+    net_ids: list[str] = []
+    for spec_net in circuit_spec.nets:
+        for member in spec_net.members:
+            key, profile, pin = _canonical_member_pad(circuit_spec, book, member)
+            if profile is None or not profile.pins:
+                continue  # _library_failures already refused missing profiles
+            if key is not None and key in nc_keys:
+                continue
+            if pin is None:
+                missing.append(member)
+                net_ids.append(spec_net.id)
+    if not missing:
+        return []
+    more = f", ... (+{len(missing) - 8} more)" if len(missing) > 8 else ""
+    shown = ", ".join(missing[:8]) + more
+    named_nets = ", ".join(repr(n) for n in sorted(set(net_ids))[:4])
+    return [GrammarFailure(
+        category=FAILURE_FACTS_MISSING,
+        subject=missing[0],
+        detail=(
+            f"circuit net member(s) {shown} on net(s) {named_nets} name a pin "
+            f"the symbol profile does not carry - the profile pin table has no "
+            f"pin for {missing[0]}, so no drawing of this circuit can connect "
+            f"that declared pin and omitting it would change the netlist"
+        ),
+        action=(
+            _sibling_library_hint(spec_path)
+            + f"fix circuit.nets[].members so every non-NC member names a pin "
+            f"present in the symbol's profile pin table (correct or remove "
+            f"{missing[0]}), or list the pad in circuit.nc[] if it is genuinely "
+            "unconnected - never silently drop a declared net member"
+        ),
+    )]
+
+
+def _member_partition_gate_violations(
+    plan: LayoutPlan,
+    circuit_spec: CircuitSpec,
+    book: Mapping[str, SymbolProfile],
+) -> list[readability.HardViolation]:
+    """Declared non-NC members missing from a candidate's derived net partition.
+
+    readability's netlist-partition-mismatch iterates net.pin_points (pins the
+    drawing actually has), so a candidate that dropped a declared pin would
+    otherwise pass partition equivalence on the remaining pins only. A pin of a
+    placed part that has a profile pin must have its tip in
+    derive_netlist(plan, book).pin_points; parts the plan never placed are out
+    of scope (same rule as 538A). Reported as KIND_NETLIST_PARTITION so the
+    existing 5-hard-kind gate refuses the incomplete candidate without widening
+    GATE_HARD_KINDS or touching soft readability items.
+    """
+    if not circuit_spec.nets:
+        return []
+    placed_ids = {item.part_id for item in plan.parts}
+    nc_keys = _canonical_nc_keys(circuit_spec, book)
+    nl = derive_netlist(plan, book)
+    out: list[readability.HardViolation] = []
+    for spec_net in circuit_spec.nets:
+        for member in spec_net.members:
+            part_id = member.partition(".")[0]
+            if part_id not in placed_ids:
+                continue
+            key, profile, pin = _canonical_member_pad(circuit_spec, book, member)
+            if key is None or key in nc_keys or profile is None:
+                continue
+            if key not in nl.pin_points:
+                out.append(readability.HardViolation(
+                    readability.KIND_NETLIST_PARTITION,
+                    (f"circuitSpec.nets[{spec_net.id}]", f"pins[{member}]"),
+                    f"{member} is declared on net {spec_net.id!r} but has no pin "
+                    f"in the candidate's net partition (expected tip key {key!r}) "
+                    "- the candidate silently dropped a declared non-NC member",
+                ))
+    return out
 
 
 def _library_failures(
@@ -21801,8 +21922,11 @@ def _try_island_variants(
 ) -> None:
     """The whole page as **one** drawing: every island laid out, then packed (520m).
 
-    Try the ordinary island page once. The flyback feedback re-enumeration pass,
-    its non-hard gate override and the style soft-floor refusal are removed.
+    Try the ordinary island page first; a flyback page refused on a hard
+    error-amplifier 'wire-through-body' or 'netlist-partition-mismatch'
+    conflict may spend at most one spare candidate slot on one measured
+    flyback_feedback_block pose (non-recursive). The non-hard gate override
+    and the style soft-floor refusal remain removed.
 
     The gate comes second for the same reason it does everywhere: the readability
     checker is independent of this module (:func:`check_grammar` re-binds the
@@ -22029,9 +22153,16 @@ def _try_island_variants(
     # "zero violations, always" — see :func:`island_gate_violations`.  What is left
     # in `refusing` is what the page is refused for; what is left in `tolerated` is
     # what it is **delivered with** and named for, one line each (below).
-    refusing, tolerated = island_gate_violations(checked.hard_violations)
+    refusing, tolerated = island_gate_violations(
+        list(checked.hard_violations)
+        + _member_partition_gate_violations(plan, circuit_spec, book)
+    )
     if refusing:
-        reason = f"the independent readability checker refused {len(refusing)} hard violation(s)"
+        first = refusing[0]
+        reason = (
+            f"the independent readability checker refused {len(refusing)} hard violation(s): "
+            f"first [{first.kind}] {' + '.join(first.objects)}"
+        )
         detail = (
             "the island page was refused by the readability checker: "
             + "; ".join(item.render() for item in refusing[:3])
@@ -22051,6 +22182,47 @@ def _try_island_variants(
                 ),
             ),
         ))
+        # Bounded hard-conflict retry only (never style/soft_floor, never a
+        # non-hard override): at most one extra island_page pass with a measured
+        # flyback feedback block, and the retry itself cannot recurse.
+        count = len(result.ranked) + len(result.rejected)
+        if (
+            feedback is None
+            and allow_feedback
+            and count < budget.max_candidates
+            and presentation_spec.grammar_ref == "flyback"
+            and any(
+                v.kind in (
+                    readability.KIND_WIRE_THROUGH_BODY,
+                    readability.KIND_NETLIST_PARTITION,
+                )
+                and (
+                    v.kind == readability.KIND_NETLIST_PARTITION
+                    or any(
+                        f"parts[{amp}]" in v.objects
+                        for amp in ctx.binding.parts_of("error-amp")
+                    )
+                )
+                for v in refusing
+            )
+        ):
+            _time_budget_gate(ctx, "flyback feedback", count, count + 1)
+            try:
+                block = island_layout.flyback_feedback_block(
+                    circuit_spec, presentation_spec, book, ctx.binding,
+                    island_layout.IslandBudget(
+                        gnd_flag=budget.gnd_flag,
+                        power_flag_prefix=budget.power_flag_prefix,
+                    ),
+                )
+            except island_layout.IslandAttachmentError as exc:
+                result.notes.append(f"flyback feedback placement unavailable: {exc}")
+                return
+            if block is not None:
+                _try_island_variants(
+                    ctx, result, seen, circuit_spec, presentation_spec, book,
+                    budget, intent, allow_feedback=False, feedback=block,
+                )
         return
 
     tolerance_lines = island_gate_tolerance_notes(tolerated)
@@ -26942,8 +27114,11 @@ def _build_one_variant(
     # _text_label_repair_boxes rebuild ladder are removed so straight wires are
     # not bent to dodge model text boxes. One readability.check only; refusal is
     # limited to GATE_HARD_KINDS and everything else is tolerated in notes.
-    if checked.hard_violations:
-        refusing, tolerated = single_module_gate_violations(checked.hard_violations)
+    gate_findings = list(checked.hard_violations) + _member_partition_gate_violations(
+        plan, ctx.circuit, ctx.book,
+    )
+    if gate_findings:
+        refusing, tolerated = single_module_gate_violations(gate_findings)
         if refusing:
             return (
                 None,
