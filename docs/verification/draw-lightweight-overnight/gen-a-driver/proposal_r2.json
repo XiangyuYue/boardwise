@@ -1,0 +1,134 @@
+{
+  "schema": "boardwise.agent-adjusted-layout/1",
+  "railMode": "pin-flags",
+  "parts": [
+    {
+      "partId": "J1",
+      "x": 100,
+      "y": 745,
+      "rotation": 0,
+      "mirror": false,
+      "valueVisible": false
+    },
+    {
+      "partId": "J4",
+      "x": 185,
+      "y": 455,
+      "rotation": 180,
+      "mirror": false,
+      "valueVisible": false
+    },
+    {
+      "partId": "C1",
+      "x": 170,
+      "y": 745,
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "R5",
+      "x": 80,
+      "y": 365,
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "D3",
+      "x": 80,
+      "y": 315,
+      "rotation": 90,
+      "mirror": false,
+      "valueVisible": false
+    },
+    {
+      "partId": "Q1",
+      "x": 360,
+      "y": 360,
+      "rotation": 0,
+      "mirror": false,
+      "valueVisible": false
+    },
+    {
+      "partId": "R1",
+      "x": 300,
+      "y": 360,
+      "rotation": 0,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "R2",
+      "x": 335,
+      "y": 320,
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "D1",
+      "x": 370,
+      "y": 450,
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "J2",
+      "x": 450,
+      "y": 405,
+      "rotation": 0,
+      "mirror": false,
+      "valueVisible": false
+    },
+    {
+      "partId": "Q2",
+      "x": 360,
+      "y": 620,
+      "rotation": 0,
+      "mirror": false,
+      "valueVisible": false
+    },
+    {
+      "partId": "R3",
+      "x": 300,
+      "y": 620,
+      "rotation": 0,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "R4",
+      "x": 335,
+      "y": 580,
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "D2",
+      "x": 370,
+      "y": 710,
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "J3",
+      "x": 450,
+      "y": 665,
+      "rotation": 0,
+      "mirror": false,
+      "valueVisible": false
+    },
+    {
+      "partId": "TP1",
+      "x": 240,
+      "y": 745,
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": false
+    }
+  ]
+}
