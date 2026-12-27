@@ -3924,6 +3924,11 @@ def _al_place_flag_for_pin(ctx, net_id: str, cls: str, pin_key: str):
     flows = _al_flow_dirs(u_out)
     perps = [f for f in flows if (f[0] * u_out[0] + f[1] * u_out[1]) == 0]
     body_boxes = [g["body"] for g in ctx.part_geoms if g.get("body") is not None]
+    ref_boxes = [
+        tuple(t.bbox) for t in ctx.texts
+        if getattr(t, "kind", None) == "reference" and getattr(t, "bbox", None) is not None
+    ]
+    flag_clean_extra = bool(getattr(ctx, "flag_clean_extra", True))
 
     def _search_flags(mode: str):
         def _flow_rank(f):
@@ -3967,7 +3972,7 @@ def _al_place_flag_for_pin(ctx, net_id: str, cls: str, pin_key: str):
                     ok_flag = True
                 else:
                     ok_flag, _ = _al_commit_segments_tx(ctx, net_id, [poly], own_flag_index=pmark)
-                if ok_flag and _al_flag_box_conflicts(info, ctx.flag_info[:-1], body_boxes, mode):
+                if ok_flag and _al_flag_box_conflicts(info, ctx.flag_info[:-1], body_boxes, mode, ref_boxes=ref_boxes, clean_extra=flag_clean_extra):
                     ok_flag = False
                 if ok_flag:
                     return True, ""
@@ -4038,7 +4043,7 @@ def _al_place_flag_for_pin(ctx, net_id: str, cls: str, pin_key: str):
                             ctx.power_symbols.append(symbol)
                             ctx.flag_info.append(info)
                             ok_flag, _ = _al_commit_segments_tx(ctx, net_id, polys, own_flag_index=pmark)
-                            if ok_flag and _al_flag_box_conflicts(info, ctx.flag_info[:-1], body_boxes, mode):
+                            if ok_flag and _al_flag_box_conflicts(info, ctx.flag_info[:-1], body_boxes, mode, ref_boxes=ref_boxes, clean_extra=flag_clean_extra):
                                 ok_flag = False
                             if ok_flag:
                                 if ratio > 1.25:
@@ -4315,8 +4320,8 @@ def _al_overlap_area(a, b) -> float:
     return float(dx * dy) if dx > 0.0 and dy > 0.0 else 0.0
 
 
-def _al_flag_box_conflicts(cand_info, existing_infos, bodies, mode: str) -> bool:
-    """Soft flag-seat overlap preference; mode='original' never rejects a candidate."""
+def _al_flag_box_conflicts(cand_info, existing_infos, bodies, mode: str, ref_boxes=(), clean_extra: bool = True) -> bool:
+    """Soft flag-seat overlap preference; clean adds ref/row and glyph-gap margins; original never rejects."""
     if mode == "original" or not cand_info:
         return False
     glyph, row = cand_info[2], cand_info[3]
@@ -4327,7 +4332,13 @@ def _al_flag_box_conflicts(cand_info, existing_infos, bodies, mode: str) -> bool
         for body in bodies:
             if body is not None and _al_overlap_area(glyph, body) > 4.0:
                 return True
-    if mode != "clean" or row is None:
+    if mode != "clean":
+        return False
+    if clean_extra and glyph is not None:
+        for _n, _fa, g, _r in existing_infos:
+            if g is not None and _al_box_gap(glyph, g) < 3.0:
+                return True
+    if row is None:
         return False
     for _n, _fa, g, r in existing_infos:
         if r is not None and _al_box_gap(row, r) < 1.0:
@@ -4336,6 +4347,10 @@ def _al_flag_box_conflicts(cand_info, existing_infos, bodies, mode: str) -> bool
             return True
         if r is not None and glyph is not None and _al_overlap_area(r, glyph) > 0.5:
             return True
+    if clean_extra:
+        for rb in ref_boxes:
+            if rb is not None and _al_box_gap(row, rb) < 4.0:
+                return True
     return False
 
 
@@ -4852,7 +4867,7 @@ def _al_build_layout(ctx, circuit, presentation, profiles, notes, page_box, keep
     return layout, chk
 
 
-def plan_agent_adjusted_layout(
+def _plan_agent_adjusted_layout_once(
     proposal: Mapping[str, Any],
     circuit: CircuitSpec,
     presentation: PresentationSpec,
@@ -4862,6 +4877,7 @@ def plan_agent_adjusted_layout(
     keepouts: Sequence[tuple[float, float, float, float]] = (),
     baseline_geometry: Mapping[str, Any] | None = None,
     search_radius: float = 80.0,
+    flag_clean_extra: bool = True,
 ) -> AgentAdjustedLayoutResult:
     """Plan a full-circuit agent-adjusted LayoutPlan gated only by electrical/physical bottom lines.
 
@@ -4887,6 +4903,7 @@ def plan_agent_adjusted_layout(
                 refusal_reason="time_budget_exceeded",
             )
         ctx = _AlContext(circuit, presentation, dict(profiles), pb, keeps, baseline_geometry)
+        ctx.flag_clean_extra = flag_clean_extra
         ctx.deadline = t_start + _AL_TIME_BUDGET * (round_idx + 1) / 3.0
         problems, adjustments, extra_notes = _al_place_parts(
             by_id, circuit, presentation, dict(profiles), ctx, search_radius
@@ -5008,3 +5025,43 @@ def plan_agent_adjusted_layout(
     return last_result or AgentAdjustedLayoutResult(
         ok=False, problems=["planning produced no candidate"], refusal_reason="unroutable_net",
     )
+
+
+def plan_agent_adjusted_layout(
+    proposal: Mapping[str, Any],
+    circuit: CircuitSpec,
+    presentation: PresentationSpec,
+    profiles: Mapping[str, SymbolProfile],
+    *,
+    page_box: tuple[float, float, float, float] | None = None,
+    keepouts: Sequence[tuple[float, float, float, float]] = (),
+    baseline_geometry: Mapping[str, Any] | None = None,
+    search_radius: float = 80.0,
+) -> AgentAdjustedLayoutResult:
+    """Plan a full-circuit agent-adjusted LayoutPlan; LW8 clean soft margins fall back once on refusal.
+
+    Raises AgentAdjustedLayoutError for invalid proposal JSON/schema; geometry,
+    routing and gate refusals return ok=False with a stable refusal_reason.
+    """
+    first = _plan_agent_adjusted_layout_once(
+        proposal, circuit, presentation, profiles,
+        page_box=page_box, keepouts=keepouts, baseline_geometry=baseline_geometry,
+        search_radius=search_radius, flag_clean_extra=True,
+    )
+    if first.ok or first.refusal_reason == "unsat_placement":
+        return first
+    # Soft flag preferences must never cause a new refusal: rerun once with pre-LW8
+    # clean margins (glyph_only/original passes are unchanged either way) and a fresh budget.
+    second = _plan_agent_adjusted_layout_once(
+        proposal, circuit, presentation, profiles,
+        page_box=page_box, keepouts=keepouts, baseline_geometry=baseline_geometry,
+        search_radius=search_radius, flag_clean_extra=False,
+    )
+    if second.ok and second.layout is not None:
+        note = "flag-clean-soft fallback: legacy clean flag margins used after tightened-clean refusal"
+        second.layout.notes = list(second.layout.notes) + [note]
+        second.notes = list(second.layout.notes)
+        if getattr(second.layout, "evidence", None) is not None:
+            second.layout.evidence.notes = list(getattr(second.layout.evidence, "notes", []) or []) + [note]
+        return second
+    return first

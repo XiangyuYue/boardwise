@@ -1,0 +1,244 @@
+{
+  "python_module_file": "E:\\boardwise/.tmp_wt/LW8-PAIR/src\\boardwise\\engines\\agentadjusted.py",
+  "mutation": {
+    "M1_row_ref_gap_2.0_clean": true,
+    "M1_row_ref_gap_2.0_glyph_only": false,
+    "M1_row_ref_gap_2.0_old_clean": false,
+    "M2_glyph_gap_1.5_row_None_clean": true,
+    "M2_glyph_gap_1.5_glyph_only": false,
+    "M2_glyph_gap_3.5_clean": false,
+    "M3_original_case1": false,
+    "M3_original_case2": false,
+    "M3_original_overlap_case": false,
+    "random_glyph_only_original_default_signature_mismatches": 0,
+    "random_cases_checked": 2000
+  },
+  "cases": {
+    "G1": {
+      "before": {
+        "cli_exit": 0,
+        "sum_ok": true,
+        "sum_exitCode": 0,
+        "sum_outcome": "planned",
+        "layout_verdict": "pass",
+        "part_count": 14,
+        "flag_count": 26,
+        "segment_polyline_count": 45,
+        "bend_count": 0,
+        "pin_tip_count": 49,
+        "wire_total_length": 1380,
+        "max_polyline_length": 175,
+        "row_ref_lt4_count": 0,
+        "row_ref_lt4_pairs": [],
+        "glyph_gap_lt3_count": 1,
+        "reference_box_count": 0,
+        "same_net_collinear_overlap": 0,
+        "hard_violations": [],
+        "hard_violation_count": 0,
+        "soft_note_count": 8,
+        "electrical_component_count": 14,
+        "dsu_group_no_mixed_expected_net": true,
+        "dsu_matches_expected_circuit_net_groups": true,
+        "dsu_expected_group_diff_nets": [],
+        "circuit_sha256": "fd3624b5eead8f7d1aceb987d0677335cd9115c17f2d8c1e54ce804b8bcf0343",
+        "presentation_sha256": "16cf786e9a5441b93594e4e357e7961e06c03f2f6fdcfe6397d7721c4af026d9",
+        "geometrySha256": "b10cc7bd683222cfa4f531613477f58e09b52b5c0b6df54adf830d7ba77d2483",
+        "sum_agentProposal_ok": true,
+        "flag_clean_fallback_used": false
+      },
+      "after": {
+        "cli_exit": 0,
+        "sum_ok": true,
+        "sum_exitCode": 0,
+        "sum_outcome": "planned",
+        "layout_verdict": "pass",
+        "part_count": 14,
+        "flag_count": 26,
+        "segment_polyline_count": 45,
+        "bend_count": 0,
+        "pin_tip_count": 49,
+        "wire_total_length": 1380,
+        "max_polyline_length": 175,
+        "row_ref_lt4_count": 0,
+        "row_ref_lt4_pairs": [],
+        "glyph_gap_lt3_count": 1,
+        "reference_box_count": 0,
+        "same_net_collinear_overlap": 0,
+        "hard_violations": [],
+        "hard_violation_count": 0,
+        "soft_note_count": 8,
+        "electrical_component_count": 14,
+        "dsu_group_no_mixed_expected_net": true,
+        "dsu_matches_expected_circuit_net_groups": true,
+        "dsu_expected_group_diff_nets": [],
+        "circuit_sha256": "fd3624b5eead8f7d1aceb987d0677335cd9115c17f2d8c1e54ce804b8bcf0343",
+        "presentation_sha256": "16cf786e9a5441b93594e4e357e7961e06c03f2f6fdcfe6397d7721c4af026d9",
+        "geometrySha256": "b10cc7bd683222cfa4f531613477f58e09b52b5c0b6df54adf830d7ba77d2483",
+        "sum_agentProposal_ok": true,
+        "flag_clean_fallback_used": false
+      },
+      "checks": {
+        "before_ok_after_still_ok_and_exit0": true,
+        "anchor_partition_pairwise_equal": true,
+        "same_net_collinear_overlap_count_before": 0,
+        "same_net_collinear_overlap_count_after": 0,
+        "same_net_collinear_overlap_new_count": 0,
+        "same_net_collinear_overlap_new_pairs": [],
+        "same_net_collinear_overlap_no_new_and_not_increased": true,
+        "wire_length_change_pct": 0,
+        "wire_length_increase_le_8pct": true,
+        "row_ref_lt4_not_increased": true,
+        "hard_violations_not_increased": true,
+        "five_hard_gate_kinds": [
+          "nc-pin-connected",
+          "netlist-partition-mismatch",
+          "out-of-page",
+          "user-lock-violated",
+          "wire-through-body"
+        ],
+        "new_hard_violations": []
+      },
+      "all_case_checks_pass": true
+    },
+    "G2": {
+      "before": {
+        "cli_exit": 0,
+        "sum_ok": true,
+        "sum_exitCode": 0,
+        "sum_outcome": "planned",
+        "layout_verdict": "pass",
+        "part_count": 16,
+        "flag_count": 17,
+        "segment_polyline_count": 44,
+        "bend_count": 0,
+        "pin_tip_count": 35,
+        "wire_total_length": 2035,
+        "max_polyline_length": 210,
+        "row_ref_lt4_count": 3,
+        "row_ref_lt4_pairs": [
+          {
+            "net": "VBUS",
+            "partId": "C1",
+            "gap": 0.268
+          },
+          {
+            "net": "VBUS",
+            "partId": "J2",
+            "gap": 0.268
+          },
+          {
+            "net": "VBUS",
+            "partId": "J1",
+            "gap": 0.268
+          }
+        ],
+        "glyph_gap_lt3_count": 1,
+        "reference_box_count": 7,
+        "same_net_collinear_overlap": 3,
+        "hard_violations": [],
+        "hard_violation_count": 0,
+        "soft_note_count": 5,
+        "electrical_component_count": 9,
+        "dsu_group_no_mixed_expected_net": true,
+        "dsu_matches_expected_circuit_net_groups": true,
+        "dsu_expected_group_diff_nets": [],
+        "circuit_sha256": "c453740b26b73fac7f0bf370479f9fc752b418232c139914f4e95b255322b919",
+        "presentation_sha256": "9cf7b49cedb9cc4f3e8238aeee71e37c3b0f672e7b3f934c40a3ca4202b705bd",
+        "geometrySha256": "e7c407e87d4ca3c690b0209e32b93d347dd08844110d1d061801ebced4f465f3",
+        "sum_agentProposal_ok": true,
+        "flag_clean_fallback_used": false
+      },
+      "after": {
+        "cli_exit": 0,
+        "sum_ok": true,
+        "sum_exitCode": 0,
+        "sum_outcome": "planned",
+        "layout_verdict": "pass",
+        "part_count": 16,
+        "flag_count": 17,
+        "segment_polyline_count": 44,
+        "bend_count": 0,
+        "pin_tip_count": 35,
+        "wire_total_length": 2035,
+        "max_polyline_length": 210,
+        "row_ref_lt4_count": 3,
+        "row_ref_lt4_pairs": [
+          {
+            "net": "VBUS",
+            "partId": "C1",
+            "gap": 0.268
+          },
+          {
+            "net": "VBUS",
+            "partId": "J2",
+            "gap": 0.268
+          },
+          {
+            "net": "VBUS",
+            "partId": "J1",
+            "gap": 0.268
+          }
+        ],
+        "glyph_gap_lt3_count": 1,
+        "reference_box_count": 7,
+        "same_net_collinear_overlap": 3,
+        "hard_violations": [],
+        "hard_violation_count": 0,
+        "soft_note_count": 5,
+        "electrical_component_count": 9,
+        "dsu_group_no_mixed_expected_net": true,
+        "dsu_matches_expected_circuit_net_groups": true,
+        "dsu_expected_group_diff_nets": [],
+        "circuit_sha256": "c453740b26b73fac7f0bf370479f9fc752b418232c139914f4e95b255322b919",
+        "presentation_sha256": "9cf7b49cedb9cc4f3e8238aeee71e37c3b0f672e7b3f934c40a3ca4202b705bd",
+        "geometrySha256": "e7c407e87d4ca3c690b0209e32b93d347dd08844110d1d061801ebced4f465f3",
+        "sum_agentProposal_ok": true,
+        "flag_clean_fallback_used": true
+      },
+      "checks": {
+        "before_ok_after_still_ok_and_exit0": true,
+        "anchor_partition_pairwise_equal": true,
+        "same_net_collinear_overlap_count_before": 3,
+        "same_net_collinear_overlap_count_after": 3,
+        "same_net_collinear_overlap_new_count": 0,
+        "same_net_collinear_overlap_new_pairs": [],
+        "same_net_collinear_overlap_no_new_and_not_increased": true,
+        "wire_length_change_pct": 0,
+        "wire_length_increase_le_8pct": true,
+        "row_ref_lt4_not_increased": true,
+        "hard_violations_not_increased": true,
+        "five_hard_gate_kinds": [
+          "nc-pin-connected",
+          "netlist-partition-mismatch",
+          "out-of-page",
+          "user-lock-violated",
+          "wire-through-body"
+        ],
+        "new_hard_violations": []
+      },
+      "all_case_checks_pass": true
+    }
+  },
+  "totals": {
+    "row_ref_lt4_before": 3,
+    "row_ref_lt4_after": 3,
+    "glyph_gap_lt3_before": 2,
+    "glyph_gap_lt3_after": 2,
+    "all_cases_pass": true,
+    "row_ref_lt4_total_not_increased": true
+  },
+  "verification_tests": {
+    "command": "python tools/swarm_task.py run-tests --repo E:/boardwise/.tmp_wt/LW8-PAIR --mode quick tests/test_doc_claims.py",
+    "exit_code": 0,
+    "summary": "121 passed, 2 skipped in 4.60s",
+    "runner_line": "L0 quick passed  5.51s"
+  },
+  "all_acceptance_checks_pass": true,
+  "tightened_clean_without_planner_fallback_G2": {
+    "ok": false,
+    "refusal_reason": "unroutable_net",
+    "problems": [
+      "net B2: unroutable to pin(s) ['Q2.1']: net B2 wire too close to glyph of VBUS flag at (640.0, 700.0); net B2 wire too close to glyph of VBUS flag at (635.0, 565.0)"
+    ]
+  }
+}
