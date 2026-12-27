@@ -31552,7 +31552,151 @@ def _flag_pin_lead(
     if body_fallback is not None:
         anchor, lead, hang = body_fallback
         return anchor, lead, hang, crossings
+    if only_length is None:
+        extra = _flag_grid_fallback(
+            ctx, placed, net_id, profile, member, point, router, blocked,
+            solids, bodies, escape=escape,
+        )
+        if extra is not None:
+            anchor, lead, hang = extra
+            return anchor, lead, hang, crossings
     return _rounded(point), None, natural, crossings
+
+
+def _flag_grid_fallback(
+    ctx: _Context,
+    placed: _Placement,
+    net_id: str,
+    profile: SymbolProfile,
+    member: str,
+    point: tuple[float, float],
+    router: _Router,
+    blocked: set[tuple[float, float]],
+    solids: Sequence[Box],
+    bodies: Sequence[Box] | None,
+    *,
+    escape: tuple[float, float],
+) -> tuple[tuple[float, float], tuple[tuple[float, float], ...], float] | None:
+    """Grid-step first-leg fallback, asked only when the coarse ladder found nothing.
+
+    ``_flag_anchor`` walks coarse lengths (``grid*2``, ``FLAG_LEAD``, ``2*FLAG_LEAD``,
+    ...) up to ``flag_lead_limit`` with ``FLAG_JOG`` turns.  On a 10-unit pin pitch a
+    pad hemmed in above and below often has clean room **one grid step out** along
+    its own escape axis and a turn there — a first leg of ``grid`` is never in that
+    ladder.  This pass tries ``grid``-step first legs and intermediate jogs
+    (reaching up to 120 units when ``flag_lead_limit`` is tighter), asked
+    only after every ordinary rung (and body fallback) failed, so no seat the
+    coarse ladder already takes ever changes.
+
+    Every candidate answers the **same** physical questions as the main ladder:
+    ``_span_free`` on lead boxes and blocked nodes, ``_vertex_clear``, ``_flag_room``,
+    the gate wire ruler, ``_flag_lead_refusal`` (own glyph and foreign pin walls)
+    and ``_lead_crossing`` (074).  It never stands a flag on its own pin (148).
+    Sibling-lead crowding and foreign-body clearance stay preferences with
+    fallbacks, exactly as on ``_flag_pin_lead``.
+    """
+    family = flag_glyph_kind(profile)
+    native = _native_text_placement(ctx)
+    grid = float(router.grid) or 5.0
+    limit = float(ctx.budget.flag_lead_limit)
+    inner = None
+    if ctx.budget.page_box is not None:
+        page = ctx.budget.page_box
+        if _inside((point[0], point[1], point[0], point[1]), page):
+            inner = (
+                page[0] + PAGE_MARGIN, page[1] + PAGE_MARGIN,
+                page[2] - PAGE_MARGIN, page[3] - PAGE_MARGIN,
+            )
+    room_solids = solids
+    if native and router.flag_walls:
+        drawn = getattr(router, "drawn_flag_walls", {})
+        room_solids = (*solids, *(wall for wall in router.flag_walls
+                                  if drawn.get(id(wall)) is not wall))
+    room = _flag_room(router, room_solids, inner, blocked)
+    ruler = _flag_wire_ruler(ctx, net_id, profile, router)
+    lead_boxes = _flag_lead_boxes(router, bodies)
+    pin_walls = _foreign_pin_lead_walls(ctx, placed, member) if native else ()
+    foreign_bodies = _foreign_part_bodies(ctx, placed, member, bodies)
+    wide_limit = max(limit, 120.0)
+    max_k = int(math.floor(wide_limit / grid + 1e-6))
+    if max_k < 1:
+        return None
+    lengths = [grid * k for k in range(1, max_k + 1)]
+    natural_jog = FLAG_JOG if family != FLAG_GLYPH_KIND_GND else -FLAG_JOG
+    jogs: list[float] = []
+    for jog in (
+        0.0, natural_jog, -natural_jog, FLAG_JOG / 2.0, -FLAG_JOG / 2.0,
+        grid, -grid, 2.0 * FLAG_JOG, -2.0 * FLAG_JOG, 3.0 * grid, -3.0 * grid,
+        4.0 * grid, -4.0 * grid,
+    ):
+        if jog not in jogs:
+            jogs.append(jog)
+    directions = [
+        escape,
+        *(d for d in ((0.0, 1.0), (0.0, -1.0), (-1.0, 0.0), (1.0, 0.0)) if d != escape),
+    ]
+    crowd_fallback = None
+    body_fallback = None
+    for direction in directions:
+        for length in lengths:
+            corner = _rounded((
+                point[0] + direction[0] * length,
+                point[1] + direction[1] * length,
+            ))
+            for jog in jogs:
+                anchor = (
+                    _rounded((corner[0] + jog, corner[1]))
+                    if direction[1] != 0.0 else _rounded((corner[0], corner[1] + jog))
+                )
+                if _close(anchor[0] - point[0], 0.0) and _close(anchor[1] - point[1], 0.0):
+                    continue
+                lead = (_rounded(point), anchor) if _close(jog, 0.0) else (
+                    _rounded(point), corner, anchor
+                )
+                if _key(anchor) in blocked or not _vertex_clear(router, anchor):
+                    continue
+                if not _span_free(router, point, corner, blocked, lead_boxes, wire=False):
+                    continue
+                if not _close(jog, 0.0) and (
+                    not _vertex_clear(router, corner)
+                    or not _span_free(
+                        router, corner, anchor, blocked, lead_boxes, wire=False,
+                    )
+                ):
+                    continue
+                if abs(anchor[1] - point[1]) > 1e-9:
+                    hangs = (1.0, -1.0) if anchor[1] > point[1] else (-1.0, 1.0)
+                else:
+                    default_hang = 1.0 if family != FLAG_GLYPH_KIND_GND else -1.0
+                    hangs = (default_hang, -default_hang)
+                for hang in hangs:
+                    rotation = _flag_rotation((0.0, hang), family)
+                    if not room(
+                        _flag_box(profile, rotation, anchor, net_id, margin=0.0),
+                        _flag_box(profile, rotation, anchor, net_id),
+                    ):
+                        continue
+                    if not ruler(anchor, rotation):
+                        continue
+                    if native and _flag_lead_refusal(
+                        ctx, net_id, profile, anchor, rotation, lead, pin_walls,
+                    ) is not None:
+                        continue
+                    if _lead_crossing(router, lead) is not None:
+                        continue
+                    candidate = (anchor, lead, hang)
+                    if _lead_body_too_close(lead, foreign_bodies) is not None:
+                        if body_fallback is None:
+                            body_fallback = candidate
+                        continue
+                    if _lead_too_close(router, net_id, family, lead) is not None:
+                        if crowd_fallback is None:
+                            crowd_fallback = candidate
+                        continue
+                    return candidate
+    if crowd_fallback is not None:
+        return crowd_fallback
+    return body_fallback
 
 
 def _stub_label(
