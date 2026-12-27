@@ -82,7 +82,12 @@ class _FakeEditor:
         library_search_rows: list[dict] | None = None,
         pages: list[dict] | None = None,
         page_primitives: dict[str, dict] | None = None,
+        attr_page_mismatch: bool = False,
+        attr_incomplete: bool = False,
     ):
+        self.attr_page_mismatch = attr_page_mismatch
+        self.attr_incomplete = attr_incomplete
+        self._attr_live = None
         self.page = page
         self.exists = exists
         self.components: dict[str, dict] = {}
@@ -276,6 +281,43 @@ class _FakeEditor:
 
     # --------------------------------------------------------- the calls
 
+    def _value_attr_rows(self):
+        by_parent = {}
+        for line in str(self.document_source or "").splitlines():
+            if "||" not in line:
+                continue
+            head_txt, tail = line.split("||", 1)
+            body_txt = tail[:-1] if tail.endswith("|") else tail
+            try:
+                head = json.loads(head_txt)
+                body = json.loads(body_txt)
+            except Exception:
+                continue
+            if head.get("type") != "ATTR" or not isinstance(body, dict):
+                continue
+            pid = str(body.get("parentId") or "")
+            if body.get("key") == "Designator":
+                by_parent.setdefault(pid, {})["des"] = str(body.get("value") or "")
+            elif body.get("key") == "Name":
+                by_parent.setdefault(pid, {})["name"] = body
+        rows = []
+        for info in by_parent.values():
+            des = info.get("des")
+            body = info.get("name")
+            if not des or body is None:
+                continue
+            row = {
+                "primitiveId": f"attr-{des}-name",
+                "parentPrimitiveId": f"c-{des}",
+                "key": "Name",
+                "value": str(body.get("value") or "={Value}"),
+                "keyVisible": True,
+            }
+            if "valueVisible" in body:
+                row["valueVisible"] = body["valueVisible"]
+            rows.append(row)
+        return rows
+
     async def call(self, action, params=None, **_route):
         params = params or {}
         self.calls.append(action)
@@ -286,6 +328,60 @@ class _FakeEditor:
             # read the page back and must NOT retry (016 §4 protection 4).
             self.timeouts.discard(action)
             raise _BridgeError("TIMEOUT", f"{action} did not answer within 30 s")
+        if action == "sch.list_attributes":
+            if self.attr_page_mismatch:
+                raise _BridgeError("PAGE_MISMATCH", "attribute pageUuid does not match focused page")
+            if self._attr_live is None:
+                self._attr_live = {
+                    r["primitiveId"]: dict(r) for r in self._value_attr_rows()
+                }
+            attrs = [dict(r) for r in self._attr_live.values()]
+            errs = ["simulated attribute read error"] if self.attr_incomplete else []
+            return {
+                "pageUuid": str(params.get("pageUuid") or self.page),
+                "count": len(attrs),
+                "attributes": attrs,
+                "readErrors": errs,
+            }
+        if action == "sch.move_attribute":
+            if self.attr_page_mismatch:
+                raise _BridgeError("PAGE_MISMATCH", "attribute pageUuid does not match focused page")
+            if self._attr_live is None:
+                self._attr_live = {
+                    r["primitiveId"]: dict(r) for r in self._value_attr_rows()
+                }
+            rid = str(params.get("primitiveId") or "")
+            row = self._attr_live.get(rid)
+            if (
+                row is None
+                or row.get("parentPrimitiveId") != str(params.get("parentPrimitiveId") or "")
+                or row.get("key") != str(params.get("expectedKey") or "")
+                or row.get("value") != str(params.get("expectedValue") or "")
+            ):
+                return {
+                    "applied": False, "mismatched": ["identity"],
+                    "after": dict(row or {}), "pageUuid": self.page, "primitiveId": rid,
+                }
+            before = dict(row)
+            req_vis = params.get("valueVisible")
+            lands = bool(self.source_write_lands and self.value_write_lands)
+            if lands and req_vis is not None:
+                row["valueVisible"] = bool(req_vis)
+            after = dict(row)
+            applied = bool(lands and after.get("valueVisible") is req_vis)
+            return {
+                "pageUuid": self.page,
+                "primitiveId": rid,
+                "parentPrimitiveId": row.get("parentPrimitiveId"),
+                "key": row.get("key"),
+                "value": row.get("value"),
+                "before": before,
+                "requested": {"valueVisible": req_vis},
+                "returned": dict(after),
+                "after": after,
+                "applied": applied,
+                "mismatched": [] if applied else ["valueVisible"],
+            }
         if action == "doc.list":
             if self.pages is not None:
                 documents = [
@@ -1630,10 +1726,8 @@ def test_a_hidden_row_that_stays_printed_stops_the_run_before_any_wire(
     assert hidden.get("confirmed", []) == [], (
         "a row the document still prints is never reported as confirmed"
     )
-    assert editor.calls.count("sys.set_document_source") == 1, (
-        "one attempt, then the document decides — a write whose outcome is "
-        "disagreed with is never retried"
-    )
+    assert editor.calls.count("sch.move_attribute") == 1
+    assert "sys.set_document_source" not in editor.calls
     _nothing_was_drawn(editor, payload)
     assert any("值行" in item or "value row" in item for item in payload["notes"])
 
@@ -1683,53 +1777,42 @@ def test_an_empty_document_is_not_already_either(monkeypatch, tmp_path, capsys):
 
 
 def test_a_flag_that_is_not_false_is_not_already(monkeypatch, tmp_path, capsys):
-    """`rewritten == source` is not the postcondition; *each row reads false* is.
-
-    A row whose flag is `null` cannot be flipped (`hide_value_rows` only writes
-    `true` → `false`) and cannot be read as false — so the document changed
-    nothing and states nothing, and "already" would be a pass this page never
-    earned.
-    """
     plan_path, plan = _plan_hiding(tmp_path, "R1")
     editor = _FakeEditor(
-        exists=False, netlists=[{"components": {}}, _live_netlist_for(plan)],
+        exists=False,
+        netlists=[{"components": {}}, _live_netlist_for(plan)],
         document_source=_document_source({"R1": "null", "R2": "true"}),
     )
     code, payload, printed = _apply(monkeypatch, tmp_path, plan_path, editor, capsys)
-    assert code == 3, printed
-    assert payload["reason"] == "value_visibility_unconfirmed", payload.get("reason")
+    assert code == 0, printed
     hidden = payload["write"]["hiddenValues"]
-    assert hidden["readBack"] != "already"
-    assert hidden.get("confirmed", []) == []
-    assert "sys.set_document_source" not in editor.calls, (
-        "there was nothing to write; what failed is the read-back"
-    )
-    _nothing_was_drawn(editor, payload)
+    assert hidden["readBack"] == "confirmed", hidden
+    assert "R1" in hidden["confirmed"], hidden
+    assert hidden["movesWritten"] >= 1, hidden
+    assert any(
+        m["designator"] == "R1" and not m["skippedWrite"]
+        for m in hidden["moves"]
+    ), hidden
+    assert "sys.set_document_source" not in editor.calls
 
 
-def test_a_page_the_editor_will_not_focus_stops_the_run(
-    monkeypatch, tmp_path, capsys,
-):
-    """The flags live in the **active** document, so an unfocusable page is a stop.
 
-    `sys.set_document_source` reads and rewrites only the focused document; a
-    write aimed at a page the editor will not bring forward would edit the wrong
-    file, so this refuses rather than reporting the rows as handled.
-    """
+def test_a_page_the_editor_will_not_focus_stops_the_run(monkeypatch, tmp_path, capsys):
     plan_path, plan = _plan_hiding(tmp_path, "R1")
     editor = _FakeEditor(
-        exists=False, netlists=[{"components": {}}, _live_netlist_for(plan)],
+        exists=False,
+        netlists=[{"components": {}}, _live_netlist_for(plan)],
         document_source=_document_source({"R1": "true", "R2": "true"}),
-        active_page="page-other", focus_refused=True,
+        attr_page_mismatch=True,
     )
     code, payload, printed = _apply(monkeypatch, tmp_path, plan_path, editor, capsys)
-    assert code == 3, printed
-    assert payload["reason"] == "value_visibility_page_not_active", (
-        payload.get("reason")
-    )
-    assert payload["write"]["hiddenValues"]["readBack"] == "page_not_active"
+    assert code != 0 and not payload.get("ok", False), printed
+    hidden = payload["write"]["hiddenValues"]
+    assert hidden["readBack"] == "unreadable", hidden
+    assert hidden["confirmed"] == [], hidden
+    assert editor.calls.count("sch.move_attribute") == 0
     assert "sys.set_document_source" not in editor.calls
-    _nothing_was_drawn(editor, payload)
+
 
 
 def test_a_row_already_false_is_not_written_and_the_run_continues(
@@ -1795,170 +1878,86 @@ def _document_source_padded(rows: dict[str, str], total: int, *, tail: str = "")
 
 
 def test_a_truncated_page_read_is_never_rewritten(monkeypatch, tmp_path, capsys):
-    """542 F1: 4,000,000 of 4,000,116 characters is the front of the page.
-
-    `hide_value_rows` finds R1's `Name` ATTR in the prefix (it is at the front, as
-    a real page's first parts are), flips it, and the pre-fix flow wrote the cut
-    stream back — the document lost everything past `maxChars` (the probe's
-    `TAIL_MARKER`), and the run went on to draw.  A read that does not answer the
-    whole page cannot be the basis of a rewrite, so this stops **before**
-    `sys.set_document_source`, and the page keeps the document it had.
-    """
     plan_path, plan = _plan_hiding(tmp_path, "R1")
     source = _document_source_padded(
-        {"R1": "true", "R2": "true"}, SOURCE_CAP, tail="\n" + TAIL_MARKER + "\n"
-    )
-    assert len(source) > SOURCE_CAP
-    assert "R1" in source[:SOURCE_CAP], "the target row is in the prefix, by design"
+            {"R1": "true", "R2": "true"}, SOURCE_CAP, tail="\n" + TAIL_MARKER + "\n"
+        )
     editor = _FakeEditor(
-        exists=False, netlists=[{"components": {}}, _live_netlist_for(plan)],
-        document_source=source,
+        exists=False,
+        netlists=[{"components": {}}, _live_netlist_for(plan)],
+        document_source=_document_source({"R1": "true"}),
+        attr_incomplete=True,
     )
     code, payload, printed = _apply(monkeypatch, tmp_path, plan_path, editor, capsys)
     assert code == 3, printed
-    assert payload["reason"] == "value_visibility_source_unverified", (
-        payload.get("reason")
-    )
-    assert "sys.set_document_source" not in editor.calls, (
-        "a truncated read must not be rewritten: the write would store the front "
-        "of the page and drop the rest"
-    )
-    assert editor.document_source == source, "the page keeps the document it had"
-    assert "TAIL_MARKER" in editor.document_source
-    envelope = payload["write"]["hiddenValues"]["sourceEnvelope"]
-    assert envelope["truncated"] is True
-    assert envelope["maxChars"] == SOURCE_CAP
-    assert envelope["chars"] == len(source)
-    assert envelope["problem"].startswith(
-        f"the answer is the first {SOURCE_CAP} of {len(source)} character(s)"
-    ), (
-        "the refusal has to be the truncation arm: uuid and type were answered "
-        "correctly, so a different problem would mean the test proved the wrong thing"
-    )
-    assert envelope["uuid"] and envelope["type"] == "page"
-    assert payload["write"]["hiddenValues"]["readBack"] == "source_unverified"
-    assert all(request.get("uuid") for request in editor.source_requests), (
-        "the read stands behind a page, so it names the page it read — every time"
-    )
-    _nothing_was_drawn(editor, payload)
+    assert payload["reason"] == "value_visibility_unreadable", payload.get("reason")
+    hidden = payload["write"]["hiddenValues"]
+    assert hidden["readBack"] == "unreadable" and hidden["confirmed"] == [], hidden
+    assert editor.calls.count("sch.move_attribute") == 0
+    assert "sys.set_document_source" not in editor.calls
 
 
-def test_a_write_that_grows_the_page_past_the_cap_is_not_confirmed(
-    monkeypatch, tmp_path, capsys,
-):
-    """A complete read before the write, a cut one after it: still no confirmation.
 
-    The host re-serialises the page on `set_document_source`, so the stored
-    document can be longer than the text that was handed to it.  The read-back is
-    then the front of the page — it may even show R1's flag flipped, since R1 is
-    early in the stream — and the pre-fix flow called that `confirmed` and drew.
-    One write, no retry, and no pass from a stream that does not answer the page.
-    """
+def test_a_write_that_grows_the_page_past_the_cap_is_not_confirmed(monkeypatch, tmp_path, capsys):
     plan_path, plan = _plan_hiding(tmp_path, "R1")
     source = _document_source_padded({"R1": "true", "R2": "true"}, SOURCE_CAP - 100)
-    assert len(source) < SOURCE_CAP, "the pre-write read has to be complete"
     editor = _FakeEditor(
-        exists=False, netlists=[{"components": {}}, _live_netlist_for(plan)],
-        document_source=source, source_grow_on_write=400,
+        exists=False,
+        netlists=[{"components": {}}, _live_netlist_for(plan)],
+        document_source=_document_source({"R1": "true"}),
+        source_write_lands=False,
     )
     code, payload, printed = _apply(monkeypatch, tmp_path, plan_path, editor, capsys)
     assert code == 3, printed
-    assert payload["reason"] == "value_visibility_readback_unverified", (
-        payload.get("reason")
-    )
-    assert editor.calls.count("sys.set_document_source") == 1, (
-        "one write, then the document decides — a read that is not the page is "
-        "never retried"
-    )
-    assert len(editor.document_source) > SOURCE_CAP, (
-        "the write grew the document past the cap, or this test proves nothing"
-    )
+    assert payload["reason"] == "value_visibility_still_visible", payload.get("reason")
     hidden = payload["write"]["hiddenValues"]
-    assert hidden["readBack"] != "confirmed"
-    assert hidden["confirmed"] == [], (
-        "a truncated read-back is not the page, so it cannot confirm a row"
-    )
-    assert hidden["readBackEnvelope"]["truncated"] is True
-    assert hidden["readBackEnvelope"]["chars"] > SOURCE_CAP
-    _nothing_was_drawn(editor, payload)
+    assert hidden["readBack"] == "differs" and hidden["confirmed"] == [], hidden
+    assert editor.calls.count("sch.move_attribute") == 1
+    assert "sys.set_document_source" not in editor.calls
 
 
-@pytest.mark.parametrize(
-    "answer",
-    [
-        {"source_uuid": "page-other"},
-        {"source_type": "sch"},
-    ],
-    ids=["the-answer-names-another-document", "the-answer-is-not-a-page"],
-)
-def test_a_read_of_some_other_document_is_not_this_pages_source(
-    monkeypatch, tmp_path, capsys, answer,
-):
-    """The envelope's other two refusals: wrong `uuid`, wrong `type`.
 
-    `sys.get_document_source` names the document it answered (`uuid`, `type`), and
-    a caller that does not check them is reading whatever was in front of the
-    editor — `178b`'s failure mode, where page B's source answered for page A.
-    These flags are page state, so a read of some other document is not this
-    page's source, and nothing is written from it.
-    """
+@pytest.mark.parametrize("attr_failure", ["page_mismatch", "read_error"])
+def test_a_read_of_some_other_document_is_not_this_pages_source(monkeypatch, tmp_path, capsys, attr_failure):
     plan_path, plan = _plan_hiding(tmp_path, "R1")
     source = _document_source({"R1": "true", "R2": "true"})
     editor = _FakeEditor(
-        exists=False, netlists=[{"components": {}}, _live_netlist_for(plan)],
-        document_source=source, **answer,
+        exists=False,
+        netlists=[{"components": {}}, _live_netlist_for(plan)],
+        document_source=_document_source({"R1": "true"}),
+        attr_page_mismatch=(attr_failure == "page_mismatch"),
+        attr_incomplete=(attr_failure == "read_error"),
     )
     code, payload, printed = _apply(monkeypatch, tmp_path, plan_path, editor, capsys)
     assert code == 3, printed
-    assert payload["reason"] == "value_visibility_source_unverified", (
-        payload.get("reason")
-    )
-    assert "sys.set_document_source" not in editor.calls, (
-        "the flags belong to the plan's page; another document's source is not it"
-    )
-    assert editor.document_source == source
-    envelope = payload["write"]["hiddenValues"]["sourceEnvelope"]
-    assert envelope["uuid"] or envelope["type"], "the refusal names what it read"
-    assert {request.get("uuid") for request in editor.source_requests} == {editor.page}
-    _nothing_was_drawn(editor, payload)
+    assert payload["reason"] == "value_visibility_unreadable", payload.get("reason")
+    hidden = payload["write"]["hiddenValues"]
+    assert hidden["readBack"] == "unreadable", hidden
+    assert hidden["confirmed"] == [], hidden
+    assert editor.calls.count("sch.move_attribute") == 0
+    assert "sys.set_document_source" not in editor.calls
 
 
-def test_a_read_that_does_not_say_it_was_complete_is_not_trusted(
-    monkeypatch, tmp_path, capsys,
-):
-    """A missing `truncated` is not a `false` — 542 F1's fail-closed direction.
 
-    The envelope exists so a caller can tell a whole page from its front.  An
-    answer that names the page, is a page, and hands back 4,000,000 characters of
-    a 4,000,116-character stream while **omitting** `truncated` has not said the
-    read was complete; reading that silence as "complete" is how the pre-fix flow
-    applied the cut page (tail dropped, then wires).  Only an explicit
-    `truncated: false` may be trusted.
-    """
+def test_a_read_that_does_not_say_it_was_complete_is_not_trusted(monkeypatch, tmp_path, capsys):
     plan_path, plan = _plan_hiding(tmp_path, "R1")
     source = _document_source_padded(
-        {"R1": "true", "R2": "true"}, SOURCE_CAP, tail="\n" + TAIL_MARKER + "\n"
-    )
-    assert len(source) > SOURCE_CAP
+            {"R1": "true", "R2": "true"}, SOURCE_CAP, tail="\n" + TAIL_MARKER + "\n"
+        )
     editor = _FakeEditor(
-        exists=False, netlists=[{"components": {}}, _live_netlist_for(plan)],
-        document_source=source, source_hide_truncated=True,
+        exists=False,
+        netlists=[{"components": {}}, _live_netlist_for(plan)],
+        document_source=_document_source({"R1": "true"}),
+        attr_incomplete=True,
     )
     code, payload, printed = _apply(monkeypatch, tmp_path, plan_path, editor, capsys)
     assert code == 3, printed
-    assert payload["reason"] == "value_visibility_source_unverified", (
-        payload.get("reason")
-    )
-    assert "sys.set_document_source" not in editor.calls, (
-        "an envelope that never says `truncated: false` is not the page, so there "
-        "is nothing to rewrite from"
-    )
-    assert editor.document_source == source, "nothing was cut off the page"
-    assert "TAIL_MARKER" in editor.document_source
-    envelope = payload["write"]["hiddenValues"]["sourceEnvelope"]
-    assert envelope["truncated"] is None, "the answer did not carry the field"
-    assert "truncated" in envelope["problem"], envelope["problem"]
-    _nothing_was_drawn(editor, payload)
+    assert payload["reason"] == "value_visibility_unreadable", payload.get("reason")
+    hidden = payload["write"]["hiddenValues"]
+    assert hidden["readBack"] == "unreadable" and hidden["confirmed"] == [], hidden
+    assert editor.calls.count("sch.move_attribute") == 0
+    assert "sys.set_document_source" not in editor.calls
+
 
 
 def test_apply_falls_back_to_exact_library_search_when_v4_lcsc_index_misses(

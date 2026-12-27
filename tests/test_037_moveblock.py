@@ -467,15 +467,30 @@ def _p47_page(*, with_flag: bool):
 
 
 def test_a_netflag_anywhere_on_the_wire_refuses_the_redraw():
+    """Lightweight LW7 netflag rule: a netflag on the wire is a redraw waypoint, not a refusal."""
     page = _p47_page(with_flag=True)
     pins = {"C4": {"1": (500.0, 580.0)}}
     group = mb.resolve_group(page, ["C4"], pins)
-    with pytest.raises(mb.MoveRefused) as caught:
-        mb.plan_wires(page, group, pins, 75.0, -45.0)
-    text = str(caught.value)
-    assert "w-3v3" in text, "the refusal names the primitive"
-    assert "netflag" in text and "3V3" in text, "and the attachment sitting on it"
-    assert "630,605" in text, "and the point it sits on — the T stub, not the far end"
+    wires = mb.plan_wires(page, group, pins, 75.0, -45.0)
+    assert wires, "a wire carrying a netflag is redrawn rather than refused"
+
+    def _on_seg(pt, a, b):
+        if a[0] == b[0]:
+            return pt[0] == a[0] and min(a[1], b[1]) <= pt[1] <= max(a[1], b[1])
+        if a[1] == b[1]:
+            return pt[1] == a[1] and min(a[0], b[0]) <= pt[0] <= max(a[0], b[0])
+        return False
+
+    flag_pt = (630.0, 605.0)
+    all_pts = [tuple(w.points_after) for w in wires if w.points_after]
+    assert any(
+        _on_seg(flag_pt, a, b)
+        for pts in all_pts
+        for a, b in zip(pts, pts[1:])
+    ), [w.points_after for w in wires]
+    for pts in all_pts:
+        assert all(a[0] == b[0] or a[1] == b[1] for a, b in zip(pts, pts[1:])), pts
+
 
 
 def test_the_same_page_without_the_flag_still_gets_its_redraw():

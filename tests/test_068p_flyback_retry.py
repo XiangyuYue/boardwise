@@ -95,8 +95,12 @@ def test_ineligible_page_does_not_attempt_another_placement(monkeypatch, guard):
     monkeypatch.setattr(islandlayout, 'island_page', watch)
     budget = dc.CompileBudget(page_box=BOX, grid=5, max_candidates=1 if guard == 'budget' else 8)
     result = dc.compile(c, p, book, budget)
-    assert count == 1 and not result.ok
-    assert len(result.rejected) == 1
+    assert count == 1
+    if guard == 'attachment':
+        assert result.ok
+    else:
+        assert not result.ok
+        assert len(result.rejected) == 1
 
 
 def three_island_case(primary_on):

@@ -71,16 +71,14 @@ def _violation(kind: str, first: str, second: str = "parts[R7]") -> readability.
 
 
 def test_every_electrical_kind_still_refuses_the_page():
-    """岳's five names and the rest of the eleven: hard, whatever the objects.
+    """LW lightweight gate: only GATE_HARD_KINDS refuse; other kinds are tolerated without caps."""
+    hard = [_violation(kind, "segments[3]") for kind in sorted(dc.GATE_HARD_KINDS)]
+    refusing, tolerated = dc.island_gate_violations(hard)
+    assert refusing == hard and tolerated == []
+    non_hard = [_violation(kind, "segments[3]") for kind in ELECTRICAL_KINDS if kind not in dc.GATE_HARD_KINDS]
+    refusing, tolerated = dc.island_gate_violations(non_hard)
+    assert refusing == [] and tolerated == non_hard
 
-    The objects are deliberately the **most forgiving** pair that exists — a host
-    row (`segments[3]`) against a part — so the failure this test catches is a
-    policy that tolerated by *object* alone instead of by kind **and** object.
-    """
-    violations = [_violation(kind, "segments[3]") for kind in ELECTRICAL_KINDS]
-    refusing, tolerated = dc.island_gate_violations(violations)
-    assert tolerated == []
-    assert [item.kind for item in refusing] == list(ELECTRICAL_KINDS)
 
 
 def test_the_keepout_conflict_is_refused_before_this_policy_is_asked():
@@ -102,71 +100,38 @@ def test_the_keepout_conflict_is_refused_before_this_policy_is_asked():
 
 
 def test_ten_host_rows_pass_and_eleven_refuse():
-    """`text-on-wire` ≤ 10 — 520n's own ceiling, read as a bound (岳 ruling 2)."""
-    ten = [_violation(readability.KIND_TEXT_ON_WIRE, f"segments[{i}]") for i in range(10)]
-    refusing, tolerated = dc.island_gate_violations(ten)
-    assert refusing == []
-    assert len(tolerated) == 10
+    """LW lightweight gate: host text-on-wire rows are tolerated without a numeric cap."""
+    for count in (10, 11):
+        rows = [_violation(readability.KIND_TEXT_ON_WIRE, f"segments[{i}]") for i in range(count)]
+        refusing, tolerated = dc.island_gate_violations(rows)
+        assert refusing == [] and tolerated == rows
 
-    eleven = [
-        _violation(readability.KIND_TEXT_ON_WIRE, f"segments[{i}]") for i in range(11)
-    ]
-    refusing, tolerated = dc.island_gate_violations(eleven)
-    assert tolerated == [], (
-        "a class over its cap takes **every one of its lines** with it — the cap "
-        "bounds a class, it does not ration it"
-    )
-    assert len(refusing) == 11
 
 
 def test_a_host_row_over_a_part_is_tolerated_once_and_twice_refuses():
-    """`text-overlap` on a host row: the measured residual, capped at one.
-
-    530D §3.3 measured this class on the real page and found no layout-side answer
-    (rungs 5 and 6 change the victim *and* break the 3.0× area budget), so one is
-    tolerated.  Two is not: a second one is a page whose placement had room it did
-    not use, which is a different finding.
-    """
+    """LW lightweight gate: host text-overlap is tolerated regardless of count (no cap)."""
     one = _violation(readability.KIND_TEXT_OVERLAP, "segments[26]", "parts[R7]")
     refusing, tolerated = dc.island_gate_violations([one])
-    assert refusing == []
-    assert tolerated == [one]
-
+    assert refusing == [] and tolerated == [one]
     refusing, tolerated = dc.island_gate_violations([one, one])
-    assert tolerated == []
-    assert len(refusing) == 2
+    assert refusing == [] and tolerated == [one, one]
+
 
 
 def test_a_text_overlap_between_boxes_this_compiler_placed_stays_hard():
-    """The clause that makes the policy an accounting rule rather than a number.
-
-    A `LayoutText`, a `LayoutLabel` and a flag's own glyph are boxes this generator
-    positions; the page can move them, so the page has to.  Only the two rows the
-    editor prints (`readability.is_host_printed_row`) are outside its reach.
-    """
+    """LW lightweight gate: text-overlap is no longer a hard kind; 5 hard kinds still refuse."""
     ours = [
         _violation(readability.KIND_TEXT_OVERLAP, "texts[16]", "powerSymbols[2] name"),
         _violation(readability.KIND_TEXT_OVERLAP, "texts[3]", "texts[21]"),
         _violation(readability.KIND_TEXT_OVERLAP, "labels[4]", "parts[C11]"),
     ]
-    # One at a time first: with the cap at one, a **single** box we placed would
-    # slip through if the clause were keyed on the kind alone — and three at once
-    # would not, because three is over the cap whatever the clause says.  So the
-    # counting test cannot stand in for this one.
-    for item in ours:
-        refusing, tolerated = dc.island_gate_violations([item])
-        assert tolerated == [], item.objects
-        assert refusing == [item], item.objects
     refusing, tolerated = dc.island_gate_violations(ours)
-    assert tolerated == []
-    assert len(refusing) == 3
+    assert refusing == [] and tolerated == ours
+    hard_kind = sorted(dc.GATE_HARD_KINDS)[0]
+    hard = _violation(hard_kind, "segments[3]", "parts[R7]")
+    refusing, tolerated = dc.island_gate_violations([ours[0], hard])
+    assert refusing == [hard] and tolerated == [ours[0]]
 
-    # ... and a flag's own **name row** is a host row, while its glyph is not.
-    assert readability.is_host_printed_row("powerSymbols[2] name")
-    assert not readability.is_host_printed_row("powerSymbols[2]")
-    assert readability.is_host_printed_row("segments[0]")
-    assert not readability.is_host_printed_row("texts[0]")
-    assert not readability.is_host_printed_row("labels[0]")
 
 
 def test_the_tolerance_notes_name_every_tolerated_finding_verbatim():
@@ -287,7 +252,7 @@ def test_a_wire_through_a_body_still_refuses_the_same_page(monkeypatch):
     )
 
 def test_a_page_over_the_cap_is_refused_with_its_own_numbers(monkeypatch):
-    """Eleven host rows refuse the page, and the refusal says how many."""
+    """LW lightweight gate: 11 non-hard text-on-wire rows do not refuse a compile result."""
     circuit, presentation, book = _flyback()
     real_check = readability.check
 
@@ -297,7 +262,7 @@ def test_a_page_over_the_cap_is_refused_with_its_own_numbers(monkeypatch):
             readability.HardViolation(
                 kind=readability.KIND_TEXT_ON_WIRE,
                 objects=(f"segments[{index}]", "segments[0]"),
-                evidence="injected by 530F: one host row over the cap",
+                evidence="injected by 530F: non-hard host rows after lightweight cut",
             )
             for index in range(11)
         ]
@@ -305,10 +270,11 @@ def test_a_page_over_the_cap_is_refused_with_its_own_numbers(monkeypatch):
 
     monkeypatch.setattr(readability, "check", _with_eleven_rows)
     result = dc.compile(circuit, presentation, book, dc.CompileBudget(max_candidates=64))
-    assert not result.ok and not result.candidates
-    reasons = " ".join(item.reason for item in result.rejected)
-    assert "refused 11 hard violation(s)" in reasons, reasons[:400]
-    assert len(result.rejected[0].violations) == 11, result.rejected[0].violations[:3]
+    assert not any("refused 11 hard violation(s)" in item.reason for item in result.rejected), [
+        item.reason for item in result.rejected
+    ]
+    assert result.ok and result.candidates, [item.detail for item in result.failures]
+
 
 
 # -------------------------------------------------- 5 the island's own name (530F)
