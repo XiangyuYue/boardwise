@@ -1,0 +1,68 @@
+{
+  "schema": "aa-gen-safe-apply/1",
+  "case": "genB_r3",
+  "startedAtUtc": "2026-12-27T04:25:16Z",
+  "ok": true,
+  "steps": {
+    "r1": {
+      "docListRc": 0,
+      "nDocs": 53,
+      "projName": "/test v4",
+      "focused": true
+    },
+    "activeBefore": {
+      "uuid": "27873161b9908af9",
+      "parentUuid": "0ac57612ace0eb09",
+      "parentName": "Schematic11"
+    },
+    "newPage": {
+      "rc": 0,
+      "pageUuid": "072a1cea56fabed5",
+      "diffCount": 1,
+      "parentUuid": "0ac57612ace0eb09",
+      "parentName": "Schematic11",
+      "err": ""
+    },
+    "emptyCheck": {
+      "activeUuid": "072a1cea56fabed5",
+      "nonSheetComponents": 0
+    },
+    "drawPlan": {
+      "rc": 0,
+      "sec": 5.2,
+      "ok": true,
+      "reason": "",
+      "stderrTail": ""
+    },
+    "drawApply": {
+      "rc": 0,
+      "sec": 43.5,
+      "outcome": "applied",
+      "reason": "",
+      "persistence": "saved_unverified",
+      "guardsProblems": [],
+      "stageTimingsMs": {
+        "preconditionsMs": 2998,
+        "partsMs": 10261,
+        "attributesMs": 4358,
+        "pinReadbackMs": 1081,
+        "wiresMs": 4429,
+        "flagsMs": 10084,
+        "verifyMs": 6605,
+        "saveMs": 232,
+        "renderMs": 2897
+      }
+    },
+    "save": {
+      "rc": 0,
+      "saved": true,
+      "err": ""
+    }
+  },
+  "pageUuid": "072a1cea56fabed5",
+  "protectedShaViolations": [],
+  "pageName": "P19",
+  "diskEsch2Path": "E:\\LC Project\\test V4\\sch\\Schematic11\\p19.esch2",
+  "diskEsch2Sha256": "83ced170c3f2e8a3d1525eaaf6d62065bafe81c384f3f2e9ac17804ba45ecb0b",
+  "protectedDiskOk": true
+}

@@ -1,0 +1,94 @@
+{
+  "schema": "boardwise.agent-adjusted-layout/1",
+  "railMode": "pin-flags",
+  "parts": [
+    {
+      "partId": "C1",
+      "x": 210,
+      "y": 505,
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "C2",
+      "x": 580,
+      "y": 430,
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "D1",
+      "x": 295,
+      "y": 475,
+      "rotation": 90,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "J1",
+      "x": 110,
+      "y": 505,
+      "rotation": 0,
+      "mirror": false,
+      "valueVisible": false
+    },
+    {
+      "partId": "J2",
+      "x": 680,
+      "y": 460,
+      "rotation": 0,
+      "mirror": false,
+      "valueVisible": false
+    },
+    {
+      "partId": "Q1",
+      "x": 525,
+      "y": 500,
+      "rotation": 0,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "R3",
+      "x": 415,
+      "y": 540,
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "R4",
+      "x": 415,
+      "y": 460,
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "R5",
+      "x": 490,
+      "y": 430,
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "R6",
+      "x": 295,
+      "y": 535,
+      "rotation": 270,
+      "mirror": false,
+      "valueVisible": true
+    },
+    {
+      "partId": "TP1",
+      "x": 620,
+      "y": 500,
+      "rotation": 90,
+      "mirror": false,
+      "valueVisible": true
+    }
+  ]
+}
