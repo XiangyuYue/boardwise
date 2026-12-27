@@ -1,0 +1,2202 @@
+{
+  "task": "LW7-APPLY-SPEED",
+  "baseSha": "c6d8b1fcbf91b8318c2a4640c016680e28b6fddb",
+  "bridge": "offline fake only (allow_bridge=false)",
+  "planUsed": "draw plan --agent-proposal docs/verification/draw-lightweight-overnight/dev01-r2/proposal_r1.json -> .tmp_lw7s/gen_plan_r1.json (14 parts, 45 wires, 26 flags, 8 valueVisible=false parts)",
+  "matchBridgeStepsTotal": {
+    "before": 144,
+    "after": 121
+  },
+  "matchActionHistogram": {
+    "doc.list": {
+      "before": 2,
+      "after": 1
+    },
+    "export.render": {
+      "before": 1,
+      "after": 1
+    },
+    "lib.device.search": {
+      "before": 1,
+      "after": 1
+    },
+    "sch.component_pins": {
+      "before": 28,
+      "after": 14
+    },
+    "sch.doc.save": {
+      "before": 1,
+      "after": 1
+    },
+    "sch.geometry": {
+      "before": 3,
+      "after": 3
+    },
+    "sch.list_attributes": {
+      "before": 0,
+      "after": 1
+    },
+    "sch.move_attribute": {
+      "before": 0,
+      "after": 8
+    },
+    "sch.netlist": {
+      "before": 2,
+      "after": 2
+    },
+    "sch.place_component": {
+      "before": 14,
+      "after": 14
+    },
+    "sch.place_power": {
+      "before": 26,
+      "after": 26
+    },
+    "sch.place_wire": {
+      "before": 45,
+      "after": 45
+    },
+    "sch.set_component_attribute": {
+      "before": 14,
+      "after": 0
+    },
+    "sys.get_document_source": {
+      "before": 3,
+      "after": 1
+    },
+    "sys.get_project_file": {
+      "before": 2,
+      "after": 2
+    },
+    "sys.identity": {
+      "before": 1,
+      "after": 1
+    },
+    "sys.set_document_source": {
+      "before": 1,
+      "after": 0
+    }
+  },
+  "matchStageTimingsMsAfter": {
+    "preconditionsMs": 21,
+    "partsMs": 7,
+    "attributesMs": 1,
+    "pinReadbackMs": 1,
+    "wiresMs": 0,
+    "flagsMs": 0,
+    "verifyMs": 8,
+    "saveMs": 0,
+    "renderMs": 1
+  },
+  "modes": {
+    "match": {
+      "before": {
+        "mode": "match",
+        "tag": "before_match",
+        "rc": 0,
+        "ok": true,
+        "outcome": "applied",
+        "reason": "",
+        "counts": {
+          "doc.list": 2,
+          "sys.identity": 1,
+          "sys.get_document_source": 3,
+          "sch.geometry": 3,
+          "sch.netlist": 2,
+          "sys.get_project_file": 2,
+          "sch.place_component": 14,
+          "sch.set_component_attribute": 14,
+          "sys.set_document_source": 1,
+          "sch.component_pins": 28,
+          "sch.place_wire": 45,
+          "sch.place_power": 26,
+          "lib.device.search": 1,
+          "sch.doc.save": 1,
+          "export.render": 1
+        },
+        "partPlaceCount": 14,
+        "flagPlaceTotal": 26,
+        "wirePlaceCount": 45,
+        "pinsRpc": 28,
+        "setAttrRpc": 14,
+        "moveAttrRpc": 0,
+        "setDocSrcRpc": 1,
+        "getDocSrcRpc": 3,
+        "getProjFileRpc": 2,
+        "geometryRpc": 3,
+        "saveRpc": 1,
+        "renderRpc": 1,
+        "guardsChecked": {
+          "circuitSha256": true,
+          "presentationSha256": true,
+          "layoutSha256": true,
+          "profiles": true,
+          "pageUuid": true,
+          "census": true
+        },
+        "guardsProblems": [],
+        "hiddenReadBack": "confirmed",
+        "hiddenConfirmed": [
+          "J1",
+          "J2",
+          "J3",
+          "LED1",
+          "TP1",
+          "TP2",
+          "U1",
+          "U2"
+        ],
+        "hiddenActualInSim": {
+          "J1": false,
+          "J2": false,
+          "J3": false,
+          "LED1": false,
+          "TP1": false,
+          "TP2": false,
+          "U1": false,
+          "U2": false
+        },
+        "valuesReport": [
+          {
+            "des": "D1",
+            "applied": true,
+            "readBack": "SMBJ5.0A",
+            "alreadyMatches": null,
+            "skippedWrite": null
+          },
+          {
+            "des": "J1",
+            "applied": true,
+            "readBack": "TYPE-C-31-M-12",
+            "alreadyMatches": null,
+            "skippedWrite": null
+          },
+          {
+            "des": "J2",
+            "applied": true,
+            "readBack": "JVC-2.54MM-4P直针座",
+            "alreadyMatches": null,
+            "skippedWrite": null
+          }
+        ],
+        "valuesAppliedCount": 14,
+        "valueReadbackProblems": [],
+        "verificationOk": true,
+        "pinReadbackProblems": [],
+        "allStepsHaveMs": false,
+        "stageTimingsMs": null,
+        "nSteps": 144,
+        "notesTail": [
+          "地旗回落（180）：宿主库没有与 net 'GND' 同名的地旗符号 `Ground-GND`（`lib.device.search` 无同名器件），回落 `sch.place_power(kind=Ground)` —— 宿主按 kind 挑符号，画布字形由宿主决定（恒 Ground-GND，178b 实测）；不拦、不改",
+          "地旗回落（180）：宿主库没有与 net 'GND' 同名的地旗符号 `Ground-GND`（`lib.device.search` 无同名器件），回落 `sch.place_power(kind=Ground)` —— 宿主按 kind 挑符号，画布字形由宿主决定（恒 Ground-GND，178b 实测）；不拦、不改",
+          "persistence is capped at saved_unverified: this bridge has no close/reopen action (009d), so only `boardwise persistence`'s reopen can promote it to saved_verified"
+        ]
+      },
+      "after": {
+        "mode": "match",
+        "tag": "after_match",
+        "rc": 0,
+        "ok": true,
+        "outcome": "applied",
+        "reason": "",
+        "counts": {
+          "doc.list": 1,
+          "sys.identity": 1,
+          "sys.get_document_source": 1,
+          "sch.geometry": 3,
+          "sch.netlist": 2,
+          "sys.get_project_file": 2,
+          "sch.place_component": 14,
+          "sch.list_attributes": 1,
+          "sch.move_attribute": 8,
+          "sch.component_pins": 14,
+          "sch.place_wire": 45,
+          "sch.place_power": 26,
+          "lib.device.search": 1,
+          "sch.doc.save": 1,
+          "export.render": 1
+        },
+        "partPlaceCount": 14,
+        "flagPlaceTotal": 26,
+        "wirePlaceCount": 45,
+        "pinsRpc": 14,
+        "setAttrRpc": 0,
+        "moveAttrRpc": 8,
+        "setDocSrcRpc": 0,
+        "getDocSrcRpc": 1,
+        "getProjFileRpc": 2,
+        "geometryRpc": 3,
+        "saveRpc": 1,
+        "renderRpc": 1,
+        "guardsChecked": {
+          "circuitSha256": true,
+          "presentationSha256": true,
+          "layoutSha256": true,
+          "profiles": true,
+          "pageUuid": true,
+          "census": true
+        },
+        "guardsProblems": [],
+        "hiddenReadBack": "confirmed",
+        "hiddenConfirmed": [
+          "J1",
+          "J2",
+          "J3",
+          "LED1",
+          "TP1",
+          "TP2",
+          "U1",
+          "U2"
+        ],
+        "hiddenActualInSim": {
+          "J1": false,
+          "J2": false,
+          "J3": false,
+          "LED1": false,
+          "TP1": false,
+          "TP2": false,
+          "U1": false,
+          "U2": false
+        },
+        "valuesReport": [
+          {
+            "des": "D1",
+            "applied": true,
+            "readBack": "SMBJ5.0A",
+            "alreadyMatches": true,
+            "skippedWrite": true
+          },
+          {
+            "des": "J1",
+            "applied": true,
+            "readBack": "TYPE-C-31-M-12",
+            "alreadyMatches": true,
+            "skippedWrite": true
+          },
+          {
+            "des": "J2",
+            "applied": true,
+            "readBack": "JVC-2.54MM-4P直针座",
+            "alreadyMatches": true,
+            "skippedWrite": true
+          }
+        ],
+        "valuesAppliedCount": 14,
+        "valueReadbackProblems": [],
+        "verificationOk": true,
+        "pinReadbackProblems": [],
+        "allStepsHaveMs": true,
+        "stageTimingsMs": {
+          "preconditionsMs": 21,
+          "partsMs": 7,
+          "attributesMs": 1,
+          "pinReadbackMs": 1,
+          "wiresMs": 0,
+          "flagsMs": 0,
+          "verifyMs": 8,
+          "saveMs": 0,
+          "renderMs": 1
+        },
+        "nSteps": 121,
+        "notesTail": [
+          "地旗回落（180）：宿主库没有与 net 'GND' 同名的地旗符号 `Ground-GND`（`lib.device.search` 无同名器件），回落 `sch.place_power(kind=Ground)` —— 宿主按 kind 挑符号，画布字形由宿主决定（恒 Ground-GND，178b 实测）；不拦、不改",
+          "地旗回落（180）：宿主库没有与 net 'GND' 同名的地旗符号 `Ground-GND`（`lib.device.search` 无同名器件），回落 `sch.place_power(kind=Ground)` —— 宿主按 kind 挑符号，画布字形由宿主决定（恒 Ground-GND，178b 实测）；不拦、不改",
+          "persistence is capped at saved_unverified: this bridge has no close/reopen action (009d), so only `boardwise persistence`'s reopen can promote it to saved_verified"
+        ]
+      }
+    },
+    "match_allvis": {
+      "before": {
+        "mode": "match_allvis",
+        "tag": "before_match_allvis",
+        "rc": 0,
+        "ok": true,
+        "outcome": "applied",
+        "reason": "",
+        "counts": {
+          "doc.list": 1,
+          "sys.identity": 1,
+          "sys.get_document_source": 1,
+          "sch.geometry": 3,
+          "sch.netlist": 2,
+          "sys.get_project_file": 2,
+          "sch.place_component": 14,
+          "sch.set_component_attribute": 14,
+          "sch.component_pins": 28,
+          "sch.place_wire": 45,
+          "sch.place_power": 26,
+          "lib.device.search": 1,
+          "sch.doc.save": 1,
+          "export.render": 1
+        },
+        "partPlaceCount": 14,
+        "flagPlaceTotal": 26,
+        "wirePlaceCount": 45,
+        "pinsRpc": 28,
+        "setAttrRpc": 14,
+        "moveAttrRpc": 0,
+        "setDocSrcRpc": 0,
+        "getDocSrcRpc": 1,
+        "getProjFileRpc": 2,
+        "geometryRpc": 3,
+        "saveRpc": 1,
+        "renderRpc": 1,
+        "guardsChecked": {
+          "circuitSha256": true,
+          "presentationSha256": true,
+          "layoutSha256": true,
+          "profiles": true,
+          "pageUuid": true,
+          "census": true
+        },
+        "guardsProblems": [],
+        "hiddenReadBack": "",
+        "hiddenConfirmed": [],
+        "hiddenActualInSim": {},
+        "valuesReport": [
+          {
+            "des": "D1",
+            "applied": true,
+            "readBack": "SMBJ5.0A",
+            "alreadyMatches": null,
+            "skippedWrite": null
+          },
+          {
+            "des": "J1",
+            "applied": true,
+            "readBack": "TYPE-C-31-M-12",
+            "alreadyMatches": null,
+            "skippedWrite": null
+          },
+          {
+            "des": "J2",
+            "applied": true,
+            "readBack": "JVC-2.54MM-4P直针座",
+            "alreadyMatches": null,
+            "skippedWrite": null
+          }
+        ],
+        "valuesAppliedCount": 14,
+        "valueReadbackProblems": [],
+        "verificationOk": true,
+        "pinReadbackProblems": [],
+        "allStepsHaveMs": false,
+        "stageTimingsMs": null,
+        "nSteps": 140,
+        "notesTail": [
+          "地旗回落（180）：宿主库没有与 net 'GND' 同名的地旗符号 `Ground-GND`（`lib.device.search` 无同名器件），回落 `sch.place_power(kind=Ground)` —— 宿主按 kind 挑符号，画布字形由宿主决定（恒 Ground-GND，178b 实测）；不拦、不改",
+          "地旗回落（180）：宿主库没有与 net 'GND' 同名的地旗符号 `Ground-GND`（`lib.device.search` 无同名器件），回落 `sch.place_power(kind=Ground)` —— 宿主按 kind 挑符号，画布字形由宿主决定（恒 Ground-GND，178b 实测）；不拦、不改",
+          "persistence is capped at saved_unverified: this bridge has no close/reopen action (009d), so only `boardwise persistence`'s reopen can promote it to saved_verified"
+        ]
+      },
+      "after": {
+        "mode": "match_allvis",
+        "tag": "after_match_allvis",
+        "rc": 0,
+        "ok": true,
+        "outcome": "applied",
+        "reason": "",
+        "counts": {
+          "doc.list": 1,
+          "sys.identity": 1,
+          "sys.get_document_source": 1,
+          "sch.geometry": 3,
+          "sch.netlist": 2,
+          "sys.get_project_file": 2,
+          "sch.place_component": 14,
+          "sch.component_pins": 14,
+          "sch.place_wire": 45,
+          "sch.place_power": 26,
+          "lib.device.search": 1,
+          "sch.doc.save": 1,
+          "export.render": 1
+        },
+        "partPlaceCount": 14,
+        "flagPlaceTotal": 26,
+        "wirePlaceCount": 45,
+        "pinsRpc": 14,
+        "setAttrRpc": 0,
+        "moveAttrRpc": 0,
+        "setDocSrcRpc": 0,
+        "getDocSrcRpc": 1,
+        "getProjFileRpc": 2,
+        "geometryRpc": 3,
+        "saveRpc": 1,
+        "renderRpc": 1,
+        "guardsChecked": {
+          "circuitSha256": true,
+          "presentationSha256": true,
+          "layoutSha256": true,
+          "profiles": true,
+          "pageUuid": true,
+          "census": true
+        },
+        "guardsProblems": [],
+        "hiddenReadBack": "",
+        "hiddenConfirmed": [],
+        "hiddenActualInSim": {},
+        "valuesReport": [
+          {
+            "des": "D1",
+            "applied": true,
+            "readBack": "SMBJ5.0A",
+            "alreadyMatches": true,
+            "skippedWrite": true
+          },
+          {
+            "des": "J1",
+            "applied": true,
+            "readBack": "TYPE-C-31-M-12",
+            "alreadyMatches": true,
+            "skippedWrite": true
+          },
+          {
+            "des": "J2",
+            "applied": true,
+            "readBack": "JVC-2.54MM-4P直针座",
+            "alreadyMatches": true,
+            "skippedWrite": true
+          }
+        ],
+        "valuesAppliedCount": 14,
+        "valueReadbackProblems": [],
+        "verificationOk": true,
+        "pinReadbackProblems": [],
+        "allStepsHaveMs": true,
+        "stageTimingsMs": {
+          "preconditionsMs": 5,
+          "partsMs": 0,
+          "attributesMs": 0,
+          "pinReadbackMs": 1,
+          "wiresMs": 0,
+          "flagsMs": 0,
+          "verifyMs": 5,
+          "saveMs": 0,
+          "renderMs": 1
+        },
+        "nSteps": 112,
+        "notesTail": [
+          "地旗回落（180）：宿主库没有与 net 'GND' 同名的地旗符号 `Ground-GND`（`lib.device.search` 无同名器件），回落 `sch.place_power(kind=Ground)` —— 宿主按 kind 挑符号，画布字形由宿主决定（恒 Ground-GND，178b 实测）；不拦、不改",
+          "地旗回落（180）：宿主库没有与 net 'GND' 同名的地旗符号 `Ground-GND`（`lib.device.search` 无同名器件），回落 `sch.place_power(kind=Ground)` —— 宿主按 kind 挑符号，画布字形由宿主决定（恒 Ground-GND，178b 实测）；不拦、不改",
+          "persistence is capped at saved_unverified: this bridge has no close/reopen action (009d), so only `boardwise persistence`'s reopen can promote it to saved_verified"
+        ]
+      }
+    },
+    "mismatch": {
+      "before": {
+        "mode": "mismatch",
+        "tag": "before_mismatch",
+        "rc": 0,
+        "ok": true,
+        "outcome": "applied",
+        "reason": "",
+        "counts": {
+          "doc.list": 2,
+          "sys.identity": 1,
+          "sys.get_document_source": 3,
+          "sch.geometry": 3,
+          "sch.netlist": 2,
+          "sys.get_project_file": 2,
+          "sch.place_component": 14,
+          "sch.set_component_attribute": 14,
+          "sys.set_document_source": 1,
+          "sch.component_pins": 28,
+          "sch.place_wire": 45,
+          "sch.place_power": 26,
+          "lib.device.search": 1,
+          "sch.doc.save": 1,
+          "export.render": 1
+        },
+        "partPlaceCount": 14,
+        "flagPlaceTotal": 26,
+        "wirePlaceCount": 45,
+        "pinsRpc": 28,
+        "setAttrRpc": 14,
+        "moveAttrRpc": 0,
+        "setDocSrcRpc": 1,
+        "getDocSrcRpc": 3,
+        "getProjFileRpc": 2,
+        "geometryRpc": 3,
+        "saveRpc": 1,
+        "renderRpc": 1,
+        "guardsChecked": {
+          "circuitSha256": true,
+          "presentationSha256": true,
+          "layoutSha256": true,
+          "profiles": true,
+          "pageUuid": true,
+          "census": true
+        },
+        "guardsProblems": [],
+        "hiddenReadBack": "confirmed",
+        "hiddenConfirmed": [
+          "J1",
+          "J2",
+          "J3",
+          "LED1",
+          "TP1",
+          "TP2",
+          "U1",
+          "U2"
+        ],
+        "hiddenActualInSim": {
+          "J1": false,
+          "J2": false,
+          "J3": false,
+          "LED1": false,
+          "TP1": false,
+          "TP2": false,
+          "U1": false,
+          "U2": false
+        },
+        "valuesReport": [
+          {
+            "des": "D1",
+            "applied": true,
+            "readBack": "SMBJ5.0A",
+            "alreadyMatches": null,
+            "skippedWrite": null
+          },
+          {
+            "des": "J1",
+            "applied": true,
+            "readBack": "TYPE-C-31-M-12",
+            "alreadyMatches": null,
+            "skippedWrite": null
+          },
+          {
+            "des": "J2",
+            "applied": true,
+            "readBack": "JVC-2.54MM-4P直针座",
+            "alreadyMatches": null,
+            "skippedWrite": null
+          }
+        ],
+        "valuesAppliedCount": 14,
+        "valueReadbackProblems": [],
+        "verificationOk": true,
+        "pinReadbackProblems": [],
+        "allStepsHaveMs": false,
+        "stageTimingsMs": null,
+        "nSteps": 144,
+        "notesTail": [
+          "地旗回落（180）：宿主库没有与 net 'GND' 同名的地旗符号 `Ground-GND`（`lib.device.search` 无同名器件），回落 `sch.place_power(kind=Ground)` —— 宿主按 kind 挑符号，画布字形由宿主决定（恒 Ground-GND，178b 实测）；不拦、不改",
+          "地旗回落（180）：宿主库没有与 net 'GND' 同名的地旗符号 `Ground-GND`（`lib.device.search` 无同名器件），回落 `sch.place_power(kind=Ground)` —— 宿主按 kind 挑符号，画布字形由宿主决定（恒 Ground-GND，178b 实测）；不拦、不改",
+          "persistence is capped at saved_unverified: this bridge has no close/reopen action (009d), so only `boardwise persistence`'s reopen can promote it to saved_verified"
+        ]
+      },
+      "after": {
+        "mode": "mismatch",
+        "tag": "after_mismatch",
+        "rc": 0,
+        "ok": true,
+        "outcome": "applied",
+        "reason": "",
+        "counts": {
+          "doc.list": 1,
+          "sys.identity": 1,
+          "sys.get_document_source": 1,
+          "sch.geometry": 4,
+          "sch.netlist": 2,
+          "sys.get_project_file": 2,
+          "sch.place_component": 14,
+          "sch.set_component_attribute": 14,
+          "sch.list_attributes": 1,
+          "sch.move_attribute": 8,
+          "sch.component_pins": 14,
+          "sch.place_wire": 45,
+          "sch.place_power": 26,
+          "lib.device.search": 1,
+          "sch.doc.save": 1,
+          "export.render": 1
+        },
+        "partPlaceCount": 14,
+        "flagPlaceTotal": 26,
+        "wirePlaceCount": 45,
+        "pinsRpc": 14,
+        "setAttrRpc": 14,
+        "moveAttrRpc": 8,
+        "setDocSrcRpc": 0,
+        "getDocSrcRpc": 1,
+        "getProjFileRpc": 2,
+        "geometryRpc": 4,
+        "saveRpc": 1,
+        "renderRpc": 1,
+        "guardsChecked": {
+          "circuitSha256": true,
+          "presentationSha256": true,
+          "layoutSha256": true,
+          "profiles": true,
+          "pageUuid": true,
+          "census": true
+        },
+        "guardsProblems": [],
+        "hiddenReadBack": "confirmed",
+        "hiddenConfirmed": [
+          "J1",
+          "J2",
+          "J3",
+          "LED1",
+          "TP1",
+          "TP2",
+          "U1",
+          "U2"
+        ],
+        "hiddenActualInSim": {
+          "J1": false,
+          "J2": false,
+          "J3": false,
+          "LED1": false,
+          "TP1": false,
+          "TP2": false,
+          "U1": false,
+          "U2": false
+        },
+        "valuesReport": [
+          {
+            "des": "D1",
+            "applied": true,
+            "readBack": "SMBJ5.0A",
+            "alreadyMatches": false,
+            "skippedWrite": false
+          },
+          {
+            "des": "J1",
+            "applied": true,
+            "readBack": "TYPE-C-31-M-12",
+            "alreadyMatches": false,
+            "skippedWrite": false
+          },
+          {
+            "des": "J2",
+            "applied": true,
+            "readBack": "JVC-2.54MM-4P直针座",
+            "alreadyMatches": false,
+            "skippedWrite": false
+          }
+        ],
+        "valuesAppliedCount": 14,
+        "valueReadbackProblems": [],
+        "verificationOk": true,
+        "pinReadbackProblems": [],
+        "allStepsHaveMs": true,
+        "stageTimingsMs": {
+          "preconditionsMs": 5,
+          "partsMs": 0,
+          "attributesMs": 1,
+          "pinReadbackMs": 1,
+          "wiresMs": 0,
+          "flagsMs": 2,
+          "verifyMs": 6,
+          "saveMs": 0,
+          "renderMs": 1
+        },
+        "nSteps": 136,
+        "notesTail": [
+          "地旗回落（180）：宿主库没有与 net 'GND' 同名的地旗符号 `Ground-GND`（`lib.device.search` 无同名器件），回落 `sch.place_power(kind=Ground)` —— 宿主按 kind 挑符号，画布字形由宿主决定（恒 Ground-GND，178b 实测）；不拦、不改",
+          "地旗回落（180）：宿主库没有与 net 'GND' 同名的地旗符号 `Ground-GND`（`lib.device.search` 无同名器件），回落 `sch.place_power(kind=Ground)` —— 宿主按 kind 挑符号，画布字形由宿主决定（恒 Ground-GND，178b 实测）；不拦、不改",
+          "persistence is capped at saved_unverified: this bridge has no close/reopen action (009d), so only `boardwise persistence`'s reopen can promote it to saved_verified"
+        ]
+      }
+    },
+    "pin_bad": {
+      "before": {
+        "mode": "pin_bad",
+        "tag": "before_pin_bad",
+        "rc": 3,
+        "ok": false,
+        "outcome": "unknown",
+        "reason": "verification_disagrees",
+        "counts": {
+          "doc.list": 2,
+          "sys.identity": 1,
+          "sys.get_document_source": 3,
+          "sch.geometry": 2,
+          "sch.netlist": 1,
+          "sys.get_project_file": 1,
+          "sch.place_component": 14,
+          "sch.set_component_attribute": 14,
+          "sys.set_document_source": 1,
+          "sch.component_pins": 14
+        },
+        "partPlaceCount": 14,
+        "flagPlaceTotal": 0,
+        "wirePlaceCount": 0,
+        "pinsRpc": 14,
+        "setAttrRpc": 14,
+        "moveAttrRpc": 0,
+        "setDocSrcRpc": 1,
+        "getDocSrcRpc": 3,
+        "getProjFileRpc": 1,
+        "geometryRpc": 2,
+        "saveRpc": 0,
+        "renderRpc": 0,
+        "guardsChecked": {
+          "circuitSha256": true,
+          "presentationSha256": true,
+          "layoutSha256": true,
+          "profiles": true,
+          "pageUuid": true,
+          "census": true
+        },
+        "guardsProblems": [],
+        "hiddenReadBack": "confirmed",
+        "hiddenConfirmed": [
+          "J1",
+          "J2",
+          "J3",
+          "LED1",
+          "TP1",
+          "TP2",
+          "U1",
+          "U2"
+        ],
+        "hiddenActualInSim": {
+          "J1": false,
+          "J2": false,
+          "J3": false,
+          "LED1": false,
+          "TP1": false,
+          "TP2": false,
+          "U1": false,
+          "U2": false
+        },
+        "valuesReport": [
+          {
+            "des": "D1",
+            "applied": true,
+            "readBack": "SMBJ5.0A",
+            "alreadyMatches": null,
+            "skippedWrite": null
+          },
+          {
+            "des": "J1",
+            "applied": true,
+            "readBack": "TYPE-C-31-M-12",
+            "alreadyMatches": null,
+            "skippedWrite": null
+          },
+          {
+            "des": "J2",
+            "applied": true,
+            "readBack": "JVC-2.54MM-4P直针座",
+            "alreadyMatches": null,
+            "skippedWrite": null
+          }
+        ],
+        "valuesAppliedCount": 14,
+        "valueReadbackProblems": [],
+        "verificationOk": null,
+        "pinReadbackProblems": [
+          "D1.1 reads back at (536, 435) but the plan expects (495, 435) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "D1.2 reads back at (536, 395) but the plan expects (495, 395) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.1 reads back at (186, 455) but the plan expects (145, 455) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.2 reads back at (186, 465) but the plan expects (145, 465) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.3 reads back at (186, 475) but the plan expects (145, 475) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.4 reads back at (186, 485) but the plan expects (145, 485) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.A1B12 reads back at (256, 565) but the plan expects (215, 565) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.A4B9 reads back at (256, 555) but the plan expects (215, 555) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.A5 reads back at (256, 535) but the plan expects (215, 535) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.A6 reads back at (256, 515) but the plan expects (215, 515) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.A7 reads back at (256, 505) but the plan expects (215, 505) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.A8 reads back at (256, 485) but the plan expects (215, 485) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.B1A12 reads back at (256, 455) but the plan expects (215, 455) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.B4A9 reads back at (256, 465) but the plan expects (215, 465) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.B5 reads back at (256, 475) but the plan expects (215, 475) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.B6 reads back at (256, 495) but the plan expects (215, 495) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.B7 reads back at (256, 525) but the plan expects (215, 525) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.B8 reads back at (256, 545) but the plan expects (215, 545) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J2.1 reads back at (806, 505) but the plan expects (765, 505) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J2.2 reads back at (806, 495) but the plan expects (765, 495) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J2.3 reads back at (806, 485) but the plan expects (765, 485) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J2.4 reads back at (806, 475) but the plan expects (765, 475) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J3.1 reads back at (951, 470) but the plan expects (910, 470) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J3.2 reads back at (951, 460) but the plan expects (910, 460) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "LED1.1 reads back at (811, 360) but the plan expects (770, 360) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "LED1.2 reads back at (811, 320) but the plan expects (770, 320) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "R1.1 reads back at (311, 530) but the plan expects (270, 530) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "R1.2 reads back at (311, 490) but the plan expects (270, 490) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "R2.1 reads back at (331, 425) but the plan expects (290, 425) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "R2.2 reads back at (331, 385) but the plan expects (290, 385) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "R3.1 reads back at (611, 545) but the plan expects (570, 545) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "R3.2 reads back at (611, 505) but the plan expects (570, 505) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "R4.1 reads back at (746, 425) but the plan expects (705, 425) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "R4.2 reads back at (746, 465) but the plan expects (705, 465) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "R5.1 reads back at (811, 425) but the plan expects (770, 425) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "R5.2 reads back at (811, 385) but the plan expects (770, 385) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "TP1.1 reads back at (511, 440) but the plan expects (470, 440) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "TP2.1 reads back at (936, 480) but the plan expects (895, 480) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "U1.1 reads back at (716, 470) but the plan expects (675, 470) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "U1.2 reads back at (716, 480) but the plan expects (675, 480) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "U1.3 reads back at (716, 490) but the plan expects (675, 490) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "U1.4 reads back at (646, 490) but the plan expects (605, 490) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "U1.5 reads back at (646, 470) but the plan expects (605, 470) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "U2.1 reads back at (401, 510) but the plan expects (360, 510) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "U2.2 reads back at (401, 500) but the plan expects (360, 500) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "U2.3 reads back at (401, 490) but the plan expects (360, 490) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "U2.4 reads back at (491, 490) but the plan expects (450, 490) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "U2.5 reads back at (491, 500) but the plan expects (450, 500) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "U2.6 reads back at (491, 510) but the plan expects (450, 510) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)"
+        ],
+        "allStepsHaveMs": false,
+        "stageTimingsMs": null,
+        "nSteps": 53,
+        "notesTail": [
+          "S-01: the plan's own title-block reservation (460.0, 10.0, 1160.0, 190.0) matches the title block this page draws ((460.0, 10.0, 1160.0, 190.0); read off the live page)",
+          "引脚回读与 plan 期望不符（容差半格），在拉线之前停下：D1.1 reads back at (536, 435) but the plan expects (495, 435) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；D1.2 reads back at (536, 395) but the plan expects (495, 395) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.1 reads back at (186, 455) but the plan expects (145, 455) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.2 reads back at (186, 465) but the plan expects (145, 465) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.3 reads back at (186, 475) but the plan expects (145, 475) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.4 reads back at (186, 485) but the plan expects (145, 485) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.A1B12 reads back at (256, 565) but the plan expects (215, 565) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.A4B9 reads back at (256, 555) but the plan expects (215, 555) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.A5 reads back at (256, 535) but the plan expects (215, 535) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.A6 reads back at (256, 515) but the plan expects (215, 515) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.A7 reads back at (256, 505) but the plan expects (215, 505) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.A8 reads back at (256, 485) but the plan expects (215, 485) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.B1A12 reads back at (256, 455) but the plan expects (215, 455) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.B4A9 reads back at (256, 465) but the plan expects (215, 465) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.B5 reads back at (256, 475) but the plan expects (215, 475) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.B6 reads back at (256, 495) but the plan expects (215, 495) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.B7 reads back at (256, 525) but the plan expects (215, 525) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.B8 reads back at (256, 545) but the plan expects (215, 545) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J2.1 reads back at (806, 505) but the plan expects (765, 505) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J2.2 reads back at (806, 495) but the plan expects (765, 495) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J2.3 reads back at (806, 485) but the plan expects (765, 485) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J2.4 reads back at (806, 475) but the plan expects (765, 475) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J3.1 reads back at (951, 470) but the plan expects (910, 470) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J3.2 reads back at (951, 460) but the plan expects (910, 460) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；LED1.1 reads back at (811, 360) but the plan expects (770, 360) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；LED1.2 reads back at (811, 320) but the plan expects (770, 320) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；R1.1 reads back at (311, 530) but the plan expects (270, 530) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；R1.2 reads back at (311, 490) but the plan expects (270, 490) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；R2.1 reads back at (331, 425) but the plan expects (290, 425) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；R2.2 reads back at (331, 385) but the plan expects (290, 385) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；R3.1 reads back at (611, 545) but the plan expects (570, 545) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；R3.2 reads back at (611, 505) but the plan expects (570, 505) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；R4.1 reads back at (746, 425) but the plan expects (705, 425) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；R4.2 reads back at (746, 465) but the plan expects (705, 465) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；R5.1 reads back at (811, 425) but the plan expects (770, 425) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；R5.2 reads back at (811, 385) but the plan expects (770, 385) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；TP1.1 reads back at (511, 440) but the plan expects (470, 440) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；TP2.1 reads back at (936, 480) but the plan expects (895, 480) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；U1.1 reads back at (716, 470) but the plan expects (675, 470) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；U1.2 reads back at (716, 480) but the plan expects (675, 480) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；U1.3 reads back at (716, 490) but the plan expects (675, 490) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；U1.4 reads back at (646, 490) but the plan expects (605, 490) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；U1.5 reads back at (646, 470) but the plan expects (605, 470) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；U2.1 reads back at (401, 510) but the plan expects (360, 510) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；U2.2 reads back at (401, 500) but the plan expects (360, 500) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；U2.3 reads back at (401, 490) but the plan expects (360, 490) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；U2.4 reads back at (491, 490) but the plan expects (450, 490) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；U2.5 reads back at (491, 500) but the plan expects (450, 500) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；U2.6 reads back at (491, 510) but the plan expects (450, 510) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6) —— 器件已放、线没有画；现场见报告（不清理、不重试、不保存）"
+        ]
+      },
+      "after": {
+        "mode": "pin_bad",
+        "tag": "after_pin_bad",
+        "rc": 3,
+        "ok": false,
+        "outcome": "unknown",
+        "reason": "verification_disagrees",
+        "counts": {
+          "doc.list": 1,
+          "sys.identity": 1,
+          "sys.get_document_source": 1,
+          "sch.geometry": 2,
+          "sch.netlist": 1,
+          "sys.get_project_file": 1,
+          "sch.place_component": 14,
+          "sch.list_attributes": 1,
+          "sch.move_attribute": 8,
+          "sch.component_pins": 14
+        },
+        "partPlaceCount": 14,
+        "flagPlaceTotal": 0,
+        "wirePlaceCount": 0,
+        "pinsRpc": 14,
+        "setAttrRpc": 0,
+        "moveAttrRpc": 8,
+        "setDocSrcRpc": 0,
+        "getDocSrcRpc": 1,
+        "getProjFileRpc": 1,
+        "geometryRpc": 2,
+        "saveRpc": 0,
+        "renderRpc": 0,
+        "guardsChecked": {
+          "circuitSha256": true,
+          "presentationSha256": true,
+          "layoutSha256": true,
+          "profiles": true,
+          "pageUuid": true,
+          "census": true
+        },
+        "guardsProblems": [],
+        "hiddenReadBack": "confirmed",
+        "hiddenConfirmed": [
+          "J1",
+          "J2",
+          "J3",
+          "LED1",
+          "TP1",
+          "TP2",
+          "U1",
+          "U2"
+        ],
+        "hiddenActualInSim": {
+          "J1": false,
+          "J2": false,
+          "J3": false,
+          "LED1": false,
+          "TP1": false,
+          "TP2": false,
+          "U1": false,
+          "U2": false
+        },
+        "valuesReport": [
+          {
+            "des": "D1",
+            "applied": true,
+            "readBack": "SMBJ5.0A",
+            "alreadyMatches": true,
+            "skippedWrite": true
+          },
+          {
+            "des": "J1",
+            "applied": true,
+            "readBack": "TYPE-C-31-M-12",
+            "alreadyMatches": true,
+            "skippedWrite": true
+          },
+          {
+            "des": "J2",
+            "applied": true,
+            "readBack": "JVC-2.54MM-4P直针座",
+            "alreadyMatches": true,
+            "skippedWrite": true
+          }
+        ],
+        "valuesAppliedCount": 14,
+        "valueReadbackProblems": [],
+        "verificationOk": null,
+        "pinReadbackProblems": [
+          "D1.1 reads back at (536, 435) but the plan expects (495, 435) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "D1.2 reads back at (536, 395) but the plan expects (495, 395) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.1 reads back at (186, 455) but the plan expects (145, 455) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.2 reads back at (186, 465) but the plan expects (145, 465) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.3 reads back at (186, 475) but the plan expects (145, 475) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.4 reads back at (186, 485) but the plan expects (145, 485) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.A1B12 reads back at (256, 565) but the plan expects (215, 565) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.A4B9 reads back at (256, 555) but the plan expects (215, 555) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.A5 reads back at (256, 535) but the plan expects (215, 535) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.A6 reads back at (256, 515) but the plan expects (215, 515) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.A7 reads back at (256, 505) but the plan expects (215, 505) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.A8 reads back at (256, 485) but the plan expects (215, 485) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.B1A12 reads back at (256, 455) but the plan expects (215, 455) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.B4A9 reads back at (256, 465) but the plan expects (215, 465) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.B5 reads back at (256, 475) but the plan expects (215, 475) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.B6 reads back at (256, 495) but the plan expects (215, 495) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.B7 reads back at (256, 525) but the plan expects (215, 525) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J1.B8 reads back at (256, 545) but the plan expects (215, 545) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J2.1 reads back at (806, 505) but the plan expects (765, 505) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J2.2 reads back at (806, 495) but the plan expects (765, 495) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J2.3 reads back at (806, 485) but the plan expects (765, 485) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J2.4 reads back at (806, 475) but the plan expects (765, 475) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J3.1 reads back at (951, 470) but the plan expects (910, 470) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "J3.2 reads back at (951, 460) but the plan expects (910, 460) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "LED1.1 reads back at (811, 360) but the plan expects (770, 360) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "LED1.2 reads back at (811, 320) but the plan expects (770, 320) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "R1.1 reads back at (311, 530) but the plan expects (270, 530) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "R1.2 reads back at (311, 490) but the plan expects (270, 490) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "R2.1 reads back at (331, 425) but the plan expects (290, 425) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "R2.2 reads back at (331, 385) but the plan expects (290, 385) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "R3.1 reads back at (611, 545) but the plan expects (570, 545) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "R3.2 reads back at (611, 505) but the plan expects (570, 505) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "R4.1 reads back at (746, 425) but the plan expects (705, 425) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "R4.2 reads back at (746, 465) but the plan expects (705, 465) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "R5.1 reads back at (811, 425) but the plan expects (770, 425) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "R5.2 reads back at (811, 385) but the plan expects (770, 385) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "TP1.1 reads back at (511, 440) but the plan expects (470, 440) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "TP2.1 reads back at (936, 480) but the plan expects (895, 480) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "U1.1 reads back at (716, 470) but the plan expects (675, 470) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "U1.2 reads back at (716, 480) but the plan expects (675, 480) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "U1.3 reads back at (716, 490) but the plan expects (675, 490) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "U1.4 reads back at (646, 490) but the plan expects (605, 490) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "U1.5 reads back at (646, 470) but the plan expects (605, 470) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "U2.1 reads back at (401, 510) but the plan expects (360, 510) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "U2.2 reads back at (401, 500) but the plan expects (360, 500) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "U2.3 reads back at (401, 490) but the plan expects (360, 490) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "U2.4 reads back at (491, 490) but the plan expects (450, 490) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "U2.5 reads back at (491, 500) but the plan expects (450, 500) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)",
+          "U2.6 reads back at (491, 510) but the plan expects (450, 510) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)"
+        ],
+        "allStepsHaveMs": true,
+        "stageTimingsMs": {
+          "preconditionsMs": 3,
+          "partsMs": 0,
+          "attributesMs": 0,
+          "pinReadbackMs": 0,
+          "wiresMs": 0,
+          "flagsMs": 0,
+          "verifyMs": 0,
+          "saveMs": 0,
+          "renderMs": 0
+        },
+        "nSteps": 44,
+        "notesTail": [
+          "S-01: the plan's own title-block reservation (460.0, 10.0, 1160.0, 190.0) matches the title block this page draws ((460.0, 10.0, 1160.0, 190.0); read off the live page)",
+          "all 8 hidden value group(s) confirmed `valueVisible: false` via sch.move_attribute (8 row write(s), 0 already hidden) — no whole-page document source rewrite",
+          "引脚回读与 plan 期望不符（容差半格），在拉线之前停下：D1.1 reads back at (536, 435) but the plan expects (495, 435) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；D1.2 reads back at (536, 395) but the plan expects (495, 395) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.1 reads back at (186, 455) but the plan expects (145, 455) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.2 reads back at (186, 465) but the plan expects (145, 465) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.3 reads back at (186, 475) but the plan expects (145, 475) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.4 reads back at (186, 485) but the plan expects (145, 485) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.A1B12 reads back at (256, 565) but the plan expects (215, 565) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.A4B9 reads back at (256, 555) but the plan expects (215, 555) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.A5 reads back at (256, 535) but the plan expects (215, 535) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.A6 reads back at (256, 515) but the plan expects (215, 515) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.A7 reads back at (256, 505) but the plan expects (215, 505) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.A8 reads back at (256, 485) but the plan expects (215, 485) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.B1A12 reads back at (256, 455) but the plan expects (215, 455) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.B4A9 reads back at (256, 465) but the plan expects (215, 465) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.B5 reads back at (256, 475) but the plan expects (215, 475) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.B6 reads back at (256, 495) but the plan expects (215, 495) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.B7 reads back at (256, 525) but the plan expects (215, 525) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J1.B8 reads back at (256, 545) but the plan expects (215, 545) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J2.1 reads back at (806, 505) but the plan expects (765, 505) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J2.2 reads back at (806, 495) but the plan expects (765, 495) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J2.3 reads back at (806, 485) but the plan expects (765, 485) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J2.4 reads back at (806, 475) but the plan expects (765, 475) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J3.1 reads back at (951, 470) but the plan expects (910, 470) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；J3.2 reads back at (951, 460) but the plan expects (910, 460) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；LED1.1 reads back at (811, 360) but the plan expects (770, 360) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；LED1.2 reads back at (811, 320) but the plan expects (770, 320) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；R1.1 reads back at (311, 530) but the plan expects (270, 530) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；R1.2 reads back at (311, 490) but the plan expects (270, 490) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；R2.1 reads back at (331, 425) but the plan expects (290, 425) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；R2.2 reads back at (331, 385) but the plan expects (290, 385) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；R3.1 reads back at (611, 545) but the plan expects (570, 545) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；R3.2 reads back at (611, 505) but the plan expects (570, 505) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；R4.1 reads back at (746, 425) but the plan expects (705, 425) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；R4.2 reads back at (746, 465) but the plan expects (705, 465) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；R5.1 reads back at (811, 425) but the plan expects (770, 425) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；R5.2 reads back at (811, 385) but the plan expects (770, 385) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；TP1.1 reads back at (511, 440) but the plan expects (470, 440) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；TP2.1 reads back at (936, 480) but the plan expects (895, 480) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；U1.1 reads back at (716, 470) but the plan expects (675, 470) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；U1.2 reads back at (716, 480) but the plan expects (675, 480) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；U1.3 reads back at (716, 490) but the plan expects (675, 490) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；U1.4 reads back at (646, 490) but the plan expects (605, 490) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；U1.5 reads back at (646, 470) but the plan expects (605, 470) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；U2.1 reads back at (401, 510) but the plan expects (360, 510) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；U2.2 reads back at (401, 500) but the plan expects (360, 500) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；U2.3 reads back at (401, 490) but the plan expects (360, 490) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；U2.4 reads back at (491, 490) but the plan expects (450, 490) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；U2.5 reads back at (491, 500) but the plan expects (450, 500) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6)；U2.6 reads back at (491, 510) but the plan expects (450, 510) — off by (+41.0, +0.0) units, more than the 2.5-unit tolerance: the library symbol on this host is not the one the drawing was laid out with (054 C6) —— 器件已放、线没有画；现场见报告（不清理、不重试、不保存）"
+        ]
+      }
+    },
+    "post_bad": {
+      "before": {
+        "mode": "post_bad",
+        "tag": "before_post_bad",
+        "rc": 3,
+        "ok": false,
+        "outcome": "unknown",
+        "reason": "verification_disagrees",
+        "counts": {
+          "doc.list": 2,
+          "sys.identity": 1,
+          "sys.get_document_source": 3,
+          "sch.geometry": 3,
+          "sch.netlist": 2,
+          "sys.get_project_file": 1,
+          "sch.place_component": 14,
+          "sch.set_component_attribute": 14,
+          "sys.set_document_source": 1,
+          "sch.component_pins": 28,
+          "sch.place_wire": 45,
+          "sch.place_power": 26,
+          "lib.device.search": 1
+        },
+        "partPlaceCount": 14,
+        "flagPlaceTotal": 26,
+        "wirePlaceCount": 45,
+        "pinsRpc": 28,
+        "setAttrRpc": 14,
+        "moveAttrRpc": 0,
+        "setDocSrcRpc": 1,
+        "getDocSrcRpc": 3,
+        "getProjFileRpc": 1,
+        "geometryRpc": 3,
+        "saveRpc": 0,
+        "renderRpc": 0,
+        "guardsChecked": {
+          "circuitSha256": true,
+          "presentationSha256": true,
+          "layoutSha256": true,
+          "profiles": true,
+          "pageUuid": true,
+          "census": true
+        },
+        "guardsProblems": [],
+        "hiddenReadBack": "confirmed",
+        "hiddenConfirmed": [
+          "J1",
+          "J2",
+          "J3",
+          "LED1",
+          "TP1",
+          "TP2",
+          "U1",
+          "U2"
+        ],
+        "hiddenActualInSim": {
+          "J1": false,
+          "J2": false,
+          "J3": false,
+          "LED1": false,
+          "TP1": false,
+          "TP2": false,
+          "U1": false,
+          "U2": false
+        },
+        "valuesReport": [
+          {
+            "des": "D1",
+            "applied": true,
+            "readBack": "SMBJ5.0A",
+            "alreadyMatches": null,
+            "skippedWrite": null
+          },
+          {
+            "des": "J1",
+            "applied": true,
+            "readBack": "TYPE-C-31-M-12",
+            "alreadyMatches": null,
+            "skippedWrite": null
+          },
+          {
+            "des": "J2",
+            "applied": true,
+            "readBack": "JVC-2.54MM-4P直针座",
+            "alreadyMatches": null,
+            "skippedWrite": null
+          }
+        ],
+        "valuesAppliedCount": 14,
+        "valueReadbackProblems": [],
+        "verificationOk": false,
+        "pinReadbackProblems": [],
+        "allStepsHaveMs": false,
+        "stageTimingsMs": null,
+        "nSteps": 141,
+        "notesTail": [
+          "地旗回落（180）：宿主库没有与 net 'GND' 同名的地旗符号 `Ground-GND`（`lib.device.search` 无同名器件），回落 `sch.place_power(kind=Ground)` —— 宿主按 kind 挑符号，画布字形由宿主决定（恒 Ground-GND，178b 实测）；不拦、不改",
+          "地旗回落（180）：宿主库没有与 net 'GND' 同名的地旗符号 `Ground-GND`（`lib.device.search` 无同名器件），回落 `sch.place_power(kind=Ground)` —— 宿主按 kind 挑符号，画布字形由宿主决定（恒 Ground-GND，178b 实测）；不拦、不改",
+          "回读没通过计划自己的 postconditions（双证缺一判 unknown，不判成功）：活网表腿：；the plan states this net's name as 'VBUS' with a flag or a label, and the editor has ['D1.1', 'J1.A4B9', 'J1.B4A9', 'R3.1', 'R4.1', 'TP1.1', 'U1.5', 'U2.5'] under 'WRONG_NET_INJECTED' —— 没有保存，人工看一眼页面"
+        ]
+      },
+      "after": {
+        "mode": "post_bad",
+        "tag": "after_post_bad",
+        "rc": 3,
+        "ok": false,
+        "outcome": "unknown",
+        "reason": "verification_disagrees",
+        "counts": {
+          "doc.list": 1,
+          "sys.identity": 1,
+          "sys.get_document_source": 1,
+          "sch.geometry": 3,
+          "sch.netlist": 2,
+          "sys.get_project_file": 1,
+          "sch.place_component": 14,
+          "sch.list_attributes": 1,
+          "sch.move_attribute": 8,
+          "sch.component_pins": 14,
+          "sch.place_wire": 45,
+          "sch.place_power": 26,
+          "lib.device.search": 1
+        },
+        "partPlaceCount": 14,
+        "flagPlaceTotal": 26,
+        "wirePlaceCount": 45,
+        "pinsRpc": 14,
+        "setAttrRpc": 0,
+        "moveAttrRpc": 8,
+        "setDocSrcRpc": 0,
+        "getDocSrcRpc": 1,
+        "getProjFileRpc": 1,
+        "geometryRpc": 3,
+        "saveRpc": 0,
+        "renderRpc": 0,
+        "guardsChecked": {
+          "circuitSha256": true,
+          "presentationSha256": true,
+          "layoutSha256": true,
+          "profiles": true,
+          "pageUuid": true,
+          "census": true
+        },
+        "guardsProblems": [],
+        "hiddenReadBack": "confirmed",
+        "hiddenConfirmed": [
+          "J1",
+          "J2",
+          "J3",
+          "LED1",
+          "TP1",
+          "TP2",
+          "U1",
+          "U2"
+        ],
+        "hiddenActualInSim": {
+          "J1": false,
+          "J2": false,
+          "J3": false,
+          "LED1": false,
+          "TP1": false,
+          "TP2": false,
+          "U1": false,
+          "U2": false
+        },
+        "valuesReport": [
+          {
+            "des": "D1",
+            "applied": true,
+            "readBack": "SMBJ5.0A",
+            "alreadyMatches": true,
+            "skippedWrite": true
+          },
+          {
+            "des": "J1",
+            "applied": true,
+            "readBack": "TYPE-C-31-M-12",
+            "alreadyMatches": true,
+            "skippedWrite": true
+          },
+          {
+            "des": "J2",
+            "applied": true,
+            "readBack": "JVC-2.54MM-4P直针座",
+            "alreadyMatches": true,
+            "skippedWrite": true
+          }
+        ],
+        "valuesAppliedCount": 14,
+        "valueReadbackProblems": [],
+        "verificationOk": false,
+        "pinReadbackProblems": [],
+        "allStepsHaveMs": true,
+        "stageTimingsMs": {
+          "preconditionsMs": 4,
+          "partsMs": 0,
+          "attributesMs": 0,
+          "pinReadbackMs": 0,
+          "wiresMs": 0,
+          "flagsMs": 0,
+          "verifyMs": 3,
+          "saveMs": 0,
+          "renderMs": 0
+        },
+        "nSteps": 118,
+        "notesTail": [
+          "地旗回落（180）：宿主库没有与 net 'GND' 同名的地旗符号 `Ground-GND`（`lib.device.search` 无同名器件），回落 `sch.place_power(kind=Ground)` —— 宿主按 kind 挑符号，画布字形由宿主决定（恒 Ground-GND，178b 实测）；不拦、不改",
+          "地旗回落（180）：宿主库没有与 net 'GND' 同名的地旗符号 `Ground-GND`（`lib.device.search` 无同名器件），回落 `sch.place_power(kind=Ground)` —— 宿主按 kind 挑符号，画布字形由宿主决定（恒 Ground-GND，178b 实测）；不拦、不改",
+          "回读没通过计划自己的 postconditions（双证缺一判 unknown，不判成功）：活网表腿：；the plan states this net's name as 'VBUS' with a flag or a label, and the editor has ['D1.1', 'J1.A4B9', 'J1.B4A9', 'R3.1', 'R4.1', 'TP1.1', 'U1.5', 'U2.5'] under 'WRONG_NET_INJECTED' —— 没有保存，人工看一眼页面"
+        ]
+      }
+    },
+    "unflagged_hide": {
+      "before": {
+        "mode": "unflagged_hide",
+        "tag": "before_unflagged_hide",
+        "rc": 3,
+        "ok": false,
+        "outcome": "unknown",
+        "reason": "value_visibility_unflagged",
+        "counts": {
+          "doc.list": 2,
+          "sys.identity": 1,
+          "sys.get_document_source": 3,
+          "sch.geometry": 1,
+          "sch.netlist": 1,
+          "sys.get_project_file": 1,
+          "sch.place_component": 14,
+          "sch.set_component_attribute": 14,
+          "sys.set_document_source": 1
+        },
+        "partPlaceCount": 14,
+        "flagPlaceTotal": 0,
+        "wirePlaceCount": 0,
+        "pinsRpc": 0,
+        "setAttrRpc": 14,
+        "moveAttrRpc": 0,
+        "setDocSrcRpc": 1,
+        "getDocSrcRpc": 3,
+        "getProjFileRpc": 1,
+        "geometryRpc": 1,
+        "saveRpc": 0,
+        "renderRpc": 0,
+        "guardsChecked": {
+          "circuitSha256": true,
+          "presentationSha256": true,
+          "layoutSha256": true,
+          "profiles": true,
+          "pageUuid": true,
+          "census": true
+        },
+        "guardsProblems": [],
+        "hiddenReadBack": "unflagged",
+        "hiddenConfirmed": [],
+        "hiddenActualInSim": {
+          "J1": true,
+          "J2": false,
+          "J3": false,
+          "LED1": false,
+          "TP1": false,
+          "TP2": false,
+          "U1": false,
+          "U2": false
+        },
+        "valuesReport": [
+          {
+            "des": "D1",
+            "applied": true,
+            "readBack": "",
+            "alreadyMatches": null,
+            "skippedWrite": null
+          },
+          {
+            "des": "J1",
+            "applied": true,
+            "readBack": "",
+            "alreadyMatches": null,
+            "skippedWrite": null
+          },
+          {
+            "des": "J2",
+            "applied": true,
+            "readBack": "",
+            "alreadyMatches": null,
+            "skippedWrite": null
+          }
+        ],
+        "valuesAppliedCount": 14,
+        "valueReadbackProblems": null,
+        "verificationOk": null,
+        "pinReadbackProblems": null,
+        "allStepsHaveMs": false,
+        "stageTimingsMs": null,
+        "nSteps": 38,
+        "notesTail": [
+          "S-01: the plan's own title-block reservation (460.0, 10.0, 1160.0, 190.0) matches the title block this page draws ((460.0, 10.0, 1160.0, 190.0); read off the live page)",
+          "these value row(s) carry no `valueVisible` field at all (J1) — the write could not even be aimed at them, so whether the host prints the row is not something this run proves: the part is neither hidden nor confirmed visible",
+          "这些值行的记录里**没有 `valueVisible` 这个字段**（J1）—— 写都无从落笔、也无标志可回读，宿主到底印不印这一行不由本工具证明：既不算已隐藏、也不算确认可见，在拉线、保存、render 之前停下（已写进文档的部分不清理、不重试）"
+        ]
+      },
+      "after": {
+        "mode": "unflagged_hide",
+        "tag": "after_unflagged_hide",
+        "rc": 3,
+        "ok": false,
+        "outcome": "unknown",
+        "reason": "value_visibility_unflagged",
+        "counts": {
+          "doc.list": 1,
+          "sys.identity": 1,
+          "sys.get_document_source": 1,
+          "sch.geometry": 2,
+          "sch.netlist": 1,
+          "sys.get_project_file": 1,
+          "sch.place_component": 14,
+          "sch.list_attributes": 1
+        },
+        "partPlaceCount": 14,
+        "flagPlaceTotal": 0,
+        "wirePlaceCount": 0,
+        "pinsRpc": 0,
+        "setAttrRpc": 0,
+        "moveAttrRpc": 0,
+        "setDocSrcRpc": 0,
+        "getDocSrcRpc": 1,
+        "getProjFileRpc": 1,
+        "geometryRpc": 2,
+        "saveRpc": 0,
+        "renderRpc": 0,
+        "guardsChecked": {
+          "circuitSha256": true,
+          "presentationSha256": true,
+          "layoutSha256": true,
+          "profiles": true,
+          "pageUuid": true,
+          "census": true
+        },
+        "guardsProblems": [],
+        "hiddenReadBack": "unflagged",
+        "hiddenConfirmed": [],
+        "hiddenActualInSim": {
+          "J1": true,
+          "J2": true,
+          "J3": true,
+          "LED1": true,
+          "TP1": true,
+          "TP2": true,
+          "U1": true,
+          "U2": true
+        },
+        "valuesReport": [
+          {
+            "des": "D1",
+            "applied": true,
+            "readBack": "SMBJ5.0A",
+            "alreadyMatches": true,
+            "skippedWrite": true
+          },
+          {
+            "des": "J1",
+            "applied": true,
+            "readBack": "TYPE-C-31-M-12",
+            "alreadyMatches": true,
+            "skippedWrite": true
+          },
+          {
+            "des": "J2",
+            "applied": true,
+            "readBack": "JVC-2.54MM-4P直针座",
+            "alreadyMatches": true,
+            "skippedWrite": true
+          }
+        ],
+        "valuesAppliedCount": 14,
+        "valueReadbackProblems": null,
+        "verificationOk": null,
+        "pinReadbackProblems": null,
+        "allStepsHaveMs": true,
+        "stageTimingsMs": {
+          "preconditionsMs": 4,
+          "partsMs": 0,
+          "attributesMs": 0,
+          "pinReadbackMs": 0,
+          "wiresMs": 0,
+          "flagsMs": 0,
+          "verifyMs": 0,
+          "saveMs": 0,
+          "renderMs": 0
+        },
+        "nSteps": 22,
+        "notesTail": [
+          "S-01: the plan's own title-block reservation (460.0, 10.0, 1160.0, 190.0) matches the title block this page draws ((460.0, 10.0, 1160.0, 190.0); read off the live page)",
+          "these value row(s) carry no `valueVisible` field in sch.list_attributes (J1) — whether the host prints them is not something this run can read or prove, and zero visibility writes were made; nothing is drawn past this gate"
+        ]
+      }
+    },
+    "wire_timeout": {
+      "before": {
+        "mode": "wire_timeout",
+        "tag": "before_wire_timeout",
+        "rc": 3,
+        "ok": false,
+        "outcome": "unknown",
+        "reason": "verification_disagrees",
+        "counts": {
+          "doc.list": 2,
+          "sys.identity": 1,
+          "sys.get_document_source": 3,
+          "sch.geometry": 3,
+          "sch.netlist": 2,
+          "sys.get_project_file": 1,
+          "sch.place_component": 14,
+          "sch.set_component_attribute": 14,
+          "sys.set_document_source": 1,
+          "sch.component_pins": 28,
+          "sch.place_wire": 45,
+          "sch.place_power": 26,
+          "lib.device.search": 1
+        },
+        "partPlaceCount": 14,
+        "flagPlaceTotal": 26,
+        "wirePlaceCount": 45,
+        "pinsRpc": 28,
+        "setAttrRpc": 14,
+        "moveAttrRpc": 0,
+        "setDocSrcRpc": 1,
+        "getDocSrcRpc": 3,
+        "getProjFileRpc": 1,
+        "geometryRpc": 3,
+        "saveRpc": 0,
+        "renderRpc": 0,
+        "guardsChecked": {
+          "circuitSha256": true,
+          "presentationSha256": true,
+          "layoutSha256": true,
+          "profiles": true,
+          "pageUuid": true,
+          "census": true
+        },
+        "guardsProblems": [],
+        "hiddenReadBack": "confirmed",
+        "hiddenConfirmed": [
+          "J1",
+          "J2",
+          "J3",
+          "LED1",
+          "TP1",
+          "TP2",
+          "U1",
+          "U2"
+        ],
+        "hiddenActualInSim": {
+          "J1": false,
+          "J2": false,
+          "J3": false,
+          "LED1": false,
+          "TP1": false,
+          "TP2": false,
+          "U1": false,
+          "U2": false
+        },
+        "valuesReport": [
+          {
+            "des": "D1",
+            "applied": true,
+            "readBack": "SMBJ5.0A",
+            "alreadyMatches": null,
+            "skippedWrite": null
+          },
+          {
+            "des": "J1",
+            "applied": true,
+            "readBack": "TYPE-C-31-M-12",
+            "alreadyMatches": null,
+            "skippedWrite": null
+          },
+          {
+            "des": "J2",
+            "applied": true,
+            "readBack": "JVC-2.54MM-4P直针座",
+            "alreadyMatches": null,
+            "skippedWrite": null
+          }
+        ],
+        "valuesAppliedCount": 14,
+        "valueReadbackProblems": [],
+        "verificationOk": false,
+        "pinReadbackProblems": [],
+        "allStepsHaveMs": false,
+        "stageTimingsMs": null,
+        "nSteps": 141,
+        "notesTail": [
+          "地旗回落（180）：宿主库没有与 net 'GND' 同名的地旗符号 `Ground-GND`（`lib.device.search` 无同名器件），回落 `sch.place_power(kind=Ground)` —— 宿主按 kind 挑符号，画布字形由宿主决定（恒 Ground-GND，178b 实测）；不拦、不改",
+          "地旗回落（180）：宿主库没有与 net 'GND' 同名的地旗符号 `Ground-GND`（`lib.device.search` 无同名器件），回落 `sch.place_power(kind=Ground)` —— 宿主按 kind 挑符号，画布字形由宿主决定（恒 Ground-GND，178b 实测）；不拦、不改",
+          "回读没通过计划自己的 postconditions（双证缺一判 unknown，不判成功）：画布腿：；net 5V_OUT: no wire vertex at (755, 485) on the page, but the plan draws a wire reaching it；net 5V_OUT: no wire vertex at (765, 485) on the page, but the plan draws a wire reaching it；the plan draws 1380 units of unnamed wire (nets 5V_OUT, CC1, CC2, EN, GND, LED_A, PG, VBUS) and the page holds 1370 — a segment did not land —— 没有保存，人工看一眼页面"
+        ]
+      },
+      "after": {
+        "mode": "wire_timeout",
+        "tag": "after_wire_timeout",
+        "rc": 3,
+        "ok": false,
+        "outcome": "unknown",
+        "reason": "wire_write_unknown",
+        "counts": {
+          "doc.list": 1,
+          "sys.identity": 1,
+          "sys.get_document_source": 1,
+          "sch.geometry": 2,
+          "sch.netlist": 1,
+          "sys.get_project_file": 1,
+          "sch.place_component": 14,
+          "sch.list_attributes": 1,
+          "sch.move_attribute": 8,
+          "sch.component_pins": 14,
+          "sch.place_wire": 1
+        },
+        "partPlaceCount": 14,
+        "flagPlaceTotal": 0,
+        "wirePlaceCount": 1,
+        "pinsRpc": 14,
+        "setAttrRpc": 0,
+        "moveAttrRpc": 8,
+        "setDocSrcRpc": 0,
+        "getDocSrcRpc": 1,
+        "getProjFileRpc": 1,
+        "geometryRpc": 2,
+        "saveRpc": 0,
+        "renderRpc": 0,
+        "guardsChecked": {
+          "circuitSha256": true,
+          "presentationSha256": true,
+          "layoutSha256": true,
+          "profiles": true,
+          "pageUuid": true,
+          "census": true
+        },
+        "guardsProblems": [],
+        "hiddenReadBack": "confirmed",
+        "hiddenConfirmed": [
+          "J1",
+          "J2",
+          "J3",
+          "LED1",
+          "TP1",
+          "TP2",
+          "U1",
+          "U2"
+        ],
+        "hiddenActualInSim": {
+          "J1": false,
+          "J2": false,
+          "J3": false,
+          "LED1": false,
+          "TP1": false,
+          "TP2": false,
+          "U1": false,
+          "U2": false
+        },
+        "valuesReport": [
+          {
+            "des": "D1",
+            "applied": true,
+            "readBack": "SMBJ5.0A",
+            "alreadyMatches": true,
+            "skippedWrite": true
+          },
+          {
+            "des": "J1",
+            "applied": true,
+            "readBack": "TYPE-C-31-M-12",
+            "alreadyMatches": true,
+            "skippedWrite": true
+          },
+          {
+            "des": "J2",
+            "applied": true,
+            "readBack": "JVC-2.54MM-4P直针座",
+            "alreadyMatches": true,
+            "skippedWrite": true
+          }
+        ],
+        "valuesAppliedCount": 14,
+        "valueReadbackProblems": [],
+        "verificationOk": null,
+        "pinReadbackProblems": [],
+        "allStepsHaveMs": true,
+        "stageTimingsMs": {
+          "preconditionsMs": 5,
+          "partsMs": 0,
+          "attributesMs": 0,
+          "pinReadbackMs": 1,
+          "wiresMs": 0,
+          "flagsMs": 0,
+          "verifyMs": 0,
+          "saveMs": 0,
+          "renderMs": 0
+        },
+        "nSteps": 45,
+        "notesTail": [
+          "S-01: the plan's own title-block reservation (460.0, 10.0, 1160.0, 190.0) matches the title block this page draws ((460.0, 10.0, 1160.0, 190.0); read off the live page)",
+          "all 8 hidden value group(s) confirmed `valueVisible: false` via sch.move_attribute (8 row write(s), 0 already hidden) — no whole-page document source rewrite",
+          "拉线结果未知（第 1/45 条，net '5V_OUT'：[TIMEOUT] simulated wire timeout (write outcome unknown)）—— 超时/断连后停止续写剩余导线与旗标；已发出的写入尝试见 write.connections，不清理、不重试、不保存，页面真实状态请人工复核"
+        ]
+      }
+    }
+  },
+  "assertions": {
+    "ok": true,
+    "nChecks": 53,
+    "failures": [],
+    "checks": [
+      {
+        "name": "match_ok_applied",
+        "pass": true,
+        "detail": [
+          0,
+          true,
+          "applied",
+          "",
+          [
+            "地旗回落（180）：宿主库没有与 net 'GND' 同名的地旗符号 `Ground-GND`（`lib.device.search` 无同名器件），回落 `sch.place_power(kind=Ground)` —— 宿主按 kind 挑符号，画布字形由宿主决定（恒 Ground-GND，178b 实测）；不拦、不改",
+            "地旗回落（180）：宿主库没有与 net 'GND' 同名的地旗符号 `Ground-GND`（`lib.device.search` 无同名器件），回落 `sch.place_power(kind=Ground)` —— 宿主按 kind 挑符号，画布字形由宿主决定（恒 Ground-GND，178b 实测）；不拦、不改",
+            "persistence is capped at saved_unverified: this bridge has no close/reopen action (009d), so only `boardwise persistence`'s reopen can promote it to saved_verified"
+          ]
+        ]
+      },
+      {
+        "name": "match_parts_exact",
+        "pass": true,
+        "detail": 14
+      },
+      {
+        "name": "match_part_coords_exact",
+        "pass": true,
+        "detail": [
+          {
+            "designator": "D1",
+            "value": "SMBJ5.0A",
+            "lcsc": "C357965",
+            "x": 495,
+            "y": 415,
+            "rotation": 270,
+            "mirror": false,
+            "answered": true
+          },
+          {
+            "designator": "J1",
+            "value": "TYPE-C-31-M-12",
+            "lcsc": "C165948",
+            "x": 180,
+            "y": 510,
+            "rotation": 0,
+            "mirror": true,
+            "answered": true
+          }
+        ]
+      },
+      {
+        "name": "match_wires_flags_complete",
+        "pass": true,
+        "detail": [
+          45,
+          26
+        ]
+      },
+      {
+        "name": "match_wire_routes_match",
+        "pass": true,
+        "detail": [
+          45,
+          45
+        ]
+      },
+      {
+        "name": "match_component_pins_N",
+        "pass": true,
+        "detail": 14
+      },
+      {
+        "name": "match_no_set_document_source",
+        "pass": true,
+        "detail": 0
+      },
+      {
+        "name": "match_timing_fields",
+        "pass": true,
+        "detail": {
+          "preconditionsMs": 21,
+          "partsMs": 7,
+          "attributesMs": 1,
+          "pinReadbackMs": 1,
+          "wiresMs": 0,
+          "flagsMs": 0,
+          "verifyMs": 8,
+          "saveMs": 0,
+          "renderMs": 1
+        }
+      },
+      {
+        "name": "match_verify_and_save_and_render",
+        "pass": true,
+        "detail": [
+          true,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "match_guards_all_checked",
+        "pass": true,
+        "detail": {
+          "circuitSha256": true,
+          "presentationSha256": true,
+          "layoutSha256": true,
+          "profiles": true,
+          "pageUuid": true,
+          "census": true
+        }
+      },
+      {
+        "name": "match_allvis_ok_applied",
+        "pass": true,
+        "detail": [
+          0,
+          true,
+          "applied",
+          "",
+          [
+            "地旗回落（180）：宿主库没有与 net 'GND' 同名的地旗符号 `Ground-GND`（`lib.device.search` 无同名器件），回落 `sch.place_power(kind=Ground)` —— 宿主按 kind 挑符号，画布字形由宿主决定（恒 Ground-GND，178b 实测）；不拦、不改",
+            "地旗回落（180）：宿主库没有与 net 'GND' 同名的地旗符号 `Ground-GND`（`lib.device.search` 无同名器件），回落 `sch.place_power(kind=Ground)` —— 宿主按 kind 挑符号，画布字形由宿主决定（恒 Ground-GND，178b 实测）；不拦、不改",
+            "persistence is capped at saved_unverified: this bridge has no close/reopen action (009d), so only `boardwise persistence`'s reopen can promote it to saved_verified"
+          ]
+        ]
+      },
+      {
+        "name": "match_allvis_parts_exact",
+        "pass": true,
+        "detail": 14
+      },
+      {
+        "name": "match_allvis_part_coords_exact",
+        "pass": true,
+        "detail": [
+          {
+            "designator": "D1",
+            "value": "SMBJ5.0A",
+            "lcsc": "C357965",
+            "x": 495,
+            "y": 415,
+            "rotation": 270,
+            "mirror": false,
+            "answered": true
+          },
+          {
+            "designator": "J1",
+            "value": "TYPE-C-31-M-12",
+            "lcsc": "C165948",
+            "x": 180,
+            "y": 510,
+            "rotation": 0,
+            "mirror": true,
+            "answered": true
+          }
+        ]
+      },
+      {
+        "name": "match_allvis_wires_flags_complete",
+        "pass": true,
+        "detail": [
+          45,
+          26
+        ]
+      },
+      {
+        "name": "match_allvis_wire_routes_match",
+        "pass": true,
+        "detail": [
+          45,
+          45
+        ]
+      },
+      {
+        "name": "match_allvis_component_pins_N",
+        "pass": true,
+        "detail": 14
+      },
+      {
+        "name": "match_allvis_no_set_document_source",
+        "pass": true,
+        "detail": 0
+      },
+      {
+        "name": "match_allvis_timing_fields",
+        "pass": true,
+        "detail": {
+          "preconditionsMs": 5,
+          "partsMs": 0,
+          "attributesMs": 0,
+          "pinReadbackMs": 1,
+          "wiresMs": 0,
+          "flagsMs": 0,
+          "verifyMs": 5,
+          "saveMs": 0,
+          "renderMs": 1
+        }
+      },
+      {
+        "name": "match_allvis_verify_and_save_and_render",
+        "pass": true,
+        "detail": [
+          true,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "match_allvis_guards_all_checked",
+        "pass": true,
+        "detail": {
+          "circuitSha256": true,
+          "presentationSha256": true,
+          "layoutSha256": true,
+          "profiles": true,
+          "pageUuid": true,
+          "census": true
+        }
+      },
+      {
+        "name": "mismatch_ok_applied",
+        "pass": true,
+        "detail": [
+          0,
+          true,
+          "applied",
+          "",
+          [
+            "地旗回落（180）：宿主库没有与 net 'GND' 同名的地旗符号 `Ground-GND`（`lib.device.search` 无同名器件），回落 `sch.place_power(kind=Ground)` —— 宿主按 kind 挑符号，画布字形由宿主决定（恒 Ground-GND，178b 实测）；不拦、不改",
+            "地旗回落（180）：宿主库没有与 net 'GND' 同名的地旗符号 `Ground-GND`（`lib.device.search` 无同名器件），回落 `sch.place_power(kind=Ground)` —— 宿主按 kind 挑符号，画布字形由宿主决定（恒 Ground-GND，178b 实测）；不拦、不改",
+            "persistence is capped at saved_unverified: this bridge has no close/reopen action (009d), so only `boardwise persistence`'s reopen can promote it to saved_verified"
+          ]
+        ]
+      },
+      {
+        "name": "mismatch_parts_exact",
+        "pass": true,
+        "detail": 14
+      },
+      {
+        "name": "mismatch_part_coords_exact",
+        "pass": true,
+        "detail": [
+          {
+            "designator": "D1",
+            "value": "SMBJ5.0A",
+            "lcsc": "C357965",
+            "x": 495,
+            "y": 415,
+            "rotation": 270,
+            "mirror": false,
+            "answered": true
+          },
+          {
+            "designator": "J1",
+            "value": "TYPE-C-31-M-12",
+            "lcsc": "C165948",
+            "x": 180,
+            "y": 510,
+            "rotation": 0,
+            "mirror": true,
+            "answered": true
+          }
+        ]
+      },
+      {
+        "name": "mismatch_wires_flags_complete",
+        "pass": true,
+        "detail": [
+          45,
+          26
+        ]
+      },
+      {
+        "name": "mismatch_wire_routes_match",
+        "pass": true,
+        "detail": [
+          45,
+          45
+        ]
+      },
+      {
+        "name": "mismatch_component_pins_N",
+        "pass": true,
+        "detail": 14
+      },
+      {
+        "name": "mismatch_no_set_document_source",
+        "pass": true,
+        "detail": 0
+      },
+      {
+        "name": "mismatch_timing_fields",
+        "pass": true,
+        "detail": {
+          "preconditionsMs": 5,
+          "partsMs": 0,
+          "attributesMs": 1,
+          "pinReadbackMs": 1,
+          "wiresMs": 0,
+          "flagsMs": 2,
+          "verifyMs": 6,
+          "saveMs": 0,
+          "renderMs": 1
+        }
+      },
+      {
+        "name": "mismatch_verify_and_save_and_render",
+        "pass": true,
+        "detail": [
+          true,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "mismatch_guards_all_checked",
+        "pass": true,
+        "detail": {
+          "circuitSha256": true,
+          "presentationSha256": true,
+          "layoutSha256": true,
+          "profiles": true,
+          "pageUuid": true,
+          "census": true
+        }
+      },
+      {
+        "name": "match_genplan_ok_applied",
+        "pass": true,
+        "detail": [
+          0,
+          true,
+          "applied",
+          "",
+          [
+            "地旗回落（180）：宿主库没有与 net 'GND' 同名的地旗符号 `Ground-GND`（`lib.device.search` 无同名器件），回落 `sch.place_power(kind=Ground)` —— 宿主按 kind 挑符号，画布字形由宿主决定（恒 Ground-GND，178b 实测）；不拦、不改",
+            "地旗回落（180）：宿主库没有与 net 'GND' 同名的地旗符号 `Ground-GND`（`lib.device.search` 无同名器件），回落 `sch.place_power(kind=Ground)` —— 宿主按 kind 挑符号，画布字形由宿主决定（恒 Ground-GND，178b 实测）；不拦、不改",
+            "persistence is capped at saved_unverified: this bridge has no close/reopen action (009d), so only `boardwise persistence`'s reopen can promote it to saved_verified"
+          ]
+        ]
+      },
+      {
+        "name": "match_genplan_parts_exact",
+        "pass": true,
+        "detail": 14
+      },
+      {
+        "name": "match_genplan_part_coords_exact",
+        "pass": true,
+        "detail": [
+          {
+            "designator": "D1",
+            "value": "SMBJ5.0A",
+            "lcsc": "C357965",
+            "x": 495,
+            "y": 415,
+            "rotation": 270,
+            "mirror": false,
+            "answered": true
+          },
+          {
+            "designator": "J1",
+            "value": "TYPE-C-31-M-12",
+            "lcsc": "C165948",
+            "x": 180,
+            "y": 510,
+            "rotation": 0,
+            "mirror": true,
+            "answered": true
+          }
+        ]
+      },
+      {
+        "name": "match_genplan_wires_flags_complete",
+        "pass": true,
+        "detail": [
+          45,
+          26
+        ]
+      },
+      {
+        "name": "match_genplan_wire_routes_match",
+        "pass": true,
+        "detail": [
+          45,
+          45
+        ]
+      },
+      {
+        "name": "match_genplan_component_pins_N",
+        "pass": true,
+        "detail": 14
+      },
+      {
+        "name": "match_genplan_no_set_document_source",
+        "pass": true,
+        "detail": 0
+      },
+      {
+        "name": "match_genplan_timing_fields",
+        "pass": true,
+        "detail": {
+          "preconditionsMs": 4,
+          "partsMs": 0,
+          "attributesMs": 0,
+          "pinReadbackMs": 1,
+          "wiresMs": 0,
+          "flagsMs": 0,
+          "verifyMs": 4,
+          "saveMs": 0,
+          "renderMs": 0
+        }
+      },
+      {
+        "name": "match_genplan_verify_and_save_and_render",
+        "pass": true,
+        "detail": [
+          true,
+          1,
+          1
+        ]
+      },
+      {
+        "name": "match_genplan_guards_all_checked",
+        "pass": true,
+        "detail": {
+          "circuitSha256": true,
+          "presentationSha256": true,
+          "layoutSha256": true,
+          "profiles": true,
+          "pageUuid": true,
+          "census": true
+        }
+      },
+      {
+        "name": "match_setAttr_zero",
+        "pass": true,
+        "detail": [
+          0,
+          0
+        ]
+      },
+      {
+        "name": "match_values_applied_and_marked",
+        "pass": true,
+        "detail": 14
+      },
+      {
+        "name": "match_values_flags_compat",
+        "pass": true,
+        "detail": [
+          {
+            "designator": "D1",
+            "key": "Value",
+            "value": "SMBJ5.0A",
+            "primitiveId": "c-0001",
+            "resolved": true,
+            "answered": true,
+            "applied": true,
+            "readBack": "SMBJ5.0A",
+            "mismatched": [],
+            "clobberedOtherKeys": [],
+            "alreadyMatches": true,
+            "skippedWrite": true,
+            "readBackAfter": "SMBJ5.0A"
+          }
+        ]
+      },
+      {
+        "name": "mismatch_setAttr_all_written",
+        "pass": true,
+        "detail": [
+          14,
+          14
+        ]
+      },
+      {
+        "name": "mismatch_values_marked_not_skipped",
+        "pass": true,
+        "detail": [
+          {
+            "designator": "D1",
+            "key": "Value",
+            "value": "SMBJ5.0A",
+            "primitiveId": "c-0001",
+            "resolved": true,
+            "answered": true,
+            "applied": true,
+            "readBack": "SMBJ5.0A",
+            "mismatched": [],
+            "clobberedOtherKeys": [],
+            "alreadyMatches": false,
+            "skippedWrite": false,
+            "readBackAfter": ""
+          }
+        ]
+      },
+      {
+        "name": "match_hidden_8_via_move_attribute",
+        "pass": true,
+        "detail": [
+          [
+            "J1",
+            "J2",
+            "J3",
+            "LED1",
+            "TP1",
+            "TP2",
+            "U1",
+            "U2"
+          ],
+          8
+        ]
+      },
+      {
+        "name": "match_hidden_actually_false_on_host",
+        "pass": true,
+        "detail": {
+          "J1": false,
+          "J2": false,
+          "J3": false,
+          "LED1": false,
+          "TP1": false,
+          "TP2": false,
+          "U1": false,
+          "U2": false
+        }
+      },
+      {
+        "name": "allvis_zero_hide_calls",
+        "pass": true,
+        "detail": []
+      },
+      {
+        "name": "pin_bad_fail_stop",
+        "pass": true,
+        "detail": [
+          3,
+          "verification_disagrees",
+          0,
+          0
+        ]
+      },
+      {
+        "name": "pin_bad_still_reads_pins_once_per_part",
+        "pass": true,
+        "detail": 14
+      },
+      {
+        "name": "post_bad_no_fake_success",
+        "pass": true,
+        "detail": [
+          3,
+          "verification_disagrees",
+          0,
+          false
+        ]
+      },
+      {
+        "name": "unflagged_refuses_zero_partial_writes",
+        "pass": true,
+        "detail": [
+          3,
+          "value_visibility_unflagged",
+          0,
+          0
+        ]
+      },
+      {
+        "name": "wire_timeout_stops_immediately_unknown",
+        "pass": true,
+        "detail": [
+          3,
+          "wire_write_unknown",
+          1,
+          0
+        ]
+      }
+    ]
+  },
+  "legacyTestRuns": {
+    "test_doc_claims_beforeDocs": "121 passed, 2 skipped (L0 quick exit 0)",
+    "drawApply5Files": "18 failed, 123 passed (141 total across test_054_draw_cli.py, test_664_unflagged_value_rows.py, test_054_drawapply.py, test_651_page_plan_landing.py, test_143d_page_and_census.py)",
+    "test_lceda_apply_and_572e": "79 passed (L0 quick exit 0)"
+  }
+}

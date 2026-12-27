@@ -18888,6 +18888,24 @@ async def _draw_apply_flow(
 
     records: list[dict] = []
     notes: list[str] = []
+    _STAGE_KEYS = (
+        "preconditionsMs", "partsMs", "attributesMs", "pinReadbackMs",
+        "wiresMs", "flagsMs", "verifyMs", "saveMs", "renderMs",
+    )
+    stage_timings: dict[str, int] = {key: 0 for key in _STAGE_KEYS}
+    stage_state: dict = {"name": "preconditionsMs", "t": time.perf_counter()}
+
+    def mark_stage(next_name) -> None:
+        """Close the current wall-time stage and open ``next_name`` (None closes)."""
+        now = time.perf_counter()
+        cur = stage_state.get("name")
+        if cur:
+            key = str(cur)
+            stage_timings[key] = stage_timings.get(key, 0) + max(
+                0, int(round((now - float(stage_state["t"])) * 1000))
+            )
+        stage_state["name"] = next_name
+        stage_state["t"] = now
     parts = plan.change.draw_parts
     report: dict = {
         "command": "apply",
@@ -18943,12 +18961,15 @@ async def _draw_apply_flow(
         "notes": notes,
         "final": "",
         "durationMs": 0,
+        "stageTimingsMs": {},
     }
     # 057: a page document landed through this flow says so, and carries the
     # plan the run built from it (the page route builds it at apply time).
     report.update(extra or {})
 
     def done(code: int, outcome: str, reason: str = "") -> int:
+        mark_stage(None)
+        report["stageTimingsMs"] = {key: stage_timings.get(key, 0) for key in _STAGE_KEYS}
         report["exitCode"] = code
         report["outcome"] = outcome
         report["ok"] = code == 0
@@ -18958,12 +18979,19 @@ async def _draw_apply_flow(
         return _render_draw_apply(report, args)
 
     async def call(action, params, purpose, *, writes=False):
+        t0 = time.perf_counter()
         try:
             data = await client.call(action, params, **_edit_target_kwargs(args))
         except bridge_error as exc:
-            records.append(_edit_step(action, purpose, False, exc, wrote=writes))
+            ms = max(0, int(round((time.perf_counter() - t0) * 1000)))
+            row = _edit_step(action, purpose, False, exc, wrote=writes)
+            row["ms"] = ms
+            records.append(row)
             return None
-        records.append(_edit_step(action, purpose, True, wrote=writes))
+        ms = max(0, int(round((time.perf_counter() - t0) * 1000)))
+        row = _edit_step(action, purpose, True, wrote=writes)
+        row["ms"] = ms
+        records.append(row)
         return data
 
     def observe(text: str) -> None:
@@ -18980,23 +19008,50 @@ async def _draw_apply_flow(
         if isinstance(plan_notes, list):
             plan_notes.append(text)
 
+    pin_cache: dict[str, tuple] = {}
+
     async def read_pins(geometry) -> dict[tuple[str, str], tuple[float, float]]:
-        """``(designator, pin) -> (x, y)`` for every plan part that is on the page."""
+        """``(designator, pin) -> (x, y)`` for every plan part that is on the page.
+
+        Pin coordinates are cached per ``(primitiveId, pose)`` for this one apply:
+        placing wires/flags or writing Value/valueVisible never moves a placed
+        part's pins, so the post-write verification leg reuses the pre-wire pin
+        read-back instead of re-reading every part twice. The pose is read from
+        each fresh ``sch.geometry`` dump — a changed pose or primitive id misses
+        the cache — and ``placement_problems`` / ``postcondition_problems`` judge
+        the returned map unchanged (the pre-wire pin fail-stop still runs fresh
+        for newly placed parts and still stops before any wire).
+        """
         found: dict[tuple[str, str], tuple[float, float]] = {}
         if not isinstance(geometry, dict):
             return found
+        entries = [e for e in (geometry.get("components") or []) if isinstance(e, dict)]
         for part in parts:
             primitive = addcomponent.primitive_id_of(geometry, part.designator)
             if not primitive:
+                continue
+            pose: tuple = (None, None, None, None)
+            for entry in entries:
+                st = entry.get("state") if isinstance(entry.get("state"), dict) else entry
+                pid = str(entry.get("primitiveId") or st.get("PrimitiveId") or "")
+                if pid == primitive:
+                    pose = (st.get("X"), st.get("Y"), st.get("Rotation"), st.get("Mirror"))
+                    break
+            cached = pin_cache.get(primitive)
+            if cached is not None and cached[0] == pose:
+                for number, point in cached[1].items():
+                    found[(part.designator, number)] = point
                 continue
             payload = await call(
                 "sch.component_pins", {"primitiveId": primitive},
                 f"read {part.designator}'s own pin coordinates",
             )
-            for number, point in addcomponent.pin_points(payload).items():
+            points = addcomponent.pin_points(payload)
+            if isinstance(payload, dict):
+                pin_cache[primitive] = (pose, points)
+            for number, point in points.items():
                 found[(part.designator, number)] = point
         return found
-
     async def read_page_source(page_uuid: str, why: str):
         """Read **this page's** whole source, or say why what came back is not it.
 
@@ -19679,6 +19734,7 @@ async def _draw_apply_flow(
         )
         report["final"] = "already satisfied; the page was not touched"
         report["persistence"] = "not_attempted (nothing was written)"
+        mark_stage("renderMs")
         await _draw_render(call, page, args, report, notes, records)
         return done(0, "already_applied", "already_applied")
     on_page = [
@@ -19846,6 +19902,7 @@ async def _draw_apply_flow(
             )
             return done(2, "failed", "device_identity_unresolved")
 
+    mark_stage("partsMs")
     # ---- 5. the writes: the parts -----------------------------------------
     # The pose the editor takes is the *negation* of the layout's angle — one
     # place in the repo owns that conversion and the measurement behind it
@@ -20050,41 +20107,44 @@ async def _draw_apply_flow(
                 "page — continuing, because the page is the authority"
             )
 
+    mark_stage("attributesMs")
     # ---- 5b. the values (055 G2): the design value, into the part ---------
     #
-    # The order is the task book's: place, write Value, read the pins back, wire.
-    # The write is what makes the drawing the *design* rather than a picture of
-    # it — without it a placed part carries the library device's name and an
-    # empty Value (measured 054 C3), and every value-reading rule has to fall
-    # back to the MPN's EIA code. The channel is the existing
-    # `sch.set_component_attribute` (016's edit path writes the same key through
-    # it), the scope is the plan's own parts and nothing else, and a part whose
-    # plan claims no key is not written to at all.
+    # LW7-APPLY-SPEED: one `sch.geometry` read right after placement serves both
+    # the missing-id resolution and the exact `value_problems` pre-check. A part
+    # whose `OtherProperty.Value` already equals the plan value is NOT rewritten
+    # through `sch.set_component_attribute` (each such write costs a host-side
+    # attribute merge + read-back and can take seconds on a live V4 project); it
+    # is recorded with alreadyMatches/skippedWrite and re-verified below by the
+    # unchanged `value_problems` / `valueReadback` leg on `placed_geometry`.
     from .core.changeplan import resolve_on_page
 
-    needs_ids = [
+    placed_geometry = await call(
+        "sch.geometry", {},
+        "read the placed parts back after placement to check values and resolve ids",
+    )
+    for designator in [
         part.designator for part in parts
         if part.value_key and not primitive_ids.get(part.designator, "")
-    ]
-    if needs_ids:
-        # A placement that answered nothing but landed (the branch above checked
-        # that) has no id in its answer, so the page supplies it. One read, before
-        # any value write, and only when a placement left a gap.
-        ids_geometry = await call(
-            "sch.geometry", {},
-            "read the page to resolve the placed parts whose answer carried no id",
+    ]:
+        found = resolve_on_page(placed_geometry or {}, designator)
+        if found.component is not None and not found.ambiguous:
+            primitive_ids[designator] = found.component.primitive_id
+
+    value_problems_now = drawapply.value_problems(plan, placed_geometry or {})
+    value_problem_des = {
+        part.designator for part in parts
+        if any(
+            item.startswith(part.designator + ".") or item.startswith(part.designator + " ")
+            for item in value_problems_now
         )
-        for designator in needs_ids:
-            found = resolve_on_page(ids_geometry or {}, designator)
-            if found.component is not None and not found.ambiguous:
-                primitive_ids[designator] = found.component.primitive_id
+    }
 
     value_entries: list[dict] = []
     unresolved: list[str] = []
+    value_write_issued = 0
     for part in parts:
         if not part.value_key or not part.value:
-            # 055 G2's empty-value rule: no value and no key mean nothing is
-            # written and nothing is reported — an absent value is not an error.
             continue
         primitive = primitive_ids.get(part.designator, "")
         entry: dict = {
@@ -20098,12 +20158,28 @@ async def _draw_apply_flow(
             "readBack": "",
             "mismatched": [],
             "clobberedOtherKeys": [],
+            "alreadyMatches": False,
+            "skippedWrite": False,
         }
         value_entries.append(entry)
         if not primitive:
-            # Nothing to write to. The pin read-back below reports the part as not
-            # on the page, which is the real fault; here it is only recorded.
             unresolved.append(part.designator)
+            continue
+        if part.designator not in value_problem_des:
+            looked = resolve_on_page(placed_geometry or {}, part.designator)
+            current = (
+                looked.component.value
+                if looked.component is not None and not looked.ambiguous
+                else part.value
+            )
+            entry.update({
+                "answered": True,
+                "applied": True,
+                "readBack": current if current is not None else part.value,
+                "readBackAfter": current if current is not None else part.value,
+                "alreadyMatches": True,
+                "skippedWrite": True,
+            })
             continue
         written = await call(
             "sch.set_component_attribute",
@@ -20112,6 +20188,7 @@ async def _draw_apply_flow(
             f"write {part.designator}.{part.value_key}={part.value!r} on the placed part",
             writes=True,
         )
+        value_write_issued += 1
         report["write"]["calls"] += 1
         data = written if isinstance(written, dict) else {}
         entry.update({
@@ -20148,7 +20225,8 @@ async def _draw_apply_flow(
         "`otherProperty`, which is where the key Value lives — 016 reads the same key "
         "there, and new connectors optionally lift the same value into "
         "`sch.readback`; older responses without that key keep the archive "
-        "fallback: pit 3)"
+        "fallback: pit 3). Parts whose post-place Value already matches the plan "
+        "are skipped (alreadyMatches/skippedWrite) and verified by valueReadback."
     )
     if unresolved:
         notes.append(
@@ -20157,274 +20235,204 @@ async def _draw_apply_flow(
             "read-back below is what decides whether they landed"
         )
 
-    # ---- 5c. the values the plan says are **not printed** (532) -----------
+    # ---- 5c. the values the plan says are **not printed** (532 / 053U) ------
     #
-    # S-21's way out of a text collision, and the half 531 could not reach: the
-    # plan leaves such a row out of its text list, and the host prints it anyway,
-    # because a placed part's designator and value rows are the host's own
-    # annotations. The flag that stops it is the value row's own `valueVisible`,
-    # and `engines/partvisibility.py` states where that record is and which host
-    # channel can write it (`sys.set_document_source` — the only one this
-    # connector exposes; `evidence/532/report.md` §1). The write is **read back**,
-    # like the value write above: "the host said yes" is not the answer a caller
-    # asked for, the document holding the flag is.
+    # LW7-APPLY-SPEED: hide `valueVisible=false` through the 053U attribute API
+    # (`sch.list_attributes` + `sch.move_attribute`) instead of rewriting the
+    # whole 163 KB+ page via `sys.set_document_source`. `sch.move_attribute`
+    # re-locates the row in the page's own `getAll()`, checks
+    # parentPrimitiveId / key / value identity, refuses before any write if the
+    # host cannot read `getState_ValueVisible`, and confirms via a fresh `get()`.
+    # It addresses the page by `pageUuid` (`guardPage`), so it neither needs the
+    # page to be active nor reloads the document (which used to invalidate
+    # primitive ids mid-apply). All rows are pre-checked for addressability and
+    # a readable `valueVisible` field BEFORE the first write, so a missing row
+    # or unflagged row refuses with zero visibility writes and zero source
+    # overwrites. No `sys.set_document_source` fallback: a host that lacks the
+    # attribute channel fails closed (`unknown`, exit 3) before wires/save.
     to_hide = [part.designator for part in parts if not part.value_visible]
     report["write"]["hiddenValues"] = {
         "declared": to_hide,
         "channel": (
-            "sys.set_document_source with the value row's own `valueVisible` set "
-            "false — the row is the placed component's `Name` ATTR record, and no "
-            "connector action addresses an attribute record (`sch."
-            "set_component_attribute` writes the BOM map, `sch.modify_primitive` is "
-            "pose-only by construction)"
+            "sch.move_attribute with valueVisible=false on the placed part's own "
+            "`Name` attribute row (053U channel: identity-checked, `valueVisible` "
+            "read back through getState_ValueVisible via sch.list_attributes / "
+            "sch.move_attribute — no whole-page sys.set_document_source overwrite)"
         ),
         "written": [],
         "missing": [],
         "confirmed": [],
-        #: 664: rows the document carries **without** a `valueVisible` field.  They
-        #: are not "hidden" (no byte moved) and not "confirmed visible" (nothing was
-        #: read) — the verdict below names what this tool cannot prove.
         "unflagged": [],
         "readBack": "",
     }
     if to_hide:
         from .engines import partvisibility
 
-        current = await call(
-            "doc.list", {}, "confirm which page the visibility write lands on",
+        hv_report = report["write"]["hiddenValues"]
+        listing = await call(
+            "sch.list_attributes", {"pageUuid": page},
+            "read the page's attribute rows to address the value rows to hide (053U)",
         )
-        on_page = _active_document_uuid(current if isinstance(current, dict) else {})
-        if on_page != page:
-            await call("doc.focus", {"pageUuid": page},
-                       "focus the page the visibility write lands on")
-            current = await call("doc.list", {}, "confirm the focused page moved")
-            on_page = _active_document_uuid(current if isinstance(current, dict) else {})
-        if on_page != page:
+        raw_rows = listing.get("attributes") if isinstance(listing, dict) else None
+        read_errors = listing.get("readErrors") if isinstance(listing, dict) else None
+        if not isinstance(raw_rows, list) or read_errors:
+            hv_report["readBack"] = "unreadable"
             notes.append(
-                f"the plan states {len(to_hide)} value row(s) are not printed "
-                f"({', '.join(to_hide)}) but `sys.set_document_source` reads and "
-                f"rewrites the **active** document only, and the editor is on "
-                f"{on_page or 'nothing'} — the flags were NOT written, and the host "
-                "will print those rows (the same 531 defect, refused rather than "
-                "reported as success)"
+                "读不到整页属性行或属性行有字段读取失败（sch.list_attributes），"
+                "值行隐藏无法安全寻址与回读 —— 不做整页源码覆盖，在拉线、保存、render 之前停下"
             )
-            report["write"]["hiddenValues"]["readBack"] = "page_not_active"
-            notes.append(
-                "计划声明这些值行不印，而写这一行只能落在**活动**文档上；当前活动页"
-                f"不是 {page}，标志一个都没写 —— 值行会被打印，故在拉线、保存、"
-                "render 之前停下（不写、不重试）"
-            )
-            return done(3, "unknown", "value_visibility_page_not_active")
-        source, source_problem, source_envelope = await read_page_source(
-            page, "read the document whose value rows have to stop being printed"
-        )
-        report["write"]["hiddenValues"]["sourceEnvelope"] = source_envelope
-        if source_problem:
-            # 542 F1: the rewrite is the whole document (that is what
-            # `sys.set_document_source` stores), so it may only be built from a
-            # read that answered the whole document.  This is before the
-            # visibility rewrite, so the visibility source is not touched — the
-            # parts and values placed above stay on the page as the report's
-            # evidence: nothing here cleans them up, nothing is retried.
-            notes.append(
-                "the document whose value rows the plan hides could not be read as "
-                f"**this page's whole source**: {source_problem}. A rewrite is built "
-                "from the read and stored whole, so a cut read would drop everything "
-                "past the cut — the flags were NOT written, and nothing is drawn"
-            )
-            notes.append(
-                "值行所在文档没有整页读到（截断/错页/读失败），写回会丢尾部记录 —— "
-                "不写、不拉线、不保存、不 render"
-            )
-            report["write"]["hiddenValues"]["readBack"] = "source_unverified"
-            return done(3, "unknown", "value_visibility_source_unverified")
-        rewritten, hidden, missing = partvisibility.hide_value_rows(source, to_hide)
-        report["write"]["hiddenValues"]["written"] = hidden
-        report["write"]["hiddenValues"]["missing"] = missing
-        # A row the document does not carry is **not** the state the plan asks
-        # for: `532` reports it as missing rather than as hidden, and the read-back
-        # below is the only thing that may call a row hidden.  So this refuses
-        # here, before the wires — the same rank as the value and pin read-backs
-        # (055 G2), not a note.
+            return done(3, "unknown", "value_visibility_unreadable")
+        rows = [row for row in raw_rows if isinstance(row, dict)]
+
+        missing: list[str] = []
+        candidates_by_des: dict[str, list[dict]] = {}
+        for des in to_hide:
+            cpid = addcomponent.primitive_id_of(placed_geometry or {}, des)
+            cands = [
+                row for row in rows
+                if cpid and str(row.get("parentPrimitiveId") or "") == cpid
+                and row.get("key") == partvisibility.VALUE_ROW_KEY
+                and not partvisibility._prints_designator(row)
+            ]
+            if not cands:
+                missing.append(des)
+            else:
+                candidates_by_des[des] = cands
+
+        hv_report["written"] = [des for des in to_hide if des in candidates_by_des]
+        hv_report["missing"] = list(missing)
         if missing:
+            hv_report["readBack"] = "row_missing"
             notes.append(
-                "the document carries no value row for "
-                f"{', '.join(missing)} — its value is not printed by any record "
-                "this reader can see, and no read-back below can confirm a row the "
-                "document does not hold"
+                "placed parts have no value (`Name`) attribute row in "
+                f"sch.list_attributes for {', '.join(missing)} — a row this channel cannot "
+                "see is not one it can confirm hidden; nothing is drawn past this gate"
             )
-            notes.append(
-                "计划声明这些值行不印，文档里却没有对应记录，回读无从确认 —— 在拉线、"
-                "保存、render 之前停下"
-            )
-            report["write"]["hiddenValues"]["readBack"] = "row_missing"
             return done(3, "unknown", "value_visibility_row_missing")
-        if rewritten == source:
-            # "Nothing to write" is a pass only when **every** planned row reads
-            # `valueVisible: false`.  `rewritten == source` says the text did not
-            # move — a row whose flag is absent or `null` is neither flipped by
-            # `hide_value_rows` (it only ever writes `true` → `false`) nor
-            # confirmed by `value_row_visible` (which answers `None`), and calling
-            # that "already" is the flattering reading of a missing record.
-            #
-            # 664: and those two `None`s are not the same sentence.  A row holding
-            # `"valueVisible": null` is a flag this tool could not confirm; a row
-            # with **no `valueVisible` field at all** is a row it cannot even ask
-            # about — the host's own default decides whether that row is painted,
-            # and this run wrote nothing and read nothing.  The second fact has its
-            # own verdict and is judged **first**: "the write was not confirmed" is
-            # a claim about a write, and here there was none.
-            unflagged = _unflagged_value_rows(source, hidden)
-            unconfirmed = [
-                designator for designator in hidden
-                if designator not in unflagged
-                and partvisibility.value_row_visible(source, designator) is not False
-            ]
-            if unflagged:
-                report["write"]["hiddenValues"]["readBack"] = "unflagged"
-                report["write"]["hiddenValues"]["unflagged"] = unflagged
-                notes.append(
-                    "these value row(s) carry no `valueVisible` field at all "
-                    f"({', '.join(unflagged)}) — there was no `true` to flip and no "
-                    "flag to read back, so whether the host prints the row is not "
-                    "something this run proves: the row is neither hidden nor "
-                    "confirmed visible"
-                )
-                notes.append(
-                    "这些值行的记录里**没有 `valueVisible` 这个字段**（"
-                    f"{', '.join(unflagged)}）—— 既无 true 可翻、也无标志可读，宿主到底"
-                    "印不印这一行不由本工具证明：既不算已隐藏、也不算确认可见，在拉线、"
-                    "保存、render 之前按未证判词停下"
-                )
-                return done(3, "unknown", "value_visibility_unflagged")
-            if unconfirmed:
-                report["write"]["hiddenValues"]["readBack"] = "unconfirmed"
-                notes.append(
-                    "the plan states these value row(s) are not printed "
-                    f"({', '.join(unconfirmed)}) and the document neither changes "
-                    "nor reads back as `valueVisible: false` — there is no byte to "
-                    "write and no `false` to confirm"
-                )
-                notes.append(
-                    "值行标志既没写成、也读不出 false（不是「已经是隐藏」）—— 在拉线、"
-                    "保存、render 之前停下"
-                )
-                return done(3, "unknown", "value_visibility_unconfirmed")
-            report["write"]["hiddenValues"]["readBack"] = "already"
-            report["write"]["hiddenValues"]["confirmed"] = list(hidden)
+
+        unflagged = [
+            des for des in to_hide
+            if any("valueVisible" not in row for row in candidates_by_des[des])
+        ]
+        if unflagged:
+            hv_report["readBack"] = "unflagged"
+            hv_report["unflagged"] = list(unflagged)
             notes.append(
-                f"the {len(hidden)} value row(s) the plan hides are already "
-                "`valueVisible: false` on this page — nothing to write"
+                "these value row(s) carry no `valueVisible` field in "
+                f"sch.list_attributes ({', '.join(unflagged)}) — whether the host prints "
+                "them is not something this run can read or prove, and zero visibility "
+                "writes were made; nothing is drawn past this gate"
             )
-        else:
-            written = await call(
-                "sys.set_document_source",
-                {"uuid": page, "source": rewritten, "confirm": True},
-                "stop the host printing the value rows the plan hides",
-                writes=True,
-            )
-            report["write"]["calls"] += 1
-            after, after_problem, after_envelope = await read_page_source(
-                page, "read the document back to see whether the flags took"
-            )
-            report["write"]["hiddenValues"]["readBackEnvelope"] = after_envelope
-            if after_problem:
-                # 542 F1: the read-back is the postcondition's only witness, so a
-                # read-back that is not the page confirms nothing — even when the
-                # prefix it did answer shows the flag flipped.  The write already
-                # happened; it is not repeated (016 §4 protection 4).
+            return done(3, "unknown", "value_visibility_unflagged")
+
+        moves_log: list[dict] = []
+        hv_report["moves"] = moves_log
+        writes_done = 0
+        skipped_already = 0
+        failed_des: list[str] = []
+        still_printed: list[str] = []
+        unreadable_des: list[str] = []
+
+        for des in to_hide:
+            for row in candidates_by_des[des]:
+                row_id = str(row.get("primitiveId") or "")
+                if row.get("valueVisible") is False:
+                    skipped_already += 1
+                    moves_log.append({
+                        "designator": des, "primitiveId": row_id,
+                        "applied": True, "alreadyMatches": True, "skippedWrite": True,
+                    })
+                    continue
+                params = {
+                    "pageUuid": page,
+                    "primitiveId": row_id,
+                    "parentPrimitiveId": str(row.get("parentPrimitiveId") or ""),
+                    "expectedKey": "Name",
+                    "expectedValue": "" if row.get("value") is None else str(row.get("value")),
+                    "valueVisible": False,
+                }
+                answered = await call(
+                    "sch.move_attribute", params,
+                    f"hide {des}'s value row via valueVisible=false (expecting "
+                    f"Name={params['expectedValue']!r}, 053U)",
+                    writes=True,
+                )
+                report["write"]["calls"] += 1
+                writes_done += 1
+                last = records[-1]
+                after = (
+                    answered.get("after")
+                    if isinstance(answered, dict) and isinstance(answered.get("after"), dict)
+                    else {}
+                )
+                ok_row = (
+                    isinstance(answered, dict)
+                    and answered.get("applied") is True
+                    and after.get("valueVisible") is False
+                )
+                moves_log.append({
+                    "designator": des, "primitiveId": row_id,
+                    "applied": ok_row, "alreadyMatches": False, "skippedWrite": False,
+                    "mismatched": (
+                        answered.get("mismatched") if isinstance(answered, dict) else None
+                    ),
+                })
+                if ok_row:
+                    continue
+                failed_des.append(des)
+                if last.get("unknown"):
+                    hv_report["readBack"] = "unreadable"
+                    notes.append(
+                        f"{des} 的隐藏值写（sch.move_attribute）结果未知（[{last['code']}] "
+                        f"{last['message']}）—— 不重试、不整页覆盖源码、不拉线、不保存；"
+                        "现场留在已放器件与已写属性上"
+                    )
+                    return done(3, "unknown", "value_visibility_unreadable")
+                if after.get("valueVisible") is True:
+                    still_printed.append(des)
+                else:
+                    unreadable_des.append(des)
                 notes.append(
-                    "the visibility write's own read-back is not this page's whole "
-                    f"source ({after_problem}), so the flags cannot be confirmed "
-                    "from it — the one write already made is not retried, and "
-                    "nothing is drawn"
+                    f"{des} 的值行经 sch.move_attribute 隐藏未获回读确认（"
+                    f"code={last.get('code') or 'applied-false'}；"
+                    f"after.valueVisible={after.get('valueVisible')!r}）—— 已写行不重试，"
+                    "停止继续写剩余行，在拉线、保存、render 之前停下（已落器件/值不清理）"
                 )
-                notes.append(
-                    "值行写后的回读不是整页源（截断/错页/读失败），前缀里即使读到 false "
-                    "也不算确认 —— 不重试、不拉线、不保存、不 render"
-                )
-                report["write"]["hiddenValues"]["readBack"] = "readback_unverified"
-                return done(3, "unknown", "value_visibility_readback_unverified")
-            # Read **the record the write addressed**, one designator at a time:
-            # `False` is the only answer that confirms, `True` is "the host will
-            # print it", and `None` is "this document cannot say" — the last two
-            # are both refusals, and the run stops before the wires with them.
-            flags = {
-                designator: partvisibility.value_row_visible(after, designator)
-                for designator in hidden
-            }
-            still = [
-                designator for designator in hidden if flags[designator] is not False
-            ]
-            # 664: one part can hold a row the write flipped **and** a row with no
-            # flag at all — `value_row_visible` answers `None` for the pair, and
-            # neither existing word is true of it: `stillVisible` is a `true`
-            # nobody read, and `unreadable` is a read that failed when it in fact
-            # read one row while the other has nothing to read.  Such a part is
-            # named as `unflagged`; a part that *also* reads `true` keeps
-            # `stillVisible`, because that reading is direct evidence the host
-            # paints it.
-            unflagged = [
-                name for name in _unflagged_value_rows(after, hidden)
-                if flags.get(name) is not True
-            ]
-            if unflagged:
-                report["write"]["hiddenValues"]["unflagged"] = unflagged
-            printed = [name for name in still if flags[name] is True]
-            read_back = "confirmed"
-            if still:
-                read_back = "unflagged" if (unflagged and not printed) else "differs"
-            report["write"]["hiddenValues"]["readBack"] = read_back
-            report["write"]["hiddenValues"]["answered"] = (
-                isinstance(written, dict)
-            )
-            if still:
-                unreadable = [
-                    name for name in still
-                    if flags[name] is None and name not in unflagged
-                ]
-                if printed:
-                    report["write"]["hiddenValues"]["stillVisible"] = printed
-                if unreadable:
-                    report["write"]["hiddenValues"]["unreadable"] = unreadable
-                if printed or unreadable:
-                    notes.append(
-                        "the visibility write could not be confirmed for "
-                        f"{', '.join(printed + unreadable)} (still printed: "
-                        f"{printed or '[]'}; unreadable: {unreadable or '[]'}) — the "
-                        "plan states those rows are not printed and the document "
-                        "disagrees"
-                    )
-                    notes.append(
-                        "值行标志写后回读不是 false —— 在拉线、保存、render 之前停下"
-                        "（已写进文档的部分不清理、不重试）"
-                    )
-                if unflagged:
-                    notes.append(
-                        "these value row(s) carry no `valueVisible` field at all "
-                        f"({', '.join(unflagged)}) — the write could not even be "
-                        "aimed at them, so whether the host prints the row is not "
-                        "something this run proves: the part is neither hidden nor "
-                        "confirmed visible"
-                    )
-                    notes.append(
-                        "这些值行的记录里**没有 `valueVisible` 这个字段**（"
-                        f"{', '.join(unflagged)}）—— 写都无从落笔、也无标志可回读，宿主"
-                        "到底印不印这一行不由本工具证明：既不算已隐藏、也不算确认可见，"
-                        "在拉线、保存、render 之前停下（已写进文档的部分不清理、不重试）"
-                    )
-                return done(
-                    3, "unknown",
-                    "value_visibility_still_visible" if printed
-                    else ("value_visibility_unflagged" if unflagged
-                          else "value_visibility_unreadable"),
-                )
-            report["write"]["hiddenValues"]["confirmed"] = list(hidden)
+                break
+            if failed_des:
+                break
+
+        hv_report["skippedAlready"] = skipped_already
+        hv_report["movesWritten"] = writes_done
+        if failed_des:
+            if still_printed:
+                hv_report["stillVisible"] = list(still_printed)
+            if unreadable_des:
+                hv_report["unreadable"] = list(unreadable_des)
+            hv_report["unconfirmedDesignators"] = list(dict.fromkeys(failed_des))
+            if still_printed and not unreadable_des:
+                hv_report["readBack"] = "differs"
+                return done(3, "unknown", "value_visibility_still_visible")
+            hv_report["readBack"] = "differs" if still_printed else "unreadable"
+            return done(3, "unknown", "value_visibility_unreadable")
+
+        hv_report["readBack"] = "confirmed" if writes_done else "already"
+        hv_report["confirmed"] = list(to_hide)
+        hv_report["answered"] = True
+        notes.append(
+            f"all {len(to_hide)} hidden value group(s) confirmed `valueVisible: false` "
+            f"via sch.move_attribute ({writes_done} row write(s), {skipped_already} "
+            "already hidden) — no whole-page document source rewrite"
+        )
 
     # ---- 6. protection 3: the pin read-back, before any wire --------------
-    placed_geometry = await call(
-        "sch.geometry", {}, "read the page again to find the placed parts and their pins"
-    )
+    mark_stage("pinReadbackMs")
+    if value_write_issued or not isinstance(placed_geometry, dict):
+        placed_geometry = await call(
+            "sch.geometry", {},
+            "read the page again after value writes to find the placed parts and their pins",
+        )
+    # Identity leg (device-identity batch): a part the plan named by its library
     # Identity leg (device-identity batch): a part the plan named by its library
     # pair is judged against **library evidence plus the page's own symbol /
     # sub-part / properties** — never against `state.Component.uuid`, which a live
@@ -20566,6 +20574,7 @@ async def _draw_apply_flow(
         )
         return done(3, "unknown", "verification_disagrees")
 
+    mark_stage("wiresMs")
     # ---- 7. the wires -----------------------------------------------------
     #
     # The host prints a wire's net name on the canvas, so a wire that carries a name
@@ -20613,6 +20622,17 @@ async def _draw_apply_flow(
         wire_ids.append(
             str(answered.get("uuid") or "") if isinstance(answered, dict) else None
         )
+        if answered is None and records[-1].get("unknown"):
+            report["write"]["connections"] = executed
+            executed[-1]["unknownOutcome"] = True
+            notes.append(
+                f"拉线结果未知（第 {len(executed)}/{len(plan.change.draw_wires)} 条，"
+                f"net {wire.net!r}：[{records[-1]['code']}] {records[-1]['message']}）—— "
+                "超时/断连后停止续写剩余导线与旗标；已发出的写入尝试见 write.connections，"
+                "不清理、不重试、不保存，页面真实状态请人工复核"
+            )
+            return done(3, "unknown", "wire_write_unknown")
+    mark_stage("flagsMs")
     # ---- 8. the flags -----------------------------------------------------
     #
     # 180 (178b 裁决的正面回应): a **ground** flag is placed *by its library
@@ -20719,6 +20739,15 @@ async def _draw_apply_flow(
             "onPin": flag.on_pin, "ok": answered is not None,
             "placement": action, "deviceUuid": (device or {}).get("uuid", ""),
         })
+        if answered is None and records[-1].get("unknown"):
+            report["write"]["connections"] = executed
+            executed[-1]["unknownOutcome"] = True
+            notes.append(
+                f"落旗结果未知（net {flag.net!r}：[{records[-1]['code']}] "
+                f"{records[-1]['message']}）—— 超时/断连后停止续写剩余旗标；已发出的写入尝试见 "
+                "write.connections，不清理、不重试、不保存"
+            )
+            return done(3, "unknown", "flag_write_unknown")
     # 180: the two-family check. A page with ≥2 ground families whose flags landed
     # on **one** host glyph says they are one ground to a reader — 178b's defect.
     # Observed on the plan's notes channel: it names the families and their refs,
@@ -20728,6 +20757,7 @@ async def _draw_apply_flow(
         observe(note)
     report["write"]["connections"] = executed
 
+    mark_stage("verifyMs")
     # ---- 8b. the attribute text positions (053R) --------------------------
     #
     # After every primitive is on the page and before the verification legs: a
@@ -20972,6 +21002,7 @@ async def _draw_apply_flow(
             )
             return done(2, "failed", "new_findings")
 
+    mark_stage("saveMs")
     # ---- 12. save ---------------------------------------------------------
     saved = await call("sch.doc.save", {}, "persist the drawing", writes=True)
     if saved is None:
@@ -20997,6 +21028,7 @@ async def _draw_apply_flow(
         "(009d), so only `boardwise persistence`'s reopen can promote it to saved_verified"
     )
 
+    mark_stage("renderMs")
     # ---- 13. the render (what the drawing looks like, for a human) ---------
     await _draw_render(call, page, args, report, notes, records)
 
