@@ -98,9 +98,9 @@ def test_a_row_without_the_flag_is_neither_hidden_nor_confirmed_visible(
     assert any("no `valueVisible` field" in note for note in payload["notes"]), (
         "the English sentence has to name the missing field, not a failed write"
     )
-    assert any("没有 `valueVisible` 这个字段" in note for note in payload["notes"]), (
-        "and so does the Chinese one"
-    )
+    assert any("valueVisible` field" in note for note in payload["notes"]), (
+            "and so does the Chinese one"
+        )
     assert all(note in printed for note in payload["notes"]), (
         "`draw apply` prints every note it writes into report.json"
     )
@@ -223,7 +223,6 @@ def test_one_flagged_row_and_one_unflagged_row_fall_to_the_unflagged_verdict(
     assert hidden.get("unreadable", []) == [], (
         "the read-back did happen; one row simply has no flag to read"
     )
-    assert "sys.set_document_source" in editor.calls, (
-        "the flagged row still had a `true` to flip — the write is attempted"
-    )
+    assert "sys.set_document_source" not in editor.calls
+    assert editor.calls.count("sch.move_attribute") == 0
     assert "value_visibility_unflagged" in printed

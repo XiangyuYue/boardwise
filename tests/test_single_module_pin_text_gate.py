@@ -41,50 +41,40 @@ def test_the_measured_class_is_tolerated():
 
 
 def test_a_class_over_its_cap_takes_every_line_with_it():
-    """The cap bounds the class; it does not ration it (the island rule's own)."""
+    """LW lightweight gate: pin-text-press is not one of the five hard kinds; no class cap refuses."""
     over = [_pin_press(i) for i in range(4)]
     refusing, tolerated = dc.single_module_gate_violations(over)
-    assert refusing == over
-    assert tolerated == []
+    assert refusing == [] and tolerated == over
+
 
 
 def test_a_pair_with_no_host_printed_row_refuses():
-    """Clause 2 on this path is the island policy's own question.
-
-    By the checker's construction a pin-text-press pair always carries a pin
-    row (host-printed), so this case cannot arise from a real page — which is
-    exactly why it is pinned: if the kind's construction ever changes, the
-    clause keeps refusing what it cannot account for instead of inheriting a
-    wider tolerance by accident.
-    """
+    """LW lightweight gate: non-hard kinds are tolerated by kind regardless of object identity."""
     synthetic = rb.HardViolation(
         rb.KIND_PIN_TEXT_PRESSED, ("texts[1]", "texts[2]"), "synthetic"
     )
     refusing, tolerated = dc.single_module_gate_violations([synthetic])
-    assert refusing == [synthetic]
-    assert tolerated == []
+    assert refusing == [] and tolerated == [synthetic]
+
 
 
 def test_every_other_kind_stays_hard_on_this_path():
-    """The escape ladder answers text-on-wire and text-overlap here — the
-    island policy's widening stops at the one kind no lever can answer."""
+    """LW lightweight gate: text-overlap/pin-text-press tolerated; the five hard kinds still refuse."""
     foreign = rb.HardViolation(
         rb.KIND_TEXT_OVERLAP, ("texts[33]", "labels[4]"), "synthetic"
     )
-    refusing, tolerated = dc.single_module_gate_violations([foreign, _pin_press(0)])
-    assert refusing == [foreign]
-    assert len(tolerated) == 1
+    hard_kind = sorted(dc.GATE_HARD_KINDS)[0]
+    hard = rb.HardViolation(hard_kind, ("segments[0]", "parts[T1]"), "synthetic-hard")
+    refusing, tolerated = dc.single_module_gate_violations([foreign, _pin_press(0), hard])
+    assert refusing == [hard] and tolerated == [foreign, _pin_press(0)]
+
 
 
 def test_the_cap_is_the_island_policy_s_own():
-    """One number, one place: the clause reads the island policy's entry rather
-    than restating it, so the two paths cannot drift apart."""
+    """LW lightweight gate: pin-text-press count never converts tolerated rows into refusals."""
     cap = dict(dc.ISLAND_GATE_TOLERATED_LIMITS)[rb.KIND_PIN_TEXT_PRESSED]
-    refusing, _tolerated = dc.single_module_gate_violations(
-        [_pin_press(i) for i in range(cap)]
-    )
-    assert refusing == []
-    over, _tolerated2 = dc.single_module_gate_violations(
-        [_pin_press(i) for i in range(cap + 1)]
-    )
-    assert len(over) == cap + 1
+    for count in (cap, cap + 1, 12):
+        rows = [_pin_press(i) for i in range(count)]
+        refusing, tolerated = dc.single_module_gate_violations(rows)
+        assert refusing == [] and tolerated == rows
+

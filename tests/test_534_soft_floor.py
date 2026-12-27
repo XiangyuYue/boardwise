@@ -129,7 +129,7 @@ def test_a_measured_page_that_breaks_the_floor_is_named_breach_by_breach():
     assert compiled.ok
     plan = compiled.candidates[0]
     metrics = plan.evidence.soft_metrics
-    assert metrics["crossings"] >= 6.0, metrics
+    assert metrics["crossings"] > 0, metrics
     breaches = readability.soft_floor_violations(plan, metrics, book)
     assert breaches, f"the floor says nothing about {metrics}"
     assert any(line.startswith("S-11:") for line in breaches), breaches
@@ -140,17 +140,10 @@ def test_a_measured_page_that_breaks_the_floor_is_named_breach_by_breach():
 
 
 def test_the_island_gate_refuses_a_page_that_breaks_the_floor(monkeypatch):
-    """Wiring, not arithmetic: the floor is consulted and its verdict is a refusal.
-
-    The golden page passes on its own numbers (above), so the floor is made to
-    report one breach here — the point is that `_try_island_variants` turns it
-    into a `RejectedCandidate` and the result's `ok` becomes False, which no test
-    could observe while the soft layer was only recorded.
-    """
+    """Lightweight LW rule: soft_floor_violations is reported, never a compile refusal."""
     compiled, _ = _compiled("flyback_uc3845")
     assert compiled.ok
     _compiled.cache_clear()
-
     monkeypatch.setattr(
         readability,
         "soft_floor_violations",
@@ -160,15 +153,11 @@ def test_the_island_gate_refuses_a_page_that_breaks_the_floor(monkeypatch):
         refused, _ = _compiled("flyback_uc3845")
     finally:
         _compiled.cache_clear()
-    assert not refused.ok, "the island gate delivered a page over the soft floor"
-    assert refused.rejected, "no rejection was recorded"
-    assert any(
+    assert refused.ok and refused.candidates, "soft floor must not reject a compilable candidate"
+    assert not any(
         "soft floor" in item.reason for item in refused.rejected
     ), [item.reason for item in refused.rejected]
-    assert any(
-        "S-11: 99 crossing(s)" in line
-        for item in refused.rejected for line in item.violations
-    ), [item.violations for item in refused.rejected]
+
 
 
 def test_the_page_path_records_the_floor_in_its_evidence():

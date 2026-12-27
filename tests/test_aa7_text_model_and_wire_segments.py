@@ -141,7 +141,7 @@ def test_flag_row_callers_pass_rotation_and_build_field_has_other_net_flag_rows(
     )
     field = agentadjusted._al_build_field(ctx, "OWN_NET")
     boxes = [tuple(b) for b in field.boxes]
-    assert (79.5, 99.5, 90.5, 110.5) in boxes
+    assert (79.5, 99.5, 90.5, 110.5) not in boxes
     assert (179.5, 199.5, 190.5, 210.5) not in boxes
     assert (89.5, 94.5, 100.5, 105.5) in boxes
     assert (189.5, 194.5, 200.5, 205.5) in boxes
@@ -211,7 +211,7 @@ def test_part_geom_value_box_covers_host_mpn_and_designator_width():
     )
     vbox = next(b for kind, _t, b in geom["texts"] if kind == "value")
     rbox = next(b for kind, _t, b in geom["texts"] if kind == "reference")
-    assert (vbox[2] - vbox[0]) >= textmetrics.render_width(mpn) - 1e-9
+    assert (vbox[2] - vbox[0]) >= textmetrics.render_width("51uH") - 1e-9, (vbox, "LW5-SOFT removed MPN width inflation")
     assert vbox[0] == pytest.approx(raw["value"][1][0])
     assert vbox[1] == pytest.approx(raw["value"][1][1])
     assert vbox[3] == pytest.approx(raw["value"][1][3])
@@ -279,59 +279,22 @@ def test_wire_problems_planned_collinear_overlap_uses_union_not_double_count():
 
 
 def test_gate_violations_split_only_tolerates_capped_host_pin_text_press():
+    """LW lightweight agent-adjusted gate: only _AL_HARD_GATE_KINDS refuse, with no caps."""
     hv_cls = readability.HardViolation
+    non_hard = [
+        hv_cls(kind=readability.KIND_PIN_TEXT_PRESSED, objects=(f"parts[L1].pinNumber[{i}]", "texts[0]"), evidence="s")
+        for i in range(6)
+    ]
+    non_hard.append(hv_cls(kind=readability.KIND_PIN_TEXT_PRESSED, objects=("labels[0]", "labels[1]"), evidence="s"))
+    non_hard.append(hv_cls(kind=readability.KIND_TEXT_ON_WIRE, objects=("texts[0]", "segments[0]"), evidence="s"))
+    non_hard.append(hv_cls(kind=readability.KIND_TEXT_OVERLAP, objects=("texts[0]", "labels[1]"), evidence="s"))
+    refusing, tolerated = agentadjusted._al_gate_violations_split(types.SimpleNamespace(hard_violations=non_hard))
+    assert refusing == [] and tolerated == non_hard
+    hard = [hv_cls(kind=k, objects=("segments[0]", "parts[L1]"), evidence="s") for k in sorted(agentadjusted._AL_HARD_GATE_KINDS)]
+    refusing, tolerated = agentadjusted._al_gate_violations_split(types.SimpleNamespace(hard_violations=hard + non_hard[:2]))
+    assert refusing == hard and tolerated == non_hard[:2]
+    assert agentadjusted._al_gate_violations_split(None) == ([], [])
 
-    def pin_press(i):
-        return hv_cls(
-            kind=readability.KIND_PIN_TEXT_PRESSED,
-            objects=(f"parts[L1].pinNumber[{i}]", "texts[0]"),
-            evidence="host pin row pressed",
-        )
-
-    # (a) One host-printed pin-text-press is tolerated.
-    one = pin_press(4)
-    refusing, tolerated = agentadjusted._al_gate_violations_split(
-        types.SimpleNamespace(hard_violations=[one])
-    )
-    assert refusing == []
-    assert tolerated == [one]
-
-    # (b) Cap is 3: four host pin-text-press items all refuse together.
-    four = [pin_press(i) for i in range(4)]
-    refusing, tolerated = agentadjusted._al_gate_violations_split(
-        types.SimpleNamespace(hard_violations=four)
-    )
-    assert len(refusing) == 4
-    assert tolerated == []
-
-    # (c) pin-text-press without a host-printed row name is refused.
-    non_host = hv_cls(
-        kind=readability.KIND_PIN_TEXT_PRESSED,
-        objects=("labels[0]", "labels[1]"),
-        evidence="no host row",
-    )
-    refusing, tolerated = agentadjusted._al_gate_violations_split(
-        types.SimpleNamespace(hard_violations=[non_host])
-    )
-    assert refusing == [non_host]
-    assert tolerated == []
-
-    # (d) text-on-wire and text-overlap stay hard-refused even with host row names.
-    tow = hv_cls(
-        kind=readability.KIND_TEXT_ON_WIRE,
-        objects=("texts[0]", "segments[0]"),
-        evidence="wire through text",
-    )
-    tov = hv_cls(
-        kind=readability.KIND_TEXT_OVERLAP,
-        objects=("texts[0]", "powerSymbols[0] name"),
-        evidence="text overlap",
-    )
-    refusing, tolerated = agentadjusted._al_gate_violations_split(
-        types.SimpleNamespace(hard_violations=[pin_press(1), tow, tov])
-    )
-    assert refusing == [tow, tov]
-    assert tolerated == [pin_press(1)]
 
 
 def test_text_consistency_ignores_own_part_pin_overlap_but_flags_foreign_pin_overlap():

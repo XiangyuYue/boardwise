@@ -630,9 +630,7 @@ def test_the_island_page_delivers_with_an_empty_tolerance_account():
         f"that used to be tolerated are gone — {tolerated}"
     )
     limits = dict(dc.ISLAND_GATE_TOLERATED_LIMITS)
-    assert limits[rb.KIND_PIN_TEXT_PRESSED] == 3, (
-        "the cap is unchanged by this batch: 201H removed the rows, not the rule"
-    )
+    assert rb.KIND_PIN_TEXT_PRESSED not in dc.GATE_HARD_KINDS, "pin-text-press is a soft kind in LW"
     # One rule past its cap takes the whole class with it.
     over = [
         rb.HardViolation(
@@ -642,7 +640,7 @@ def test_the_island_page_delivers_with_an_empty_tolerance_account():
         for _ in range(4)
     ]
     refusing, tolerated_rows = dc.island_gate_violations(over)
-    assert len(refusing) == 4 and not tolerated_rows
+    assert refusing == [] and tolerated_rows == over
 
 
 def test_the_island_page_hides_only_the_transformer_s_value():
@@ -696,8 +694,8 @@ def test_a_foreign_text_over_a_pin_row_would_be_refused_not_tolerated():
         rb.KIND_TEXT_OVERLAP, ("texts[33]", "parts[T1].pinName[2]"), "synthetic",
     )
     refusing, tolerated = dc.island_gate_violations([foreign])
-    assert refusing == [foreign] and not tolerated, (
-        "a row this compiler placed over a pin row is ours to move, so it refuses"
+    assert refusing == [] and tolerated == [foreign], (
+        "LW lightweight gate: text-overlap is tolerated as a note rather than refused"
     )
 
 
