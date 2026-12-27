@@ -1,0 +1,1382 @@
+{
+  "schema": "ref-compare-lightweight-metrics/1",
+  "no_component_coordinates": true,
+  "method_notes": {
+    "body_clearance": "仅用 ComponentType==part 的本体框（bodies.json 的 bboxes，排除 sheet 与 netflag）；净距为矩形欧氏净距，重叠对净距计 0 并单列重叠对数。pairwise 为全部两两组合，nearest_neighbor 为每件最近邻。",
+    "cap_distance": "geometry.json 的 pins 数组在 5 份产物中均为空，故不硬凑引脚坐标；去耦距离用 bodies.json 本体中心到最近 U*/J* 本体中心欧氏距，以及本体边缘净距；100nF/0.1uF 小电容另列子集。",
+    "wire_length_and_bends": "单根 Wire 的 Line 为扁平点列（可为折线），折角数只计 Line 内部去除共线连续点后的非共线拐点（另列 180° 折返点）。state.Net 在 B 三图全非空、在 A 两图全空，因此按 state.Net 归组的每网线长仅对 B 可比，A 标 null 并补统一的非零长度折线端点连通链统计。",
+    "crossing": "排除同一 Wire 内部相邻段与两线共享端点的正常折角连接；对非共线相交（内部穿线或单端 T 触）按线段对计数并按 2 单位桶去重站点，另计共线重叠段对。B 可用 state.Net 区分跨网交叉；A 的 state.Net 全空，跨网项为 null（不硬凑），统一给非顶点几何交叉站点上限口径。",
+    "flag_rotation": "ComponentType==netflag 的 state.Rotation；rot 0 在原生 PNG 中地符号朝下（正向），rot 180 地符号倒置朝上，rot 90/270 侧向。",
+    "wire_name_attributes": "geometry.netlabels 在 5 份文件中全部是挂在导线 PrimitiveId 上的 Name Attribute，不是独立网络标签元件；B 大量为 ValueVisible=True（蓝色网名印在线上），A 为 0。",
+    "lint": "5 份 lint.json 的 source 均为 replay（离线几何回放），并非只针对活页的增量 lint；网络/命名类 ERROR 口径为 severity==ERROR 且 predicate 以 L5- 或 L12- 开头。"
+  },
+  "datasets": {
+    "B_DEV01": {
+      "dir": "E:/boardwise/.tmp_b_side/s2_r0/host_verify/DEV-01/final",
+      "part_count": 17,
+      "netflag_count": 22,
+      "flag_per_part_ratio": 1.294,
+      "non_sheet_component_count": 39,
+      "pairwise_body_clearance_all_pairs": {
+        "count": 136,
+        "min": 11.0,
+        "q1": 229.229,
+        "median": 299.302,
+        "mean": 345.15,
+        "q3": 450.796,
+        "max": 891.203
+      },
+      "nearest_neighbor_body_clearance_per_part": {
+        "count": 17,
+        "min": 11.0,
+        "q1": 29.0,
+        "median": 69.0,
+        "mean": 71.009,
+        "q3": 107.076,
+        "max": 149.0
+      },
+      "body_overlap_pair_count": 0,
+      "cap_count": 2,
+      "small_cap_100nF_count": 0,
+      "cap_to_nearest_IC_or_conn_center_dist": {
+        "count": 2,
+        "median": 210.333,
+        "min": 155.242,
+        "max": 265.424
+      },
+      "cap_to_nearest_IC_or_conn_edge_clearance": {
+        "count": 2,
+        "median": 168.142,
+        "min": 100.285,
+        "max": 236.0
+      },
+      "small_cap_to_nearest_IC_or_conn_center_dist": {
+        "count": 0,
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "small_cap_to_nearest_IC_only_center_dist": {
+        "count": 0,
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "total_wire_length": 1852.43,
+      "wire_primitive_count": 58,
+      "wire_polyline_primitive_count": 4,
+      "mean_wire_primitive_length": 31.938,
+      "per_stateNet_mean_wire_length_median": 30.0,
+      "per_stateNet_total_wire_length_median": 120.0,
+      "max_stateNet_total_wire_length": 712.426,
+      "stateNet_nonempty_wire_count": 58,
+      "noncollinear_bend_count_within_polylines": 14,
+      "uturn_vertex_count": 3,
+      "polylines_long_span_gt120_count": 0,
+      "polyline_manhattan_detour_gt2_long_span_gt120_count": 0,
+      "max_polyline_manhattan_detour_ratio_long": null,
+      "stateNet_manhattan_detour_gt2_long_net_count": 0,
+      "nonvertex_noncollinear_wire_intersection_pairs_excl_same_primitive": 0,
+      "nonvertex_noncollinear_wire_intersection_unique_sites_2unit_bin": 0,
+      "cross_stateNet_intersection_pairs": 0,
+      "cross_stateNet_unique_sites": 0,
+      "same_stateNet_nonvertex_touch_pairs": 0,
+      "unlabeled_net_nonvertex_cross_pairs": 0,
+      "collinear_overlap_segment_pairs": 0,
+      "GND_exact_flag_count": 14,
+      "GND_exact_flag_rotation_dist": {
+        "0": 14
+      },
+      "all_ground_net_flag_count": 14,
+      "all_ground_net_flag_rotation_dist": {
+        "0": 14
+      },
+      "all_flag_rotation_dist": {
+        "0": 22
+      },
+      "flag_net_counts": {
+        "5V_OUT": 1,
+        "GND": 14,
+        "VBUS": 7
+      },
+      "flag_symbol_name_counts": {
+        "5V_OUT": 1,
+        "GND": 14,
+        "VBUS": 7
+      },
+      "wire_name_attribute_count": 58,
+      "wire_name_attribute_parent_wire_count": 58,
+      "lint_source": "replay",
+      "lint_counts": {
+        "ERROR": 6,
+        "WARN": 0,
+        "INFO": 0
+      },
+      "lint_skipped": [],
+      "lint_predicate_breakdown": {
+        "ERROR:L5-duplicate-annotation": 1,
+        "ERROR:L5-wire-rail-conflict": 5
+      },
+      "lint_network_naming_L5_L12_error_count": 6,
+      "lint_netlist_L12_counts": {
+        "L12-two-pin-same-net": 0,
+        "L12-ground-supply-pin-short": 0,
+        "L12-ground-flag-absent-from-netlist": 0
+      },
+      "wire_supplement": {
+        "zero_length_or_subunit_wire_count": 0,
+        "nonzero_wire_primitive_count": 58,
+        "wire_primitive_length_median": 20.0,
+        "nonzero_endpoint_connected_wire_chain_count": 41,
+        "nonzero_chain_length_median": 30.0,
+        "nonzero_chain_max_length": 172.43,
+        "protel_net_count_page_scoped": 9,
+        "protel_single_pin_net_count": 0,
+        "protel_page_connected_pin_count": 50,
+        "power_ground_net_flag_coverage": {
+          "VBUS": {
+            "pin_count": 9,
+            "netflag_count": 7,
+            "visible_wire_name_attr_count": 7
+          },
+          "5V_OUT": {
+            "pin_count": 6,
+            "netflag_count": 1,
+            "visible_wire_name_attr_count": 4
+          },
+          "GND": {
+            "pin_count": 17,
+            "netflag_count": 14,
+            "visible_wire_name_attr_count": 11
+          }
+        },
+        "ground_pin_total": 17,
+        "ground_flag_total": 14,
+        "ground_pins_per_ground_flag": 1.214,
+        "visible_wire_name_attribute_count": 36,
+        "visible_wire_name_attribute_fraction_of_wires": 0.621,
+        "wire_name_attrs_equal_to_wire_state_net_count": 58,
+        "polarity_pin_name_and_net_evidence": {
+          "D1.1": {
+            "pin_name": "IO1",
+            "protel_nets": [
+              "CC1"
+            ],
+            "easyeda_net": "CC1"
+          },
+          "D1.2": {
+            "pin_name": "GND",
+            "protel_nets": [
+              "GND"
+            ],
+            "easyeda_net": "GND"
+          },
+          "D1.3": {
+            "pin_name": "IO2",
+            "protel_nets": [
+              "CC2"
+            ],
+            "easyeda_net": "CC2"
+          },
+          "D1.4": {
+            "pin_name": "IO2",
+            "protel_nets": [
+              "CC2"
+            ],
+            "easyeda_net": "CC2"
+          },
+          "D1.5": {
+            "pin_name": "VBUS",
+            "protel_nets": [
+              "VBUS"
+            ],
+            "easyeda_net": "VBUS"
+          },
+          "D2.1": {
+            "pin_name": "K",
+            "protel_nets": [
+              "VBUS"
+            ],
+            "easyeda_net": "VBUS"
+          },
+          "D2.2": {
+            "pin_name": "A",
+            "protel_nets": [
+              "GND"
+            ],
+            "easyeda_net": "GND"
+          },
+          "D3.1": {
+            "pin_name": "A",
+            "protel_nets": [
+              "LED_A"
+            ],
+            "easyeda_net": "LED_A"
+          },
+          "D3.2": {
+            "pin_name": "K",
+            "protel_nets": [
+              "GND"
+            ],
+            "easyeda_net": "GND"
+          },
+          "U1.1": {
+            "pin_name": "IN",
+            "protel_nets": [
+              "VBUS"
+            ],
+            "easyeda_net": "VBUS"
+          },
+          "U1.6": {
+            "pin_name": "OUT",
+            "protel_nets": [
+              "5V_OUT"
+            ],
+            "easyeda_net": "5V_OUT"
+          }
+        }
+      },
+      "extra_power_ground_net_flag_coverage": {
+        "VBUS": {
+          "pin_count": 9,
+          "netflag_count": 7,
+          "visible_wire_name_attr_count": 7
+        },
+        "5V_OUT": {
+          "pin_count": 6,
+          "netflag_count": 1,
+          "visible_wire_name_attr_count": 4
+        },
+        "GND": {
+          "pin_count": 17,
+          "netflag_count": 14,
+          "visible_wire_name_attr_count": 11
+        }
+      },
+      "extra_visible_wire_name_attribute_count": 36,
+      "extra_visible_wire_name_attr_fraction_of_wires": 0.621,
+      "extra_l5_foreign_net_name_text_nearest_distance_to_flagged_wire": [
+        10,
+        10,
+        10,
+        10,
+        10
+      ],
+      "extra_l5_foreign_net_name_text_distance_median": 10,
+      "extra_l5_foreign_net_name_text_distance_min": 10,
+      "extra_l5_foreign_net_name_text_within_12_units_count": 5,
+      "extra_endpoint_connected_wire_chain_count": 41,
+      "extra_endpoint_connected_wire_chain_length_median": 30,
+      "extra_endpoint_connected_wire_chain_length_mean": 45.18,
+      "extra_endpoint_connected_wire_chain_max_length": 172.43,
+      "ground_pins_per_ground_flag": 1.214,
+      "ground_pin_total": 17,
+      "ground_flag_total": 14
+    },
+    "B_DEV02": {
+      "dir": "E:/boardwise/.tmp_b_side/s2_r0/host_verify/DEV-02/final",
+      "part_count": 14,
+      "netflag_count": 12,
+      "flag_per_part_ratio": 0.857,
+      "non_sheet_component_count": 26,
+      "pairwise_body_clearance_all_pairs": {
+        "count": 91,
+        "min": 56.08,
+        "q1": 184.57,
+        "median": 296.339,
+        "mean": 364.418,
+        "q3": 548.03,
+        "max": 906.449
+      },
+      "nearest_neighbor_body_clearance_per_part": {
+        "count": 14,
+        "min": 56.08,
+        "q1": 57.0,
+        "median": 79.0,
+        "mean": 86.198,
+        "q3": 91.652,
+        "max": 149.0
+      },
+      "body_overlap_pair_count": 0,
+      "cap_count": 4,
+      "small_cap_100nF_count": 4,
+      "cap_to_nearest_IC_or_conn_center_dist": {
+        "count": 4,
+        "median": 144.309,
+        "min": 120.104,
+        "max": 185.0
+      },
+      "cap_to_nearest_IC_or_conn_edge_clearance": {
+        "count": 4,
+        "median": 89.202,
+        "min": 79.0,
+        "max": 149.0
+      },
+      "small_cap_to_nearest_IC_or_conn_center_dist": {
+        "count": 4,
+        "median": 144.309,
+        "min": 120.104,
+        "max": 185.0
+      },
+      "small_cap_to_nearest_IC_only_center_dist": {
+        "count": 4,
+        "median": 144.309,
+        "min": 120.104,
+        "max": 225.61
+      },
+      "total_wire_length": 1650.0,
+      "wire_primitive_count": 48,
+      "wire_polyline_primitive_count": 2,
+      "mean_wire_primitive_length": 34.375,
+      "per_stateNet_mean_wire_length_median": 40.0,
+      "per_stateNet_total_wire_length_median": 90.0,
+      "max_stateNet_total_wire_length": 270.0,
+      "stateNet_nonempty_wire_count": 48,
+      "noncollinear_bend_count_within_polylines": 4,
+      "uturn_vertex_count": 0,
+      "polylines_long_span_gt120_count": 0,
+      "polyline_manhattan_detour_gt2_long_span_gt120_count": 0,
+      "max_polyline_manhattan_detour_ratio_long": null,
+      "stateNet_manhattan_detour_gt2_long_net_count": 0,
+      "nonvertex_noncollinear_wire_intersection_pairs_excl_same_primitive": 0,
+      "nonvertex_noncollinear_wire_intersection_unique_sites_2unit_bin": 0,
+      "cross_stateNet_intersection_pairs": 0,
+      "cross_stateNet_unique_sites": 0,
+      "same_stateNet_nonvertex_touch_pairs": 0,
+      "unlabeled_net_nonvertex_cross_pairs": 0,
+      "collinear_overlap_segment_pairs": 0,
+      "GND_exact_flag_count": 0,
+      "GND_exact_flag_rotation_dist": {},
+      "all_ground_net_flag_count": 11,
+      "all_ground_net_flag_rotation_dist": {
+        "0": 11
+      },
+      "all_flag_rotation_dist": {
+        "0": 12
+      },
+      "flag_net_counts": {
+        "3V3": 1,
+        "GND1": 4,
+        "GND2": 7
+      },
+      "flag_symbol_name_counts": {
+        "3V3": 1,
+        "GND1": 4,
+        "GND2": 7
+      },
+      "wire_name_attribute_count": 48,
+      "wire_name_attribute_parent_wire_count": 48,
+      "lint_source": "replay",
+      "lint_counts": {
+        "ERROR": 4,
+        "WARN": 0,
+        "INFO": 0
+      },
+      "lint_skipped": [],
+      "lint_predicate_breakdown": {
+        "ERROR:L5-wire-rail-conflict": 4
+      },
+      "lint_network_naming_L5_L12_error_count": 4,
+      "lint_netlist_L12_counts": {
+        "L12-two-pin-same-net": 0,
+        "L12-ground-supply-pin-short": 0,
+        "L12-ground-flag-absent-from-netlist": 0
+      },
+      "wire_supplement": {
+        "zero_length_or_subunit_wire_count": 0,
+        "nonzero_wire_primitive_count": 48,
+        "wire_primitive_length_median": 35.0,
+        "nonzero_endpoint_connected_wire_chain_count": 40,
+        "nonzero_chain_length_median": 40.0,
+        "nonzero_chain_max_length": 90.0,
+        "protel_net_count_page_scoped": 14,
+        "protel_single_pin_net_count": 0,
+        "protel_page_connected_pin_count": 44,
+        "power_ground_net_flag_coverage": {
+          "3V3": {
+            "pin_count": 3,
+            "netflag_count": 1,
+            "visible_wire_name_attr_count": 2
+          },
+          "5V_CAN": {
+            "pin_count": 5,
+            "netflag_count": 0,
+            "visible_wire_name_attr_count": 3
+          },
+          "GND1": {
+            "pin_count": 4,
+            "netflag_count": 4,
+            "visible_wire_name_attr_count": 3
+          },
+          "GND2": {
+            "pin_count": 8,
+            "netflag_count": 7,
+            "visible_wire_name_attr_count": 5
+          }
+        },
+        "ground_pin_total": 12,
+        "ground_flag_total": 11,
+        "ground_pins_per_ground_flag": 1.091,
+        "visible_wire_name_attribute_count": 36,
+        "visible_wire_name_attribute_fraction_of_wires": 0.75,
+        "wire_name_attrs_equal_to_wire_state_net_count": 48,
+        "polarity_pin_name_and_net_evidence": {
+          "U1.1": {
+            "pin_name": "VDD1",
+            "protel_nets": [
+              "3V3"
+            ],
+            "easyeda_net": "3V3"
+          },
+          "U1.3": {
+            "pin_name": "VIA",
+            "protel_nets": [
+              "CAN_TX"
+            ],
+            "easyeda_net": "CAN_TX"
+          },
+          "U1.4": {
+            "pin_name": "VOB",
+            "protel_nets": [
+              "CAN_RX"
+            ],
+            "easyeda_net": "CAN_RX"
+          },
+          "U1.6": {
+            "pin_name": "VIB",
+            "protel_nets": [
+              "RXD_B"
+            ],
+            "easyeda_net": "RXD_B"
+          },
+          "U1.7": {
+            "pin_name": "VOA",
+            "protel_nets": [
+              "TXD_B"
+            ],
+            "easyeda_net": "TXD_B"
+          },
+          "U1.8": {
+            "pin_name": "VDD2",
+            "protel_nets": [
+              "5V_CAN"
+            ],
+            "easyeda_net": "5V_CAN"
+          },
+          "D1.1": {
+            "pin_name": "K",
+            "protel_nets": [
+              "CANH"
+            ],
+            "easyeda_net": "CANH"
+          },
+          "D1.2": {
+            "pin_name": "A",
+            "protel_nets": [
+              "GND2"
+            ],
+            "easyeda_net": "GND2"
+          },
+          "D2.1": {
+            "pin_name": "K",
+            "protel_nets": [
+              "CANL"
+            ],
+            "easyeda_net": "CANL"
+          },
+          "D2.2": {
+            "pin_name": "A",
+            "protel_nets": [
+              "GND2"
+            ],
+            "easyeda_net": "GND2"
+          }
+        }
+      },
+      "extra_power_ground_net_flag_coverage": {
+        "3V3": {
+          "pin_count": 3,
+          "netflag_count": 1,
+          "visible_wire_name_attr_count": 2
+        },
+        "5V_CAN": {
+          "pin_count": 5,
+          "netflag_count": 0,
+          "visible_wire_name_attr_count": 3
+        },
+        "GND1": {
+          "pin_count": 4,
+          "netflag_count": 4,
+          "visible_wire_name_attr_count": 3
+        },
+        "GND2": {
+          "pin_count": 8,
+          "netflag_count": 7,
+          "visible_wire_name_attr_count": 5
+        }
+      },
+      "extra_visible_wire_name_attribute_count": 36,
+      "extra_visible_wire_name_attr_fraction_of_wires": 0.75,
+      "extra_l5_foreign_net_name_text_nearest_distance_to_flagged_wire": [
+        10,
+        10,
+        10,
+        10
+      ],
+      "extra_l5_foreign_net_name_text_distance_median": 10,
+      "extra_l5_foreign_net_name_text_distance_min": 10,
+      "extra_l5_foreign_net_name_text_within_12_units_count": 4,
+      "extra_endpoint_connected_wire_chain_count": 40,
+      "extra_endpoint_connected_wire_chain_length_median": 40,
+      "extra_endpoint_connected_wire_chain_length_mean": 41.25,
+      "extra_endpoint_connected_wire_chain_max_length": 90,
+      "ground_pins_per_ground_flag": 1.091,
+      "ground_pin_total": 12,
+      "ground_flag_total": 11
+    },
+    "B_DEV03": {
+      "dir": "E:/boardwise/.tmp_b_side/s2_r0/host_verify/DEV-03/final",
+      "part_count": 24,
+      "netflag_count": 24,
+      "flag_per_part_ratio": 1.0,
+      "non_sheet_component_count": 48,
+      "pairwise_body_clearance_all_pairs": {
+        "count": 276,
+        "min": 11.0,
+        "q1": 229.098,
+        "median": 380.83,
+        "mean": 392.798,
+        "q3": 534.716,
+        "max": 918.522
+      },
+      "nearest_neighbor_body_clearance_per_part": {
+        "count": 24,
+        "min": 11.0,
+        "q1": 21.0,
+        "median": 51.0,
+        "mean": 56.782,
+        "q3": 97.055,
+        "max": 109.0
+      },
+      "body_overlap_pair_count": 0,
+      "cap_count": 1,
+      "small_cap_100nF_count": 1,
+      "cap_to_nearest_IC_or_conn_center_dist": {
+        "count": 1,
+        "median": 156.605,
+        "min": 156.605,
+        "max": 156.605
+      },
+      "cap_to_nearest_IC_or_conn_edge_clearance": {
+        "count": 1,
+        "median": 99.0,
+        "min": 99.0,
+        "max": 99.0
+      },
+      "small_cap_to_nearest_IC_or_conn_center_dist": {
+        "count": 1,
+        "median": 156.605,
+        "min": 156.605,
+        "max": 156.605
+      },
+      "small_cap_to_nearest_IC_only_center_dist": {
+        "count": 1,
+        "median": 156.605,
+        "min": 156.605,
+        "max": 156.605
+      },
+      "total_wire_length": 2514.34,
+      "wire_primitive_count": 67,
+      "wire_polyline_primitive_count": 8,
+      "mean_wire_primitive_length": 37.527,
+      "per_stateNet_mean_wire_length_median": 52.5,
+      "per_stateNet_total_wire_length_median": 114.142,
+      "max_stateNet_total_wire_length": 480.0,
+      "stateNet_nonempty_wire_count": 67,
+      "noncollinear_bend_count_within_polylines": 20,
+      "uturn_vertex_count": 6,
+      "polylines_long_span_gt120_count": 0,
+      "polyline_manhattan_detour_gt2_long_span_gt120_count": 0,
+      "max_polyline_manhattan_detour_ratio_long": null,
+      "stateNet_manhattan_detour_gt2_long_net_count": 0,
+      "nonvertex_noncollinear_wire_intersection_pairs_excl_same_primitive": 0,
+      "nonvertex_noncollinear_wire_intersection_unique_sites_2unit_bin": 0,
+      "cross_stateNet_intersection_pairs": 0,
+      "cross_stateNet_unique_sites": 0,
+      "same_stateNet_nonvertex_touch_pairs": 0,
+      "unlabeled_net_nonvertex_cross_pairs": 0,
+      "collinear_overlap_segment_pairs": 0,
+      "GND_exact_flag_count": 9,
+      "GND_exact_flag_rotation_dist": {
+        "0": 9
+      },
+      "all_ground_net_flag_count": 9,
+      "all_ground_net_flag_rotation_dist": {
+        "0": 9
+      },
+      "all_flag_rotation_dist": {
+        "0": 24
+      },
+      "flag_net_counts": {
+        "3V3": 12,
+        "5V_BZ": 3,
+        "GND": 9
+      },
+      "flag_symbol_name_counts": {
+        "3V3": 12,
+        "5V_BZ": 3,
+        "GND": 9
+      },
+      "wire_name_attribute_count": 67,
+      "wire_name_attribute_parent_wire_count": 67,
+      "lint_source": "replay",
+      "lint_counts": {
+        "ERROR": 4,
+        "WARN": 0,
+        "INFO": 0
+      },
+      "lint_skipped": [],
+      "lint_predicate_breakdown": {
+        "ERROR:L5-duplicate-annotation": 2,
+        "ERROR:L5-wire-rail-conflict": 2
+      },
+      "lint_network_naming_L5_L12_error_count": 4,
+      "lint_netlist_L12_counts": {
+        "L12-two-pin-same-net": 0,
+        "L12-ground-supply-pin-short": 0,
+        "L12-ground-flag-absent-from-netlist": 0
+      },
+      "wire_supplement": {
+        "zero_length_or_subunit_wire_count": 0,
+        "nonzero_wire_primitive_count": 67,
+        "wire_primitive_length_median": 20.0,
+        "nonzero_endpoint_connected_wire_chain_count": 53,
+        "nonzero_chain_length_median": 30.0,
+        "nonzero_chain_max_length": 176.06,
+        "protel_net_count_page_scoped": 16,
+        "protel_single_pin_net_count": 0,
+        "protel_page_connected_pin_count": 64,
+        "power_ground_net_flag_coverage": {
+          "3V3": {
+            "pin_count": 15,
+            "netflag_count": 12,
+            "visible_wire_name_attr_count": 8
+          },
+          "5V_BZ": {
+            "pin_count": 3,
+            "netflag_count": 3,
+            "visible_wire_name_attr_count": 1
+          },
+          "GND": {
+            "pin_count": 11,
+            "netflag_count": 9,
+            "visible_wire_name_attr_count": 9
+          }
+        },
+        "ground_pin_total": 11,
+        "ground_flag_total": 9,
+        "ground_pins_per_ground_flag": 1.222,
+        "visible_wire_name_attribute_count": 43,
+        "visible_wire_name_attribute_fraction_of_wires": 0.642,
+        "wire_name_attrs_equal_to_wire_state_net_count": 67,
+        "polarity_pin_name_and_net_evidence": {
+          "D1.1": {
+            "pin_name": "K",
+            "protel_nets": [
+              "5V_BZ"
+            ],
+            "easyeda_net": "5V_BZ"
+          },
+          "D1.2": {
+            "pin_name": "A",
+            "protel_nets": [
+              "BZ_NEG"
+            ],
+            "easyeda_net": "BZ_NEG"
+          },
+          "Q1.1": {
+            "pin_name": "B",
+            "protel_nets": [
+              "BZ_BASE"
+            ],
+            "easyeda_net": "BZ_BASE"
+          },
+          "Q1.2": {
+            "pin_name": "E",
+            "protel_nets": [
+              "GND"
+            ],
+            "easyeda_net": "GND"
+          },
+          "Q1.3": {
+            "pin_name": "C",
+            "protel_nets": [
+              "BZ_NEG"
+            ],
+            "easyeda_net": "BZ_NEG"
+          },
+          "BZ1.1": {
+            "pin_name": "+",
+            "protel_nets": [
+              "5V_BZ"
+            ],
+            "easyeda_net": "5V_BZ"
+          },
+          "BZ1.2": {
+            "pin_name": "-",
+            "protel_nets": [
+              "BZ_NEG"
+            ],
+            "easyeda_net": "BZ_NEG"
+          }
+        }
+      },
+      "extra_power_ground_net_flag_coverage": {
+        "3V3": {
+          "pin_count": 15,
+          "netflag_count": 12,
+          "visible_wire_name_attr_count": 8
+        },
+        "5V_BZ": {
+          "pin_count": 3,
+          "netflag_count": 3,
+          "visible_wire_name_attr_count": 1
+        },
+        "GND": {
+          "pin_count": 11,
+          "netflag_count": 9,
+          "visible_wire_name_attr_count": 9
+        }
+      },
+      "extra_visible_wire_name_attribute_count": 43,
+      "extra_visible_wire_name_attr_fraction_of_wires": 0.642,
+      "extra_l5_foreign_net_name_text_nearest_distance_to_flagged_wire": [
+        10,
+        10
+      ],
+      "extra_l5_foreign_net_name_text_distance_median": 10,
+      "extra_l5_foreign_net_name_text_distance_min": 10,
+      "extra_l5_foreign_net_name_text_within_12_units_count": 2,
+      "extra_endpoint_connected_wire_chain_count": 53,
+      "extra_endpoint_connected_wire_chain_length_median": 30,
+      "extra_endpoint_connected_wire_chain_length_mean": 47.44,
+      "extra_endpoint_connected_wire_chain_max_length": 176.06,
+      "ground_pins_per_ground_flag": 1.222,
+      "ground_pin_total": 11,
+      "ground_flag_total": 9
+    },
+    "A_P16": {
+      "dir": "E:/boardwise/.tmp_a_side/lightweight_overnight/dev01_r2/retry_long1/post_ok/gate",
+      "part_count": 14,
+      "netflag_count": 26,
+      "flag_per_part_ratio": 1.857,
+      "non_sheet_component_count": 40,
+      "pairwise_body_clearance_all_pairs": {
+        "count": 91,
+        "min": 26.683,
+        "q1": 119.0,
+        "median": 240.0,
+        "mean": 268.515,
+        "q3": 406.444,
+        "max": 714.0
+      },
+      "nearest_neighbor_body_clearance_per_part": {
+        "count": 14,
+        "min": 26.683,
+        "q1": 32.75,
+        "median": 38.804,
+        "mean": 43.923,
+        "q3": 51.75,
+        "max": 84.717
+      },
+      "body_overlap_pair_count": 0,
+      "cap_count": 0,
+      "small_cap_100nF_count": 0,
+      "cap_to_nearest_IC_or_conn_center_dist": {
+        "count": 0,
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "cap_to_nearest_IC_or_conn_edge_clearance": {
+        "count": 0,
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "small_cap_to_nearest_IC_or_conn_center_dist": {
+        "count": 0,
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "small_cap_to_nearest_IC_only_center_dist": {
+        "count": 0,
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "total_wire_length": 3239.71,
+      "wire_primitive_count": 31,
+      "wire_polyline_primitive_count": 5,
+      "mean_wire_primitive_length": 104.507,
+      "per_stateNet_mean_wire_length_median": null,
+      "per_stateNet_total_wire_length_median": null,
+      "max_stateNet_total_wire_length": null,
+      "stateNet_nonempty_wire_count": 0,
+      "noncollinear_bend_count_within_polylines": 46,
+      "uturn_vertex_count": 15,
+      "polylines_long_span_gt120_count": 3,
+      "polyline_manhattan_detour_gt2_long_span_gt120_count": 3,
+      "max_polyline_manhattan_detour_ratio_long": 4.222,
+      "stateNet_manhattan_detour_gt2_long_net_count": null,
+      "nonvertex_noncollinear_wire_intersection_pairs_excl_same_primitive": 0,
+      "nonvertex_noncollinear_wire_intersection_unique_sites_2unit_bin": 0,
+      "cross_stateNet_intersection_pairs": null,
+      "cross_stateNet_unique_sites": null,
+      "same_stateNet_nonvertex_touch_pairs": null,
+      "unlabeled_net_nonvertex_cross_pairs": 0,
+      "collinear_overlap_segment_pairs": 0,
+      "GND_exact_flag_count": 13,
+      "GND_exact_flag_rotation_dist": {
+        "0": 9,
+        "90": 1,
+        "180": 1,
+        "270": 2
+      },
+      "all_ground_net_flag_count": 13,
+      "all_ground_net_flag_rotation_dist": {
+        "0": 9,
+        "90": 1,
+        "180": 1,
+        "270": 2
+      },
+      "all_flag_rotation_dist": {
+        "0": 15,
+        "90": 2,
+        "180": 4,
+        "270": 5
+      },
+      "flag_net_counts": {
+        "5V_OUT": 5,
+        "GND": 13,
+        "VBUS": 8
+      },
+      "flag_symbol_name_counts": {
+        "Ground-GND": 13,
+        "Power-5V": 13
+      },
+      "wire_name_attribute_count": 0,
+      "wire_name_attribute_parent_wire_count": 0,
+      "lint_source": "replay",
+      "lint_counts": {
+        "ERROR": 0,
+        "WARN": 0,
+        "INFO": 7
+      },
+      "lint_skipped": [],
+      "lint_predicate_breakdown": {
+        "INFO:L8-flag-orientation": 7
+      },
+      "lint_network_naming_L5_L12_error_count": 0,
+      "lint_netlist_L12_counts": {
+        "L12-two-pin-same-net": 0,
+        "L12-ground-supply-pin-short": 0,
+        "L12-ground-flag-absent-from-netlist": 0
+      },
+      "wire_supplement": {
+        "zero_length_or_subunit_wire_count": 18,
+        "nonzero_wire_primitive_count": 13,
+        "wire_primitive_length_median": 0.0,
+        "nonzero_endpoint_connected_wire_chain_count": 13,
+        "nonzero_chain_length_median": 30.0,
+        "nonzero_chain_max_length": 1229.14,
+        "protel_net_count_page_scoped": 8,
+        "protel_single_pin_net_count": 0,
+        "protel_page_connected_pin_count": 43,
+        "power_ground_net_flag_coverage": {
+          "VBUS": {
+            "pin_count": 8,
+            "netflag_count": 8,
+            "visible_wire_name_attr_count": 0
+          },
+          "5V_OUT": {
+            "pin_count": 5,
+            "netflag_count": 5,
+            "visible_wire_name_attr_count": 0
+          },
+          "GND": {
+            "pin_count": 14,
+            "netflag_count": 13,
+            "visible_wire_name_attr_count": 0
+          }
+        },
+        "ground_pin_total": 14,
+        "ground_flag_total": 13,
+        "ground_pins_per_ground_flag": 1.077,
+        "visible_wire_name_attribute_count": 0,
+        "visible_wire_name_attribute_fraction_of_wires": 0.0,
+        "wire_name_attrs_equal_to_wire_state_net_count": 0,
+        "polarity_pin_name_and_net_evidence": {
+          "D41.1": {
+            "pin_name": "K",
+            "protel_nets": [
+              "VBUS"
+            ],
+            "easyeda_net": "VBUS"
+          },
+          "D41.2": {
+            "pin_name": "A",
+            "protel_nets": [
+              "GND"
+            ],
+            "easyeda_net": "GND"
+          },
+          "LED8.1": {
+            "pin_name": "A",
+            "protel_nets": [
+              "$16N10"
+            ],
+            "easyeda_net": "$16N10"
+          },
+          "LED8.2": {
+            "pin_name": "K",
+            "protel_nets": [
+              "GND"
+            ],
+            "easyeda_net": "GND"
+          }
+        }
+      },
+      "extra_power_ground_net_flag_coverage": {
+        "VBUS": {
+          "pin_count": 8,
+          "netflag_count": 8,
+          "visible_wire_name_attr_count": 0
+        },
+        "5V_OUT": {
+          "pin_count": 5,
+          "netflag_count": 5,
+          "visible_wire_name_attr_count": 0
+        },
+        "GND": {
+          "pin_count": 14,
+          "netflag_count": 13,
+          "visible_wire_name_attr_count": 0
+        }
+      },
+      "extra_visible_wire_name_attribute_count": 0,
+      "extra_visible_wire_name_attr_fraction_of_wires": 0.0,
+      "extra_l5_foreign_net_name_text_nearest_distance_to_flagged_wire": [],
+      "extra_l5_foreign_net_name_text_distance_median": null,
+      "extra_l5_foreign_net_name_text_distance_min": null,
+      "extra_l5_foreign_net_name_text_within_12_units_count": 0,
+      "extra_endpoint_connected_wire_chain_count": 31,
+      "extra_endpoint_connected_wire_chain_length_median": 0,
+      "extra_endpoint_connected_wire_chain_length_mean": 104.51,
+      "extra_endpoint_connected_wire_chain_max_length": 1229.14,
+      "ground_pins_per_ground_flag": 1.077,
+      "ground_pin_total": 14,
+      "ground_flag_total": 13
+    },
+    "A_P14": {
+      "dir": "E:/boardwise/.tmp_a_side/lightweight_overnight/dev02_r4/r2/post_v1/gate",
+      "part_count": 14,
+      "netflag_count": 19,
+      "flag_per_part_ratio": 1.357,
+      "non_sheet_component_count": 33,
+      "pairwise_body_clearance_all_pairs": {
+        "count": 91,
+        "min": 24.0,
+        "q1": 104.0,
+        "median": 217.938,
+        "mean": 246.671,
+        "q3": 371.0,
+        "max": 644.0
+      },
+      "nearest_neighbor_body_clearance_per_part": {
+        "count": 14,
+        "min": 24.0,
+        "q1": 37.004,
+        "median": 45.69,
+        "mean": 45.173,
+        "q3": 54.733,
+        "max": 70.937
+      },
+      "body_overlap_pair_count": 0,
+      "cap_count": 4,
+      "small_cap_100nF_count": 4,
+      "cap_to_nearest_IC_or_conn_center_dist": {
+        "count": 4,
+        "median": 94.089,
+        "min": 75.166,
+        "max": 107.005
+      },
+      "cap_to_nearest_IC_or_conn_edge_clearance": {
+        "count": 4,
+        "median": 49.41,
+        "min": 39.0,
+        "max": 53.31
+      },
+      "small_cap_to_nearest_IC_or_conn_center_dist": {
+        "count": 4,
+        "median": 94.089,
+        "min": 75.166,
+        "max": 107.005
+      },
+      "small_cap_to_nearest_IC_only_center_dist": {
+        "count": 4,
+        "median": 94.089,
+        "min": 75.166,
+        "max": 107.005
+      },
+      "total_wire_length": 2553.18,
+      "wire_primitive_count": 29,
+      "wire_polyline_primitive_count": 10,
+      "mean_wire_primitive_length": 88.041,
+      "per_stateNet_mean_wire_length_median": null,
+      "per_stateNet_total_wire_length_median": null,
+      "max_stateNet_total_wire_length": null,
+      "stateNet_nonempty_wire_count": 0,
+      "noncollinear_bend_count_within_polylines": 49,
+      "uturn_vertex_count": 14,
+      "polylines_long_span_gt120_count": 2,
+      "polyline_manhattan_detour_gt2_long_span_gt120_count": 2,
+      "max_polyline_manhattan_detour_ratio_long": 3.789,
+      "stateNet_manhattan_detour_gt2_long_net_count": null,
+      "nonvertex_noncollinear_wire_intersection_pairs_excl_same_primitive": 6,
+      "nonvertex_noncollinear_wire_intersection_unique_sites_2unit_bin": 5,
+      "cross_stateNet_intersection_pairs": null,
+      "cross_stateNet_unique_sites": null,
+      "same_stateNet_nonvertex_touch_pairs": null,
+      "unlabeled_net_nonvertex_cross_pairs": 6,
+      "collinear_overlap_segment_pairs": 0,
+      "GND_exact_flag_count": 0,
+      "GND_exact_flag_rotation_dist": {},
+      "all_ground_net_flag_count": 12,
+      "all_ground_net_flag_rotation_dist": {
+        "0": 10,
+        "180": 1,
+        "270": 1
+      },
+      "all_flag_rotation_dist": {
+        "0": 16,
+        "90": 1,
+        "180": 1,
+        "270": 1
+      },
+      "flag_net_counts": {
+        "3V3": 3,
+        "5V_CAN": 4,
+        "GND1": 4,
+        "GND2": 8
+      },
+      "flag_symbol_name_counts": {
+        "Ground-GND": 12,
+        "Power-5V": 7
+      },
+      "wire_name_attribute_count": 0,
+      "wire_name_attribute_parent_wire_count": 0,
+      "lint_source": "replay",
+      "lint_counts": {
+        "ERROR": 0,
+        "WARN": 0,
+        "INFO": 2
+      },
+      "lint_skipped": [],
+      "lint_predicate_breakdown": {
+        "INFO:L8-flag-orientation": 2
+      },
+      "lint_network_naming_L5_L12_error_count": 0,
+      "lint_netlist_L12_counts": {
+        "L12-two-pin-same-net": 0,
+        "L12-ground-supply-pin-short": 0,
+        "L12-ground-flag-absent-from-netlist": 0
+      },
+      "wire_supplement": {
+        "zero_length_or_subunit_wire_count": 13,
+        "nonzero_wire_primitive_count": 16,
+        "wire_primitive_length_median": 10.0,
+        "nonzero_endpoint_connected_wire_chain_count": 16,
+        "nonzero_chain_length_median": 110.53,
+        "nonzero_chain_max_length": 663.46,
+        "protel_net_count_page_scoped": 14,
+        "protel_single_pin_net_count": 0,
+        "protel_page_connected_pin_count": 43,
+        "power_ground_net_flag_coverage": {
+          "3V3": {
+            "pin_count": 3,
+            "netflag_count": 3,
+            "visible_wire_name_attr_count": 0
+          },
+          "5V_CAN": {
+            "pin_count": 4,
+            "netflag_count": 4,
+            "visible_wire_name_attr_count": 0
+          },
+          "GND1": {
+            "pin_count": 4,
+            "netflag_count": 4,
+            "visible_wire_name_attr_count": 0
+          },
+          "GND2": {
+            "pin_count": 8,
+            "netflag_count": 8,
+            "visible_wire_name_attr_count": 0
+          }
+        },
+        "ground_pin_total": 12,
+        "ground_flag_total": 12,
+        "ground_pins_per_ground_flag": 1.0,
+        "visible_wire_name_attribute_count": 0,
+        "visible_wire_name_attribute_fraction_of_wires": 0.0,
+        "wire_name_attrs_equal_to_wire_state_net_count": 0,
+        "polarity_pin_name_and_net_evidence": {
+          "D38.1": {
+            "pin_name": "1",
+            "protel_nets": [
+              "$14N13"
+            ],
+            "easyeda_net": "$14N13"
+          },
+          "D38.2": {
+            "pin_name": "2",
+            "protel_nets": [
+              "GND2"
+            ],
+            "easyeda_net": "GND2"
+          },
+          "D39.1": {
+            "pin_name": "1",
+            "protel_nets": [
+              "$14N14"
+            ],
+            "easyeda_net": "$14N14"
+          },
+          "D39.2": {
+            "pin_name": "2",
+            "protel_nets": [
+              "GND2"
+            ],
+            "easyeda_net": "GND2"
+          }
+        }
+      },
+      "extra_power_ground_net_flag_coverage": {
+        "3V3": {
+          "pin_count": 3,
+          "netflag_count": 3,
+          "visible_wire_name_attr_count": 0
+        },
+        "5V_CAN": {
+          "pin_count": 4,
+          "netflag_count": 4,
+          "visible_wire_name_attr_count": 0
+        },
+        "GND1": {
+          "pin_count": 4,
+          "netflag_count": 4,
+          "visible_wire_name_attr_count": 0
+        },
+        "GND2": {
+          "pin_count": 8,
+          "netflag_count": 8,
+          "visible_wire_name_attr_count": 0
+        }
+      },
+      "extra_visible_wire_name_attribute_count": 0,
+      "extra_visible_wire_name_attr_fraction_of_wires": 0.0,
+      "extra_l5_foreign_net_name_text_nearest_distance_to_flagged_wire": [],
+      "extra_l5_foreign_net_name_text_distance_median": null,
+      "extra_l5_foreign_net_name_text_distance_min": null,
+      "extra_l5_foreign_net_name_text_within_12_units_count": 0,
+      "extra_endpoint_connected_wire_chain_count": 29,
+      "extra_endpoint_connected_wire_chain_length_median": 10,
+      "extra_endpoint_connected_wire_chain_length_mean": 88.04,
+      "extra_endpoint_connected_wire_chain_max_length": 663.46,
+      "ground_pins_per_ground_flag": 1.0,
+      "ground_pin_total": 12,
+      "ground_flag_total": 12
+    }
+  },
+  "provenance": {
+    "datasets": {
+      "B_DEV01": {
+        "dir": "E:/boardwise/.tmp_b_side/s2_r0/host_verify/DEV-01/final",
+        "files_sha256": {
+          "protel2.txt": "34e0d018a69483eb4623ae97d8dca6fb80c38a2c67c332d19d222ba2edd386db",
+          "geometry.json": "7966709159c8b45a5af21261ea9d4a2f11504e99546af3ca836a257d90be67c2",
+          "bodies.json": "dc84c50478ff0fb9c6598f482d3a0c932d090237c85c9ca445bfc74a77017261",
+          "lint.json": "a848ea79e08bdaedc15419e79b46a8a852b711aa7ea3197bcdd784724030579e",
+          "easyeda_netlist_page.json": "dcda119988764f6696e5265c4c978d1d8fb27d39fc0e526196e8b9eba4ad5ef6",
+          "native.png": "3485c29373188d3210f51077ad6fff97905e35604c012526fccbf1e2bc0ed2f2"
+        }
+      },
+      "B_DEV02": {
+        "dir": "E:/boardwise/.tmp_b_side/s2_r0/host_verify/DEV-02/final",
+        "files_sha256": {
+          "protel2.txt": "a1ffd4cc98737055f65acf19d3c2c5cda9369ae57b8203cdfbecd5f9097afe28",
+          "geometry.json": "68422e0ce13450df876d3418d91784f413220654dd840557da52f35662c5f021",
+          "bodies.json": "7353561b2a8d3795443867698286c9b705ad3d6114de857d678f193d55851834",
+          "lint.json": "cd3e5033adf9ad10b109301769083f52ff768b47e3dc23f9187fda8c1e6ab8ac",
+          "easyeda_netlist_page.json": "3e5d689bc199efe121b00958015364dd16c1372b0d44e3822a81528ea4776049",
+          "native.png": "e7672f06623721d4a7aa76c92804d8d6a6961728d929704e277cb3983fc3158c"
+        }
+      },
+      "B_DEV03": {
+        "dir": "E:/boardwise/.tmp_b_side/s2_r0/host_verify/DEV-03/final",
+        "files_sha256": {
+          "protel2.txt": "a7c8dc7f3daddb38ea8f1ba6615494cd4e7a07964a2cf3668eb83f90d1d04913",
+          "geometry.json": "3e16b52f866bb8c1c024c33befe6d43af68bf4286533a30329a2bf23ed1aa076",
+          "bodies.json": "274fab09b7c6d1beb5e7a49ac9c76cd558ec29bb01c0da76d99b3c6b24c3238b",
+          "lint.json": "dbc0eb18a224af9d7bf2082491d5604e6e53bc1f61f36628b51850e57aa296bd",
+          "easyeda_netlist_page.json": "f6fefe8c18cb56306cd538eac0ab5ac130c05b4d6555321877a4b57cffe5f78c",
+          "native.png": "bb43eb0386a75e7cf4ebd5cf683e264158c4a46d1015fb05c97759d9dcd08dc1"
+        }
+      },
+      "A_P16": {
+        "dir": "E:/boardwise/.tmp_a_side/lightweight_overnight/dev01_r2/retry_long1/post_ok/gate",
+        "files_sha256": {
+          "protel2.txt": "4abd1e20e005e6f779b64d19f55430efbcb0afd98bc54d41297829fc502d2e04",
+          "geometry.json": "3086c39e3b37dbc11553e8c130251636b1638dcc0bbca773a3dd128f8c9bc39f",
+          "bodies.json": "1f1ccc025e1ff12db969359316c8f6430401ae74a823f7f7a109809cf9519c84",
+          "lint.json": "96b8268c5b9510aefea66e19b7ef04001e65df182868c215a5784dd5398e0f4a",
+          "easyeda_netlist_page.json": "44a0c401c07a07fdd22741ce4dedbdbad892f92b2187f233ff7f108d79ff5112",
+          "native.png": "86134849a56b0527a121357ea4d66451dd165054ddbf184a1e137554017f4609"
+        }
+      },
+      "A_P14": {
+        "dir": "E:/boardwise/.tmp_a_side/lightweight_overnight/dev02_r4/r2/post_v1/gate",
+        "files_sha256": {
+          "protel2.txt": "0e315a24bd865abdd21178623b0ce024bf03aab241aa97ffc75b2a982e4a1059",
+          "geometry.json": "ade5ee6942542c5b54aeaed231a30355354c72fd8060dc6912a83aa55d8d2bf8",
+          "bodies.json": "ea75805b6888abb64d3a5075789ce56beccea4ea1a81f35b6c85269503a729d5",
+          "lint.json": "e79aadfeca92519d778fc923cf0306abe01cbbf7bf2a5dc5c6b17a7db5a2f032",
+          "easyeda_netlist_page.json": "ebb41daef81e0791723f3999b7f609e19667e9dd848286e2a3af47c9c32ef08f",
+          "native.png": "b608c2c583664cf6586d45e384755713805d030e8a5c965715547d8811441203"
+        }
+      }
+    },
+    "intent_sources": {
+      "B_DEV01/expected_pins.json": {
+        "path": "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-01/stages/01-intent/expected_pins.json",
+        "sha256": "f3db73d06f5537b621bb44a4f67b6e7669d900b2c53852fa20e13ffa646cd3e8"
+      },
+      "B_DEV01/sha256.json": {
+        "path": "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-01/stages/01-intent/sha256.json",
+        "sha256": "6f29ced523864c1e44662ba6d3cd7b46062c1a1eb354cab8f09e8d24079b2e6e"
+      },
+      "B_DEV02/expected_pins.json": {
+        "path": "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-02/stages/01-intent/expected_pins.json",
+        "sha256": "f31902b5f4a9309f82230a14917977cb1b199ba480910969c323f396513a2b89"
+      },
+      "B_DEV02/sha256.json": {
+        "path": "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-02/stages/01-intent/sha256.json",
+        "sha256": "c0febbb1afd4f63e555798171982de95bc2e60fa7e9e2d2f83d49c4a3c53b50e"
+      },
+      "B_DEV03/expected_pins.json": {
+        "path": "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-03/stages/01-intent/expected_pins.json",
+        "sha256": "933c560a712fb6de975d6c21868cc4d62a7fad58af87c3a26461fe5af9a95e0f"
+      },
+      "B_DEV03/expected_pins_v2.json": {
+        "path": "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-03/stages/01-intent/expected_pins_v2.json",
+        "sha256": "f98ccd292fa96cb7dd2084f19b1b4bd247e4a0177f0527028f8e87c0072b2b8e"
+      },
+      "B_DEV03/sha256.json": {
+        "path": "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-03/stages/01-intent/sha256.json",
+        "sha256": "9189596fd09780887481cb03d7f3d2f310e55c6e12d7795974f88acbb7e14546"
+      },
+      "DEV01_A_circuit": {
+        "path": "E:/boardwise/.tmp_a_side/s2_r0/A/DEV-01/stages/r00_spec/circuit.json",
+        "sha256": "108dc3cfdc3e239d02c9583081699e9285bb36f3d764c4e538bec841b7142242",
+        "parts_count": 14,
+        "nets_count": 8,
+        "first3_values": [
+          "TYPE-C-31-M-12",
+          "SMBJ5.0A",
+          "USBLC6-2SC6"
+        ]
+      },
+      "DEV02_A_s2r0_circuit": {
+        "path": "E:/boardwise/.tmp_a_side/s2_r0/A/DEV-02/stages/circuit.json",
+        "sha256": "0fd3f509689600aaf6c92797d63d19c5725f6ea451f58281623bac6f502ee241",
+        "parts_count": 14,
+        "nets_count": 14,
+        "first3_values": [
+          "XY636-7.62-3P",
+          "XY636-7.62-3P",
+          "ADuM1201ARZ"
+        ]
+      },
+      "DEV02_A_s2r1_circuit": {
+        "path": "E:/boardwise/.tmp_a_side/s2_r1/A/DEV-02/stages/01-intent/circuit.json",
+        "sha256": "270d6613ea3fcd1922efb32f04eec2ba8337a8394a246da09c46d0c7238b073f",
+        "parts_count": 14,
+        "nets_count": 14,
+        "first3_values": [
+          "3P端子",
+          "100nF",
+          "NSI8121N1"
+        ]
+      },
+      "DEV03_A_s2r1_circuit": {
+        "path": "E:/boardwise/.tmp_a_side/s2_r1/A/DEV-03/stages/circuit.json",
+        "sha256": "47b7fc122117d0475baea2a5a2335f2f87d6dbe3cb14e57e5fda86848a73db9a",
+        "parts_count": 20,
+        "nets_count": 16,
+        "first3_values": [
+          "PCF8574AT",
+          "100nF",
+          "4.7k"
+        ]
+      }
+    },
+    "prompt_sources": {
+      "B_DEV01": {
+        "path": "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-01/task/prompt.txt",
+        "sha256": "826e3c5bd3b286c7638afdc68704a8ac78869c22b7c62c6f54beb7c181657654"
+      },
+      "B_DEV02": {
+        "path": "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-02/task/prompt.txt",
+        "sha256": "41a2ac9cbb4d73c261427d1e7d4efdb2d93c8ca1ed2df6452dffab3da7038756"
+      },
+      "B_DEV03": {
+        "path": "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-03/task/prompt.txt",
+        "sha256": "517b3756cc30148839d4643fa0feb672a506570b2de3b75555c71de327a98aa7"
+      },
+      "A_P16": {
+        "path": null
+      },
+      "A_P14": {
+        "path": null
+      }
+    }
+  },
+  "visual_assessment": {
+    "B_DEV01": {
+      "score": 56,
+      "summary": "三岛外框和全朝下 GND 旗清爽，但每根线都挂蓝网名导致网名/脚号大面积叠字、地旗扎堆、下拉与电容支路拆成标签短桩。",
+      "score_note": "皮相分只评图面可读性，不代表电气连对。"
+    },
+    "B_DEV02": {
+      "score": 62,
+      "summary": "B 侧最清爽：框图分区、零交叉、支路短直、地旗全朝下，但 100nF 去耦离 IC 偏远，JP1 跳线与 R2 终端电阻被拆散靠 TERM_MID 蓝字串接，5V_CAN 无电源旗只靠蓝字。",
+      "score_note": "皮相分只评图面可读性，不代表电气连对。"
+    },
+    "B_DEV03": {
+      "score": 52,
+      "summary": "大框与旗方向整齐，但四个按键与各自上拉电阻分区拆散、P4–P6 上拉与引脚分离、蜂鸣器区 5V_BZ/BZ_NEG 蓝字叠脚名，全图靠大量短桩网名拼读。",
+      "score_note": "皮相分只评图面可读性，不代表电气连对。"
+    },
+    "A_P16": {
+      "score": 42,
+      "summary": "器件最近间距较紧且零非顶点交叉、部分铜线直连可追，但多段长折线绕成大矩形回环、4/13 个 GND 旗旋转非朝下、竖排旗名压脚/线且 IC/连接器值未显示。",
+      "score_note": "皮相分只评图面可读性，不代表电气连对。"
+    },
+    "A_P14": {
+      "score": 44,
+      "summary": "主链路左到右排布和 IC 值可见是亮点，但 4 只去耦电容两端各自挂旗远离 IC 电源脚成悬空电容枝、U53 左侧竖排文字叠脚号、共模后/终端区有 5 处几何交叉站点和 1 个倒置 GND 旗。",
+      "score_note": "皮相分只评图面可读性，不代表电气连对。"
+    }
+  }
+}

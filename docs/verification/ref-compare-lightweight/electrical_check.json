@@ -1,0 +1,2941 @@
+{
+  "schema": "ref-compare-lightweight-electrical-check/1",
+  "no_component_coordinates": true,
+  "methodology": {
+    "protel2_format": "每个 ( 块第一行为网络名，后续成员行形如 DES-PIN PARTTYPE-PINNAME Passive；取每行首个空白前 token 再按第一个 - 拆成 位号.脚号。",
+    "page_scope": "A 侧 Protel2 含 test v4 整份工程其它页元件（原始网络块 132/117 个），按本页 geometry 的 part 位号集合过滤并去掉过滤后空网（与既有 pin_partition.json 页级口径一致）；B 三图为单页工程，过滤后网络块仍各为 9/14/16 个。",
+    "cross_checks": "独立解析的 Protel2 页级非空网与 easyeda_netlist_page.json 的非空 pin->net 在五张图上全部一致；A 的 Protel2 SHA-256 与重载 pin_partition.json 所验 SHA 完全相同。",
+    "comparison_rules": "主硬结论用 B 自身落图前冻结的 stages/01-intent/expected_pins*.json（用同目录 sha256.json 核验 v1 哈希，v2 记录 v1_sha256 并给出 05:55:48Z 早于 08:42 落图采集的修正原因）。另按任务书要求给出直接套 A 侧 circuit.json 的对照，但因题面为开放设计允许等价选型、A/B 位号与器件颗数不同，该对照不能作为 B 连线错误的判据。",
+    "metrics_definitions": "peer_mismatch_pin_count=期望非 NC 脚中 Protel 同网伙伴集合与期望伙伴集合不同的脚数；missing_or_isolated=期望非 NC 脚在 Protel 消失或所在 Protel 网仅 1 脚；extra_connected_nonexpected=Protel 连了网但不在期望非 NC 集合中的脚（含被误连的 NC/unmentioned 脚）；pair_missing/pair_extra 为两两伙伴对计数。"
+  },
+  "provenance": {
+    "datasets": {
+      "B_DEV01": {
+        "dir": "E:/boardwise/.tmp_b_side/s2_r0/host_verify/DEV-01/final",
+        "files_sha256": {
+          "protel2.txt": "34e0d018a69483eb4623ae97d8dca6fb80c38a2c67c332d19d222ba2edd386db",
+          "geometry.json": "7966709159c8b45a5af21261ea9d4a2f11504e99546af3ca836a257d90be67c2",
+          "bodies.json": "dc84c50478ff0fb9c6598f482d3a0c932d090237c85c9ca445bfc74a77017261",
+          "lint.json": "a848ea79e08bdaedc15419e79b46a8a852b711aa7ea3197bcdd784724030579e",
+          "easyeda_netlist_page.json": "dcda119988764f6696e5265c4c978d1d8fb27d39fc0e526196e8b9eba4ad5ef6",
+          "native.png": "3485c29373188d3210f51077ad6fff97905e35604c012526fccbf1e2bc0ed2f2"
+        }
+      },
+      "B_DEV02": {
+        "dir": "E:/boardwise/.tmp_b_side/s2_r0/host_verify/DEV-02/final",
+        "files_sha256": {
+          "protel2.txt": "a1ffd4cc98737055f65acf19d3c2c5cda9369ae57b8203cdfbecd5f9097afe28",
+          "geometry.json": "68422e0ce13450df876d3418d91784f413220654dd840557da52f35662c5f021",
+          "bodies.json": "7353561b2a8d3795443867698286c9b705ad3d6114de857d678f193d55851834",
+          "lint.json": "cd3e5033adf9ad10b109301769083f52ff768b47e3dc23f9187fda8c1e6ab8ac",
+          "easyeda_netlist_page.json": "3e5d689bc199efe121b00958015364dd16c1372b0d44e3822a81528ea4776049",
+          "native.png": "e7672f06623721d4a7aa76c92804d8d6a6961728d929704e277cb3983fc3158c"
+        }
+      },
+      "B_DEV03": {
+        "dir": "E:/boardwise/.tmp_b_side/s2_r0/host_verify/DEV-03/final",
+        "files_sha256": {
+          "protel2.txt": "a7c8dc7f3daddb38ea8f1ba6615494cd4e7a07964a2cf3668eb83f90d1d04913",
+          "geometry.json": "3e16b52f866bb8c1c024c33befe6d43af68bf4286533a30329a2bf23ed1aa076",
+          "bodies.json": "274fab09b7c6d1beb5e7a49ac9c76cd558ec29bb01c0da76d99b3c6b24c3238b",
+          "lint.json": "dbc0eb18a224af9d7bf2082491d5604e6e53bc1f61f36628b51850e57aa296bd",
+          "easyeda_netlist_page.json": "f6fefe8c18cb56306cd538eac0ab5ac130c05b4d6555321877a4b57cffe5f78c",
+          "native.png": "bb43eb0386a75e7cf4ebd5cf683e264158c4a46d1015fb05c97759d9dcd08dc1"
+        }
+      },
+      "A_P16": {
+        "dir": "E:/boardwise/.tmp_a_side/lightweight_overnight/dev01_r2/retry_long1/post_ok/gate",
+        "files_sha256": {
+          "protel2.txt": "4abd1e20e005e6f779b64d19f55430efbcb0afd98bc54d41297829fc502d2e04",
+          "geometry.json": "3086c39e3b37dbc11553e8c130251636b1638dcc0bbca773a3dd128f8c9bc39f",
+          "bodies.json": "1f1ccc025e1ff12db969359316c8f6430401ae74a823f7f7a109809cf9519c84",
+          "lint.json": "96b8268c5b9510aefea66e19b7ef04001e65df182868c215a5784dd5398e0f4a",
+          "easyeda_netlist_page.json": "44a0c401c07a07fdd22741ce4dedbdbad892f92b2187f233ff7f108d79ff5112",
+          "native.png": "86134849a56b0527a121357ea4d66451dd165054ddbf184a1e137554017f4609"
+        }
+      },
+      "A_P14": {
+        "dir": "E:/boardwise/.tmp_a_side/lightweight_overnight/dev02_r4/r2/post_v1/gate",
+        "files_sha256": {
+          "protel2.txt": "0e315a24bd865abdd21178623b0ce024bf03aab241aa97ffc75b2a982e4a1059",
+          "geometry.json": "ade5ee6942542c5b54aeaed231a30355354c72fd8060dc6912a83aa55d8d2bf8",
+          "bodies.json": "ea75805b6888abb64d3a5075789ce56beccea4ea1a81f35b6c85269503a729d5",
+          "lint.json": "e79aadfeca92519d778fc923cf0306abe01cbbf7bf2a5dc5c6b17a7db5a2f032",
+          "easyeda_netlist_page.json": "ebb41daef81e0791723f3999b7f609e19667e9dd848286e2a3af47c9c32ef08f",
+          "native.png": "b608c2c583664cf6586d45e384755713805d030e8a5c965715547d8811441203"
+        }
+      }
+    },
+    "intent_sources": {
+      "B_DEV01/expected_pins.json": {
+        "path": "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-01/stages/01-intent/expected_pins.json",
+        "sha256": "f3db73d06f5537b621bb44a4f67b6e7669d900b2c53852fa20e13ffa646cd3e8"
+      },
+      "B_DEV01/sha256.json": {
+        "path": "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-01/stages/01-intent/sha256.json",
+        "sha256": "6f29ced523864c1e44662ba6d3cd7b46062c1a1eb354cab8f09e8d24079b2e6e"
+      },
+      "B_DEV02/expected_pins.json": {
+        "path": "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-02/stages/01-intent/expected_pins.json",
+        "sha256": "f31902b5f4a9309f82230a14917977cb1b199ba480910969c323f396513a2b89"
+      },
+      "B_DEV02/sha256.json": {
+        "path": "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-02/stages/01-intent/sha256.json",
+        "sha256": "c0febbb1afd4f63e555798171982de95bc2e60fa7e9e2d2f83d49c4a3c53b50e"
+      },
+      "B_DEV03/expected_pins.json": {
+        "path": "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-03/stages/01-intent/expected_pins.json",
+        "sha256": "933c560a712fb6de975d6c21868cc4d62a7fad58af87c3a26461fe5af9a95e0f"
+      },
+      "B_DEV03/expected_pins_v2.json": {
+        "path": "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-03/stages/01-intent/expected_pins_v2.json",
+        "sha256": "f98ccd292fa96cb7dd2084f19b1b4bd247e4a0177f0527028f8e87c0072b2b8e"
+      },
+      "B_DEV03/sha256.json": {
+        "path": "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-03/stages/01-intent/sha256.json",
+        "sha256": "9189596fd09780887481cb03d7f3d2f310e55c6e12d7795974f88acbb7e14546"
+      },
+      "DEV01_A_circuit": {
+        "path": "E:/boardwise/.tmp_a_side/s2_r0/A/DEV-01/stages/r00_spec/circuit.json",
+        "sha256": "108dc3cfdc3e239d02c9583081699e9285bb36f3d764c4e538bec841b7142242",
+        "parts_count": 14,
+        "nets_count": 8,
+        "first3_values": [
+          "TYPE-C-31-M-12",
+          "SMBJ5.0A",
+          "USBLC6-2SC6"
+        ]
+      },
+      "DEV02_A_s2r0_circuit": {
+        "path": "E:/boardwise/.tmp_a_side/s2_r0/A/DEV-02/stages/circuit.json",
+        "sha256": "0fd3f509689600aaf6c92797d63d19c5725f6ea451f58281623bac6f502ee241",
+        "parts_count": 14,
+        "nets_count": 14,
+        "first3_values": [
+          "XY636-7.62-3P",
+          "XY636-7.62-3P",
+          "ADuM1201ARZ"
+        ]
+      },
+      "DEV02_A_s2r1_circuit": {
+        "path": "E:/boardwise/.tmp_a_side/s2_r1/A/DEV-02/stages/01-intent/circuit.json",
+        "sha256": "270d6613ea3fcd1922efb32f04eec2ba8337a8394a246da09c46d0c7238b073f",
+        "parts_count": 14,
+        "nets_count": 14,
+        "first3_values": [
+          "3P端子",
+          "100nF",
+          "NSI8121N1"
+        ]
+      },
+      "DEV03_A_s2r1_circuit": {
+        "path": "E:/boardwise/.tmp_a_side/s2_r1/A/DEV-03/stages/circuit.json",
+        "sha256": "47b7fc122117d0475baea2a5a2335f2f87d6dbe3cb14e57e5fda86848a73db9a",
+        "parts_count": 20,
+        "nets_count": 16,
+        "first3_values": [
+          "PCF8574AT",
+          "100nF",
+          "4.7k"
+        ]
+      }
+    },
+    "prompt_sources": {
+      "B_DEV01": {
+        "path": "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-01/task/prompt.txt",
+        "sha256": "826e3c5bd3b286c7638afdc68704a8ac78869c22b7c62c6f54beb7c181657654"
+      },
+      "B_DEV02": {
+        "path": "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-02/task/prompt.txt",
+        "sha256": "41a2ac9cbb4d73c261427d1e7d4efdb2d93c8ca1ed2df6452dffab3da7038756"
+      },
+      "B_DEV03": {
+        "path": "E:/boardwise/.tmp_b_side/s2_r0/B/DEV-03/task/prompt.txt",
+        "sha256": "517b3756cc30148839d4643fa0feb672a506570b2de3b75555c71de327a98aa7"
+      },
+      "A_P16": {
+        "path": null
+      },
+      "A_P14": {
+        "path": null
+      }
+    }
+  },
+  "primary_own_intent": {
+    "B_DEV01": {
+      "summary": {
+        "label": "B_DEV01_vs_own_frozen_v1",
+        "checked_expected_pin_count": 50,
+        "protel_page_net_count": 9,
+        "protel_page_connected_pin_count": 50,
+        "expected_declared_net_count": 9,
+        "exact_named_net_count": 9,
+        "partition_exact_net_count": 9,
+        "expected_duplicate_pin_memberships": [],
+        "peer_mismatch_pin_count": 0,
+        "missing_expected_peer_pair_count": 0,
+        "extra_or_short_peer_pair_count": 0,
+        "absent_from_protel_count": 0,
+        "singleton_island_pin_count": 0,
+        "missing_or_isolated_pin_count": 0,
+        "extra_connected_nonexpected_pin_count": 0,
+        "protel_single_pin_net_count": 0,
+        "explicit_nc_count": 6,
+        "explicit_nc_connected_count": 0,
+        "unmentioned_count": 0,
+        "unmentioned_connected_count": 0,
+        "protel_vs_easyeda_page_mismatch_count": 0,
+        "topology_100pct_match": true,
+        "named_100pct_match": true,
+        "all_protel_pins_have_matching_netname_in_easyeda": true
+      },
+      "details": {
+        "absent_from_protel": [],
+        "isolated_pins": [],
+        "peer_mismatch_pins": [],
+        "explicit_nc_connected": [],
+        "unmentioned_connected": [],
+        "extra_connected_nonexpected_sample": [],
+        "missing_peer_pairs_sample": [],
+        "extra_or_short_peer_pairs_sample": [],
+        "net_differences": [],
+        "protel_single_pin_nets": {},
+        "protel_net_sizes": {
+          "5V_OUT": 6,
+          "CC1": 4,
+          "CC2": 4,
+          "EN": 3,
+          "GND": 17,
+          "ILIM": 2,
+          "LED_A": 2,
+          "PG": 3,
+          "VBUS": 9
+        }
+      }
+    },
+    "B_DEV02": {
+      "summary": {
+        "label": "B_DEV02_vs_own_frozen_v1",
+        "checked_expected_pin_count": 44,
+        "protel_page_net_count": 14,
+        "protel_page_connected_pin_count": 44,
+        "expected_declared_net_count": 14,
+        "exact_named_net_count": 14,
+        "partition_exact_net_count": 14,
+        "expected_duplicate_pin_memberships": [],
+        "peer_mismatch_pin_count": 0,
+        "missing_expected_peer_pair_count": 0,
+        "extra_or_short_peer_pair_count": 0,
+        "absent_from_protel_count": 0,
+        "singleton_island_pin_count": 0,
+        "missing_or_isolated_pin_count": 0,
+        "extra_connected_nonexpected_pin_count": 0,
+        "protel_single_pin_net_count": 0,
+        "explicit_nc_count": 0,
+        "explicit_nc_connected_count": 0,
+        "unmentioned_count": 2,
+        "unmentioned_connected_count": 0,
+        "protel_vs_easyeda_page_mismatch_count": 0,
+        "topology_100pct_match": true,
+        "named_100pct_match": true,
+        "all_protel_pins_have_matching_netname_in_easyeda": true
+      },
+      "details": {
+        "absent_from_protel": [],
+        "isolated_pins": [],
+        "peer_mismatch_pins": [],
+        "explicit_nc_connected": [],
+        "unmentioned_connected": [],
+        "extra_connected_nonexpected_sample": [],
+        "missing_peer_pairs_sample": [],
+        "extra_or_short_peer_pairs_sample": [],
+        "net_differences": [],
+        "protel_single_pin_nets": {},
+        "protel_net_sizes": {
+          "3V3": 3,
+          "5V_CAN": 5,
+          "CANH": 4,
+          "CANH_T": 2,
+          "CANL": 4,
+          "CANL_T": 2,
+          "CAN_RX": 2,
+          "CAN_TX": 2,
+          "GND1": 4,
+          "GND2": 8,
+          "RXD_B": 2,
+          "S_PD": 2,
+          "TERM_MID": 2,
+          "TXD_B": 2
+        }
+      }
+    },
+    "B_DEV03_against_v2_current": {
+      "summary": {
+        "label": "B_DEV03_own_frozen_v2",
+        "checked_expected_pin_count": 64,
+        "protel_page_net_count": 16,
+        "protel_page_connected_pin_count": 64,
+        "expected_declared_net_count": 16,
+        "exact_named_net_count": 16,
+        "partition_exact_net_count": 16,
+        "expected_duplicate_pin_memberships": [],
+        "peer_mismatch_pin_count": 0,
+        "missing_expected_peer_pair_count": 0,
+        "extra_or_short_peer_pair_count": 0,
+        "absent_from_protel_count": 0,
+        "singleton_island_pin_count": 0,
+        "missing_or_isolated_pin_count": 0,
+        "extra_connected_nonexpected_pin_count": 0,
+        "protel_single_pin_net_count": 0,
+        "explicit_nc_count": 0,
+        "explicit_nc_connected_count": 0,
+        "unmentioned_count": 0,
+        "unmentioned_connected_count": 0,
+        "protel_vs_easyeda_page_mismatch_count": 0,
+        "topology_100pct_match": true,
+        "named_100pct_match": true,
+        "all_protel_pins_have_matching_netname_in_easyeda": true
+      },
+      "details": {
+        "absent_from_protel": [],
+        "isolated_pins": [],
+        "peer_mismatch_pins": [],
+        "explicit_nc_connected": [],
+        "unmentioned_connected": [],
+        "extra_connected_nonexpected_sample": [],
+        "missing_peer_pairs_sample": [],
+        "extra_or_short_peer_pairs_sample": [],
+        "net_differences": [],
+        "protel_single_pin_nets": {},
+        "protel_net_sizes": {
+          "3V3": 15,
+          "5V_BZ": 3,
+          "BZ_BASE": 3,
+          "BZ_DRV": 2,
+          "BZ_NEG": 3,
+          "GND": 11,
+          "INT": 3,
+          "KEY1": 3,
+          "KEY2": 3,
+          "KEY3": 3,
+          "KEY4": 3,
+          "P4": 2,
+          "P5": 2,
+          "P6": 2,
+          "SCL": 3,
+          "SDA": 3
+        }
+      }
+    },
+    "B_DEV03_against_v1_superseded": {
+      "summary": {
+        "label": "B_DEV03_own_frozen_v1",
+        "checked_expected_pin_count": 72,
+        "protel_page_net_count": 16,
+        "protel_page_connected_pin_count": 64,
+        "expected_declared_net_count": 16,
+        "exact_named_net_count": 10,
+        "partition_exact_net_count": 10,
+        "expected_duplicate_pin_memberships": [],
+        "peer_mismatch_pin_count": 34,
+        "missing_expected_peer_pair_count": 98,
+        "extra_or_short_peer_pair_count": 34,
+        "absent_from_protel_count": 9,
+        "singleton_island_pin_count": 0,
+        "missing_or_isolated_pin_count": 9,
+        "extra_connected_nonexpected_pin_count": 1,
+        "protel_single_pin_net_count": 0,
+        "explicit_nc_count": 0,
+        "explicit_nc_connected_count": 0,
+        "unmentioned_count": 0,
+        "unmentioned_connected_count": 0,
+        "protel_vs_easyeda_page_mismatch_count": 0,
+        "topology_100pct_match": false,
+        "named_100pct_match": false,
+        "all_protel_pins_have_matching_netname_in_easyeda": true
+      },
+      "details": {
+        "absent_from_protel": [
+          "SW1.3",
+          "SW1.4",
+          "SW2.3",
+          "SW2.4",
+          "SW3.3",
+          "SW3.4",
+          "SW4.3",
+          "SW4.4",
+          "TP_INT.1"
+        ],
+        "isolated_pins": [],
+        "peer_mismatch_pins": [
+          "C1.2",
+          "J1.2",
+          "J2.2",
+          "Q1.2",
+          "R10.2",
+          "R12.2",
+          "R3.2",
+          "R7.2",
+          "R8.2",
+          "R9.2",
+          "SW1.1",
+          "SW1.2",
+          "SW1.3",
+          "SW1.4",
+          "SW2.1",
+          "SW2.2",
+          "SW2.3",
+          "SW2.4",
+          "SW3.1",
+          "SW3.2",
+          "SW3.3",
+          "SW3.4",
+          "SW4.1",
+          "SW4.2",
+          "SW4.3",
+          "SW4.4",
+          "TP_INT.1",
+          "U1.13",
+          "U1.2",
+          "U1.4",
+          "U1.5",
+          "U1.6",
+          "U1.7",
+          "U1.8"
+        ],
+        "explicit_nc_connected": [],
+        "unmentioned_connected": [],
+        "extra_connected_nonexpected_sample": [
+          {
+            "pin": "TP1.1",
+            "protel_nets": [
+              "INT"
+            ]
+          }
+        ],
+        "missing_peer_pairs_sample": [
+          [
+            "C1.2",
+            "SW1.3"
+          ],
+          [
+            "C1.2",
+            "SW1.4"
+          ],
+          [
+            "C1.2",
+            "SW2.3"
+          ],
+          [
+            "C1.2",
+            "SW2.4"
+          ],
+          [
+            "C1.2",
+            "SW3.3"
+          ],
+          [
+            "C1.2",
+            "SW3.4"
+          ],
+          [
+            "C1.2",
+            "SW4.3"
+          ],
+          [
+            "C1.2",
+            "SW4.4"
+          ],
+          [
+            "J1.2",
+            "SW1.3"
+          ],
+          [
+            "J1.2",
+            "SW1.4"
+          ],
+          [
+            "J1.2",
+            "SW2.3"
+          ],
+          [
+            "J1.2",
+            "SW2.4"
+          ],
+          [
+            "J1.2",
+            "SW3.3"
+          ],
+          [
+            "J1.2",
+            "SW3.4"
+          ],
+          [
+            "J1.2",
+            "SW4.3"
+          ],
+          [
+            "J1.2",
+            "SW4.4"
+          ],
+          [
+            "J2.2",
+            "SW1.3"
+          ],
+          [
+            "J2.2",
+            "SW1.4"
+          ],
+          [
+            "J2.2",
+            "SW2.3"
+          ],
+          [
+            "J2.2",
+            "SW2.4"
+          ],
+          [
+            "J2.2",
+            "SW3.3"
+          ],
+          [
+            "J2.2",
+            "SW3.4"
+          ],
+          [
+            "J2.2",
+            "SW4.3"
+          ],
+          [
+            "J2.2",
+            "SW4.4"
+          ],
+          [
+            "Q1.2",
+            "SW1.3"
+          ],
+          [
+            "Q1.2",
+            "SW1.4"
+          ],
+          [
+            "Q1.2",
+            "SW2.3"
+          ],
+          [
+            "Q1.2",
+            "SW2.4"
+          ],
+          [
+            "Q1.2",
+            "SW3.3"
+          ],
+          [
+            "Q1.2",
+            "SW3.4"
+          ],
+          [
+            "Q1.2",
+            "SW4.3"
+          ],
+          [
+            "Q1.2",
+            "SW4.4"
+          ],
+          [
+            "R10.2",
+            "SW4.2"
+          ],
+          [
+            "R12.2",
+            "SW1.3"
+          ],
+          [
+            "R12.2",
+            "SW1.4"
+          ],
+          [
+            "R12.2",
+            "SW2.3"
+          ],
+          [
+            "R12.2",
+            "SW2.4"
+          ],
+          [
+            "R12.2",
+            "SW3.3"
+          ],
+          [
+            "R12.2",
+            "SW3.4"
+          ],
+          [
+            "R12.2",
+            "SW4.3"
+          ]
+        ],
+        "extra_or_short_peer_pairs_sample": [
+          [
+            "C1.2",
+            "SW1.2"
+          ],
+          [
+            "C1.2",
+            "SW2.2"
+          ],
+          [
+            "C1.2",
+            "SW3.2"
+          ],
+          [
+            "C1.2",
+            "SW4.2"
+          ],
+          [
+            "J1.2",
+            "SW1.2"
+          ],
+          [
+            "J1.2",
+            "SW2.2"
+          ],
+          [
+            "J1.2",
+            "SW3.2"
+          ],
+          [
+            "J1.2",
+            "SW4.2"
+          ],
+          [
+            "J2.2",
+            "SW1.2"
+          ],
+          [
+            "J2.2",
+            "SW2.2"
+          ],
+          [
+            "J2.2",
+            "SW3.2"
+          ],
+          [
+            "J2.2",
+            "SW4.2"
+          ],
+          [
+            "Q1.2",
+            "SW1.2"
+          ],
+          [
+            "Q1.2",
+            "SW2.2"
+          ],
+          [
+            "Q1.2",
+            "SW3.2"
+          ],
+          [
+            "Q1.2",
+            "SW4.2"
+          ],
+          [
+            "R12.2",
+            "SW1.2"
+          ],
+          [
+            "R12.2",
+            "SW2.2"
+          ],
+          [
+            "R12.2",
+            "SW3.2"
+          ],
+          [
+            "R12.2",
+            "SW4.2"
+          ],
+          [
+            "SW1.2",
+            "SW2.2"
+          ],
+          [
+            "SW1.2",
+            "SW3.2"
+          ],
+          [
+            "SW1.2",
+            "SW4.2"
+          ],
+          [
+            "SW1.2",
+            "U1.2"
+          ],
+          [
+            "SW1.2",
+            "U1.8"
+          ],
+          [
+            "SW2.2",
+            "SW3.2"
+          ],
+          [
+            "SW2.2",
+            "SW4.2"
+          ],
+          [
+            "SW2.2",
+            "U1.2"
+          ],
+          [
+            "SW2.2",
+            "U1.8"
+          ],
+          [
+            "SW3.2",
+            "SW4.2"
+          ],
+          [
+            "SW3.2",
+            "U1.2"
+          ],
+          [
+            "SW3.2",
+            "U1.8"
+          ],
+          [
+            "SW4.2",
+            "U1.2"
+          ],
+          [
+            "SW4.2",
+            "U1.8"
+          ]
+        ],
+        "net_differences": [
+          {
+            "expected_net": "GND",
+            "expected_member_count": 15,
+            "protel_net_names_carrying_expected_members": [
+              "GND"
+            ],
+            "same_name_missing_pins": [
+              "SW1.3",
+              "SW1.4",
+              "SW2.3",
+              "SW2.4",
+              "SW3.3",
+              "SW3.4",
+              "SW4.3",
+              "SW4.4"
+            ],
+            "same_name_extra_pins": [
+              "SW1.2",
+              "SW2.2",
+              "SW3.2",
+              "SW4.2"
+            ],
+            "expected_members_on_other_protel_nets": []
+          },
+          {
+            "expected_net": "INT",
+            "expected_member_count": 3,
+            "protel_net_names_carrying_expected_members": [
+              "INT"
+            ],
+            "same_name_missing_pins": [
+              "TP_INT.1"
+            ],
+            "same_name_extra_pins": [
+              "TP1.1"
+            ],
+            "expected_members_on_other_protel_nets": []
+          },
+          {
+            "expected_net": "KEY1",
+            "expected_member_count": 4,
+            "protel_net_names_carrying_expected_members": [
+              "GND",
+              "KEY1"
+            ],
+            "same_name_missing_pins": [
+              "SW1.2"
+            ],
+            "same_name_extra_pins": [],
+            "expected_members_on_other_protel_nets": [
+              "SW1.2"
+            ]
+          },
+          {
+            "expected_net": "KEY2",
+            "expected_member_count": 4,
+            "protel_net_names_carrying_expected_members": [
+              "GND",
+              "KEY2"
+            ],
+            "same_name_missing_pins": [
+              "SW2.2"
+            ],
+            "same_name_extra_pins": [],
+            "expected_members_on_other_protel_nets": [
+              "SW2.2"
+            ]
+          },
+          {
+            "expected_net": "KEY3",
+            "expected_member_count": 4,
+            "protel_net_names_carrying_expected_members": [
+              "GND",
+              "KEY3"
+            ],
+            "same_name_missing_pins": [
+              "SW3.2"
+            ],
+            "same_name_extra_pins": [],
+            "expected_members_on_other_protel_nets": [
+              "SW3.2"
+            ]
+          },
+          {
+            "expected_net": "KEY4",
+            "expected_member_count": 4,
+            "protel_net_names_carrying_expected_members": [
+              "GND",
+              "KEY4"
+            ],
+            "same_name_missing_pins": [
+              "SW4.2"
+            ],
+            "same_name_extra_pins": [],
+            "expected_members_on_other_protel_nets": [
+              "SW4.2"
+            ]
+          }
+        ],
+        "protel_single_pin_nets": {},
+        "protel_net_sizes": {
+          "3V3": 15,
+          "5V_BZ": 3,
+          "BZ_BASE": 3,
+          "BZ_DRV": 2,
+          "BZ_NEG": 3,
+          "GND": 11,
+          "INT": 3,
+          "KEY1": 3,
+          "KEY2": 3,
+          "KEY3": 3,
+          "KEY4": 3,
+          "P4": 2,
+          "P5": 2,
+          "P6": 2,
+          "SCL": 3,
+          "SDA": 3
+        }
+      }
+    }
+  },
+  "A_side_given_reload_pin_partition": {
+    "P16_DEV01": {
+      "pin_partition_ok": true,
+      "protel_sha256_matches": true,
+      "mainResult": {
+        "passed": true,
+        "checkedPinCount": 43,
+        "expectedNetCount": 8,
+        "peerMismatchCount": 0,
+        "peerMismatchesSample": [],
+        "multiNetPinCount": 0,
+        "multiNetPinSample": [],
+        "missingFromNetlistCount": 0,
+        "missingFromNetlistSample": [],
+        "flagNameMismatchCount": 0,
+        "flagNameMismatchSample": [],
+        "flagNetsChecked": [
+          "5V_OUT",
+          "GND",
+          "VBUS"
+        ]
+      },
+      "independent_protel_pin_count": 43,
+      "independent_protel_single_pin_net_count": 0,
+      "protel_equals_easyeda_page_nonempty_nets": true
+    },
+    "P14_DEV02": {
+      "pin_partition_ok": true,
+      "protel_sha256_matches": true,
+      "mainResult": {
+        "passed": true,
+        "checkedPinCount": 43,
+        "expectedNetCount": 14,
+        "peerMismatchCount": 0,
+        "peerMismatchesSample": [],
+        "multiNetPinCount": 0,
+        "multiNetPinSample": [],
+        "missingFromNetlistCount": 0,
+        "missingFromNetlistSample": [],
+        "flagNameMismatchCount": 0,
+        "flagNameMismatchSample": [],
+        "flagNetsChecked": [
+          "3V3",
+          "5V_CAN",
+          "GND1",
+          "GND2"
+        ]
+      },
+      "independent_protel_pin_count": 43,
+      "independent_protel_single_pin_net_count": 0,
+      "protel_equals_easyeda_page_nonempty_nets": true
+    }
+  },
+  "prompt_electrical_rule_assertions": {
+    "B_DEV01": {
+      "passed_count": 8,
+      "total_count": 8,
+      "all_pass": true,
+      "rules": [
+        {
+          "rule": "J1 VBUS pins on VBUS",
+          "pass": true,
+          "detail": {}
+        },
+        {
+          "rule": "CC1/CC2 each 5.1k pulldown R1,R2 to GND",
+          "pass": true,
+          "detail": {
+            "R1": "5.1k",
+            "R2": "5.1k"
+          }
+        },
+        {
+          "rule": "J2 1=EN,2=PG,3=5V_OUT,4=GND; J3.1=5V_OUT,J3.2=GND",
+          "pass": true,
+          "detail": {}
+        },
+        {
+          "rule": "EN pullup R3 to VBUS and PG pullup R4 to VBUS",
+          "pass": true,
+          "detail": {
+            "R3": "100k",
+            "R4": "10k"
+          }
+        },
+        {
+          "rule": "Load switch U1 IN= VBUS(1),GND(2),EN(3),PG(4),ILIM(5),OUT=5V_OUT(6)",
+          "pass": true,
+          "detail": {}
+        },
+        {
+          "rule": "LED branch 5V_OUT -> R6 -> D3.1 -> D3.2 GND",
+          "pass": true,
+          "detail": {
+            "R6": "1k"
+          }
+        },
+        {
+          "rule": "TVS/ESD to GND & channels (D1,D2) and TP1/TP2 on VBUS/5V_OUT",
+          "pass": true,
+          "detail": {}
+        },
+        {
+          "rule": "GND, VBUS, 5V_OUT pairwise disjoint",
+          "pass": true,
+          "detail": {}
+        }
+      ]
+    },
+    "B_DEV02": {
+      "passed_count": 7,
+      "total_count": 7,
+      "all_pass": true,
+      "rules": [
+        {
+          "rule": "Isolation: GND1 vs GND2 and 3V3 vs 5V_CAN disjoint; U1.2=GND1,U1.5=GND2",
+          "pass": true,
+          "detail": {
+            "GND1_pins": [
+              "C1.2",
+              "C2.2",
+              "J1.3",
+              "U1.2"
+            ],
+            "GND2_pins": [
+              "C3.2",
+              "C4.2",
+              "D1.2",
+              "D2.2",
+              "J2.3",
+              "R1.2",
+              "U1.5",
+              "U2.2"
+            ]
+          }
+        },
+        {
+          "rule": "J1 1=CAN_TX,2=CAN_RX,3=GND1; J2 1=CANH,2=CANL,3=GND2",
+          "pass": true,
+          "detail": {}
+        },
+        {
+          "rule": "Isolator channels: J1.1 CAN_TX->U1.3(VIA),U1.7(VOA)=TXD_B=U2.1 TXD; U2.4 RXD=RXD_B=U1.6(VIB),U1.4(VOB)=CAN_RX=J1.2",
+          "pass": true,
+          "detail": {
+            "U1": "ADuM1201BRZ"
+          }
+        },
+        {
+          "rule": "100nF decoupling C1,C2 on 3V3-GND1 and C3,C4 on 5V_CAN-GND2",
+          "pass": true,
+          "detail": {
+            "C1": "100nF",
+            "C2": "100nF",
+            "C3": "100nF",
+            "C4": "100nF"
+          }
+        },
+        {
+          "rule": "CAN transceiver U2 VCC=5V_CAN,GND=GND2 and S pin pulled down via R1 to GND2",
+          "pass": true,
+          "detail": {
+            "R1": "10k",
+            "U2": "TJA1051T/3"
+          }
+        },
+        {
+          "rule": "CMC L1 windings non-bypassed: CANH(J2.1,L1.1) vs CANH_T(U2.7,L1.3) separate; CANL(J2.2,L1.6) vs CANL_T(U2.6,L1.4) separate",
+          "pass": true,
+          "detail": {}
+        },
+        {
+          "rule": "Termination 120R R2 in series with jumper JP1 across CANH-CANL, TVS D1/D2 to GND2",
+          "pass": true,
+          "detail": {
+            "R2": "120R"
+          }
+        }
+      ]
+    },
+    "B_DEV03": {
+      "passed_count": 7,
+      "total_count": 7,
+      "all_pass": true,
+      "rules": [
+        {
+          "rule": "J1 1=3V3,2=GND,3=SCL,4=SDA",
+          "pass": true,
+          "detail": {}
+        },
+        {
+          "rule": "SCL/SDA/INT 4.7k pullups R1,R2,R3 to 3V3 and TP1.1 on INT",
+          "pass": true,
+          "detail": {
+            "R1": "4.7k",
+            "R2": "4.7k",
+            "R3": "4.7k"
+          }
+        },
+        {
+          "rule": "Address A2A1A0=101 (PCA9554 pins 3,2,1): U1.3=3V3,U1.2=GND,U1.1=3V3 and VDD16=3V3,GND8=GND",
+          "pass": true,
+          "detail": {}
+        },
+        {
+          "rule": "Keys KEY1-4 on P0-P3 (U1.4-7) with 10k pullups R7-R10 and switches pin1=KEYx,pin2=GND",
+          "pass": true,
+          "detail": {
+            "R7_10": [
+              "10k",
+              "10k",
+              "10k",
+              "10k"
+            ]
+          }
+        },
+        {
+          "rule": "Buzzer 5V_BZ on BZ1.1,D1.1 cathode,J2.1 and BZ_NEG on BZ1.2,D1.2 anode,Q1.3; J2.2=GND",
+          "pass": true,
+          "detail": {}
+        },
+        {
+          "rule": "Q1 emitter GND, collector BZ_NEG, base via 1k R11 to U1.12(P7) with 10k R12 pulldown to GND",
+          "pass": true,
+          "detail": {
+            "R11": "1k",
+            "R12": "10k"
+          }
+        },
+        {
+          "rule": "P4-P6 pulled up via 10k R4-R6 to 3V3 and power/ground domains distinct",
+          "pass": true,
+          "detail": {
+            "R4_6": [
+              "10k",
+              "10k",
+              "10k"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "power_ground_flag_discipline_note": "电气拓扑连对不等于图面旗标纪律合规：B DEV-02 的 5V_CAN 有 5 个引脚、0 个电源旗（0 个 netflag），只靠 3 段导线可见 Name 蓝字命名；题面第 6 条明确要求 3V3、5V_CAN 用电源旗标。各电源/地网逐网旗数与可见导线名数见 metrics.json 的 power_ground_net_flag_coverage。",
+  "cross_side_A_circuit_direct_application_NOT_B_GROUND_TRUTH": {
+    "B_DEV01": {
+      "summary": {
+        "label": "B_DEV01_vs_A_circuit_direct",
+        "checked_expected_pin_count": 43,
+        "protel_page_net_count": 9,
+        "protel_page_connected_pin_count": 50,
+        "expected_declared_net_count": 8,
+        "exact_named_net_count": 0,
+        "partition_exact_net_count": 0,
+        "expected_duplicate_pin_memberships": [],
+        "peer_mismatch_pin_count": 43,
+        "missing_expected_peer_pair_count": 65,
+        "extra_or_short_peer_pair_count": 24,
+        "absent_from_protel_count": 8,
+        "singleton_island_pin_count": 0,
+        "missing_or_isolated_pin_count": 8,
+        "extra_connected_nonexpected_pin_count": 15,
+        "protel_single_pin_net_count": 0,
+        "explicit_nc_count": 0,
+        "explicit_nc_connected_count": 0,
+        "unmentioned_count": 0,
+        "unmentioned_connected_count": 0,
+        "protel_vs_easyeda_page_mismatch_count": 0,
+        "topology_100pct_match": false,
+        "named_100pct_match": false,
+        "all_protel_pins_have_matching_netname_in_easyeda": true
+      },
+      "details": {
+        "absent_from_protel": [
+          "LED1.1",
+          "LED1.2",
+          "U2.1",
+          "U2.2",
+          "U2.3",
+          "U2.4",
+          "U2.5",
+          "U2.6"
+        ],
+        "isolated_pins": [],
+        "peer_mismatch_pins": [
+          "D1.1",
+          "D1.2",
+          "J1.1",
+          "J1.2",
+          "J1.3",
+          "J1.4",
+          "J1.A1B12",
+          "J1.A4B9",
+          "J1.A5",
+          "J1.B1A12",
+          "J1.B4A9",
+          "J1.B5",
+          "J2.1",
+          "J2.2",
+          "J2.3",
+          "J2.4",
+          "J3.1",
+          "J3.2",
+          "LED1.1",
+          "LED1.2",
+          "R1.1",
+          "R1.2",
+          "R2.1",
+          "R2.2",
+          "R3.1",
+          "R3.2",
+          "R4.1",
+          "R4.2",
+          "R5.1",
+          "R5.2",
+          "TP1.1",
+          "TP2.1",
+          "U1.1",
+          "U1.2",
+          "U1.3",
+          "U1.4",
+          "U1.5",
+          "U2.1",
+          "U2.2",
+          "U2.3",
+          "U2.4",
+          "U2.5",
+          "U2.6"
+        ],
+        "explicit_nc_connected": [],
+        "unmentioned_connected": [],
+        "extra_connected_nonexpected_sample": [
+          {
+            "pin": "C1.1",
+            "protel_nets": [
+              "VBUS"
+            ]
+          },
+          {
+            "pin": "C1.2",
+            "protel_nets": [
+              "GND"
+            ]
+          },
+          {
+            "pin": "C2.1",
+            "protel_nets": [
+              "5V_OUT"
+            ]
+          },
+          {
+            "pin": "C2.2",
+            "protel_nets": [
+              "GND"
+            ]
+          },
+          {
+            "pin": "D1.3",
+            "protel_nets": [
+              "CC2"
+            ]
+          },
+          {
+            "pin": "D1.4",
+            "protel_nets": [
+              "CC2"
+            ]
+          },
+          {
+            "pin": "D1.5",
+            "protel_nets": [
+              "VBUS"
+            ]
+          },
+          {
+            "pin": "D1.6",
+            "protel_nets": [
+              "CC1"
+            ]
+          },
+          {
+            "pin": "D2.1",
+            "protel_nets": [
+              "VBUS"
+            ]
+          },
+          {
+            "pin": "D2.2",
+            "protel_nets": [
+              "GND"
+            ]
+          },
+          {
+            "pin": "D3.1",
+            "protel_nets": [
+              "LED_A"
+            ]
+          },
+          {
+            "pin": "D3.2",
+            "protel_nets": [
+              "GND"
+            ]
+          },
+          {
+            "pin": "R6.1",
+            "protel_nets": [
+              "5V_OUT"
+            ]
+          },
+          {
+            "pin": "R6.2",
+            "protel_nets": [
+              "LED_A"
+            ]
+          },
+          {
+            "pin": "U1.6",
+            "protel_nets": [
+              "5V_OUT"
+            ]
+          }
+        ],
+        "missing_peer_pairs_sample": [
+          [
+            "D1.1",
+            "J1.A4B9"
+          ],
+          [
+            "D1.1",
+            "J1.B4A9"
+          ],
+          [
+            "D1.1",
+            "R3.1"
+          ],
+          [
+            "D1.1",
+            "R4.1"
+          ],
+          [
+            "D1.1",
+            "TP1.1"
+          ],
+          [
+            "D1.1",
+            "U1.5"
+          ],
+          [
+            "D1.1",
+            "U2.5"
+          ],
+          [
+            "D1.2",
+            "LED1.2"
+          ],
+          [
+            "D1.2",
+            "U2.2"
+          ],
+          [
+            "J1.1",
+            "LED1.2"
+          ],
+          [
+            "J1.1",
+            "U2.2"
+          ],
+          [
+            "J1.2",
+            "LED1.2"
+          ],
+          [
+            "J1.2",
+            "U2.2"
+          ],
+          [
+            "J1.3",
+            "LED1.2"
+          ],
+          [
+            "J1.3",
+            "U2.2"
+          ],
+          [
+            "J1.4",
+            "LED1.2"
+          ],
+          [
+            "J1.4",
+            "U2.2"
+          ],
+          [
+            "J1.A1B12",
+            "LED1.2"
+          ],
+          [
+            "J1.A1B12",
+            "U2.2"
+          ],
+          [
+            "J1.A4B9",
+            "U1.5"
+          ],
+          [
+            "J1.A4B9",
+            "U2.5"
+          ],
+          [
+            "J1.A5",
+            "U2.1"
+          ],
+          [
+            "J1.A5",
+            "U2.6"
+          ],
+          [
+            "J1.B1A12",
+            "LED1.2"
+          ],
+          [
+            "J1.B1A12",
+            "U2.2"
+          ],
+          [
+            "J1.B4A9",
+            "U1.5"
+          ],
+          [
+            "J1.B4A9",
+            "U2.5"
+          ],
+          [
+            "J1.B5",
+            "U2.3"
+          ],
+          [
+            "J1.B5",
+            "U2.4"
+          ],
+          [
+            "J2.1",
+            "U1.4"
+          ],
+          [
+            "J2.2",
+            "U1.3"
+          ],
+          [
+            "J2.3",
+            "R5.1"
+          ],
+          [
+            "J2.3",
+            "U1.1"
+          ],
+          [
+            "J2.4",
+            "LED1.2"
+          ],
+          [
+            "J2.4",
+            "U2.2"
+          ],
+          [
+            "J3.1",
+            "R5.1"
+          ],
+          [
+            "J3.1",
+            "U1.1"
+          ],
+          [
+            "J3.2",
+            "LED1.2"
+          ],
+          [
+            "J3.2",
+            "U2.2"
+          ],
+          [
+            "LED1.1",
+            "R5.2"
+          ]
+        ],
+        "extra_or_short_peer_pairs_sample": [
+          [
+            "D1.1",
+            "J1.A5"
+          ],
+          [
+            "D1.1",
+            "R1.1"
+          ],
+          [
+            "D1.2",
+            "R5.2"
+          ],
+          [
+            "J1.1",
+            "R5.2"
+          ],
+          [
+            "J1.2",
+            "R5.2"
+          ],
+          [
+            "J1.3",
+            "R5.2"
+          ],
+          [
+            "J1.4",
+            "R5.2"
+          ],
+          [
+            "J1.A1B12",
+            "R5.2"
+          ],
+          [
+            "J1.A4B9",
+            "U1.1"
+          ],
+          [
+            "J1.B1A12",
+            "R5.2"
+          ],
+          [
+            "J1.B4A9",
+            "U1.1"
+          ],
+          [
+            "J2.1",
+            "U1.3"
+          ],
+          [
+            "J2.2",
+            "U1.4"
+          ],
+          [
+            "J2.4",
+            "R5.2"
+          ],
+          [
+            "J3.2",
+            "R5.2"
+          ],
+          [
+            "R1.2",
+            "R5.2"
+          ],
+          [
+            "R2.2",
+            "R5.2"
+          ],
+          [
+            "R3.1",
+            "U1.1"
+          ],
+          [
+            "R3.2",
+            "U1.3"
+          ],
+          [
+            "R4.1",
+            "U1.1"
+          ],
+          [
+            "R4.2",
+            "U1.4"
+          ],
+          [
+            "R5.1",
+            "U1.5"
+          ],
+          [
+            "R5.2",
+            "U1.2"
+          ],
+          [
+            "TP1.1",
+            "U1.1"
+          ]
+        ],
+        "net_differences": [
+          {
+            "expected_net": "5V_OUT",
+            "expected_member_count": 5,
+            "protel_net_names_carrying_expected_members": [
+              "5V_OUT",
+              "ILIM",
+              "VBUS"
+            ],
+            "same_name_missing_pins": [
+              "R5.1",
+              "U1.1"
+            ],
+            "same_name_extra_pins": [
+              "C2.1",
+              "R6.1",
+              "U1.6"
+            ],
+            "expected_members_on_other_protel_nets": [
+              "R5.1",
+              "U1.1"
+            ]
+          },
+          {
+            "expected_net": "CC1",
+            "expected_member_count": 4,
+            "protel_net_names_carrying_expected_members": [
+              "CC1"
+            ],
+            "same_name_missing_pins": [
+              "U2.1",
+              "U2.6"
+            ],
+            "same_name_extra_pins": [
+              "D1.1",
+              "D1.6"
+            ],
+            "expected_members_on_other_protel_nets": []
+          },
+          {
+            "expected_net": "CC2",
+            "expected_member_count": 4,
+            "protel_net_names_carrying_expected_members": [
+              "CC2"
+            ],
+            "same_name_missing_pins": [
+              "U2.3",
+              "U2.4"
+            ],
+            "same_name_extra_pins": [
+              "D1.3",
+              "D1.4"
+            ],
+            "expected_members_on_other_protel_nets": []
+          },
+          {
+            "expected_net": "EN",
+            "expected_member_count": 3,
+            "protel_net_names_carrying_expected_members": [
+              "EN",
+              "PG"
+            ],
+            "same_name_missing_pins": [
+              "U1.4"
+            ],
+            "same_name_extra_pins": [
+              "U1.3"
+            ],
+            "expected_members_on_other_protel_nets": [
+              "U1.4"
+            ]
+          },
+          {
+            "expected_net": "GND",
+            "expected_member_count": 14,
+            "protel_net_names_carrying_expected_members": [
+              "GND"
+            ],
+            "same_name_missing_pins": [
+              "LED1.2",
+              "U2.2"
+            ],
+            "same_name_extra_pins": [
+              "C1.2",
+              "C2.2",
+              "D2.2",
+              "D3.2",
+              "R5.2"
+            ],
+            "expected_members_on_other_protel_nets": []
+          },
+          {
+            "expected_net": "LED_A",
+            "expected_member_count": 2,
+            "protel_net_names_carrying_expected_members": [
+              "GND"
+            ],
+            "same_name_missing_pins": [
+              "LED1.1",
+              "R5.2"
+            ],
+            "same_name_extra_pins": [
+              "D3.1",
+              "R6.2"
+            ],
+            "expected_members_on_other_protel_nets": [
+              "R5.2"
+            ]
+          },
+          {
+            "expected_net": "PG",
+            "expected_member_count": 3,
+            "protel_net_names_carrying_expected_members": [
+              "EN",
+              "PG"
+            ],
+            "same_name_missing_pins": [
+              "U1.3"
+            ],
+            "same_name_extra_pins": [
+              "U1.4"
+            ],
+            "expected_members_on_other_protel_nets": [
+              "U1.3"
+            ]
+          },
+          {
+            "expected_net": "VBUS",
+            "expected_member_count": 8,
+            "protel_net_names_carrying_expected_members": [
+              "CC1",
+              "ILIM",
+              "VBUS"
+            ],
+            "same_name_missing_pins": [
+              "D1.1",
+              "U1.5",
+              "U2.5"
+            ],
+            "same_name_extra_pins": [
+              "C1.1",
+              "D1.5",
+              "D2.1",
+              "U1.1"
+            ],
+            "expected_members_on_other_protel_nets": [
+              "D1.1",
+              "U1.5"
+            ]
+          }
+        ],
+        "protel_single_pin_nets": {},
+        "protel_net_sizes": {
+          "5V_OUT": 6,
+          "CC1": 4,
+          "CC2": 4,
+          "EN": 3,
+          "GND": 17,
+          "ILIM": 2,
+          "LED_A": 2,
+          "PG": 3,
+          "VBUS": 9
+        }
+      },
+      "circuit_path": "E:/boardwise/.tmp_a_side/s2_r0/A/DEV-01/stages/r00_spec/circuit.json",
+      "circuit_sha256": "108dc3cfdc3e239d02c9583081699e9285bb36f3d764c4e538bec841b7142242",
+      "circuit_part_count": 14,
+      "circuit_net_count": 8,
+      "circuit_first3_values": [
+        "TYPE-C-31-M-12",
+        "SMBJ5.0A",
+        "USBLC6-2SC6"
+      ]
+    },
+    "B_DEV02": {
+      "summary": {
+        "label": "B_DEV02_vs_A_circuit_direct",
+        "checked_expected_pin_count": 43,
+        "protel_page_net_count": 14,
+        "protel_page_connected_pin_count": 44,
+        "expected_declared_net_count": 14,
+        "exact_named_net_count": 2,
+        "partition_exact_net_count": 2,
+        "expected_duplicate_pin_memberships": [],
+        "peer_mismatch_pin_count": 38,
+        "missing_expected_peer_pair_count": 27,
+        "extra_or_short_peer_pair_count": 24,
+        "absent_from_protel_count": 1,
+        "singleton_island_pin_count": 0,
+        "missing_or_isolated_pin_count": 1,
+        "extra_connected_nonexpected_pin_count": 2,
+        "protel_single_pin_net_count": 0,
+        "explicit_nc_count": 0,
+        "explicit_nc_connected_count": 0,
+        "unmentioned_count": 0,
+        "unmentioned_connected_count": 0,
+        "protel_vs_easyeda_page_mismatch_count": 0,
+        "topology_100pct_match": false,
+        "named_100pct_match": false,
+        "all_protel_pins_have_matching_netname_in_easyeda": true
+      },
+      "details": {
+        "absent_from_protel": [
+          "L1.2"
+        ],
+        "isolated_pins": [],
+        "peer_mismatch_pins": [
+          "C1.2",
+          "C2.2",
+          "C3.1",
+          "C3.2",
+          "C4.1",
+          "C4.2",
+          "D1.1",
+          "D1.2",
+          "D2.1",
+          "D2.2",
+          "J1.2",
+          "J1.3",
+          "J2.1",
+          "J2.2",
+          "J2.3",
+          "JP1.1",
+          "JP1.2",
+          "L1.1",
+          "L1.2",
+          "L1.3",
+          "L1.4",
+          "R1.1",
+          "R1.2",
+          "R2.1",
+          "R2.2",
+          "U1.2",
+          "U1.4",
+          "U1.5",
+          "U1.6",
+          "U1.7",
+          "U1.8",
+          "U2.1",
+          "U2.2",
+          "U2.3",
+          "U2.4",
+          "U2.6",
+          "U2.7",
+          "U2.8"
+        ],
+        "explicit_nc_connected": [],
+        "unmentioned_connected": [],
+        "extra_connected_nonexpected_sample": [
+          {
+            "pin": "L1.6",
+            "protel_nets": [
+              "CANL"
+            ]
+          },
+          {
+            "pin": "U2.5",
+            "protel_nets": [
+              "5V_CAN"
+            ]
+          }
+        ],
+        "missing_peer_pairs_sample": [
+          [
+            "C1.2",
+            "U1.4"
+          ],
+          [
+            "C2.2",
+            "U1.4"
+          ],
+          [
+            "C3.2",
+            "R2.2"
+          ],
+          [
+            "C4.2",
+            "R2.2"
+          ],
+          [
+            "D1.1",
+            "L1.4"
+          ],
+          [
+            "D1.1",
+            "R1.1"
+          ],
+          [
+            "D1.2",
+            "R2.2"
+          ],
+          [
+            "D2.1",
+            "JP1.2"
+          ],
+          [
+            "D2.1",
+            "L1.3"
+          ],
+          [
+            "D2.2",
+            "R2.2"
+          ],
+          [
+            "J1.2",
+            "U1.2"
+          ],
+          [
+            "J1.3",
+            "U1.4"
+          ],
+          [
+            "J2.1",
+            "L1.4"
+          ],
+          [
+            "J2.1",
+            "R1.1"
+          ],
+          [
+            "J2.2",
+            "JP1.2"
+          ],
+          [
+            "J2.2",
+            "L1.3"
+          ],
+          [
+            "J2.3",
+            "R2.2"
+          ],
+          [
+            "JP1.1",
+            "R1.2"
+          ],
+          [
+            "JP1.2",
+            "L1.3"
+          ],
+          [
+            "L1.1",
+            "U2.7"
+          ],
+          [
+            "L1.2",
+            "U2.6"
+          ],
+          [
+            "L1.4",
+            "R1.1"
+          ],
+          [
+            "R2.1",
+            "U2.8"
+          ],
+          [
+            "R2.2",
+            "U1.5"
+          ],
+          [
+            "R2.2",
+            "U2.2"
+          ],
+          [
+            "U1.6",
+            "U2.1"
+          ],
+          [
+            "U1.7",
+            "U2.4"
+          ]
+        ],
+        "extra_or_short_peer_pairs_sample": [
+          [
+            "C1.2",
+            "U1.2"
+          ],
+          [
+            "C2.2",
+            "U1.2"
+          ],
+          [
+            "C3.2",
+            "R1.2"
+          ],
+          [
+            "C4.2",
+            "R1.2"
+          ],
+          [
+            "D1.1",
+            "JP1.1"
+          ],
+          [
+            "D1.1",
+            "L1.1"
+          ],
+          [
+            "D1.2",
+            "R1.2"
+          ],
+          [
+            "D2.1",
+            "R2.2"
+          ],
+          [
+            "D2.2",
+            "R1.2"
+          ],
+          [
+            "J1.2",
+            "U1.4"
+          ],
+          [
+            "J1.3",
+            "U1.2"
+          ],
+          [
+            "J2.1",
+            "JP1.1"
+          ],
+          [
+            "J2.1",
+            "L1.1"
+          ],
+          [
+            "J2.2",
+            "R2.2"
+          ],
+          [
+            "J2.3",
+            "R1.2"
+          ],
+          [
+            "JP1.1",
+            "L1.1"
+          ],
+          [
+            "JP1.2",
+            "R2.1"
+          ],
+          [
+            "L1.3",
+            "U2.7"
+          ],
+          [
+            "L1.4",
+            "U2.6"
+          ],
+          [
+            "R1.1",
+            "U2.8"
+          ],
+          [
+            "R1.2",
+            "U1.5"
+          ],
+          [
+            "R1.2",
+            "U2.2"
+          ],
+          [
+            "U1.6",
+            "U2.4"
+          ],
+          [
+            "U1.7",
+            "U2.1"
+          ]
+        ],
+        "net_differences": [
+          {
+            "expected_net": "5V_CAN",
+            "expected_member_count": 4,
+            "protel_net_names_carrying_expected_members": [
+              "5V_CAN"
+            ],
+            "same_name_missing_pins": [],
+            "same_name_extra_pins": [
+              "U2.5"
+            ],
+            "expected_members_on_other_protel_nets": []
+          },
+          {
+            "expected_net": "CANH",
+            "expected_member_count": 4,
+            "protel_net_names_carrying_expected_members": [
+              "CANH",
+              "CANL_T",
+              "S_PD"
+            ],
+            "same_name_missing_pins": [
+              "L1.4",
+              "R1.1"
+            ],
+            "same_name_extra_pins": [
+              "JP1.1",
+              "L1.1"
+            ],
+            "expected_members_on_other_protel_nets": [
+              "L1.4",
+              "R1.1"
+            ]
+          },
+          {
+            "expected_net": "CANH_PHY",
+            "expected_member_count": 2,
+            "protel_net_names_carrying_expected_members": [
+              "CANH",
+              "CANH_T"
+            ],
+            "same_name_missing_pins": [
+              "L1.1",
+              "U2.7"
+            ],
+            "same_name_extra_pins": [],
+            "expected_members_on_other_protel_nets": [
+              "L1.1",
+              "U2.7"
+            ]
+          },
+          {
+            "expected_net": "CANL",
+            "expected_member_count": 4,
+            "protel_net_names_carrying_expected_members": [
+              "CANH_T",
+              "CANL",
+              "TERM_MID"
+            ],
+            "same_name_missing_pins": [
+              "JP1.2",
+              "L1.3"
+            ],
+            "same_name_extra_pins": [
+              "L1.6",
+              "R2.2"
+            ],
+            "expected_members_on_other_protel_nets": [
+              "JP1.2",
+              "L1.3"
+            ]
+          },
+          {
+            "expected_net": "CANL_PHY",
+            "expected_member_count": 2,
+            "protel_net_names_carrying_expected_members": [
+              "CANL_T"
+            ],
+            "same_name_missing_pins": [
+              "L1.2",
+              "U2.6"
+            ],
+            "same_name_extra_pins": [],
+            "expected_members_on_other_protel_nets": [
+              "U2.6"
+            ]
+          },
+          {
+            "expected_net": "CAN_RX",
+            "expected_member_count": 2,
+            "protel_net_names_carrying_expected_members": [
+              "CAN_RX",
+              "GND1"
+            ],
+            "same_name_missing_pins": [
+              "U1.2"
+            ],
+            "same_name_extra_pins": [
+              "U1.4"
+            ],
+            "expected_members_on_other_protel_nets": [
+              "U1.2"
+            ]
+          },
+          {
+            "expected_net": "CAN_RX_BUS",
+            "expected_member_count": 2,
+            "protel_net_names_carrying_expected_members": [
+              "RXD_B",
+              "TXD_B"
+            ],
+            "same_name_missing_pins": [
+              "U1.7",
+              "U2.4"
+            ],
+            "same_name_extra_pins": [],
+            "expected_members_on_other_protel_nets": [
+              "U1.7",
+              "U2.4"
+            ]
+          },
+          {
+            "expected_net": "CAN_TX_BUS",
+            "expected_member_count": 2,
+            "protel_net_names_carrying_expected_members": [
+              "RXD_B",
+              "TXD_B"
+            ],
+            "same_name_missing_pins": [
+              "U1.6",
+              "U2.1"
+            ],
+            "same_name_extra_pins": [],
+            "expected_members_on_other_protel_nets": [
+              "U1.6",
+              "U2.1"
+            ]
+          },
+          {
+            "expected_net": "GND1",
+            "expected_member_count": 4,
+            "protel_net_names_carrying_expected_members": [
+              "CAN_RX",
+              "GND1"
+            ],
+            "same_name_missing_pins": [
+              "U1.4"
+            ],
+            "same_name_extra_pins": [
+              "U1.2"
+            ],
+            "expected_members_on_other_protel_nets": [
+              "U1.4"
+            ]
+          },
+          {
+            "expected_net": "GND2",
+            "expected_member_count": 8,
+            "protel_net_names_carrying_expected_members": [
+              "CANL",
+              "GND2"
+            ],
+            "same_name_missing_pins": [
+              "R2.2"
+            ],
+            "same_name_extra_pins": [
+              "R1.2"
+            ],
+            "expected_members_on_other_protel_nets": [
+              "R2.2"
+            ]
+          },
+          {
+            "expected_net": "STB_S",
+            "expected_member_count": 2,
+            "protel_net_names_carrying_expected_members": [
+              "S_PD",
+              "TERM_MID"
+            ],
+            "same_name_missing_pins": [
+              "R2.1",
+              "U2.8"
+            ],
+            "same_name_extra_pins": [],
+            "expected_members_on_other_protel_nets": [
+              "R2.1",
+              "U2.8"
+            ]
+          },
+          {
+            "expected_net": "TERM_MID",
+            "expected_member_count": 2,
+            "protel_net_names_carrying_expected_members": [
+              "CANH",
+              "GND2"
+            ],
+            "same_name_missing_pins": [
+              "JP1.1",
+              "R1.2"
+            ],
+            "same_name_extra_pins": [
+              "JP1.2",
+              "R2.1"
+            ],
+            "expected_members_on_other_protel_nets": [
+              "JP1.1",
+              "R1.2"
+            ]
+          }
+        ],
+        "protel_single_pin_nets": {},
+        "protel_net_sizes": {
+          "3V3": 3,
+          "5V_CAN": 5,
+          "CANH": 4,
+          "CANH_T": 2,
+          "CANL": 4,
+          "CANL_T": 2,
+          "CAN_RX": 2,
+          "CAN_TX": 2,
+          "GND1": 4,
+          "GND2": 8,
+          "RXD_B": 2,
+          "S_PD": 2,
+          "TERM_MID": 2,
+          "TXD_B": 2
+        }
+      },
+      "circuit_path": "E:/boardwise/.tmp_a_side/s2_r1/A/DEV-02/stages/01-intent/circuit.json",
+      "circuit_sha256": "270d6613ea3fcd1922efb32f04eec2ba8337a8394a246da09c46d0c7238b073f",
+      "circuit_part_count": 14,
+      "circuit_net_count": 14,
+      "circuit_first3_values": [
+        "3P端子",
+        "100nF",
+        "NSI8121N1"
+      ]
+    },
+    "B_DEV03": {
+      "summary": {
+        "label": "B_DEV03_vs_A_circuit_direct",
+        "checked_expected_pin_count": 56,
+        "protel_page_net_count": 16,
+        "protel_page_connected_pin_count": 64,
+        "expected_declared_net_count": 16,
+        "exact_named_net_count": 3,
+        "partition_exact_net_count": 6,
+        "expected_duplicate_pin_memberships": [],
+        "peer_mismatch_pin_count": 41,
+        "missing_expected_peer_pair_count": 52,
+        "extra_or_short_peer_pair_count": 25,
+        "absent_from_protel_count": 10,
+        "singleton_island_pin_count": 0,
+        "missing_or_isolated_pin_count": 10,
+        "extra_connected_nonexpected_pin_count": 18,
+        "protel_single_pin_net_count": 0,
+        "explicit_nc_count": 0,
+        "explicit_nc_connected_count": 0,
+        "unmentioned_count": 0,
+        "unmentioned_connected_count": 0,
+        "protel_vs_easyeda_page_mismatch_count": 0,
+        "topology_100pct_match": false,
+        "named_100pct_match": false,
+        "all_protel_pins_have_matching_netname_in_easyeda": true
+      },
+      "details": {
+        "absent_from_protel": [
+          "LS1.1",
+          "LS1.2",
+          "S1.1",
+          "S1.2",
+          "S2.1",
+          "S2.2",
+          "S3.1",
+          "S3.2",
+          "S4.1",
+          "S4.2"
+        ],
+        "isolated_pins": [],
+        "peer_mismatch_pins": [
+          "C1.1",
+          "C1.2",
+          "D1.1",
+          "D1.2",
+          "J1.1",
+          "J1.2",
+          "J2.1",
+          "J2.2",
+          "LS1.1",
+          "LS1.2",
+          "Q1.1",
+          "Q1.2",
+          "Q1.3",
+          "R1.1",
+          "R2.1",
+          "R3.1",
+          "R4.1",
+          "R5.1",
+          "R6.1",
+          "R7.1",
+          "R7.2",
+          "R8.1",
+          "R8.2",
+          "S1.1",
+          "S1.2",
+          "S2.1",
+          "S2.2",
+          "S3.1",
+          "S3.2",
+          "S4.1",
+          "S4.2",
+          "U1.1",
+          "U1.12",
+          "U1.16",
+          "U1.2",
+          "U1.3",
+          "U1.4",
+          "U1.5",
+          "U1.6",
+          "U1.7",
+          "U1.8"
+        ],
+        "explicit_nc_connected": [],
+        "unmentioned_connected": [],
+        "extra_connected_nonexpected_sample": [
+          {
+            "pin": "BZ1.1",
+            "protel_nets": [
+              "5V_BZ"
+            ]
+          },
+          {
+            "pin": "BZ1.2",
+            "protel_nets": [
+              "BZ_NEG"
+            ]
+          },
+          {
+            "pin": "R10.1",
+            "protel_nets": [
+              "3V3"
+            ]
+          },
+          {
+            "pin": "R10.2",
+            "protel_nets": [
+              "KEY4"
+            ]
+          },
+          {
+            "pin": "R11.1",
+            "protel_nets": [
+              "BZ_DRV"
+            ]
+          },
+          {
+            "pin": "R11.2",
+            "protel_nets": [
+              "BZ_BASE"
+            ]
+          },
+          {
+            "pin": "R12.1",
+            "protel_nets": [
+              "BZ_BASE"
+            ]
+          },
+          {
+            "pin": "R12.2",
+            "protel_nets": [
+              "GND"
+            ]
+          },
+          {
+            "pin": "R9.1",
+            "protel_nets": [
+              "3V3"
+            ]
+          },
+          {
+            "pin": "R9.2",
+            "protel_nets": [
+              "KEY3"
+            ]
+          },
+          {
+            "pin": "SW1.1",
+            "protel_nets": [
+              "KEY1"
+            ]
+          },
+          {
+            "pin": "SW1.2",
+            "protel_nets": [
+              "GND"
+            ]
+          },
+          {
+            "pin": "SW2.1",
+            "protel_nets": [
+              "KEY2"
+            ]
+          },
+          {
+            "pin": "SW2.2",
+            "protel_nets": [
+              "GND"
+            ]
+          },
+          {
+            "pin": "SW3.1",
+            "protel_nets": [
+              "KEY3"
+            ]
+          },
+          {
+            "pin": "SW3.2",
+            "protel_nets": [
+              "GND"
+            ]
+          },
+          {
+            "pin": "SW4.1",
+            "protel_nets": [
+              "KEY4"
+            ]
+          },
+          {
+            "pin": "SW4.2",
+            "protel_nets": [
+              "GND"
+            ]
+          }
+        ],
+        "missing_peer_pairs_sample": [
+          [
+            "C1.2",
+            "R8.2"
+          ],
+          [
+            "C1.2",
+            "S1.1"
+          ],
+          [
+            "C1.2",
+            "S2.1"
+          ],
+          [
+            "C1.2",
+            "S3.1"
+          ],
+          [
+            "C1.2",
+            "S4.1"
+          ],
+          [
+            "D1.1",
+            "LS1.2"
+          ],
+          [
+            "D1.2",
+            "LS1.1"
+          ],
+          [
+            "J1.2",
+            "R8.2"
+          ],
+          [
+            "J1.2",
+            "S1.1"
+          ],
+          [
+            "J1.2",
+            "S2.1"
+          ],
+          [
+            "J1.2",
+            "S3.1"
+          ],
+          [
+            "J1.2",
+            "S4.1"
+          ],
+          [
+            "J2.1",
+            "LS1.2"
+          ],
+          [
+            "J2.2",
+            "R8.2"
+          ],
+          [
+            "J2.2",
+            "S1.1"
+          ],
+          [
+            "J2.2",
+            "S2.1"
+          ],
+          [
+            "J2.2",
+            "S3.1"
+          ],
+          [
+            "J2.2",
+            "S4.1"
+          ],
+          [
+            "LS1.1",
+            "Q1.3"
+          ],
+          [
+            "Q1.1",
+            "R7.2"
+          ],
+          [
+            "Q1.1",
+            "R8.1"
+          ],
+          [
+            "Q1.2",
+            "R8.2"
+          ],
+          [
+            "Q1.2",
+            "S1.1"
+          ],
+          [
+            "Q1.2",
+            "S2.1"
+          ],
+          [
+            "Q1.2",
+            "S3.1"
+          ],
+          [
+            "Q1.2",
+            "S4.1"
+          ],
+          [
+            "R7.1",
+            "U1.12"
+          ],
+          [
+            "R7.2",
+            "R8.1"
+          ],
+          [
+            "R8.2",
+            "S1.1"
+          ],
+          [
+            "R8.2",
+            "S2.1"
+          ],
+          [
+            "R8.2",
+            "S3.1"
+          ],
+          [
+            "R8.2",
+            "S4.1"
+          ],
+          [
+            "R8.2",
+            "U1.2"
+          ],
+          [
+            "R8.2",
+            "U1.8"
+          ],
+          [
+            "S1.1",
+            "S2.1"
+          ],
+          [
+            "S1.1",
+            "S3.1"
+          ],
+          [
+            "S1.1",
+            "S4.1"
+          ],
+          [
+            "S1.1",
+            "U1.2"
+          ],
+          [
+            "S1.1",
+            "U1.8"
+          ],
+          [
+            "S1.2",
+            "U1.4"
+          ]
+        ],
+        "extra_or_short_peer_pairs_sample": [
+          [
+            "C1.1",
+            "R7.1"
+          ],
+          [
+            "C1.1",
+            "R8.1"
+          ],
+          [
+            "J1.1",
+            "R7.1"
+          ],
+          [
+            "J1.1",
+            "R8.1"
+          ],
+          [
+            "R1.1",
+            "R7.1"
+          ],
+          [
+            "R1.1",
+            "R8.1"
+          ],
+          [
+            "R2.1",
+            "R7.1"
+          ],
+          [
+            "R2.1",
+            "R8.1"
+          ],
+          [
+            "R3.1",
+            "R7.1"
+          ],
+          [
+            "R3.1",
+            "R8.1"
+          ],
+          [
+            "R4.1",
+            "R7.1"
+          ],
+          [
+            "R4.1",
+            "R8.1"
+          ],
+          [
+            "R5.1",
+            "R7.1"
+          ],
+          [
+            "R5.1",
+            "R8.1"
+          ],
+          [
+            "R6.1",
+            "R7.1"
+          ],
+          [
+            "R6.1",
+            "R8.1"
+          ],
+          [
+            "R7.1",
+            "R8.1"
+          ],
+          [
+            "R7.1",
+            "U1.1"
+          ],
+          [
+            "R7.1",
+            "U1.16"
+          ],
+          [
+            "R7.1",
+            "U1.3"
+          ],
+          [
+            "R7.2",
+            "U1.4"
+          ],
+          [
+            "R8.1",
+            "U1.1"
+          ],
+          [
+            "R8.1",
+            "U1.16"
+          ],
+          [
+            "R8.1",
+            "U1.3"
+          ],
+          [
+            "R8.2",
+            "U1.5"
+          ]
+        ],
+        "net_differences": [
+          {
+            "expected_net": "3V3",
+            "expected_member_count": 11,
+            "protel_net_names_carrying_expected_members": [
+              "3V3"
+            ],
+            "same_name_missing_pins": [],
+            "same_name_extra_pins": [
+              "R10.1",
+              "R7.1",
+              "R8.1",
+              "R9.1"
+            ],
+            "expected_members_on_other_protel_nets": []
+          },
+          {
+            "expected_net": "5V_BZ",
+            "expected_member_count": 3,
+            "protel_net_names_carrying_expected_members": [
+              "5V_BZ"
+            ],
+            "same_name_missing_pins": [
+              "LS1.2"
+            ],
+            "same_name_extra_pins": [
+              "BZ1.1"
+            ],
+            "expected_members_on_other_protel_nets": []
+          },
+          {
+            "expected_net": "BZ_B",
+            "expected_member_count": 3,
+            "protel_net_names_carrying_expected_members": [
+              "3V3",
+              "BZ_BASE",
+              "KEY1"
+            ],
+            "same_name_missing_pins": [
+              "Q1.1",
+              "R7.2",
+              "R8.1"
+            ],
+            "same_name_extra_pins": [],
+            "expected_members_on_other_protel_nets": [
+              "Q1.1",
+              "R7.2",
+              "R8.1"
+            ]
+          },
+          {
+            "expected_net": "BZ_DRV",
+            "expected_member_count": 3,
+            "protel_net_names_carrying_expected_members": [
+              "BZ_NEG"
+            ],
+            "same_name_missing_pins": [
+              "D1.2",
+              "LS1.1",
+              "Q1.3"
+            ],
+            "same_name_extra_pins": [
+              "R11.1",
+              "U1.12"
+            ],
+            "expected_members_on_other_protel_nets": [
+              "D1.2",
+              "Q1.3"
+            ]
+          },
+          {
+            "expected_net": "BZ_EN",
+            "expected_member_count": 2,
+            "protel_net_names_carrying_expected_members": [
+              "3V3",
+              "BZ_DRV"
+            ],
+            "same_name_missing_pins": [
+              "R7.1",
+              "U1.12"
+            ],
+            "same_name_extra_pins": [],
+            "expected_members_on_other_protel_nets": [
+              "R7.1",
+              "U1.12"
+            ]
+          },
+          {
+            "expected_net": "GND",
+            "expected_member_count": 11,
+            "protel_net_names_carrying_expected_members": [
+              "GND",
+              "KEY2"
+            ],
+            "same_name_missing_pins": [
+              "R8.2",
+              "S1.1",
+              "S2.1",
+              "S3.1",
+              "S4.1"
+            ],
+            "same_name_extra_pins": [
+              "R12.2",
+              "SW1.2",
+              "SW2.2",
+              "SW3.2",
+              "SW4.2"
+            ],
+            "expected_members_on_other_protel_nets": [
+              "R8.2"
+            ]
+          },
+          {
+            "expected_net": "KEY1",
+            "expected_member_count": 2,
+            "protel_net_names_carrying_expected_members": [
+              "KEY1"
+            ],
+            "same_name_missing_pins": [
+              "S1.2"
+            ],
+            "same_name_extra_pins": [
+              "R7.2",
+              "SW1.1"
+            ],
+            "expected_members_on_other_protel_nets": []
+          },
+          {
+            "expected_net": "KEY2",
+            "expected_member_count": 2,
+            "protel_net_names_carrying_expected_members": [
+              "KEY2"
+            ],
+            "same_name_missing_pins": [
+              "S2.2"
+            ],
+            "same_name_extra_pins": [
+              "R8.2",
+              "SW2.1"
+            ],
+            "expected_members_on_other_protel_nets": []
+          },
+          {
+            "expected_net": "KEY3",
+            "expected_member_count": 2,
+            "protel_net_names_carrying_expected_members": [
+              "KEY3"
+            ],
+            "same_name_missing_pins": [
+              "S3.2"
+            ],
+            "same_name_extra_pins": [
+              "R9.2",
+              "SW3.1"
+            ],
+            "expected_members_on_other_protel_nets": []
+          },
+          {
+            "expected_net": "KEY4",
+            "expected_member_count": 2,
+            "protel_net_names_carrying_expected_members": [
+              "KEY4"
+            ],
+            "same_name_missing_pins": [
+              "S4.2"
+            ],
+            "same_name_extra_pins": [
+              "R10.2",
+              "SW4.1"
+            ],
+            "expected_members_on_other_protel_nets": []
+          },
+          {
+            "expected_net": "P4_PU",
+            "expected_member_count": 2,
+            "protel_net_names_carrying_expected_members": [
+              "P4"
+            ],
+            "same_name_missing_pins": [
+              "R4.2",
+              "U1.9"
+            ],
+            "same_name_extra_pins": [],
+            "expected_members_on_other_protel_nets": [
+              "R4.2",
+              "U1.9"
+            ]
+          },
+          {
+            "expected_net": "P5_PU",
+            "expected_member_count": 2,
+            "protel_net_names_carrying_expected_members": [
+              "P5"
+            ],
+            "same_name_missing_pins": [
+              "R5.2",
+              "U1.10"
+            ],
+            "same_name_extra_pins": [],
+            "expected_members_on_other_protel_nets": [
+              "R5.2",
+              "U1.10"
+            ]
+          },
+          {
+            "expected_net": "P6_PU",
+            "expected_member_count": 2,
+            "protel_net_names_carrying_expected_members": [
+              "P6"
+            ],
+            "same_name_missing_pins": [
+              "R6.2",
+              "U1.11"
+            ],
+            "same_name_extra_pins": [],
+            "expected_members_on_other_protel_nets": [
+              "R6.2",
+              "U1.11"
+            ]
+          }
+        ],
+        "protel_single_pin_nets": {},
+        "protel_net_sizes": {
+          "3V3": 15,
+          "5V_BZ": 3,
+          "BZ_BASE": 3,
+          "BZ_DRV": 2,
+          "BZ_NEG": 3,
+          "GND": 11,
+          "INT": 3,
+          "KEY1": 3,
+          "KEY2": 3,
+          "KEY3": 3,
+          "KEY4": 3,
+          "P4": 2,
+          "P5": 2,
+          "P6": 2,
+          "SCL": 3,
+          "SDA": 3
+        }
+      },
+      "circuit_path": "E:/boardwise/.tmp_a_side/s2_r1/A/DEV-03/stages/circuit.json",
+      "circuit_sha256": "47b7fc122117d0475baea2a5a2335f2f87d6dbe3cb14e57e5fda86848a73db9a",
+      "circuit_part_count": 20,
+      "circuit_net_count": 16,
+      "circuit_first3_values": [
+        "PCF8574AT",
+        "100nF",
+        "4.7k"
+      ]
+    }
+  }
+}
