@@ -1,0 +1,15 @@
+# demo industrial materials
+newmtl pcb_mcu
+Kd 0.10 0.48 0.26
+newmtl pcb_pwr
+Kd 0.22 0.40 0.62
+newmtl conn_ivory
+Kd 0.88 0.86 0.78
+newmtl chip_dark
+Kd 0.24 0.26 0.30
+newmtl ferrite
+Kd 0.32 0.34 0.38
+newmtl metal_pin
+Kd 0.78 0.80 0.84
+newmtl cap_blue
+Kd 0.20 0.36 0.62

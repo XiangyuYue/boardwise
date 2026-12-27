@@ -1,0 +1,22 @@
+# assembly3d LZGJ-like 演示运行记录
+
+命令（等价于在仓库根用 python -m boardwise.assembly3d）：
+```
+E:\boardwise\.venv\Scripts\python.exe -X utf8 -m boardwise.assembly3d --board-a E:\boardwise\.tmp_wt\asm3d-01\docs\verification\asm3d-01\demo\MCU控制板_3D.zip --board-b E:\boardwise\.tmp_wt\asm3d-01\docs\verification\asm3d-01\demo\功率板_3D.zip --name-a MCU控制板 --name-b 功率板 --gap-mm 5.0 --top-z-a 0.0 --clearance-mm 0.0 --parts-a E:\boardwise\.tmp_wt\asm3d-01\docs\verification\asm3d-01\demo\parts-mcu.json --parts-b E:\boardwise\.tmp_wt\asm3d-01\docs\verification\asm3d-01\demo\parts-pwr.json --self-mate CN2 --step-mm 0.1 --out-dir E:\boardwise\.tmp_wt\asm3d-01\docs\verification\asm3d-01\demo\out
+```
+退出码：0
+
+stdout 原文：
+```
+[assembly3d] MCU控制板 × 功率板 板间距 S=5.00 mm → 发现结构干涉（干涉对象对 3 处）
+  1. CN7 ↔ Q10：插入 1.10 mm，超净高 1.10 mm，建议 S ≥ 6.10 mm，重合 5.00×4.90 mm
+  2. U10 ↔ U16：插入 0.80 mm，超净高 0.80 mm，建议 S ≥ 5.80 mm，重合 8.00×8.00 mm
+  3. MCU控制板基板 ↔ P12：插入 0.65 mm，超净高 0.65 mm，建议 S ≥ 5.65 mm，重合 2.20×2.20 mm
+  显式排除候选对：1 对（已在 excludedPairs 列出）
+  [提示] 有 1 对候选干涉被用户显式排除（--self-mate / --exclude-pair），已在 excludedPairs 中如实列出
+  耗时：解析 0.00s，检测 0.06s，总计 2.08s
+  产物目录：E:\boardwise\.tmp_wt\asm3d-01\docs\verification\asm3d-01\demo\out
+  - 3D 总览：assembly-3d-interference.png；特写：overlap-*.png
+  - 组合模型：assembly.obj + assembly.mtl、assembly.glb
+  - 交互确认：双击 assembly-viewer.html 用浏览器旋转/调 S 滑块自查是否重合
+```

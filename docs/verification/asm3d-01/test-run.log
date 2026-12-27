@@ -1,0 +1,8 @@
+最终受控测试（未变异干净源码）：
+命令：E:/boardwise/.venv/Scripts/python.exe E:/boardwise/tools/swarm_task.py run-tests --repo E:/boardwise/.tmp_wt/asm3d-01 --mode focused tests/test_assembly3d_core.py tests/test_assembly3d_cli.py
+
+[focused-e33606dc5d] pytest  E:\boardwise\.venv\Scripts\python.exe -m pytest -p tools.release_check -q -n 0 --rootdir=E:\boardwise\.tmp_wt\asm3d-01 --confcutdir=E:\boardwise\.tmp_wt\asm3d-01 --basetemp=.tmp_pt_release_ca29e6a95d13 tests/test_assembly3d_core.py
+.........                                                                [100%]
+9 passed in 2.47s
+L1 focused passed  3.07s  E:\boardwise\.tmp_wt\asm3d-01\.tmp_release_checks\v0.6.9-rc.4\focused-e33606dc5d\result.json
+

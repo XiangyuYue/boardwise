@@ -1,0 +1,44 @@
+[
+  {
+    "designator": "CN2",
+    "x_mm": 0.0,
+    "y_mm": 0.0,
+    "rotation_deg": 0,
+    "side": "top"
+  },
+  {
+    "designator": "CN7",
+    "x_mm": 13.6,
+    "y_mm": 34.8,
+    "rotation_deg": 158.0,
+    "side": "top"
+  },
+  {
+    "designator": "L1",
+    "x_mm": -22.0,
+    "y_mm": 12.0,
+    "rotation_deg": 0,
+    "side": "top"
+  },
+  {
+    "designator": "U10",
+    "x_mm": -14.0,
+    "y_mm": -20.0,
+    "rotation_deg": 0,
+    "side": "top"
+  },
+  {
+    "designator": "C21",
+    "x_mm": 0.0,
+    "y_mm": -26.0,
+    "rotation_deg": 0,
+    "side": "top"
+  },
+  {
+    "designator": "U3",
+    "x_mm": -8.0,
+    "y_mm": 22.0,
+    "rotation_deg": 0,
+    "side": "top"
+  }
+]

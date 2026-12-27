@@ -1,0 +1,57 @@
+# boardwise.assembly3d material library
+newmtl collision_red
+Ka 0.30 0.02 0.02
+Kd 0.9200 0.0800 0.0800
+Ks 0.15 0.05 0.05
+Ns 30.0
+d 1.0
+illum 2
+
+newmtl mat_1
+Ka 0.20 0.20 0.20
+Kd 0.1000 0.4800 0.2600
+Ks 0.05 0.05 0.05
+Ns 20.0
+d 1.0
+illum 2
+
+newmtl mat_2
+Ka 0.20 0.20 0.20
+Kd 0.8800 0.8600 0.7800
+Ks 0.05 0.05 0.05
+Ns 20.0
+d 1.0
+illum 2
+
+newmtl mat_3
+Ka 0.20 0.20 0.20
+Kd 0.3200 0.3400 0.3800
+Ks 0.05 0.05 0.05
+Ns 20.0
+d 1.0
+illum 2
+
+newmtl mat_4
+Ka 0.20 0.20 0.20
+Kd 0.2400 0.2600 0.3000
+Ks 0.05 0.05 0.05
+Ns 20.0
+d 1.0
+illum 2
+
+newmtl mat_5
+Ka 0.20 0.20 0.20
+Kd 0.2000 0.3600 0.6200
+Ks 0.05 0.05 0.05
+Ns 20.0
+d 1.0
+illum 2
+
+newmtl mat_6
+Ka 0.20 0.20 0.20
+Kd 0.2000 0.3600 0.6200
+Ks 0.05 0.05 0.05
+Ns 20.0
+d 1.0
+illum 2
+
