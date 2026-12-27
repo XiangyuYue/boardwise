@@ -86,6 +86,12 @@ def test_143a_f2_a_sibling_role_pin_is_in_the_plans_netlist_expectation():
         for member in members:
             part, _, pin = member.partition(".")
             live[(part, pin)] = f"Net{index}"
+    # A flag/label anchored net lands in the editor under the flag's own net name.
+    for row in drawapply.live_partitions(change, live):
+        if row.get("anchored") and row.get("net"):
+            for member in row["pins"]:
+                part, _, pin = member.partition(".") if isinstance(member, str) else (member[0], "", member[1])
+                live[(part, pin)] = row["net"]
     state = drawapply.postcondition_problems(change, live=live)
     assert drawapply.all_satisfied(state), state
 

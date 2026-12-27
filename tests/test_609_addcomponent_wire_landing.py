@@ -76,9 +76,14 @@ def test_a_reversed_wire_and_a_zero_length_wire_are_projected_correctly():
     near = addcomponent.nearest_wire_point((50.0, 0.0), reversed_line, "SIG")
     assert _close(near[:2], (50.0, 0.0)) and near[2] == pytest.approx(0.0)
 
+    # LW4: zero-length spans are skipped and offer no landing point.
     degenerate = _geometry(wires=[("SIG", [(50.0, 50.0), (50.0, 50.0)])])
-    near = addcomponent.nearest_wire_point((50.0, 50.0), degenerate, "SIG")
-    assert _close(near[:2], (50.0, 50.0)) and near[2] == pytest.approx(0.0)
+    assert addcomponent.nearest_wire_point((50.0, 50.0), degenerate, "SIG") is None
+    # A zero-length segment next to a real span still projects onto the real span.
+    mixed = _geometry(wires=[("SIG", [(0.0, 0.0), (0.0, 0.0), (100.0, 0.0)])])
+    mixed_near = addcomponent.nearest_wire_point((30.0, 5.0), mixed, "SIG")
+    assert mixed_near is not None
+    assert _close(mixed_near[:2], (30.0, 0.0)) and mixed_near[2] == pytest.approx(5.0)
 
 
 def test_the_projection_is_clamped_to_the_segment_ends():

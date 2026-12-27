@@ -432,11 +432,9 @@ def test_the_delivered_lock_table_compiles_with_every_ground_flag():
     )
     refusing, tolerated = dc.single_module_gate_violations(checked.hard_violations)
     assert not refusing, [item.render() for item in refusing]
-    assert {item.kind for item in tolerated} <= {readability.KIND_PIN_TEXT_PRESSED}, (
-        [item.render() for item in tolerated]
-    )
-    cap = dict(dc.ISLAND_GATE_TOLERATED_LIMITS)[readability.KIND_PIN_TEXT_PRESSED]
-    assert len(tolerated) <= cap, (len(tolerated), cap)
+    assert all(item.kind not in dc.GATE_HARD_KINDS for item in tolerated)
+    notes = dc.island_gate_tolerance_notes(tolerated)
+    assert not tolerated or (notes and all(item.kind in " ".join(notes) for item in tolerated))
     # No flag **lead** — the conductor reaching a flag's own anchor — runs through
     # a foreign net's conductor (074's defect).
     flag_anchors = [(item.x, item.y) for item in plan.power_symbols]

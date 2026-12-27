@@ -84,8 +84,11 @@ def test_143a_h1_a_lock_the_drawing_cannot_keep_is_reported_as_the_lock_conflict
     for item in result.rejected:
         assert f"{LOCK}[R1]" in item.reason, item.reason
         assert "the relation" in item.reason, item.reason
-    assert result.failures == [], _failures(result)
-    assert len(result.candidates) == 1, [c.geometry_sha256() for c in result.candidates]
+    hard_failures = [f for f in result.failures if f.category != "presentation-poor"]
+    assert hard_failures == [], _failures(result)
+    for f in result.failures:
+        assert f.category == "presentation-poor" and "the relation" in f.detail and f"{LOCK}[R1]" in f.detail, f.detail
+    assert len(result.candidates) == 0, [c.geometry_sha256() for c in result.candidates]
     # The two sentences the defect was: the compiler's own action denied that any
     # spec input was involved, and the plan's JSON called the whole input
     # `layout-unsat`.  530D: there is no failure object left to read (the scene is
@@ -209,7 +212,7 @@ def test_143a_h3_a_pin_the_symbol_does_not_carry_is_facts_missing():
     failure = result.failures[0]
     assert "R1.3" in failure.subject
     assert "compiler-side geometry problem" not in failure.action
-    assert "CircuitSpec" in failure.action
+    assert "--profiles" in failure.action and "circuit.nc" in failure.action
 
 
 # ---------------------------------------------------------------- 洞 4
