@@ -5642,6 +5642,36 @@ def _foreign_anchors(
 # -------------------------------------------------------- stage 5: the gate
 
 
+_PAGE_GATE_PHYSICAL_KEEPS = frozenset({
+    readability.KIND_MODULE_FRAME_OVERFLOW,
+    readability.KIND_PAGE_KEEPOUT_CONFLICT,
+    readability.KIND_MODULE_PART_UNASSIGNED,
+})
+
+
+def _page_gate_keeps(page: PageLayoutPlan, item: readability.HardViolation) -> bool:
+    """Whether a page-domain finding still refuses a lightweight draft candidate.
+
+    Kept hard: sheet overflow, true module-frame area overlap (distinct from the
+    clear-space ``module_gap`` spacing that shares ``module-frame-overlap``), title
+    block / keep-out conflicts and module part-ownership facts.  Frame-line, mainPath
+    and expression-style findings and gap-only spacing become ``notes``.
+    """
+    if item.kind in _PAGE_GATE_PHYSICAL_KEEPS:
+        return True
+    if item.kind != readability.KIND_MODULE_FRAME_OVERLAP:
+        return False
+    frames = {f"pageLayout.modules[{m.id}]": m.frame for m in page.modules}
+    boxes = [frames[name] for name in item.objects if name in frames]
+    if len(boxes) != 2:
+        return True
+    a, b = boxes
+    return (
+        a[0] < b[2] - 1e-6 and b[0] < a[2] - 1e-6
+        and a[1] < b[3] - 1e-6 and b[1] < a[3] - 1e-6
+    )
+
+
 def _gate(
     ctx: _Context,
     variant: _Variant,
@@ -5651,10 +5681,10 @@ def _gate(
 ) -> tuple[PageLayoutPlan | None, GrammarFailure | None, list[str], None, str]:
     """Both checkers, in the order that gives the most useful refusal first.
 
-    The page domain runs first because two of its findings have a *nameable* cause
-    a caller can act on (a keep-out on a module, a main-path edge that cannot be a
-    wire); the nine then judge the merged drawing, where a failure is this
-    compiler's own geometry problem. A candidate is a page both layers passed.
+    The page domain runs first, then the merged drawing's readability check.
+    Lightweight draft policy: refuse only physical page overflow, true module-frame
+    overlap, keep-out / part-ownership keeps and the five ``GATE_HARD_KINDS``;
+    other page-domain and readability findings are carried in ``notes``.
     """
     keepouts = list(ctx.budget.keepouts)
     page_check = readability.check_page(
@@ -5665,10 +5695,23 @@ def _gate(
         keepouts=keepouts,
         module_gap=ctx.budget.module_gap,
     )
-    if page_check.hard_violations:
-        return None, _page_failure(variant, page_check), [
-            item.render() for item in page_check.hard_violations
-        ], None, page_check.hard_violations[0].kind
+    page_refusing = [
+        item for item in page_check.hard_violations
+        if _page_gate_keeps(page, item)
+    ]
+    page_tolerated = [
+        item for item in page_check.hard_violations
+        if not _page_gate_keeps(page, item)
+    ]
+    if page_refusing:
+        page_check_hard = readability.CheckResult(
+            hard_violations=page_refusing,
+            soft_metrics=page_check.soft_metrics,
+            soft_reasons=page_check.soft_reasons,
+        )
+        return None, _page_failure(variant, page_check_hard), [
+            item.render() for item in page_refusing
+        ], None, page_refusing[0].kind
     view = _page_presentation_view(ctx, offsets, page.plan)
     drawing_check = readability.check(
         page.plan,
@@ -5679,22 +5722,36 @@ def _gate(
         keepouts=keepouts,
         grid=ctx.budget.grid,
     )
-    if drawing_check.hard_violations:
+    drawing_refusing, drawing_tolerated = drawcompiler.island_gate_violations(
+        drawing_check.hard_violations
+    )
+    if drawing_refusing:
         return None, GrammarFailure(
             category=FAILURE_LAYOUT_UNSAT,
             subject="page",
             detail=(
                 f"{variant.label}: the independent readability checker refused "
-                f"{len(drawing_check.hard_violations)} hard violation(s) on the "
+                f"{len(drawing_refusing)} hard violation(s) on the "
                 "merged page drawing — "
-                + drawing_check.hard_violations[0].render()
+                + drawing_refusing[0].render()
             ),
             action=(
                 "this is a page-compiler geometry problem, not a spec problem: the "
                 "page box, the gap ladder or the module set has to change before "
                 "this arrangement can be drawn"
             ),
-        ), [item.render() for item in drawing_check.hard_violations], None, ""
+        ), [item.render() for item in drawing_refusing], None, drawing_refusing[0].kind
+    tolerance_notes = list(
+        drawcompiler.island_gate_tolerance_notes(list(drawing_tolerated))
+    )
+    if page_tolerated:
+        shown = "; ".join(item.render() for item in page_tolerated[:8])
+        more = len(page_tolerated) - min(8, len(page_tolerated))
+        tolerance_notes.append(
+            f"lightweight page gate kept {len(page_tolerated)} non-hard page-domain "
+            f"finding(s) in notes: {shown}"
+            + (f" (+{more} more)" if more else "")
+        )
     # 534 R5: the same floor the island gate refuses on, read here as a **named
     # breach** rather than a refusal. The reason is which compiler draws the parts:
     # a page's module interiors come from :func:`drawcompiler._place_chain_and_shelf`,
@@ -5731,6 +5788,7 @@ def _gate(
             f"{readability.PAGE_CHECKER_NAME} on the page",
             "the grammar findings are the modules' own, each prefixed with the "
             "module it belongs to: a page has no single grammar to bind",
+            *tolerance_notes,
         ],
     )
     page.page_evidence = LayoutEvidence(
@@ -5745,8 +5803,11 @@ def _gate(
         notes=[
             f"page domain checked by {readability.PAGE_CHECKER_NAME}: the eight "
             "page constraints, against the frames the page states",
+            *tolerance_notes,
         ],
     )
+    if tolerance_notes:
+        page.plan.notes.extend(tolerance_notes)
     if variant.compact:
         page.notes.append(
             f"page of {len(assembled)} module(s) packed compact "

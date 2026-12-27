@@ -1,0 +1,160 @@
+[
+  {
+    "case": "dev02",
+    "rc": 5,
+    "ok": false,
+    "candidates": 0,
+    "seconds": 2.612,
+    "reasons": [
+      "presentation-poor:page:the arrangement of 4 module(s) in 2 column(s) draws 1421 x 615 canvas units, and the stated page is 1170 x 825 with a 20-unit margin on each side — the modules are rigid bodies and the page is not squeezed: no text is sh"
+    ],
+    "stderr_tail": "boardwise draw compile: no legal page came out — the categories above say why, each naming the module, the lock or the keep-out it is about\n",
+    "top_keys": [
+      "categories",
+      "command",
+      "document",
+      "failures",
+      "moduleFailureRounds",
+      "moduleLabelFallbacks",
+      "modules",
+      "notes",
+      "ok",
+      "pages",
+      "previews",
+      "recovery",
+      "rejected"
+    ],
+    "recovery": {
+      "scope": "page",
+      "route": "agent-adjusted",
+      "automaticCandidates": 0,
+      "reason": "the automatic page compile produced no legal candidate; check the input against the failures above, then ask the user to choose the guarded manual adjustment (agent-adjusted) — this is a decision point, not a reason to retry or to create pages",
+      "reuseEmptyPage": true,
+      "command": "boardwise edit plan --move",
+      "commandNote": "an entry only: the designators, the delta and the page come from the user after the failures are read",
+      "forbidden": [
+        "blind retry of the same input",
+        "batch-creating pages",
+        "deleting a page without the user's confirmation",
+        "running an unguarded executor"
+      ]
+    }
+  },
+  {
+    "case": "ascii_t0",
+    "rc": 0,
+    "ok": true,
+    "candidates": 3,
+    "seconds": 3.048,
+    "reasons": [],
+    "stderr_tail": "",
+    "top_keys": [
+      "candidates",
+      "categories",
+      "command",
+      "delivery",
+      "failureRounds",
+      "failures",
+      "labelFallbacks",
+      "mode",
+      "notes",
+      "ok",
+      "previews",
+      "provenance",
+      "rejected",
+      "route"
+    ],
+    "recovery": null
+  },
+  {
+    "case": "out_t3",
+    "rc": 0,
+    "ok": true,
+    "candidates": 2,
+    "seconds": 1.986,
+    "reasons": [],
+    "stderr_tail": "",
+    "top_keys": [
+      "candidates",
+      "categories",
+      "command",
+      "delivery",
+      "failureRounds",
+      "failures",
+      "labelFallbacks",
+      "mode",
+      "notes",
+      "ok",
+      "previews",
+      "provenance",
+      "rejected",
+      "route"
+    ],
+    "recovery": null
+  },
+  {
+    "case": "ascii_t2a",
+    "rc": 0,
+    "ok": true,
+    "candidates": 1,
+    "seconds": 1.882,
+    "reasons": [],
+    "stderr_tail": "",
+    "top_keys": [
+      "candidates",
+      "categories",
+      "command",
+      "delivery",
+      "failureRounds",
+      "failures",
+      "labelFallbacks",
+      "mode",
+      "notes",
+      "ok",
+      "previews",
+      "provenance",
+      "rejected",
+      "route"
+    ],
+    "recovery": null
+  },
+  {
+    "case": "neg_mismatch",
+    "rc": 5,
+    "ok": false,
+    "candidates": 0,
+    "seconds": 0.411,
+    "reasons": [
+      "facts-missing:None:PresentationSpec.localLabelObligations names 'OUT', which the circuit does not declare"
+    ],
+    "stderr_tail": "boardwise draw compile: nothing legal came out — the categories above say why, and 053 §五's refusal cases are refusals on purpose\n",
+    "top_keys": [
+      "candidates",
+      "categories",
+      "command",
+      "failureRounds",
+      "failures",
+      "labelFallbacks",
+      "notes",
+      "ok",
+      "previews",
+      "recovery",
+      "rejected"
+    ],
+    "recovery": {
+      "scope": "single-module",
+      "route": "agent-adjusted",
+      "automaticCandidates": 0,
+      "reason": "the automatic single-module compile produced no legal candidate; check the input against the failures above, then ask the user to choose the guarded manual adjustment (agent-adjusted) — this is a decision point, not a reason to retry or to create pages",
+      "reuseEmptyPage": true,
+      "command": "boardwise edit plan --move",
+      "commandNote": "an entry only: the designators, the delta and the page come from the user after the failures are read",
+      "forbidden": [
+        "blind retry of the same input",
+        "batch-creating pages",
+        "deleting a page without the user's confirmation",
+        "running an unguarded executor"
+      ]
+    }
+  }
+]

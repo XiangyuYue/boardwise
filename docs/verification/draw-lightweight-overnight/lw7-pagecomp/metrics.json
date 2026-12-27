@@ -1,0 +1,137 @@
+{
+  "smoke": [
+    {
+      "case": "dev02",
+      "before": {
+        "rc": 5,
+        "ok": false,
+        "candidates": 0,
+        "seconds": 4.86,
+        "reason": "layout-unsat:modules[can_phy]:module 'can_phy' (grammar 'mixed-island') could not be drawn: net 'GND2' cluster 3/3 near (-40, 5) is a rail drawn as a "
+      },
+      "after": {
+        "rc": 5,
+        "ok": false,
+        "candidates": 0,
+        "seconds": 2.612,
+        "reason": "presentation-poor:page:the arrangement of 4 module(s) in 2 column(s) draws 1421 x 615 canvas units, and the stated page is 1170 x 825 with a 20-unit m"
+      }
+    },
+    {
+      "case": "ascii_t0",
+      "before": {
+        "rc": 0,
+        "ok": true,
+        "candidates": 3,
+        "seconds": 2.432,
+        "reason": ""
+      },
+      "after": {
+        "rc": 0,
+        "ok": true,
+        "candidates": 3,
+        "seconds": 3.048,
+        "reason": ""
+      }
+    },
+    {
+      "case": "out_t3",
+      "before": {
+        "rc": 0,
+        "ok": true,
+        "candidates": 2,
+        "seconds": 1.545,
+        "reason": ""
+      },
+      "after": {
+        "rc": 0,
+        "ok": true,
+        "candidates": 2,
+        "seconds": 1.986,
+        "reason": ""
+      }
+    },
+    {
+      "case": "ascii_t2a",
+      "before": {
+        "rc": 0,
+        "ok": true,
+        "candidates": 1,
+        "seconds": 1.602,
+        "reason": ""
+      },
+      "after": {
+        "rc": 0,
+        "ok": true,
+        "candidates": 1,
+        "seconds": 1.882,
+        "reason": ""
+      }
+    },
+    {
+      "case": "neg_mismatch",
+      "before": {
+        "rc": 5,
+        "ok": false,
+        "candidates": 0,
+        "seconds": 0.372,
+        "reason": "facts-missing:None:PresentationSpec.localLabelObligations names 'OUT', which the circuit does not declare"
+      },
+      "after": {
+        "rc": 5,
+        "ok": false,
+        "candidates": 0,
+        "seconds": 0.411,
+        "reason": "facts-missing:None:PresentationSpec.localLabelObligations names 'OUT', which the circuit does not declare"
+      }
+    }
+  ],
+  "dev02_pagebox_1500x950": {
+    "before_inprocess_ab": {
+      "rc": 5,
+      "ok": false,
+      "candidates": 0,
+      "sec": 1.565,
+      "reason": "layout-unsat:modules[can_phy]:module 'can_phy' (grammar 'mixed-island') could not be drawn: net 'GND2' cluster 3/3 near (-40, 5) is a rail drawn as a wire and every power flag on it must be "
+    },
+    "after_subprocess": {
+      "rc": 0,
+      "ok": true,
+      "candidates": 4,
+      "seconds": 7.502
+    },
+    "first_candidate_plan_stats": {
+      "parts": 14,
+      "segments": 21,
+      "power_symbols": 19,
+      "labels": 20,
+      "texts": 28,
+      "modules": 4,
+      "tolerance_notes_count": 4
+    },
+    "draw_plan_offline_note": "draw plan (candidate 0) reached drawapply.module_plan and returned rc=5 on native visible-label carrier placement for CANH_PHY/CANL_PHY (drawapply/module_plan domain, outside LW7-PAGECOMP write scope); compile candidate plan geometry verified directly."
+  },
+  "negative_controls": {
+    "unit_five_hard_kinds_refused": true,
+    "GATE_HARD_KINDS": [
+      "nc-pin-connected",
+      "netlist-partition-mismatch",
+      "out-of-page",
+      "user-lock-violated",
+      "wire-through-body"
+    ],
+    "tiny_page_box_rc": 5,
+    "tiny_page_box_ok": null,
+    "tiny_page_box_seconds": 0.359,
+    "tiny_page_box_reasons": [
+      "boardwise draw compile: --page-box '0,0,80,80' is 80x80 canvas units — too small to be a page (100 units is 1 inch)"
+    ],
+    "tiny_page_box_rejected_kinds": []
+  },
+  "tests": {
+    "test_doc_claims": "121 passed, 2 skipped (exit 0, swarm_task run-tests --mode quick)",
+    "multi_module_island_readonly": "tests/test_538_island_compile.py tests/test_539_island_compile.py tests/test_520m_island_page.py tests/test_056_pagecompiler.py -> 99 passed (exit 0)",
+    "test_057_page_offline_readonly": "39 passed (exit 0)",
+    "old_test_failures_for_wave_b": []
+  }
+}
