@@ -75,6 +75,7 @@ DATAS = [
     (REPO / "docs" / "draw.md", "resources/docs"),
     (REPO / "docs" / "pits.md", "resources/docs"),
     (REPO / "docs" / "bridge.md", "resources/docs"),
+    (REPO / "docs" / "assembly3d.md", "resources/docs"),
     (REPO / "docs" / "getting-started.md", "resources/docs"),
     # The Rust review core (621E1 §4). Until this entry the exe shipped **no**
     # binary, so `BOARDWISE_RUST_REVIEW=require` in a friend's install could only

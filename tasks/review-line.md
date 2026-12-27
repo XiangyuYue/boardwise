@@ -20,6 +20,7 @@ import review。Finding、severity、mode 与报告措辞仍归 review；B1–B3
 ## 2. 公开入口
 
 - CLI：`review`、`checkup`、`need-datasheet`、`triage`、`triage-batch`、
+  - 跨板 3D 组装干涉独立模块入口（asm3d-01，未改顶层 shared `cli.py`）：`python -m boardwise.assembly3d ...`，详见 `docs/assembly3d.md`。
   `review-evidence`、`review-read`、`review-eval`、`review-mark`、`pcb`（子命令 `gate`，038Y5
   只读闸）、`parts`、`bom`。
 - DSH：现有 review 工具名保持；`review finalize` 的 Session receipt 与 delivery gate 不变。

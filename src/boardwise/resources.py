@@ -74,6 +74,7 @@ _SKILL_REFERENCE_PARTS = (
     ("docs", "draw.md"),
     ("docs", "pits.md"),
     ("docs", "bridge.md"),
+    ("docs", "assembly3d.md"),
     ("docs", "getting-started.md"),
 )
 
