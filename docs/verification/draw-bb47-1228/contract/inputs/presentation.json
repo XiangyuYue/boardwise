@@ -1,0 +1,23 @@
+{
+  "kind": "boardwise-presentation-spec",
+  "specVersion": 1,
+  "modules": [],
+  "mainPaths": [],
+  "feedbackPaths": [],
+  "portRoles": {},
+  "grammarRef": "",
+  "directWiringObligations": [],
+  "labelPolicy": {
+    "local": "wire",
+    "crossModule": "label",
+    "highFanout": "label"
+  },
+  "sidePreferences": {
+    "input": "left",
+    "output": "right",
+    "power": "top",
+    "gnd": "bottom"
+  },
+  "userLocks": [],
+  "textPlacement": "native-attr"
+}

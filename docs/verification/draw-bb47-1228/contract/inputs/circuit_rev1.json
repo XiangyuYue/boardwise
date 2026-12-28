@@ -1,0 +1,742 @@
+{
+  "kind": "boardwise-circuit-spec",
+  "specVersion": 1,
+  "parts": [
+    {
+      "id": "U1",
+      "symbolRef": "SYM_MCU_F334R8",
+      "value": "STM32F334R8T6",
+      "lcsc": "C80577",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "U2",
+      "symbolRef": "SYM_GD_UCC27211",
+      "value": "UCC27211DR",
+      "lcsc": "C2871979",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "U3",
+      "symbolRef": "SYM_GD_UCC27211",
+      "value": "UCC27211DR",
+      "lcsc": "C2871979",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "U4",
+      "symbolRef": "SYM_INA240A1",
+      "value": "INA240A1PWR",
+      "lcsc": "C93965",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "U5",
+      "symbolRef": "SYM_L7812_XBLW",
+      "value": "L7812CV",
+      "lcsc": "C19268190",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "U6",
+      "symbolRef": "SYM_1117_3P",
+      "value": "AMS1117-3.3",
+      "lcsc": "C9900203976",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "Q1",
+      "symbolRef": "SYM_MOS_HY4008B",
+      "value": "HY4008B",
+      "lcsc": "C110332",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "Q2",
+      "symbolRef": "SYM_MOS_HY4008B",
+      "value": "HY4008B",
+      "lcsc": "C110332",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "Q3",
+      "symbolRef": "SYM_MOS_HY4008B",
+      "value": "HY4008B",
+      "lcsc": "C110332",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "Q4",
+      "symbolRef": "SYM_MOS_HY4008B",
+      "value": "HY4008B",
+      "lcsc": "C110332",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "L1",
+      "symbolRef": "SYM_L_22UH",
+      "value": "22uH",
+      "lcsc": "C253618",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "D1",
+      "symbolRef": "SYM_SS110",
+      "value": "SS110",
+      "lcsc": "C488407",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "D2",
+      "symbolRef": "SYM_SS110",
+      "value": "SS110",
+      "lcsc": "C488407",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "X1",
+      "symbolRef": "SYM_XTAL_27M",
+      "value": "27MHz",
+      "lcsc": "C2216",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "J1",
+      "symbolRef": "SYM_KF301_2P",
+      "value": "KF301-2P",
+      "lcsc": "C9900016950",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "J2",
+      "symbolRef": "SYM_KF301_2P",
+      "value": "KF301-2P",
+      "lcsc": "C9900016950",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "J3",
+      "symbolRef": "SYM_HDR4_254",
+      "value": "HDR-2.54-4P",
+      "lcsc": "C9900024214",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "R1",
+      "symbolRef": "SYM_R_10R",
+      "value": "10R",
+      "lcsc": "C22859",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "R2",
+      "symbolRef": "SYM_R_10R",
+      "value": "10R",
+      "lcsc": "C22859",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "R3",
+      "symbolRef": "SYM_R_10R",
+      "value": "10R",
+      "lcsc": "C22859",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "R4",
+      "symbolRef": "SYM_R_10R",
+      "value": "10R",
+      "lcsc": "C22859",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "R5",
+      "symbolRef": "SYM_R_100R",
+      "value": "100R",
+      "lcsc": "C22775",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "R6",
+      "symbolRef": "SYM_R_100K",
+      "value": "100k",
+      "lcsc": "C25803",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "R7",
+      "symbolRef": "SYM_R_6K8",
+      "value": "6.8k",
+      "lcsc": "C23212",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "R8",
+      "symbolRef": "SYM_R_10K",
+      "value": "10k",
+      "lcsc": "C25804",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "R9",
+      "symbolRef": "SYM_R_10K",
+      "value": "10k",
+      "lcsc": "C25804",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "R10",
+      "symbolRef": "SYM_R_10K",
+      "value": "10k",
+      "lcsc": "C25804",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "R11",
+      "symbolRef": "SYM_R_10K",
+      "value": "10k",
+      "lcsc": "C25804",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "R12",
+      "symbolRef": "SYM_R_5MR",
+      "value": "5mR",
+      "lcsc": "C154688",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "C1",
+      "symbolRef": "SYM_C_100U100V",
+      "value": "100uF/100V",
+      "lcsc": "C48970822",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "C2",
+      "symbolRef": "SYM_C_100U100V",
+      "value": "100uF/100V",
+      "lcsc": "C48970822",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "C3",
+      "symbolRef": "SYM_C_100U100V",
+      "value": "100uF/100V",
+      "lcsc": "C48970822",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "C4",
+      "symbolRef": "SYM_C_100U100V",
+      "value": "100uF/100V",
+      "lcsc": "C48970822",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "C5",
+      "symbolRef": "SYM_C0603_100N",
+      "value": "100nF",
+      "lcsc": "C14663",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "C6",
+      "symbolRef": "SYM_C_10U",
+      "value": "10uF",
+      "lcsc": "C19702",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "C7",
+      "symbolRef": "SYM_C_10U",
+      "value": "10uF",
+      "lcsc": "C19702",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "C8",
+      "symbolRef": "SYM_C_1U",
+      "value": "1uF",
+      "lcsc": "C15849",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "C9",
+      "symbolRef": "SYM_C_1U",
+      "value": "1uF",
+      "lcsc": "C15849",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "C10",
+      "symbolRef": "SYM_C0603_100N",
+      "value": "100nF",
+      "lcsc": "C14663",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "C11",
+      "symbolRef": "SYM_C0603_100N",
+      "value": "100nF",
+      "lcsc": "C14663",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "C12",
+      "symbolRef": "SYM_C0603_100N",
+      "value": "100nF",
+      "lcsc": "C14663",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "C13",
+      "symbolRef": "SYM_C0603_100N",
+      "value": "100nF",
+      "lcsc": "C14663",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "C14",
+      "symbolRef": "SYM_C0603_100N",
+      "value": "100nF",
+      "lcsc": "C14663",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "C15",
+      "symbolRef": "SYM_C0603_100N",
+      "value": "100nF",
+      "lcsc": "C14663",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "C16",
+      "symbolRef": "SYM_C_18P",
+      "value": "18pF",
+      "lcsc": "C3902597",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "C17",
+      "symbolRef": "SYM_C_18P",
+      "value": "18pF",
+      "lcsc": "C3902597",
+      "provenance": "engineer_confirmed"
+    },
+    {
+      "id": "C18",
+      "symbolRef": "SYM_C0603_100N",
+      "value": "100nF",
+      "lcsc": "C14663",
+      "provenance": "engineer_confirmed"
+    }
+  ],
+  "nets": [
+    {
+      "id": "VIN",
+      "class": "power",
+      "members": [
+        "J1.1",
+        "Q1.4",
+        "C1.1",
+        "C2.1",
+        "C5.1",
+        "U5.1"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "VOUT",
+      "class": "power",
+      "members": [
+        "J2.1",
+        "R12.2",
+        "R6.1",
+        "U4.3"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "VCC12",
+      "class": "power",
+      "members": [
+        "U5.3",
+        "D1.2",
+        "D2.2",
+        "U2.1",
+        "U3.1",
+        "U6.3",
+        "C6.1"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "3V3",
+      "class": "power",
+      "members": [
+        "U6.2",
+        "U4.5",
+        "U1.19",
+        "U1.32",
+        "U1.48",
+        "U1.64",
+        "U1.13",
+        "U1.1",
+        "J3.1",
+        "R8.1",
+        "R10.1",
+        "C7.1",
+        "C10.1",
+        "C11.1",
+        "C12.1"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "GND",
+      "class": "gnd",
+      "members": [
+        "J1.2",
+        "J2.2",
+        "J3.4",
+        "Q2.3",
+        "Q4.3",
+        "U2.7",
+        "U3.7",
+        "U4.4",
+        "U5.2",
+        "U6.1",
+        "U1.18",
+        "U1.31",
+        "U1.47",
+        "U1.63",
+        "U1.12",
+        "R7.2",
+        "R9.2",
+        "R11.2",
+        "C1.2",
+        "C2.2",
+        "C3.2",
+        "C4.2",
+        "C5.2",
+        "C6.2",
+        "C7.2",
+        "C10.2",
+        "C11.2",
+        "C12.2",
+        "C13.2",
+        "C14.2",
+        "C15.2",
+        "C16.2",
+        "C17.2",
+        "C18.2"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "VBUS_OUT",
+      "class": "power",
+      "members": [
+        "Q3.4",
+        "C3.1",
+        "C4.1",
+        "R12.1",
+        "U4.2"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "VREF_1V65",
+      "class": "signal",
+      "members": [
+        "R8.2",
+        "R9.1",
+        "C13.1",
+        "U4.6",
+        "U4.7"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "SW_A",
+      "class": "signal",
+      "members": [
+        "Q1.3",
+        "Q2.4",
+        "L1.1",
+        "U2.4",
+        "C8.2"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "SW_B",
+      "class": "signal",
+      "members": [
+        "Q3.3",
+        "Q4.4",
+        "L1.2",
+        "U3.4",
+        "C9.2"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "BST_A",
+      "class": "signal",
+      "members": [
+        "U2.2",
+        "D1.1",
+        "C8.1"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "BST_B",
+      "class": "signal",
+      "members": [
+        "U3.2",
+        "D2.1",
+        "C9.1"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "HO_A",
+      "class": "signal",
+      "members": [
+        "U2.3",
+        "R1.1"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "Q1_G",
+      "class": "signal",
+      "members": [
+        "R1.2",
+        "Q1.1"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "LO_A",
+      "class": "signal",
+      "members": [
+        "U2.8",
+        "R2.1"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "Q2_G",
+      "class": "signal",
+      "members": [
+        "R2.2",
+        "Q2.1"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "HO_B",
+      "class": "signal",
+      "members": [
+        "U3.3",
+        "R3.1"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "Q3_G",
+      "class": "signal",
+      "members": [
+        "R3.2",
+        "Q3.1"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "LO_B",
+      "class": "signal",
+      "members": [
+        "U3.8",
+        "R4.1"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "Q4_G",
+      "class": "signal",
+      "members": [
+        "R4.2",
+        "Q4.1"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "PWM_AH",
+      "class": "signal",
+      "members": [
+        "U1.41",
+        "U2.5"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "PWM_AL",
+      "class": "signal",
+      "members": [
+        "U1.42",
+        "U2.6"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "PWM_BH",
+      "class": "signal",
+      "members": [
+        "U1.43",
+        "U3.5"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "PWM_BL",
+      "class": "signal",
+      "members": [
+        "U1.44",
+        "U3.6"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "IOUT_OUT",
+      "class": "signal",
+      "members": [
+        "U4.8",
+        "R5.1"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "ADC_IOUT",
+      "class": "signal",
+      "members": [
+        "R5.2",
+        "C15.1",
+        "U1.20"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "ADC_VOUT",
+      "class": "signal",
+      "members": [
+        "R6.2",
+        "R7.1",
+        "C14.1",
+        "U1.16"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "NRST",
+      "class": "signal",
+      "members": [
+        "U1.7",
+        "R10.2",
+        "C18.1"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "BOOT0",
+      "class": "signal",
+      "members": [
+        "U1.60",
+        "R11.1"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "OSC_IN",
+      "class": "signal",
+      "members": [
+        "U1.5",
+        "X1.1",
+        "C16.1"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "OSC_OUT",
+      "class": "signal",
+      "members": [
+        "U1.6",
+        "X1.2",
+        "C17.1"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "SWDIO",
+      "class": "signal",
+      "members": [
+        "U1.46",
+        "J3.2"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    },
+    {
+      "id": "SWCLK",
+      "class": "signal",
+      "members": [
+        "U1.49",
+        "J3.3"
+      ],
+      "provenance": "engineer_confirmed",
+      "scope": ""
+    }
+  ],
+  "nc": [
+    {
+      "pin": "U4.1",
+      "provenance": "engineer_confirmed"
+    }
+  ],
+  "openInterfaces": [],
+  "operatingConditions": {},
+  "draft": false
+}

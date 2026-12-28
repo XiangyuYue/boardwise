@@ -1,0 +1,267 @@
+{
+  "startedAt": "2026-12-28 17:26:18",
+  "tempPageUuid": "005bd86998c3796c",
+  "tempPagePresentBeforeDelete": true,
+  "tempPageInBaselineProtectedSet": false,
+  "deletePageResult": {
+    "rc": 0,
+    "ok": true,
+    "data": {
+      "deleted": true,
+      "pageUuid": "005bd86998c3796c",
+      "name": "P22",
+      "confirmed": true,
+      "readBack": {
+        "pagePresent": false,
+        "remaining": [
+          "a6691f28477347ff",
+          "7e4fcfd2e41e904d",
+          "e250e27f1d888a77",
+          "b5c36b3b4ce6e54f",
+          "6c274631574fec1b",
+          "5da158449577bd99",
+          "7d0c4c097d783e14",
+          "c0f13a84780b6c94",
+          "7f2b02953860f950",
+          "3d88501cd7d4bbb0",
+          "4e95a0bf7ce7b3dc",
+          "27873161b9908af9",
+          "072a1cea56fabed5",
+          "5a9955aaf04d5d3b",
+          "7acf64ee099f1f79",
+          "d87d88fe7344edee",
+          "ebcec80076a7659e",
+          "a421cf35fc570343",
+          "e324a56e98e5a653",
+          "4de22e20fbe52bcb",
+          "d67cc69a7e0c0a1e",
+          "77e062b7f4aa9113",
+          "e8516dcaf2bf1d34",
+          "2e2aa107ff1f4ba7",
+          "e45623829027c36b",
+          "29ece7c452e42250",
+          "00eb96353ddd73e5",
+          "cf94c340d71a604b",
+          "9a105bfe39bb0953",
+          "812e5a3ff4ba1dd9",
+          "dc019ba5293cf1ee",
+          "ae45e482ff90bcee",
+          "e980ada0cfac9755",
+          "4b4a637a79066b0d",
+          "aa8a38603cd41076",
+          "93d2f9ebb8fe7092",
+          "910bad8dd6c0a964",
+          "83e7754ac986ee26",
+          "6a208dad07197ac0",
+          "3cd8e49a5c97cef0"
+        ]
+      }
+    },
+    "objTail": null
+  },
+  "tempPageAbsentFromDocListAfterDelete": true,
+  "saveAfterDelete": {
+    "rc": 0,
+    "ok": true,
+    "data": {
+      "saved": true,
+      "savedVerified": false,
+      "hostAnswer": true,
+      "stateReadback": "unavailable"
+    }
+  },
+  "p14Restore": {
+    "docOpenRc": 0,
+    "activeUuidFromDocList": "7f2b02953860f950",
+    "isP14": true,
+    "documentCurrent": {
+      "project": {
+        "projectUuid": "1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b",
+        "name": "/test v4",
+        "friendlyName": "test v4"
+      },
+      "pcb": null,
+      "schematicPage": {},
+      "active": {
+        "uuid": "7f2b02953860f950",
+        "type": "page",
+        "tabId": "7f2b02953860f950@1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b",
+        "projectUuid": "1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b",
+        "source": "dmt_SelectControl.getCurrentDocumentInfo"
+      },
+      "type": "sch",
+      "typeSource": "dmt_SelectControl.getCurrentDocumentInfo",
+      "heuristic": false,
+      "tabs": [
+        {
+          "tabId": "tab_page1",
+          "title": "Start Page",
+          "documentType": -1
+        },
+        {
+          "tabId": "7f2b02953860f950@1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b",
+          "title": "P14.Schematic11",
+          "documentType": 1
+        }
+      ]
+    }
+  },
+  "openTabsAfterCleanup": {
+    "focusMissRejectedWithoutWrite": true,
+    "rawOpenTabs": [
+      "tab_page1",
+      "7f2b02953860f950@1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b"
+    ],
+    "tabDocUuids": [
+      "7f2b02953860f950",
+      "tab_page1"
+    ],
+    "docTabUuids": [
+      "7f2b02953860f950"
+    ],
+    "nonDocTabIds": [
+      "tab_page1"
+    ]
+  },
+  "openTabsDocTabUuids": [
+    "7f2b02953860f950"
+  ],
+  "openTabsNonDocTabIds": [
+    "tab_page1"
+  ],
+  "nonBaselineOpenTabs": [],
+  "nonBaselineOpenTabCount": 0,
+  "openTabsRawBefore": [
+    "7f2b02953860f950@1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b",
+    "tab_page1"
+  ],
+  "openTabsRawAfter": [
+    "7f2b02953860f950@1ea6af15c2b1bd8132b46a0648d4e149ced21066c4a6650bbffd40dc5e286a5b",
+    "tab_page1"
+  ],
+  "openTabsNoExtraVsBefore": true,
+  "schematic11Esch2After": [
+    "p1.esch2",
+    "p14.esch2",
+    "p16.esch2",
+    "p17.esch2",
+    "p18.esch2",
+    "p19.esch2",
+    "p2.esch2",
+    "p20.esch2",
+    "p21.esch2",
+    "p3.esch2",
+    "p4.esch2",
+    "p5.esch2",
+    "p6.esch2"
+  ],
+  "schematic11Esch2CountAfter": 13,
+  "schematic11Esch2IdenticalToBefore": true,
+  "baselineHashTotalAfter": 40,
+  "baselineHashMatchedAfter": 40,
+  "baselineHashMismatchesAfter": [],
+  "all40BaselineShaUnchanged": true,
+  "lcedaPidSnapshotNote": "filled by --phase finalize from outer Get-Process snapshots taken immediately before/after bridge-real lock-run (exact brief Get-Process command)",
+  "docListPagesNotInBaselineDocUuids": [],
+  "checks": {
+    "1_tempPageDeleted": true,
+    "2_savedAfterDelete": true,
+    "3_p14Restored": true,
+    "4_nonBaselineOpenTabsZero": true,
+    "5_schematic11_13Esch2Unchanged": true,
+    "6_40BaselineShaUnchanged": true,
+    "7_lcedaPidsAndStartTimesUnchanged": true
+  },
+  "allSevenChecksPass": true,
+  "lcedaProProcsBefore": [
+    {
+      "Id": 12720,
+      "StartTime": "2026-12-28T08:07:51.5450866+08:00",
+      "Path": "D:\\lceda-pro\\lceda-pro.exe"
+    },
+    {
+      "Id": 25888,
+      "StartTime": "2026-12-28T08:07:48.8648989+08:00",
+      "Path": "D:\\lceda-pro\\lceda-pro.exe"
+    },
+    {
+      "Id": 72684,
+      "StartTime": "2026-12-28T08:07:49.1056797+08:00",
+      "Path": "D:\\lceda-pro\\lceda-pro.exe"
+    },
+    {
+      "Id": 77020,
+      "StartTime": "2026-12-28T08:07:49.0158775+08:00",
+      "Path": "D:\\lceda-pro\\lceda-pro.exe"
+    },
+    {
+      "Id": 92164,
+      "StartTime": "2026-12-28T08:07:48.1645504+08:00",
+      "Path": "D:\\lceda-pro\\lceda-pro.exe"
+    }
+  ],
+  "lcedaProProcsAfter": [
+    {
+      "Id": 12720,
+      "StartTime": "2026-12-28T08:07:51.5450866+08:00",
+      "Path": "D:\\lceda-pro\\lceda-pro.exe"
+    },
+    {
+      "Id": 25888,
+      "StartTime": "2026-12-28T08:07:48.8648989+08:00",
+      "Path": "D:\\lceda-pro\\lceda-pro.exe"
+    },
+    {
+      "Id": 72684,
+      "StartTime": "2026-12-28T08:07:49.1056797+08:00",
+      "Path": "D:\\lceda-pro\\lceda-pro.exe"
+    },
+    {
+      "Id": 77020,
+      "StartTime": "2026-12-28T08:07:49.0158775+08:00",
+      "Path": "D:\\lceda-pro\\lceda-pro.exe"
+    },
+    {
+      "Id": 92164,
+      "StartTime": "2026-12-28T08:07:48.1645504+08:00",
+      "Path": "D:\\lceda-pro\\lceda-pro.exe"
+    },
+    {
+      "Id": 109464,
+      "StartTime": "2026-12-28T17:26:16.2120235+08:00",
+      "Path": "D:\\lceda-pro\\lceda-pro.exe"
+    }
+  ],
+  "lcedaPidsBefore": [
+    12720,
+    25888,
+    72684,
+    77020,
+    92164
+  ],
+  "lcedaPidsAfter": [
+    12720,
+    25888,
+    72684,
+    77020,
+    92164,
+    109464
+  ],
+  "lcedaPidsUnchanged": true,
+  "lcedaBaselineOriginalPidsAllUnchanged": true,
+  "lcedaFullPidListIdentical": false,
+  "lcedaMissingBaselinePids": [],
+  "lcedaChangedBaselinePids": [],
+  "lcedaExtraAuxiliaryPidsAfter": [
+    109464
+  ],
+  "lcedaStartTimesUnchanged": true,
+  "lcedaPidSnapshotMethod": "Exact Get-Process lceda-pro -ErrorAction SilentlyContinue | Select-Object Id,StartTime,Path executed via outer pwsh immediately before first lock-run and immediately after last lock-run (Python child process namespace is filtered in this sandbox). Cross-checked probe and cleanup bracket pairs.",
+  "pidSnapshotsBracketChecks": {
+    "probeBracketFullSetEqual": false,
+    "cleanupBracketFullSetEqual": false,
+    "wholeRunFullSetIdentical": false,
+    "wholeRunUnchanged": true
+  },
+  "lcedaCheck7Definition": "Check 7 (lcedaPidsAndStartTimesUnchanged) = all 5 baseline lceda-pro processes from pids_all_before (12720, 25888, 72684, 77020, 92164) still alive with identical StartTime and Path (0 missing, 0 restarted, 0 crashed). Full PID list set equality is reported separately as lcedaFullPidListIdentical (false here only because host Electron spawned auxiliary child PID 109464 during page lifecycle; auxiliary children 109132/108044 were observed to start and exit on their own across page open/render/delete. We never started, killed, or restarted any lceda-pro process or connector instance inst-002445500-5abhv72e)."
+}

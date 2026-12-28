@@ -1,0 +1,4153 @@
+{
+  "profiles": [
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "SYM_1117_3P",
+      "title": "AMS1117-3.3",
+      "body": [
+        -40.5,
+        -15.5,
+        40.5,
+        15.5
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "ADJ/GND",
+          "tip": [
+            -50,
+            5
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "2",
+          "name": "VOUT",
+          "tip": [
+            50,
+            0
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "3",
+          "name": "VIN",
+          "tip": [
+            -50,
+            -10
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        }
+      ],
+      "poses": [
+        {
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "poseSource": "declared",
+      "valueRow": "AMS1117-3.3",
+      "texts": [
+        {
+          "kind": "reference",
+          "x": -40,
+          "y": 15,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -40,
+          "y": -25,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 20,
+          "y": 50,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 20,
+          "y": 42,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -40,
+          "y": 15,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -40,
+          "y": -25,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 20,
+          "y": 50,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 20,
+          "y": 42,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "pinTexts": {
+        "offsets": {},
+        "pins": {}
+      },
+      "source": "Host-measured on V4.1.123 test v4 P22 (3-pin LDO C9900203976) via sch.place_component + sch.component_pins + bboxIds + list_attributes"
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "SYM_C0603_100N",
+      "title": "100nF C0603 host-measured",
+      "body": [
+        -10.5,
+        -8.5,
+        10.5,
+        8.5
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "1",
+          "tip": [
+            -20.0,
+            0.0
+          ],
+          "direction": "left",
+          "directionSource": "pin-record",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10.0
+        },
+        {
+          "number": "2",
+          "name": "2",
+          "tip": [
+            20.0,
+            0.0
+          ],
+          "direction": "right",
+          "directionSource": "pin-record",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10.0
+        }
+      ],
+      "poses": [
+        {
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "poseSource": "declared",
+      "valueRow": "100nF",
+      "texts": [
+        {
+          "kind": "value",
+          "x": -10.0,
+          "y": -15.0,
+          "bbox": null,
+          "rotation": 0.0,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -10.0,
+          "y": 10.0,
+          "bbox": null,
+          "rotation": 0.0,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 15.0,
+          "y": -10.0,
+          "bbox": null,
+          "rotation": 270.0,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 15.0,
+          "y": 0.0,
+          "bbox": null,
+          "rotation": 270.0,
+          "mirror": false
+        }
+      ],
+      "pinTexts": {
+        "offsets": {},
+        "pins": {}
+      },
+      "source": "host-measured probe page P2 b5c36b3b4ce6e54f component_pins+geometry(bboxIds)+list_attributes (base 6e3a013f25f2de27, R=0)",
+      "notes": [
+        "Stage B host-measured on V4.1.123 in test v4; poses restricted to measured poses only"
+      ]
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "SYM_C_100U100V",
+      "title": "100uF_100V",
+      "body": [
+        -10.5,
+        -7.5,
+        10.5,
+        7.5
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "1",
+          "tip": [
+            -20,
+            0
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "2",
+          "name": "2",
+          "tip": [
+            20,
+            0
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        }
+      ],
+      "poses": [
+        {
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "poseSource": "declared",
+      "valueRow": "100uF_100V",
+      "texts": [
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 10,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -15,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 15,
+          "y": 20,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 15,
+          "y": 12,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 10,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -20,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 15,
+          "y": 20,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 15,
+          "y": 12,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "pinTexts": {
+        "offsets": {},
+        "pins": {}
+      },
+      "source": "Host-measured on V4.1.123 test v4 P22 (59865aa447550cb5) via sch.place_component + sch.component_pins + bboxIds + list_attributes; verified with production editor_pose and posed_pin_offsets"
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "SYM_C_10U",
+      "title": "10uF",
+      "body": [
+        -10.5,
+        -8.5,
+        10.5,
+        8.5
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "1",
+          "tip": [
+            -20,
+            0
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "2",
+          "name": "2",
+          "tip": [
+            20,
+            0
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        }
+      ],
+      "poses": [
+        {
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "poseSource": "declared",
+      "valueRow": "10uF",
+      "texts": [
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 10,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -20,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 15,
+          "y": 20,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 15,
+          "y": 12,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 10,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -20,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 15,
+          "y": 20,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 15,
+          "y": 12,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "pinTexts": {
+        "offsets": {},
+        "pins": {}
+      },
+      "source": "Host-measured on V4.1.123 test v4 P22 (59865aa447550cb5) via sch.place_component + sch.component_pins + bboxIds + list_attributes; verified with production editor_pose and posed_pin_offsets"
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "SYM_C_18P",
+      "title": "18pF",
+      "body": [
+        -10.5,
+        -8.5,
+        10.5,
+        8.5
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "1",
+          "tip": [
+            20,
+            0
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "2",
+          "name": "2",
+          "tip": [
+            -20,
+            0
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        }
+      ],
+      "poses": [
+        {
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "poseSource": "declared",
+      "valueRow": "18pF",
+      "texts": [
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 10,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -20,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 15,
+          "y": 20,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 15,
+          "y": 12,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 10,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -20,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 15,
+          "y": 20,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 15,
+          "y": 12,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "pinTexts": {
+        "offsets": {},
+        "pins": {}
+      },
+      "source": "Host-measured on V4.1.123 test v4 P22 (59865aa447550cb5) via sch.place_component + sch.component_pins + bboxIds + list_attributes; verified with production editor_pose and posed_pin_offsets"
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "SYM_C_1U",
+      "title": "1uF",
+      "body": [
+        -10.5,
+        -8.5,
+        10.5,
+        8.5
+      ],
+      "pins": [
+        {
+          "number": "2",
+          "name": "2",
+          "tip": [
+            20,
+            0
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "1",
+          "name": "1",
+          "tip": [
+            -20,
+            0
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        }
+      ],
+      "poses": [
+        {
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "poseSource": "declared",
+      "valueRow": "1uF",
+      "texts": [
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 10,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -20,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 15,
+          "y": 20,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 15,
+          "y": 12,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 10,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -20,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 15,
+          "y": 20,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 15,
+          "y": 12,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "pinTexts": {
+        "offsets": {},
+        "pins": {}
+      },
+      "source": "Host-measured on V4.1.123 test v4 P22 (59865aa447550cb5) via sch.place_component + sch.component_pins + bboxIds + list_attributes; verified with production editor_pose and posed_pin_offsets"
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "SYM_GD_UCC27211",
+      "title": "UCC27211DR",
+      "body": [
+        -30.5,
+        -20.5,
+        20.5,
+        30.5
+      ],
+      "pins": [
+        {
+          "number": "8",
+          "name": "LO",
+          "tip": [
+            30,
+            20
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "7",
+          "name": "VSS",
+          "tip": [
+            30,
+            10
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "6",
+          "name": "LI",
+          "tip": [
+            30,
+            0
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "5",
+          "name": "HI",
+          "tip": [
+            30,
+            -10
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "4",
+          "name": "HS",
+          "tip": [
+            -40,
+            -10
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "3",
+          "name": "HO",
+          "tip": [
+            -40,
+            0
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "2",
+          "name": "HB",
+          "tip": [
+            -40,
+            10
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "1",
+          "name": "VDD",
+          "tip": [
+            -40,
+            20
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        }
+      ],
+      "poses": [
+        {
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "poseSource": "declared",
+      "valueRow": "UCC27211DR",
+      "texts": [
+        {
+          "kind": "reference",
+          "x": -30,
+          "y": 30,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -30,
+          "y": -30,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 25,
+          "y": 30,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 25,
+          "y": 22,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -20,
+          "y": 20,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -20,
+          "y": -40,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 35,
+          "y": 40,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 35,
+          "y": 32,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "pinTexts": {
+        "offsets": {},
+        "pins": {}
+      },
+      "source": "Host-measured on V4.1.123 test v4 P22 (59865aa447550cb5) via sch.place_component + sch.component_pins + bboxIds + list_attributes; verified with production editor_pose and posed_pin_offsets"
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "SYM_HDR4_254",
+      "title": "JVC-2.54MM-4P",
+      "body": [
+        -10.5,
+        -25.5,
+        10.5,
+        25.5
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "1",
+          "tip": [
+            -20,
+            15
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "2",
+          "name": "2",
+          "tip": [
+            -20,
+            5
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "3",
+          "name": "3",
+          "tip": [
+            -20,
+            -5
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "4",
+          "name": "4",
+          "tip": [
+            -20,
+            -15
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        }
+      ],
+      "poses": [
+        {
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "poseSource": "declared",
+      "valueRow": "JVC-2.54MM-4P",
+      "texts": [
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 25,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -35,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 30,
+          "y": 10,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 30,
+          "y": 2,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 25,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -35,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 30,
+          "y": 20,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 30,
+          "y": 12,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "pinTexts": {
+        "offsets": {},
+        "pins": {}
+      },
+      "source": "Host-measured on V4.1.123 test v4 P22 (59865aa447550cb5) via sch.place_component + sch.component_pins + bboxIds + list_attributes; verified with production editor_pose and posed_pin_offsets"
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "SYM_INA240A1",
+      "title": "INA240A1PWR",
+      "body": [
+        -40.5,
+        -27.5,
+        40.5,
+        27.5
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "NC",
+          "tip": [
+            -50,
+            15
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "2",
+          "name": "IN+",
+          "tip": [
+            -50,
+            5
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "3",
+          "name": "IN-",
+          "tip": [
+            -50,
+            -5
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "4",
+          "name": "GND",
+          "tip": [
+            -50,
+            -15
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "5",
+          "name": "VS",
+          "tip": [
+            50,
+            -15
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "6",
+          "name": "REF2",
+          "tip": [
+            50,
+            -5
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "7",
+          "name": "REF1",
+          "tip": [
+            50,
+            5
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "8",
+          "name": "OUT",
+          "tip": [
+            50,
+            15
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        }
+      ],
+      "poses": [
+        {
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "poseSource": "declared",
+      "valueRow": "INA240A1PWR",
+      "texts": [
+        {
+          "kind": "reference",
+          "x": -40,
+          "y": 30,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -40,
+          "y": -35,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 35,
+          "y": 50,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 35,
+          "y": 42,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -40,
+          "y": 30,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -40,
+          "y": -35,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 35,
+          "y": 50,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 35,
+          "y": 42,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "pinTexts": {
+        "offsets": {},
+        "pins": {}
+      },
+      "source": "Host-measured on V4.1.123 test v4 P22 (59865aa447550cb5) via sch.place_component + sch.component_pins + bboxIds + list_attributes; verified with production editor_pose and posed_pin_offsets"
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "SYM_KF301_2P",
+      "title": "KF301-2P",
+      "body": [
+        -10.5,
+        -15.5,
+        10.5,
+        15.5
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "1",
+          "tip": [
+            -20,
+            5
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "2",
+          "name": "2",
+          "tip": [
+            -20,
+            -5
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        }
+      ],
+      "poses": [
+        {
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "poseSource": "declared",
+      "valueRow": "KF301-2P",
+      "texts": [
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 15,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -25,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 20,
+          "y": 10,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 20,
+          "y": 2,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 15,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -25,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 20,
+          "y": 20,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 20,
+          "y": 12,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "pinTexts": {
+        "offsets": {},
+        "pins": {}
+      },
+      "source": "Host-measured on V4.1.123 test v4 P22 (59865aa447550cb5) via sch.place_component + sch.component_pins + bboxIds + list_attributes; verified with production editor_pose and posed_pin_offsets"
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "SYM_L7812_XBLW",
+      "title": "L7812CV",
+      "body": [
+        -25.5,
+        -15.5,
+        35.5,
+        15.5
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "IN",
+          "tip": [
+            -35,
+            0
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "tip": [
+            0,
+            -25
+          ],
+          "direction": "down",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "3",
+          "name": "OUT",
+          "tip": [
+            45,
+            0
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        }
+      ],
+      "poses": [
+        {
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "poseSource": "declared",
+      "valueRow": "L7812CV",
+      "texts": [
+        {
+          "kind": "reference",
+          "x": -25,
+          "y": 15,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -25,
+          "y": -35,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -15,
+          "y": 45,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -15,
+          "y": -45,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -35,
+          "y": -25,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -35,
+          "y": -31.75,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 20,
+          "y": 35,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 20,
+          "y": 28.25,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "pinTexts": {
+        "offsets": {},
+        "pins": {}
+      },
+      "source": "Host-measured on V4.1.123 test v4 P22 via sch.place_component + sch.component_pins + bboxIds + list_attributes; verified with editor_pose and posed_pin_offsets"
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "SYM_L_22UH",
+      "title": "APS10A40M220",
+      "body": [
+        -17.3821,
+        -0.4453,
+        17.1641,
+        4.8329
+      ],
+      "pins": [
+        {
+          "number": "2",
+          "name": "2",
+          "tip": [
+            20,
+            0
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 3
+        },
+        {
+          "number": "1",
+          "name": "1",
+          "tip": [
+            -20,
+            0
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 3
+        }
+      ],
+      "poses": [
+        {
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "poseSource": "declared",
+      "valueRow": "APS10A40M220",
+      "texts": [
+        {
+          "kind": "reference",
+          "x": -15,
+          "y": 5,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -15,
+          "y": -10,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 5,
+          "y": 20,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 5,
+          "y": 12,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -15,
+          "y": 0,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -15,
+          "y": -15,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 10,
+          "y": 20,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 10,
+          "y": 12,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "pinTexts": {
+        "offsets": {},
+        "pins": {}
+      },
+      "source": "Host-measured on V4.1.123 test v4 P22 (59865aa447550cb5) via sch.place_component + sch.component_pins + bboxIds + list_attributes; verified with production editor_pose and posed_pin_offsets"
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "SYM_MCU_F334R8",
+      "title": "STM32F334R8T6",
+      "body": [
+        -145.5,
+        -145.5,
+        145.5,
+        145.5
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "VBAT",
+          "tip": [
+            -155,
+            75
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "2",
+          "name": "PC13",
+          "tip": [
+            -155,
+            65
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "3",
+          "name": "PC14/OSC32_IN",
+          "tip": [
+            -155,
+            55
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "4",
+          "name": "PC15/OSC32_OUT",
+          "tip": [
+            -155,
+            45
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "5",
+          "name": "PF0/OSCIN",
+          "tip": [
+            -155,
+            35
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "6",
+          "name": "PF1/OSCOUT",
+          "tip": [
+            -155,
+            25
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "7",
+          "name": "NRST",
+          "tip": [
+            -155,
+            15
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "8",
+          "name": "PC0",
+          "tip": [
+            -155,
+            5
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "9",
+          "name": "PC1",
+          "tip": [
+            -155,
+            -5
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "10",
+          "name": "PC2",
+          "tip": [
+            -155,
+            -15
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "11",
+          "name": "PC3",
+          "tip": [
+            -155,
+            -25
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "12",
+          "name": "VSSA/VREF-",
+          "tip": [
+            -155,
+            -35
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "13",
+          "name": "VDDA/VREF+",
+          "tip": [
+            -155,
+            -45
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "14",
+          "name": "PA0",
+          "tip": [
+            -155,
+            -55
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "15",
+          "name": "PA1",
+          "tip": [
+            -155,
+            -65
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "16",
+          "name": "PA2",
+          "tip": [
+            -155,
+            -75
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "17",
+          "name": "PA3",
+          "tip": [
+            -75,
+            -155
+          ],
+          "direction": "down",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "18",
+          "name": "VSS",
+          "tip": [
+            -65,
+            -155
+          ],
+          "direction": "down",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "19",
+          "name": "VDD",
+          "tip": [
+            -55,
+            -155
+          ],
+          "direction": "down",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "20",
+          "name": "PA4",
+          "tip": [
+            -45,
+            -155
+          ],
+          "direction": "down",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "21",
+          "name": "PA5",
+          "tip": [
+            -35,
+            -155
+          ],
+          "direction": "down",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "22",
+          "name": "PA6",
+          "tip": [
+            -25,
+            -155
+          ],
+          "direction": "down",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "23",
+          "name": "PA7",
+          "tip": [
+            -15,
+            -155
+          ],
+          "direction": "down",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "24",
+          "name": "PC4",
+          "tip": [
+            -5,
+            -155
+          ],
+          "direction": "down",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "25",
+          "name": "PC5",
+          "tip": [
+            5,
+            -155
+          ],
+          "direction": "down",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "26",
+          "name": "PB0",
+          "tip": [
+            15,
+            -155
+          ],
+          "direction": "down",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "27",
+          "name": "PB1",
+          "tip": [
+            25,
+            -155
+          ],
+          "direction": "down",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "28",
+          "name": "PB2",
+          "tip": [
+            35,
+            -155
+          ],
+          "direction": "down",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "29",
+          "name": "PB10",
+          "tip": [
+            45,
+            -155
+          ],
+          "direction": "down",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "30",
+          "name": "PB11",
+          "tip": [
+            55,
+            -155
+          ],
+          "direction": "down",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "31",
+          "name": "VSS",
+          "tip": [
+            65,
+            -155
+          ],
+          "direction": "down",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "32",
+          "name": "VDD",
+          "tip": [
+            75,
+            -155
+          ],
+          "direction": "down",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "33",
+          "name": "PB12",
+          "tip": [
+            155,
+            -75
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "34",
+          "name": "PB13",
+          "tip": [
+            155,
+            -65
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "35",
+          "name": "PB14",
+          "tip": [
+            155,
+            -55
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "36",
+          "name": "PB15",
+          "tip": [
+            155,
+            -45
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "37",
+          "name": "PC6",
+          "tip": [
+            155,
+            -35
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "38",
+          "name": "PC7",
+          "tip": [
+            155,
+            -25
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "39",
+          "name": "PC8",
+          "tip": [
+            155,
+            -15
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "40",
+          "name": "PC9",
+          "tip": [
+            155,
+            -5
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "41",
+          "name": "PA8",
+          "tip": [
+            155,
+            5
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "42",
+          "name": "PA9",
+          "tip": [
+            155,
+            15
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "43",
+          "name": "PA10",
+          "tip": [
+            155,
+            25
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "44",
+          "name": "PA11",
+          "tip": [
+            155,
+            35
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "45",
+          "name": "PA12",
+          "tip": [
+            155,
+            45
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "46",
+          "name": "PA13",
+          "tip": [
+            155,
+            55
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "47",
+          "name": "VSS",
+          "tip": [
+            155,
+            65
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "48",
+          "name": "VDD",
+          "tip": [
+            155,
+            75
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "49",
+          "name": "PA14",
+          "tip": [
+            75,
+            155
+          ],
+          "direction": "up",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "50",
+          "name": "PA15",
+          "tip": [
+            65,
+            155
+          ],
+          "direction": "up",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "51",
+          "name": "PC10",
+          "tip": [
+            55,
+            155
+          ],
+          "direction": "up",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "52",
+          "name": "PC11",
+          "tip": [
+            45,
+            155
+          ],
+          "direction": "up",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "53",
+          "name": "PC12",
+          "tip": [
+            35,
+            155
+          ],
+          "direction": "up",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "54",
+          "name": "PD2",
+          "tip": [
+            25,
+            155
+          ],
+          "direction": "up",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "55",
+          "name": "PB3",
+          "tip": [
+            15,
+            155
+          ],
+          "direction": "up",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "56",
+          "name": "PB4",
+          "tip": [
+            5,
+            155
+          ],
+          "direction": "up",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "57",
+          "name": "PB5",
+          "tip": [
+            -5,
+            155
+          ],
+          "direction": "up",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "58",
+          "name": "PB6",
+          "tip": [
+            -15,
+            155
+          ],
+          "direction": "up",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "59",
+          "name": "PB7",
+          "tip": [
+            -25,
+            155
+          ],
+          "direction": "up",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "60",
+          "name": "BOOT0",
+          "tip": [
+            -35,
+            155
+          ],
+          "direction": "up",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "61",
+          "name": "PB8",
+          "tip": [
+            -45,
+            155
+          ],
+          "direction": "up",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "62",
+          "name": "PB9",
+          "tip": [
+            -55,
+            155
+          ],
+          "direction": "up",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "63",
+          "name": "VSS",
+          "tip": [
+            -65,
+            155
+          ],
+          "direction": "up",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "64",
+          "name": "VDD",
+          "tip": [
+            -75,
+            155
+          ],
+          "direction": "up",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        }
+      ],
+      "poses": [
+        {
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "poseSource": "declared",
+      "valueRow": "STM32F334R8T6",
+      "texts": [
+        {
+          "kind": "reference",
+          "x": -145,
+          "y": 155,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -145,
+          "y": -165,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -145,
+          "y": 155,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -145,
+          "y": -165,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -145,
+          "y": 155,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -145,
+          "y": -165,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -145,
+          "y": 155,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -145,
+          "y": -165,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "pinTexts": {
+        "offsets": {},
+        "pins": {}
+      },
+      "source": "Host-measured on V4.1.123 test v4 P22 (59865aa447550cb5) via sch.place_component + sch.component_pins + bboxIds + list_attributes; verified with production editor_pose and posed_pin_offsets"
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "SYM_MOS_HY4008B",
+      "title": "HY4008B",
+      "body": [
+        -10.5,
+        -10.5,
+        23.5,
+        10.5
+      ],
+      "pins": [
+        {
+          "number": "4",
+          "name": "D",
+          "tip": [
+            10,
+            20
+          ],
+          "direction": "up",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "1",
+          "name": "G",
+          "tip": [
+            -20,
+            0
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "3",
+          "name": "S",
+          "tip": [
+            10,
+            -20
+          ],
+          "direction": "down",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        }
+      ],
+      "poses": [
+        {
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "poseSource": "declared",
+      "valueRow": "HY4008B",
+      "texts": [
+        {
+          "kind": "reference",
+          "x": 30,
+          "y": 20,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 30,
+          "y": 12,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 25,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -30,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -25,
+          "y": 20,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -25,
+          "y": -30,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": -35,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -43,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "pinTexts": {
+        "offsets": {},
+        "pins": {}
+      },
+      "source": "Host-measured on V4.1.123 test v4 P22 (59865aa447550cb5) via sch.place_component + sch.component_pins + bboxIds + list_attributes; verified with production editor_pose and posed_pin_offsets"
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "SYM_R_100K",
+      "title": "100k",
+      "body": [
+        -10.5,
+        -4.5,
+        10.5,
+        4.5
+      ],
+      "pins": [
+        {
+          "number": "2",
+          "name": "2",
+          "tip": [
+            20,
+            0
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "1",
+          "name": "1",
+          "tip": [
+            -20,
+            0
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        }
+      ],
+      "poses": [
+        {
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "poseSource": "declared",
+      "valueRow": "100k",
+      "texts": [
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 5,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -15,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 10,
+          "y": 20,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 10,
+          "y": 13.25,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 5,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -15,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 10,
+          "y": 20,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 10,
+          "y": 13.25,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "pinTexts": {
+        "offsets": {},
+        "pins": {}
+      },
+      "source": "Host-measured on V4.1.123 test v4 P22 (59865aa447550cb5) via sch.place_component + sch.component_pins + bboxIds + list_attributes; verified with production editor_pose and posed_pin_offsets"
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "SYM_R_100R",
+      "title": "100R",
+      "body": [
+        -10.5,
+        -4.5,
+        10.5,
+        4.5
+      ],
+      "pins": [
+        {
+          "number": "2",
+          "name": "2",
+          "tip": [
+            20,
+            0
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "1",
+          "name": "1",
+          "tip": [
+            -20,
+            0
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        }
+      ],
+      "poses": [
+        {
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "poseSource": "declared",
+      "valueRow": "100R",
+      "texts": [
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 5,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -15,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 10,
+          "y": 20,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 10,
+          "y": 12,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 5,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -15,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 10,
+          "y": 20,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 10,
+          "y": 12,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "pinTexts": {
+        "offsets": {},
+        "pins": {}
+      },
+      "source": "Host-measured on V4.1.123 test v4 P22 (59865aa447550cb5) via sch.place_component + sch.component_pins + bboxIds + list_attributes; verified with production editor_pose and posed_pin_offsets"
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "SYM_R_10K",
+      "title": "10k",
+      "body": [
+        -10.5,
+        -4.5,
+        10.5,
+        4.5
+      ],
+      "pins": [
+        {
+          "number": "2",
+          "name": "2",
+          "tip": [
+            20,
+            0
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "1",
+          "name": "1",
+          "tip": [
+            -20,
+            0
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        }
+      ],
+      "poses": [
+        {
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "poseSource": "declared",
+      "valueRow": "10k",
+      "texts": [
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 5,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -15,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 10,
+          "y": 20,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 10,
+          "y": 12,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 5,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -15,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 10,
+          "y": 20,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 10,
+          "y": 12,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "pinTexts": {
+        "offsets": {},
+        "pins": {}
+      },
+      "source": "Host-measured on V4.1.123 test v4 P22 (59865aa447550cb5) via sch.place_component + sch.component_pins + bboxIds + list_attributes; verified with production editor_pose and posed_pin_offsets"
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "SYM_R_10R",
+      "title": "10R",
+      "body": [
+        -10.5,
+        -4.5,
+        10.5,
+        4.5
+      ],
+      "pins": [
+        {
+          "number": "2",
+          "name": "2",
+          "tip": [
+            20,
+            0
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "1",
+          "name": "1",
+          "tip": [
+            -20,
+            0
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        }
+      ],
+      "poses": [
+        {
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "poseSource": "declared",
+      "valueRow": "10R",
+      "texts": [
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 5,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -15,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 10,
+          "y": 20,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 10,
+          "y": 12,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 5,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -15,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 10,
+          "y": 20,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 10,
+          "y": 12,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "pinTexts": {
+        "offsets": {},
+        "pins": {}
+      },
+      "source": "Host-measured on V4.1.123 test v4 P22 (59865aa447550cb5) via sch.place_component + sch.component_pins + bboxIds + list_attributes; verified with production editor_pose and posed_pin_offsets"
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "SYM_R_5MR",
+      "title": "5mR",
+      "body": [
+        -10.5,
+        -4.5,
+        10.5,
+        4.5
+      ],
+      "pins": [
+        {
+          "number": "2",
+          "name": "2",
+          "tip": [
+            20,
+            0
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "1",
+          "name": "1",
+          "tip": [
+            -20,
+            0
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        }
+      ],
+      "poses": [
+        {
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "poseSource": "declared",
+      "valueRow": "5mR",
+      "texts": [
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 5,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -15,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 10,
+          "y": 20,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 10,
+          "y": 12,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 5,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -15,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 10,
+          "y": 20,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 10,
+          "y": 12,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "pinTexts": {
+        "offsets": {},
+        "pins": {}
+      },
+      "source": "Host-measured on V4.1.123 test v4 P22 (59865aa447550cb5) via sch.place_component + sch.component_pins + bboxIds + list_attributes; verified with production editor_pose and posed_pin_offsets"
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "SYM_R_6K8",
+      "title": "6.8k",
+      "body": [
+        -10.5,
+        -4.5,
+        10.5,
+        4.5
+      ],
+      "pins": [
+        {
+          "number": "2",
+          "name": "2",
+          "tip": [
+            20,
+            0
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "1",
+          "name": "1",
+          "tip": [
+            -20,
+            0
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        }
+      ],
+      "poses": [
+        {
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "poseSource": "declared",
+      "valueRow": "6.8k",
+      "texts": [
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 5,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -15,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 10,
+          "y": 20,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 10,
+          "y": 12,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 5,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -15,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 10,
+          "y": 20,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 10,
+          "y": 12,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "pinTexts": {
+        "offsets": {},
+        "pins": {}
+      },
+      "source": "Host-measured on V4.1.123 test v4 P22 (59865aa447550cb5) via sch.place_component + sch.component_pins + bboxIds + list_attributes; verified with production editor_pose and posed_pin_offsets"
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "SYM_SS110",
+      "title": "SS110",
+      "body": [
+        -8.5,
+        -8.5,
+        5.5,
+        7.5
+      ],
+      "pins": [
+        {
+          "number": "2",
+          "name": "A",
+          "tip": [
+            20,
+            0
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 15
+        },
+        {
+          "number": "1",
+          "name": "C",
+          "tip": [
+            -20,
+            0
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 15
+        }
+      ],
+      "poses": [
+        {
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "poseSource": "declared",
+      "valueRow": "SS110",
+      "texts": [
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 10,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -20,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 15,
+          "y": 20,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 15,
+          "y": 12,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -5,
+          "y": 10,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -5,
+          "y": -15,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 15,
+          "y": 20,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 15,
+          "y": 12,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "pinTexts": {
+        "offsets": {},
+        "pins": {}
+      },
+      "source": "Host-measured on V4.1.123 test v4 P22 (59865aa447550cb5) via sch.place_component + sch.component_pins + bboxIds + list_attributes; verified with production editor_pose and posed_pin_offsets"
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "SYM_XTAL_27M",
+      "title": "X49SD27MSD2SC",
+      "body": [
+        -10.5,
+        -7.5,
+        10.5,
+        7.5
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "OSC1",
+          "tip": [
+            20,
+            0
+          ],
+          "direction": "right",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        },
+        {
+          "number": "2",
+          "name": "OSC2",
+          "tip": [
+            -20,
+            0
+          ],
+          "direction": "left",
+          "directionSource": "body-box",
+          "electricalRole": "",
+          "roleSource": "",
+          "pinType": "",
+          "length": 10
+        }
+      ],
+      "poses": [
+        {
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "poseSource": "declared",
+      "valueRow": "X49SD27MSD2SC",
+      "texts": [
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 10,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -15,
+          "bbox": null,
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 15,
+          "y": 20,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 15,
+          "y": 12,
+          "bbox": null,
+          "rotation": 90,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": -10,
+          "y": 10,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": -10,
+          "y": -15,
+          "bbox": null,
+          "rotation": 180,
+          "mirror": false
+        },
+        {
+          "kind": "reference",
+          "x": 15,
+          "y": 20,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        },
+        {
+          "kind": "value",
+          "x": 15,
+          "y": 12,
+          "bbox": null,
+          "rotation": 270,
+          "mirror": false
+        }
+      ],
+      "pinTexts": {
+        "offsets": {},
+        "pins": {}
+      },
+      "source": "Host-measured on V4.1.123 test v4 P22 (59865aa447550cb5) via sch.place_component + sch.component_pins + bboxIds + list_attributes; verified with production editor_pose and posed_pin_offsets"
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "PWR-VIN_PORT",
+      "title": "Power flag VIN_PORT",
+      "body": [
+        -5.5,
+        0,
+        5.5,
+        10.5
+      ],
+      "pins": [],
+      "source": "Live sch.place_power(kind=Power,net=VBUS) on V4.1.123 P2",
+      "notes": [
+        "Stage B measured"
+      ]
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "PWR-VIN",
+      "title": "Power flag VIN",
+      "body": [
+        -5.5,
+        0,
+        5.5,
+        10.5
+      ],
+      "pins": [],
+      "source": "Live sch.place_power(kind=Power,net=VBUS) on V4.1.123 P2",
+      "notes": [
+        "Stage B measured"
+      ]
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "PWR-VBUS_OUT",
+      "title": "Power flag VBUS_OUT",
+      "body": [
+        -5.5,
+        0,
+        5.5,
+        10.5
+      ],
+      "pins": [],
+      "source": "Live sch.place_power(kind=Power,net=VBUS) on V4.1.123 P2",
+      "notes": [
+        "Stage B measured"
+      ]
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "PWR-VOUT",
+      "title": "Power flag VOUT",
+      "body": [
+        -5.5,
+        0,
+        5.5,
+        10.5
+      ],
+      "pins": [],
+      "source": "Live sch.place_power(kind=Power,net=VBUS) on V4.1.123 P2",
+      "notes": [
+        "Stage B measured"
+      ]
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "PWR-VCC12",
+      "title": "Power flag VCC12",
+      "body": [
+        -5.5,
+        0,
+        5.5,
+        10.5
+      ],
+      "pins": [],
+      "source": "Live sch.place_power(kind=Power,net=VBUS) on V4.1.123 P2",
+      "notes": [
+        "Stage B measured"
+      ]
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "PWR-3V3",
+      "title": "Power flag 3V3",
+      "body": [
+        -5.5,
+        0,
+        5.5,
+        10.5
+      ],
+      "pins": [],
+      "source": "Live sch.place_power(kind=Power,net=VBUS) on V4.1.123 P2",
+      "notes": [
+        "Stage B measured"
+      ]
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "PWR-VREF_1V65",
+      "title": "Power flag VREF_1V65",
+      "body": [
+        -5.5,
+        0,
+        5.5,
+        10.5
+      ],
+      "pins": [],
+      "source": "Live sch.place_power(kind=Power,net=VBUS) on V4.1.123 P2",
+      "notes": [
+        "Stage B measured"
+      ]
+    },
+    {
+      "kind": "boardwise-symbol-profile",
+      "profileVersion": 1,
+      "symbolRef": "PWR-GND",
+      "title": "Ground-GND host power flag measured on P1",
+      "body": [
+        -5.5,
+        0.0,
+        5.5,
+        10.5
+      ],
+      "pins": [],
+      "poses": [
+        {
+          "rotation": 0,
+          "mirror": false
+        },
+        {
+          "rotation": 180,
+          "mirror": false
+        }
+      ],
+      "poseSource": "declared",
+      "valueRow": "",
+      "texts": [],
+      "pinTexts": {
+        "offsets": {},
+        "pins": {}
+      },
+      "source": "measured on P1 e250e27f1d888a77 via sch.place_power(kind=Ground,net=GND) id 5a12cb1178a32ef8 bbox {'minX': 239.5, 'minY': 340.5, 'maxX': 260.5, 'maxY': 350.5} pin1 at origin; deleted by id, clean census verified",
+      "notes": [
+        "pinless flag convention: origin is connection point (pin 1 at origin per component_pins), body anchored at origin y=0",
+        "canonical positive-y body reflected per loader contract from raw negative-y body [-10.5, -19.5, 10.5, 0.0]; raw native glyph bbox [-5.5,-10.5,5.5,-4.5] preserved in source"
+      ]
+    }
+  ]
+}
