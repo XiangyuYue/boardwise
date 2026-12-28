@@ -594,3 +594,71 @@ def test_draw_apply_end_to_end_moves_flag_name_horizontally(monkeypatch, tmp_pat
     assert writes[0]["primitiveId"] == f"a-flg-{fidx}"
     assert writes[0]["rotation"] == 0 and writes[0]["alignMode"] == 3
     assert writes[0]["x"] == move.x and writes[0]["y"] == move.y
+
+
+def test_agent_direct_label_moves_have_rotation_zero_and_merged_wire_parent_fallback():
+    plan = _direct_plan()
+    wire_moves = [m for m in plan.change.attribute_moves if m.owner_kind == "wire" and m.role == "net"]
+    assert wire_moves and all(m.to_fields().get("rotation") == 0 for m in wire_moves)
+
+    from boardwise.core.changeplan import PlanDrawWire
+    w0 = PlanDrawWire(net="SIGA", points=((0.0, 0.0), (50.0, 0.0)), purpose="net-label")
+    w1 = PlanDrawWire(net="SIGA", points=((200.0, 0.0), (250.0, 0.0)), purpose="net-label")
+    m0 = PlanAttributeMove(owner_kind="wire", wire_index=0, role="net", x=30.0, y=5.0, rotation=0, align_mode=3)
+    m1 = PlanAttributeMove(owner_kind="wire", wire_index=1, role="net", x=230.0, y=5.0, rotation=0, align_mode=3)
+    rows = {
+        "attr-A": {"primitiveId": "attr-A", "parentPrimitiveId": "merged-wA", "key": "Name",
+                   "value": "SIGA", "x": 10.0, "y": 0.0, "rotation": 90, "alignMode": 1},
+        "attr-B": {"primitiveId": "attr-B", "parentPrimitiveId": "merged-wB", "key": "Name",
+                   "value": "SIGA", "x": 210.0, "y": 0.0, "rotation": 90, "alignMode": 1},
+    }
+    geo_wires = [
+        {"primitiveId": "merged-wA", "state": {"Line": [[0.0, 0.0], [100.0, 0.0]]}},
+        {"primitiveId": "merged-wB", "state": {"Line": [[180.0, 0.0], [260.0, 0.0]]}},
+    ]
+    calls = []
+
+    async def fake_call(action, params=None, reason="", **kwargs):
+        params = dict(params or {})
+        calls.append((action, params))
+        if action == "sch.list_attributes":
+            parent = params.get("parentPrimitiveId")
+            out = [dict(r) for r in rows.values() if not parent or r.get("parentPrimitiveId") == parent]
+            return {"pageUuid": params.get("pageUuid"), "attributes": out, "readErrors": []}
+        if action == "sch.geometry":
+            return {"components": [], "wires": geo_wires, "netlabels": []}
+        if action == "sch.move_attribute":
+            row = rows[params["primitiveId"]]
+            assert row["parentPrimitiveId"] == params["parentPrimitiveId"]
+            for k in ("x", "y", "rotation", "alignMode"):
+                if k in params:
+                    row[k] = params[k]
+            after = {k: row.get(k) for k in ("x", "y", "rotation", "alignMode")}
+            return {"applied": True, "after": after, "mismatched": []}
+        raise AssertionError(action)
+
+    report = {"moves": []}
+    notes = []
+    probs = _run_moves(cli._draw_attribute_moves(
+        fake_call, "page-x", [m0, m1], [], [w0, w1], {}, [None, None], report, notes,
+    ))
+    assert probs == [], probs
+    assert rows["attr-A"]["rotation"] == 0 and rows["attr-A"]["x"] == 30.0
+    assert rows["attr-B"]["rotation"] == 0 and rows["attr-B"]["x"] == 230.0
+    mv = [p for a, p in calls if a == "sch.move_attribute"]
+    assert [p["primitiveId"] for p in mv] == ["attr-A", "attr-B"]
+    assert [p["parentPrimitiveId"] for p in mv] == ["merged-wA", "merged-wB"]
+    assert all(p["rotation"] == 0 for p in mv)
+
+    # Ambiguity guard: two candidate label rows overlapping the same carrier -> refuse, never pick first.
+    rows2 = dict(rows)
+    rows2["attr-A2"] = dict(rows["attr-A"], primitiveId="attr-A2")
+    rows.clear()
+    rows.update({k: dict(v, rotation=90, x=10.0) for k, v in rows2.items()})
+    calls.clear()
+    report2 = {"moves": []}
+    probs2 = _run_moves(cli._draw_attribute_moves(
+        fake_call, "page-x", [m0], [], [w0], {}, [None], report2, [],
+    ))
+    assert probs2
+    assert not [1 for a, _ in calls if a == "sch.move_attribute"]
