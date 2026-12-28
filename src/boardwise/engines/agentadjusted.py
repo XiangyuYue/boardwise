@@ -2562,6 +2562,7 @@ def _al_validate_proposal(proposal, circuit, presentation):
     circuit_nets = {net.id: net for net in circuit.nets}
     policies: dict[str, str] = {}
     local_groups: dict[str, list[list[str]]] = {}
+    local_exit_pins: dict[str, list[str | None]] = {}
     for net_id in sorted(raw_policies):
         value = raw_policies[net_id]
         if net_id not in circuit_nets:
@@ -2600,6 +2601,23 @@ def _al_validate_proposal(proposal, circuit, presentation):
                 )
             policies[str(net_id)] = "local-label"
             local_groups[str(net_id)] = groups
+            if "exitPins" in value:
+                raw_exit = value["exitPins"]
+                if not isinstance(raw_exit, (list, tuple)) or len(raw_exit) != len(groups):
+                    raise AgentAdjustedLayoutError(
+                        f"netPolicies[{net_id!r}] exitPins must be a list of {len(groups)} entries (one per group), got {raw_exit!r}"
+                    )
+                exits: list[str | None] = []
+                for g_idx, item in enumerate(raw_exit):
+                    if item is None:
+                        exits.append(None)
+                        continue
+                    if not isinstance(item, str) or item not in groups[g_idx]:
+                        raise AgentAdjustedLayoutError(
+                            f"netPolicies[{net_id!r}] exitPins[{g_idx}] {item!r} is not a pin key in group {g_idx} {groups[g_idx]}"
+                        )
+                    exits.append(item)
+                local_exit_pins[str(net_id)] = exits
             continue
         if value not in ("copper", "label"):
             raise AgentAdjustedLayoutError(f"netPolicies[{net_id!r}] must be copper or label, got {value!r}")
@@ -2608,7 +2626,7 @@ def _al_validate_proposal(proposal, circuit, presentation):
                 f"net {net_id!r} is a power/ground rail and may only use flags (S-16), not label"
             )
         policies[str(net_id)] = str(value)
-    return by_id, str(rail_mode), radius, policies, local_groups
+    return by_id, str(rail_mode), radius, policies, local_groups, local_exit_pins
 
 
 def _al_pt_eq(a, b) -> bool:
@@ -3828,6 +3846,39 @@ def _al_connect_options(ctx, net_id, key, start_opts, target_opts, join_scope, m
                     mark = len(ctx.segments)
                     rank_before = _al_copper_cycle_rank(ctx, net_id)
                     ok_all, cerrs = _al_commit_segments_tx(ctx, net_id, polys)
+                    tail_guard = getattr(ctx, "_ll_tail_guard", None)
+                    if ok_all and tail_guard:
+                        new_polys = [s.points for s in ctx.segments[mark:] if s.net == net_id]
+                        tail_boxes: list = []
+                        tail_hit = False
+                        for t_pts, g_mid, g_end in tail_guard:
+                            if len(t_pts) < 2:
+                                continue
+                            for pts in new_polys:
+                                if not (
+                                    _al_on_polyline(g_end, pts)
+                                    or any(not _al_pt_eq(p, g_mid) and _al_on_polyline(p, t_pts) for p in pts)
+                                ):
+                                    continue
+                                tail_hit = True
+                                for a, b in zip(pts, pts[1:]):
+                                    seg_hits_tail = (
+                                        _al_seg_intersect(a, b, t_pts[0], t_pts[-1])
+                                        or _al_on_polyline(g_end, [a, b])
+                                        or any(
+                                            _al_pt_eq(p, g_end) or (not _al_pt_eq(p, g_mid) and _al_on_polyline(p, t_pts))
+                                            for p in (a, b)
+                                        )
+                                    )
+                                    if seg_hits_tail:
+                                        w = (min(a[0], b[0]) - 2.5, min(a[1], b[1]) - 2.5, max(a[0], b[0]) + 2.5, max(a[1], b[1]) + 2.5)
+                                        if w not in tail_boxes and w not in extra_boxes:
+                                            tail_boxes.append(w)
+                        if tail_hit:
+                            del ctx.segments[mark:]
+                            extra_boxes.extend(tail_boxes)
+                            last_err = [f"tail-protection net {net_id} pin {key} touched protected label tail"]
+                            continue
                     if ok_all and _al_copper_cycle_rank(ctx, net_id) > rank_before:
                         del ctx.segments[mark:]
                         last_err = [f"cycle-loop-rejected net {net_id} pin {key} route {s_pt}->{t_pt}"]
@@ -4485,15 +4536,21 @@ def _al_place_labels_for_net(ctx, net_id, text_mode, round_idx, pin_keys=None):
     return True, []
 
 
-def _al_place_local_label_group_stubs(ctx, net_id, groups, text_mode):
+def _al_place_local_label_group_stubs(ctx, net_id, groups, text_mode, exit_pins=None):
     """Place one exit label stub per local-label group as [front stem 20u, tail carrier] segments."""
     used_boxes = [tuple(l.bbox) for l in ctx.labels if l.net == net_id]
     w_text = float(textmetrics.render_width(net_id))
     jobs = []
     for g_idx, gkeys in enumerate(groups):
-        exit_order = sorted(gkeys, key=lambda k: (ctx.all_pin_tips[k][0], ctx.all_pin_tips[k][1], k))
+        if exit_pins is not None and g_idx < len(exit_pins) and exit_pins[g_idx]:
+            exit_order = [exit_pins[g_idx]]
+        else:
+            exit_order = sorted(gkeys, key=lambda k: (ctx.all_pin_tips[k][0], ctx.all_pin_tips[k][1], k))
         placed = False
         last_problems = []
+        n_outside = 0
+        n_gap = 0
+        n_ray = 0
         for exit_key in exit_order:
             tip = ctx.all_pin_tips[exit_key]
             ux, uy = _al_pin_out(ctx, exit_key)
@@ -4530,10 +4587,13 @@ def _al_place_local_label_group_stubs(ctx, net_id, groups, text_mode):
                         box = (bx0, by, bx0 + w_text, by + 10.0)
                     box = tuple(float(v) for v in box)
                     if _al_outside(box, ctx.page_box):
+                        n_outside += 1
                         continue
                     if any(_al_box_gap(box, ub) < 25.0 - _AL_TOL for ub in used_boxes):
+                        n_gap += 1
                         continue
                     if not _al_stubs_clear_of_same_net(ctx, net_id, exit_key, [front_poly, tail_poly]):
+                        n_ray += 1
                         continue
                     label = _AlLayoutLabel(
                         net=net_id, text=net_id, bbox=box, x=float(end[0]), y=float(end[1]),
@@ -4564,9 +4624,14 @@ def _al_place_local_label_group_stubs(ctx, net_id, groups, text_mode):
             if placed:
                 break
         if not placed:
+            if last_problems:
+                return None, [
+                    f"local-label net {net_id} group {g_idx} {list(gkeys)} could not place exit label stub: "
+                    + "; ".join(last_problems[:3])
+                ]
             return None, [
-                f"local-label net {net_id} group {g_idx} {list(gkeys)} could not place exit label stub: "
-                + "; ".join(last_problems[:3])
+                f"local-label net {net_id} group {g_idx} {list(gkeys)} could not place exit label stub "
+                f"(precheck rejects: outside={n_outside}, boxGap<25={n_gap}, sameNetRay={n_ray}; exit={exit_order[0]})"
             ]
     return jobs, []
 
@@ -4616,6 +4681,10 @@ def _al_local_label_job_ok(ctx, net_id, job):
 
 
 def _al_route_local_label_groups(ctx, net_id, jobs):
+    ctx._ll_tail_guard = [
+        (tuple(ctx.segments[j["tail_index"]].points), j["mid"], j["end"])
+        for j in jobs
+    ]
     try:
         for job in jobs:
             front_scope = set(job["front_indices"])
@@ -4644,6 +4713,8 @@ def _al_route_local_label_groups(ctx, net_id, jobs):
     finally:
         if hasattr(ctx, "_group_seg_start"):
             delattr(ctx, "_group_seg_start")
+        if hasattr(ctx, "_ll_tail_guard"):
+            delattr(ctx, "_ll_tail_guard")
     return True, []
 
 
@@ -5285,7 +5356,7 @@ def _plan_agent_adjusted_layout_once(
     Raises AgentAdjustedLayoutError for invalid proposal JSON/schema; geometry,
     routing and gate refusals return ok=False with a stable refusal_reason.
     """
-    by_id, rail_mode, cluster_radius, policies, local_groups = _al_validate_proposal(proposal, circuit, presentation)
+    by_id, rail_mode, cluster_radius, policies, local_groups, local_exit_pins = _al_validate_proposal(proposal, circuit, presentation)
     pb = tuple(float(v) for v in page_box) if page_box is not None else None
     keeps = tuple(tuple(float(v) for v in k) for k in keepouts)
     deadline = _al_time.monotonic() + _AL_TIME_BUDGET
@@ -5372,7 +5443,7 @@ def _plan_agent_adjusted_layout_once(
                     )
                     break
                 lmark_all, smark_all = len(ctx.labels), len(ctx.segments)
-                jobs, p_ll = _al_place_local_label_group_stubs(ctx, net_id, local_groups[net_id], text_mode)
+                jobs, p_ll = _al_place_local_label_group_stubs(ctx, net_id, local_groups[net_id], text_mode, exit_pins=local_exit_pins.get(net_id))
                 if p_ll:
                     del ctx.labels[lmark_all:]
                     del ctx.segments[smark_all:]

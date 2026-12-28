@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -209,7 +210,7 @@ def test_local_label_policy_validation():
         }
 
     good = {"policy": "local-label", "groups": [["R1.2", "R2.2"], ["R3.2", "R4.2"]]}
-    by_id, _rm, _r, pol, groups = aa._al_validate_proposal(prop_with(good), cs, ps)
+    by_id, _rm, _r, pol, groups, _exp = aa._al_validate_proposal(prop_with(good), cs, ps)
     assert pol["OSC"] == "local-label"
     assert groups["OSC"] == [["R1.2", "R2.2"], ["R3.2", "R4.2"]]
 
@@ -381,3 +382,212 @@ def test_part_conflicts_pin_lines_and_foreign_pin_line_tip():
     cand_overlap["pin_lines"] = [((178.0, 110.0), (192.0, 110.0))]
     ctx.expected_net_of["R2.1"] = "NET_B"
     assert any("overlaps pin line" in r for r in aa._al_part_conflicts(ctx, cand_overlap))
+
+
+def _osc_stub_ctx(cs, book):
+    ctx = aa._AlContext(cs, PresentationSpec(), book, (0.0, 0.0, 1000.0, 600.0), [], None)
+    poses = {'R1': (200.0, 200.0), 'R2': (200.0, 280.0), 'R3': (620.0, 200.0), 'R4': (620.0, 280.0)}
+    for p in cs.parts:
+        x, y = poses[p.id]
+        g = aa._al_part_geom(book[p.symbol_ref], x, y, 0, False, p.id, p.value, True)
+        ctx.part_geoms.append(g)
+        ctx.register_part_pins(g)
+    for net in cs.nets:
+        for k in net.members:
+            ctx.expected_net_of[k] = net.id
+    return ctx
+
+
+def test_local_label_exit_pins_validation_and_explicit_exit_selection(monkeypatch):
+    cs, ps, book = _osc_circuit(), PresentationSpec(), _profiles()
+    base_parts = [
+        {'partId': 'R1', 'x': 200, 'y': 200}, {'partId': 'R2', 'x': 200, 'y': 280},
+        {'partId': 'R3', 'x': 620, 'y': 200}, {'partId': 'R4', 'x': 620, 'y': 280},
+    ]
+    groups = [['R1.2', 'R2.2'], ['R3.2', 'R4.2']]
+
+    def prop_with_ll(ll_policy):
+        return {
+            'schema': AGENT_LAYOUT_SCHEMA, 'railMode': 'pin-flags',
+            'parts': base_parts, 'netPolicies': {'OSC': ll_policy},
+        }
+
+    good = {'policy': 'local-label', 'groups': groups, 'exitPins': ['R2.2', None]}
+    vals = aa._al_validate_proposal(prop_with_ll(good), cs, ps)
+    assert len(vals) == 6
+    assert vals[4]['OSC'] == groups and vals[5]['OSC'] == ['R2.2', None]
+    vals_tuple = aa._al_validate_proposal(
+        prop_with_ll({'policy': 'local-label', 'groups': groups, 'exitPins': ('R1.2', 'R4.2')}), cs, ps
+    )
+    assert vals_tuple[5]['OSC'] == ['R1.2', 'R4.2']
+    vals_default = aa._al_validate_proposal(prop_with_ll({'policy': 'local-label', 'groups': groups}), cs, ps)
+    assert vals_default[5].get('OSC') is None
+
+    bad_exit_pins = [
+        ['R1.2'],                        # shorter than groups
+        ['R1.2', 'R3.2', 'R4.2'],        # longer than groups
+        ['R3.2', None],                  # pin belongs to group 1, not group 0
+        ['R1.2', 'R1.2'],                # group 1 pin not in group 1
+        'R1.2',                          # str instead of list/tuple
+        {'0': 'R1.2', '1': None},        # dict instead of list/tuple
+        [123, None],                     # non-str non-None entry
+    ]
+    for ep in bad_exit_pins:
+        with pytest.raises(AgentAdjustedLayoutError):
+            aa._al_validate_proposal(
+                prop_with_ll({'policy': 'local-label', 'groups': groups, 'exitPins': ep}), cs, ps
+            )
+
+    # Default (omitted / None / all-None) keeps legacy x,y-sorted exit selection byte-for-byte.
+    j0, p0 = aa._al_place_local_label_group_stubs(_osc_stub_ctx(cs, book), 'OSC', groups, '')
+    assert p0 == [] and [j['exit_key'] for j in j0] == ['R1.2', 'R3.2']
+    j1, p1 = aa._al_place_local_label_group_stubs(_osc_stub_ctx(cs, book), 'OSC', groups, '', exit_pins=None)
+    j2, p2 = aa._al_place_local_label_group_stubs(_osc_stub_ctx(cs, book), 'OSC', groups, '', exit_pins=[None, None])
+    assert p1 == [] and p2 == []
+    for other in (j1, j2):
+        assert [(j['exit_key'], j['mid'], j['end']) for j in other] == [(j['exit_key'], j['mid'], j['end']) for j in j0]
+
+    # Explicit non-x-smallest exit pins are honored exactly.
+    j_exp, p_exp = aa._al_place_local_label_group_stubs(
+        _osc_stub_ctx(cs, book), 'OSC', groups, '', exit_pins=['R2.2', 'R4.2']
+    )
+    assert p_exp == []
+    assert [j['exit_key'] for j in j_exp] == ['R2.2', 'R4.2']
+    assert [j['label'].part_id for j in j_exp] == ['R2', 'R4']
+
+    # Explicit exit stub precheck failure never silently falls back to another pin and reports cause.
+    monkeypatch.setattr(aa, '_al_stubs_clear_of_same_net', lambda *a, **k: False)
+    j_fail, p_fail = aa._al_place_local_label_group_stubs(
+        _osc_stub_ctx(cs, book), 'OSC', groups, '', exit_pins=['R2.2', 'R4.2']
+    )
+    assert j_fail is None and len(p_fail) == 1
+    assert 'precheck rejects' in p_fail[0] and 'sameNetRay=' in p_fail[0] and 'exit=R2.2' in p_fail[0]
+
+
+def test_local_label_half_bridge_subcircuit_explicit_exit_pins():
+    inp = Path(__file__).resolve().parents[1] / 'docs' / 'verification' / 'draw-bb47-1228' / 'contract' / 'inputs'
+    profs = drawapply.load_library(str(inp / 'profiles.json'))
+    full_circ = CircuitSpec.load(str(inp / 'circuit_rev1.json'))
+    pres = replace(PresentationSpec(), text_placement='native-attr')
+    keep = {'U2', 'Q1', 'Q2', 'R1', 'R2', 'D1', 'C8', 'L1'}
+    parts = [p for p in full_circ.parts if p.id in keep]
+    sig_ids = ('HO_A', 'LO_A', 'Q1_G', 'Q2_G', 'SW_A', 'BST_A')
+    rail_ids = ('VIN', 'GND', 'VCC12')
+    nets = []
+    for n in full_circ.nets:
+        if n.id not in sig_ids and n.id not in rail_ids:
+            continue
+        mem = [m for m in n.members if m.partition('.')[0] in keep]
+        if mem:
+            nets.append(SpecNet(id=n.id, cls='signal' if n.id in sig_ids else n.cls, members=mem))
+    circ = CircuitSpec(parts=parts, nets=nets)
+
+    ux, uy, dx_q, d_ho, d_lo, dx_l1, c8_dx = 260, 520, 115, 25, 20, 130, -30
+    qx, q1y, q2y = ux + dx_q, uy + 40 + d_ho, uy - 30 - d_lo
+    sym_of = {p.id: p.symbol_ref for p in parts}
+    y_a = aa._al_part_geom(profs[sym_of['Q1']], qx, q1y, 0, False, 'Q1', '', True)['pins']['3'][1]
+    y_b = aa._al_part_geom(profs[sym_of['Q2']], qx, q2y, 0, False, 'Q2', '', True)['pins']['4'][1]
+    l1y = round(((y_a + y_b) / 2) / 5) * 5
+    lx = round((qx + 10 + dx_l1 + 20) / 5) * 5
+    c8x = round((ux - 10 + c8_dx) / 5) * 5
+    c8y = round((uy + 75 - (-20)) / 5) * 5
+    pose = {
+        'Q1': (qx, q1y, 0, False), 'Q2': (qx, q2y, 0, False), 'U2': (ux, uy, 270, False),
+        'C8': (c8x, c8y, 270, False), 'D1': (c8x - 40, c8y, 270, False),
+        'R1': (ux + 50, q1y, 0, False), 'R2': (ux + 60, q2y, 0, False), 'L1': (lx, l1y, 0, False),
+    }
+    groups = [['C8.2', 'U2.4'], ['L1.1', 'Q1.3', 'Q2.4']]
+    policies = {k: 'copper' for k in ('HO_A', 'LO_A', 'Q1_G', 'Q2_G', 'BST_A')}
+    policies['SW_A'] = {'policy': 'local-label', 'groups': groups, 'exitPins': ['U2.4', 'L1.1']}
+    prop = {
+        'schema': AGENT_LAYOUT_SCHEMA, 'railMode': 'pin-flags',
+        'parts': [
+            {'partId': p.id, 'x': pose[p.id][0], 'y': pose[p.id][1],
+             'rotation': pose[p.id][2], 'mirror': pose[p.id][3]}
+            for p in parts
+        ],
+        'netPolicies': policies,
+    }
+    res = plan_agent_adjusted_layout(prop, circ, pres, profs, page_box=(0, 0, 1170, 825), keepouts=((460, 10, 1160, 190),))
+    assert res.ok, (res.refusal_reason, res.problems)
+    layout = res.layout
+    assert layout is not None
+
+    sw_segs = [s for s in layout.segments if s.net == 'SW_A']
+    sw_labels = [l for l in layout.labels if l.net == 'SW_A']
+    tips = {}
+    for p in layout.parts:
+        g = aa._al_part_geom(profs[p.symbol_ref], p.x, p.y, p.rotation, p.mirror, p.part_id, '', True)
+        for num, t in g['pins'].items():
+            tips[f'{p.part_id}.{num}'] = t
+
+    seg_adj = {i: set() for i in range(len(sw_segs))}
+    for i in range(len(sw_segs)):
+        for j in range(i + 1, len(sw_segs)):
+            pi, pj = sw_segs[i].points, sw_segs[j].points
+            if any(aa._al_on_polyline(pt, pj) for pt in pi) or any(aa._al_on_polyline(qt, pi) for qt in pj):
+                seg_adj[i].add(j)
+                seg_adj[j].add(i)
+
+    def comp_of_pin(pin_key):
+        tip = tips[pin_key]
+        start = {i for i, s in enumerate(sw_segs) if aa._al_on_polyline(tip, s.points)}
+        assert start, f'pin {pin_key} tip touches no SW_A copper'
+        seen, stack = set(start), list(start)
+        while stack:
+            i = stack.pop()
+            for j in seg_adj[i]:
+                if j not in seen:
+                    seen.add(j)
+                    stack.append(j)
+        return seen
+
+    comp_drv = comp_of_pin('C8.2')
+    comp_pwr = comp_of_pin('L1.1')
+    assert comp_drv == comp_of_pin('U2.4')
+    assert comp_pwr == comp_of_pin('Q1.3') == comp_of_pin('Q2.4')
+    assert comp_drv.isdisjoint(comp_pwr)
+    assert comp_drv | comp_pwr == set(range(len(sw_segs))), 'extra disconnected SW_A copper component'
+    assert len(sw_labels) == 2
+    for comp in (comp_drv, comp_pwr):
+        on_comp = [l for l in sw_labels if any(aa._al_on_polyline((l.x, l.y), sw_segs[i].points) for i in comp)]
+        assert len(on_comp) == 1
+
+    cyc_ctx = SimpleNamespace(segments=layout.segments)
+    assert sum(aa._al_copper_cycle_rank(cyc_ctx, n.id) for n in circ.nets) == 0
+
+
+def test_connect_options_tail_guard_blocks_tail_touch_and_allows_mid_join():
+    def make_ctx():
+        ctx = aa._AlContext(CircuitSpec(parts=[], nets=[]), PresentationSpec(), {}, (0.0, 0.0, 500.0, 500.0), [], None)
+        ctx.part_geoms = []
+        ctx.pin_lines = []
+        ctx.all_pin_tips = {'U1.1': (40.0, 95.0)}
+        ctx.expected_net_of = {'U1.1': 'N1'}
+        ctx.segments.append(aa._AlLayoutSegment(net='N1', points=[(100.0, 50.0), (100.0, 70.0)]))
+        ctx.segments.append(aa._AlLayoutSegment(net='N1', points=[(100.0, 70.0), (100.0, 120.0)]))
+        ctx._ll_tail_guard = [(tuple(ctx.segments[1].points), (100.0, 70.0), (100.0, 120.0))]
+        return ctx
+
+    start_opts = [((55.0, 95.0), [(40.0, 95.0), (55.0, 95.0)])]
+    # Without guard, (55,95)->(100,95) straight route joins tail interior and is accepted.
+    ctx_unguarded = make_ctx()
+    delattr(ctx_unguarded, '_ll_tail_guard')
+    ok_ug, _ = aa._al_connect_options(ctx_unguarded, 'N1', 'U1.1', start_opts, [((100.0, 95.0), None)], None, max_calls=8)
+    assert ok_ug, 'unguarded fixture sanity: expected direct route to tail interior to succeed without guard'
+
+    # With guard, the tail-touching route must be rolled back and never committed.
+    ctx = make_ctx()
+    ok, errs = aa._al_connect_options(ctx, 'N1', 'U1.1', start_opts, [((100.0, 95.0), None)], None, max_calls=8)
+    assert not ok, f'tail-interior touching route accepted despite guard: {errs}'
+    assert len(ctx.segments) == 2
+    assert aa._al_copper_cycle_rank(ctx, 'N1') == 0
+
+    # Legal T join at guard mid (100,70) into front stem is not blocked by tail protection.
+    ctx_mid = make_ctx()
+    ok_mid, errs_mid = aa._al_connect_options(ctx_mid, 'N1', 'U1.1', start_opts, [((100.0, 70.0), None)], {0}, max_calls=8)
+    assert ok_mid, errs_mid
+    t_pts, g_mid, g_end = ctx_mid._ll_tail_guard[0]
+    for s in ctx_mid.segments[2:]:
+        assert not aa._al_on_polyline(g_end, s.points)
+        assert all(aa._al_pt_eq(p, g_mid) or not aa._al_on_polyline(p, t_pts) for p in s.points)
