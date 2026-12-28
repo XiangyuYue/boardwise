@@ -6,8 +6,8 @@ whenToUse: 用户提到立创 EDA / EasyEDA / 原理图审查 / 网表 / boardwi
 
 # boardwise（立创 EDA Pro 的 AI harness）
 
-> **本文件是该项目通用 SOP 的唯一权威 skill**（绘制线专项裁决另见 `boardwise-draw` skill，见 §3）。用户级目录里那份 `easyeda-agent` skill（`~/.claude/skills/easyeda-agent/`，作者 zhoushoujianwork，v1.4.8）属于**另一个项目**：
-> 它的 CLI 叫 `easyeda`、门禁叫 `easyeda update --check`、connector 版本号体系也不同。
+> **本文件是该项目通用 SOP 的唯一权威 skill**（绘制线专项裁决另见 `boardwise-draw` skill，见 §3）。用户级目录里若装有外部其它立创 AI skill，属于**另一个项目**（与本仓库无关）：
+> 外部工具的 CLI、门禁与扩展版本体系均与本仓库不同，切勿混用。
 > 本仓库一律只用 `boardwise` CLI；通用纪律有分歧时以本文件为准，绘制裁决以加载的 `boardwise-draw` skill 为准。
 > **宿主支持口径（0.6.5 正式口径起）**：立创 EDA Pro **V3 宿主（3.2.x）停止支持**——不再安排适配、不再修缺陷、不再真机验收；本文件与 `docs/pits.md` 里涉及 3.2.x 的坑、实测读数与证据**一概只作历史**，**V4 是唯一宿主目标**。`.epro2` / `.eprj2` 是**容器格式、不是宿主版本**，legacy 离线读取、解析器、测试夹具与历史证据**全部保留**（V4 也仍能打开 `.eprj2`）。
 > 事实来源：本仓库 `docs/`、`tasks/`、`outputs/`；真机校准锚「立创 EDA Pro **3.2.186**」属**历史校准**（V3 宿主时代，不再刷新，不是现行支持承诺），当前宿主目标是 V4。
@@ -107,10 +107,10 @@ boardwise CLI（`boardwise bridge call …`，短命进程）
   `boardwise intent set-rail <网名> --voltage <值> --file <合同>` 落设计意图合同，
   **问一次不再问**（065；口径与收据形态见 `docs/review-sop.md` §3.1b）。
 - **断连兜底**：重连、watchdog、匿名期、多窗口见 `docs/review-sop.md`；机制见 `docs/bridge.md`。
-- **画图（轻量化出图优先，岳 2026-12-27 裁）**：整图初稿主链走轻量 `agent-adjusted`：实测 `--profiles`/脚号 → Agent 提紧凑座位提案 →
-  `boardwise draw plan --agent-proposal`（直译 `draw-module`）→ 授权后 `boardwise draw apply` → 保存关工程从磁盘重载 → 网表/Protel2 逐脚核对 + 原生 PNG 亲看；
-  器件紧凑、线短直少折角、无大回环才算图，`boardwise draw lint` 作轻量参考不一票否决。新建多页工程也可离线写 `.eprj3`（规程见 `docs/draw.md`）；局部改图走 `edit plan/preview/apply`（live `move-block` 的 `--file` 可省）。
-  旧自动链 `boardwise draw compile` 只作可选草稿，不硬凑扩规则；`boardwise draw propose` 是 PresentationSpec 草稿入口。绘制线任务必须加载 `boardwise-draw` skill 与 `AGENTS.md` §0。
+- **画图（岳 2026-12-29 路线裁决）**：绘制线继续发展，唯一对标与路线蓝本是 **EasyEdaTool**（`easyedatool`，本地 `D:/dsh/pcbclitool-re`）——按**声明式设计文件离线生成 `.eprj3` 工程**路线重做（AI 写器件/脚网/电源地名单/功能块声明，离线生成布局连线与旗标签，改声明整图重生成），不让 AI 在活立创盲摆坐标逐根拉线。
+  旧 `draw compile`、`agent-adjusted` 规划器与自动布线/闸链**已冻结，列入砍掉重做，不再打补丁扩规则**（下文旧命令参数仅作历史接口记录）。保留 bridge 基础读写/原语接线、离线逐脚网表核对、宿主保存关开重载后 `Protel2` 逐脚对拍与原生 `export.render` PNG 亲看。
+  交付仍看器件紧凑、线短直少折角、无大回环与电气全对（旧 `boardwise draw lint` 仅作历史参考）。规程见 `docs/draw.md` 与 `AGENTS.md` §0；局部已有页改图走 `edit plan/preview/apply` 受守卫链。
+  旧 `boardwise draw compile` 与 `draw plan --agent-proposal` 均已冻结不作主链；`boardwise draw propose` 仅作历史草稿接口。绘制线任务必须加载 `boardwise-draw` skill 与 `AGENTS.md` §0。
   编译前门链：`profile → boardwise draw preflight → draw compile → draw plan → draw apply`（`boardwise draw preflight` 核对图幅不默认 A4，compile/plan 带 `--preflight <报告>`，live plan 重读目标页）；轻量 `--agent-proposal` 初稿链不强制走该前门。
 - **官方只读**：`boardwise lceda status`（`runtimeVerified=true`）→ `preflight`（会话、工程、页逐字核对）→ `drc` / `netlist` / `render`；Low 强制标签下改用正常目录启动。
   `boardwise.lceda-cli-evidence/1` 的 `source=lceda-cli` 与 bridge 分列；退出 0 仅说明取证完整，26 条 warn **不是 clean**。真实 DSH 另页 0 项不能覆盖它。

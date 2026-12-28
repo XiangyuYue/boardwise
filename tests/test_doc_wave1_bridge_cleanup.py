@@ -29,7 +29,7 @@ TOP_TITLES = [
     "8. Configuration reference",
     "9. Security posture",
     "10. Known limitations (v0)",
-    "11. Relationship to `easyeda-agent` frames",
+    "11. Relationship to reference wire frames",
     "12. How the claims here were verified",
     "13. Manual verification checklist",
 ]

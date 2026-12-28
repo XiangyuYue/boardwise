@@ -36,10 +36,10 @@ whenToUse: 提到原理图绘制、画图/落图、PresentationSpec、功能岛/
 - **一张图一个责任子代理（岳 2026-12-26 裁，最高优先级绘制裁决）**：每一张完整原理图（粒度＝一份完整交付原理图/整份工程图纸；多页工程也不按功能岛拆给多人）只能由**唯一一个专门的绘图子代理**全权负责到底：负责该图 01 需求提取与电气意图冻结、器件库与脚号核实、02 器件放置/连线/旗标标签/文字绘制与看图自纠错，并产出该图提交。
   - **禁止拼岛与代画**：严禁把同一张图按电源/MCU/光耦/接口等功能块拆成多个并行绘图子代理拼岛；严禁主代理亲自画图或替责任子代理改图冒充自主；严禁 B 侧子代理代画 A 侧或反之。A 侧一张图＝一个 boardwise 绘图子代理，B 侧同题一张图＝另一个独立的参考流程绘图子代理。
   - **主代理与审查者分工**：主代理只负责目标拆解、派单、题面与信息隔离、资源与真机串行调度、审核产物 diff 与证据、独立验收和集成，不亲自画整图；03/C/D 是全新上下文审查子代理，**只审不画、不改画布**，不合格退回该图唯一责任子代理（或其同责修订会话）修订，同一责任主体延续、另存轮次、首稿封存不覆盖。
-  - 现行路线按 `AGENTS.md` §0（岳 2026-12-27 轻量化转型裁）与 `docs/draw-agent-assets.md` 执行：**整图初稿主链是轻量 `agent-adjusted` 规划落图**
-    （实测脚号/资料 → Agent 提紧凑座位提案：去耦贴电源脚、同组就近 → `draw plan --agent-proposal` 直译 `draw-module` → 授权后 `draw apply`
-    → 保存关工程从磁盘重载 → 网表/Protel2 逐脚核对 + 原生 PNG 亲眼看紧凑/短直/无大回环）。局部改图按 `edit plan/preview/apply` 或 `move-propose`；
-    新建多页工程可按 §0-pre `.eprj3` 手册。`draw compile` 只作可选草稿器；编译/规划/布线/闸链按岳授权做删减减重，不再堆规则救内部模型闸。编译前门链：`profile → boardwise draw preflight → draw compile → draw plan → draw apply`（`boardwise draw preflight` 核对图幅不默认 A4，compile/plan 带 `--preflight <报告>`，live plan 重读目标页）；轻量 `--agent-proposal` 初稿链不强制走该前门。
+  - 现行路线按 `AGENTS.md` §0（岳 2026-12-29 裁决）：**绘制对标参考项目 EasyEdaTool（`D:/dsh/pcbclitool-re`），按声明式设计文件离线生成 `.eprj3` 的路线发展绘制线**；
+    AI 负责电路理解、功能分组、电源/地名单与器件脚网声明，离线整图生成布局、连线、旗与标签，改声明换目录整图重生成；不在活立创让 AI 盲摆坐标逐根拉线。
+    旧 `agent-adjusted` 规划、`draw compile` 编译与自动布线/闸链**已冻结，列入砍掉重做，不再作初稿主链或扩充对象**（下文编译器工作台条目仅作旧接口盘点留存）。
+    交付底线：离线逐脚网表对拍冻结意图 + 立创宿主重载后 `Protel2` 逐脚核对 + 原生渲染 PNG 亲看。已有页局部修改可按 `edit plan/preview/apply` 或 `move-propose` 受守卫执行。
   在获准使用辅助编译链出草稿时，DSH 离线工具顺序是事实核对（`boardwise_draw_v4_facts` /
   `boardwise_draw_explain`）→实测 `SymbolProfile`→写清功能拓扑与阅读方向→`boardwise_draw_compile`
   →检查候选→`boardwise_draw_plan`→在明确授权且有写工具时落图→保存重载后逐脚回读、原生渲染、lint 与独立视觉。
@@ -49,10 +49,10 @@ whenToUse: 提到原理图绘制、画图/落图、PresentationSpec、功能岛/
   误打标签、桥式整流的输入/输出方向、反激主功率链和反馈读向、地旗对称性、连接器间距、
   电阻支路的无故折线，以及 5V→3.3V 电源链的顺序与岛间净距。
 
-## 0-pre. 工程级 `.eprj3` 生成路线与编译链的分工（岳裁默认）
+## 0-pre. 离线工程生成方向与旧编译链冻结边界（岳 2026-12-29 更新）
 
 - **新建整份多页原理图工程**：默认 `.eprj3` 独立工程路线 + 离线 `.esch2` + 官方 `format validate`（须走安全受控通道且岳确认宿主状态，**严禁裸拉 `lceda-pro.exe` 探针**）+ 宿主 Protel2 逐脚回读 + 原生 PNG 独立视觉三关。G02/G03 实测更正：官方 4.1.123 离线 CLI **无 `project create`**，`eprj3gen` 只做后处理/审计、**无离线构件与导线生成器**（禁手写 `.esch2` 记录流）。具体步骤、同步行为与旗标/标签几何铁律以 `docs/draw.md` 对应小节为准。
-- **单页/局部受控编译、回放与守卫改图**：仍走 `profile → boardwise draw preflight → draw compile → draw plan → draw apply`
+- **旧单页/局部受控编译链（已冻结，仅历史参考）**：旧流程为 `profile → boardwise draw preflight → draw compile → draw plan → draw apply`
   链，`boardwise draw preflight` 是前门（图幅读不到就拒、**不默认 A4**），compile/plan 带 `--preflight <报告>`。
 - **本路线最常被漏的几何铁律（摘要，完整细则看 `docs/draw.md`）**：移动旗 `COMPONENT.x/y` 必须同步把 `Name` `ATTR.x/y`
   写成非空绝对坐标（`x/y=null` 会让字留在旧位置而横杠移走）；`LINE`/旗锚/标签坐标取 **5 的倍数**（原生网格是 5）；
@@ -334,7 +334,7 @@ core 岛里、与反馈件共享网）；`side: "bottom"` 只把反馈岛放到�
 
 ## 8. 命令面与交付口径
 
-- 局部绘制/改图主链（`agent-adjusted`，新建多页走 `.eprj3`）：`boardwise draw move-propose`
+- 已有页局部改图受守卫链（保留用于修图；整页初稿路线见上节 2026-12-29 裁决）：`boardwise draw move-propose`
   → `edit plan --move` → `moveblock` after-proof 与逐脚校验 → 授权 `edit preview` / `edit apply`
   → 保存并关闭从磁盘重载 → Protel2/`sch.netlist` + `draw lint` + 原生渲染独立视觉。
 - 受守卫编译链（辅助首稿与受控单页编译落图链，非全局唯一默认链）：

@@ -1,4 +1,4 @@
-# 绘制线派单入口（540B8）
+# 绘制线派单入口（540B8）——路线最新裁决（岳 2026-12-29）：对标参考项目 EasyEdaTool（D:/dsh/pcbclitool-re）按声明式离线生成 `.eprj3` 路线发展绘制线，旧编译/规划/闸链冻结待砍重做（下文 12-26 旧排期仅作历史 backlog 待重排）
 
 > **开工前**：绘制线任务**开工前必须加载** `boardwise-draw` skill
 > （[`.agents/skills/boardwise-draw/SKILL.md`](../.agents/skills/boardwise-draw/SKILL.md)，与 `.kimi-code/` 副本逐字节相同）；

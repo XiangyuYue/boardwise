@@ -251,7 +251,7 @@ schema 负例、来源哈希、golden 失败路径与 workspace/文档边界。
 ## 3.6 `module-import`（038Q2）
 
 第三个 CLI 子命令，也是 Rust 侧第一处**带业务输入结构**的纯转换：把固定上游
-（`easyeda-agent@69af00c0db3960757bff36a68edb286adcd64458`）的两种模块 JSON
+（固定上游提交 `69af00c0db3960757bff36a68edb286adcd64458`，溯源路径见 `contracts/module-import/`）的两种模块 JSON
 归一化成既有的 `boardwise-circuit-spec` v1，并生成候选 catalog/manifest。
 
 ```bash

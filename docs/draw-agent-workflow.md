@@ -54,7 +54,7 @@
 
 你是 A 侧责任绘图子代理，**严禁读取、运行或引用 B 侧参考工具与任何历史参考答案来画你的图**。下列路径一律写行内代码、不点不开（主代理也不得把它们当提示词喂给你）：
 
-- 参考项目与外部工具：`D:/dsh/pcbclitool-re/**`（参考项目全部源码/二进制/文档/examples/TOML）、`easyedatool` 任何可执行文件/命令/输出（绝不调用它生成你的底稿、布局、TOML 或网表）。
+- 参考项目与外部工具（**仅限被正式盲测任务书点名隔离时生效**）：盲测期间禁读参考工程输出与现成 TOML 答案防背题；**非盲测的路线研发允许只读学习 `D:/dsh/pcbclitool-re` 的文档、格式契约与生成机制**（现行绘制路线见 `AGENTS.md` §0.2：对标 EasyEdaTool 发展，本文基于 `agent-adjusted` 的整图初稿流程已冻结作历史参考，局部修图与三关验收纪律仍适用）。
 - 历史校准与参考拆解细节：`.tmp_ref_calib/**`、`docs/verification/ref-calib-1226/**`（丙校准报告/metrics 答案）、`docs/verification/draw-gen-s1/G01/**`（含 B 侧手册与参考例子）。
 - 含参考具体接法的分析原稿：`docs/verification/draw-gen-s1/G03/**`（`gap_matrix.json`/`REPORT.md` 中涉及参考 TOML 具体接法的段落）。本手册已经把其中通用的流程、契约与工具边界提炼干净，你**只拿本手册和任务书点名的通用规则**，不需要也不允许去读 G03 原文找参考接法。
 - 历史参考答案工程：`evidence/**/reference/**`、`evidence/068d1c/**` 等参考底稿目录、岳封存的参考原工程（题面未提供时）、B 侧 `<B_ROOT>` 目录与 B 侧 `design-intent`/TOML/编译输出。

@@ -5,7 +5,7 @@
 > yet: this file is the procedure, and the results are what turn "we think it
 > persists" into a recorded fact.
 >
-> Background: the upstream `easyeda-agent` issue #216 reported a write-persistence
+> Background: an upstream v1.4.8 persistence issue report reported a write-persistence
 > defect (content lost after save + reopen) in v1.4.8. Our own behaviour has
 > never been measured, so every line below is a measurement to take, not a claim.
 
