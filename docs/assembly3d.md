@@ -1,5 +1,21 @@
 # assembly3d — 跨板 3D 模型装配匹配与结构干涉检查
 
+## 0. 当前进度与挂起状态（2026-12-28 岳指令挂起，绘制线完成后再继续）
+
+**状态：离线核心已合入本地 `main` 并通过验收；后续推进按岳 2026-12-28 指令主动挂起，优先完成绘制线重画与双绘对比。**
+
+### 0.1 已完成并入库（本地 `main`，未 push）
+- 代码合入提交 `9f4d465`（任务 `asm3d-01` 分支合并），文档与打包入口提交 `2d84c06`（两份同步 `SKILL.md`、`packaging/boardwise.spec`、`src/boardwise/resources.py`）。
+- 已实现且主代理独立验收通过：纯标准库解析立创整板 `.obj` / `.zip`、法线定向 Z 区间干涉求交（0.1mm 局部精算、防缺顶盖翻转）、A 蓝 / B 橙 / 重叠鲜红的 3D 斜轴测总览 PNG 与局部特写 PNG、合并 OBJ/MTL 与彩色 GLB、可旋转及调板间距滑块的原生 WebGL 单文件 `assembly-viewer.html`、JSON/MD 报告。
+- 验收读数：聚焦 + 文档钉 + 资源一致性 + 治理测试 `172 passed, 1 skipped`；主代理亲手变异（`total_ov >= 0.0`）先红（`2 failed, 5 passed`）后 `cp` 恢复 SHA-256 一致；总览与特写经主代理亲眼 `read_image` 审图并退回做了一轮三色分离视觉修订。演示产物跟踪在 `docs/verification/asm3d-01/demo/out/`。
+
+### 0.2 恢复推进时的接续起点（届时按此顺序接着做）
+1. **真实 `LZGJ` 两板离线实测**：`LZGJ`（projectUuid `4c7c4e11a99b4dc8b8e84bc42e35fb2a`）MCU 控制板（PCB `44a6f755cfb049ca`）与功率板（PCB `3027a75087048ddc`）在另一台 `C:\Users\22400` 环境的立创在线会话中，本机暂无其 OBJ。拿到两板官方 OBJ zip 后，按 `S=5.0mm` 与安装孔/`CANVAS.origin` 对齐参数直接跑 `python -m boardwise.assembly3d`，对照旧会话 `CN7↔Q10` 等数值复核。
+2. **在线直取 3D 模型通道（待岳授权后做）**：当前 bridge 65 个 action 无直接 `get3DFile` 导出动作；本机纪律禁裸启 `lceda-pro.exe`。若需 AI 在线一键取模型，需在 connector 新增受守卫只读 `export.model3d` 并经岳同意后热更新立创插件。
+3. **HTML 交互 GUI 实测**：WebGL 代码与 base64 网格数据已过结构/数据断言，尚未驱动 GUI 浏览器点击实测（用户本地双击即可复核）。
+4. **顶层 CLI 集成（可选）**：`boardwise assembly3d` 挂进 `src/boardwise/cli.py` 需走 `tasks/shared-platform.md` 集成锁另批；当前用 `python -m boardwise.assembly3d` 独立入口完整可用。
+
+
 boardwise **审查线**新增离线子功能包：把两块板的 3D 模型（立创 EDA Pro 导出的 OBJ 或官方 3D ZIP）按板间距 S 面对面叠合装配，精确算出结构干涉的**插入深度、重合范围、重合面积、净高缺口（还需加高多少毫米）与建议最小板间距**，并生成**真 3D 立体高亮标注图（PNG）**、**局部 3D 特写图**、**合并 OBJ/MTL 与彩色 GLB 3D 模型**以及**单文件可旋转、可调板间距滑块的 WebGL 交互 HTML 查看器**。
 
 ## 0. 硬边界与运行依赖

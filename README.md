@@ -247,6 +247,12 @@ UI channel; we build the offline, domain-aware judgment layer that dares to say
   orders, payments or external releases without explicit human confirmation.
   KiCad live-editor integration is planned, not delivered.
 
+## Reference benchmark and drawing guidance: EasyEdaTool (PcbCliTool)
+
+Our schematic-drawing benchmark reference is **[EasyEdaTool](https://github.com/cc38324/PcbCliTool)** (`PcbCliTool`, CLI `easyedatool`). As the project owner noted, EasyEdaTool directly guided us on **how to lower the barrier to schematic drawing and how to draw a schematic correctly**:
+
+- **Lowering the drawing barrier:** instead of asking an AI agent to click coordinates and draw hundreds of wires inside the live EDA GUI, EasyEdaTool takes a **declarative design file (TOML / JSON describing parts, nets, and placement)** and offline-generates a standard EasyEDA Pro folder project (`.eprj3` / `.esch2`, including schematic page layout and wiring). Expressing circuit intent in one compact file instead of hundreds of live-editor tool calls is what makes agent-driven schematic drawing practical.
+- **Drawing it right:** generation is paired with **offline pin-by-pin netlist comparison (`check` / `netlist`), ERC, and PDF/PNG rendering for visual review**, separating electrical correctness from readable presentation. Our side-by-side drawing comparisons run boardwise and EasyEdaTool independently from scratch on the same frozen circuit truth and compare netlist-verified correctness, readability, and wall-clock time.
 ## Evaluation honesty
 
 Review rules are scored against signed evaluation sets split into a development
@@ -446,6 +452,12 @@ lceda-pro CLI / bridge daemon + EasyEDA Pro V4 扩展（.eext）
   冻结）；多用户协作/云服务；让 AI 替工程师接受未知参数；未经你明确确认就提交付费 PCB 订单、付款或对外
   发布。KiCad 在线编辑器联动属于规划中，尚未交付。
 
+### 对标与启发项目：EasyEdaTool（PcbCliTool）
+
+我们的原理图绘制对标项目是 **[EasyEdaTool（PcbCliTool）](https://github.com/cc38324/PcbCliTool)**（离线 CLI `easyedatool`）。正如岳所总结：**它确实指导了我们怎么把原理图绘制的门槛降下来，以及如何把它正确地画好**——
+
+- **把门槛降下来**：不让 AI 在实时立创客户端里逐个坐标摆图元、一根一根拉几百根线，而是把电路意图写成一份**声明式设计文件（TOML / JSON，描述器件、网络与位置）**，由工具离线生成标准嘉立创专业版工程（`.eprj3` / `.esch2`，含原理图分页排版与布线）——用一份清晰的结构化设计替代海量实时界面写调用，使 AI 画原理图真正可落地。
+- **把它正确地画好**：生成后配套**离线逐脚网表核对（`check` / `netlist`）、ERC 检查与 PDF / PNG 出图目视复查**，把「电气连对」与「图面画得能看懂」分开闭环验收。我们的双绘对比实验由 boardwise 与 EasyEdaTool 在**同一份冻结电路真值**下各自独立从零画起，横比电气核对结果、视觉可读性与耗时。
 ### 评测诚实披露
 
 审查规则在带签核标注的评测集上计分，数据分为调参用的 dev 堆和验收用的 holdout 堆。harness 在机制上保证
