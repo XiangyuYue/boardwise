@@ -1,0 +1,168 @@
+{
+  "frozenAt": "2026-12-28 17:17:24",
+  "files": {
+    "inputs/circuit_rev1.json": {
+      "sourcePath": "E:\\boardwise\\.tmp_draw_diag\\r2_inputs\\circuit_rev1.json",
+      "sha256": "cc69ef25d7e3eb604cfe88e0da73d7cccd3abe1bd7f20213f7b128f2b5d1b58e",
+      "bytes": 15316,
+      "sourceSha256": "cc69ef25d7e3eb604cfe88e0da73d7cccd3abe1bd7f20213f7b128f2b5d1b58e",
+      "byteIdenticalToSource": true
+    },
+    "inputs/profiles.json": {
+      "sourcePath": "E:\\boardwise\\.tmp_a_side\\bb100w_input\\profiles.json",
+      "sha256": "4e519d44fff655b24ea5b85e48902f8d2ee4d85d6396d563e4fcb8b8ef19c7bc",
+      "bytes": 95492,
+      "sourceSha256": "4e519d44fff655b24ea5b85e48902f8d2ee4d85d6396d563e4fcb8b8ef19c7bc",
+      "byteIdenticalToSource": true
+    },
+    "inputs/presentation.json": {
+      "sourcePath": "constructed minimal from E:\\boardwise\\.tmp_a_side\\bb100w_input\\presentation.json",
+      "sourceOriginalPath": "E:\\boardwise\\.tmp_a_side\\bb100w_input\\presentation.json",
+      "sha256": "58ccf397e22b137b38091282ffc1c64f77421af949c6fa3e46cb7380391ab2a8",
+      "bytes": 482,
+      "sourceOriginalSha256": "cfa0d80898d06af86023de5a64bf704a3c2c6cb0a23fe52fe8fd2abbf698003b"
+    }
+  },
+  "verification": {
+    "circuitPartsCount": 47,
+    "circuitNetsCount": 32,
+    "circuitProvenanceAllEngineerConfirmed": true,
+    "circuitNcFieldType": "list",
+    "circuitNcCount": 1,
+    "circuitSpecLoadOk": true,
+    "profilesLoadedCount": 30,
+    "distinctSymbolRefsInCircuit": 22,
+    "profilesMissingSymbolRefs": [],
+    "profilesCoverAll47SymbolRefs": true,
+    "origPresentationTopKeys": [
+      "kind",
+      "specVersion",
+      "modules",
+      "moduleOrder",
+      "moduleColumns",
+      "serviceLayout",
+      "mainPaths",
+      "feedbackPaths",
+      "portRoles",
+      "grammarRef",
+      "directWiringObligations",
+      "labelPolicy",
+      "sidePreferences",
+      "userLocks",
+      "textPlacement"
+    ],
+    "origPresentationTopSummary": {
+      "kind": {
+        "type": "str",
+        "jsonLen": 29,
+        "preview": "\"boardwise-presentation-spec\""
+      },
+      "specVersion": {
+        "type": "int",
+        "jsonLen": 1,
+        "preview": "1"
+      },
+      "modules": {
+        "type": "list",
+        "jsonLen": 901,
+        "preview": "[{\"id\": \"power_stage\", \"parts\": [\"Q1\", \"Q2\", \"Q3\", \"Q4\", \"L1\", \"C1\", \"C2\", \"C3\", \"C4\", \"R12\"], \"core\": \"L1\", \"grammarRef\": \"mixed-island\"}, {\"id\": \"gate_drivers"
+      },
+      "moduleOrder": {
+        "type": "list",
+        "jsonLen": 103,
+        "preview": "[\"power_stage\", \"gate_drivers\", \"sensing\", \"mcu\", \"aux_12v\", \"aux_3v3\", \"clk_reset_boot\", \"interfaces\"]"
+      },
+      "moduleColumns": {
+        "type": "int",
+        "jsonLen": 1,
+        "preview": "4"
+      },
+      "serviceLayout": {
+        "type": "dict",
+        "jsonLen": 14,
+        "preview": "{\"pinGap\": 25}"
+      },
+      "mainPaths": {
+        "type": "list",
+        "jsonLen": 2,
+        "preview": "[]"
+      },
+      "feedbackPaths": {
+        "type": "list",
+        "jsonLen": 2,
+        "preview": "[]"
+      },
+      "portRoles": {
+        "type": "dict",
+        "jsonLen": 2,
+        "preview": "{}"
+      },
+      "grammarRef": {
+        "type": "str",
+        "jsonLen": 2,
+        "preview": "\"\""
+      },
+      "directWiringObligations": {
+        "type": "list",
+        "jsonLen": 2,
+        "preview": "[]"
+      },
+      "labelPolicy": {
+        "type": "dict",
+        "jsonLen": 64,
+        "preview": "{\"local\": \"wire\", \"crossModule\": \"label\", \"highFanout\": \"label\"}"
+      },
+      "sidePreferences": {
+        "type": "dict",
+        "jsonLen": 69,
+        "preview": "{\"input\": \"left\", \"output\": \"right\", \"power\": \"top\", \"gnd\": \"bottom\"}"
+      },
+      "userLocks": {
+        "type": "list",
+        "jsonLen": 2,
+        "preview": "[]"
+      },
+      "textPlacement": {
+        "type": "str",
+        "jsonLen": 13,
+        "preview": "\"native-attr\""
+      }
+    },
+    "origPresentationHasModulesWithCoreParts": true,
+    "origPresentationServiceLayoutJson": {
+      "pinGap": 25
+    },
+    "cleanPresentationWritten": {
+      "kind": "boardwise-presentation-spec",
+      "specVersion": 1,
+      "modules": [],
+      "mainPaths": [],
+      "feedbackPaths": [],
+      "portRoles": {},
+      "grammarRef": "",
+      "directWiringObligations": [],
+      "labelPolicy": {
+        "local": "wire",
+        "crossModule": "label",
+        "highFanout": "label"
+      },
+      "sidePreferences": {
+        "input": "left",
+        "output": "right",
+        "power": "top",
+        "gnd": "bottom"
+      },
+      "userLocks": [],
+      "textPlacement": "native-attr"
+    },
+    "cleanPresentationLoadOk": true,
+    "cleanPresentationServiceLayout": null,
+    "cleanPresentationServiceLayoutIsNone": true,
+    "cleanPresentationTextPlacement": "native-attr",
+    "cleanPresentationNativeCarrierSettings": false,
+    "origPresentationNativeCarrierSettings": true,
+    "nativeCarrierCoverImplication": "clean presentation.json omits serviceLayout -> service_layout=None -> native_carrier_settings=False, so drawapply native carrier settings do NOT trigger _native_carrier_cover (drawapply.py:2483). Original had serviceLayout={pinGap:25} -> native_carrier_settings=True.",
+    "planAgentAdjustedLayoutInMemorySmokeOk": true,
+    "planAgentAdjustedLayoutSmokeNote": "In-memory only (zero host writes): loaded frozen inputs/presentation.json + circuit_rev1.json + profiles.json into plan_agent_adjusted_layout with an existing local parts-seat proposal for smoke compatibility only; returned AgentAdjustedLayoutResult ok=True with layout. That smoke proposal was NOT copied into inputs/."
+  }
+}
