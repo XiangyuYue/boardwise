@@ -18387,7 +18387,11 @@ def _draw_attribute_report(moves) -> dict:
                 "owner": (
                     {"kind": "part", "specId": item.spec_id}
                     if item.owner_kind == "part"
-                    else {"kind": "wire", "index": int(item.wire_index)}
+                    else (
+                        {"kind": "flag", "index": int(item.flag_index)}
+                        if item.owner_kind == "flag"
+                        else {"kind": "wire", "index": int(item.wire_index)}
+                    )
                 ),
                 "role": item.role,
                 "to": item.to_fields(),
@@ -18466,6 +18470,30 @@ _ATTRIBUTE_TO_ROW = {
     "x": "x", "y": "y", "rotation": "rotation", "alignMode": "alignMode",
     "valueVisible": "valueVisible",
 }
+
+
+def _netflag_parents_at(geometry, flag) -> list[str]:
+    """Netflag parent primitiveIds on this page at the flag's exact ``(x, y)``."""
+    found: list[str] = []
+    if not isinstance(geometry, dict):
+        return found
+    for component in geometry.get("components") or []:
+        if not isinstance(component, dict):
+            continue
+        state = component.get("state")
+        if not isinstance(state, dict) or state.get("ComponentType") != "netflag":
+            continue
+        sx, sy = state.get("X"), state.get("Y")
+        if sx is None or sy is None:
+            continue
+        if (
+            abs(float(sx) - float(flag.x)) <= 1e-6
+            and abs(float(sy) - float(flag.y)) <= 1e-6
+        ):
+            pid = str(component.get("primitiveId") or state.get("PrimitiveId") or "")
+            if pid:
+                found.append(pid)
+    return sorted(set(found))
 
 
 def _draw_attribute_move_problems(plan, listing, geometry) -> list[str]:
@@ -18547,6 +18575,24 @@ def _draw_attribute_move_problems(plan, listing, geometry) -> list[str]:
                 # read as "not in place" on a re-run, so the row is selected by parent,
                 # coordinates and visibility only — never by guessing a formula.
                 key, content = "Name", None
+        elif move.owner_kind == "flag":
+            if not (0 <= move.flag_index < len(plan.change.draw_flags)):
+                problems.append(f"{spot}: flag 下标越界")
+                continue
+            flag = plan.change.draw_flags[move.flag_index]
+            owner = f"flag #{move.flag_index} ({flag.net!r})"
+            flag_parents = _netflag_parents_at(geometry, flag)
+            if not flag_parents:
+                problems.append(f"{spot}: {owner} 不在本页的 netflag 组件里")
+                continue
+            if len(flag_parents) > 1:
+                problems.append(
+                    f"{spot}: {owner} 同坐标有 {len(flag_parents)} 枚 netflag 父级，不挑"
+                )
+                continue
+            parent = flag_parents[0]
+            parents = {parent}
+            key, content = "Name", None
         else:
             if not (0 <= move.wire_index < len(plan.change.draw_wires)):
                 problems.append(f"{spot}: wire 下标越界")
@@ -18607,7 +18653,7 @@ def _draw_attribute_move_problems(plan, listing, geometry) -> list[str]:
 
 async def _draw_attribute_moves(
     call, page: str, moves, parts, wires, part_ids: dict[str, str], wire_ids: list,
-    report, notes,
+    report, notes, flags=None, flag_ids=None,
 ) -> list[str]:
     """Resolve every move's target on the page and hand it to `sch.move_attribute`.
 
@@ -18630,6 +18676,7 @@ async def _draw_attribute_moves(
     persistence on them (an electrical/postcondition failure saves nothing).
     """
     problems: list[str] = []
+    fallback_geometry: dict | None = None
     for index, move in enumerate(moves):
         spot = f"attributeMoves[{index}]"
         wire_net = (
@@ -18646,6 +18693,32 @@ async def _draw_attribute_moves(
             )
             parent = part_ids.get(designator, "")
             owner_text = f"part {move.spec_id!r}"
+        elif move.owner_kind == "flag":
+            owner_text = f"flag #{move.flag_index}"
+            if flags is None or not (0 <= move.flag_index < len(flags)):
+                problems.append(f"{spot}: {owner_text} flag 下标越界 —— 不猜父级，不写")
+                continue
+            flag = flags[move.flag_index]
+            owner_text = f"flag #{move.flag_index} ({flag.net!r})"
+            parent = ""
+            if flag_ids is not None and 0 <= move.flag_index < len(flag_ids):
+                parent = str(flag_ids[move.flag_index] or "")
+            if not parent:
+                if fallback_geometry is None:
+                    fresh_geometry = await call(
+                        "sch.geometry", {},
+                        f"read this page's netflag components to resolve {owner_text} (053R flag)",
+                    )
+                    if isinstance(fresh_geometry, dict):
+                        notes.append(
+                            f"{owner_text} 放置回执缺旗 primitiveId，已按本页 sch.geometry 的 (x, y) 唯一匹配 netflag 兜底"
+                        )
+                    fallback_geometry = (
+                        fresh_geometry if isinstance(fresh_geometry, dict) else {}
+                    )
+                parents_found = _netflag_parents_at(fallback_geometry, flag)
+                if len(parents_found) == 1:
+                    parent = parents_found[0]
         else:
             parent = (
                 wire_ids[move.wire_index]
@@ -18657,7 +18730,11 @@ async def _draw_attribute_moves(
             "owner": (
                 {"kind": "part", "specId": move.spec_id}
                 if move.owner_kind == "part"
-                else {"kind": "wire", "index": int(move.wire_index)}
+                else (
+                    {"kind": "flag", "index": int(move.flag_index)}
+                    if move.owner_kind == "flag"
+                    else {"kind": "wire", "index": int(move.wire_index)}
+                )
             ),
             "role": move.role,
             "to": move.to_fields(),
@@ -18683,7 +18760,17 @@ async def _draw_attribute_moves(
                 f"{spot}: 读不到 {owner_text} 的属性行（{parent}）—— 目标不明，不猜"
             )
             continue
-        if move.role == "reference":
+        if move.owner_kind == "flag":
+            flag_net = flags[move.flag_index].net
+            named = [
+                row for row in rows
+                if isinstance(row, dict) and row.get("key") == "Name"
+                and str(row.get("parentPrimitiveId") or parent) == str(parent)
+            ]
+            matching_net = [row for row in named if row.get("value") == flag_net]
+            candidates = matching_net or named
+            expected_key = "Name"
+        elif move.role == "reference":
             candidates = [
                 row for row in rows
                 if isinstance(row, dict) and row.get("key") == "Designator"
@@ -20688,6 +20775,7 @@ async def _draw_apply_flow(
     ground_glyphs: dict[str, str] = {}
     #: net -> the plan's own symbol ref, for the two-family note's evidence.
     ground_refs: dict[str, str] = {}
+    flag_ids: list[str | None] = []
     for flag in plan.change.draw_flags:
         is_ground = flag.kind == drawapply.DRAW_FLAG_GROUND
         device = (await ground_device(flag.net)) if is_ground else None
@@ -20730,6 +20818,10 @@ async def _draw_apply_flow(
                     )
         answered = await call(action, params, purpose, writes=True)
         report["write"]["calls"] += 1
+        flag_ids.append(
+            str(answered.get("primitiveId") or answered.get("uuid") or "") or None
+            if isinstance(answered, dict) else None
+        )
         # 180 审计 LOW-c1：落旗失败（answered is None）的网不进 glyphs——
         # 旗没落地就没有「挂」，两族同形只数真挂上的。
         if is_ground and answered is not None:
@@ -20776,6 +20868,7 @@ async def _draw_apply_flow(
         move_problems = await _draw_attribute_moves(
             call, page, plan.change.attribute_moves, parts, plan.change.draw_wires,
             primitive_ids, wire_ids, report["attributeMoves"], notes,
+            flags=plan.change.draw_flags, flag_ids=flag_ids,
         )
         report["attributeMoves"]["applied"] = not move_problems
         if move_problems:

@@ -520,8 +520,11 @@ def flag_name_box(glyph, anchor, text: str, *, axis_up: bool, rotation: float | 
     as wide as the name. ``axis_up`` says which of the two cases this flag is:
     whether the glyph hangs *above* the connection (rot 0, row above it) or below
     (rot 180, row below it). Both measured flags hang on the vertical axis; a flag
-    on the horizontal axis is the same rule transposed, and 147 says so rather
-    than pretending it measured one.
+    on the horizontal axis (a horizontal glyph with `rotation=None`/0/180, i.e. a
+    horizontal `Name` row for a flag laid on its side) is the same rule transposed:
+    thickness `FLAG_NAME_ROW` centred on the glyph's horizontal axis and string
+    width `width` placed immediately beyond the glyph's far edge away from the
+    connection anchor.
 
     ``glyph`` is the box :func:`~boardwise.core.symbolprofile.flag_glyph_box`
     returns (``None`` when the profile states no extent, in which case the row is
@@ -558,6 +561,17 @@ def flag_name_box(glyph, anchor, text: str, *, axis_up: bool, rotation: float | 
                 anchor[1] - 8.0 + length,
             )
     width = render_width(text)
+    gx0, gy0, gx1, gy1 = glyph
+    gcx, gcy = (gx0 + gx1) / 2.0, (gy0 + gy1) / 2.0
+    dx, dy = gcx - anchor[0], gcy - anchor[1]
+    if (abs(dx) > abs(dy)) or (
+        abs(dx) <= 1e-9 and abs(dy) <= 1e-9 and (gx1 - gx0) > (gy1 - gy0)
+    ):
+        y0 = gcy - FLAG_NAME_ROW / 2.0
+        y1 = gcy + FLAG_NAME_ROW / 2.0
+        if dx >= 0:
+            return (gx1, y0, gx1 + width, y1)
+        return (gx0 - width, y0, gx0, y1)
     cx = anchor[0]
     if axis_up:
         return (cx - width / 2.0, glyph[3], cx + width / 2.0, glyph[3] + FLAG_NAME_ROW)

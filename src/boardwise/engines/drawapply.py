@@ -2124,22 +2124,16 @@ def agent_direct_plan(
 ) -> ChangePlan:
     """Direct 1:1 ``draw-module`` translation of an agent-adjusted layout.
 
-    Bypasses :func:`module_plan`'s carrier/stub/rewrite passes for the ordinary
-    internal-copper case (``layout.labels`` empty): segments map 1:1 to unnamed
-    wires (ruling A, empty ``purpose``), parts/flags reuse the same small helpers
-    as ``module_plan``, and ``notes`` (carrying ``islandlayout.ISLAND_PAGE_KIND``
-    and ``pageframe.keep_out_note`` from the CLI) pass straight into
-    ``change.draw_notes``.  When ``layout.labels`` is non-empty, conservatively
-    falls back to one ``module_plan`` call so explicit labels get carriers.
+    Bypasses :func:`module_plan`'s carrier/stub/rewrite passes: segments map 1:1
+    to ``PlanDrawWire`` (``net``/``points`` unchanged), with ``purpose`` set to
+    ``LABEL_WIRE_PURPOSES[1]`` exactly for the indices ``label_wire_indices``
+    marks as label carriers and ``""`` elsewhere. Parts/flags reuse the same
+    small helpers as ``module_plan``, and ``notes`` pass straight into
+    ``change.draw_notes``. Labels are named through the carrier wire's own
+    ``Name`` attribute moves (plus horizontal ``Name`` moves for non-ground
+    flags), and 543I ``native_carrier_problems`` refuses an off-carrier visible
+    label box offline here rather than landing it on the live page.
     """
-    if layout.labels:
-        return module_plan(
-            layout, circuit, presentation, profiles,
-            lcsc_by_part=lcsc_by_part, values_by_part=values_by_part,
-            pool=pool, baseline=baseline, baseline_findings=baseline_findings,
-            notes=[*notes, "agent_direct_plan fallback: layout.labels non-empty, delegated label carriers to module_plan"],
-            label_stubs=True, page_box=page_box,
-        )
     if not isinstance(layout, LayoutPlan):
         raise DrawPlanError(f"layout must be a LayoutPlan, got {type(layout).__name__}")
     if not layout.parts:
@@ -2201,14 +2195,15 @@ def agent_direct_plan(
                     return f"{spec_id}.{number}"
         return ""
 
-    for segment in layout.segments:
+    carrier_set = label_wire_indices(layout)
+    for index, segment in enumerate(layout.segments):
         if len(segment.points) < 2:
             raise DrawPlanError(f"net {segment.net!r} has a segment with fewer than 2 points")
         built.wires.append(PlanDrawWire(
             net=segment.net,
             points=[(point[0], point[1]) for point in segment.points],
             from_pin=pin_at(segment.points[0]),
-            purpose="",
+            purpose=LABEL_WIRE_PURPOSES[1] if index in carrier_set else "",
         ))
     for symbol in layout.power_symbols:
         kind = flag_kind(symbol.net, symbol.symbol_ref)
@@ -2222,9 +2217,26 @@ def agent_direct_plan(
         if symbol.symbol_hash:
             if symbol.symbol_ref not in known or dict(table)[symbol.symbol_ref] != symbol.symbol_hash:
                 raise DrawPlanError(f"flag symbol {symbol.symbol_ref!r} geometry hash differs from the library")
+    carrier_problems = native_carrier_problems(
+        layout.labels, built.wires, page_box,
+        dict(getattr(built, "native_carrier_rows", {}) or {}),
+    )
+    if carrier_problems:
+        raise DrawPlanError(
+            "543I native carrier check refused agent_direct_plan offline (label name box "
+            "leaves its carrier or the page): " + "; ".join(carrier_problems)
+        )
+    attribute_moves = (
+        _native_attribute_moves(layout, built, presentation, book)
+        if getattr(presentation, "text_placement", "") == TEXT_PLACEMENT_NATIVE
+        else _automatic_pad_moves(layout, circuit, built, presentation, book)
+    )
+    attribute_moves.extend(_flag_name_attribute_moves(built, book))
+    label_wires = sum(1 for wire in built.wires if is_label_wire(wire))
     built.notes.append(
-        f"agent_direct_plan: direct 1:1 draw-module translation ({len(built.wires)} unnamed internal wire(s), "
-        f"{len(built.flags)} flag(s)); no module_plan carrier/rewrite pass"
+        f"agent_direct_plan: direct 1:1 draw-module translation ({len(built.wires)} wire(s), "
+        f"{label_wires} label carrier(s), {len(built.flags)} flag(s)); no module_plan "
+        "carrier/rewrite pass, with native label/flag Name moves"
     )
     islands = islands_from_circuit(circuit, {p.spec_id: p.designator for p in built.parts}, book)
     if not islands:
@@ -2252,6 +2264,7 @@ def agent_direct_plan(
             draw_downgrades=built.downgrades, draw_notes=built.notes,
             baseline_findings=[str(item) for item in baseline_findings],
             draw_keep_names=False,
+            attribute_moves=attribute_moves,
         ),
         preconditions=_preconditions(built, baseline, baseline_findings),
         expected_postcondition=_postconditions(built, islands),
@@ -3154,6 +3167,44 @@ def _automatic_pad_moves(
         return []
     rows = [text for text in layout.texts if text.part_id in affected]
     return _native_attribute_moves(replace(layout, texts=rows, labels=[]), built, presentation, book)
+
+
+def _flag_name_attribute_moves(
+    built: "_Built",
+    book: Mapping[str, SymbolProfile],
+) -> list[PlanAttributeMove]:
+    """Horizontal `Name` moves for non-ground flags (`owner_kind="flag"`, v1 pose).
+
+    A rotated flag's child `Name` inherits the flag's rotation; `draw apply`
+    moves it back to `rotation=0, alignMode=3` (`LEFT_BOTTOM`, so `x/y` is the
+    row box's lower-left) at the horizontal row box `textmetrics.flag_name_box`
+    gives for `rotation=None`. Ground flags print no name and are skipped, and
+    `built.flags` order is `draw_flags`/`layout.power_symbols` order 1:1.
+    """
+    moves: list[PlanAttributeMove] = []
+    for index, flag in enumerate(built.flags):
+        if flag.kind == DRAW_FLAG_GROUND or flag.kind == "Ground" or not flag.net:
+            continue
+        profile = book.get(flag.symbol_ref)
+        if profile is None or profile.body is None:
+            continue
+        glyph = flag_glyph_box(
+            profile, rotation=flag.rotation,
+            anchor=(float(flag.x), float(flag.y)),
+        )
+        if glyph is None:
+            continue
+        box = textmetrics.flag_name_box(
+            glyph, (float(flag.x), float(flag.y)), flag.net,
+            axis_up=(glyph[3] > flag.y), rotation=None,
+        )
+        if box is None:
+            continue
+        moves.append(PlanAttributeMove(
+            owner_kind="flag", flag_index=index, role="net",
+            x=float(box[0]), y=float(box[1]), rotation=0, align_mode=3,
+        ))
+    return moves
 
 
 def _native_attribute_moves(
