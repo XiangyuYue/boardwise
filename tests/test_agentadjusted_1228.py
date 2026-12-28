@@ -210,7 +210,7 @@ def test_local_label_policy_validation():
         }
 
     good = {"policy": "local-label", "groups": [["R1.2", "R2.2"], ["R3.2", "R4.2"]]}
-    by_id, _rm, _r, pol, groups, _exp = aa._al_validate_proposal(prop_with(good), cs, ps)
+    by_id, _rm, _r, pol, groups, _exp, _ll = aa._al_validate_proposal(prop_with(good), cs, ps)
     assert pol["OSC"] == "local-label"
     assert groups["OSC"] == [["R1.2", "R2.2"], ["R3.2", "R4.2"]]
 
@@ -414,7 +414,7 @@ def test_local_label_exit_pins_validation_and_explicit_exit_selection(monkeypatc
 
     good = {'policy': 'local-label', 'groups': groups, 'exitPins': ['R2.2', None]}
     vals = aa._al_validate_proposal(prop_with_ll(good), cs, ps)
-    assert len(vals) == 6
+    assert len(vals) == 7
     assert vals[4]['OSC'] == groups and vals[5]['OSC'] == ['R2.2', None]
     vals_tuple = aa._al_validate_proposal(
         prop_with_ll({'policy': 'local-label', 'groups': groups, 'exitPins': ('R1.2', 'R4.2')}), cs, ps
@@ -591,3 +591,56 @@ def test_connect_options_tail_guard_blocks_tail_touch_and_allows_mid_join():
     for s in ctx_mid.segments[2:]:
         assert not aa._al_on_polyline(g_end, s.points)
         assert all(aa._al_pt_eq(p, g_mid) or not aa._al_on_polyline(p, t_pts) for p in s.points)
+def test_label_length_policy_opt_in_and_label_stagger():
+    from boardwise.core.circuitspec import CircuitSpec, SpecPart, SpecNet
+    inp = Path(__file__).resolve().parents[1] / 'docs' / 'verification' / 'draw-bb47-1228' / 'contract' / 'inputs'
+    profs = drawapply.load_library(str(inp / 'profiles.json'))
+    fc = CircuitSpec.load(str(inp / 'circuit_rev1.json'))
+    u_sym = next(p.symbol_ref for p in fc.parts if p.id == 'U2')
+    part = SpecPart(id='U2', value='UCC27211DR', symbol_ref=u_sym)
+    cs = CircuitSpec(parts=[part], nets=[
+        SpecNet(id='PWM_AH', cls='signal', members=['U2.5']),
+        SpecNet(id='PWM_AL', cls='signal', members=['U2.6']),
+    ])
+    ps = PresentationSpec(text_placement='native-attr')
+
+    def build_prop(pl_net):
+        return {'schema': AGENT_LAYOUT_SCHEMA, 'railMode': 'pin-flags',
+                'parts': [{'partId': 'U2', 'x': 300, 'y': 300, 'rotation': 270, 'mirror': False}],
+                'netPolicies': pl_net}
+
+    r0 = aa.plan_agent_adjusted_layout(build_prop({'PWM_AH': 'label', 'PWM_AL': 'label'}), cs, ps, profs,
+                                       page_box=(0, 0, 1170, 825), keepouts=())
+    assert r0.ok, (r0.refusal_reason, r0.problems)
+
+    def ov_area(labels):
+        worst = 0.0
+        for i in range(len(labels)):
+            for j in range(i + 1, len(labels)):
+                a, b = labels[i].bbox, labels[j].bbox
+                ar = max(0.0, min(a[2], b[2]) - max(a[0], b[0])) * max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+                worst = max(worst, ar)
+        return worst
+
+    assert ov_area(r0.layout.labels) > 100.0
+    prop_opt = build_prop({'PWM_AH': 'label', 'PWM_AL': {'policy': 'label', 'labelLength': 70}})
+    by_id, _rm, _r, pol, _g, _ep, llen = aa._al_validate_proposal(prop_opt, cs, ps)
+    assert pol == {'PWM_AH': 'label', 'PWM_AL': 'label'} and llen == {'PWM_AL': 70.0}
+    r1 = aa.plan_agent_adjusted_layout(prop_opt, cs, ps, profs, page_box=(0, 0, 1170, 825), keepouts=())
+    assert r1.ok, (r1.refusal_reason, r1.problems)
+    assert len(r1.layout.labels) == 2 and ov_area(r1.layout.labels) == 0.0
+    for lb in r1.layout.labels:
+        segs = [s.points for s in r1.layout.segments if s.net == lb.net]
+        assert len(segs) == 1 and len(segs[0]) == 2
+        assert abs(segs[0][0][0] - lb.x) < 1e-3 and abs(segs[0][1][0] - lb.x) < 1e-3
+
+    vals_default = aa._al_validate_proposal(build_prop({'PWM_AL': {'policy': 'label'}}), cs, ps)
+    assert vals_default[6] == {}
+    for bad in (0, -10, '70', True):
+        with pytest.raises(AgentAdjustedLayoutError):
+            aa._al_validate_proposal(build_prop({'PWM_AL': {'policy': 'label', 'labelLength': bad}}), cs, ps)
+    rail_part = SpecPart(id='C1', value='1u', symbol_ref=next(p.symbol_ref for p in fc.parts if p.id == 'C1'))
+    cs_rail = CircuitSpec(parts=[rail_part], nets=[SpecNet(id='3V3', cls='power', members=['C1.1'])])
+    bad_rail = {'schema': AGENT_LAYOUT_SCHEMA, 'railMode': 'pin-flags', 'parts': [{'partId': 'C1', 'x': 100, 'y': 100, 'rotation': 0, 'mirror': False}], 'netPolicies': {'3V3': {'policy': 'label', 'labelLength': 70}}}
+    with pytest.raises(AgentAdjustedLayoutError):
+        aa._al_validate_proposal(bad_rail, cs_rail, ps)
