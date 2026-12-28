@@ -1,0 +1,63 @@
+{
+  "designName": "CmpBoardV2",
+  "partsCount": 21,
+  "expectedNetCount": 17,
+  "connectedPinCount": 83,
+  "explicitNcCount": 42,
+  "pages": 3,
+  "A_gen_rc": 0,
+  "A_electrical": {
+    "ok": true,
+    "netExactCount": 17,
+    "expectedNetCount": 17,
+    "distinctNetsOk": true,
+    "ncViolationCount": 0,
+    "mismatches": {},
+    "duplicatePins": []
+  },
+  "B_status": "netlist_verified",
+  "B_electrical": {
+    "ok": true,
+    "netExactCount": 17,
+    "expectedNetCount": 17,
+    "distinctNetsOk": true,
+    "ncViolationCount": 0,
+    "mismatches": {},
+    "duplicatePins": []
+  },
+  "B_genSummary": {
+    "partCount": 21,
+    "sheetCount": 3,
+    "outOfFrame": 0,
+    "titleBarHits": 0,
+    "overlaps": 0,
+    "ercFatal": 0,
+    "ercError": 0,
+    "ercWarn": 0,
+    "ercInfo": 0
+  },
+  "B_elapsedSec": 0.569,
+  "projFilesA": 9,
+  "projFilesB": 9,
+  "projFilesIdenticalCount": 9,
+  "differentFiles": [],
+  "negativeControls": {
+    "neg_move_pin_between_nets": {
+      "ok": false,
+      "expected": false
+    },
+    "neg_claim_connected_pin_as_nc": {
+      "ok": false,
+      "ncViolationCount": 1,
+      "expected": false
+    },
+    "neg_merge_two_nets_into_one": {
+      "ok": false,
+      "netExactCount": 16,
+      "expected": false
+    }
+  },
+  "A_projectDir": "E:\\boardwise\\.tmp_draw\\reuse_compare\\round2\\A_native\\proj",
+  "B_projectDir": "E:\\boardwise\\.tmp_draw\\reuse_compare\\round2\\B_pages_gen\\proj",
+  "hostNativeChecked": false
+}

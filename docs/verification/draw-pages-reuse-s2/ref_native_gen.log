@@ -1,0 +1,23 @@
+E:\boardwise\.tmp_draw\reuse_compare\round2\A_native\proj：器件 21，符号 19，封装 18，网络 17，原理图连线 87，位号藏起 0（用时 63 ms）
+原理图 3 页：出图框 0，压标题栏 0，重叠 0
+  CmpBoardV2.eprj3
+  sch/Schematic1/Schematic1.ecfg
+  sch/Schematic1/Schematic1.evar
+  sch/Schematic1/P1.esch2
+  sch/Schematic1/P2.esch2
+  sch/Schematic1/P3.esch2
+  pcb/PCB1.epcb2
+自动 DRC（0.0 s，--no-drc 关掉；细看 easyedatool drc）：没连上 83，飞线交叉 46 处；焊盘散热收工检查：已查 83 个焊盘，待处理 0 处，有理由保留 0 处
+  3V3 U2.2 没连上，飞线到 U2.4 (19.53, 56.00)
+  3V3 U2.4 没连上，飞线到 U2.2 (25.47, 56.00)
+  3V3 C2.1 没连上，飞线到 U2.2 (25.47, 56.00)
+  3V3 U1.64 没连上，飞线到 C2.1 (31.80, 56.00)
+  3V3 U1.1 没连上，飞线到 U1.64 (101.30, 69.25)
+  3V3 U1.16 没连上，飞线到 U1.1 (103.25, 67.30)
+  3V3 J4.1 没连上，飞线到 U1.16 (110.75, 67.30)
+  3V3 U1.28 没连上，飞线到 J4.1 (115.23, 71.73)
+  3V3 U1.29 没连上，飞线到 U1.28 (112.70, 74.75)
+  3V3 U1.32 没连上，飞线到 U1.29 (112.70, 75.25)
+  ……还有 73 条
+自动 ERC（21 ms，--no-drc 关掉；细看 easyedatool erc）：致命错误 0、错误 0、警告 0、提示 0
+

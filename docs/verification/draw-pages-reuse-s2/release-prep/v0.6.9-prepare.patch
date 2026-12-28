@@ -1,0 +1,255 @@
+--- a/README.md
++++ b/README.md
+@@ -8,10 +8,9 @@
+ 
+ **Version status.** Latest stable release: **`v0.6.8`**
+ ([release notes](docs/releases/v0.6.8.md)). Current development / pre-release
+-version: **`0.6.9-rc.4`** — pre-release candidate `v0.6.9-rc.4` is published on
+-[Releases](https://github.com/XiangyuYue/boardwise/releases)
+-([notes](docs/releases/v0.6.9-rc.4.md)), and `main` continues to receive review
+-fixes on top of that candidate.
++version: **`0.6.9`** (local release preparation, not yet tagged or published;
++[notes](docs/releases/v0.6.9.md)), and `main` continues to receive fixes on top of
++the latest prerelease.
+ 
+ **Channel and host scope.** Offline parsing and judgment run headless on `.epro2`,
+ `.eprj3` and KiCad files with no editor open. For live EasyEDA Pro work the
+@@ -165,7 +164,7 @@
+ **From Releases.** [Releases](https://github.com/XiangyuYue/boardwise/releases)
+ carries `boardwise.exe` (single-file Windows CLI with embedded Rust core and parts
+ library), `boardwise-connector-0.6.4.eext` (or `boardwise-connector-x.x.x.eext` for
+-live editor access; offline review needs no extension) and `boardwise-dsh-0.6.9-rc.4.tgz`
++live editor access; offline review needs no extension) and `boardwise-dsh-0.6.9.tgz`
+ (or `boardwise-dsh-x.x.x.tgz`, the optional DeepSeek Harness plugin — see
+ [dsh-plugin/README.md](dsh-plugin/README.md)), plus `VERIFICATION.md` with build
+ hashes. Windows `boardwise.exe` is unsigned and may trigger SmartScreen; verify
+@@ -211,7 +210,7 @@
+ [docs/roadmap.md](docs/roadmap.md) and
+ [docs/product-boundary.md](docs/product-boundary.md).
+ 
+-- **Current stage (`0.6.9-rc.4` development cycle).** `v0.6.8` delivered source-to-load
++- **Current stage (`0.6.9` release cycle).** `v0.6.8` delivered source-to-load
+   power paths, protection and reverse-feed review, front-page risk prioritization,
+   native-fidelity reads and cross-page identity isolation. The current `main` work
+   focuses on **review credibility and reproducibility**: the multi-PCB scope gate,
+@@ -288,9 +287,8 @@
+ 你授权、再回读」地改图。支持 Claude Code、Codex、Kimi Code、DeepSeek Harness 等编码助手。
+ 
+ **版本状态**：最新正式版为 **`v0.6.8`**（见[发布说明](docs/releases/v0.6.8.md)，也是 Releases
+-页面的 Latest）。当前开发与预发布版本为 **`0.6.9-rc.4`**：预发布候选 `v0.6.9-rc.4` 已发布在
+-[Releases](https://github.com/XiangyuYue/boardwise/releases)（见[候选说明](docs/releases/v0.6.9-rc.4.md)），
+-本地与远端 `main` 分支在这个候选之上继续合入审查线修复。
++页面的 Latest）。当前本地发版准备版本为 **`0.6.9`**（尚未打 tag、尚未推送到 Releases，见[准备说明](docs/releases/v0.6.9.md)）；
++远端 Releases 页面最新正式版仍为 `v0.6.8`，本地 `main` 继续合入修复。
+ 
+ **通道与宿主口径**：离线解析与判断层不需要打开编辑器。在线操作以**官方 `lceda-pro` CLI 为主通道**，
+ bridge 扩展为兼容回退。在线宿主只支持立创 EDA 专业版 **V4**（V3 3.2.x 已停止在线支持，老容器文件仍支持
+@@ -404,7 +402,7 @@
+ **从 Releases 安装。** [Releases](https://github.com/XiangyuYue/boardwise/releases) 提供
+ `boardwise.exe`（单文件 Windows CLI，内嵌同版本 Rust 内核与器件库）、`boardwise-connector-0.6.4.eext`
+ （或 `boardwise-connector-x.x.x.eext`，在线读编辑器时导入；离线审查不需要它）与
+-`boardwise-dsh-0.6.9-rc.4.tgz`（或 `boardwise-dsh-x.x.x.tgz`，可选 DeepSeek Harness 插件，详见
++`boardwise-dsh-0.6.9.tgz`（或 `boardwise-dsh-x.x.x.tgz`，可选 DeepSeek Harness 插件，详见
+ [dsh-plugin/README.md](dsh-plugin/README.md)），以及记录构建哈希的 `VERIFICATION.md`。Windows 未签名
+ 的 exe 可能触发 SmartScreen，请按发布验证说明核对 SHA-256。只有源码安装才需要 Python ≥ 3.10。
+ 主环境是 Windows；macOS/Linux 上离线审查理论上可运行，但 bridge 与在线宿主路径在这些平台尚未验证。
+@@ -433,7 +431,7 @@
+ 我们的策略很窄：**让官方做通道和界面，我们做离线的、懂电路领域、敢说「说不清」的判断层。** 完整权威
+ 方向与硬边界见 [docs/roadmap.md](docs/roadmap.md) 和 [docs/product-boundary.md](docs/product-boundary.md)。
+ 
+-- **当前阶段（`0.6.9-rc.4` 开发周期）**：正式版 `v0.6.8` 已交付从电源入口到逐负载的供电路径、保护、反向
++- **当前阶段（`0.6.9` 版本周期）**：正式版 `v0.6.8` 已交付从电源入口到逐负载的供电路径、保护、反向
+   回供与工作条件审查、首页优先风险、原生保真读取与跨页身份隔离。当前 `main` 的主线是**审查可信度与可复现性**：
+   上文列出的多 PCB 封装作用域门控、板外端点披露、三档重号、dry-run / cache-only、分页快照读取，加上
+   finalize 文案 lint 误杀收窄与审查 SOP 收紧（批次自停预算、阶段性 partial 交付、作用域披露）。官方
+--- a/dsh-plugin/README.md
++++ b/dsh-plugin/README.md
+@@ -157,7 +157,7 @@
+   `boardwise_draw_plan` 直接复用保存的页候选，exit 0 / 5有完整JSON才返回，拒绝缺失/坏JSON与其他退出码；
+   不再编译，不暴露page/project/instance/apply参数。预检通过不等于已画完、逐脚回读或视觉通过。
+   返回的`pageDocument`与`plan.json`同目录；需要当前源码CLI支持`draw plan --layout`，
+-  本仓库构建成功不代表已安装到运行中的DSH。原compile/lint接口保留；当前发布包版本为0.6.9-rc.4（预发布候选）。
++  本仓库构建成功不代表已安装到运行中的DSH。原compile/lint接口保留；当前发布包版本为0.6.9。
+   `draw compile` 有两种负载：单模块 presentation 返回 `candidates` + `failureRounds`，
+   页级 presentation（CLI 标 `document: "page"`，即多模块 / 有 `flow` / 模块自带 `grammarRef` /
+   page lock）返回 `pages` + `moduleFailureRounds`；两者都带 `failures` / `categories` /
+@@ -239,10 +239,10 @@
+ ### 装进 profile
+ 
+ ```sh
+-dsh plugin --profile desktop add file:E:/boardwise/dsh-plugin/boardwise-dsh-0.6.9-rc.4.tgz
+-dsh plugin --profile web add file:E:/boardwise/dsh-plugin/boardwise-dsh-0.6.9-rc.4.tgz
++dsh plugin --profile desktop add file:E:/boardwise/dsh-plugin/boardwise-dsh-0.6.9.tgz
++dsh plugin --profile web add file:E:/boardwise/dsh-plugin/boardwise-dsh-0.6.9.tgz
+ # desktop / web / headless 是**不同** profile，各装一次
+-dsh plugin --profile headless add file:E:/boardwise/dsh-plugin/boardwise-dsh-0.6.9-rc.4.tgz
++dsh plugin --profile headless add file:E:/boardwise/dsh-plugin/boardwise-dsh-0.6.9.tgz
+ ```
+ 
+ 也可以从 GitHub 装（要求仓库根的 shim 已提交，见下节）：
+--- a/dsh-plugin/package-lock.json
++++ b/dsh-plugin/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "boardwise-dsh",
+-  "version": "0.6.9-rc.4",
++  "version": "0.6.9",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "boardwise-dsh",
+-      "version": "0.6.9-rc.4",
++      "version": "0.6.9",
+       "license": "MIT",
+       "devDependencies": {
+         "@deepseek-ai/dsh-session": "0.3.0-rc.1",
+--- a/dsh-plugin/package.json
++++ b/dsh-plugin/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "boardwise-dsh",
+-  "version": "0.6.9-rc.4",
++  "version": "0.6.9",
+   "description": "DeepSeek Harness tools for boardwise review, shared diagnostics and offline draw compile/lint. Thin CLI/JSON adapters — every judgement stays in Python.",
+   "license": "MIT",
+   "type": "module",
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "boardwise-dsh",
+-  "version": "0.6.9-rc.4",
++  "version": "0.6.9",
+   "description": "DeepSeek Harness tools for boardwise review, shared diagnostics and offline draw compile/lint. Thin CLI/JSON adapters — every judgement stays in Python.",
+   "license": "MIT",
+   "type": "module",
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -4,7 +4,7 @@
+ 
+ [project]
+ name = "boardwise"
+-version = "0.6.9-rc.4"
++version = "0.6.9"
+ description = "AI harness for EasyEDA Pro: rule-driven offline design review (stage 1), generation and simulation on the roadmap."
+ readme = "README.md"
+ requires-python = ">=3.10"
+--- a/rust/Cargo.lock
++++ b/rust/Cargo.lock
+@@ -22,7 +22,7 @@
+ 
+ [[package]]
+ name = "boardwise-cli"
+-version = "0.6.9-rc.4"
++version = "0.6.9"
+ dependencies = [
+  "boardwise-core",
+  "serde_json",
+@@ -30,7 +30,7 @@
+ 
+ [[package]]
+ name = "boardwise-core"
+-version = "0.6.9-rc.4"
++version = "0.6.9"
+ dependencies = [
+  "regex",
+  "serde",
+--- a/rust/Cargo.toml
++++ b/rust/Cargo.toml
+@@ -6,7 +6,7 @@
+ # One version for every crate in this workspace: it is what `boardwise-cli
+ # version` reports, and the Python side refuses a binary whose report differs
+ # from `boardwise.__version__` (621E1 §3). Bump here, nowhere else.
+-version = "0.6.9-rc.4"
++version = "0.6.9"
+ edition = "2024"
+ license = "MIT"
+ 
+--- a/src/boardwise/__init__.py
++++ b/src/boardwise/__init__.py
+@@ -1,3 +1,3 @@
+ """boardwise — AI harness for EasyEDA Pro. Stage 1: offline review."""
+ 
+-__version__ = "0.6.9-rc.4"
++__version__ = "0.6.9"
+--- /dev/null
++++ b/docs/releases/v0.6.9.md
+@@ -0,0 +1,33 @@
++# Boardwise v0.6.9 · 声明式离线生成底座接入与复用绘制入口
++
++Boardwise v0.6.9 将原理图绘制主线切换到声明式离线生成路线：AI 负责电路理解、功能分块与声明式设计表达（器件与立创料号、脚号到网名映射、NC 脚、电源/地名单、功能块与简短标称值），离线生成底座一次性整图产出标准 `.eprj3` 工程（块内就近连线、跨块信号标签、电源与地用旗标），返工只改声明并换干净目录整图重生成，不在活立创画布上盲猜坐标逐根拉线。旧 `module_plan`、`draw compile` 自动编译、`agent-adjusted` 规划器与多 pass 自动布线/硬闸链进入冻结与清理流程；bridge 基础读写、局部受守卫修图、`Protel2` 逐脚核对与原生渲染能力保留。
++
++## 从这里试用
++
++```powershell
++.\boardwise.exe --version
++.\boardwise.exe draw pages-gen --help
++```
++
++## 主要变化
++
++- **新增声明式离线绘制薄封装 `draw pages-gen`**（`src/boardwise/engines/extpages.py`）：输入声明式 TOML（`[schematic] layout="pages"`、`power`/`ground` 名单、`[[blocks]]` 与 `[[parts]]`），通过 `--exe`（或环境变量 `BOARDWISE_EASYEDA_TOOL_EXE`）指定外部离线生成底座 `easyedatool` 可执行文件。底座程序本身闭源且**不随 boardwise 仓库或发布安装包分发**。
++- **私有库隔离与受控补库**：每次生成在独立干净输出目录下建立私有器件库（`out/lib`），拒绝覆盖任何非空目录、含 `.eprj3` 的工程目录或立创真实工程目录。默认严格离线，缺 `lcsc` 器件时报 `lcsc_missing` 退出而不联网；仅在显式传入 `--allow-online-lcsc` 时按单个公开 `C` 编号限速调用 `lib pull --no-3d` 补库。
++- **离线逐脚电气对拍与自检报告**：`gen` 生成后自动导出 CSV 网表，按 `--expect` 期望网表逐脚核对网络成员精确匹配、跨网不短接（`distinctNetsOk`）与 NC 零违规，并对每次运行产出逐页预览 PNG 与结构化报告。产物报告固定标 `hostNativeChecked=false`——离线生成与离线对拍不冒充立创宿主原生验收。
++- **画图效果对比结论（离线层）**：在 21 件、4 功能块（12V 转 3V3 LDO、STM32G431 最小系统与 SWD/晶振、TJA1051 CAN、SP3485 RS485）、17 网 / 83 连接脚 / 42 显式 NC 的对比电路上，`draw pages-gen` 与参考底座原生直跑 `gen` 的 9 个工程文件 SHA-256 **9/9 字节级完全一致**；逐脚对拍 17/17 网络精确匹配、NC 0 违规，3 组负控全部准确变红；原理图 ERC 0 致命 / 0 错误 / 0 警告，图框出界 / 压标题栏 / 重叠均为 0，整链耗时约 0.57 秒。
++- **审查线与平台既有更新**：合入自 `v0.6.8` 以来的供电/保护/重号审查可信度修复、3D 装配离线轻量入口与绘制/审查文档对齐；`connector` 版本维持 `0.6.4`（`major.minor` 与主包 `0.6` 匹配）。
++
++## 附件与安装（正式发布时生效）
++
++- `boardwise.exe`：PyInstaller 单文件 CLI（内嵌同版本 Rust `boardwise-cli` 内核与 `0.6.4` connector bundle）。未做 Authenticode 代码签名，Windows SmartScreen 可能提示未知发布者。
++- `boardwise-dsh-0.6.9.tgz`：DeepSeek Harness 插件包（版本 `0.6.9`）。
++- `boardwise-connector-0.6.4.eext`：EDA 扩展包（版本仍为 `0.6.4`，已装同版扩展可继续沿用）。
++- 完整构建哈希与发布闸记录见 [验证记录 VERIFICATION.md](https://github.com/XiangyuYue/boardwise/releases/download/v0.6.9/VERIFICATION.md)。
++
++## 已知边界与前置闸（未完成项如实披露）
++
++- **L4 未通过**：高风险召回与合法例外误报分母仍缺工程师签核的独立真值；`completion.verdict` 历史盲测口径不冒充新盲测。
++- **立创宿主原生三关**：离线 `draw pages-gen` 已通过逐脚对拍与离线预览渲染；立创原生打开生成工程后的保存/重载、`Protel2` 逐脚对拍与原生 `export.render` PNG 亲看，须在发版放行前于真实立创宿主中补齐（桥接接口无打开外部工程动作，需维护者手动在立创中「打开工程」一次）。
++- **离线预览渲染边界**：底座自带离线 `render` 为软件示意预览，部分电源/地端子画成简化符号或蓝色网标文字，最终以立创原生渲染图为准。
++- **分级测试与 L3 全量**：正式版放行前须在 `v0.6.9` 版本号与重编发布件上完成 L2 `release`（含 Rust/Connector/DSH 三组件与附件保密闸）；L3 全仓 pytest 是否执行及执行轮次按分级发布规则由维护者单独授权。
++- **内核路线后续**：`v0.6.9` 正式版发布后进入自研 boardwise 轻量化离线原理图内核阶段，逐步替代外部 `easyedatool` 生成底座。
+--- /dev/null
++++ b/docs/releases/v0.6.9-verification.md
+@@ -0,0 +1,41 @@
++# Boardwise v0.6.9 验证记录
++
++> **本文件当前为本地发版准备草稿（尚未打 tag、尚未推送 Release、尚未重编 `0.6.9` 发布二进制）。** 在「发布前置闸完成记录」全部填写实测通过读数并替换本草稿状态前，禁止据此执行正式发布。已完成的离线验证读数如实记录如下，未完成项一律标未通过/未运行，不冒充全量或立创原生三关通过。**L4 未通过**。
++
++## 1. 版本一致性（沙箱预验，未在 main 提前 bump）
++
++- 准备补丁 `docs/verification/draw-pages-reuse-s2/release-prep/v0.6.9-prepare.patch` 将 `pyproject.toml`、`src/boardwise/__init__.py`、`rust/Cargo.toml`、`rust/Cargo.lock`（`boardwise-cli`/`boardwise-core`）、根 `package.json`、`dsh-plugin/package.json` 与 `dsh-plugin/package-lock.json` 从 `0.6.9-rc.4` 统一改为 `0.6.9`，同步 `README.md`、`dsh-plugin/README.md` 版本说明，并新增 `docs/releases/v0.6.9.md` 与本文件。
++- 已在隔离沙箱实测应用补丁后 `tools/release_preflight.py` 的 `version_issues` 返回 `[]`；`connector/package.json` 与 `connector/extension.json` 保持 `0.6.4`（`0.6` 主系列匹配）。
++- 未提前在 `main` 上 bump 版本号的原因：Python `__version__` 与已编译 `src/boardwise/_rust/boardwise-cli.exe` 存在版本握手，未重编 Rust 二进制前提前 bump 会破坏 `main` 的 Rust 版本一致性测试。
++
++## 2. 已完成的离线对比验证证据（`docs/verification/draw-pages-reuse-s2/`）
++
++- **电路与规模**：4 个功能块（LDO 电源、STM32G431 MCU + 晶振/复位/SWD、TJA1051 CAN、SP3485 RS485），共 21 件器件、17 个网络、83 个已连接脚、42 个显式 NC 脚，共 3 页原理图。所有器件料号均来自本地私有器件库，全程离线、零联网。
++- **双路一致性**：参考底座原生直跑 `gen`（A 路）与 boardwise `draw pages-gen`（B 路）在各自私有库独立生成，产出工程目录文件共 9 个，SHA-256 **9/9 字节级完全一致**（`differentFiles` 为空）。
++- **电气对拍**：A 路与 B 路导出 CSV 网表对冻结期望表 `expected_spec.json` 均 `ok=true`、`netExactCount=17`/`expectedNetCount=17`、`distinctNetsOk=true`、`ncViolationCount=0`、无重复脚。
++- **三组负控先红**（均对 B 路真实 CSV 篡改期望表）：① 将 GND 一脚挪到 `3V3` 网 → `ok=false`；② 将一个已连线脚谎报为 NC → `ok=false` 且 `ncViolationCount=1`；③ 将 `VIN12` 成员并入 `GND` 网 → `ok=false` 且 `netExactCount` 由 17 降为 16。三组篡改均准确被抓，未做篡改的正常期望表恢复 `ok=true`。
++- **ERC 与版面指标**：`ercFatal=0`、`ercError=0`、`ercWarn=0`、`outOfFrame=0`、`titleBarHits=0`、`overlaps=0`；`draw pages-gen` 端到端耗时 `elapsedSec=0.569` 秒。PCB 自动 DRC 的未连飞线提示来自离线只生成未布 PCB 走线，不作为原理图电气判据。
++- **离线证据文件 SHA-256（真实计算，非发布二进制哈希）**：
++
++| 证据文件 | SHA-256 |
++| --- | --- |
++| `design.toml`（对比证据快照） | `9b6725f7e7d8c1b5e718460d65877efc282e63576def6c51638b96b2f94d1fc2` |
++| `expected_spec.json`（对比证据快照） | `bff46b81c602099d56ae0122fe556324e09c111904f5c5daa8a16abb85a15620` |
++| `comparison_summary.json`（对比证据快照） | `198d50ff715582a0470210be9f0f927174eae210a374a012bd19ffe4ef04e084` |
++| `page_1.png`（对比证据快照） | `17de98a9ca5656f97e5db4fc6e8204c34d929581953194ff81d14b049e29a071` |
++| `page_2.png`（对比证据快照） | `f5dd45c08970182e2945b6ff209b11c58552ba31981c10c374c2145600c022bb` |
++| `page_3.png`（对比证据快照） | `d6ba89aa344c8a8b3aafce28ba13ec346c65b0f707ae993ed1987d746c6a5472` |
++
++## 3. 聚焦代码测试读数（合入 `draw pages-gen` 时）
++
++- 提交 `d312bb13`（本地 `main`，未 push）：合入 `src/boardwise/engines/extpages.py`、`src/boardwise/cli.py` 的 `draw pages-gen` 薄封装及 22 个 mock 单测，含主代理独立审 diff 与亲手变异先红（NC 违规判定变异为 `False` 时测试立即失败，`cp` 备份 + SHA-256 精确还原）。
++- 聚焦 8 文件（`test_extpages_reuse.py`、`test_owner_rules.py`、`test_layer_rules.py`、`test_doc_claims.py`、`test_agent_governance.py`、`test_540_cli_draw.py`、`test_652_draw_explain.py`、`test_draw_eprj3_cli.py`）实测 **257 passed, 1 skipped**（含补齐凌晨 `assembly3d` 8 个模块漏登的 owner，仓库 owner 规则从基线红恢复全绿）。
++
++## 4. 发布前置闸完成记录（当前均未在 `v0.6.9` 上执行）
++
++- **立创宿主原生 Protel2 + 原生 `export.render` PNG**：未执行（待维护者在立创中「打开工程」打开 `outputs/draw_pages_reuse_s2/CmpBoardV2/CmpBoardV2.eprj3`，随后由主代理在 `bridge-real` 锁内只读核对 `sch.netlist` Protel2 逐脚对拍与原生渲染 PNG）。
++- **Rust / `boardwise.exe` / `.tgz` / `.eext` 发布件重编与版本握手**：未执行。
++- **L2 `release`（`v0.6.9` 版本轮次）**：未执行（历史 `v0.6.9-rc.4` 的 L2 通过记录 `release-cb15b55f38` 不自动算到 `v0.6.9` 头上）。
++- **L3 全仓 pytest**：未运行（未获本版本 L3 单独授权，未使用 `--approve-repeat`）。
++- **L4**：未通过（独立签核真值仍缺）。
++- **远端 push、tag 与 GitHub Release**：未执行（须维护者逐次明确批准）。

@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "netExactCount": 17,
+  "expectedNetCount": 17,
+  "distinctNetsOk": true,
+  "ncViolationCount": 0,
+  "mismatches": {},
+  "duplicatePins": []
+}
