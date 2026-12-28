@@ -88,9 +88,10 @@ def test_native_service_labels_use_the_reserved_boxes_and_real_attr_moves():
         assert move.owner_kind == "wire"
         assert move.value_visible is not False
         assert (move.x, move.y) == pytest.approx((
-            (label.bbox[0] + label.bbox[2]) / 2.0,
-            (label.bbox[1] + label.bbox[3]) / 2.0,
+            label.bbox[0],
+            label.bbox[1],
         ))
+        assert move.to_fields().get("alignMode") == 3
 
 
 def test_native_service_does_not_measure_a_midpoint_name_across_its_host():

@@ -100,7 +100,7 @@
 
 **068F 供电与单脚标签**　先核对电源网的声明。`VBAT` 和其他 `VIN` 引脚不再互相自动补入同一网络，显式同网与 NC 仍按声明处理。`native-attr` 模式下，整页只有一个成员的网优先选从锚点到文字框中心无遮挡的合法位置。跨模块网在局部只剩一个脚时，保留原有标签位置规则。如果全部受阻，仍用第一个合法位置。这个偏好不能保证文字总是离所属引脚最近，须看图复核。岛内多脚信号若需连续实线，可显式声明 `"labelPolicy": {"highFanout": "wire"}`，逐网检查导体，另查交叉。电源仍须使用已核验的旗标。回归见 `tests/test_068f_backup_pin.py` 和 `tests/test_068f_label_owner.py`。
 
-**068E 单岛文字**　遇到地旗引线无处可放时，先在器件实际姿态下核对位号、数值框与自身脚尖。默认模式保留符号锚点。若允许原生属性移动，在展示声明中加入 `"textPlacement": "native-attr"`。普通器件的声明文字框严格包住自身脚尖时，可由现有排字逻辑选择侧边，省去逐件 `partTexts`。检查 `attributeMoves` 是否指向移动后文字框的左下角，原地文字不应增加写入。器件身份不全时保留计划拒绝，另外核实同名连接和实线连续性。回归见 `tests/test_068e_single_island.py` 和 `tests/test_068e_attribute_moves.py`。
+**068E 单岛文字**　遇到地旗引线无处可放时，先在器件实际姿态下核对位号、数值框与自身脚尖。默认模式保留符号锚点。若允许原生属性移动，在展示声明中加入 `"textPlacement": "native-attr"`。普通器件的声明文字框严格包住自身脚尖时，可由现有排字逻辑选择侧边，省去逐件 `partTexts`。检查 `attributeMoves` 是否指向移动后文字框的左下角（wire `net` 可见标签 `Name` 写预留行框左下角并显式 `alignMode=LEFT_BOTTOM(3)`，与器件行左下角约定一致；隐藏标签 v2 只写 `valueVisible=false`），原地文字不应增加写入。器件身份不全时保留计划拒绝，另外核实同名连接和实线连续性。回归见 `tests/test_068e_single_island.py` 和 `tests/test_068e_attribute_moves.py`。
 
 ## 0. 开发前必读与记账规则
 
