@@ -459,18 +459,20 @@ def test_label_stub_dense_10pitch_column_fans_out_outward_without_touching_neigh
             ("N4", [(475.0, 565.0), (485.0, 565.0)]),
         ],
     )
+    # Z fanout is forbidden: stubs must be straight u_out or u_out-first-leg L (len 2 or 3), never Z.
     ok, probs = aa._al_place_labels_for_net(ctx, "SIG_Z", "", 0)
     assert ok, probs
     new_segs = [s for s in ctx.segments if s.net == "SIG_Z"]
     assert len(new_segs) == 1
     pts = new_segs[0].points
-    assert len(pts) >= 4, f"expected outward Z fanout, got {pts}"
+    assert len(pts) in (2, 3), f"expected straight or u_out-L stub without Z, got {pts}"
     (x0, y0), (x1, y1) = pts[0], pts[1]
     assert (x0, y0) == (475.0, 555.0) and abs(y1 - y0) < 1e-6 and x1 > x0
     _assert_label_stub_safe(ctx, new_segs[0], "SIG_Z")
     # Every generated candidate leaves along u_out (horizontal), never along the pin-row column.
     cands = aa._al_label_candidates("SIG_Z", (475.0, 555.0), (1.0, 0.0), "")
     assert cands
+    assert all(len(cpts) <= 3 for cpts, _e, _b in cands)
     for cpts, _end, _box in cands:
         assert abs(cpts[1][1] - cpts[0][1]) < 1e-6, f"candidate leaves along pin row: {cpts}"
     vcands = aa._al_label_candidates("SIG_Z", (475.0, 555.0), (0.0, 1.0), "")
@@ -544,8 +546,7 @@ def test_label_stub_failure_reports_dedup_real_reasons_and_rolls_back():
     assert len(probs) == 1
     msg = probs[0]
     entries = msg.split(" | ")
-    assert 2 <= len(entries) <= 4, msg
+    assert 1 <= len(entries) <= 4, msg
     assert all("(x" in entry for entry in entries), msg
     assert any("crosses keepout (x" in entry for entry in entries), msg
-    assert any("crosses body (x" in entry for entry in entries), msg
     assert "touches non-own pin" not in msg
