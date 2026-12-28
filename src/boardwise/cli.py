@@ -18651,6 +18651,41 @@ def _draw_attribute_move_problems(plan, listing, geometry) -> list[str]:
     return problems
 
 
+
+def _wire_geom_pts(entry) -> list:
+    if not isinstance(entry, dict):
+        return []
+    st = entry.get("state") if isinstance(entry.get("state"), dict) else entry
+    line = entry.get("points") or st.get("Line") or st.get("Points") or st.get("points") or []
+    if not isinstance(line, (list, tuple)) or not line:
+        return []
+    if isinstance(line[0], (list, tuple)):
+        return [(float(p[0]), float(p[1])) for p in line if isinstance(p, (list, tuple)) and len(p) >= 2]
+    coords = list(line)
+    return [(float(coords[i]), float(coords[i + 1])) for i in range(0, len(coords) - 1, 2)]
+
+
+def _collinear_overlap_len(a, b) -> float:
+    total = 0.0
+    if not a or not b or len(a) < 2 or len(b) < 2:
+        return 0.0
+    for a0, a1 in zip(a, a[1:]):
+        for b0, b1 in zip(b, b[1:]):
+            ax0, ay0, ax1, ay1 = float(a0[0]), float(a0[1]), float(a1[0]), float(a1[1])
+            bx0, by0, bx1, by1 = float(b0[0]), float(b0[1]), float(b1[0]), float(b1[1])
+            if abs(ax0 - ax1) < 1e-6 and abs(bx0 - bx1) < 1e-6 and abs(ax0 - bx0) < 1.5:
+                lo = max(min(ay0, ay1), min(by0, by1))
+                hi = min(max(ay0, ay1), max(by0, by1))
+                if hi - lo > 0.0:
+                    total += hi - lo
+            elif abs(ay0 - ay1) < 1e-6 and abs(by0 - by1) < 1e-6 and abs(ay0 - by0) < 1.5:
+                lo = max(min(ax0, ax1), min(bx0, bx1))
+                hi = min(max(ax0, ax1), max(bx0, bx1))
+                if hi - lo > 0.0:
+                    total += hi - lo
+    return total
+
+
 async def _draw_attribute_moves(
     call, page: str, moves, parts, wires, part_ids: dict[str, str], wire_ids: list,
     report, notes, flags=None, flag_ids=None,
@@ -18677,6 +18712,9 @@ async def _draw_attribute_moves(
     """
     problems: list[str] = []
     fallback_geometry: dict | None = None
+    wire_claimed_attrs: set[str] = set()
+    wire_page_attrs: list | None = None
+    wire_parent_polys: dict | None = None
     for index, move in enumerate(moves):
         spot = f"attributeMoves[{index}]"
         wire_net = (
@@ -18745,21 +18783,28 @@ async def _draw_attribute_moves(
             "applied": False,
         }
         report["moves"].append(entry)
-        if not parent:
-            problems.append(
-                f"{spot}: {owner_text} 没有本次放置返回的图元 id —— 无法定位父级，不猜"
+        is_wire_net = move.owner_kind == "wire" and move.role == "net"
+        rows = None
+        if parent:
+            listing = await call(
+                "sch.list_attributes", {"pageUuid": page, "parentPrimitiveId": parent},
+                f"read the attributes of {owner_text} ({parent}) before moving one (053R)",
             )
+            rows = listing.get("attributes") if isinstance(listing, dict) else None
+            if rows is not None and is_wire_net:
+                rows = [r for r in rows if str(r.get("primitiveId")) not in wire_claimed_attrs]
+        if rows is None and not is_wire_net:
+            if not parent:
+                problems.append(
+                    f"{spot}: {owner_text} 没有本次放置返回的图元 id —— 无法定位父级，不猜"
+                )
+            else:
+                problems.append(
+                    f"{spot}: 读不到 {owner_text} 的属性行（{parent}）—— 目标不明，不猜"
+                )
             continue
-        listing = await call(
-            "sch.list_attributes", {"pageUuid": page, "parentPrimitiveId": parent},
-            f"read the attributes of {owner_text} ({parent}) before moving one (053R)",
-        )
-        rows = listing.get("attributes") if isinstance(listing, dict) else None
-        if not isinstance(rows, list):
-            problems.append(
-                f"{spot}: 读不到 {owner_text} 的属性行（{parent}）—— 目标不明，不猜"
-            )
-            continue
+        if rows is None:
+            rows = []
         if move.owner_kind == "flag":
             flag_net = flags[move.flag_index].net
             named = [
@@ -18791,7 +18836,60 @@ async def _draw_attribute_moves(
                 and row.get("value") == wire_net
             ]
             expected_key = "Name"
-        if not candidates:
+        fallback_used = False
+        if is_wire_net and len(candidates) != 1:
+            carrier_pts = (
+                [tuple(float(v) for v in pt) for pt in wires[move.wire_index].points]
+                if 0 <= move.wire_index < len(wires) else []
+            )
+            if wire_page_attrs is None:
+                all_listing = await call(
+                    "sch.list_attributes", {"pageUuid": page},
+                    f"read page-wide attributes once to locate merged wire label {owner_text}",
+                )
+                raw_all = all_listing.get("attributes") if isinstance(all_listing, dict) else None
+                wire_page_attrs = list(raw_all) if isinstance(raw_all, list) else []
+            if wire_parent_polys is None:
+                if fallback_geometry is None:
+                    fresh_geometry = await call(
+                        "sch.geometry", {},
+                        f"read page geometry once to resolve wire parent polylines for {owner_text}",
+                    )
+                    fallback_geometry = fresh_geometry if isinstance(fresh_geometry, dict) else {}
+                wire_parent_polys = {}
+                for section in ("wires", "netlabels"):
+                    sec = fallback_geometry.get(section)
+                    if isinstance(sec, list):
+                        for wentry in sec:
+                            if isinstance(wentry, dict):
+                                wid = str(wentry.get("primitiveId") or wentry.get("id") or wentry.get("uuid") or "")
+                                if wid:
+                                    wire_parent_polys[wid] = _wire_geom_pts(wentry)
+            geom_candidates = []
+            for row in wire_page_attrs:
+                if not isinstance(row, dict) or row.get("key") != "Name" or row.get("value") != wire_net:
+                    continue
+                aid = str(row.get("primitiveId") or "")
+                if not aid or aid in wire_claimed_attrs:
+                    continue
+                ppid = str(row.get("parentPrimitiveId") or "")
+                poly = wire_parent_polys.get(ppid, [])
+                if carrier_pts and _collinear_overlap_len(poly, carrier_pts) > 5.0:
+                    geom_candidates.append(row)
+            if len(geom_candidates) == 1:
+                candidates = geom_candidates
+                parent = str(geom_candidates[0].get("parentPrimitiveId") or parent)
+                entry["parentPrimitiveId"] = parent
+                fallback_used = True
+                notes.append(
+                    f"{spot}: wire 回执父 id 缺失或合并后行不唯一，按载线共线重叠(>5)与网名唯一几何匹配父导线 {parent}"
+                )
+            else:
+                problems.append(
+                    f"{spot}: {owner_text} 无法唯一解析标签行（原候选 {len(candidates)}，共线父导线几何兜底候选 {len(geom_candidates)}）—— 不猜、不挑"
+                )
+                continue
+        if not fallback_used and not candidates:
             problems.append(
                 f"{spot}: {owner_text} 下找不到 role={move.role!r} 的 {expected_key} 文字行 —— "
                 "候选缺失，不猜、不挑"
@@ -18806,6 +18904,10 @@ async def _draw_attribute_moves(
             continue
         target = candidates[0]
         primitive_id = str(target.get("primitiveId") or "")
+        if is_wire_net:
+            wire_claimed_attrs.add(primitive_id)
+        parent = str(target.get("parentPrimitiveId") or parent)
+        entry["parentPrimitiveId"] = parent
         value = target.get("value")
         entry["primitiveId"] = primitive_id
         entry["expectedKey"] = expected_key
@@ -18818,7 +18920,7 @@ async def _draw_attribute_moves(
         params = {
             "pageUuid": page,
             "primitiveId": primitive_id,
-            "parentPrimitiveId": parent,
+            "parentPrimitiveId": str(target.get("parentPrimitiveId") or parent),
             "expectedKey": expected_key,
             "expectedValue": entry["expectedValue"],
             **move.to_fields(),

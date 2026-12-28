@@ -2231,6 +2231,12 @@ def agent_direct_plan(
         if getattr(presentation, "text_placement", "") == TEXT_PLACEMENT_NATIVE
         else _automatic_pad_moves(layout, circuit, built, presentation, book)
     )
+    if getattr(presentation, "text_placement", "") == TEXT_PLACEMENT_NATIVE:
+        attribute_moves = [
+            replace(m, rotation=0)
+            if m.owner_kind == "wire" and m.role == "net" and m.value_visible is not False else m
+            for m in attribute_moves
+        ]
     attribute_moves.extend(_flag_name_attribute_moves(built, book))
     label_wires = sum(1 for wire in built.wires if is_label_wire(wire))
     built.notes.append(
