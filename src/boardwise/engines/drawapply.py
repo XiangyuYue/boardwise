@@ -3177,10 +3177,20 @@ def _flag_name_attribute_moves(
 
     A rotated flag's child `Name` inherits the flag's rotation; `draw apply`
     moves it back to `rotation=0, alignMode=3` (`LEFT_BOTTOM`, so `x/y` is the
-    row box's lower-left) at the horizontal row box `textmetrics.flag_name_box`
-    gives for `rotation=None`. Ground flags print no name and are skipped, and
+    row box's lower-left). Target x/y use the measured host contract
+    (`docs/verification/draw-bb47-1228/contract/CONTRACT.md` §1: 12-unit gap from
+    the bar, 5-grid snapping). Ground flags print no name and are skipped, and
     `built.flags` order is `draw_flags`/`layout.power_symbols` order 1:1.
     """
+    def _r5(v: float) -> float:
+        return float(round(v / 5.0) * 5)
+
+    def _c5(v: float) -> float:
+        return float(math.ceil(v / 5.0 - 1e-9) * 5)
+
+    def _f5(v: float) -> float:
+        return float(math.floor(v / 5.0 + 1e-9) * 5)
+
     moves: list[PlanAttributeMove] = []
     for index, flag in enumerate(built.flags):
         if flag.kind == DRAW_FLAG_GROUND or flag.kind == "Ground" or not flag.net:
@@ -3194,15 +3204,22 @@ def _flag_name_attribute_moves(
         )
         if glyph is None:
             continue
-        box = textmetrics.flag_name_box(
-            glyph, (float(flag.x), float(flag.y)), flag.net,
-            axis_up=(glyph[3] > flag.y), rotation=None,
-        )
-        if box is None:
-            continue
+        gx0, gy0, gx1, gy1 = (float(v) for v in glyph)
+        bcx, bcy = (gx0 + gx1) / 2.0, (gy0 + gy1) / 2.0
+        dx, dy = bcx - float(flag.x), bcy - float(flag.y)
+        w = float(textmetrics.render_width(flag.net))
+        h = 11.0
+        if abs(dx) >= abs(dy) and abs(dx) > 1e-9 and dx >= 0:
+            tx, ty = _c5(gx1 + 12.0), _r5(bcy - 5.5)
+        elif abs(dx) > abs(dy) and dx < 0:
+            tx, ty = _f5(gx0 - 12.0 - w), _r5(bcy - 5.5)
+        elif dy > 0:
+            tx, ty = _r5(bcx - w / 2.0), _c5(gy1 + 12.0)
+        else:
+            tx, ty = _r5(bcx - w / 2.0), _f5(gy0 - 12.0 - h)
         moves.append(PlanAttributeMove(
             owner_kind="flag", flag_index=index, role="net",
-            x=float(box[0]), y=float(box[1]), rotation=0, align_mode=3,
+            x=tx, y=ty, rotation=0, align_mode=3,
         ))
     return moves
 

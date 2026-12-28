@@ -184,13 +184,12 @@ def test_agent_direct_plan_with_labels_never_calls_module_plan(monkeypatch):
         assert flag.kind == "Power" and flag.net == "VBUS_OUT"
         prof = _profiles()[flag.symbol_ref]
         glyph = flag_glyph_box(prof, rotation=flag.rotation, anchor=(flag.x, flag.y))
-        box = textmetrics.flag_name_box(
-            glyph, (flag.x, flag.y), flag.net, axis_up=(glyph[3] > flag.y), rotation=None,
-        )
-        assert (m.x, m.y) == (box[0], box[1])
-        assert box[2] - box[0] == pytest.approx(textmetrics.render_width(flag.net))
-        assert box[3] - box[1] == pytest.approx(textmetrics.FLAG_NAME_ROW)
-        assert box[0] >= glyph[2] - 1e-9 or box[2] <= glyph[0] + 1e-9
+        w = textmetrics.render_width(flag.net)
+        assert m.x % 5 == 0 and m.y % 5 == 0
+        tbox = (m.x, m.y, m.x + w, m.y + 10.0)
+        gap_x = max(tbox[0] - glyph[2], glyph[0] - tbox[2], 0.0)
+        gap_y = max(tbox[1] - glyph[3], glyph[1] - tbox[3], 0.0)
+        assert max(gap_x, gap_y) >= 10.0 - 1e-9
 
     notes = plan.change.draw_notes
     assert all("fallback" not in n for n in notes)
