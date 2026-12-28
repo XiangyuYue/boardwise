@@ -642,7 +642,9 @@ class PlanAttributeMove:
     * part ``value`` — the ``Name`` text, and only when the parent carries
       **exactly one** visible, positioned one (a second candidate is refused, not
       picked);
-    * wire ``net`` — the ``Name`` attribute whose value is the wire's net.
+    * wire ``net`` — the ``Name`` attribute whose value is the wire's net;
+    * flag ``net`` — a non-ground power flag's ``Name`` attribute, owned by
+      `draw_flags[flag_index]` (version 1 horizontal pose only: x/y/rotation/alignMode).
 
     ``to`` is the same closed surface as `sch.move_attribute`: x / y / rotation /
     alignMode, at least one, ``None`` for "not requested" so the serializer can
@@ -672,6 +674,9 @@ class PlanAttributeMove:
     move_version: int = 1
     #: ``to.valueVisible`` for a version-2 wire/net row; ``None`` = not requested.
     value_visible: bool | None = None
+    #: Index into `draw_flags` when `owner_kind="flag"` (ignored for part/wire,
+    #: defaulted so existing part/wire construction and JSON stay byte-identical).
+    flag_index: int = 0
 
     def to_fields(self) -> dict[str, float | int | bool]:
         """Only the fields this row actually requests."""
@@ -1508,7 +1513,11 @@ class ChangePlan:
                                 "owner": (
                                     {"kind": "part", "specId": item.spec_id}
                                     if item.owner_kind == "part"
-                                    else {"kind": "wire", "index": int(item.wire_index)}
+                                    else (
+                                        {"kind": "flag", "index": int(item.flag_index)}
+                                        if item.owner_kind == "flag"
+                                        else {"kind": "wire", "index": int(item.wire_index)}
+                                    )
                                 ),
                                 "role": item.role,
                                 "to": item.to_fields(),
@@ -3015,7 +3024,7 @@ def _draw_change_from(change: dict[str, Any]) -> PlanChange:
     _draw_name_conflicts(wires, flags)
     islands = _draw_islands_from(change.get("islands"), parts)
     baseline = _draw_baseline_from(change.get("baseline"))
-    attribute_moves = _draw_attribute_moves_from(change.get("attributeMoves"), parts, wires)
+    attribute_moves = _draw_attribute_moves_from(change.get("attributeMoves"), parts, wires, flags)
     # 634B-09: every other boolean in this block is checked with `isinstance`;
     # this one was `bool(...)`, and `bool("false")` is True — a plan that says "do
     # not keep the host's numbers" executed with them kept.
@@ -3057,12 +3066,17 @@ _ATTRIBUTE_TO_KEYS_V2 = _ATTRIBUTE_TO_KEYS | {"valueVisible"}
 #: guessed at: `to`'s surface differs per version, so half-reading one would be a
 #: contract nobody stated.
 _ATTRIBUTE_MOVE_VERSIONS = frozenset({1, 2})
-#: `role` per owner kind: a part's reference/value, a wire's net.
-_ATTRIBUTE_ROLES = {"part": frozenset({"reference", "value"}), "wire": frozenset({"net"})}
+#: `role` per owner kind: a part's reference/value, a wire or flag's net.
+_ATTRIBUTE_ROLES = {
+    "part": frozenset({"reference", "value"}),
+    "wire": frozenset({"net"}),
+    "flag": frozenset({"net"}),
+}
 
 
 def _draw_attribute_moves_from(
-    value: Any, parts: Sequence[PlanDrawPart], wires: Sequence[PlanDrawWire]
+    value: Any, parts: Sequence[PlanDrawPart], wires: Sequence[PlanDrawWire],
+    flags: Sequence[PlanDrawFlag] | None = None,
 ) -> list[PlanAttributeMove]:
     """Read `attributeMoves` (053R) — absent means none, anything odd is refused.
 
@@ -3158,9 +3172,36 @@ def _draw_attribute_moves_from(
                 raise ChangePlanError(
                     f"{spot}.role is {role!r}; a wire owner moves 'net'"
                 )
+        elif kind == "flag":
+            extra = sorted(set(owner) - {"kind", "index"})
+            if extra:
+                raise ChangePlanError(
+                    f"{spot}.owner carries {', '.join(extra)} — a flag owner is "
+                    "kind/index only"
+                )
+            flag_index = owner.get("index")
+            if isinstance(flag_index, bool) or not isinstance(flag_index, int):
+                raise ChangePlanError(f"{spot}.owner.index must be an integer")
+            if flag_index < 0 or (flags is not None and flag_index >= len(flags)):
+                raise ChangePlanError(
+                    f"{spot}.owner.index is {flag_index}, outside this plan's "
+                    + (
+                        f"{len(flags)} flag(s)"
+                        if flags is not None else "non-negative flag range"
+                    )
+                )
+            if role not in _ATTRIBUTE_ROLES["flag"]:
+                raise ChangePlanError(
+                    f"{spot}.role is {role!r}; a flag owner moves 'net'"
+                )
+            if version != 1:
+                raise ChangePlanError(
+                    f"{spot}.moveVersion is {version}; a flag owner moves pose only "
+                    "under moveVersion 1 (moveVersion 2 is wire/'net' only)"
+                )
         else:
             raise ChangePlanError(
-                f"{spot}.owner.kind is {kind!r}; a move names 'part' or 'wire'"
+                f"{spot}.owner.kind is {kind!r}; a move names 'part', 'wire' or 'flag'"
             )
         to = item.get("to")
         allowed_to = _ATTRIBUTE_TO_KEYS_V2 if version == 2 else _ATTRIBUTE_TO_KEYS
@@ -3217,6 +3258,17 @@ def _draw_attribute_moves_from(
                 PlanAttributeMove(
                     owner_kind="part", spec_id=spec_id, role=role,
                     move_version=version, value_visible=visible, **pose
+                )
+            )
+        elif kind == "flag":
+            moves.append(
+                PlanAttributeMove(
+                    owner_kind="flag",
+                    flag_index=flag_index,
+                    role=role,
+                    move_version=version,
+                    value_visible=visible,
+                    **pose,
                 )
             )
         else:
