@@ -1,0 +1,32 @@
+[
+  {
+    "page": "P1",
+    "pageUuid": "f11116aed785ac83",
+    "bytes": 370089,
+    "sha256": "a63c950d8134ee338d56c785b03d19d7e6f118df7233e987c11ff4951da6ffec",
+    "format": "image/png",
+    "channel": "document",
+    "activatedPageUuid": "f11116aed785ac83",
+    "path": "E:\\boardwise\\.tmp_draw\\native_v4\\native_P1.png"
+  },
+  {
+    "page": "P2",
+    "pageUuid": "f54a24771aa0a51f",
+    "bytes": 496482,
+    "sha256": "800f976dbf983942c95ada443c7f8cd63fc192e2165fc99a8b10eb0eaf1b682f",
+    "format": "image/png",
+    "channel": "document",
+    "activatedPageUuid": "f54a24771aa0a51f",
+    "path": "E:\\boardwise\\.tmp_draw\\native_v4\\native_P2.png"
+  },
+  {
+    "page": "P3",
+    "pageUuid": "132f8da8516eac0e",
+    "bytes": 405663,
+    "sha256": "761d5cc500cdf86880c99429fa985275287cf5d757f35032c40c18a1a82a341e",
+    "format": "image/png",
+    "channel": "document",
+    "activatedPageUuid": "132f8da8516eac0e",
+    "path": "E:\\boardwise\\.tmp_draw\\native_v4\\native_P3.png"
+  }
+]

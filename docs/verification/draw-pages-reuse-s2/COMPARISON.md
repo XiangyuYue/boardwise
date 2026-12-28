@@ -11,15 +11,19 @@
 
 - **优点**：功能分块外框与标题清晰（`12V to 3V3 LDO Power`、`STM32G431 MCU Core`、`CAN Transceiver TJA1051`、`RS485 Transceiver SP3485`），NC 红叉规范，跨块网络（`CAN_TX`/`CAN_RX`/`UART_TX`/`UART_RX`/`RS485_DE`）经标签清楚衔接，无旧编译器那种大回环、乱交叉或器件叠压。
 - **离线预览器的局限（必须如实告诉看图人）**：底座自带 `render` 是软件示意预览器，部分电源/地端子在预览图里画成简化接地符号或蓝色文字网标（如 `3V3`、`GND` 蓝字），个别蓝字与相邻引脚行在视觉上容易看错行（例如 `J4` 引脚附近）；晶振两颗负载电容与晶振本体间距偏大。**`.esch2` 内部电源/地放置的是库符号实例，CSV 逐脚网表 17/17 全对**；立创原生打开后由立创自己的渲染引擎绘制，显示效果与离线软件预览不同，最终以立创原生渲染 PNG 为准。
-- **立创宿主原生三关尚未完成（hostNativeChecked=false）**：bridge 动作白名单没有「打开外部 `.eprj3` 工程」的接口，主代理不能越权执行未声明 JS，也不会用脚本/CUA 强抢岳的立创窗口。因此立创打开后的 `Protel2` 逐脚核对与 `export.render` 原生 PNG 亲看留作发版放行前的必做闸，**未做前严禁把本结果写成三关全过**。
+- **立创宿主原生三关已完成（岳授权主代理自行打开核对，2026-12-29 凌晨）**：经岳授权「你自己打开我给你权限」，主代理用 CUA 在已运行立创窗口通过 `Ctrl+O` 原生对话框打开工程并双击工程树打开原理图页，随后在 `bridge-real` 锁内以 `--read-only` 只读核对了宿主 `Protel2` 与 `export.render`。首轮 17/17 网络、83 脚精确匹配、42 NC 零违规；立创落盘保存、关闭工程并从磁盘重载后，第二轮 `Protel2` 仍 17/17 全对、NC 0 违规，两轮共 6 张立创原生 `channel=document` 渲染 PNG 均由主代理亲看。证据见 `docs/verification/draw-pages-reuse-s2/host-native/`。代码中 `draw pages-gen` 单次离线运行报告仍固定输出 `hostNativeChecked=false`（因为离线命令本身不连立创），本样例的宿主三关由上述外部核对独立证明。
 
-## 3. 岳只需一步：在立创中打开已备好的工程
+## 3. 立创原生渲染图（保存 → 关闭 → 磁盘重载后，主代理已亲看）
 
-已在仓库稳定目录（非临时目录，已核对与验证过的工程哈希完全一致）备好工程：
+以下 3 张是立创 EDA Pro V4.1.123 在「保存→关闭→磁盘重载」后用 `export.render`（`channel=document`）导出的原生图（目录 `docs/verification/draw-pages-reuse-s2/host-native/` 下同时保存首轮 3 张与重载后 3 张共 6 张原生 PNG）：
 
-- 在立创 EDA Pro 里点「文件 → 打开工程」，选中文件夹或文件：
-  `E:\boardwise\outputs\draw_pages_reuse_s2\CmpBoardV2\CmpBoardV2.eprj3`
-- 打开后告诉主代理一声即可（无需手动改任何东西；主代理会在 `bridge-real` 锁内对该工程名只读跑 `sch.netlist`（`Protel2`）逐脚对拍与 `export.render` 原生渲染，不碰 `test v4` 或其它工程，绝不重启立创）。
+![立创原生 P1 电源](host-native/host_native_after_reload_P1.png)
+
+![立创原生 P2 MCU](host-native/host_native_after_reload_P2.png)
+
+![立创原生 P3 接口](host-native/host_native_after_reload_P3.png)
+
+立创原生图中电源/地多以「短桩线 + 蓝色网络标签」呈现（底座 `pages` 风格，非全部电源旗），标题栏、分块框、NC 红叉与器件标号清晰，跨块信号网络标签清晰；个别标签（竖排 `NRST`、局部 `OSC_IN`）靠近引脚数字，列为自研内核后续改进点。重载后立创把工程主文件规范为小写 `cmpboardv2.eprj3`，故重载后标题栏工程名显示小写 `cmpboardv2`（第一轮为大写 `CmpBoardV2`）。`test v4` 全程未被修改（磁盘 49 个保留文件哈希 49/49 未变）。
 
 ## 4. 复现命令（离线，0.6 秒级）
 

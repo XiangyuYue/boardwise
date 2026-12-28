@@ -1,0 +1,15 @@
+{
+  "source": "立创宿主 sch.netlist (Protel2) via bridge",
+  "projectName": "/CmpBoardV2",
+  "hostNetCount": 17,
+  "expectedNetCount": 17,
+  "hostPinCount": 83,
+  "expectedPinCount": 83,
+  "mismatches": {},
+  "extraNets": [],
+  "missingPins": [],
+  "unexpectedPins": [],
+  "ncViolationCount": 0,
+  "ncViolations": [],
+  "ok": true
+}

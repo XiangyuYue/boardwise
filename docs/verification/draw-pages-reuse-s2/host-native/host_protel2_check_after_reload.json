@@ -1,0 +1,14 @@
+{
+  "round": "after save + close + reload from disk in lceda host",
+  "projectNames": [
+    "/cmpboardv2"
+  ],
+  "hostNetCount": 17,
+  "hostPinCount": 83,
+  "ncViolationCount": 0,
+  "mismatches": {},
+  "extraNets": [],
+  "missingPins": [],
+  "unexpectedPins": [],
+  "ok": true
+}

@@ -1,0 +1,91 @@
+{
+  "documents": [
+    {
+      "uuid": "108f228023cc0bf7",
+      "name": "Schematic1",
+      "type": "schematic",
+      "active": false,
+      "parentName": "Board1"
+    },
+    {
+      "uuid": "f11116aed785ac83",
+      "name": "P1",
+      "type": "page",
+      "active": true,
+      "parentUuid": "108f228023cc0bf7",
+      "parentName": "Schematic1"
+    },
+    {
+      "uuid": "f54a24771aa0a51f",
+      "name": "P2",
+      "type": "page",
+      "active": false,
+      "parentUuid": "108f228023cc0bf7",
+      "parentName": "Schematic1"
+    },
+    {
+      "uuid": "132f8da8516eac0e",
+      "name": "P3",
+      "type": "page",
+      "active": false,
+      "parentUuid": "108f228023cc0bf7",
+      "parentName": "Schematic1"
+    },
+    {
+      "uuid": "1300962737c58a79",
+      "name": "PCB1",
+      "type": "pcb",
+      "active": false,
+      "parentName": "Board1"
+    }
+  ],
+  "projects": [
+    {
+      "projectUuid": "3219cc1f47c8150974b30cd28f2bcd75c59bb3fa29c2a8f71a8b74e7a2cd0741",
+      "name": "/cmpboardv2",
+      "friendlyName": "cmpboardv2",
+      "focused": true,
+      "opened": "yes",
+      "schematics": [
+        {
+          "uuid": "108f228023cc0bf7",
+          "name": "Schematic1",
+          "type": "schematic"
+        },
+        {
+          "uuid": "f11116aed785ac83",
+          "name": "P1",
+          "type": "page"
+        },
+        {
+          "uuid": "f54a24771aa0a51f",
+          "name": "P2",
+          "type": "page"
+        },
+        {
+          "uuid": "132f8da8516eac0e",
+          "name": "P3",
+          "type": "page"
+        }
+      ],
+      "pcbs": [
+        {
+          "uuid": "1300962737c58a79",
+          "name": "PCB1",
+          "type": "pcb"
+        }
+      ],
+      "documents": "full"
+    }
+  ],
+  "active": {
+    "uuid": "f11116aed785ac83",
+    "type": "page",
+    "tabId": "f11116aed785ac83@3219cc1f47c8150974b30cd28f2bcd75c59bb3fa29c2a8f71a8b74e7a2cd0741",
+    "projectUuid": "3219cc1f47c8150974b30cd28f2bcd75c59bb3fa29c2a8f71a8b74e7a2cd0741",
+    "source": "dmt_SelectControl.getCurrentDocumentInfo"
+  },
+  "schematicPages": 3,
+  "pcbs": 1,
+  "count": 5
+}

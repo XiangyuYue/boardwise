@@ -1,0 +1,1185 @@
+PROTEL NETLIST 2.0
+[
+DESIGNATOR
+U2
+FOOTPRINT
+SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BR
+PARTTYPE
+AMS1117-3.3
+DESCRIPTION
+
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+AMS1117-3.3
+PCB Layer
+Default
+Symbol
+AMS1117-3.3_C2891839
+Designator
+U2
+Unique ID
+gge1
+Name
+AMS1117-3.3
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Description
+
+Value
+AMS1117-3.3
+Manufacturer
+YONGYUTAI(永裕泰)
+Manufacturer Part
+AMS1117-3.3
+Supplier
+LCSC
+Supplier Part
+C2891839
+Supplier Footprint
+SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BR
+
+*
+]
+[
+DESIGNATOR
+C2
+FOOTPRINT
+C0603
+PARTTYPE
+100nF
+DESCRIPTION
+
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+100nF
+PCB Layer
+Default
+Symbol
+CC0603KRX7R9BB104
+Designator
+C2
+Unique ID
+gge2
+Name
+100nF
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Description
+
+Value
+100nF
+Manufacturer
+YAGEO(国巨)
+Manufacturer Part
+CC0603KRX7R9BB104
+Supplier
+LCSC
+Supplier Part
+C14663
+Supplier Footprint
+C0603
+
+*
+]
+[
+DESIGNATOR
+C1
+FOOTPRINT
+C0603
+PARTTYPE
+100nF
+DESCRIPTION
+
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+100nF
+PCB Layer
+Default
+Symbol
+CC0603KRX7R9BB104
+Designator
+C1
+Unique ID
+gge3
+Name
+100nF
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Description
+
+Value
+100nF
+Manufacturer
+YAGEO(国巨)
+Manufacturer Part
+CC0603KRX7R9BB104
+Supplier
+LCSC
+Supplier Part
+C14663
+Supplier Footprint
+C0603
+
+*
+]
+[
+DESIGNATOR
+C5
+FOOTPRINT
+C0603
+PARTTYPE
+1uF
+DESCRIPTION
+
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+1uF
+PCB Layer
+Default
+Symbol
+CL10A105KB8NNNC
+Designator
+C5
+Unique ID
+gge4
+Name
+1uF
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Description
+
+Value
+1uF
+Manufacturer
+SAMSUNG(三星)
+Manufacturer Part
+CL10A105KB8NNNC
+Supplier
+LCSC
+Supplier Part
+C15849
+Supplier Footprint
+C0603
+
+*
+]
+[
+DESIGNATOR
+J1
+FOOTPRINT
+CONN-TH_3P-P3.81_KF2EDGV-3.81-3P
+PARTTYPE
+12V_IN
+DESCRIPTION
+
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+12V_IN
+PCB Layer
+Default
+Symbol
+KF2EDGV-3.81-3P
+Designator
+J1
+Unique ID
+gge5
+Name
+12V_IN
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Description
+
+Value
+12V_IN
+Manufacturer
+KEFA(科发)
+Manufacturer Part
+KF2EDGV-3.81-3P
+Supplier
+LCSC
+Supplier Part
+C441333
+Supplier Footprint
+CONN-TH_3P-P3.81_KF2EDGV-3.81-3P
+
+*
+]
+[
+DESIGNATOR
+U1
+FOOTPRINT
+LQFP-64_L10.0-W10.0-P0.50-LS12.0-BL
+PARTTYPE
+STM32G431
+DESCRIPTION
+
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+STM32G431
+PCB Layer
+Default
+Symbol
+STM32G431RBT6
+Designator
+U1
+Unique ID
+gge6
+Name
+STM32G431
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Description
+
+Value
+STM32G431
+Manufacturer
+ST(意法半导体)
+Manufacturer Part
+STM32G431RBT6
+Supplier
+LCSC
+Supplier Part
+C431633
+Supplier Footprint
+LQFP-64_L10.0-W10.0-P0.50-LS12.0-BL
+
+*
+]
+[
+DESIGNATOR
+C10
+FOOTPRINT
+C0603
+PARTTYPE
+100nF
+DESCRIPTION
+
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+100nF
+PCB Layer
+Default
+Symbol
+CC0603KRX7R9BB104
+Designator
+C10
+Unique ID
+gge7
+Name
+100nF
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Description
+
+Value
+100nF
+Manufacturer
+YAGEO(国巨)
+Manufacturer Part
+CC0603KRX7R9BB104
+Supplier
+LCSC
+Supplier Part
+C14663
+Supplier Footprint
+C0603
+
+*
+]
+[
+DESIGNATOR
+C11
+FOOTPRINT
+C0603
+PARTTYPE
+100nF
+DESCRIPTION
+
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+100nF
+PCB Layer
+Default
+Symbol
+CC0603KRX7R9BB104
+Designator
+C11
+Unique ID
+gge8
+Name
+100nF
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Description
+
+Value
+100nF
+Manufacturer
+YAGEO(国巨)
+Manufacturer Part
+CC0603KRX7R9BB104
+Supplier
+LCSC
+Supplier Part
+C14663
+Supplier Footprint
+C0603
+
+*
+]
+[
+DESIGNATOR
+C12
+FOOTPRINT
+C0603
+PARTTYPE
+100nF
+DESCRIPTION
+
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+100nF
+PCB Layer
+Default
+Symbol
+CC0603KRX7R9BB104
+Designator
+C12
+Unique ID
+gge9
+Name
+100nF
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Description
+
+Value
+100nF
+Manufacturer
+YAGEO(国巨)
+Manufacturer Part
+CC0603KRX7R9BB104
+Supplier
+LCSC
+Supplier Part
+C14663
+Supplier Footprint
+C0603
+
+*
+]
+[
+DESIGNATOR
+C13
+FOOTPRINT
+C0603
+PARTTYPE
+100nF
+DESCRIPTION
+
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+100nF
+PCB Layer
+Default
+Symbol
+CC0603KRX7R9BB104
+Designator
+C13
+Unique ID
+gge10
+Name
+100nF
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Description
+
+Value
+100nF
+Manufacturer
+YAGEO(国巨)
+Manufacturer Part
+CC0603KRX7R9BB104
+Supplier
+LCSC
+Supplier Part
+C14663
+Supplier Footprint
+C0603
+
+*
+]
+[
+DESIGNATOR
+C14
+FOOTPRINT
+C0603
+PARTTYPE
+100pF
+DESCRIPTION
+
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+100pF
+PCB Layer
+Default
+Symbol
+CL10C101JB8NNNC
+Designator
+C14
+Unique ID
+gge11
+Name
+100pF
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Description
+
+Value
+100pF
+Manufacturer
+SAMSUNG(三星)
+Manufacturer Part
+CL10C101JB8NNNC
+Supplier
+LCSC
+Supplier Part
+C14858
+Supplier Footprint
+C0603
+
+*
+]
+[
+DESIGNATOR
+C15
+FOOTPRINT
+C0603
+PARTTYPE
+100pF
+DESCRIPTION
+
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+100pF
+PCB Layer
+Default
+Symbol
+CL10C101JB8NNNC
+Designator
+C15
+Unique ID
+gge12
+Name
+100pF
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Description
+
+Value
+100pF
+Manufacturer
+SAMSUNG(三星)
+Manufacturer Part
+CL10C101JB8NNNC
+Supplier
+LCSC
+Supplier Part
+C14858
+Supplier Footprint
+C0603
+
+*
+]
+[
+DESIGNATOR
+R1
+FOOTPRINT
+R0603
+PARTTYPE
+10k
+DESCRIPTION
+
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+10k
+PCB Layer
+Default
+Symbol
+0603WAF100KT5E
+Designator
+R1
+Unique ID
+gge13
+Name
+10k
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Description
+
+Value
+10k
+Manufacturer
+UNI-ROYAL(厚声)
+Manufacturer Part
+0603WAF100KT5E
+Supplier
+LCSC
+Supplier Part
+C22936
+Supplier Footprint
+R0603
+
+*
+]
+[
+DESIGNATOR
+X1
+FOOTPRINT
+CRYSTAL-SMD_4P-L3.2-W2.5-BL
+PARTTYPE
+XTAL
+DESCRIPTION
+
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+XTAL
+PCB Layer
+Default
+Symbol
+X322525MOB4SI
+Designator
+X1
+Unique ID
+gge14
+Name
+XTAL
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Description
+
+Value
+XTAL
+Manufacturer
+YXC(扬兴晶振)
+Manufacturer Part
+X322525MOB4SI
+Supplier
+LCSC
+Supplier Part
+C9006
+Supplier Footprint
+CRYSTAL-SMD_4P-L3.2-W2.5-BL
+
+*
+]
+[
+DESIGNATOR
+J4
+FOOTPRINT
+HDR-TH_4P-P2.54-V-M-R2-C2-S2.54-1
+PARTTYPE
+SWD
+DESCRIPTION
+
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+SWD
+PCB Layer
+Default
+Symbol
+Header-Male-2.54_2x2
+Designator
+J4
+Unique ID
+gge15
+Name
+SWD
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Description
+
+Value
+SWD
+Manufacturer
+BOOMELE(博穆精密)
+Manufacturer Part
+2.54-2*2P针
+Supplier
+LCSC
+Supplier Part
+C66690
+Supplier Footprint
+HDR-TH_4P-P2.54-V-M-R2-C2-S2.54-1
+
+*
+]
+[
+DESIGNATOR
+U3
+FOOTPRINT
+SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL
+PARTTYPE
+TJA1051
+DESCRIPTION
+
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+TJA1051
+PCB Layer
+Default
+Symbol
+TJA1051T_3_1J
+Designator
+U3
+Unique ID
+gge16
+Name
+TJA1051
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Description
+
+Value
+TJA1051
+Manufacturer
+NXP(恩智浦)
+Manufacturer Part
+TJA1051T/3/1J
+Supplier
+LCSC
+Supplier Part
+C38695
+Supplier Footprint
+SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL
+
+*
+]
+[
+DESIGNATOR
+C16
+FOOTPRINT
+C0603
+PARTTYPE
+100nF
+DESCRIPTION
+
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+100nF
+PCB Layer
+Default
+Symbol
+CC0603KRX7R9BB104
+Designator
+C16
+Unique ID
+gge17
+Name
+100nF
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Description
+
+Value
+100nF
+Manufacturer
+YAGEO(国巨)
+Manufacturer Part
+CC0603KRX7R9BB104
+Supplier
+LCSC
+Supplier Part
+C14663
+Supplier Footprint
+C0603
+
+*
+]
+[
+DESIGNATOR
+J2
+FOOTPRINT
+CONN-TH_3P-P3.81_KF2EDGV-3.81-3P
+PARTTYPE
+CAN_PORT
+DESCRIPTION
+
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+CAN_PORT
+PCB Layer
+Default
+Symbol
+KF2EDGV-3.81-3P
+Designator
+J2
+Unique ID
+gge18
+Name
+CAN_PORT
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Description
+
+Value
+CAN_PORT
+Manufacturer
+KEFA(科发)
+Manufacturer Part
+KF2EDGV-3.81-3P
+Supplier
+LCSC
+Supplier Part
+C441333
+Supplier Footprint
+CONN-TH_3P-P3.81_KF2EDGV-3.81-3P
+
+*
+]
+[
+DESIGNATOR
+U4
+FOOTPRINT
+SOIC-8_L5.0-W4.0-P1.27-LS6.0-BL
+PARTTYPE
+SP3485
+DESCRIPTION
+
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+SP3485
+PCB Layer
+Default
+Symbol
+SP3485EN-L_TR
+Designator
+U4
+Unique ID
+gge19
+Name
+SP3485
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Description
+
+Value
+SP3485
+Manufacturer
+MaxLinear(迈凌)
+Manufacturer Part
+SP3485EN-L/TR
+Supplier
+LCSC
+Supplier Part
+C8963
+Supplier Footprint
+SOIC-8_L5.0-W4.0-P1.27-LS6.0-BL
+
+*
+]
+[
+DESIGNATOR
+C17
+FOOTPRINT
+C0603
+PARTTYPE
+100nF
+DESCRIPTION
+
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+100nF
+PCB Layer
+Default
+Symbol
+CC0603KRX7R9BB104
+Designator
+C17
+Unique ID
+gge20
+Name
+100nF
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Description
+
+Value
+100nF
+Manufacturer
+YAGEO(国巨)
+Manufacturer Part
+CC0603KRX7R9BB104
+Supplier
+LCSC
+Supplier Part
+C14663
+Supplier Footprint
+C0603
+
+*
+]
+[
+DESIGNATOR
+J3
+FOOTPRINT
+CONN-TH_3P-P3.81_KF2EDGV-3.81-3P
+PARTTYPE
+485_PORT
+DESCRIPTION
+
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+485_PORT
+PCB Layer
+Default
+Symbol
+KF2EDGV-3.81-3P
+Designator
+J3
+Unique ID
+gge21
+Name
+485_PORT
+Reuse Block
+
+Group ID
+
+Channel ID
+
+Description
+
+Value
+485_PORT
+Manufacturer
+KEFA(科发)
+Manufacturer Part
+KF2EDGV-3.81-3P
+Supplier
+LCSC
+Supplier Part
+C441333
+Supplier Footprint
+CONN-TH_3P-P3.81_KF2EDGV-3.81-3P
+
+*
+]
+(
+GND 
+U2-1 AMS1117-3.3-ADJ(GND) Passive 
+C2-2 100nF-2 Passive 
+C1-2 100nF-2 Passive 
+C5-2 1uF-2 Passive 
+J1-2 12V_IN-2 Passive 
+J1-3 12V_IN-3 Passive 
+U1-15 STM32G431-VSS Passive 
+U1-27 STM32G431-VSSA Passive 
+U1-31 STM32G431-VSS Passive 
+U1-47 STM32G431-VSS Passive 
+U1-63 STM32G431-VSS Passive 
+C10-2 100nF-2 Passive 
+C11-2 100nF-2 Passive 
+C12-2 100nF-2 Passive 
+C13-2 100nF-2 Passive 
+C14-2 100pF-2 Input   
+C15-2 100pF-2 Input   
+X1-4 XTAL-GND Passive 
+X1-2 XTAL-GND Passive 
+J4-4 SWD-4 Input   
+U3-2 TJA1051-GND Passive 
+U3-8 TJA1051-S Passive 
+C16-2 100nF-2 Passive 
+J2-2 CAN_PORT-2 Passive 
+U4-5 SP3485-GND Passive 
+C17-2 100nF-2 Passive 
+J3-2 485_PORT-2 Passive 
+)
+(
+3V3 
+U2-2 AMS1117-3.3-VOUT Passive 
+U2-4 AMS1117-3.3-VOUT Passive 
+C2-1 100nF-1 Passive 
+U1-1 STM32G431-VBAT Passive 
+U1-16 STM32G431-VDD Passive 
+U1-28 STM32G431-VREF+ Passive 
+U1-29 STM32G431-VDDA Passive 
+U1-32 STM32G431-VDD Passive 
+U1-48 STM32G431-VDD Passive 
+U1-64 STM32G431-VDD Passive 
+C10-1 100nF-1 Passive 
+C11-1 100nF-1 Passive 
+C12-1 100nF-1 Passive 
+C13-1 100nF-1 Passive 
+R1-1 10k-1 Input   
+J4-1 SWD-1 Input   
+U3-3 TJA1051-VCC Passive 
+U3-5 TJA1051-VIO Passive 
+C16-1 100nF-1 Passive 
+U4-8 SP3485-VCC Passive 
+C17-1 100nF-1 Passive 
+)
+(
+VIN12 
+U2-3 AMS1117-3.3-VIN Passive 
+C1-1 100nF-1 Passive 
+C5-1 1uF-1 Passive 
+J1-1 12V_IN-1 Passive 
+)
+(
+OSC_IN 
+U1-5 STM32G431-PF0-OSC_IN Passive 
+C14-1 100pF-1 Input   
+X1-1 XTAL-OSC1 Passive 
+)
+(
+OSC_OUT 
+U1-6 STM32G431-PF1-OSC_OUT Passive 
+C15-1 100pF-1 Input   
+X1-3 XTAL-OSC2 Passive 
+)
+(
+NRST 
+U1-7 STM32G431-PG10-NRST Passive 
+R1-2 10k-2 Input   
+)
+(
+UART_TX 
+U1-30 STM32G431-PB10 Passive 
+U4-4 SP3485-DI Passive 
+)
+(
+UART_RX 
+U1-33 STM32G431-PB11 Passive 
+U4-1 SP3485-RO Passive 
+)
+(
+RS485_DE 
+U1-34 STM32G431-PB12 Passive 
+U4-2 SP3485-RE# Passive 
+U4-3 SP3485-DE Passive 
+)
+(
+CAN_RX 
+U1-45 STM32G431-PA11 Passive 
+U3-4 TJA1051-RXD Passive 
+)
+(
+CAN_TX 
+U1-46 STM32G431-PA12 Passive 
+U3-1 TJA1051-TXD Passive 
+)
+(
+SWDIO 
+U1-49 STM32G431-PA13 Passive 
+J4-2 SWD-2 Input   
+)
+(
+SWCLK 
+U1-50 STM32G431-PA14 Passive 
+J4-3 SWD-3 Input   
+)
+(
+CANL 
+U3-6 TJA1051-CANL Passive 
+J2-3 CAN_PORT-3 Passive 
+)
+(
+CANH 
+U3-7 TJA1051-CANH Passive 
+J2-1 CAN_PORT-1 Passive 
+)
+(
+RS485_A 
+U4-6 SP3485-A Passive 
+J3-1 485_PORT-1 Passive 
+)
+(
+RS485_B 
+U4-7 SP3485-B Passive 
+J3-3 485_PORT-3 Passive 
+)
