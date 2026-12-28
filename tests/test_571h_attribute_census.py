@@ -135,8 +135,11 @@ def test_a_plan_without_moves_gains_no_attribute_field_or_call(monkeypatch, tmp_
     assert code == 0, payload
     # Scope: attribute keys only (the whole-report shape for a no-move plan is
     # pinned by test_534r_attribute_moves.py), plus the bridge call list.
-    keys = _keys(payload)
+    # `stageTimingsMs` is the run's timer ledger (`attributesMs` is a stage name,
+    # not an attribute primitive report field) — exclude it from the field scan.
+    keys = _keys({k: v for k, v in payload.items() if k != "stageTimingsMs"})
     assert [key for key in keys if "attribute" in key.lower()] == []
+    assert "attributeMoves" not in payload
     assert editor.attr_calls == []
 
 

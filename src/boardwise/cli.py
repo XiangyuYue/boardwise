@@ -18624,8 +18624,10 @@ async def _draw_attribute_moves(
     * ``net`` — the ``Name`` row whose value is the wire's net.
 
     Zero candidates, more than one, a failed call or a read-back that does not
-    equal the request all stop here: no cleanup, no retry, no fallback polyline,
-    and nothing saved (the caller stops before the verification/save legs).
+    equal the request record a problem for that item only and **continue with the
+    remaining moves**: no cleanup, no retry, no fallback polyline. The caller
+    still runs the netlist/canvas verification, save and render legs, and gates
+    persistence on them (an electrical/postcondition failure saves nothing).
     """
     problems: list[str] = []
     for index, move in enumerate(moves):
@@ -18670,7 +18672,7 @@ async def _draw_attribute_moves(
             problems.append(
                 f"{spot}: {owner_text} 没有本次放置返回的图元 id —— 无法定位父级，不猜"
             )
-            break
+            continue
         listing = await call(
             "sch.list_attributes", {"pageUuid": page, "parentPrimitiveId": parent},
             f"read the attributes of {owner_text} ({parent}) before moving one (053R)",
@@ -18680,7 +18682,7 @@ async def _draw_attribute_moves(
             problems.append(
                 f"{spot}: 读不到 {owner_text} 的属性行（{parent}）—— 目标不明，不猜"
             )
-            break
+            continue
         if move.role == "reference":
             candidates = [
                 row for row in rows
@@ -18707,14 +18709,14 @@ async def _draw_attribute_moves(
                 f"{spot}: {owner_text} 下找不到 role={move.role!r} 的 {expected_key} 文字行 —— "
                 "候选缺失，不猜、不挑"
             )
-            break
+            continue
         if len(candidates) > 1:
             ids = ", ".join(str(row.get("primitiveId")) for row in candidates)
             problems.append(
                 f"{spot}: {owner_text} 下 role={move.role!r} 的 {expected_key} 文字行有 "
                 f"{len(candidates)} 枚（{ids}）—— 不挑第一枚"
             )
-            break
+            continue
         target = candidates[0]
         primitive_id = str(target.get("primitiveId") or "")
         value = target.get("value")
@@ -18725,7 +18727,7 @@ async def _draw_attribute_moves(
             problems.append(
                 f"{spot}: {owner_text} 的 Designator 行没有值 —— 实际位号读不出来，不猜"
             )
-            break
+            continue
         params = {
             "pageUuid": page,
             "primitiveId": primitive_id,
@@ -18746,16 +18748,18 @@ async def _draw_attribute_moves(
             writes=True,
         )
         if not isinstance(answered, dict):
-            problems.append(f"{spot}: sch.move_attribute 失败（无答复）—— 现场保留，不保存")
-            break
+            problems.append(
+                f"{spot}: sch.move_attribute 失败（无答复）—— 该项未归位，继续其余标签移动"
+            )
+            continue
         entry["applied"] = bool(answered.get("applied"))
         entry["after"] = answered.get("after")
         entry["mismatched"] = answered.get("mismatched")
         if not entry["applied"]:
             problems.append(
-                f"{spot}: 回读与请求不符（{answered.get('mismatched')}）—— 现场保留，不保存"
+                f"{spot}: 回读与请求不符（{answered.get('mismatched')}）—— 该项未归位，继续其余标签移动"
             )
-            break
+            continue
         # `applied` is the action's own read-back verdict; the fields it read are
         # compared here too, so a report cannot say "applied" over an `after` that
         # disagrees with what the plan asked for.
@@ -18768,9 +18772,9 @@ async def _draw_attribute_moves(
         if wrong:
             entry["applied"] = False
             problems.append(
-                f"{spot}: 动作自称生效，但 after 与计划不符（{wrong}）—— 现场保留，不保存"
+                f"{spot}: 动作自称生效，但 after 与计划不符（{wrong}）—— 该项未归位，继续其余标签移动"
             )
-            break
+            continue
     return problems
 
 
@@ -20761,10 +20765,13 @@ async def _draw_apply_flow(
     # ---- 8b. the attribute text positions (053R) --------------------------
     #
     # After every primitive is on the page and before the verification legs: a
-    # move needs the ids the host returned, and a failure here keeps the page as
-    # it stands (parts and wires placed, nothing saved, no polyline rolled back).
-    # The moves never change connectivity — that is why the netlist leg below can
-    # still be the judgement it always was.
+    # move needs the ids the host returned. Attribute text positions are a
+    # readability item, not an electrical gate: partial failures stay visible
+    # (`applied: false`, `problems`, `attributeMoveWarnings`, `notes`) and the run
+    # still executes the verification, findings, save and render legs below.
+    # The moves never change connectivity — that is why the netlist leg below
+    # remains the hard judgement it always was (failure there still saves nothing).
+    move_problems: list[str] = []
     if plan.change.attribute_moves:
         move_problems = await _draw_attribute_moves(
             call, page, plan.change.attribute_moves, parts, plan.change.draw_wires,
@@ -20772,11 +20779,15 @@ async def _draw_apply_flow(
         )
         report["attributeMoves"]["applied"] = not move_problems
         if move_problems:
+            report["attributeMoves"]["problems"] = move_problems
+            report["attributeMoveWarnings"] = len(move_problems)
             notes.append(
                 "；".join(move_problems)
-                + " —— 属性文字没有按计划落位；现场保留（器件与线已放），不保存、不回退折线"
+                + f" —— 共 {len(move_problems)} 项属性文字没有按计划落位"
+                "（attributeMoves.applied=false）；这些文字位置未归位但属可读性项，"
+                "继续执行网表/画布双路电气验证、findings 检查、保存与原生渲染；"
+                "若电气验证或原有保存闸不通过仍拒绝保存，不回退折线"
             )
-            return done(3, "unknown", "attribute_move_failed")
 
     # ---- 9. the verification: both legs, plus the flag census -------------
     verify = await call("sch.geometry", {}, "read the page back independently after the writes")
@@ -21038,6 +21049,11 @@ async def _draw_apply_flow(
         f"{len(plan.change.draw_flags)} flag(s) landed on page {page}, verified against the "
         "plan's own postconditions (live netlist + canvas) and saved"
         + (f" — {len(resolved)} earlier finding(s) are gone" if resolved else "")
+        + (
+            f" (warning: {len(move_problems)} attribute move(s) not applied; "
+            "attributeMoves.applied=false, see attributeMoves.problems and notes)"
+            if move_problems else ""
+        )
     )
     return done(0, "applied")
 

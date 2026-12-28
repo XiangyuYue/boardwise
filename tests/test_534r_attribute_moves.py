@@ -12,9 +12,10 @@ What is pinned here, in the order the shared contract (`tasks/shared-platform.md
    illegal plan cannot reach apply at all.
 3. **Apply resolves the target, it does not trust ids** — the parent is the id
    the host returned, the expected value is read back from the page (a part's
-   real designator; the wire's net), two candidates or none are refused, and a
-   move the host did not take is `applied: false`, stops the run and saves
-   nothing.
+   real designator; the wire's net), two candidates or none are never written,
+   and a move the host did not take is recorded `applied: false` and disclosed
+   while the run still verifies, saves and renders (electrical failure still
+   refuses the save).
 
 The editor fake is the 054 one plus the four actions 053Q measured, so these
 tests exercise the same flow the landed drawing uses.
@@ -185,6 +186,52 @@ def _apply(monkeypatch, tmp_path, editor, plan_path, report_name="apply.json"):
     return code, json.loads(report.read_text(encoding="utf-8"))
 
 
+class _PartialMoveEditor(_AttrEditor):
+    """Fail chosen 1-based `sch.move_attribute` attempts or drop wire uuids.
+
+    Dropping a `place_wire` uuid happens *after* `super().call` put the wire on
+    the fake canvas — the 2026-12-28 incident shape: copper and netlist are right,
+    only the returned id is missing.
+    """
+
+    def __init__(self, *args, fail_attempts=(), drop_wire_ids_from=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fail_attempts = set(fail_attempts)
+        self.drop_wire_ids_from = set(drop_wire_ids_from)
+        self.move_attempts = 0
+        self.wire_attempts = 0
+
+    async def call(self, action, params=None, **route):
+        params = params or {}
+        if action == "sch.move_attribute":
+            self.move_attempts += 1
+            if self.move_attempts in self.fail_attempts:
+                self.attr_calls.append(action)
+                self.calls.append(action)
+                self.writes.append((action, dict(params)))
+                return {"applied": False, "mismatched": [
+                    {"field": "x", "expected": params.get("x"), "actual": None}]}
+        if action == "sch.place_wire":
+            self.wire_attempts += 1
+            answered = await super().call(action, params, **route)
+            if self.wire_attempts in self.drop_wire_ids_from and isinstance(answered, dict):
+                return {"net": answered.get("net")}
+            return answered
+        return await super().call(action, params, **route)
+
+
+def _apply_render(monkeypatch, tmp_path, editor, plan_path, report_name="apply-render.json"):
+    base._stub_editor(monkeypatch, editor)
+    base._stub_export(monkeypatch, components={}, findings=[])
+    report = tmp_path / report_name
+    render = tmp_path / "render.png"
+    code = cli.main([
+        "draw", "apply", str(plan_path), "--project", "test", "--new-page",
+        "--page-name", "534R", "--json", str(report), "--render", str(render),
+    ])
+    return code, json.loads(report.read_text(encoding="utf-8")), render
+
+
 # --------------------------------------------------------- the row contract
 def test_a_plan_without_moves_serialises_exactly_as_before():
     change = PlanChange(kind="draw-module")
@@ -322,7 +369,7 @@ def test_two_moves_resolve_the_page_and_land(monkeypatch, tmp_path):
     assert "sch.doc.save" in [action for action, _params in editor.writes]
 
 
-def test_a_move_the_host_did_not_take_stops_the_run_and_saves_nothing(
+def test_a_move_the_host_did_not_take_warns_and_still_saves(
     monkeypatch, tmp_path
 ):
     plan_path, plan = base._plan(tmp_path)
@@ -333,12 +380,18 @@ def test_a_move_the_host_did_not_take_stops_the_run_and_saves_nothing(
     editor = _AttrEditor(exists=False, attributes=_attributes(plan), move_fails=True,
                          netlists=[{"components": {}}, base._live_netlist_for(plan)])
     code, payload = _apply(monkeypatch, tmp_path, editor, path, "noop.json")
-    assert code != 0
-    assert payload["outcome"] == "unknown" or code == 4
-    assert "sch.doc.save" not in [action for action, _params in editor.writes]
+    assert code == 0 and payload["exitCode"] == 0, payload
+    assert payload["outcome"] == "applied" and payload["ok"] is True
+    assert payload["attributeMoves"]["applied"] is False
+    assert payload["attributeMoves"]["moves"][0]["applied"] is False
+    assert payload["attributeMoveWarnings"] == 1
+    assert payload["verification"]["ok"] is True
+    assert "sch.doc.save" in [action for action, _params in editor.writes]
+    assert payload["save"]["ok"] is True
+    assert any("attributeMoves[0]" in note for note in payload["notes"])
 
 
-def test_two_candidate_name_rows_are_refused_and_nothing_moves(monkeypatch, tmp_path):
+def test_two_candidate_name_rows_are_never_picked_but_still_save(monkeypatch, tmp_path):
     plan_path, plan = base._plan(tmp_path)
     plan = ChangePlan.from_jsonable(plan.to_jsonable())
     plan.change.attribute_moves = [_net_move(plan)]
@@ -347,13 +400,16 @@ def test_two_candidate_name_rows_are_refused_and_nothing_moves(monkeypatch, tmp_
     editor = _AttrEditor(exists=False, attributes=_attributes(plan, duplicates=1),
                          netlists=[{"components": {}}, base._live_netlist_for(plan)])
     code, payload = _apply(monkeypatch, tmp_path, editor, path, "dupes.json")
-    assert code != 0
+    assert code == 0, payload
     assert not [params for action, params in editor.writes
                 if action == "sch.move_attribute"], "no candidate is picked"
-    assert "sch.doc.save" not in [action for action, _params in editor.writes]
+    assert payload["attributeMoves"]["applied"] is False
+    assert payload["attributeMoves"]["moves"][0]["applied"] is False
+    assert payload["verification"]["ok"] is True
+    assert "sch.doc.save" in [action for action, _params in editor.writes]
 
 
-def test_a_missing_name_row_is_refused_and_nothing_moves(monkeypatch, tmp_path):
+def test_a_missing_name_row_is_never_guessed_but_still_saves(monkeypatch, tmp_path):
     plan_path, plan = base._plan(tmp_path)
     plan = ChangePlan.from_jsonable(plan.to_jsonable())
     plan.change.attribute_moves = [_net_move(plan)]
@@ -362,10 +418,12 @@ def test_a_missing_name_row_is_refused_and_nothing_moves(monkeypatch, tmp_path):
     editor = _AttrEditor(exists=False, attributes=[],
                          netlists=[{"components": {}}, base._live_netlist_for(plan)])
     code, payload = _apply(monkeypatch, tmp_path, editor, path, "missing.json")
-    assert code != 0
+    assert code == 0, payload
     assert not [params for action, params in editor.writes
                 if action == "sch.move_attribute"]
-    assert "sch.doc.save" not in [action for action, _params in editor.writes]
+    assert payload["attributeMoves"]["applied"] is False
+    assert payload["verification"]["ok"] is True
+    assert "sch.doc.save" in [action for action, _params in editor.writes]
 
 
 def test_a_host_without_modify_is_refused_before_any_part_is_written(
@@ -760,11 +818,13 @@ def test_a_duplicated_net_name_is_not_picked_for_a_hide(monkeypatch, tmp_path):
 
     code, payload = _apply(monkeypatch, tmp_path, editor, path, "hide-dup-apply.json")
 
-    assert code != 0, payload
+    assert code == 0, payload
     requests = [params for action, params in editor.writes if action == "sch.move_attribute"]
-    assert requests == [], "two Name=net rows are a refusal, never a pick"
+    assert requests == [], "two Name=net rows are never picked for a write"
+    assert payload["attributeMoves"]["applied"] is False
+    assert payload["verification"]["ok"] is True
     actions = [action for action, _params in editor.writes]
-    assert "sch.doc.save" not in actions
+    assert "sch.doc.save" in actions
 
 
 def test_a_missing_valueVisible_read_port_refuses_before_any_write(monkeypatch, tmp_path):
@@ -785,3 +845,118 @@ def test_a_missing_valueVisible_read_port_refuses_before_any_write(monkeypatch, 
     assert "sch.place_component" not in actions
     assert "sch.move_attribute" not in actions
     assert "sch.doc.save" not in actions
+
+
+# ------------------------------------------------- 1228: partial move tolerance
+def test_partial_wire_id_loss_still_verifies_saves_and_renders(monkeypatch, tmp_path):
+    """Case A: >=2 wire-owned moves lose their parent id, copper/nets are fine."""
+    plan_path, plan = base._plan(tmp_path)
+    plan = ChangePlan.from_jsonable(plan.to_jsonable())
+    moves = [_net_move(plan, index=0), _net_move(plan, index=1), _net_move(plan, index=2)]
+    path = _plan_with_moves(tmp_path, plan, moves, "wire-id-loss.json")
+    editor = _PartialMoveEditor(
+        exists=False, attributes=_attributes(plan),
+        drop_wire_ids_from={2, 3},
+        netlists=[{"components": {}}, base._live_netlist_for(plan)],
+    )
+    code, payload, render = _apply_render(monkeypatch, tmp_path, editor, path)
+    actions = [action for action, _params in editor.writes]
+    assert code == 0 and payload["exitCode"] == 0, payload
+    assert payload["outcome"] == "applied" and payload["ok"] is True
+    assert payload["verification"]["ok"] is True, payload["verification"]
+    assert payload["verification"]["live"] == [] and payload["verification"]["canvas"] == []
+    assert editor.netlist_reads >= 2, editor.netlist_reads
+    assert "sch.geometry" in editor.calls and "sch.netlist" in editor.calls
+    assert "sch.doc.save" in actions and payload["save"]["ok"] is True
+    assert "export.render" in editor.calls and payload["render"]["bytes"] > 0
+    assert render.is_file() and render.read_bytes().startswith(b"\x89PNG")
+    am = payload["attributeMoves"]
+    assert am["applied"] is False
+    assert [m["applied"] for m in am["moves"]] == [True, False, False]
+    assert payload["attributeMoveWarnings"] == 2
+    assert len(am["problems"]) == 2
+    notes_text = "\n".join(payload["notes"])
+    assert "没有本次放置返回的图元 id" in notes_text
+    assert "attributeMoves.applied=false" in notes_text
+    assert payload.get("reason", "") != "attribute_move_failed"
+    assert "attribute move(s) not applied" in payload["final"]
+
+
+def test_partial_attribute_move_failure_with_failed_postcondition_still_refuses(
+    monkeypatch, tmp_path
+):
+    """Case B: local attribute failure never masks a failed electrical leg."""
+    _plan_path, plan = base._plan(tmp_path)
+    plan = ChangePlan.from_jsonable(plan.to_jsonable())
+    moves = [_reference_move(plan, spec_id=p.spec_id) for p in plan.change.draw_parts]
+    path = _plan_with_moves(tmp_path, plan, moves, "partial-fail-bad-net.json")
+    bad_live = json.loads(json.dumps(base._live_netlist_for(plan)))
+    first_comp = next(iter(bad_live["components"].values()))
+    first_pin = next(iter(first_comp["pinInfoMap"]))
+    first_comp["pinInfoMap"][first_pin]["net"] = "SHORTED_WRONG_NET"
+    editor = _PartialMoveEditor(
+        exists=False, attributes=_attributes(plan), fail_attempts={1},
+        netlists=[{"components": {}}, bad_live],
+    )
+    code, payload, render = _apply_render(
+        monkeypatch, tmp_path, editor, path, "bad-net-apply.json"
+    )
+    assert code != 0 and payload["exitCode"] != 0, payload
+    assert code == 3 and payload["reason"] == "verification_disagrees", payload
+    assert payload["outcome"] == "unknown" and payload["ok"] is False
+    assert payload["verification"]["ok"] is False
+    assert payload["verification"]["live"], payload["verification"]
+    assert payload["attributeMoves"]["applied"] is False
+    assert [m["applied"] for m in payload["attributeMoves"]["moves"]] == [False, True]
+    assert payload.get("attributeMoveWarnings") == 1
+    assert "sch.doc.save" not in editor.calls and not (payload.get("save") or {}).get("ok")
+    assert "export.render" not in editor.calls and not render.exists()
+
+
+def test_partial_attribute_move_failure_with_refused_save_still_fails(monkeypatch, tmp_path):
+    """Case B (save leg): a refused save stays non-zero under move tolerance."""
+    _plan_path, plan = base._plan(tmp_path)
+    plan = ChangePlan.from_jsonable(plan.to_jsonable())
+    moves = [_reference_move(plan, spec_id=p.spec_id) for p in plan.change.draw_parts]
+    path = _plan_with_moves(tmp_path, plan, moves, "partial-fail-save.json")
+    editor = _PartialMoveEditor(
+        exists=False, attributes=_attributes(plan), fail_attempts={1}, save_ok=False,
+        netlists=[{"components": {}}, base._live_netlist_for(plan)],
+    )
+    code, payload = _apply(monkeypatch, tmp_path, editor, path, "bad-save.json")
+    assert code == 2 and payload["exitCode"] == 2, payload
+    assert payload["reason"] == "save_refused" and payload["outcome"] == "failed"
+    assert payload["verification"]["ok"] is True
+    assert payload["attributeMoves"]["applied"] is False
+    assert payload["save"]["ok"] is False
+
+
+def test_one_failed_move_does_not_stop_the_remaining_moves(monkeypatch, tmp_path):
+    """Case C: item 3 of 32 fails -> items 4..32 are still attempted and applied."""
+    _plan_path, plan = base._plan(tmp_path)
+    plan = ChangePlan.from_jsonable(plan.to_jsonable())
+    moves = []
+    for index in range(32):
+        part = plan.change.draw_parts[index % len(plan.change.draw_parts)]
+        moves.append(PlanAttributeMove(
+            owner_kind="part", spec_id=part.spec_id, role="reference",
+            x=part.x + (index % 4) * 5, y=part.y + 100 + index * 7,
+        ))
+    path = _plan_with_moves(tmp_path, plan, moves, "thirty-two.json")
+    editor = _PartialMoveEditor(
+        exists=False, attributes=_attributes(plan), fail_attempts={3},
+        netlists=[{"components": {}}, base._live_netlist_for(plan)],
+    )
+    code, payload = _apply(monkeypatch, tmp_path, editor, path, "thirty-two-apply.json")
+    actions = [action for action, _params in editor.writes]
+    assert editor.move_attempts == 32, editor.move_attempts
+    assert editor.calls.count("sch.move_attribute") == 32
+    rows = payload["attributeMoves"]["moves"]
+    assert len(rows) == 32
+    assert [row["applied"] for row in rows] == [False if i == 2 else True for i in range(32)]
+    assert code == 0 and payload["exitCode"] == 0 and payload["outcome"] == "applied"
+    assert payload["attributeMoves"]["applied"] is False
+    assert payload["attributeMoveWarnings"] == 1
+    assert payload["verification"]["ok"] is True
+    assert "sch.doc.save" in actions
+    assert any("attributeMoves[2]" in note for note in payload["notes"])
