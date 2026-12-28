@@ -3169,8 +3169,9 @@ def _native_attribute_moves(
     * a part's ``reference``/``value`` row on a stated side, a profile without
       declared rows, or a declared row moved off its measured anchor (068E).
     * a label's net name — the wire the plan lands as the label (`is_label_wire`)
-      that the label's anchor lies on. The target is the label box's centre,
-      which is where the compiler reserved room for the name.
+      that the label's anchor lies on. The target is the reserved row box's
+      lower-left corner with `alignMode` = `LEFT_BOTTOM` (3), matching how the
+      host anchors an attribute row (`textmetrics.host_row_box`).
 
     053V adds the third kind: a label the compiler marked
     `text_mode="native-hidden"` (a duplicate name of a net whose runs do not
@@ -3281,10 +3282,15 @@ def _native_attribute_moves(
             )
             if same:
                 row = laid[1]
+        # The host anchors a `Name` row at its `(x, y)` under `alignMode`, not
+        # by centring on it: `LEFT_BOTTOM` (3) plus the row box's lower-left
+        # matches `textmetrics.host_row_box` (and the part rows above). Writing
+        # the box centre with default alignment shifts the ink off the row.
         moves.append(PlanAttributeMove(
             owner_kind="wire", wire_index=index, role="net",
-            x=(row[0] + row[2]) / 2.0,
-            y=(row[1] + row[3]) / 2.0,
+            x=float(row[0]),
+            y=float(row[1]),
+            align_mode=3,
         ))
     return moves
 
