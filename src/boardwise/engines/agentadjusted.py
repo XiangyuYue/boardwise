@@ -2563,6 +2563,7 @@ def _al_validate_proposal(proposal, circuit, presentation):
     policies: dict[str, str] = {}
     local_groups: dict[str, list[list[str]]] = {}
     local_exit_pins: dict[str, list[str | None]] = {}
+    label_lengths: dict[str, float] = {}
     for net_id in sorted(raw_policies):
         value = raw_policies[net_id]
         if net_id not in circuit_nets:
@@ -2571,6 +2572,20 @@ def _al_validate_proposal(proposal, circuit, presentation):
         is_rail = _al_is_rail(net)
         if isinstance(value, Mapping):
             policy = value.get("policy")
+            if policy == "label":
+                if is_rail:
+                    raise AgentAdjustedLayoutError(
+                        f"net {net_id!r} is a power/ground rail and may only use flags (S-16), not label"
+                    )
+                ll = value.get("labelLength")
+                if ll is not None:
+                    if isinstance(ll, bool) or not isinstance(ll, (int, float)) or ll <= 0:
+                        raise AgentAdjustedLayoutError(
+                            f"netPolicies[{net_id!r}] labelLength must be a positive number, got {ll!r}"
+                        )
+                    label_lengths[str(net_id)] = float(ll)
+                policies[str(net_id)] = "label"
+                continue
             if policy != "local-label":
                 raise AgentAdjustedLayoutError(
                     f"netPolicies[{net_id!r}] must be copper or label or local-label, got {value!r}"
@@ -2626,7 +2641,7 @@ def _al_validate_proposal(proposal, circuit, presentation):
                 f"net {net_id!r} is a power/ground rail and may only use flags (S-16), not label"
             )
         policies[str(net_id)] = str(value)
-    return by_id, str(rail_mode), radius, policies, local_groups, local_exit_pins
+    return by_id, str(rail_mode), radius, policies, local_groups, local_exit_pins, label_lengths
 
 
 def _al_pt_eq(a, b) -> bool:
@@ -4363,8 +4378,12 @@ def _al_place_cluster_for_net(ctx, net_id, cls, keys, radius):
 
 
 
-def _al_label_candidates(net_id, pin_tip, u_out, text_mode):
-    """Tier 1 straight along u_out; tier 2 L with first leg strictly along u_out. Never Z."""
+def _al_label_candidates(net_id, pin_tip, u_out, text_mode, preferred_length=None):
+    """Tier 1 straight along u_out; tier 2 L with first leg strictly along u_out. Never Z.
+
+    Optional `preferred_length` (from opt-in netPolicies `labelLength`) puts that
+    straight length first; remaining candidates stay unchanged as fallback.
+    """
     out = []
     tip = (float(pin_tip[0]), float(pin_tip[1]))
     ux, uy = float(u_out[0]), float(u_out[1])
@@ -4375,7 +4394,8 @@ def _al_label_candidates(net_id, pin_tip, u_out, text_mode):
     w_text = float(textmetrics.render_width(net_id))
     row_h = 10.0
 
-    lengths = list(dict.fromkeys([
+    pref_lengths = [float(preferred_length)] if preferred_length is not None else []
+    lengths = list(dict.fromkeys(pref_lengths + [
         50.0, 60.0, 40.0, 70.0, 80.0, 90.0, 100.0,
         float(5 * int(math.ceil((w_text + 8.0 - 1e-6) / 5.0))),
     ]))
@@ -4479,13 +4499,13 @@ def _al_stubs_clear_of_same_net(ctx, net_id, key, polys):
     return True
 
 
-def _al_place_labels_for_net(ctx, net_id, text_mode, round_idx, pin_keys=None):
+def _al_place_labels_for_net(ctx, net_id, text_mode, round_idx, pin_keys=None, label_length=None):
     keys = list(pin_keys) if pin_keys is not None else _al_net_pin_keys(ctx, net_id)
     used_boxes = [tuple(l.bbox) for l in ctx.labels if l.net == net_id]
     for key in keys:
         tip = ctx.all_pin_tips[key]
         u = _al_pin_out(ctx, key)
-        cands = _al_label_candidates(net_id, tip, u, text_mode)
+        cands = _al_label_candidates(net_id, tip, u, text_mode, preferred_length=label_length)
         if not cands:
             return False, [f"net {net_id}: no label candidate geometry for pin {key}"]
         offset = min(round_idx, len(cands) - 1)
@@ -5356,7 +5376,7 @@ def _plan_agent_adjusted_layout_once(
     Raises AgentAdjustedLayoutError for invalid proposal JSON/schema; geometry,
     routing and gate refusals return ok=False with a stable refusal_reason.
     """
-    by_id, rail_mode, cluster_radius, policies, local_groups, local_exit_pins = _al_validate_proposal(proposal, circuit, presentation)
+    by_id, rail_mode, cluster_radius, policies, local_groups, local_exit_pins, label_lengths = _al_validate_proposal(proposal, circuit, presentation)
     pb = tuple(float(v) for v in page_box) if page_box is not None else None
     keeps = tuple(tuple(float(v) for v in k) for k in keepouts)
     deadline = _al_time.monotonic() + _AL_TIME_BUDGET
@@ -5423,7 +5443,7 @@ def _plan_agent_adjusted_layout_once(
         text_mode = native_pref if round_idx < 2 else ("native" if native_pref != "native" else "")
         label_failed = False
         for net_id in label_net_ids:
-            ok_l, p_l = _al_place_labels_for_net(ctx, net_id, text_mode, round_idx)
+            ok_l, p_l = _al_place_labels_for_net(ctx, net_id, text_mode, round_idx, label_length=label_lengths.get(net_id))
             if not ok_l:
                 layout_diag, _ = _al_build_layout(ctx, circuit, presentation, dict(profiles), base_notes, pb, keeps)
                 last_result = AgentAdjustedLayoutResult(
