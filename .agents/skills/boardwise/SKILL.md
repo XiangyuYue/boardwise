@@ -108,7 +108,7 @@ boardwise CLI（`boardwise bridge call …`，短命进程）
   **问一次不再问**（065；口径与收据形态见 `docs/review-sop.md` §3.1b）。
 - **断连兜底**：重连、watchdog、匿名期、多窗口见 `docs/review-sop.md`；机制见 `docs/bridge.md`。
 - **画图（岳 2026-12-29 路线裁决）**：绘制线继续发展，唯一对标与路线蓝本是 **EasyEdaTool**（`easyedatool`，本地 `D:/dsh/pcbclitool-re`）——按**声明式设计文件离线生成 `.eprj3` 工程**路线重做（AI 写器件/脚网/电源地名单/功能块声明，离线生成布局连线与旗标签，改声明整图重生成），不让 AI 在活立创盲摆坐标逐根拉线。
-  旧 `draw compile`、`agent-adjusted` 规划器与自动布线/闸链**已冻结，列入砍掉重做，不再打补丁扩规则**（下文旧命令参数仅作历史接口记录）。保留 bridge 基础读写/原语接线、离线逐脚网表核对、宿主保存关开重载后 `Protel2` 逐脚对拍与原生 `export.render` PNG 亲看。
+  旧 `draw compile`、`agent-adjusted` 规划器与自动布线/闸链**已冻结，列入砍掉重做，不再打补丁扩规则**。离线底座岳已拍板**先复用参考项目 EasyEdaTool 离线生成底座跑通发版、回头再自研替换**；保留 bridge 基础读写、离线逐脚网表核对、宿主重载后 `Protel2` 对拍与原生 `export.render` PNG 亲看。
   交付仍看器件紧凑、线短直少折角、无大回环与电气全对（旧 `boardwise draw lint` 仅作历史参考）。规程见 `docs/draw.md` 与 `AGENTS.md` §0；局部已有页改图走 `edit plan/preview/apply` 受守卫链。
   旧 `boardwise draw compile` 与 `draw plan --agent-proposal` 均已冻结不作主链；`boardwise draw propose` 仅作历史草稿接口。绘制线任务必须加载 `boardwise-draw` skill 与 `AGENTS.md` §0。
   编译前门链：`profile → boardwise draw preflight → draw compile → draw plan → draw apply`（`boardwise draw preflight` 核对图幅不默认 A4，compile/plan 带 `--preflight <报告>`，live plan 重读目标页）；轻量 `--agent-proposal` 初稿链不强制走该前门。
