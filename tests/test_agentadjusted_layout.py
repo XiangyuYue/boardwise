@@ -363,3 +363,189 @@ def test_crossing_router_polyline_never_lands_as_short(monkeypatch):
         for s2 in res.layout.segments[i + 1:]
         if s1.net != s2.net
     )
+
+
+def _label_test_ctx(
+    pins, nets, *, body=(60.0, 80.0, 90.0, 120.0), inner_x=90.0, u_out=(1.0, 0.0),
+    keepouts=(), foreign_segments=(), page_box=(0.0, 0.0, 1170.0, 825.0),
+):
+    import boardwise.engines.agentadjusted as aa
+
+    ctx = aa._AlContext(_circuit(), _presentation(), _profiles(), page_box, list(keepouts), None)
+    nums = {key.partition(".")[1]: tip for key, tip in pins.items()}
+    ctx.part_geoms = [{
+        "part_id": "U1", "body": body, "pins": nums,
+        "out_dir": {num: u_out for num in nums},
+    }]
+    ctx.all_pin_tips = dict(pins)
+    ctx.expected_net_of = dict(nets)
+    ctx.pin_lines = [(tip, (inner_x, tip[1])) for tip in pins.values()]
+    for fnet, points in foreign_segments:
+        ctx.segments.append(aa._AlLayoutSegment(net=fnet, points=[tuple(p) for p in points]))
+    return ctx
+
+
+def _has_pure_interior_cross(pts, fpts) -> bool:
+    import boardwise.engines.agentadjusted as aa
+
+    for a, b in zip(pts, pts[1:]):
+        for c, d in zip(fpts, fpts[1:]):
+            if aa._al_seg_intersect(a, b, c, d) and not (
+                aa._al_on_seg(a, c, d) or aa._al_on_seg(b, c, d)
+                or aa._al_on_seg(c, a, b) or aa._al_on_seg(d, a, b)
+            ):
+                return True
+    return False
+
+
+def _assert_label_stub_safe(ctx, seg, net) -> None:
+    import boardwise.engines.agentadjusted as aa
+
+    assert seg.net == net
+    assert ctx.segment_problems(net, seg.points) == []
+    edges = list(zip(seg.points, seg.points[1:]))
+    for a, b in edges:
+        for pk, tip in ctx.all_pin_tips.items():
+            if ctx.expected_net_of.get(pk) != net:
+                assert not aa._al_on_seg(tip, a, b), f"stub touches foreign pin {pk} at {tip}"
+    for other in ctx.segments:
+        if other.net == net:
+            continue
+        for a, b in edges:
+            for c, d in zip(other.points, other.points[1:]):
+                if aa._al_seg_intersect(a, b, c, d):
+                    # Any shared endpoint/T-join/L-join/collinear overlap puts an endpoint on the other segment.
+                    assert not (
+                        aa._al_on_seg(a, c, d) or aa._al_on_seg(b, c, d)
+                        or aa._al_on_seg(c, a, b) or aa._al_on_seg(d, a, b)
+                    ), f"unsafe non-crossing contact between {seg.points} and {other.points}"
+
+
+def test_label_stub_pure_interior_crossing_is_allowed_without_junction():
+    import boardwise.engines.agentadjusted as aa
+
+    fseg_pts = [(130.0, 0.0), (130.0, 300.0)]
+    ctx = _label_test_ctx(
+        {"U1.1": (100.0, 100.0)}, {"U1.1": "SIG_ONE"},
+        body=(50.0, 40.0, 85.0, 160.0), inner_x=85.0,
+        foreign_segments=[("FOREIGN_W", fseg_pts)],
+    )
+    foreign_seg = ctx.segments[0]
+    ok, probs = aa._al_place_labels_for_net(ctx, "SIG_ONE", "", 0)
+    assert ok, probs
+    new_segs = [s for s in ctx.segments if s.net == "SIG_ONE"]
+    assert new_segs
+    for seg in new_segs:
+        _assert_label_stub_safe(ctx, seg, "SIG_ONE")
+    assert any(_has_pure_interior_cross(s.points, fseg_pts) for s in new_segs)
+    assert foreign_seg.net == "FOREIGN_W" and list(foreign_seg.points) == fseg_pts
+    assert len(ctx.labels) == 1 and ctx.labels[0].net == "SIG_ONE"
+    assert aa._al_on_polyline((ctx.labels[0].x, ctx.labels[0].y), new_segs[0].points)
+    # Pure cross-net crossing must not create a junction or merge nets.
+    assert aa._al_compute_junctions(ctx) == []
+
+
+def test_label_stub_dense_10pitch_column_fans_out_outward_without_touching_neighbors():
+    import boardwise.engines.agentadjusted as aa
+
+    ys = [535.0, 545.0, 555.0, 565.0, 575.0]
+    pins = {f"U1.{i + 1}": (475.0, y) for i, y in enumerate(ys)}
+    nets = {"U1.1": "N1", "U1.2": "N2", "U1.3": "SIG_Z", "U1.4": "N4", "U1.5": "N5"}
+    ctx = _label_test_ctx(
+        pins, nets, body=(440.0, 515.0, 465.0, 595.0), inner_x=465.0,
+        keepouts=[(490.0, 550.0, 520.0, 560.0)],
+        foreign_segments=[
+            ("N2", [(475.0, 545.0), (485.0, 545.0)]),
+            ("N4", [(475.0, 565.0), (485.0, 565.0)]),
+        ],
+    )
+    ok, probs = aa._al_place_labels_for_net(ctx, "SIG_Z", "", 0)
+    assert ok, probs
+    new_segs = [s for s in ctx.segments if s.net == "SIG_Z"]
+    assert len(new_segs) == 1
+    pts = new_segs[0].points
+    assert len(pts) >= 4, f"expected outward Z fanout, got {pts}"
+    (x0, y0), (x1, y1) = pts[0], pts[1]
+    assert (x0, y0) == (475.0, 555.0) and abs(y1 - y0) < 1e-6 and x1 > x0
+    _assert_label_stub_safe(ctx, new_segs[0], "SIG_Z")
+    # Every generated candidate leaves along u_out (horizontal), never along the pin-row column.
+    cands = aa._al_label_candidates("SIG_Z", (475.0, 555.0), (1.0, 0.0), "")
+    assert cands
+    for cpts, _end, _box in cands:
+        assert abs(cpts[1][1] - cpts[0][1]) < 1e-6, f"candidate leaves along pin row: {cpts}"
+    vcands = aa._al_label_candidates("SIG_Z", (475.0, 555.0), (0.0, 1.0), "")
+    zcands = [item for item in vcands if len(item[0]) >= 3]
+    assert zcands
+    for cpts, _end, _box in zcands:
+        assert abs(cpts[1][0] - cpts[0][0]) < 1e-6 and cpts[1][1] > cpts[0][1], f"must leave along u_out: {cpts}"
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "t_join_on_foreign_interior", "foreign_endpoint_on_stub_interior",
+        "parallel_overlap", "foreign_pin_touch", "keepout", "foreign_body",
+        "flag_glyph", "foreign_flag_anchor",
+    ],
+)
+def test_label_stub_commit_rejects_unsafe_contacts(case):
+    import boardwise.engines.agentadjusted as aa
+
+    foreign_segments = []
+    keepouts = []
+    pts = [(100.0, 100.0), (160.0, 100.0)]
+    if case == "t_join_on_foreign_interior":
+        foreign_segments = [("F", [(130.0, 80.0), (130.0, 120.0)])]
+        pts = [(100.0, 100.0), (130.0, 100.0)]
+    elif case == "foreign_endpoint_on_stub_interior":
+        foreign_segments = [("F", [(130.0, 100.0), (130.0, 130.0)])]
+    elif case == "parallel_overlap":
+        foreign_segments = [("F", [(120.0, 100.0), (170.0, 100.0)])]
+    elif case == "keepout":
+        keepouts = [(120.0, 95.0, 130.0, 105.0)]
+    ctx = _label_test_ctx(
+        {"U1.1": (100.0, 100.0)}, {"U1.1": "SIG_SAFE"},
+        keepouts=keepouts, foreign_segments=foreign_segments,
+    )
+    if case == "foreign_pin_touch":
+        ctx.all_pin_tips["U1.9"] = (130.0, 100.0)
+        ctx.expected_net_of["U1.9"] = "F"
+    elif case == "foreign_body":
+        ctx.part_geoms.append({
+            "part_id": "U2", "body": (120.0, 90.0, 140.0, 110.0), "pins": {}, "out_dir": {},
+        })
+    elif case == "flag_glyph":
+        ctx.flag_info.append(("F", (130.0, 100.0), (125.0, 95.0, 135.0, 105.0), None))
+    elif case == "foreign_flag_anchor":
+        ctx.flag_info.append(("F", (130.0, 100.0), (135.0, 95.0, 145.0, 105.0), None))
+
+    assert ctx.segment_problems("SIG_SAFE", pts)
+    before = len(ctx.segments)
+    ok, sp = aa._al_commit_segments_tx(ctx, "SIG_SAFE", [pts])
+    assert not ok, f"{case} must be rejected, got committed {ctx.segments[before:]}"
+    assert sp
+    assert len(ctx.segments) == before
+
+
+def test_label_stub_failure_reports_dedup_real_reasons_and_rolls_back():
+    import boardwise.engines.agentadjusted as aa
+
+    ctx = _label_test_ctx(
+        {"U1.1": (100.0, 100.0)}, {"U1.1": "SIG_NEG"},
+        body=(60.0, 40.0, 90.0, 160.0), inner_x=90.0,
+        keepouts=[(95.0, 0.0, 300.0, 300.0)], page_box=(0.0, 0.0, 400.0, 400.0),
+    )
+    ctx.part_geoms.append({
+        "part_id": "U2", "body": (60.0, 40.0, 90.0, 160.0), "pins": {}, "out_dir": {},
+    })
+    ok, probs = aa._al_place_labels_for_net(ctx, "SIG_NEG", "", 0)
+    assert not ok
+    assert ctx.segments == [] and ctx.labels == []
+    assert len(probs) == 1
+    msg = probs[0]
+    entries = msg.split(" | ")
+    assert 2 <= len(entries) <= 4, msg
+    assert all("(x" in entry for entry in entries), msg
+    assert any("crosses keepout (x" in entry for entry in entries), msg
+    assert any("crosses body (x" in entry for entry in entries), msg
+    assert "touches non-own pin" not in msg
