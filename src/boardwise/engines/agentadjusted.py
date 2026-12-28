@@ -4198,27 +4198,60 @@ def _al_label_candidates(net_id, pin_tip, u_out, text_mode):
                 if box[0] < low - _AL_TOL or box[2] > high + _AL_TOL:
                     continue
                 out.append((pts, (float(end[0]), float(end[1])), tuple(float(v) for v in box)))
-    for f in _al_flow_dirs(u_out):
-        if f[0] != 0.0:
-            continue
-        for a in (20.0, 30.0, 15.0):
-            bend = (pin_tip[0], pin_tip[1] + f[1] * a)
-            for hdir in ((1.0, 0.0), (-1.0, 0.0)):
-                for length in (60.0, 80.0, 50.0, 100.0):
-                    if length <= a:
-                        continue
-                    end = (bend[0] + hdir[0] * length, bend[1])
-                    pts = _al_compress([pin_tip, bend, end])
-                    box = textmetrics.wire_name_box(pts, net_id)
-                    row = textmetrics.wire_name_row(pts, net_id)
-                    if box is None or row is None or not row.horizontal:
-                        continue
-                    (rx0, _ry0), (rx1, _ry1) = row.run
-                    low, high = sorted((float(rx0), float(rx1)))
-                    if box[0] < low - _AL_TOL or box[2] > high + _AL_TOL:
-                        continue
-                    out.append((pts, (float(end[0]), float(end[1])), tuple(float(v) for v in box)))
+    ux, uy = float(u_out[0]), float(u_out[1])
+    norm = abs(ux) + abs(uy)
+    if norm > 1e-9:
+        u = (ux / norm, uy / norm)
+        v = (-u[1], u[0])
+        need_len = 2.0 * float(textmetrics.render_width(net_id)) + 12.0
+        min_len = max(50.0, float(5 * int((need_len + 4.999) // 5.0)))
+        lengths = list(dict.fromkeys([60.0, 50.0, 80.0, 100.0, min_len]))
+        # Outward fanout: first leg always leaves along u_out into open space (never along the pin row).
+        # Horizontal u_out uses a Z jog then outward horizontal carrier; vertical u_out turns directly horizontal.
+        for d_out in (15.0, 20.0, 30.0):
+            p1 = (pin_tip[0] + u[0] * d_out, pin_tip[1] + u[1] * d_out)
+            polys = []
+            if abs(u[0]) > 0.5:
+                for jog in (10.0, -10.0, 20.0, -20.0):
+                    p2 = (p1[0] + v[0] * jog, p1[1] + v[1] * jog)
+                    for length in lengths:
+                        polys.append([pin_tip, p1, p2, (p2[0] + u[0] * length, p2[1] + u[1] * length)])
+            else:
+                for hdir in (1.0, -1.0):
+                    for length in lengths:
+                        polys.append([pin_tip, p1, (p1[0] + hdir * length, p1[1])])
+            for raw in polys:
+                pts = _al_compress(raw)
+                box = textmetrics.wire_name_box(pts, net_id)
+                row = textmetrics.wire_name_row(pts, net_id)
+                if box is None or row is None or not row.horizontal:
+                    continue
+                (rx0, _ry0), (rx1, _ry1) = row.run
+                low, high = sorted((float(rx0), float(rx1)))
+                if box[0] < low - _AL_TOL or box[2] > high + _AL_TOL:
+                    continue
+                out.append((pts, (float(pts[-1][0]), float(pts[-1][1])), tuple(float(vv) for vv in box)))
     return out
+
+
+def _al_label_reason_kind(problem: str) -> str:
+    for needle, kind in (
+        ("touches non-own pin", "touches non-own pin"),
+        ("overlaps parallel foreign net", "overlaps parallel foreign net"),
+        ("touches endpoint of foreign net", "touches endpoint of foreign net"),
+        ("crosses keepout", "crosses keepout"),
+        ("crosses body of", "crosses body"),
+        ("crosses baseline body", "crosses baseline body"),
+        ("runs along pin line", "runs along pin line"),
+        ("crosses glyph interior", "crosses glyph interior"),
+        ("touches foreign flag anchor", "touches foreign flag anchor"),
+        ("not strictly orthogonal", "not strictly orthogonal"),
+        ("leaves page", "leaves page"),
+        ("touches an existing conductor", "touches an existing conductor"),
+    ):
+        if needle in problem:
+            return kind
+    return problem[:60]
 
 
 def _al_place_labels_for_net(ctx, net_id, text_mode, round_idx):
@@ -4233,7 +4266,8 @@ def _al_place_labels_for_net(ctx, net_id, text_mode, round_idx):
         offset = min(round_idx, len(cands) - 1)
         cands = cands[offset:] + cands[:offset]
         chosen = False
-        last_p = []
+        attempted = 0
+        reason_buckets: dict[str, tuple[int, str]] = {}
         for pts, (lx, ly), box in cands[:60]:
             if not _al_on_polyline((lx, ly), pts) or _al_outside(box, ctx.page_box):
                 continue
@@ -4246,16 +4280,32 @@ def _al_place_labels_for_net(ctx, net_id, text_mode, round_idx):
             )
             lmark, smark = len(ctx.labels), len(ctx.segments)
             ctx.labels.append(label)
-            ok_s, sp = _al_commit_segments_tx(ctx, net_id, [pts], no_intersect_existing=True)
+            ok_s, sp = _al_commit_segments_tx(ctx, net_id, [pts])
             if ok_s:
                 used_boxes.append(box)
                 chosen = True
                 break
-            last_p = sp
+            attempted += 1
+            for problem in sp:
+                kind = _al_label_reason_kind(problem)
+                if kind in reason_buckets:
+                    cnt, sample = reason_buckets[kind]
+                    reason_buckets[kind] = (cnt + 1, sample)
+                else:
+                    reason_buckets[kind] = (1, problem)
             del ctx.segments[smark:]
             del ctx.labels[lmark:]
         if not chosen:
-            return False, [f"net {net_id}: no free label stub/anchor for pin {key}: " + "; ".join(last_p[:4])]
+            if not reason_buckets:
+                return False, [
+                    f"net {net_id}: no free label stub/anchor for pin {key}: "
+                    f"all {len(cands)} candidates skipped by label box/page geometry pre-checks (attempted={attempted})"
+                ]
+            ordered = sorted(reason_buckets.items(), key=lambda kv: -kv[1][0])
+            summary = " | ".join(
+                f"{kind} (x{cnt}): {sample}" for kind, (cnt, sample) in ordered[:4]
+            )
+            return False, [f"net {net_id}: no free label stub/anchor for pin {key}: {summary}"]
     return True, []
 
 
