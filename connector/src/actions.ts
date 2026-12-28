@@ -8515,6 +8515,67 @@ function wireRouteMatch(wanted: WirePoint[], path: WirePoint[]): 'equivalent' | 
 }
 
 /**
+ * Drawn segments of a reported wire point column under the LW3 rule
+ * (`docs/draw.md:505`): an even point count is independent endpoint pairs
+ * `(p0,p1),(p2,p3)...` and never links across pairs; an odd point count is one
+ * continuous polyline. The host merges touching wires into multi-segment
+ * polylines or pair lists with T-junctions; zero-length runs are dropped.
+ */
+function wireDrawnSegments(reported: WirePoint[]): Array<[WirePoint, WirePoint]> {
+  const segments: Array<[WirePoint, WirePoint]> = [];
+  const step = reported.length % 2 === 0 ? 2 : 1;
+  for (let i = 0; i + 1 < reported.length; i += step) {
+    const a = reported[i], b = reported[i + 1];
+    if (a[0] === b[0] && a[1] === b[1]) continue;
+    segments.push([a, b]);
+  }
+  return segments;
+}
+
+/**
+ * Segment coverage check: every leg of the requested polyline (coalesced to its
+ * corners so bends and reversals stay legs of their own, never just the chord
+ * between first and last) must lie in the union of the read-back drawn segments.
+ * Several collinear pieces may stitch one request leg, but gaps larger than
+ * `READBACK_TOLERANCE` (in drawing units, never scaled by leg length) are not
+ * bridged and cross-pair links are never invented.
+ */
+function wireSegmentCovered(wanted: WirePoint[], reported: WirePoint[]): boolean {
+  const legs = wireCorners(wanted);
+  const drawn = wireDrawnSegments(reported);
+  if (legs.length < 2) return false;
+  for (let i = 0; i + 1 < legs.length; i += 1) {
+    const a = legs[i], b = legs[i + 1];
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const len2 = dx * dx + dy * dy;
+    if (len2 === 0) continue;
+    const len = Math.sqrt(len2);
+    const slack = READBACK_TOLERANCE / len;
+    const intervals: Array<[number, number]> = [];
+    for (const [p, q] of drawn) {
+      if (Math.abs(dx * (p[1] - a[1]) - dy * (p[0] - a[0])) > READBACK_TOLERANCE * len
+          || Math.abs(dx * (q[1] - a[1]) - dy * (q[0] - a[0])) > READBACK_TOLERANCE * len) {
+        continue;
+      }
+      const tp = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2;
+      const tq = ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / len2;
+      const lo = Math.max(0, Math.min(tp, tq));
+      const hi = Math.min(1, Math.max(tp, tq));
+      if (hi >= lo) intervals.push([lo, hi]);
+    }
+    intervals.sort((x, y) => x[0] - y[0]);
+    let covered = 0;
+    for (const [lo, hi] of intervals) {
+      if (lo > covered + slack) break;
+      if (hi > covered) covered = hi;
+      if (covered >= 1 - slack) break;
+    }
+    if (covered < 1 - slack) return false;
+  }
+  return true;
+}
+
+/**
  * Largest coordinate disagreement between two flat `[x1, y1, …]` lists; `null`
  * on a length mismatch.
  *
@@ -8576,9 +8637,14 @@ function maxCoordinateDelta(wanted: number[], read: number[]): number | null {
  * **undirected** segment: a host that hands the same polyline back end-for-end
  * has still placed the requested wire, so the geometry comparison takes the
  * smaller disagreement between the request order and the reversed point column
- * ({@link maxCoordinateDelta}). Split/reordered host segments must reconstruct
- * the same path. A straight extension past a requested end also needs a
- * matching named net. The raw read-back is reported as read.
+ * ({@link maxCoordinateDelta}). Hosts merge touching wires into multi-segment
+ * polylines or pair lists (T-junctions and interior corners included), so beyond
+ * exact/equivalent/collinear-extension matches, segment coverage confirms the
+ * requested copper path from the union of drawn segments without bridging pair
+ * gaps. A named net still refuses a different read-back net (netMismatch); an
+ * unnamed physical-contact wire lands on coverage alone and leaves global
+ * connectivity to the netlist. `landed: null` is reserved for unreadable
+ * geometry. The raw read-back is reported as read.
  */
 export const schPlaceWire: ActionHandler = async (params, eda) => {
   await guardPage(eda, params.pageUuid);
@@ -8614,7 +8680,9 @@ export const schPlaceWire: ActionHandler = async (params, eda) => {
   // 572B-1: an object coming back from the host says nothing about whether a wire
   // exists, let alone where. Read the primitive back by id and compare geometry.
   const read = await readPrimitive(eda, 'sch_PrimitiveWire', String(uuid));
-  let readback: ReadbackVerdict & { points?: number[] | null; maxDelta?: number | null };
+  let readback: ReadbackVerdict & {
+    points?: number[] | null; maxDelta?: number | null; netKnown?: boolean;
+  };
   if (!read.primitive) {
     readback = {
       landed: null,
@@ -8639,41 +8707,49 @@ export const schPlaceWire: ActionHandler = async (params, eda) => {
       const netMismatch = netKnown && readNet !== net;
       const reported = wirePoints(readPoints);
       const path = wireReadPath(reported);
-      const exact = path === reported && delta !== null && delta <= READBACK_TOLERANCE;
-      const route = !exact && path ? wireRouteMatch(points, path) : null;
-      // An even, duplicate-free report could be independent segment pairs.
-      // Their endpoints give no evidence for the connecting pieces of a walk.
-      const ambiguous = route !== null && path === reported
-        && reported.length >= 4 && reported.length % 2 === 0;
-      let readError: string | undefined;
-      if (!netMismatch && ambiguous) {
-        readError = 'these coordinates can also be disconnected segment pairs; their junctions are unverified';
-      } else if (route === 'extended' && !netKnown) {
-        readError = 'no confirmed net name shared by the request and its extension';
-      }
+      const exact = delta !== null && delta <= READBACK_TOLERANCE;
+      // An even, duplicate-free report's consecutive walk crosses pair
+      // boundaries: those cross-pair links are not drawn copper, so only real
+      // drawn segments (wireSegmentCovered) may prove coverage for it.
+      const pairListWalk = path === reported && reported.length >= 4 && reported.length % 2 === 0;
+      const route = !exact && path && !pairListWalk ? wireRouteMatch(points, path) : null;
+      const covered = !exact && wireSegmentCovered(points, reported);
+      let landed: boolean;
+      if (netMismatch) landed = false;
+      else if (exact || route === 'equivalent') landed = true;
+      else if (route !== null || covered) {
+        // Unnamed physical-contact wires land on geometry alone; named merges
+        // or extensions into extra copper need the host net name to confirm
+        // they did not join a different net (unreadable net refuses, never null).
+        landed = !net || netKnown;
+      } else landed = false;
       let basis: string;
       if (netMismatch) {
         basis = `the requested net '${net}' differs from the returned net '${readNet}'`;
       } else if (exact) {
         basis = `read back by id; coordinate disagreement is ${delta} in the best of both directions`;
-      } else if (readError) {
-        basis = readError;
-      } else if (route === 'extended') {
-        basis = 'the same-net merged wire covers the requested route and continues along its endpoint';
-      } else if (route === 'equivalent') {
+      } else if (landed && route === 'equivalent') {
         basis = 'the reported point set matches after coalescing straight runs; every edge follows the requested path';
-      } else {
+      } else if (landed) {
+        basis = net
+          ? 'read-back segment coverage confirms the requested route on a same-net merged or extended wire; connectivity is verified by the netlist'
+          : 'read-back segment coverage confirms the requested route on a merged or extended wire; connectivity is verified by the netlist';
+      } else if (!covered && route === null) {
         basis = `the read-back polyline has ${reported.length} point(s) but ${points.length} were requested; `
-          + 'the reported segments do not form the complete requested path with only straight endpoint extensions';
+          + (reported.length % 2 === 0
+            ? 'its segment pairs do not cover the complete requested path without bridging pair gaps'
+            : 'its polyline segments do not cover the complete requested path');
+      } else {
+        basis = `the requested net '${String(net)}' has no confirmed matching host net name on the merged or extended read-back`;
       }
       readback = {
-        landed: readError ? null : !netMismatch && (exact || route !== null),
+        landed,
         points: readPoints,
         maxDelta: delta,
+        netKnown,
         ...(netKnown ? { net: readNet } : {}),
         ...(netMismatch ? { netMismatch: true } : {}),
-        ...(route && !readError && !netMismatch ? { merged: true } : {}),
-        ...(readError ? { readError } : {}),
+        ...(landed && !exact ? { merged: true } : {}),
         basis,
       };
     }

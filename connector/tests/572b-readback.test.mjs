@@ -926,7 +926,11 @@ test('700T5: a same-net merged polyline that covers the request lands', async (t
   assert.deepEqual(frame.data.readback.points, [250, 600, 290, 600, 360, 600, 360, 490, 360, 450]);
 });
 
-test('700T5: a merged readback with an extra branch is still a mismatch', async (t) => {
+// drawsys-conn-1228: segment coverage proves the requested copper is drawn on
+// this net; extra branches on the merged primitive are adjudicated by the
+// downstream Protel2 netlist, not by single-primitive readback. Partial
+// coverage (missing leg / endpoint) stays a mismatch in the table below.
+test('700T5: a merged polyline covering the request with extra branch lands on segment coverage', async (t) => {
   const h = host({
     sch_PrimitiveWire: {
       async create() {
@@ -947,9 +951,9 @@ test('700T5: a merged readback with an extra branch is still a mismatch', async 
   const frame = await call(h, 'sch.place_wire', {
     points: [[290, 600], [360, 600], [360, 490]], net: 'MID', pageUuid: 'page-1',
   });
-  assert.equal(frame.ok, false, 'an off-route branch is not a merge explanation');
-  assert.equal(frame.error.code, 'CONNECTOR_ERROR');
-  assert.equal(frame.error.detail.readbackMismatch, true);
+  assert.equal(frame.ok, true, JSON.stringify(frame));
+  assert.equal(frame.data.landed, true);
+  assert.equal(frame.data.readback.merged, true);
 });
 
 test('700T5: a partial same-net readback is still a mismatch', async (t) => {
@@ -1041,34 +1045,41 @@ for (const [title, points, line, net, readNet, landed] of [
     [690,600,620,600,910,600,690,600,910,605,910,600], 'MOTOR_OUT1', 'MOTOR_OUT1', false],
   ['captured four-pair readback misses the start and branches', [[460,620],[600,620],[600,645],[740,645]],
     [600,620,675,620,600,620,580,620,600,645,600,620,740,645,600,645], 'MID', 'MID', false],
-  ['captured four-pair readback covers the straight request but branches', [[580,620],[675,620]],
-    [600,620,675,620,600,620,580,620,600,645,600,620,740,645,600,645], 'MID', 'MID', false],
+  // drawsys-conn-1228: stitching pairs 2 and 1 covers [580,675] on the matching net.
+  ['captured four-pair readback covers the straight request amid same-net branches', [[580,620],[675,620]],
+    [600,620,675,620,600,620,580,620,600,645,600,620,740,645,600,645], 'MID', 'MID', true],
   ['P13 captured collinear end extension', [[870,660],[870,700],[890,700]],
     [910,700,890,700,890,700,870,700,870,700,870,660], 'BUZ_DRV', 'BUZ_DRV', true],
   ['P13 repeated requested pin collapsed by host', [[890,700],[890,700],[890,700],[910,700]],
     [910,700,890,700], 'BUZ_DRV', 'BUZ_DRV', true],
   ['two-point extension with unchanged point count', [[0,0],[100,0]],
     [-20,0,120,0], 'MID', 'MID', true],
-  ['internal corner overshoot and return', [[0,0],[100,0],[100,10]],
-    [0,0,100,0,120,0,100,0,100,10], 'MID', 'MID', false],
+  // drawsys-conn-1228: both requested legs are on the polyline's drawn segments.
+  ['internal corner overshoot and return still covers every requested leg', [[0,0],[100,0],[100,10]],
+    [0,0,100,0,120,0,100,0,100,10], 'MID', 'MID', true],
   ['same vertex set with a substituted diagonal', [[0,0],[100,0],[100,10]],
     [0,0,100,0,0,0,100,10], 'MID', 'MID', false],
   ['a 0.1-unit gap inside a 1000-unit pair report', [[0,0],[1000,0]],
     [0,0,250,0,250,0,500,0,500.1,0,1000,0], 'MID', 'MID', false],
-  ['ambiguous four-point read may have a middle gap', [[0,0],[100,0]],
-    [0,0,20,0,80,0,100,0], 'MID', 'MID', null],
+  // drawsys-conn-1228: even count reads as pairs (0,0)-(20,0) and (80,0)-(100,0);
+  // never bridge a pair gap and never answer landed:null for readable geometry.
+  ['ambiguous four-point segment pairs keep their middle gap unbridged', [[0,0],[100,0]],
+    [0,0,20,0,80,0,100,0], 'MID', 'MID', false],
   ['ambiguous geometry still contradicts a different explicit net', [[0,0],[100,0]],
     [0,0,20,0,80,0,100,0], 'MID', 'OTHER', false],
   ['exact four-point request confirms its original ordered path', [[0,0],[20,0],[80,0],[100,0]],
     [0,0,20,0,80,0,100,0], 'MID', 'MID', true],
   ['exact four-point request also reads end-for-end', [[0,0],[20,0],[80,0],[100,0]],
     [100,0,80,0,20,0,0,0], 'MID', 'MID', true],
+  // drawsys-conn-1228: landed:null is reserved for unreadable geometry; a named
+  // non-exact extension with unreadable host net refuses (landed:false) rather
+  // than guessing same-net, while an unnamed request lands on coverage alone.
   ['extension of a named wire with unreadable net', [[0,0],[100,0]],
-    [-20,0,0,0,100,0], 'MID', undefined, null],
+    [-20,0,0,0,100,0], 'MID', undefined, false],
   ['extension of a named wire with blank host net', [[0,0],[100,0]],
-    [-20,0,0,0,100,0], 'MID', '', null],
+    [-20,0,0,0,100,0], 'MID', '', false],
   ['extension of an unnamed request', [[0,0],[100,0]],
-    [-20,0,0,0,100,0], undefined, 'MID', null],
+    [-20,0,0,0,100,0], undefined, 'MID', true],
   ['odd number of host coordinates', [[0,0],[100,0]], [0,0,100,0,42], 'MID', 'MID', null],
   ['missing scalar must not become coordinate zero', [[0,0],[100,0]],
     [null,0,100,0], 'MID', 'MID', null],
@@ -1089,7 +1100,7 @@ for (const [title, points, line, net, readNet, landed] of [
     assert.equal(result.landed, landed);
     if (landed === false) assert.equal(result.readbackMismatch, true);
     if (landed === null) assert.ok(result.readback.readError);
-    if (title.startsWith('ambiguous four-point')) assert.match(result.readback.readError, /segment pairs/);
+    if (title.startsWith('ambiguous four-point')) assert.match(result.readback.basis, /segment pairs/);
   });
 }
 
