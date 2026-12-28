@@ -545,3 +545,55 @@ def run_pages_gen(
     }
     _write_report(out_path, report)
     return report
+
+
+def build_pages_gen_parser() -> "Any":
+    import argparse
+    parser = argparse.ArgumentParser(prog="boardwise draw pages-gen")
+    parser.add_argument("design")
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--exe", default=os.environ.get("BOARDWISE_EASYEDA_TOOL_EXE"))
+    parser.add_argument("--seed-lib", default=None)
+    parser.add_argument("--allow-online-lcsc", action="store_true")
+    parser.add_argument("--expect", default=None)
+    parser.add_argument("--ref-map", default=None)
+    parser.add_argument("--timeout", type=float, default=120.0)
+    parser.add_argument("--json", action="store_true")
+    return parser
+
+
+def dispatch_pages_gen(argv: list[str]) -> int | None:
+    """Dispatch `draw pages-gen` argv to extpages; return None for other commands (540 main contract)."""
+    if len(argv) < 2 or argv[0] != "draw" or argv[1] != "pages-gen":
+        return None
+    parser = build_pages_gen_parser()
+    args = parser.parse_args(argv[2:])
+    if not args.exe:
+        parser.error("draw pages-gen requires --exe or BOARDWISE_EASYEDA_TOOL_EXE")
+    report = run_pages_gen(
+        design_path=args.design,
+        out_dir=args.out,
+        exe=args.exe,
+        seed_lib=args.seed_lib,
+        allow_online_lcsc=args.allow_online_lcsc,
+        expect_path=args.expect,
+        ref_map=args.ref_map,
+        timeout=args.timeout,
+    )
+    status = report.get("status")
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        elec = report.get("electrical") or {}
+        if elec:
+            elec_text = f"electrical {elec.get('netExactCount', 0)}/{elec.get('expectedNetCount', 0)}"
+        else:
+            elec_text = "electrical not compared"
+        rpath = Path(args.out) / "report.json"
+        pdir = report.get("projectDir", args.out)
+        print(f"draw pages-gen: {status} | {pdir} | {elec_text} | report {rpath}")
+    if status in ("netlist_verified", "generated_unverified_intent"):
+        return 0
+    if status in ("refused", "lcsc_missing"):
+        return 2
+    return 1

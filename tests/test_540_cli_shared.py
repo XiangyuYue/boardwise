@@ -148,8 +148,8 @@ def test_owner_manifest_covers_the_final_command_modules():
     assert data["modules"]["engines/fixedjunctions.py"] == "draw"
     assert data["modules"]["engines/lockframes.py"] == "draw"
     assert data["modules"]["engines/pageimport.py"] == "draw"
-    # D1 (1223) adds engines/eprj3gen.py (draw) — 201 rows (manifest keys == package scan == 201).
-    assert len(data["modules"]) == 201
+    # D1 (1223) added eprj3gen (201); extpages (1) + assembly3d owner backfill (8) -> 210 rows.
+    assert len(data["modules"]) == 210
     assert test_owner_rules.LEGACY_EDGES == frozenset()
 
 

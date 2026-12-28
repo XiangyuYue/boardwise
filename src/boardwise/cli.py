@@ -43071,54 +43071,6 @@ INTENT_COMMANDS = {
 }
 
 
-def _build_pages_gen_parser() -> argparse.ArgumentParser:
-    import os
-    parser = argparse.ArgumentParser(prog="boardwise draw pages-gen")
-    parser.add_argument("design")
-    parser.add_argument("--out", required=True)
-    parser.add_argument("--exe", default=os.environ.get("BOARDWISE_EASYEDA_TOOL_EXE"))
-    parser.add_argument("--seed-lib", default=None)
-    parser.add_argument("--allow-online-lcsc", action="store_true")
-    parser.add_argument("--expect", default=None)
-    parser.add_argument("--ref-map", default=None)
-    parser.add_argument("--timeout", type=float, default=120.0)
-    parser.add_argument("--json", action="store_true")
-    return parser
-
-
-def _cmd_draw_pages_gen(args: argparse.Namespace) -> int:
-    import json as _json
-    from boardwise.engines.extpages import run_pages_gen
-    report = run_pages_gen(
-        design_path=args.design,
-        out_dir=args.out,
-        exe=args.exe,
-        seed_lib=args.seed_lib,
-        allow_online_lcsc=args.allow_online_lcsc,
-        expect_path=args.expect,
-        ref_map=args.ref_map,
-        timeout=args.timeout,
-    )
-    status = report.get("status")
-    if args.json:
-        print(_json.dumps(report, ensure_ascii=False, indent=2))
-    else:
-        elec = report.get("electrical") or {}
-        if elec:
-            exact = elec.get("netExactCount", 0)
-            total = elec.get("expectedNetCount", 0)
-            elec_text = f"electrical {exact}/{total}"
-        else:
-            elec_text = "electrical not compared"
-        rpath = Path(args.out) / "report.json"
-        pdir = report.get("projectDir", args.out)
-        print(f"draw pages-gen: {status} | {pdir} | {elec_text} | report {rpath}")
-    if status in ("netlist_verified", "generated_unverified_intent"):
-        return 0
-    if status in ("refused", "lcsc_missing"):
-        return 2
-    return 1
-
 
 def main(argv: list[str] | None = None) -> int:
     # Windows pipes default stdio to the locale codepage (e.g. cp936), which
@@ -43135,12 +43087,10 @@ def main(argv: list[str] | None = None) -> int:
         except ValueError:
             pass
     _raw_argv = list(sys.argv[1:] if argv is None else argv)
-    if len(_raw_argv) >= 2 and _raw_argv[0] == "draw" and _raw_argv[1] == "pages-gen":
-        _pg_parser = _build_pages_gen_parser()
-        _pg_args = _pg_parser.parse_args(_raw_argv[2:])
-        if not _pg_args.exe:
-            _pg_parser.error("draw pages-gen requires --exe or BOARDWISE_EASYEDA_TOOL_EXE")
-        return _cmd_draw_pages_gen(_pg_args)
+    from boardwise.engines.extpages import dispatch_pages_gen
+    _pg_rc = dispatch_pages_gen(_raw_argv)
+    if _pg_rc is not None:
+        return _pg_rc
     args = build_parser().parse_args(argv)
     if args.command == "review":
         return review_commands.dispatch_review(args, _cmd_review)
