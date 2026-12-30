@@ -1,0 +1,294 @@
+{
+  "schema": "boardwise-dsh-0610-release-adapter/1",
+  "task_id": "release-0610-dsh",
+  "branch": "release/0.6.10",
+  "version": "0.6.10",
+  "base_sha": "4f1dba48d000dd8a6c25a9df8f2a713a023b3c4b",
+  "head_before_commit": "4f1dba48d000dd8a6c25a9df8f2a713a023b3c4b",
+  "adapter_source_commit": "43989d080b44f32710c20b41fff213a0758615bd",
+  "adapter_files_applied": [
+    "dsh-plugin/package.json",
+    "package.json",
+    "dsh-plugin/README.md",
+    "dsh-plugin/package-lock.json",
+    "tests/test_dsh_plugin_sync.py"
+  ],
+  "adapter_apply": {
+    "diff_bytes": 70660,
+    "apply_rc": 0,
+    "ignored_from_source_commit": [
+      "docs/verification/dsh-04rc2-adapter/README.md"
+    ]
+  },
+  "connector": {
+    "version": "0.6.5",
+    "source_changed_vs_base": false
+  },
+  "tarball": {
+    "absolute_path": "E:\\boardwise\\.tmp_dsh0610\\pack\\boardwise-dsh-0.6.10.tgz",
+    "filename": "boardwise-dsh-0.6.10.tgz",
+    "bytes": 189488,
+    "sha256": "04481ffa91fe42aa76f620ee0f11bc5d1e43e67ac409de943e0a4d00e4b16ade",
+    "package_json_version_inside": "0.6.10"
+  },
+  "lock_resolved": {
+    "@deepseek-ai/cordis": "4.3.0",
+    "@deepseek-ai/dsh-tools": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-session": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-session-data": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-session-projection": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-session-store": "0.4.0-rc.2",
+    "zod": "4.6.6",
+    "typescript": "7.1.2",
+    "vitest": "4.1.12",
+    "@types/node": "26.6.12",
+    "dsh_package_versions": {
+      "0.4.0-rc.2": {
+        "count": 16,
+        "packages": [
+          "@deepseek-ai/dsh-agent",
+          "@deepseek-ai/dsh-brand",
+          "@deepseek-ai/dsh-error",
+          "@deepseek-ai/dsh-llm",
+          "@deepseek-ai/dsh-scope",
+          "@deepseek-ai/dsh-session",
+          "@deepseek-ai/dsh-session-data",
+          "@deepseek-ai/dsh-session-projection",
+          "@deepseek-ai/dsh-session-store",
+          "@deepseek-ai/dsh-system-prompt",
+          "@deepseek-ai/dsh-timeout",
+          "@deepseek-ai/dsh-tools",
+          "@deepseek-ai/dsh-typert-protocol",
+          "@deepseek-ai/dsh-user-approval",
+          "@deepseek-ai/dsh-util-crypto",
+          "@deepseek-ai/dsh-util-values"
+        ]
+      }
+    }
+  },
+  "semver": {
+    "range": ">=0.2.3-alpha.4 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0 || >=0.4.0-alpha.1 <0.4.1-0",
+    "semverVersion": "7.8.6",
+    "results": {
+      "0.2.2-rc.1": false,
+      "0.2.3-alpha.4": true,
+      "0.3.0-rc.1": true,
+      "0.3.0-rc.3": true,
+      "0.4.0-alpha.1": true,
+      "0.4.0-rc.1": true,
+      "0.4.0-rc.2": true,
+      "0.4.0": true,
+      "0.4.1-alpha.1": false
+    }
+  },
+  "isolation": {
+    "dsh04_tgz": {
+      "cli_version": "0.4.0-rc.2",
+      "node_version": "v24.24.0",
+      "node_path": "D:\\tools\\node-v24.24.0-win-x64\\node.exe",
+      "cli_bin": "E:\\boardwise\\.tmp_sk1host\\dsh04_cli\\node_modules\\@deepseek-ai\\dsh\\lib\\bin.js",
+      "DSH_HOME": "E:\\boardwise\\.tmp_dsh0610\\bw0610_run\\home04_tgz",
+      "profile": "dsh0610a",
+      "install_spec": "E:\\boardwise\\.tmp_dsh0610\\pack\\boardwise-dsh-0.6.10.tgz",
+      "install_form": "tgz",
+      "plugin_add": {
+        "rc": 0,
+        "seconds": 13.36,
+        "stdout_tail": "Progress: resolved 1, reused 0, downloaded 0, added 0\nPackages are hard linked from the content-addressable store to the virtual store.\n  Content-addressable store is at: E:\\boardwise\\.tmp_dsh0610\\bw0610_run\\home04_tgz\\.pnpm-home\\store\\v11\n  Virtual store is at:             node_modules/.pnpm\nProgress: resolved 1, reused 0, downloaded 1, added 1, done\nPackages: +1 (100% downloaded)\n↓\n\ndependencies:\n+ boardwise-dsh 0.6.10\n\n✗ 6 peer dependencies have issues: @deepseek-ai/cordis, @deepseek-ai/dsh-session, @deepseek-ai/dsh-session-projection and 3 more (see \"pnpm peers check\")\n\nDone in 151ms using pnpm v12.31.0\n",
+        "stderr_tail": "dsh: initialized profile dsh0610a at E:\\boardwise\\.tmp_dsh0610\\bw0610_run\\home04_tgz\\profiles\\dsh0610a\n! Corepack is about to download https://registry.npmjs.org/pnpm/-/pnpm-12.31.0.tgz\nDownloading the pnpm 12.31.0 binary for win32-x64...\n",
+        "contains_incompatible": false,
+        "contains_nothing_was_installed": false,
+        "peer_warning_lines": [
+          "+ boardwise-dsh 0.6.10",
+          "✗ 6 peer dependencies have issues: @deepseek-ai/cordis, @deepseek-ai/dsh-session, @deepseek-ai/dsh-session-projection and 3 more (see \"pnpm peers check\")",
+          "Done in 151ms using pnpm v12.31.0"
+        ]
+      },
+      "compatibility_json_exists_after_add": false,
+      "compatibility_json_exists_after_dump": false,
+      "profile_dependency": {
+        "boardwise-dsh": "file:E:/boardwise/.tmp_dsh0610/pack/boardwise-dsh-0.6.10.tgz"
+      },
+      "profile_bundles": [
+        "@deepseek-ai/dsh-base",
+        "boardwise-dsh"
+      ],
+      "dump_config": {
+        "rc": 0,
+        "seconds": 0.2,
+        "stdout_bytes": 12695,
+        "has_boardwise_section": true,
+        "has_tool_boardwise": true,
+        "stderr_has_skipping_profile_bundle": false,
+        "stderr": ""
+      },
+      "boot": {
+        "rc": 0,
+        "seconds": 2.86,
+        "timeout": false,
+        "probe_file": "E:\\boardwise\\.tmp_wt\\release-0.6.10\\docs\\verification\\dsh-0610-release-adapter\\probe_boot_040rc2.json",
+        "totalToolCount": 52,
+        "boardwiseToolCount": 24,
+        "hasToolsService": true,
+        "hasSessionProjections": true,
+        "hasWorkingDirectory": true,
+        "hasFs": true
+      }
+    },
+    "dsh03_tgz": {
+      "cli_version": "0.3.0-rc.3",
+      "node_version": "v24.24.0",
+      "node_path": "D:\\tools\\node-v24.24.0-win-x64\\node.exe",
+      "cli_bin": "E:\\boardwise\\.tmp_dsh0610\\dsh03_cli\\node_modules\\@deepseek-ai\\dsh\\lib\\bin.js",
+      "DSH_HOME": "E:\\boardwise\\.tmp_dsh0610\\bw0610_run\\home03_tgz",
+      "profile": "dsh0610c",
+      "install_spec": "E:\\boardwise\\.tmp_dsh0610\\pack\\boardwise-dsh-0.6.10.tgz",
+      "install_form": "tgz",
+      "plugin_add": {
+        "rc": 0,
+        "seconds": 7.33,
+        "stdout_tail": "Progress: resolved 1, reused 0, downloaded 0, added 0\nPackages are hard linked from the content-addressable store to the virtual store.\n  Content-addressable store is at: E:\\boardwise\\.tmp_dsh0610\\bw0610_run\\home03_tgz\\.pnpm-home\\store\\v11\n  Virtual store is at:             node_modules/.pnpm\nProgress: resolved 1, reused 0, downloaded 1, added 1, done\nPackages: +1 (100% downloaded)\n↓\n\ndependencies:\n+ boardwise-dsh 0.6.10\n\n✗ 6 peer dependencies have issues: @deepseek-ai/cordis, @deepseek-ai/dsh-session, @deepseek-ai/dsh-session-projection and 3 more (see \"pnpm peers check\")\n\nDone in 155ms using pnpm v12.31.0\n",
+        "stderr_tail": "dsh: initialized profile dsh0610c at E:\\boardwise\\.tmp_dsh0610\\bw0610_run\\home03_tgz\\profiles\\dsh0610c\n! Corepack is about to download https://registry.npmjs.org/pnpm/-/pnpm-12.31.0.tgz\nDownloading the pnpm 12.31.0 binary for win32-x64...\n",
+        "contains_incompatible": false,
+        "contains_nothing_was_installed": false,
+        "peer_warning_lines": [
+          "+ boardwise-dsh 0.6.10",
+          "✗ 6 peer dependencies have issues: @deepseek-ai/cordis, @deepseek-ai/dsh-session, @deepseek-ai/dsh-session-projection and 3 more (see \"pnpm peers check\")",
+          "Done in 155ms using pnpm v12.31.0"
+        ]
+      },
+      "compatibility_json_exists_after_add": false,
+      "compatibility_json_exists_after_dump": false,
+      "profile_dependency": {
+        "boardwise-dsh": "file:E:/boardwise/.tmp_dsh0610/pack/boardwise-dsh-0.6.10.tgz"
+      },
+      "profile_bundles": [
+        "@deepseek-ai/dsh-base",
+        "boardwise-dsh"
+      ],
+      "dump_config": {
+        "rc": 0,
+        "seconds": 0.19,
+        "stdout_bytes": 12309,
+        "has_boardwise_section": true,
+        "has_tool_boardwise": true,
+        "stderr_has_skipping_profile_bundle": false,
+        "stderr": ""
+      },
+      "boot": {
+        "rc": 0,
+        "seconds": 1.94,
+        "timeout": false,
+        "probe_file": "E:\\boardwise\\.tmp_wt\\release-0.6.10\\docs\\verification\\dsh-0610-release-adapter\\probe_boot_030rc3.json",
+        "totalToolCount": 53,
+        "boardwiseToolCount": 24,
+        "hasToolsService": true,
+        "hasSessionProjections": true,
+        "hasWorkingDirectory": true,
+        "hasFs": true
+      }
+    }
+  },
+  "negative_control": {
+    "dummy_package": {
+      "name": "boardwise-dsh",
+      "version": "0.6.9",
+      "type": "module",
+      "main": "index.js",
+      "engines": {
+        "dsh": ">=0.2.3-alpha.4 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0"
+      },
+      "peerDependencies": {
+        "@deepseek-ai/dsh-tools": ">=0.2.3-alpha.4 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0",
+        "@deepseek-ai/cordis": "^4.0.1",
+        "@deepseek-ai/dsh-session": ">=0.2.3-alpha.4 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0",
+        "@deepseek-ai/dsh-session-projection": ">=0.2.3-alpha.4 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0",
+        "@deepseek-ai/dsh-session-store": ">=0.2.3-alpha.4 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0",
+        "zod": "^4.4.0"
+      }
+    },
+    "rc": 1,
+    "contains_incompatible": true,
+    "contains_nothing_was_installed": true,
+    "compatibility_json_exists": false,
+    "key_stderr_lines": [
+      "dsh: initialized profile negctl at E:\\boardwise\\.tmp_dsh0610\\bw0610_run\\home_negctl\\profiles\\negctl",
+      "dsh: installation rejected: Plugin boardwise-dsh@0.6.9 is incompatible with dsh 0.4.0-rc.2: requirements {\"engines.dsh\":\">=0.2.3-alpha.4 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0\"}. Running it may cause crashes or data loss. Update the plugin or install a plugin version compatible with this dsh runtime. To accept this risk explicitly, grant the exact-version exemption for boardwise-dsh@0.6.9 on dsh 0.4.0-rc.2 with `dsh plugin allow-version` or the plugin manager, then retry the installation or restart dsh. Exact-version exemption: not active.",
+      "dsh: nothing was installed."
+    ]
+  },
+  "mutations": {
+    "m1_old_engines_range": {
+      "file": "dsh-plugin/package.json",
+      "backup": "E:\\boardwise\\.tmp_dsh0610\\bw0610_backups\\pre_mut_package.json",
+      "mutated_engines_dsh": ">=0.2.3-alpha.4 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0",
+      "sha256_before": "36046d5898154e697e986943a3fe2af4a9c82e70d7c479cb3f0197d4c7df333a",
+      "sha256_mutated": "25ec2ae4e18277323192eff83835b38022000b54f68f2a87d3558a094f6072e1",
+      "sha256_restored": "36046d5898154e697e986943a3fe2af4a9c82e70d7c479cb3f0197d4c7df333a",
+      "restored_matches_before": true,
+      "test_exit_code": 1,
+      "test": "tests/test_dsh_plugin_sync.py::test_peer_range_is_the_one_we_tested",
+      "red_lines": [
+        "E       AssertionError: assert '>=0.2.3-alph...ha.1 <0.4.0-0' == '>=0.2.3-alph...ha.1 <0.4.1-0'",
+        "FAILED tests/test_dsh_plugin_sync.py::test_peer_range_is_the_one_we_tested - ...",
+        "1 failed in 0.19s",
+        "L1 focused failed  0.88s  E:\\boardwise\\.tmp_wt\\release-0.6.10\\.tmp_release_checks\\v0.6.10\\focused-ef34039df2\\result.json"
+      ]
+    },
+    "m2_pyproject_version_drift": {
+      "file": "pyproject.toml",
+      "backup": "E:\\boardwise\\.tmp_dsh0610\\bw0610_backups\\pre_mut_pyproject.toml",
+      "sha256_before": "9cc9f4352fe42ce79b08ca518882c930674b787bf536c279b935a894d39ef358",
+      "sha256_mutated": "8820f2ffc9fe2cb72b6b34e66279f968733c1e43f3baacd65f3cf253d7dd0fa8",
+      "sha256_restored": "9cc9f4352fe42ce79b08ca518882c930674b787bf536c279b935a894d39ef358",
+      "restored_matches_before": true,
+      "version_issues_stdout": "['src/boardwise/__init__.py 应与 0.6.9 同版', 'rust/Cargo.toml 应与 0.6.9 同版', 'package.json 应与 0.6.9 同版', 'dsh-plugin/package.json 应与 0.6.9 同版']",
+      "version_issues_rc": 0,
+      "test_exit_code": 1,
+      "test": "tests/test_release_candidate_docs.py",
+      "red_lines": [
+        "E       AssertionError: assert '0.6.9' == '0.6.10'",
+        "FAILED tests/test_release_candidate_docs.py::test_python_rust_and_dsh_manifest_versions_stay_in_sync",
+        "1 failed, 2 passed in 0.16s",
+        "L1 focused failed  0.88s  E:\\boardwise\\.tmp_wt\\release-0.6.10\\.tmp_release_checks\\v0.6.9\\focused-27f0da5124\\result.json"
+      ]
+    }
+  },
+  "desktop_profile": {
+    "package_json": "D:\\dsh-home\\profiles\\desktop\\package.json",
+    "sha256_before": "cdc4338a9193249dd63d824dbb27e2b4525496b6ea2dbbb4cd11934f18cdf178",
+    "sha256_after": "cdc4338a9193249dd63d824dbb27e2b4525496b6ea2dbbb4cd11934f18cdf178",
+    "unchanged": true,
+    "installed_plugin_version_before": "0.6.9",
+    "installed_plugin_version_after": "0.6.9"
+  },
+  "lingering_processes_after_boot": "",
+  "boundaries": [
+    "No push, tag, GitHub Release or merge to main performed by worker.",
+    "L2 release and L3/full pytest were not run by worker; parent lead owns L2 after artifact build.",
+    "Desktop profile was read-only; plugin is not deployed there and remains 0.6.9.",
+    "Both official CLI targets were installed from the tarball directly; no link fallback was needed.",
+    "No allow-version exemption was used; compatibility.json absent for positive runs.",
+    "boardwise lib/ build outputs had no content diff and were not committed; TypeScript src unchanged by this batch.",
+    "Connector version/source unchanged at 0.6.5; no lceda-pro or bridge write actions were performed.",
+    "0.4.1-alpha.1 is intentionally outside the peer range; only 0.4.0-rc.2 and 0.3.0-rc.3 were executed in isolation."
+  ],
+  "file_sha256": {
+    "README.md": "c33d5d4a3f436b6d3ca24278ed9d4de44190dcc95d1f6b6a46983c73775221f4",
+    "package.json": "bf8c3adb5342a0af3c8383cfef6c46d322d1b1f59fc7522dc92fd8234eadb347",
+    "pyproject.toml": "9cc9f4352fe42ce79b08ca518882c930674b787bf536c279b935a894d39ef358",
+    "rust/Cargo.toml": "0632050995daf183ff82326aa1e0825ca5346550036cb712fd051fcff8fa59cf",
+    "rust/Cargo.lock": "53c1c66da1f8c3ab4fecb3b0668d0e94ed756898aa5102080d414efe87a158fb",
+    "src/boardwise/__init__.py": "cc7a80cff123af78aed6e5f009766b0c77031faeea56280ff2a798e6e2b3f77f",
+    "tests/test_dsh_plugin_sync.py": "dd87341370d22e7a06db6c21a4db01f1b6742b14dc35f871fba00f042d94e5af",
+    "dsh-plugin/README.md": "9cdaf7ce8b72efba5f27966f8be9b91dd3f53cd4d9af17adf57a9872ccf9648f",
+    "dsh-plugin/package.json": "36046d5898154e697e986943a3fe2af4a9c82e70d7c479cb3f0197d4c7df333a",
+    "dsh-plugin/package-lock.json": "e23f7272923d7014c08bf6b9cb2705fe8f7b79877a4ce0303eaa9f7b269816cf",
+    "docs/releases/v0.6.10.md": "8f3ea5e450ee837d9c26c82407a773b7653c44973b6f80c8f38e0f3bf23beaec",
+    "docs/verification/dsh-0610-release-adapter/README.md": "fa7d72e8d8fb639569c914d57c098519dd9c4c268fbeca18641cddc30a7e4ebb",
+    "docs/verification/dsh-0610-release-adapter/npm_and_pytest_readouts.json": "da542928566f82c48f5d80ed58013ad5f0d5fcce93a5f8f56bcab613cffb3e2d",
+    "docs/verification/dsh-0610-release-adapter/probe_boot_040rc2.json": "c9a956c06bca184b233494c01fbc4976b93567fdc90313e721b39ed81722838e",
+    "docs/verification/dsh-0610-release-adapter/probe_boot_030rc3.json": "e75e0c6fef8502c5b3bb48f480495581e0d4161e8e02b44eaaab90a6eab1bf2a"
+  },
+  "business_source_changed_vs_base": []
+}

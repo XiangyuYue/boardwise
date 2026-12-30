@@ -1,0 +1,124 @@
+{
+  "schema": "boardwise-dsh-0610-npm-pytest-readouts/1",
+  "environment": {
+    "node": "v24.22.3",
+    "node_path": "D:\\新建文件夹\\DSH NEXT\\resources\\runtime\\x64\\primary-runtime\\dependencies\\node\\bin\\node.exe",
+    "npm_cli": "D:\\tools\\node-v24.24.0-win-x64\\node_modules\\npm\\bin\\npm-cli.js",
+    "npm": "11.21.3",
+    "npm_cache": "E:\\boardwise\\.tmp_dsh0610\\npm_cache",
+    "smoke_temp": "E:\\boardwise\\.tmp_dsh0610\\bw0610_tmp_1"
+  },
+  "npm_ci": {
+    "command": "node npm-cli.js ci --ignore-scripts --no-audit --no-fund --cache E:\\boardwise\\.tmp_dsh0610\\npm_cache",
+    "cwd": "E:\\boardwise\\.tmp_wt\\release-0.6.10\\dsh-plugin",
+    "exit_code": 0,
+    "summary": "added 69 packages in 10s",
+    "npm_ls_exit": 0,
+    "installed": {
+      "@deepseek-ai/cordis": "4.3.0",
+      "@deepseek-ai/dsh-session": "0.4.0-rc.2",
+      "@deepseek-ai/dsh-session-data": "0.4.0-rc.2",
+      "@deepseek-ai/dsh-session-projection": "0.4.0-rc.2",
+      "@deepseek-ai/dsh-session-store": "0.4.0-rc.2",
+      "@deepseek-ai/dsh-tools": "0.4.0-rc.2",
+      "@types/node": "26.6.12",
+      "typescript": "7.1.2",
+      "vitest": "4.1.12",
+      "zod": "4.6.6"
+    }
+  },
+  "typecheck": {
+    "command": "npm run typecheck",
+    "cwd": "E:\\boardwise\\.tmp_wt\\release-0.6.10\\dsh-plugin",
+    "exit_code": 0,
+    "stdout_tail": [
+      "> boardwise-dsh@0.6.10 typecheck",
+      "> tsc -p tsconfig.json --noEmit"
+    ]
+  },
+  "vitest": {
+    "command": "npm test",
+    "cwd": "E:\\boardwise\\.tmp_wt\\release-0.6.10\\dsh-plugin",
+    "exit_code": 0,
+    "summary_lines": [
+      "Test Files  19 passed (19)",
+      "Tests  397 passed | 1 skipped (398)",
+      "Start at  17:15:32",
+      "Duration  2.10s (transform 3.52s, setup 0ms, import 8.22s, tests 10.45s, environment 2ms)"
+    ],
+    "passed": 397,
+    "skipped": 1,
+    "total": 398,
+    "failed": 0
+  },
+  "build": {
+    "command": "npm run build",
+    "cwd": "E:\\boardwise\\.tmp_wt\\release-0.6.10\\dsh-plugin",
+    "exit_code": 0,
+    "lib_content_diff": false,
+    "lib_git_diff_quiet_exit": 0,
+    "note": "tsc refreshed stat only; git add -- dsh-plugin/lib staged no content, so lib is not committed"
+  },
+  "smoke": {
+    "passing_attempt": {
+      "command": "node dsh-plugin/scripts/smoke.mjs",
+      "cwd": "E:\\boardwise\\.tmp_wt\\release-0.6.10",
+      "exit_code": 0,
+      "BOARDWISE_EXE": "E:\\boardwise\\.venv\\Scripts\\python.exe",
+      "key_lines": [
+        "smoke: boardwise-dsh (inject: tools, sessionProjections, fs, workingDirectory)",
+        "smoke: BOARDWISE_EXE=E:\\boardwise\\.venv\\Scripts\\python.exe",
+        "smoke: fixture=E:\\boardwise\\.tmp_wt\\release-0.6.10\\tests\\fixtures\\ch340_golden.epro2",
+        "PASS  boardwise_doctor — live daemon on 127.0.0.1:61190",
+        "PASS  boardwise_arch — offline skeleton with counts",
+        "PASS  boardwise_checkup --file — offline report files",
+        "PASS  error path — file that is not there is refused before spawning",
+        "PASS  error path — BOARDWISE_EXE pointing nowhere, no boardwise on PATH",
+        "PASS  error path — nothing on PATH names the CLI",
+        "smoke: all steps passed"
+      ]
+    },
+    "preliminary_attempt": {
+      "cwd": "E:\\boardwise\\.tmp_wt\\release-0.6.10\\dsh-plugin",
+      "observed": "smoke: 1 step(s) failed — boardwise_checkup --file — offline report files",
+      "reason": "boardwise_checkup run from dsh-plugin cwd requires <cwd>/.agents/skills/boardwise/SKILL.md; the tracked workspace skill is at worktree root. Rerun from workspace root with the same built plugin and BOARDWISE_EXE passed."
+    }
+  },
+  "offline_draw_smoke": {
+    "passing_attempt": {
+      "command": "node dsh-plugin/scripts/offline-draw-smoke.mjs",
+      "cwd": "E:\\boardwise\\.tmp_wt\\release-0.6.10",
+      "exit_code": 0,
+      "BOARDWISE_EXE": "E:\\boardwise\\.venv\\Scripts\\python.exe",
+      "TEMP_and_TMP": "E:\\boardwise\\.tmp_dsh0610\\bw0610_tmp_1",
+      "key_lines": [
+        "PASS boardwise_draw_compile: 3 candidate(s), 6 artifact(s)",
+        "PASS boardwise_draw_compile (page): 8 page(s), 16 artifact(s)",
+        "PASS boardwise_draw_lint: source=replay, exitCode=0, textReadable=false",
+        "artifacts retained: E:\\boardwise\\.tmp_dsh0610\\bw0610_tmp_1\\boardwise-draw-smoke-EGjvuv"
+      ]
+    },
+    "preliminary_attempt": {
+      "TEMP_and_TMP": "C:\\Users\\xiangyu\\AppData\\Local\\Temp",
+      "observed": "PermissionError: [Errno 13] Permission denied: ...\\boardwise-draw-smoke-...\\cand1.svg",
+      "reason": "Default user Temp was not writable for the Python child in this shell; redirecting TEMP/TMP to the task .tmp directory resolved it without code changes."
+    }
+  },
+  "focused_pytest": {
+    "command": "E:\\boardwise\\.venv\\Scripts\\python.exe -B tools/swarm_task.py run-tests --repo E:\\boardwise\\.tmp_wt\\release-0.6.10 --mode focused tests/test_dsh_plugin_sync.py tests/test_release_candidate_docs.py tests/test_doc_claims.py",
+    "result_id": "focused-ccc8da77fd",
+    "exit_code": 0,
+    "passed": 131,
+    "skipped": 2,
+    "failed": 0,
+    "summary_line": "131 passed, 2 skipped in 10.43s",
+    "runner_line": "L1 focused passed  11.19s  E:\\boardwise\\.tmp_wt\\release-0.6.10\\.tmp_release_checks\\v0.6.10\\focused-ccc8da77fd\\result.json",
+    "targets": [
+      "tests/test_dsh_plugin_sync.py",
+      "tests/test_release_candidate_docs.py",
+      "tests/test_doc_claims.py"
+    ],
+    "raw_log": "E:\\boardwise\\.tmp_dsh0610\\bw0610_logs\\pytest_focused_final.log"
+  },
+  "version_issues": []
+}

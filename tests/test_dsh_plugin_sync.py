@@ -43,8 +43,8 @@ ROOT_PLUGIN_PKG = REPO / "package.json"
 
 # Since 0.6.7, session-store supplies the runtime values. Historical matrix
 # entries stay documented but do not broaden the current runtime contract.
-DSH_PEER_RANGE = ">=0.2.3-alpha.4 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0"
-VERIFIED_DSH = ("0.1.7-rc.2", "0.2.0-rc.1", "0.3.0-rc.1")
+DSH_PEER_RANGE = ">=0.2.3-alpha.4 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0 || >=0.4.0-alpha.1 <0.4.1-0"
+VERIFIED_DSH = ("0.1.7-rc.2", "0.2.0-rc.1", "0.3.0-rc.1", "0.4.0-rc.2")
 
 # The fourteen command paths the plugin wrapped when 595 landed, plus 652's
 # two netlist-query doors, 562E's multi-hop `pcb path`, and the five official

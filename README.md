@@ -6,10 +6,12 @@ A local AI-assistant harness for schematic and board judgment, controlled drawin
 and guarded edits — built for EasyEDA Pro (立创 EDA 专业版) and KiCad files, and
 usable by coding agents such as Claude Code, Codex, Kimi Code and DeepSeek Harness.
 
-**Version status.** Latest stable release: **`v0.6.9`**
+**Version status.** Latest published stable release: **`v0.6.9`**
 ([release notes](docs/releases/v0.6.9.md), on
-[Releases](https://github.com/XiangyuYue/boardwise/releases)); `main` continues
-to receive fixes on top of this formal release.
+[Releases](https://github.com/XiangyuYue/boardwise/releases)). This branch
+prepares **`v0.6.10`** on top of it, adding compatibility with DeepSeek Harness
+**`0.4.0-rc.2`** and retaining `0.3.x` / `0.2.3-alpha.4+` support; see the
+[`v0.6.10` release notes](docs/releases/v0.6.10.md).
 
 **Channel and host scope.** Offline parsing and judgment run headless on `.epro2`,
 `.eprj3` and KiCad files with no editor open. For live EasyEDA Pro work the
@@ -163,7 +165,7 @@ EasyEDA Pro V4 editor · KiCad (offline file review today)
 **From Releases.** [Releases](https://github.com/XiangyuYue/boardwise/releases)
 carries `boardwise.exe` (single-file Windows CLI with embedded Rust core and parts
 library), `boardwise-connector-0.6.4.eext` (or `boardwise-connector-x.x.x.eext` for
-live editor access; offline review needs no extension) and `boardwise-dsh-0.6.9.tgz`
+live editor access; offline review needs no extension) and `boardwise-dsh-0.6.10.tgz`
 (or `boardwise-dsh-x.x.x.tgz`, the optional DeepSeek Harness plugin — see
 [dsh-plugin/README.md](dsh-plugin/README.md)), plus `VERIFICATION.md` with build
 hashes. Windows `boardwise.exe` is unsigned and may trigger SmartScreen; verify
@@ -285,8 +287,10 @@ the current `.eprj3` generation-route evidence.
 和 KiCad 工程，做原理图与 PCB 审查、受控原理图绘制，以及在立创 EDA 专业版里「先预览、
 你授权、再回读」地改图。支持 Claude Code、Codex、Kimi Code、DeepSeek Harness 等编码助手。
 
-**版本状态**：最新正式版为 **`v0.6.9`**（见[发布说明](docs/releases/v0.6.9.md)，也是 Releases
-页面的 Latest）。本地与远端 `main` 分支在这个正式版之上继续合入修复。
+**版本状态**：最新已发布正式版为 **`v0.6.9`**（见[发布说明](docs/releases/v0.6.9.md)，也是 Releases
+页面的 Latest）。本分支在 `v0.6.9` 基础上准备 **`v0.6.10`** 正式版，适配 DeepSeek Harness
+**`0.4.0-rc.2`** 并保留 `0.3.x` / `0.2.3-alpha.4+` 支持，详见 [`v0.6.10` 发布说明](docs/releases/v0.6.10.md)；
+正式发布前不将 `v0.6.10` 标作已发布版本。
 
 **通道与宿主口径**：离线解析与判断层不需要打开编辑器。在线操作以**官方 `lceda-pro` CLI 为主通道**，
 bridge 扩展为兼容回退。在线宿主只支持立创 EDA 专业版 **V4**（V3 3.2.x 已停止在线支持，老容器文件仍支持
@@ -400,7 +404,7 @@ lceda-pro CLI / bridge daemon + EasyEDA Pro V4 扩展（.eext）
 **从 Releases 安装。** [Releases](https://github.com/XiangyuYue/boardwise/releases) 提供
 `boardwise.exe`（单文件 Windows CLI，内嵌同版本 Rust 内核与器件库）、`boardwise-connector-0.6.4.eext`
 （或 `boardwise-connector-x.x.x.eext`，在线读编辑器时导入；离线审查不需要它）与
-`boardwise-dsh-0.6.9.tgz`（或 `boardwise-dsh-x.x.x.tgz`，可选 DeepSeek Harness 插件，详见
+`boardwise-dsh-0.6.10.tgz`（或 `boardwise-dsh-x.x.x.tgz`，可选 DeepSeek Harness 插件，详见
 [dsh-plugin/README.md](dsh-plugin/README.md)），以及记录构建哈希的 `VERIFICATION.md`。Windows 未签名
 的 exe 可能触发 SmartScreen，请按发布验证说明核对 SHA-256。只有源码安装才需要 Python ≥ 3.10。
 主环境是 Windows；macOS/Linux 上离线审查理论上可运行，但 bridge 与在线宿主路径在这些平台尚未验证。
